@@ -126,16 +126,19 @@ func test_attached_league_extends_its_country_floor() -> void:
 		if str((raw as Dictionary).get("id", "")) == attached_ref:
 			found = raw
 	assert_false(found.is_empty(), "the attached league did not extend England's floors")
-	assert_eq(str(found["label"]), "BORDER LEAGUE · 6 LEAGUES", "the floor label miscounted")
+	assert_eq(str(found["label"]),
+		"6 LEAGUES · PREMIER LEAGUE, CHAMPIONSHIP, LEAGUE ONE, LEAGUE TWO, NATIONAL LEAGUE, BORDER LEAGUE",
+		"the floor label did not list the shipped pyramid then the custom chain")
 	for raw in LeagueWizardCustom.floor_choices("Italy"):
 		assert_ne(str((raw as Dictionary).get("id", "")), attached_ref,
 			"the attached league leaked into another country")
 	assert_eq(LeagueWizardCustom.floor_label("England", attached_ref),
-		"BORDER LEAGUE · 6 LEAGUES", "the chosen floor label did not read the custom league")
+		"6 LEAGUES · PREMIER LEAGUE, CHAMPIONSHIP, LEAGUE ONE, LEAGUE TWO, NATIONAL LEAGUE, BORDER LEAGUE",
+		"the chosen floor label did not read the custom league")
 	assert_eq(LeagueWizardCustom.floor_label("England", "NL"),
 		LeagueFloors.floor_label("England", "NL"), "a shipped floor label changed")
-	assert_eq(LeagueWizardCustom.floor_label("England", "custom:gone"), "CUSTOM:GONE",
-		"a missing custom floor did not fall back to its id")
+	assert_eq(LeagueWizardCustom.floor_label("England", "custom:gone"),
+		"1 LEAGUE · CUSTOM:GONE", "a missing custom floor did not fall back to its id")
 
 
 func test_floor_at_reads_the_open_country_options() -> void:
@@ -362,9 +365,22 @@ func test_floor_label_counts_nested_custom_tiers() -> void:
 	var docs := LeagueWizardCustom.docs()
 	docs["child"] = child
 	assert_eq(LeagueWizardCustomUi.floor_label_for(child, "England", docs),
-		"SUNDAY TWO · 7 LEAGUES", "a nested custom tier was not counted")
+		"7 LEAGUES · PREMIER LEAGUE, CHAMPIONSHIP, LEAGUE ONE, LEAGUE TWO, NATIONAL LEAGUE, BORDER LEAGUE, SUNDAY TWO",
+		"a nested custom tier was not listed below the shipped pyramid and its parent")
 	assert_eq(LeagueWizardCustomUi.floor_label_for({"id": "bare"}, "England", {}),
-		"BARE · 5 LEAGUES", "a nameless league did not fall back to its id")
+		"1 LEAGUE · BARE", "a nameless league did not fall back to its id")
+	var code_only := {"id": "coded", "identity": {"code": "COD"},
+		"link": {"mode": "attach_below", "parent": attached_ref}}
+	var stated := docs.duplicate()
+	stated["coded"] = code_only
+	assert_eq(LeagueWizardCustomUi.floor_label_for(code_only, "England", stated),
+		"7 LEAGUES · PREMIER LEAGUE, CHAMPIONSHIP, LEAGUE ONE, LEAGUE TWO, NATIONAL LEAGUE, BORDER LEAGUE, COD",
+		"a custom name did not fall back to its code")
+	var unnamed := {"id": "blank", "link": {"mode": "attach_below", "parent": attached_ref}}
+	stated["blank"] = unnamed
+	assert_eq(LeagueWizardCustomUi.floor_label_for(unnamed, "England", stated),
+		"7 LEAGUES · PREMIER LEAGUE, CHAMPIONSHIP, LEAGUE ONE, LEAGUE TWO, NATIONAL LEAGUE, BORDER LEAGUE, BLANK",
+		"a custom name did not fall back to its document id")
 
 
 func test_placement_hides_participants_and_lists_custom_slots() -> void:
@@ -386,9 +402,42 @@ func test_placement_hides_participants_and_lists_custom_slots() -> void:
 	var leagues: Array = []
 	for raw in view["leagues"]:
 		leagues.append(str((raw as Dictionary)["label"]))
-	assert_true(leagues.has("BDL") and leagues.has("CTY"),
+	assert_true(leagues.has("Border League") and leagues.has("City League"),
 		"the custom league slots are missing: %s" % str(leagues))
 	var wiz := LeagueViewBuilders.wizard(screen)
 	assert_true((wiz["custom_selected"] as Array).has(standalone_id),
 		"the wizard view lost the custom selection")
 	assert_false((wiz["custom_rows"] as Array).is_empty(), "the wizard view lost its rows")
+
+
+func test_selection_scope_owns_resolution_and_taken_tiers() -> void:
+	var docs_map := LeagueWizardCustom.docs()
+	assert_eq(LeagueWizardCustomSelection.own_id(attached_ref, docs_map), attached_id,
+		"a custom ref did not resolve to its own id")
+	assert_eq(LeagueWizardCustomSelection.own_id("PL", docs_map), "",
+		"a shipped id resolved as a custom id")
+	assert_eq(LeagueWizardCustomSelection.selected_ids(
+		{"floors": {"England": attached_ref}}, docs_map), [attached_id],
+		"the selection scope lost the attached floor")
+	assert_eq(LeagueWizardCustomSelection.selected_refs(
+		{"floors": {"England": attached_ref}}, docs_map), [attached_ref],
+		"the selection scope lost the custom ref")
+	assert_eq(LeagueWizardCustomSelection.custom_chain(attached_id, docs_map), [attached_id],
+		"the selection scope did not follow the custom chain")
+	assert_true(LeagueWizardCustomSelection.tier_taken([replace_id], docs_map, "SB"),
+		"the selection scope missed a taken replacement tier")
+	assert_false(LeagueWizardCustomSelection.tier_taken([replace_id], docs_map, "SA"),
+		"the selection scope flagged an open replacement tier")
+
+
+func test_warnings_scope_owns_shipped_sets_and_membership() -> void:
+	var docs_map := LeagueWizardCustom.docs()
+	var ctx := LeagueWizardCustom.context(docs_map)
+	var active := LeagueWizardCustomWarnings.active_shipped([], {"England": "PL"}, docs_map, ctx)
+	assert_true(active.has("PL"), "the warning scope lost the shipped floor")
+	assert_false(active.has("CH"), "the warning scope opened tiers below the floor")
+	var view := {"floors": {"England": "PL"}, "custom_selected": [standalone_id]}
+	var warnings := LeagueWizardCustomWarnings.warnings(view, docs_map)
+	assert_eq(warnings.size(), 1, "the warning scope missed the standalone dual membership")
+	assert_eq(str((warnings[0] as Dictionary)["id"]), standalone_id,
+		"the warning scope named the wrong competition")

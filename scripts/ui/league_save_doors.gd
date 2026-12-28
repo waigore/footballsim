@@ -14,6 +14,11 @@ static func press(screen: Object, id: String) -> bool:
 	if id.begins_with("open:"):
 		open_save(screen, id.substr(5))
 		return true
+	if id == "delete:all":
+		screen.delete.ask_all(screen.state.saves,
+			screen.season != null or LeagueSave.current != null)
+		screen.refresh()
+		return true
 	if id.begins_with("delete:"):
 		screen.delete.ask_from(screen.state.saves, id.substr(7))
 		screen.refresh()
@@ -170,5 +175,16 @@ static func delete_save(screen: Object, slug: String) -> void:
 	if screen.season != null and screen.season.save.slug == slug:
 		LeagueSystemActions.unload(screen)
 	LeagueSaveCatalog.remove(slug)
+	screen.state.saves = LeagueSaveCatalog.list()
+	screen.refresh()
+
+
+static func delete_all(screen: Object) -> void:
+	if screen.season != null:
+		LeagueSystemActions.unload(screen)
+	elif LeagueSave.current != null:
+		LeagueSave.close()
+	LeagueSaveCatalog.remove_all()
+	screen.state.load_error = ""
 	screen.state.saves = LeagueSaveCatalog.list()
 	screen.refresh()

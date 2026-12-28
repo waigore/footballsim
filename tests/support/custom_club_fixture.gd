@@ -10,6 +10,14 @@ static func reset_dir() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 
 
+static func save_dir() -> String:
+	return LeagueSave.dir
+
+
+static func default_save_dir() -> String:
+	return LeagueSave.DEFAULT_DIR
+
+
 static func rules() -> Dictionary:
 	return LeagueRules.defaults()
 
@@ -31,6 +39,18 @@ static func reopen(path: String) -> LeagueSave:
 
 static func close() -> void:
 	LeagueSave.close()
+
+
+static func close_current() -> void:
+	LeagueSave.close()
+
+
+static func invalidate_repository() -> void:
+	PLRepository.shared().invalidate()
+
+
+static func stubbornness_bar(profile: Dictionary) -> float:
+	return LineupPick.stubbornness_bar(profile)
 
 
 static func last_error() -> String:

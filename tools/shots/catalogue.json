@@ -635,6 +635,12 @@
       "kind": "capture",
       "group": "league",
       "out_dir": "res://shots"
+    },
+    {
+      "id": "israel_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
     }
   ]
 }

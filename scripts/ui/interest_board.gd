@@ -7,6 +7,9 @@ const NOTE_SIZE := 11
 const FIELD_RADIUS := 6
 
 
+var _back: Control = null
+var _overlay: Control = null
+var _popover: Control = null
 var _field: Panel = null
 var _search: Label = null
 var _caret: ColorRect = null
@@ -31,15 +34,27 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_back = _layer("Back")
+	_overlay = _layer("Overlay")
+	_popover = _layer("Popover")
 	_field = Panel.new()
 	_field.name = "Field"
 	_field.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_field.visible = false
-	add_child(_field)
+	_back.add_child(_field)
 	_search = WikiText.label(_field, "Query", SEARCH_SIZE, true, UiTheme.color(&"dim"))
 	_search.position = Vector2(12.0, 0.0)
 	_caret = WikiText.block(_field, "Caret", UiTheme.color(&"gold"), Vector2.ZERO, Vector2(2.0, 1.0))
 	_caret.visible = false
+
+
+func _layer(node_name: String) -> Control:
+	var layer := Control.new()
+	layer.name = node_name
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(layer)
+	return layer
 
 
 func settle(items: Array, live: bool) -> void:
@@ -68,19 +83,19 @@ func settle(items: Array, live: bool) -> void:
 			"note":
 				notes += _note_at(notes, rect, item)
 			"result":
-				_rows.result_at(self, results, rect, item["club"] as Dictionary)
+				_rows.result_at(_back, results, rect, item["club"] as Dictionary)
 				results += 1
 			"player_result":
-				_rows.player_result_at(self, results, rect, item["player"] as Dictionary)
+				_rows.player_result_at(_back, results, rect, item["player"] as Dictionary)
 				results += 1
 			"club":
-				_rows.club_at(self, clubs, rect, item["club"] as Dictionary)
+				_rows.club_at(_back, clubs, rect, item["club"] as Dictionary)
 				clubs += 1
 			"player":
-				_rows.player_at(self, players, rect, item["player"] as Dictionary)
+				_rows.player_at(_back, players, rect, item["player"] as Dictionary)
 				players += 1
 			"remove":
-				_rows.remove_at(self, removes, rect)
+				_rows.remove_at(_overlay, removes, rect)
 				removes += 1
 			"chip":
 				var chip := _chip(chips)
@@ -137,7 +152,7 @@ func _settle_fields(fields: int) -> void:
 
 
 func _caption_at(index: int, rect: Rect2, item: Dictionary) -> int:
-	var caption := BoardPool.leaf(_captions, self, index, "Caption", CAPTION_SIZE, true, &"dim")
+	var caption := BoardPool.leaf(_captions, _back, index, "Caption", CAPTION_SIZE, true, &"dim")
 	WikiText.fill(caption, str(item.get("label", "")),
 		Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
 	return 1
@@ -145,7 +160,7 @@ func _caption_at(index: int, rect: Rect2, item: Dictionary) -> int:
 
 func _note_at(index: int, rect: Rect2, item: Dictionary) -> int:
 	var tone: StringName = item.get("tone", &"soft")
-	var note := BoardPool.leaf(_notes, self, index, "Note", NOTE_SIZE, false, tone)
+	var note := BoardPool.leaf(_notes, _back, index, "Note", NOTE_SIZE, false, tone)
 	WikiText.fill_color(note, UiTheme.color(tone))
 	WikiText.fill(note, str(item.get("label", "")),
 		Vector2(rect.position.x, rect.position.y + 15.0), rect.size.x)
@@ -179,7 +194,7 @@ func _select_control(index: int) -> FloorSelect:
 	while _selects.size() <= index:
 		var select := FloorSelect.new()
 		select.name = "Select%d" % _selects.size()
-		add_child(select)
+		_back.add_child(select)
 		_selects.append(select)
 	return _selects[index] as FloorSelect
 
@@ -188,7 +203,7 @@ func _list_control(index: int) -> FloorList:
 	while _lists.size() <= index:
 		var list := FloorList.new()
 		list.name = "FloorList%d" % _lists.size()
-		add_child(list)
+		_popover.add_child(list)
 		_lists.append(list)
 	return _lists[index] as FloorList
 
@@ -197,7 +212,7 @@ func _chip(index: int) -> ChipPill:
 	while _chips.size() <= index:
 		var chip := ChipPill.new()
 		chip.name = "Chip%d" % _chips.size()
-		add_child(chip)
+		_overlay.add_child(chip)
 		_chips.append(chip)
 	return _chips[index] as ChipPill
 
@@ -206,7 +221,7 @@ func _tick(index: int) -> TickButton:
 	while _ticks.size() <= index:
 		var tick := TickButton.new()
 		tick.name = "Tick%d" % _ticks.size()
-		add_child(tick)
+		_back.add_child(tick)
 		_ticks.append(tick)
 	return _ticks[index] as TickButton
 
@@ -215,7 +230,7 @@ func _news_card(index: int) -> InterestNewsCard:
 	while _news_cards.size() <= index:
 		var card := InterestNewsCard.new()
 		card.name = "NewsCard%d" % _news_cards.size()
-		add_child(card)
+		_back.add_child(card)
 		_news_cards.append(card)
 	return _news_cards[index] as InterestNewsCard
 
@@ -228,7 +243,7 @@ func _field_slot(index: int) -> Dictionary:
 		panel.name = "Field%d" % (_more_fields.size() + 1)
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.visible = false
-		add_child(panel)
+		_back.add_child(panel)
 		var label := WikiText.label(panel, "Query", SEARCH_SIZE, true, UiTheme.color(&"dim"))
 		label.position = Vector2(12.0, 0.0)
 		var caret := WikiText.block(panel, "Caret", UiTheme.color(&"gold"), Vector2.ZERO,

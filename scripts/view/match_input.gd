@@ -5,12 +5,14 @@ extends RefCounted
 var game = null
 
 
+var gestures: MatchGestures = null
 var held_by = null
 var held_at := Vector2(-1, -1)
 var dugout_drag := Vector2(-1, -1)
 
 func _init(host) -> void:
 	game = host
+	gestures = MatchGestures.new(host, self)
 
 
 func handle(event: InputEvent) -> bool:
@@ -28,18 +30,24 @@ func handle(event: InputEvent) -> bool:
 	if game.select_open:
 		_select(event)
 		return true
+	if event is InputEventMouse and game.menus != null \
+			and (event as InputEventMouse).device == InputEvent.DEVICE_ID_EMULATION:
+		if gestures.suppress_emulated_mouse():
+			return true
 	var point: Vector2 = event.position if event is InputEventMouse \
 		or event is InputEventPanGesture else Vector2.ZERO
 	if game.menus != null and game.menus.handle_input(event, point):
 		return true
-	if event is InputEventMouseMotion:
-		game.mouse = event.position
-		if dugout_drag.y >= 0.0:
-			var dy: float = event.position.y - dugout_drag.y
-			if absf(dy) >= 18.0:
-				game.hud.scroll_dugout(-1 if dy > 0.0 else 1)
-				dugout_drag = event.position
-		game.view.hover(game.mouse)
+	if event is InputEventScreenTouch:
+		gestures.handle_touch(event)
+	elif event is InputEventScreenDrag:
+		gestures.handle_drag(event)
+	elif event is InputEventPanGesture:
+		gestures.handle_pan(event)
+	elif event is InputEventMagnifyGesture:
+		_zoom_camera(event.factor)
+	elif event is InputEventMouseMotion:
+		_motion(event)
 	elif event is InputEventMouseButton:
 		_pointer(event)
 	elif event is InputEventKey and event.pressed and not event.echo:
@@ -71,6 +79,19 @@ func _select(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		sheet.key(event.keycode, event.shift_pressed)
 
+
+func _motion(event: InputEventMouseMotion) -> void:
+	game.mouse = event.position
+	if gestures.drag_motion(event.position):
+		return
+	if dugout_drag.y >= 0.0:
+		var dy: float = event.position.y - dugout_drag.y
+		if absf(dy) >= 18.0:
+			game.hud.scroll_dugout(-1 if dy > 0.0 else 1)
+			dugout_drag = event.position
+	game.view.hover(game.mouse)
+
+
 func _pointer(event: InputEventMouseButton) -> void:
 	var dugout_open: bool = game.hud != null and game.hud.dugout != null \
 		and game.hud.dugout.visible()
@@ -78,34 +99,51 @@ func _pointer(event: InputEventMouseButton) -> void:
 		if dugout_open:
 			game.hud.scroll_dugout(-1)
 		else:
-			game.zoom_scale = clampf(game.zoom_scale * 1.08, 0.65, 2.4)
-			game._apply_camera(true)
+			_zoom_camera(MatchCamera.ZOOM_STEP)
 	elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 		if dugout_open:
 			game.hud.scroll_dugout(1)
 		else:
-			game.zoom_scale = clampf(game.zoom_scale / 1.08, 0.65, 2.4)
-			game._apply_camera(true)
+			_zoom_camera(1.0 / MatchCamera.ZOOM_STEP)
 	elif event.button_index == MOUSE_BUTTON_LEFT:
 		game.mouse = event.position
 		if event.pressed:
-			if game.hud != null and game.hud.dugout != null and game.hud.dugout.visible() \
-					and game.hud.dugout.box.has_point(game.view.design(event.position)):
-				dugout_drag = event.position
-				return
-
-			if game.hud != null and game.hud.interest.press_at(game.view.design(event.position)):
-				held_by = game.hud.interest
-				held_at = event.position
-				return
-
-
-			if game.view.button_at(event.position) == "hud":
-				game.hud.toggle_hud()
-				return
-			click(event.position)
+			_press_pitch_or_hud(event.position)
 		else:
-			_release(event.position)
+			_finish_press(event.position)
+
+
+func _press_pitch_or_hud(pos: Vector2) -> void:
+	var design: Vector2 = game.view.design(pos)
+	if game.hud != null and game.hud.dugout != null and game.hud.dugout.visible() \
+			and game.hud.dugout.box.has_point(design):
+		dugout_drag = pos
+		return
+	if game.hud != null and game.hud.interest.press_at(design):
+		held_by = game.hud.interest
+		held_at = pos
+		return
+	if game.hud != null and game.hud.chrome_claims(design):
+		click(pos)
+		return
+	gestures.begin_drag(pos)
+
+
+func _finish_press(pos: Vector2) -> void:
+	if gestures.drag_pressed:
+		var was_drag: bool = gestures.finish_drag()
+		dugout_drag = Vector2(-1, -1)
+		if not was_drag:
+			_select_at(pos)
+		return
+	_release(pos)
+
+
+func _select_at(screen: Vector2) -> void:
+	game.hover_id = game.view.pick(screen)
+	game.focus_id = -1 if game.hover_id < 0 or game.focus_id == game.hover_id \
+		else game.hover_id
+	game.actors.focus_id = game.focus_id
 
 
 func _release(screen_point: Vector2) -> void:
@@ -138,7 +176,9 @@ func click(p: Vector2) -> void:
 	elif b == "skip":
 		game._skip()
 	elif b == "camera":
-		game.camera_follow = not game.camera_follow
+		_toggle_camera()
+	elif b == "hud":
+		game.hud.toggle_hud()
 	elif b == "teams":
 		if not MatchBilling.league_watch(game):
 			game.open_select()
@@ -184,14 +224,34 @@ func click(p: Vector2) -> void:
 	if b != "":
 		return
 
-	game.hover_id = game.view.pick(p)
-	game.focus_id = -1 if game.hover_id < 0 or game.focus_id == game.hover_id else game.hover_id
-	game.actors.focus_id = game.focus_id
 
 func _cycle_speed() -> void:
 	var opts := [1.0, 2.0, 4.0, 8.0]
 	var idx := opts.find(game.speed)
 	game.speed = opts[(idx + 1) % opts.size()]
+
+
+func _camera() -> Variant:
+	if game == null:
+		return null
+	return game.get("camera")
+
+
+func _toggle_camera() -> void:
+	if game.get("result_hold") == true and game.engine != null \
+			and str(game.engine.phase) == "full_time":
+		return
+	var cam = _camera()
+	if cam != null:
+		cam.toggle_or_recenter()
+
+
+func _zoom_camera(factor: float) -> void:
+	if not is_finite(factor) or factor <= 0.0:
+		return
+	var cam = _camera()
+	if cam != null:
+		cam.zoom_by(factor)
 
 
 func _key(k: int) -> void:
@@ -221,7 +281,7 @@ func _key(k: int) -> void:
 		game.names_visible = not game.names_visible
 		game.actors.names_visible = game.names_visible
 	elif k == KEY_C:
-		game.camera_follow = not game.camera_follow
+		_toggle_camera()
 	elif k == KEY_U:
 		game.hud.toggle_hud()
 	elif k == KEY_D:

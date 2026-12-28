@@ -4,12 +4,14 @@ extends GdToolsTest
 const SEED := 6150
 const DATE := "2026-08-20"
 const CLOSED := "2026-12-20"
+const SHARED_SEED := "7043"
 
 var opened: Array = []
 var pristine_ready := false
 
 
 func before_all() -> void:
+	MarketSandbox.set_quiet(true)
 	TestMarketFixture.open("market_deals", SEED)
 	assert_true(TestMarketFixture.ready(), "the deals pristine was not minted")
 	pristine_ready = true
@@ -21,6 +23,7 @@ func after_all() -> void:
 	opened.clear()
 	pristine_ready = false
 	TestMarketFixture.close()
+	MarketSandbox.set_quiet(false)
 
 
 func _fresh(name: String):
@@ -88,6 +91,27 @@ func _propose(season, from: String, to: String, player: String,
 	var out := MarketDeals.propose(season.save, from, to, player, terms, date)
 	assert_true(str(out.get("deal", "")) != "", "the deal was not proposed")
 	return str(out.get("deal", ""))
+
+
+func test_every_light_verb_is_byte_identical_on_a_repeat() -> void:
+	for verb in ["clauses", "clearance", "ffp", "ledger", "loan", "windows"]:
+		_repeats(verb, _verb_options(verb))
+
+
+func test_the_season_verb_is_byte_identical_on_a_repeat() -> void:
+	_repeats("season", _verb_options("season"))
+
+
+func _repeats(verb: String, options: Dictionary) -> void:
+	var first := MarketSandbox.transcript(verb, options)
+	var second := MarketSandbox.transcript(verb, options)
+	assert_eq(first, second, "the %s verb changed its transcript between runs" % verb)
+
+
+func _verb_options(verb: String) -> Dictionary:
+	if verb == "season":
+		return {"seasons": "1", "seed": SHARED_SEED}
+	return {"seed": SHARED_SEED}
 
 
 func test_an_open_window_signs_a_domestic_deal() -> void:
@@ -795,6 +819,39 @@ func test_sealed_force_overrides_show_their_notes() -> void:
 		var verdict := MarketDealRules.check(str(name), deal, DATE, sealed)
 		assert_eq(str(verdict.get("detail", "")), "at signing",
 			"the sealed forced %s check lost its signing note" % str(name))
+
+
+func test_a_player_cannot_join_a_club_whose_generated_manager_shares_his_name() -> void:
+	var season = _fresh("Market Name Clash")
+	var seller := _club_in("PL", 0)
+	var buyer := _club_in("PL", 1)
+	JobAppoint.sack(season.save, buyer, DATE, "performance")
+	var caretaker_id := str(JobSeat.row(buyer).get("caretaker_id", ""))
+	assert_ne(caretaker_id, "", "the vacancy has no caretaker")
+	var player := PLDatabase.row(
+		"SELECT id, name FROM player WHERE club_id = ? AND roster = 'senior' ORDER BY id LIMIT 1;",
+		[seller])
+	var player_id := str(player.get("id", ""))
+	var player_name := str(player.get("name", ""))
+	JobPeople.update(caretaker_id, {"name": "  %s " % player_name.to_upper(), "generated": 1})
+	var deal := {"player_id": player_id, "from_club_id": seller, "to_club_id": buyer}
+	var refused := MarketDealRules.club(deal)
+	assert_false(bool(refused.get("ok", true)), "a permanent transfer ignored the manager name")
+	assert_eq(str(refused.get("code", "")), "name_clash", "the deal named another reason")
+	assert_eq(MarketDealCopy.reason("name_clash"), "SHARES THE MANAGER'S NAME",
+		"the deal copy lost its words")
+	assert_eq(LeagueInterestNewsCopy.short_reason("name_clash"), "shares the manager's name",
+		"the news copy lost its words")
+	var terms := {"wage": 1000, "start_date": DATE, "end_date": "2026-11-20",
+		"option_kind": "none", "trigger_kind": ""}
+	var loan := MarketLoanRules.validate(season.save, seller, buyer, player_id, terms, DATE,
+		"", false)
+	assert_false(bool(loan.get("ok", true)), "a loan start ignored the manager name")
+	assert_eq(str(loan.get("code", "")), "name_clash", "the loan named another reason")
+	JobPeople.update(caretaker_id, {"generated": 0})
+	var allowed := MarketDealRules.club(deal)
+	assert_true(bool(allowed.get("ok", false)),
+		"a non-generated manager blocked the transfer: %s" % str(allowed))
 
 
 func _transfer_items(page: Dictionary) -> Dictionary:

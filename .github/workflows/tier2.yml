@@ -1,14 +1,14 @@
 name: CI tier 2
 
-# Full unit suite (eight --shard K/8 runners) + merged 90% coverage +
+# Full unit suite (twelve --shard K/12 runners) + merged 90% coverage +
 # full-catalogue UX VLM. Does not block PR merge. Sticky GitHub issue
-# (labels ci-tier2 + todo) for agents.
+# (labels ci-tier2 + todo) for agents. Operational ticket; skip elucidation.
 # Until project.godot exists, the suite job no-ops successfully.
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 */8 * * *"
+    - cron: "0 */4 * * *"
 
 concurrency:
   group: ci-tier2
@@ -20,14 +20,49 @@ permissions:
   actions: read
 
 jobs:
+  check-changed:
+    name: check-changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - name: Decide whether main moved
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "workflow_dispatch: always run."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          last="$(gh run list --workflow=tier2.yml --branch=main --status=success --limit 1 --json headSha --jq '.[0].headSha // empty')"
+          if [ -z "$last" ]; then
+            echo "No previous successful tier-2 run; run."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$last" = "${{ github.sha }}" ]; then
+            echo "main ${{ github.sha }} already has a successful tier-2 run; skip."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Last successful tier-2 SHA ${last} != ${{ github.sha }}; run."
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
   tests-full:
-    name: tests-full shard ${{ matrix.shard }}/8
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
+    name: tests-full shard ${{ matrix.shard }}/12
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -68,22 +103,49 @@ jobs:
         if: steps.project.outputs.ready == 'true'
         run: python tools/ci/select_impacted_tests.py --check-complete
 
+      - name: Select full-suite shard
+        if: steps.project.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p .gd-tools
+          python tools/ci/select_impacted_tests.py --all-suites \
+            --shard ${{ matrix.shard }}/12 --shard-overhead 60 \
+            > ".gd-tools/shard-suites-${{ matrix.shard }}.txt"
+          echo "Shard ${{ matrix.shard }}/12: $(wc -l < ".gd-tools/shard-suites-${{ matrix.shard }}.txt") suite(s)"
+
       - name: Full suite with coverage (shard)
         if: steps.project.outputs.ready == 'true'
         run: |
           set -euo pipefail
-          gd-tools test --coverage --parallel 4 --timeout 600 \
-            --shard ${{ matrix.shard }}/8 --durations 20 \
-            --junit-xml ".gd-tools/results-${{ matrix.shard }}.xml"
+          mapfile -t SUITES < ".gd-tools/shard-suites-${{ matrix.shard }}.txt"
+          python tools/ci/run_test_shard.py \
+            --label "${{ matrix.shard }}/12" \
+            --watchdog-seconds 1020 \
+            --status-file ".gd-tools/shard-status-${{ matrix.shard }}.json" \
+            --suites "${SUITES[@]}" \
+            -- gd-tools test --coverage --parallel 4 --timeout 600 \
+              --durations 20 \
+              --junit-xml ".gd-tools/results-${{ matrix.shard }}.xml" \
+              "${SUITES[@]}"
+
+      - name: Upload shard status
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tier2-shard-status-${{ matrix.shard }}
+          path: .gd-tools/shard-status-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload shard coverage
-        if: ${{ always() && steps.project.outputs.ready == 'true' }}
+        if: ${{ success() && steps.project.outputs.ready == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: tier2-coverage-${{ matrix.shard }}
           path: |
             .gd-tools/coverage/coverage.json
             .gd-tools/coverage/plan.json
+            .gd-tools/results-${{ matrix.shard }}.xml
           if-no-files-found: error
           retention-days: 7
 
@@ -91,13 +153,43 @@ jobs:
         if: steps.project.outputs.ready != 'true'
         run: echo 'tier 2 skipped (no project).'
 
+  tests-shard-report:
+    name: tests-shard-report
+    needs: [check-changed, tests-full]
+    if: ${{ always() && needs.check-changed.outputs.run == 'true' && needs.tests-full.result != 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Download shard status
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: tier2-shard-status-*
+          path: .gd-tools/shard-statuses
+          merge-multiple: true
+
+      - name: Report shard failures and timeouts
+        run: |
+          python tools/ci/run_test_shard.py --gate \
+            --status-dir .gd-tools/shard-statuses \
+            --shard-count 12 \
+            --shard-result "${{ needs.tests-full.result }}"
+
   # Shards run on separate runners so one slow suite cannot stretch the whole
   # trunk gate; this job merges their coverage and enforces the single 90%
   # number, so splitting the plan never lowers the bar.
   coverage-gate:
     name: coverage-gate
-    needs: tests-full
-    if: ${{ success() }}
+    needs: [check-changed, tests-full]
+    if: ${{ success() && needs.check-changed.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -149,6 +241,8 @@ jobs:
   # jobs so a tens-of-seconds match does not blow a runner budget, and the same
   # workflow is dispatchable for a bigger manual censuses (census.yml).
   census:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: census
     uses: ./.github/workflows/census.yml
     with:
@@ -161,6 +255,8 @@ jobs:
   # gate, plus `--final`, which also requires the census landing gate. Movement
   # that stays inside its frozen bands must still clear Poisson agreement.
   movement-final:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: movement-final
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -204,6 +300,8 @@ jobs:
   # Never the PR merge gate; the fuzz domain there runs test_market_constraints
   # only.
   fuzz:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: fuzz
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -266,6 +364,8 @@ jobs:
   # goal-side and the block stays flat over random formations, marking, press and
   # box state. Never the PR merge gate.
   shape-fuzz:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: shape-fuzz
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -317,6 +417,8 @@ jobs:
   # proves the period limit and the published added-time boards. Never the PR
   # merge gate.
   match-clock-fuzz:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: match-clock-fuzz
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -368,6 +470,8 @@ jobs:
   # proves the period limit and the published added-time boards. Never the PR
   # merge gate.
   added-time-fuzz:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: added-time-fuzz
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -420,6 +524,8 @@ jobs:
   # stops one broken model from masking the rest. The jar is pinned by URL and
   # SHA-256; never the PR merge gate.
   alloy:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: alloy (${{ matrix.domain }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -498,6 +604,8 @@ jobs:
 
   # Full catalogue: completeness lint + live Godot capture + VLM (≤15 min).
   ux-vlm-catalogue:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: ux-vlm-catalogue
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -566,6 +674,8 @@ jobs:
   # A PR gate cannot carry this yet because the refactor lands here; once green
   # on main it stays enforced on every tier-2 run.
   sql-loops:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: sql-loops
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -589,6 +699,8 @@ jobs:
   # growth or a skipped recorded surface, and writes a ratcheted candidate when
   # a surface gets cheaper or a new surface appears.
   query-ceilings:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: query-ceilings
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -675,6 +787,10 @@ jobs:
               check=False,
           )
           body = "\n".join([
+              "Operational ratchet ticket, not a product report. Labels: `query-ceilings` + `todo`. Skip elucidation.",
+              "",
+              "**Owner:** resolve-issue-agent (or a human). Copy the candidate JSON and land a small PR. Do not send this through elucidate.",
+              "",
               "Tier 2 measured cheaper cold-open query counts. Land the ratchet in a small PR:",
               "",
               *lines,
@@ -707,6 +823,8 @@ jobs:
   # competition, so a new league in the seed never trips the gate unless it
   # raises the per-unit cost.
   query-ratchet:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: query-ratchet
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -746,6 +864,8 @@ jobs:
   # end of August on the real Interest News / CONTINUE door path with fast
   # settle for watched fixtures. Never the PR merge gate.
   toi-august-e2e:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: toi-august-e2e
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -787,6 +907,8 @@ jobs:
   # LeagueScreen door path — place over ENG-ARS1, simulate league + cup, reload,
   # edit the JSON (drift notice, save unchanged), delete it (named block).
   custom-clubs-e2e:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: custom-clubs-e2e
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -828,6 +950,8 @@ jobs:
   # on the real LeagueScreen door path — attached Sunday Premier + standalone
   # dual-league, rollover clamp, views, reload, drift, delete block.
   custom-competitions-e2e:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: custom-competitions-e2e
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -869,6 +993,8 @@ jobs:
   # phone landscape, and phone portrait viewports with fail-closed catalogue
   # coverage reconciliation. Never the PR merge gate.
   ui-playtest-e2e:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: ui-playtest-e2e
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -921,8 +1047,8 @@ jobs:
   # Sticky issue for fix-tests / UX agents (at most one open ci-tier2).
   sticky:
     name: sticky ci-tier2 issue
-    needs: [tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-clock-fuzz, added-time-fuzz, alloy, sql-loops, query-ceilings, query-ratchet, toi-august-e2e, custom-clubs-e2e, custom-competitions-e2e, ui-playtest-e2e]
-    if: failure() && !cancelled()
+    needs: [check-changed, tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-clock-fuzz, added-time-fuzz, alloy, sql-loops, query-ceilings, query-ratchet, toi-august-e2e, custom-clubs-e2e, custom-competitions-e2e, ui-playtest-e2e]
+    if: ${{ failure() && !cancelled() && needs.check-changed.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -1033,10 +1159,14 @@ jobs:
           open=$(gh issue list --label ci-tier2 --state open --limit 5 --json number \
             --jq '.[].number')
           body="$(cat <<EOF
+          Operational CI ticket, not a product report. Labels: \`ci-tier2\` + \`todo\`. Skip elucidation.
+
+          **Owner:** fix-tests-agent. Reproduce the failed jobs, restore the full gate, open a fix PR, then close this issue as completed after the fix lands.
+
           Scheduled tier-2 gate failed on \`main\`.
 
           **Run:** ${RUN_URL}
-          **Jobs:** tests-full shards 1-8 (full suite), coverage-gate (merged 90%), census, movement-final, ux-vlm-catalogue, fuzz (Tier B), match-clock-fuzz, added-time-fuzz, alloy (Tier C), sql-loops, query-ceilings, query-ratchet, toi-august-e2e, custom-clubs-e2e, custom-competitions-e2e, ui-playtest-e2e
+          **Jobs:** tests-full shards 1-12 (full suite), coverage-gate (merged 90%), census, movement-final, ux-vlm-catalogue, fuzz (Tier B), match-clock-fuzz, added-time-fuzz, alloy (Tier C), sql-loops, query-ceilings, query-ratchet, toi-august-e2e, custom-clubs-e2e, custom-competitions-e2e, ui-playtest-e2e
           ${ux_block}
           ${fuzz_block}
           ${alloy_block}

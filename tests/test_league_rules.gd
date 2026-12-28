@@ -715,17 +715,52 @@ func test_floor_choices_read_the_pyramid_top_down_with_what_they_buy() -> void:
 		"the off option is not first")
 	assert_eq(str((choices[0] as Dictionary)["label"]), "NOT IN THIS SAVE",
 		"the off option lost its copy")
-	assert_eq(str((choices[1] as Dictionary)["label"]), "PREMIER LEAGUE · 1 LEAGUE",
+	assert_eq(str((choices[1] as Dictionary)["label"]), "1 LEAGUE · PREMIER LEAGUE",
 		"the top floor does not name its league")
-	assert_eq(str((choices[2] as Dictionary)["label"]), "CHAMPIONSHIP · 2 LEAGUES",
-		"the second floor lost its cascade count")
-	assert_eq(str((choices[5] as Dictionary)["label"]), "NATIONAL LEAGUE · 5 LEAGUES",
-		"the bottom floor lost its cascade count")
+	assert_eq(str((choices[2] as Dictionary)["label"]),
+		"2 LEAGUES · PREMIER LEAGUE, CHAMPIONSHIP",
+		"the second floor lost its cascade list")
+	assert_eq(str((choices[5] as Dictionary)["label"]),
+		"5 LEAGUES · PREMIER LEAGUE, CHAMPIONSHIP, LEAGUE ONE, LEAGUE TWO, NATIONAL LEAGUE",
+		"the bottom floor lost its cascade list")
 	assert_eq(LeagueFloors.floor_choices("England").size(), 6, "England's floor list lost an option")
 	assert_eq(str((LeagueFloors.floor_choices("Spain")[1] as Dictionary)["label"]),
-		"LA LIGA · 1 LEAGUE", "Spain's top floor reads off its own seed")
+		"1 LEAGUE · LA LIGA", "Spain's top floor reads off its own seed")
+	assert_eq(str((LeagueFloors.floor_choices("Spain")[4] as Dictionary)["label"]),
+		"4 LEAGUES · LA LIGA, LA LIGA 2, PRIMERA FEDERACIÓN, SEGUNDA FEDERACIÓN",
+		"Spain's bottom floor lost its cascade list")
+	assert_eq(str((LeagueFloors.floor_choices("Australia")[1] as Dictionary)["label"]),
+		"1 LEAGUE · A-LEAGUE MEN", "a single-league nation reads in the count-first form")
 	assert_eq(LeagueFloors.floor_label("England", ""), "NOT IN THIS SAVE",
 		"the closed control would show a blank")
+
+
+func test_every_shipped_floor_label_counts_its_own_top_down_names() -> void:
+	for country in LeagueTiers.countries():
+		var chain: Array = LeagueTiers.chain(str(country))
+		var choices := LeagueFloors.floor_choices(str(country))
+		assert_eq(choices.size(), chain.size() + 1, "%s lost a floor option" % str(country))
+		assert_eq(LeagueFloors.floor_label(str(country), LeagueFloors.OFF), "NOT IN THIS SAVE",
+			"%s lost the off copy" % str(country))
+		for i in range(chain.size()):
+			var label := str((choices[i + 1] as Dictionary)["label"])
+			var halves := label.split(LeagueFloors.SEP)
+			assert_eq(halves.size(), 2, "%s floor %d lost its count phrase: %s" % [
+				str(country), i, label])
+			var head := str(halves[0]).split(" ")
+			assert_eq(head.size(), 2, "%s floor %d wrote a malformed count: %s" % [
+				str(country), i, label])
+			assert_eq(int(head[0]), i + 1, "%s floor %d miscounted its leagues: %s" % [
+				str(country), i, label])
+			assert_eq(str(head[1]), "LEAGUE" if i == 0 else "LEAGUES",
+				"%s floor %d used the wrong noun: %s" % [str(country), i, label])
+			var names := str(halves[1]).split(", ")
+			assert_eq(names.size(), i + 1, "%s floor %d named the wrong count: %s" % [
+				str(country), i, label])
+			for tier in range(i + 1):
+				assert_eq(str(names[tier]), LeagueFloors.competition_label(str(chain[tier])),
+					"%s floor %d named tier %d out of order: %s" % [
+						str(country), i, tier, label])
 
 
 func test_floors_round_trip_through_the_competition_list() -> void:
@@ -747,8 +782,10 @@ func test_a_competition_with_no_chain_still_resolves() -> void:
 	var comps := LeagueFloors.floor_set(floors)
 	assert_true(comps.has("OBSCURE"), "a chained-less competition was dropped from the payload")
 	assert_true(comps.has("PL"), "the known country left the payload")
-	assert_eq(str(LeagueFloors.floor_label("OBSCURE", "OBSCURE")), "OBSCURE · 1 LEAGUE",
+	assert_eq(str(LeagueFloors.floor_label("OBSCURE", "OBSCURE")), "1 LEAGUE · OBSCURE",
 		"a chained-less competition grew no label")
+	assert_eq(str(LeagueFloors.floor_label("England", "LL")), "1 LEAGUE · LL",
+		"a floor outside the country's chain did not fall back to its id")
 
 
 func test_regions_group_only_nations_with_a_record_and_keep_one_ungrouped_tail() -> void:
@@ -788,10 +825,10 @@ func test_zero_nations_is_a_breach_not_a_default() -> void:
 
 func test_the_clean_registry_reads_three_predicates() -> void:
 	var counts := LeagueSetupConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 14, "the registry should hold fourteen predicates")
-	assert_eq(int(counts["checked"]), 14, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 15, "the registry should hold fifteen predicates")
+	assert_eq(int(counts["checked"]), 15, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(LeagueSetupConstraints.checked_ids().size(), 14,
+	assert_eq(LeagueSetupConstraints.checked_ids().size(), 15,
 		"every tiered predicate needs a check")
 
 
@@ -867,6 +904,9 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 			found.append_array(_stature_plant_ids(overrides["statures"]))
 		if overrides.has("stature_document"):
 			found.append_array(_stature_doc_ids(overrides["stature_document"]))
+		if overrides.has("single_player_gen"):
+			found.append_array(_ids(LeagueSetupConstraints.scan("custom_club",
+				{"single_player_gen": overrides["single_player_gen"]})))
 		var cases := {}
 		for key in ["placement_cases", "excision", "load_cases"]:
 			if overrides.has(key):

@@ -130,8 +130,8 @@ func test_the_sheet_shows_its_title_doors_and_option_labels() -> void:
 	assert_eq(sheet._ok.role, DoorButton.DANGER, "CONFIRM is not the danger door")
 	assert_eq(sheet._no.text, "CANCEL", "CANCEL has no label")
 	assert_eq(sheet._no.role, DoorButton.PLAIN, "CANCEL is not the plain door")
-	assert_eq(sheet._hint_label.text, "↑/↓ MOVE · ENTER SELECT · ESC CANCEL",
-		"the desktop hint does not name the keys")
+	assert_null(sheet.find_child("Hint", true, false), "the sheet kept a hint line")
+	assert_null(sheet.find_child("StatusBar", true, false), "the sheet grew a status bar")
 	var expected := ["THIS MATCH ONLY", "ALL FOR A", "ALL FOR B"]
 	for i in range(expected.size()):
 		var option := sheet._options[i] as TickButton
@@ -145,16 +145,29 @@ func test_the_sheet_shows_its_title_doors_and_option_labels() -> void:
 			"option %d label runs past its row" % i)
 		assert_false((option.get_node("Reason") as Label).visible,
 			"option %d painted a subtitle" % i)
-	for label in [sheet._title_label, sheet._body_label, sheet._hint_label]:
+	for label in [sheet._title_label, sheet._body_label]:
 		var wanted := LeagueWatchConfirm.TITLE_SIZE if label == sheet._title_label \
-			else (LeagueWatchConfirm.BODY_SIZE if label == sheet._body_label \
-			else LeagueWatchConfirm.HINT_SIZE)
+			else LeagueWatchConfirm.BODY_SIZE
 		assert_gte(label.get_theme_font_size("font_size"), ChromeDensity.read_size(wanted),
 			"%s dropped under the reading floor" % str(label.name))
 	assert_true(sheet._body_label.autowrap_mode != TextServer.AUTOWRAP_OFF,
 		"the body cannot wrap")
-	assert_true(sheet._hint_label.autowrap_mode != TextServer.AUTOWRAP_OFF,
-		"the hint cannot wrap")
+
+
+func test_the_focused_choice_carries_a_gold_ring_that_hover_does_not() -> void:
+	_ask()
+	var first := sheet._options[0] as TickButton
+	assert_true(first.focused, "the first choice was not focused")
+	var ring := first.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_eq(ring.border_width_top, 2, "the focused choice drew no ring")
+	assert_eq(ring.border_color, UiTheme.color(&"gold"), "the focus ring left the gold ink")
+	sheet.set_mouse(sheet.rect_for("club:B").get_center())
+	var hovered := sheet._options[2] as TickButton
+	assert_true(hovered.hover, "the hovered choice did not light")
+	assert_false(hovered.focused, "hovering moved the focus")
+	var lit := hovered.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_lt(lit.border_width_top, 2, "a hovered choice drew the focus ring")
+	assert_ne(lit.bg_color, ring.bg_color, "hover and focus look the same")
 
 
 func test_option_labels_keep_their_width_after_a_container_resize() -> void:
@@ -253,8 +266,6 @@ func test_desktop_hover_highlights_without_moving_focus_and_touch_stays_tap_only
 	sheet.set_mouse(sheet.rect_for("club:A").get_center())
 	assert_false((sheet._options[1] as TickButton).hover,
 		"touch lit a hover highlight")
-	assert_eq(sheet._hint_label.text, "TAP A CHOICE, THEN CONFIRM",
-		"the touch hint is missing")
 
 
 func test_pressing_the_scrim_does_nothing() -> void:

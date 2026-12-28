@@ -9,7 +9,7 @@ const STYLE_LABELS := [
 ]
 
 
-static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
+static func page(club_id: String, _mode: String = "SIMPLIFIED") -> Dictionary:
 	var club := WikiModel.repo().club(club_id)
 	if club.is_empty():
 		return WikiLeague.page()
@@ -24,12 +24,10 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 	out["blocks"].append_array(WikiFinalsHonours.club_blocks(club_id, str(club.get("competition", ""))))
 	WikiTeamFinance.append_blocks(out, club_id)
 	_append_coefficient(out, club_id, club)
-	WikiTeamRoster.append_squad_list(out, club_id)
 	_append_position_race(out, club, club_id)
 	_append_tactical_profile(out, club)
-	WikiTeamRoster.append_squad(out, club_id, mode, club)
+	WikiSquad.append(out, club_id, club)
 	WikiTeamAcademy.append_academy(out, club_id, club)
-	WikiTeamRoster.append_registration(out, club_id)
 	out["blocks"].append_array(WikiTeamRoster.uefa_lists(club_id))
 	_append_tail_blocks(out, club_id)
 	return out

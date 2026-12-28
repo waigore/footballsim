@@ -152,13 +152,26 @@ static func save_attrs(mode: String, path: String = PATH) -> bool:
 	return cfg.save(path) == OK
 
 
+const KEY_SQUAD_COLUMNS := "wiki_squad_columns"
+
+
+static func load_squad_columns(path: String = PATH) -> String:
+	var raw = _read(path).get_value(SECTION_UI, KEY_SQUAD_COLUMNS, "")
+	if typeof(raw) != TYPE_STRING:
+		return ""
+	return str(raw)
+
+
+static func save_squad_columns(json: String, path: String = PATH) -> bool:
+	var cfg := _read(path)
+	cfg.set_value(SECTION_UI, KEY_SQUAD_COLUMNS, json)
+	return cfg.save(path) == OK
+
+
 const KEY_DEV_VIEW := "development_view"
 const DEFAULT_DEV_VIEW := "OVERVIEW"
 
 static var _dev_view_cache := ""
-
-static func normalize_dev_view(mode: String) -> String:
-	return "FAMILY" if mode == "FAMILY" else DEFAULT_DEV_VIEW
 
 static func load_dev_view(path: String = PATH) -> String:
 	if path == PATH and _dev_view_cache != "":
@@ -166,14 +179,14 @@ static func load_dev_view(path: String = PATH) -> String:
 	var raw = _read(path).get_value(SECTION_UI, KEY_DEV_VIEW, DEFAULT_DEV_VIEW)
 	if typeof(raw) != TYPE_STRING:
 		return DEFAULT_DEV_VIEW
-	var mode := normalize_dev_view(str(raw))
+	var mode := "FAMILY" if str(raw) == "FAMILY" else DEFAULT_DEV_VIEW
 	if path == PATH:
 		_dev_view_cache = mode
 	return mode
 
 static func save_dev_view(mode: String, path: String = PATH) -> bool:
 	var cfg := _read(path)
-	var value := normalize_dev_view(mode)
+	var value := "FAMILY" if mode == "FAMILY" else DEFAULT_DEV_VIEW
 	cfg.set_value(SECTION_UI, KEY_DEV_VIEW, value)
 	if path == PATH:
 		_dev_view_cache = value

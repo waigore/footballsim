@@ -89,6 +89,7 @@ var prefs_path: String:
 
 var ui_scale := 1.0
 var touch := false
+var menu_context: Dictionary = {}
 
 var fonts: Dictionary = {}
 var menu: MenuScreen = null

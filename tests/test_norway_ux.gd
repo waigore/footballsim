@@ -59,7 +59,7 @@ func _kv_of(out: Dictionary) -> Dictionary:
 func test_norway_codes_and_encyclopedia_names() -> void:
 	for pair in [["ELS", "NOR", "ELITESERIEN"], ["OBO", "NOR2", "OBOS-LIGAEN"],
 			["NMC", "NMC", "NM CUPEN"]]:
-		assert_eq(LeagueChromePicker.competition_code({"id": pair[0]}), pair[1],
+		assert_eq(LeagueCompetitionLabels.competition_code({"id": pair[0]}), pair[1],
 			"%s has no picker code" % pair[0])
 		assert_eq(str(WikiCompetitions.SHORT.get(pair[0], "")), pair[2],
 			"%s has no encyclopedia short label" % pair[0])

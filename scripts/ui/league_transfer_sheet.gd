@@ -17,7 +17,6 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 	_free_agents(items, lane, view)
 	_movers(items, lane, view)
 	_pipelines(items, lane, view)
-	items.append_array(_menu(view, vp, touch, view.get("loans", [])))
 
 
 func _windows(items: Array, lane: SheetLane, view: Dictionary) -> void:
@@ -69,23 +68,31 @@ func _loans(items: Array, lane: SheetLane, view: Dictionary) -> void:
 	var picked := str(view.get("loan_pick", ""))
 	for item in loans:
 		var loan: Dictionary = item
-		var live := str(loan.get("exercise_deal", "")) != ""
-		var box := lane.row(items, {"id": "loan:pick:" + str(loan.get("id", "")),
-			"kind": "loan", "row": loan,
-			"flag": EntityLabel.flag(str(loan.get("loanee_country", ""))),
-			"selected": str(loan.get("id", "")) == picked})
-		name_lead(box, str(loan.get("player_name", "")), str(loan.get("player_id", "")))
+		var deal := str(loan.get("exercise_deal", ""))
+		var row_id := "loan:pick:" + str(loan.get("id", ""))
+		if deal != "":
+			row_id = "deal:" + deal
 		var club := str(loan.get("loanee_club_id", ""))
-		if club != "":
-			items.append({"id": "club:" + club, "kind": "",
-				"rect": Rect2(box.position.x, box.position.y, box.size.x * 0.4, box.size.y)})
-		if live:
-			var deal := "deal:" + str(loan.get("exercise_deal", ""))
-			items.append({"id": deal, "kind": "",
-				"rect": Rect2(box.position.x + box.size.x * 0.4, box.position.y,
-					box.size.x * 0.6, box.size.y)})
+		var pair := MarketCardSplit.card_club(SheetLane.MARGIN, lane.vp.x - SheetLane.MARGIN,
+			lane.y, lane.row_h, club)
+		var box: Rect2 = pair["card"]
+		items.append({"id": row_id, "kind": "loan", "row": loan,
+			"flag": EntityLabel.flag(str(loan.get("loanee_country", ""))),
+			"selected": deal == "" and str(loan.get("id", "")) == picked, "rect": box})
+		if bool(pair["button"]):
+			items.append(MarketCardSplit.club_item(club, pair["club"]))
+		name_lead(box, str(loan.get("player_name", "")), str(loan.get("player_id", "")))
+		lane.y += box.size.y + lane.gap
 	LeagueMarketPager.band(items, lane, view.get("loans_page", {}), "tpage:loans",
 		bool(view.get("touch", false)))
+	lane.skip(ChromeRhythm.CLEAR)
+	var touch := bool(view.get("touch", false))
+	var bottom: float = MarketMenu.place(items, SheetLane.MARGIN, lane.y, lane.width(),
+		touch, _verbs(view), 2)
+	lane.y = bottom + ChromeRhythm.CLEAR
+	var hint := _hint(view, loans)
+	if hint != "":
+		lane.note(items, hint, 18.0, 6.0)
 	lane.skip(6.0)
 
 
@@ -171,12 +178,6 @@ func _pipelines(items: Array, lane: SheetLane, view: Dictionary) -> void:
 				MarketCurrency.format(int(row.get("fee", 0)))]})
 
 
-func _menu(view: Dictionary, vp: Vector2, touch: bool, loans: Array) -> Array:
-	if loans.is_empty():
-		return []
-	return MarketMenu.items(vp, touch, _verbs(view), _menu_open(view))
-
-
 func _verbs(view: Dictionary) -> Array:
 	var picked := str(view.get("loan_pick", ""))
 	var loan := {}
@@ -192,8 +193,20 @@ func _verbs(view: Dictionary) -> Array:
 	]
 
 
-func _menu_open(view: Dictionary) -> bool:
-	return str(view.get("menu", "")) == "recall"
+func _hint(view: Dictionary, loans: Array) -> String:
+	var picked := str(view.get("loan_pick", ""))
+	var loan := {}
+	for row in loans:
+		if str((row as Dictionary).get("id", "")) == picked:
+			loan = row
+			break
+	if loan.is_empty():
+		return "SELECT A LOAN TO RECALL OR EXERCISE"
+	if not bool((loan as Dictionary).get("can_recall", true)):
+		return "THIS LOAN HAS A COMPULSORY BUY"
+	if not bool((loan as Dictionary).get("can_exercise", false)):
+		return "NO OPTION ON THIS LOAN"
+	return ""
 
 
 static func _closed_line(windows: Array) -> String:

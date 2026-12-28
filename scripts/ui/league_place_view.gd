@@ -4,8 +4,8 @@ extends RefCounted
 
 static func build(screen: Object) -> Dictionary:
 	var view := {"touch": bool(screen.touch), "customs": [], "swaps": [], "picks": [],
-		"leagues": [], "league": "", "query": "", "tab": "customs", "count": 0,
-		"hidden": 0, "hidden_note": "",
+		"nations": [], "leagues": [], "league": "", "picker_open": false, "picker_mark": "",
+		"query": "", "tab": "customs", "count": 0, "hidden": 0, "hidden_note": "",
 		"notice": str(screen.state.wizard.get("place_notice", ""))}
 	var sheet := LeaguePlaceSheet.sheet_of(screen)
 	if sheet == null:
@@ -26,15 +26,19 @@ static func build(screen: Object) -> Dictionary:
 		by_custom[str(club["id"])] = club
 	view["query"] = sheet.query
 	view["tab"] = sheet.tab
+	view["picker_open"] = sheet.picker_open
+	view["picker_mark"] = sheet.picker_mark
 	view["count"] = placements.size()
 	view["hidden"] = sheet.hidden_count
 	view["hidden_note"] = LeagueWizardCustomUi.hidden_note(sheet.hidden_count)
 	view["customs"] = _customs(sheet, slot_of, by_slot)
 	view["swaps"] = _swaps(sheet, placements, by_slot, by_custom)
-	var leagues := _leagues(sheet.clubs)
+	var groups := LeaguePicker.nations(_comps(sheet.clubs), LeagueWizardCustom.docs())
+	var leagues := LeaguePicker.flat(groups)
+	view["nations"] = groups
 	view["leagues"] = leagues
 	var league := sheet.league
-	if not _has(leagues, league) and not leagues.is_empty():
+	if LeaguePicker.find(leagues, league).is_empty() and not leagues.is_empty():
 		league = str((leagues[0] as Dictionary)["id"])
 	view["league"] = league
 	view["picks"] = _picks(sheet.clubs, sheet.query, league, custom_in, by_custom)
@@ -127,23 +131,20 @@ static func _picks(clubs: Array, query: String, league: String, custom_in: Dicti
 	return out
 
 
-static func _leagues(clubs: Array) -> Array:
+static func league_list(clubs: Array) -> Array:
+	return LeaguePicker.flat(LeaguePicker.nations(_comps(clubs), LeagueWizardCustom.docs()))
+
+
+static func _comps(clubs: Array) -> Array:
 	var out: Array = []
 	var seen := {}
 	for raw in clubs:
-		var cid := str((raw as Dictionary)["competition_id"])
-		if seen.has(cid):
+		var cid := str((raw as Dictionary).get("competition_id", ""))
+		if cid == "" or seen.has(cid):
 			continue
 		seen[cid] = true
-		out.append({"id": cid, "label": LeagueWizardCustom.competition_label(cid)})
+		out.append(cid)
 	return out
-
-
-static func _has(leagues: Array, competition_id: String) -> bool:
-	for entry in leagues:
-		if str((entry as Dictionary)["id"]) == competition_id:
-			return true
-	return false
 
 
 static func slot_label(club: Dictionary) -> String:

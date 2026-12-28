@@ -52,9 +52,18 @@ static func floor_label(country: String, floor_id: String) -> String:
 		return OFF_LABEL
 	var chain: Array = LeagueTiers.chain(country)
 	var depth := chain.find(floor_id)
-	var tiers := depth + 1 if depth >= 0 else 1
-	var noun := "LEAGUE" if tiers == 1 else "LEAGUES"
-	return "%s%s%d %s" % [competition_label(floor_id), SEP, tiers, noun]
+	if depth < 0:
+		return names_label([floor_id.to_upper()])
+	var names: Array = []
+	for i in range(depth + 1):
+		names.append(competition_label(str(chain[i])))
+	return names_label(names)
+
+
+static func names_label(names: Array) -> String:
+	var count := names.size()
+	var noun := "LEAGUE" if count == 1 else "LEAGUES"
+	return "%d %s%s%s" % [count, noun, SEP, ", ".join(PackedStringArray(names))]
 
 
 static func competition_label(competition_id: String) -> String:

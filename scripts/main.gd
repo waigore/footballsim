@@ -1,9 +1,6 @@
 extends Node2D
 
 
-const W := 68.0
-const L := 105.0
-
 var engine = null
 var arena: Node2D
 var pitch
@@ -30,9 +27,6 @@ var half_time_timer := -1.0
 var focus_id := -1
 var hover_id := -1
 var names_visible := true
-var camera_follow: bool = MatchView.default_follow()
-var zoom_scale := 1.0
-var base_zoom := 11.0
 var mouse := Vector2.ZERO
 var last_event_notice := 0.0
 
@@ -56,7 +50,6 @@ var hud_scale := 1.0
 
 var chrome_scale := 1.0
 var token_scale := 1.0
-var pitch_shift := 0.0
 var touch := false
 var dev: DevCapture = null
 
@@ -147,9 +140,9 @@ func new_match(seed: int, sides: Dictionary = {}) -> void:
 	last_event_notice = 0.0
 	skip_armed = false
 	match_time = 0.0
-	cam.position = Vector2(L * 0.5, W * 0.5 + pitch_shift)
-	cam.zoom = Vector2(base_zoom, base_zoom)
 	result_recorded = false
+	if camera != null:
+		camera.reset_for_match()
 	highlights.restart()
 
 
@@ -235,8 +228,3 @@ func open_live_replay(pack: Dictionary) -> bool:
 
 func _on_engine_event(e: Dictionary) -> void:
 	playback.on_engine_event(e)
-
-
-func _apply_camera(snap_zoom: bool) -> void:
-	if camera != null:
-		camera.apply(snap_zoom)

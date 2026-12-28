@@ -156,11 +156,13 @@ func _tap_css(r: Rect2) -> void:
 func test_the_wheel_zooms_the_camera_and_a_left_tap_picks_a_token() -> void:
 	game.menus.close()
 	game.paused = true
-	var start: float = game.zoom_scale
+	game.camera.set_mode("full")
+	var start: float = game.camera.user_zoom
 	_wheel(MOUSE_BUTTON_WHEEL_UP)
-	assert_almost_eq(game.zoom_scale, clampf(start * 1.08, 0.65, 2.4), 0.0001, "the wheel did not zoom in")
+	assert_almost_eq(game.camera.user_zoom, clampf(start * 1.08, 1.0, 3.0), 0.0001,
+		"the wheel did not zoom in")
 	_wheel(MOUSE_BUTTON_WHEEL_DOWN)
-	assert_almost_eq(game.zoom_scale, start, 0.0001, "the wheel did not zoom back out")
+	assert_almost_eq(game.camera.user_zoom, start, 0.0001, "the wheel did not zoom back out")
 
 	var right := InputEventMouseButton.new()
 	right.button_index = MOUSE_BUTTON_RIGHT
@@ -174,6 +176,7 @@ func test_the_wheel_zooms_the_camera_and_a_left_tap_picks_a_token() -> void:
 	game.actors.focus_id = -1
 
 func test_a_tap_on_another_token_switches_the_focus_and_asks_again() -> void:
+	game.camera.set_mode("full")
 	var first: int = game.engine.players[2].id
 	var second: int = game.engine.players[5].id
 	for id in [first, second]:
@@ -184,6 +187,11 @@ func test_a_tap_on_another_token_switches_the_focus_and_asks_again() -> void:
 		ev.pressed = true
 		ev.position = screen
 		game._input(ev)
+		var up := InputEventMouseButton.new()
+		up.button_index = MOUSE_BUTTON_LEFT
+		up.pressed = false
+		up.position = screen
+		game._input(up)
 	assert_eq(game.focus_id, second, "a tap on another token did not move the focus")
 
 	var again := InputEventMouseButton.new()
@@ -191,6 +199,11 @@ func test_a_tap_on_another_token_switches_the_focus_and_asks_again() -> void:
 	again.pressed = true
 	again.position = game.get_viewport().get_canvas_transform() * game.engine.by_id[second].pos
 	game._input(again)
+	var again_up := InputEventMouseButton.new()
+	again_up.button_index = MOUSE_BUTTON_LEFT
+	again_up.pressed = false
+	again_up.position = again.position
+	game._input(again_up)
 	assert_eq(game.focus_id, -1, "tapping the focused token did not clear it")
 	assert_eq(game.actors.focus_id, -1, "the view layer kept the cleared focus")
 
@@ -208,9 +221,13 @@ func test_the_overlay_doors_reach_the_sheets_and_settings() -> void:
 	assert_eq(game.mode, "full", "the mode door did not switch to the full match")
 	_tap(_door("mode"))
 	assert_eq(game.mode, "highlights", "the mode door did not switch back")
+	game.camera.set_mode("full")
 	_tap(_door("camera"))
-	assert_true(game.camera_follow, "the camera door did not follow the ball")
-	_tap(_door("camera"))
+	assert_eq(game.camera.mode, "full", "the removed camera door left a dead button")
+	_key(KEY_C)
+	assert_eq(game.camera.mode, "follow", "C did not follow the ball")
+	_key(KEY_C)
+	assert_eq(game.camera.mode, "full", "C did not return to full pitch")
 
 
 func test_every_one_key_shortcut_reaches_the_scene() -> void:
@@ -356,3 +373,73 @@ func test_a_league_watch_has_no_picker_or_reseed_in_the_router() -> void:
 	assert_eq(scene.opens, 2, "T did not open the picker in a single match")
 	assert_false(MatchBilling.league_watch(scene), "a single match reads as a league watch")
 	scene.free()
+
+
+func _clear_pitch_point() -> Vector2:
+	var vp: Vector2 = game.hud.design_vp()
+	var band: Rect2 = HudLayout.pitch_band(vp, game.hud.touch)
+	for ix in range(1, 12):
+		for iy in range(1, 12):
+			var p: Vector2 = band.position + Vector2(band.size.x * float(ix) / 12.0,
+				band.size.y * float(iy) / 12.0)
+			if not game.hud.chrome_claims(p) and game.view.pick(p * game.hud_scale) < 0:
+				return p
+	return band.get_center()
+
+
+func _mouse_button(pos: Vector2, pressed: bool) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = pressed
+	ev.position = pos
+	game._input(ev)
+
+
+func _mouse_motion(pos: Vector2) -> void:
+	var ev := InputEventMouseMotion.new()
+	ev.position = pos
+	game._input(ev)
+
+
+func test_a_drag_past_eight_units_enters_free_and_pans() -> void:
+	game.menus.close()
+	game.paused = true
+	game.fast_mode = false
+	game.skip_armed = false
+	game.camera.set_mode("follow")
+	game.camera.snap()
+	assert_true(game.camera.can_pan(), "follow should accept a pan")
+	game.hud.queue_redraw()
+	await get_tree().process_frame
+	var at: Vector2 = _clear_pitch_point() * game.hud_scale
+	var before: Vector2 = game.camera.aim
+	_mouse_button(at, true)
+	_mouse_motion(at + Vector2(6.0, 0.0) * game.hud_scale)
+	assert_eq(game.camera.mode, "follow", "a 6-unit drag moved the camera")
+	assert_almost_eq(game.camera.aim.distance_to(before), 0.0, 0.001,
+		"a 6-unit drag shifted the aim")
+	_mouse_motion(at + Vector2(10.0, 0.0) * game.hud_scale)
+	assert_eq(game.camera.mode, "free", "a drag past 8 units did not enter free")
+	var moved: float = before.x - game.camera.aim.x
+	assert_almost_eq(moved, 10.0 * game.hud_scale / game.camera.zoom, 0.05,
+		"the pan did not apply the accumulated drag in pitch metres")
+	var focus_before: int = game.focus_id
+	_mouse_button(at + Vector2(10.0, 0.0) * game.hud_scale, false)
+	assert_eq(game.focus_id, focus_before, "the drag changed the player focus")
+	game.camera.set_mode("full")
+
+
+func test_a_trackpad_pan_enters_free() -> void:
+	game.menus.close()
+	game.paused = true
+	game.fast_mode = false
+	game.skip_armed = false
+	game.camera.set_mode("follow")
+	game.camera.snap()
+	var before: Vector2 = game.camera.aim
+	var ev := InputEventPanGesture.new()
+	ev.delta = Vector2(12.0, 0.0)
+	game._input(ev)
+	assert_eq(game.camera.mode, "free", "a trackpad pan did not enter free")
+	assert_lt(game.camera.aim.x, before.x, "the trackpad pan did not move the camera")
+	game.camera.set_mode("full")

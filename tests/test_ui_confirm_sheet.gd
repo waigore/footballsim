@@ -127,12 +127,28 @@ func test_a_press_on_empty_space_emits_nothing() -> void:
 	sheet.cancelled.disconnect(on_cancel)
 
 
-func test_the_touch_hint_replaces_the_escape_hint() -> void:
-	_open(DESKTOP, false)
-	assert_eq(sheet._hint_label.text, "ENTER QUIT · ESC CANCEL",
-		"the desktop hint did not name both keys")
-	_open(PHONE, true)
-	assert_eq(sheet._hint_label.text, "TAP CANCEL TO STAY", "the phone hint did not name the cancel door")
+func test_the_sheet_has_no_hint_line_and_shrinks_to_fit() -> void:
+	for vp in VIEWPORTS:
+		_open(vp)
+		assert_null(sheet.find_child("Hint", true, false),
+			"the dialog kept a key legend at %s" % vp)
+		assert_null(sheet.find_child("Spacer", true, false),
+			"the dialog kept a blank spacer at %s" % vp)
+		assert_null(sheet.find_child("StatusBar", true, false),
+			"the dialog grew a status bar at %s" % vp)
+		var panel_h: float = sheet._panel.custom_minimum_size.y
+		assert_lt(panel_h, 188.0, "the dialog kept its old blank height at %s" % vp)
+	_open(DESKTOP)
+	var short_h: float = sheet._panel.custom_minimum_size.y
+	sheet.open("QUIT FOOTBALL SIM?",
+		"A much longer warning line that wraps across the dialog width and needs a "
+		+ "second and third row so the sheet has to grow for the body text.",
+		"QUIT", "CANCEL", DESKTOP, true)
+	assert_gt(sheet._panel.custom_minimum_size.y, short_h,
+		"the dialog did not grow for a wrapped body")
+	_open(DESKTOP)
+	assert_lte(sheet._panel.custom_minimum_size.y, short_h,
+		"the dialog did not shrink back with its text")
 
 
 func test_the_confirm_door_starts_focused_with_a_gold_ring() -> void:
@@ -153,6 +169,17 @@ func test_the_confirm_door_starts_focused_with_a_gold_ring() -> void:
 	assert_false(sheet._ok.focused or sheet._no.focused, "a closed sheet kept a ring")
 
 
+func test_hover_keeps_the_enter_ring_on_the_focused_door() -> void:
+	_open(DESKTOP)
+	sheet.set_mouse(sheet.rect_for("cancel").get_center())
+	assert_eq(sheet.focused(), "confirm", "hovering moved the Enter focus")
+	assert_true(sheet._ok.focused and not sheet._no.focused,
+		"the focus ring moved with the pointer")
+	var lit := sheet._no.get_theme_stylebox("normal") as StyleBoxFlat
+	assert_lt(lit.border_width_top, DoorButton.RING_W,
+		"the hovered cancel door drew the focus ring")
+
+
 func test_closing_puts_the_sheet_away() -> void:
 	_open(DESKTOP)
 	sheet.close()
@@ -167,8 +194,6 @@ func test_the_labels_carry_the_theme_roles() -> void:
 		"the title left its theme role")
 	assert_eq(sheet._body_label.theme_type_variation, ConfirmSheet.BODY_ROLE,
 		"the body left its theme role")
-	assert_eq(sheet._hint_label.theme_type_variation, ConfirmSheet.HINT_ROLE,
-		"the hint left its theme role")
 	assert_eq(sheet._ok.text, "QUIT", "the confirm label did not read the argument")
 	assert_eq(sheet._no.text, "CANCEL", "the cancel label did not read the argument")
 	assert_eq(sheet._body_label.text, "The game will close.", "the body did not read the argument")

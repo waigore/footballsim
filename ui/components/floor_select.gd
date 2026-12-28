@@ -56,6 +56,7 @@ func _build() -> void:
 	_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_label.clip_text = true
+	_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_label.add_theme_font_override("font", UiTheme.bold())
 	_label.add_theme_font_size_override("font_size", ChromeDensity.read_size(LABEL_SIZE))

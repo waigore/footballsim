@@ -31,6 +31,11 @@ func _tap(design_point: Vector2) -> void:
 	ev.pressed = true
 	ev.position = design_point * game.hud_scale
 	game._input(ev)
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	up.position = ev.position
+	game._input(up)
 
 func _door(id: String) -> Rect2:
 	for b in game.hud.buttons:
@@ -55,11 +60,23 @@ func test_a_tap_hits_a_bar_door_in_design_space() -> void:
 	_tap(door.position + door.size * 0.5)
 
 func test_a_tap_on_a_token_opens_that_players_card() -> void:
-	var p = game.engine.players[3]
-	var screen: Vector2 = game.get_viewport().get_canvas_transform() * p.pos
+	var picked = null
+	var screen := Vector2.ZERO
+	for p in game.engine.players:
+		if p.sent_off:
+			continue
+		var at: Vector2 = game.get_viewport().get_canvas_transform() * p.pos
+		if game.hud.chrome_claims(at / game.hud_scale):
+			continue
+		if game.view.pick(at) != p.id:
+			continue
+		picked = p
+		screen = at
+		break
+	assert_not_null(picked, "no player token was tappable clear of the HUD")
 	_tap(screen / game.hud_scale)
-	assert_eq(game.focus_id, p.id, "the tap did not focus the token under the finger")
-	assert_eq(game.actors.focus_id, p.id, "the view layer did not follow the focus")
+	assert_eq(game.focus_id, picked.id, "the tap did not focus the token under the finger")
+	assert_eq(game.actors.focus_id, picked.id, "the view layer did not follow the focus")
 
 func test_a_tap_on_empty_pitch_clears_the_focus() -> void:
 	game.focus_id = game.engine.players[1].id
@@ -70,11 +87,11 @@ func test_a_tap_on_empty_pitch_clears_the_focus() -> void:
 		for iy in range(1, 10):
 			var candidate := band.position + Vector2(band.size.x * float(ix) / 10.0,
 				band.size.y * float(iy) / 10.0)
-			if game.hud.button_at(candidate) == "" \
+			if not game.hud.chrome_claims(candidate) \
 					and game.view.pick(candidate * game.hud_scale) < 0:
 				at = candidate
 				break
-		if game.hud.button_at(at) == "" and game.view.pick(at * game.hud_scale) < 0:
+		if not game.hud.chrome_claims(at) and game.view.pick(at * game.hud_scale) < 0:
 			break
 	_tap(at)
 	assert_eq(game.focus_id, -1, "the focus survived a tap on empty grass")
@@ -123,7 +140,7 @@ func test_the_phone_bar_has_a_menu_door() -> void:
 func test_the_size_change_notification_re_fits_the_overlay() -> void:
 	game._notification(Node.NOTIFICATION_WM_SIZE_CHANGED)
 	assert_gt(game.hud_scale, 1.5, "a resize dropped the forced phone scale")
-	assert_gt(game.base_zoom, 0.0, "the camera fit collapsed")
+	assert_gt(game.camera.base_zoom, 0.0, "the camera fit collapsed")
 
 func test_dev_flags_are_parsed_without_a_command_line() -> void:
 	var cap := DevCapture.new()
@@ -190,10 +207,11 @@ func test_key_bindings_cover_every_arm() -> void:
 	assert_eq(game.mode, "full", "H did not switch to the full match")
 	_key(KEY_H)
 	assert_eq(game.mode, "highlights", "H did not switch back to highlights")
+	game.camera.set_mode("full")
 	_key(KEY_C)
-	assert_true(game.camera_follow, "C did not follow the ball")
+	assert_eq(game.camera.mode, "follow", "C did not follow the ball")
 	_key(KEY_C)
-	assert_false(game.camera_follow, "C did not return to the wide view")
+	assert_eq(game.camera.mode, "full", "C did not return to the full pitch view")
 	game.names_visible = true
 	_key(KEY_N)
 	assert_false(game.names_visible, "N did not hide the names")
@@ -223,7 +241,7 @@ func test_sheet_key_bindings_cover_every_arm() -> void:
 func test_dev_flags_cover_the_rest_of_the_table() -> void:
 	var cap := DevCapture.new()
 	cap.parse(game, ["--follow", "--paused", "--fakegoal"])
-	assert_true(game.camera_follow, "--follow did not follow the ball")
+	assert_eq(game.camera.mode, "follow", "--follow did not follow the ball")
 	assert_true(game.paused, "--paused did not pause")
 	assert_eq(game.engine.phase, "goal", "--fakegoal did not stage a goal")
 	assert_false(game.engine.last_goal.is_empty(), "--fakegoal left no scorer")
@@ -235,3 +253,136 @@ func test_a_headless_run_cannot_read_a_frame() -> void:
 func test_a_normal_launch_mounts_no_debug_host() -> void:
 	assert_null(game.debug, "no debug host without --debug")
 	assert_null(game.get_node_or_null("DebugHost"), "no debug node in the tree")
+
+
+func _clear_pitch_point() -> Vector2:
+	var vp: Vector2 = game.hud.design_vp()
+	var band: Rect2 = HudLayout.pitch_band(vp, game.hud.touch)
+	for ix in range(1, 12):
+		for iy in range(1, 12):
+			var p: Vector2 = band.position + Vector2(band.size.x * float(ix) / 12.0,
+				band.size.y * float(iy) / 12.0)
+			if not game.hud.chrome_claims(p) and game.view.pick(p * game.hud_scale) < 0:
+				return p
+	return band.get_center()
+
+
+func _screen_touch(index: int, pos: Vector2, pressed: bool) -> void:
+	var ev := InputEventScreenTouch.new()
+	ev.index = index
+	ev.position = pos
+	ev.pressed = pressed
+	game._input(ev)
+
+
+func _screen_drag(index: int, pos: Vector2) -> void:
+	var ev := InputEventScreenDrag.new()
+	ev.index = index
+	ev.position = pos
+	game._input(ev)
+
+
+func test_a_two_finger_pinch_zooms_the_pitch() -> void:
+	if TestBriefing.is_open(game):
+		TestBriefing.kick(game)
+	game.hud.queue_redraw()
+	await get_tree().process_frame
+	game.fast_mode = false
+	game.skip_armed = false
+	game.camera.set_mode("follow")
+	game.camera.snap()
+	var center: Vector2 = _clear_pitch_point() * game.hud_scale
+	var a: Vector2 = center - Vector2(20.0, 0.0) * game.hud_scale
+	var b: Vector2 = center + Vector2(20.0, 0.0) * game.hud_scale
+	var focus_before: int = game.focus_id
+	_screen_touch(0, a, true)
+	_screen_touch(1, b, true)
+	_screen_drag(1, center + Vector2(80.0, 0.0) * game.hud_scale)
+	assert_gt(game.camera.user_zoom, 1.0, "a pinch out did not zoom the camera")
+	assert_eq(game.camera.mode, "follow", "a pinch changed the camera mode")
+	assert_eq(game.focus_id, focus_before, "a pinch changed the player focus")
+	_screen_touch(1, center + Vector2(80.0, 0.0) * game.hud_scale, false)
+	_screen_touch(0, a, false)
+	game.camera.set_mode("full")
+
+
+func test_a_one_finger_drag_pans_and_enters_free() -> void:
+	if TestBriefing.is_open(game):
+		TestBriefing.kick(game)
+	game.hud.queue_redraw()
+	await get_tree().process_frame
+	game.fast_mode = false
+	game.skip_armed = false
+	game.camera.set_mode("follow")
+	game.camera.snap()
+	assert_true(game.camera.can_pan(), "follow should accept a pan")
+	game.focus_id = -1
+	game.actors.focus_id = -1
+	var screen: Vector2 = _clear_pitch_point() * game.hud_scale
+	var before: Vector2 = game.camera.aim
+	_screen_touch(0, screen, true)
+	_screen_drag(0, screen + Vector2(20.0, 0.0) * game.hud_scale)
+	assert_eq(game.camera.mode, "free", "a one-finger drag did not enter free")
+	assert_lt(game.camera.aim.x, before.x, "the one-finger drag did not pan")
+	_screen_touch(0, screen + Vector2(20.0, 0.0) * game.hud_scale, false)
+	assert_eq(game.focus_id, -1, "the one-finger drag changed the focus")
+	game.camera.set_mode("full")
+
+
+func test_a_screen_touch_tap_selects_a_token_and_swallows_emulated_mouse() -> void:
+	if TestBriefing.is_open(game):
+		TestBriefing.kick(game)
+	game.hud.queue_redraw()
+	await get_tree().process_frame
+	game.camera.set_mode("full")
+	game.hud.queue_redraw()
+	await get_tree().process_frame
+	var picked = null
+	var screen := Vector2.ZERO
+	for p in game.engine.players:
+		if p.sent_off:
+			continue
+		var at: Vector2 = game.get_viewport().get_canvas_transform() * p.pos
+		if game.hud.chrome_claims(at / game.hud_scale):
+			continue
+		if game.view.pick(at) != p.id:
+			continue
+		picked = p
+		screen = at
+		break
+	assert_not_null(picked, "no player token was tappable clear of the HUD")
+	game.focus_id = -1
+	game.actors.focus_id = -1
+	var pause_door := _door("pause")
+	var paused_before: bool = game.paused
+	_screen_touch(0, screen, true)
+	var emulated := InputEventMouseButton.new()
+	emulated.device = InputEvent.DEVICE_ID_EMULATION
+	emulated.button_index = MOUSE_BUTTON_LEFT
+	emulated.pressed = true
+	emulated.position = pause_door.position + pause_door.size * 0.5
+	game._input(emulated)
+	assert_eq(game.paused, paused_before,
+		"the emulated mouse press toggled a door during a touch gesture")
+	_screen_touch(0, screen, false)
+	assert_eq(game.focus_id, picked.id, "the touch tap did not focus the token")
+
+
+func test_phone_follow_action_clears_the_surname_zoom_gate() -> void:
+	if TestBriefing.is_open(game):
+		TestBriefing.kick(game)
+	game.paused = true
+	game.engine.phase = "play"
+	game.engine.restart = {}
+	game.fast_mode = false
+	game.skip_armed = false
+	game.engine.ball.pos = Vector2(60.0, 30.0)
+	game.engine.ball.vel = Vector2.ZERO
+	game.camera.set_mode("follow")
+	for i in range(30):
+		game.camera.tick(0.1)
+	assert_gt(game.get_viewport().get_canvas_transform().get_scale().x, 14.0,
+		"phone follow action did not clear the surname label gate")
+	assert_almost_eq(game.camera.aim.distance_to(game.engine.ball.pos), 0.0, 0.5,
+		"phone follow action did not track the ball")
+	game.camera.set_mode("full")

@@ -197,7 +197,7 @@ static func end(link_id: String, date: String) -> Dictionary:
 
 
 static func _club(club_id: String) -> Dictionary:
-	return PLDatabase.row("SELECT id, country FROM club WHERE id = ?;", [club_id])
+	return PLRepository.shared().club_row(club_id)
 
 
 static func _fail(code: String, detail: String) -> Dictionary:

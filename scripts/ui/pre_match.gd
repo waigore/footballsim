@@ -95,11 +95,7 @@ func settle() -> void:
 func layout(vp: Vector2) -> Dictionary:
 	if screen != null:
 		buttons = screen.layout(vp)["buttons"]
-	return PreMatchView.geometry(vp, touch, bool(view.get("skip", false)))
-
-
-static func kick_width(vp: Vector2) -> float:
-	return PreMatchView.kick_width(vp)
+	return PreMatchGeometry.geometry(vp, touch, bool(view.get("skip", false)))
 
 
 func button_at(p: Vector2) -> String:

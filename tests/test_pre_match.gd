@@ -458,25 +458,29 @@ func test_a_phone_picker_lays_its_chips_and_pills_for_a_finger() -> void:
 		var league := Rect2(vp.x - 24.0 - 138.0, 12.0, 138.0, 44.0)
 		assert_false(band.intersects(back), "the MENU door covers the phone chips at %s" % vp)
 		assert_false(band.intersects(league), "the LEAGUE door covers the phone chips at %s" % vp)
-		var card_top: float = maxf(vp.y * 0.42 - minf(vp.y * 0.32, 250.0) * 0.5,
-			float(head["rule_y"]) + 6.0)
-		assert_lt(band.end.y, card_top, "the phone chips reach the club cards at %s" % vp)
-		var card_bottom: float = card_top + minf(vp.y * 0.32, 250.0)
-		var pills: Array = LeagueChromePicker.winner_rects(vp, card_bottom, true)
-		for spec in pills:
-			assert_gte((spec["rect"] as Rect2).size.y, UiTokens.TAP_H,
-				"the %s pill is under a finger at %s" % [spec["id"], vp])
-		var doors: Array = LeagueChromePicker.picker_doors(vp, card_bottom, true)
+		var plan := LeagueChromePicker.picker_plan(vp, true, "1162 CLUBS · 62 COMPETITIONS",
+			true, true)
+		var cards: Array = plan["cards"]
+		assert_lt(band.end.y, (cards[0] as Rect2).position.y,
+			"the phone chips reach the club cards at %s" % vp)
+		var pills: Array = plan["winner_specs"]
+		var doors: Array = plan["door_specs"]
+		var floor_y: float = plan["floor"]
+		for spec in pills + doors:
+			var r: Rect2 = spec["rect"]
+			assert_gte(r.size.y, UiTokens.TAP_H,
+				"the %s control is under a finger at %s" % [spec["id"], vp])
+			assert_lte(r.end.y, floor_y + 0.01,
+				"the %s control entered the reserved band at %s" % [spec["id"], vp])
 		for pill in pills:
 			for door in doors:
 				assert_false((pill["rect"] as Rect2).intersects(door["rect"] as Rect2),
 					"the %s door sits on the %s pill at %s" % [door["id"], pill["id"], vp])
-		for door in doors:
-			var d: Rect2 = door["rect"]
-			assert_gte(d.size.y, UiTokens.TAP_H, "a picker door is under a finger at %s" % vp)
-			assert_gte(d.position.y, LeagueChromePicker.winner_bottom(card_bottom, true),
-				"a picker door rose into the pills at %s" % vp)
-			assert_lte(d.end.y, vp.y, "a picker door runs off the sheet at %s" % vp)
+		for spec in plan["arrow_specs"]:
+			var a: Rect2 = spec["rect"]
+			assert_gte(a.size.y, UiTokens.TAP_H, "an arrow is under a finger at %s" % vp)
+			assert_gte(a.position.x, -0.01, "the %s arrow starts off-screen at %s" % [spec["id"], vp])
+			assert_lte(a.end.x, vp.x + 0.01, "the %s arrow runs off-screen at %s" % [spec["id"], vp])
 func test_the_picker_doors_never_cover_the_winner_control() -> void:
 	for vp in [Vector2(1600, 900), Vector2(1280, 800), Vector2(1024, 600),
 			Vector2(913, 411), Vector2(800, 480), Vector2(640, 360), Vector2(640, 300),
@@ -892,6 +896,28 @@ func test_the_picker_footer_names_the_file_s_competition() -> void:
 		"the picker footer is hard-coded to one league")
 	assert_eq(picker.clubs_line(20, "Premier League").split(" · ")[0], "20 CLUBS",
 		"the count's unit is not the first thing a cut line keeps")
+	assert_eq(picker.all_line(1162, 62), "1162 CLUBS · 62 COMPETITIONS",
+		"the all-competitions header drifted")
+	assert_eq(picker.all_line(20, 1), "20 CLUBS · 1 COMPETITION",
+		"the header pluralised a single competition wrong")
+	assert_eq(picker.all_line(1, 1), "1 CLUB · 1 COMPETITION",
+		"the header pluralised a single club wrong")
+	assert_eq(picker.clubs_line(1, "Premier League"), "1 CLUB · PREMIER LEAGUE",
+		"a one-club competition lost its singular unit")
+	var all_count: int = TeamData.team_ids().size()
+	var comp_count: int = ActiveCompetitions.active().size()
+	var sheet = picker.new()
+	sheet.ids = TeamData.team_ids()
+	sheet.league_filter = ""
+	assert_eq(sheet.header_line(), picker.all_line(all_count, comp_count),
+		"the picker header lost the all-competitions count")
+	sheet.league_filter = "PL"
+	sheet.ids = TeamData.team_ids("PL")
+	assert_eq(sheet.header_line(), "20 CLUBS · PREMIER LEAGUE",
+		"the picker header lost the chosen competition")
+	sheet.free()
+
+
 func test_a_phone_picker_caption_keeps_the_unit_when_it_is_cut() -> void:
 	var med: FontFile = load("res://fonts/BarlowCondensed-Medium.ttf")
 	var picker := load("res://scripts/ui/team_select.gd")

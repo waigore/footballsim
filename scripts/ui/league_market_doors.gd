@@ -9,12 +9,6 @@ static var ROUTES := {
 		return true,
 	"tpage:": func(screen: Object, rest: String) -> bool:
 		return turn_page(screen, rest),
-	MarketMenu.TOGGLE: func(screen: Object, _rest: String) -> bool:
-		toggle(screen)
-		return true,
-	MarketMenu.CLOSE: func(screen: Object, _rest: String) -> bool:
-		clear(screen)
-		return true,
 	MarketMenu.ACT: func(screen: Object, rest: String) -> bool:
 		ask(screen, rest)
 		return true,
@@ -41,13 +35,7 @@ static var ROUTES := {
 
 
 static func press(screen: Object, id: String) -> bool:
-	if ROUTES.has(id):
-		return bool((ROUTES[id] as Callable).call(screen, ""))
-	for token in ROUTES:
-		var key := str(token)
-		if key.ends_with(":") and id.begins_with(key):
-			return bool((ROUTES[token] as Callable).call(screen, id.substr(key.length())))
-	return false
+	return DoorRoutes.press(ROUTES, screen, id)
 
 
 static func turn_page(screen: Object, tail: String) -> bool:
@@ -68,37 +56,24 @@ static func turn_page(screen: Object, tail: String) -> bool:
 	return true
 
 
-static func surface(screen: Object) -> String:
-	match str(screen.mode):
-		"war":
-			return "forcewar"
-		"deal":
-			return "force"
-		"transfers":
-			return "recall"
-	return ""
-
-
-static func toggle(screen: Object) -> void:
-	if str(screen.state.market_menu) != "":
-		clear(screen)
-		return
-	if surface(screen) == "":
-		return
-	screen.state.market_menu = surface(screen)
-	screen.refresh()
-
-
-static func clear(screen: Object) -> void:
-	screen.state.market_menu = ""
-	screen.refresh()
+static func live_bid(screen: Object, bid_id: String) -> Dictionary:
+	if bid_id == "":
+		return {}
+	var war_id := str(screen.war_id)
+	var war := MarketWars.load_war(war_id)
+	if war.is_empty() or str(war.get("state", "")) != MarketWars.OPEN:
+		return {}
+	for row in MarketWars.bids(war_id):
+		var bid: Dictionary = row
+		if str(bid.get("id", "")) == bid_id and str(bid.get("state", "")) == MarketWars.ACTIVE:
+			return bid
+	return {}
 
 
 static func pick(screen: Object, bid_id: String) -> void:
-	if bid_id == "":
+	if bid_id == "" or live_bid(screen, bid_id).is_empty():
 		return
 	screen.state.war_pick = "" if str(screen.state.war_pick) == bid_id else bid_id
-	screen.state.market_menu = ""
 	screen.refresh()
 
 
@@ -106,25 +81,43 @@ static func pick_loan(screen: Object, loan_id: String) -> void:
 	if loan_id == "":
 		return
 	screen.state.loan_pick = "" if str(screen.state.loan_pick) == loan_id else loan_id
-	screen.state.market_menu = ""
 	screen.refresh()
 
 
 static func ask(screen: Object, verb: String) -> void:
+	if not enabled(screen, verb):
+		return
 	var script := ask_copy(screen, verb)
 	if script.is_empty():
 		return
-	screen.state.market_menu = ""
 	screen.market_confirm.ask(verb, str(script.get("rest", "")),
 		str(script.get("title", "")), str(script.get("body", "")), str(script.get("ok", "")))
 	screen.refresh()
+
+
+static func enabled(screen: Object, verb: String) -> bool:
+	match verb:
+		"forcewar":
+			var war := LeagueMarketWarView.war(screen)
+			return bool(war.get("can_act", false)) and str(war.get("pick", "")) != ""
+		"blockwar":
+			return bool(LeagueMarketWarView.war(screen).get("can_act", false))
+		"force", "forceback", "block", "rewrite":
+			return LeagueDealSheet.can_show_strip(LeagueMarketDealView.deal(screen))
+		"recall":
+			var loan := loan_of(screen)
+			return not loan.is_empty() and bool(loan.get("can_recall", false))
+		"exercise":
+			var loan := loan_of(screen)
+			return not loan.is_empty() and bool(loan.get("can_exercise", false))
+	return false
 
 
 static func ask_copy(screen: Object, verb: String) -> Dictionary:
 	match verb:
 		"forcewar":
 			var bid := str(screen.state.war_pick)
-			if bid == "":
+			if bid == "" or live_bid(screen, bid).is_empty():
 				return {}
 			var war := LeagueMarketWarView.war(screen)
 			var row := bid_of(war, bid)
@@ -245,8 +238,12 @@ static func god(screen: Object, rest: String) -> void:
 			out = MarketDeals.block(deal_id, date)
 		"recall":
 			out = MarketLoans.recall(deal_id, date)
+			if str(out.get("state", "")) == MarketLoanRecords.RETURNED:
+				screen.state.loan_pick = ""
 		"exercise":
 			out = MarketLoans.exercise_option(deal_id, date)
+			if str(out.get("state", "")) == MarketLoanRecords.CONVERTED:
+				screen.state.loan_pick = ""
 			if str(out.get("state", "")) == MarketLoanRecords.CONVERTED \
 					and str(out.get("deal", "")) != "":
 				open_deal(screen, str(out["deal"]))

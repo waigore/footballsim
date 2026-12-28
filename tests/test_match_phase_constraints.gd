@@ -1168,17 +1168,22 @@ func test_the_camera_stays_on_the_exit_then_glides_to_the_spot() -> void:
 	var host := FakeCameraHost.new()
 	host.engine = eng
 	var camera := MatchCamera.new(host)
+	var vp := Vector2(400.0, 300.0)
+	camera.apply_fit({"zoom": 10.0, "offset": 0.0, "vp_px": vp, "hud_scale": 1.0,
+		"design_vp": vp, "touch": false, "compact": true,
+		"band": Rect2(24.0, 125.0, 352.0, 15.0)})
+	camera.set_mode("follow")
 	eng.restart["place_elapsed"] = 0.1
 	camera.update_target()
-	assert_eq(camera.target, Vector2(30.0, 12.0),
+	assert_eq(camera.aim, Vector2(30.0, 12.0),
 		"the camera left the run-off during the fade-out")
 	eng.restart["place_elapsed"] = 0.3
 	camera.update_target()
-	assert_eq(camera.target, Vector2(30.0, 9.0),
+	assert_eq(camera.aim, Vector2(30.0, 0.0),
 		"the camera did not move to the restart spot during the hidden gap")
 	eng._start_restart("free_kick", 0, Vector2(60.0, 34.0))
 	camera.update_target()
-	assert_eq(camera.target, Vector2(60.0, 34.0),
+	assert_eq(camera.aim, Vector2(60.0, 34.0),
 		"a non-out restart did not point the camera at its spot")
 
 
@@ -1226,11 +1231,11 @@ func test_the_actor_layer_fades_and_clears_the_ball_trail() -> void:
 
 class FakeCameraHost:
 	var engine = null
-	var camera_follow := true
-	var pitch_shift := 0.0
-	var base_zoom := 10.0
-	var zoom_scale := 1.0
 	var cam = null
+	var hud_scale := 1.0
+	var touch := false
+	var fast_mode := false
+	var skip_armed := false
 
 	func get_viewport_rect() -> Rect2:
 		return Rect2(0, 0, 400, 300)

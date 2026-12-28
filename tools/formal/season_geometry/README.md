@@ -13,9 +13,9 @@ here, at `tools/formal/season_geometry/`, and runs on CI tier 2 only.
 | C-GEOM-02 | `ge02`, `C_GEOM_02` |
 | C-GEOM-03 | `ge03`, `C_GEOM_03` |
 | C-GEOM-04 | `ge04`, `C_GEOM_04` |
-| C-GEOM-05 | `ge05`, `C_GEOM_05` |
+| C-GEOM-05 | `ge05`, `C_GEOM_05` (a `Cup` seats each entrant once and its rounds; an `IsraeliCup` seats its `IPL` and `IL2` clubs and `ISR` stubs disjointly in round one) |
 | C-GEOM-09 | `ge09`, `C_GEOM_09` (a `SpainLink extends Link` carries the Spanish cascade's equal-size pair) |
-| C-GEOM-12 | `ge12`, `C_GEOM_12` (a `SplitLeague extends League` carries the locked halves and an optional mid band) |
+| C-GEOM-12 | `ge12`, `C_GEOM_12` (a `SplitLeague extends League` carries the locked halves and an optional mid band; an `IsraeliSplit extends SplitLeague` carries the asymmetric 6/8 ten-and-seven-round `IPL` bands and the 8/8 seven-round `IL2` bands) |
 | C-GEOM-17 | `ge17`, `C_GEOM_17` (an `AusCup extends Cup` admits no `NzClub extends Club`) |
 | C-GEOM-18 | `ge18`, `C_GEOM_18` (a `Finals` series over `Tie`s crowns at most one Champion, a tie winner played it) |
 | C-GEOM-19 | `ge19`, `C_GEOM_19` (a level `J2Tie` keeps the higher seed through; a `JSwap` moves three for three and never the closed floor) |
@@ -44,6 +44,11 @@ so every check names their bounds. `ScottishLower extends Link` carries the
 SPFL lower play-off facts (upper 9th, lower 2nd–4th, lower win) for C-GEOM-30.
 `SwissRef` carries the Swiss cross-border facts (the Liechtenstein club, Swiss
 Cup entrants, SUI picks, the Liechtenstein slot and the champion) for C-GEOM-28.
+`IsraeliCup extends Cup` carries the Israel State Cup's 64-club round-one pool
+(14 `IPL`, 16 `IL2` and 34 `ISR` stubs) for C-GEOM-05.
+`IsraeliSplit extends SplitLeague` carries Israel's asymmetric `IPL` 6/8 split
+(ten Championship rounds and seven Relegation rounds) and `IL2` 8/8 split
+(seven rounds each) for C-GEOM-12.
 
 ## Broken variants
 
@@ -71,6 +76,8 @@ counterexample fails the job.
 | `broken/rules_split_bad_carry.als` | C-GEOM-25 |
 | `broken/sourced_cup_outsider.als` | C-GEOM-26 |
 | `broken/swiss_cross_border.als` | C-GEOM-28 |
+| `broken/israel_cup_field.als` | C-GEOM-05 |
+| `broken/israel_split_band.als` | C-GEOM-12 |
 | `broken/scottish_lower_swap.als` | C-GEOM-30 |
 
 ## Tier B

@@ -6,7 +6,10 @@ const PROFILES := [
 	{"name": "touch", "density": 1.0, "touch": true, "vp": Vector2(913, 411)},
 	{"name": "high-dpi", "density": 2.0, "touch": false, "vp": Vector2(1600, 900)},
 	{"name": "touch-high-dpi", "density": 2.0, "touch": true, "vp": Vector2(913, 411)},
+	{"name": "readable-20", "density": 2.5, "touch": false, "vp": Vector2(1649, 900)},
 ]
+const LOAD_ROW_H := {"desktop": 45.0, "touch": 52.0, "high-dpi": 56.0,
+	"touch-high-dpi": 56.0, "readable-20": 64.0}
 var focus: Control = null
 
 
@@ -15,7 +18,8 @@ func after_each() -> void:
 
 
 func _sync(profile: Dictionary) -> void:
-	ChromeDensity.sync(ChromeDensity.BASE, null, float(profile["density"]))
+	ChromeDensity.sync(float(profile.get("scale", ChromeDensity.BASE)), null,
+		float(profile["density"]))
 	if focus != null and is_instance_valid(focus):
 		focus.free()
 	focus = Control.new()
@@ -557,3 +561,1019 @@ func test_hub_plan_suggest_chips_use_the_shared_rhythm() -> void:
 			assert_almost_eq(_baseline(label, UiTheme.bold(), design),
 				ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), design), 0.01,
 				"the suggest chip left its row midpoint at %s" % profile["name"])
+
+
+func _visible(pool: Array) -> Array:
+	var out: Array = []
+	for node in pool:
+		if (node as Control).visible:
+			out.append(node)
+	return out
+
+
+func _glyph_box(label: Label, font: Font, size: int) -> Rect2:
+	var base: float = label.position.y + ChromeRhythm.ascent(font, size)
+	var asc := ChromeRhythm.ascent(font, size)
+	return Rect2(label.position.x, base - asc, ChromeRhythm.width(font, label.text, size),
+		ChromeRhythm.box_h(font, size))
+
+
+func _load_sheet(profile: Dictionary, saves: Array) -> Dictionary:
+	_sync(profile)
+	var sheet := LeagueLoadSheet.new()
+	focus.add_child(sheet.board)
+	sheet.load_layout(profile["vp"], {"saves": saves, "touch": bool(profile["touch"])})
+	var rows := _visible(sheet.board.controls("save_row"))
+	var deletes := _visible(sheet.board.controls("delete"))
+	assert_eq(rows.size(), 1, "the load sheet lost its save row at %s" % profile["name"])
+	assert_eq(deletes.size(), 1, "the load sheet lost its delete plate at %s" % profile["name"])
+	return {"sheet": sheet, "row": rows[0] as Panel, "delete": deletes[0] as Panel}
+
+
+func test_load_league_save_rows_follow_the_shared_rhythm() -> void:
+	var saves := [{"slug": "a", "name": "My League Sim", "status": "in_progress",
+		"current_date": "2026-09-05", "competitions": "PL", "uefa": "off", "modified": 0}]
+	for profile in PROFILES:
+		var laid := _load_sheet(profile, saves)
+		var row: Panel = laid["row"]
+		var delete: Panel = laid["delete"]
+		var touch := bool(profile["touch"])
+		var tag := str(profile["name"])
+		var row_rect := Rect2(row.position, row.size)
+		var delete_rect := Rect2(delete.position, delete.size)
+		assert_almost_eq(row.size.y, float(LOAD_ROW_H[tag]), 0.01,
+			"the save row lost its %s pitch" % tag)
+		assert_almost_eq(row.size.y, StartSaveRows.row_height(touch), 0.01,
+			"the save row left the content-driven pitch at %s" % tag)
+		assert_gte(row.size.y, ChromeRhythm.stack_pitch(40.0, ChromeRhythm.INSET_Y,
+			UiTheme.bold(), StartSaveRows.SAVE_NAME_SIZE, StartSaveRows.SAVE_LINE_SIZE),
+			"the save row fell under the two-line stack at %s" % tag)
+		assert_gte(row.size.y, StartSaveRows.delete_min_h(touch) + 8.0,
+			"the save row fell under the delete floor at %s" % tag)
+		var name_label := row.get_node("Name") as Label
+		var line_label := row.get_node("Line") as Label
+		assert_eq(name_label.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(StartSaveRows.SAVE_NAME_SIZE),
+			"the save name ignored display density at %s" % tag)
+		assert_eq(line_label.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(StartSaveRows.SAVE_LINE_SIZE),
+			"the save subtitle ignored display density at %s" % tag)
+		var bases: Array = ChromeRhythm.stack_baselines(row.size.y, ChromeRhythm.INSET_Y,
+			UiTheme.bold(), StartSaveRows.SAVE_NAME_SIZE, StartSaveRows.SAVE_LINE_SIZE,
+			ChromeRhythm.CLEAR)
+		assert_almost_eq(_baseline(name_label, UiTheme.bold(), StartSaveRows.SAVE_NAME_SIZE),
+			float(bases[0]), 0.01, "the save name left its stack baseline at %s" % tag)
+		assert_almost_eq(_baseline(line_label, UiTheme.medium(), StartSaveRows.SAVE_LINE_SIZE),
+			float(bases[1]), 0.01, "the save subtitle left its stack baseline at %s" % tag)
+		var name_box := _glyph_box(name_label, UiTheme.bold(), StartSaveRows.SAVE_NAME_SIZE)
+		var line_box := _glyph_box(line_label, UiTheme.medium(), StartSaveRows.SAVE_LINE_SIZE)
+		assert_false(name_box.intersects(line_box),
+			"the save name collided with its subtitle at %s" % tag)
+		assert_gte(line_box.position.y - name_box.end.y, 8.0 - 0.01,
+			"the save name and subtitle kept under 8 units clear at %s" % tag)
+		assert_gte(name_box.position.y, 4.0 - 0.01,
+			"the save name clipped the top border at %s" % tag)
+		assert_lte(line_box.end.y, row.size.y - 4.0 + 0.01,
+			"the save subtitle clipped the bottom border at %s" % tag)
+		for entry in [[name_label, UiTheme.bold(), StartSaveRows.SAVE_NAME_SIZE],
+				[line_label, UiTheme.medium(), StartSaveRows.SAVE_LINE_SIZE]]:
+			var label: Label = entry[0]
+			var font: Font = entry[1]
+			var size: int = entry[2]
+			assert_almost_eq(label.position.x, StartSaveRows.ROW_INSET, 0.01,
+				"a save label left its text inset at %s" % tag)
+			assert_lte(label.position.x + ChromeRhythm.width(font, label.text, size),
+				delete_rect.position.x - ChromeRhythm.CLEAR + 0.01,
+				"a save label ran under the delete plate at %s" % tag)
+			assert_lte(label.position.x + label.size.x,
+				delete_rect.position.x - ChromeRhythm.CLEAR + 0.01,
+				"a save label claimed room behind the delete plate at %s" % tag)
+		assert_true(row_rect.encloses(delete_rect),
+			"the delete plate left its row at %s" % tag)
+		assert_almost_eq(delete_rect.position.y - row_rect.position.y, 4.0, 0.01,
+			"the delete plate lost its top padding at %s" % tag)
+		assert_almost_eq(row_rect.end.x - delete_rect.end.x, 4.0, 0.01,
+			"the delete plate lost its right padding at %s" % tag)
+		assert_almost_eq(row_rect.end.y - delete_rect.end.y, 4.0, 0.01,
+			"the delete plate lost its bottom padding at %s" % tag)
+		assert_almost_eq(delete_rect.size.x, StartSaveRows.delete_w(touch), 0.01,
+			"the delete plate lost its width at %s" % tag)
+		assert_almost_eq(delete_rect.size.y, row.size.y - 8.0, 0.01,
+			"the delete plate did not grow with its row at %s" % tag)
+		var x := delete.get_node("Text") as Label
+		assert_eq(x.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(StartSaveRows.FIELD_SIZE),
+			"the delete glyph ignored display density at %s" % tag)
+		assert_almost_eq(_baseline(x, UiTheme.bold(), StartSaveRows.FIELD_SIZE),
+			ChromeRhythm.row_baseline(delete_rect.size.y, UiTheme.bold(),
+				StartSaveRows.FIELD_SIZE), 0.01,
+			"the delete glyph left the plate baseline at %s" % tag)
+		var x_box := _glyph_box(x, UiTheme.bold(), StartSaveRows.FIELD_SIZE)
+		assert_gte(x_box.position.y, -0.01,
+			"the delete glyph clipped the plate top at %s" % tag)
+		assert_lte(x_box.end.y, delete_rect.size.y + 0.01,
+			"the delete glyph clipped the plate bottom at %s" % tag)
+		assert_gte(x_box.position.x, -0.01,
+			"the delete glyph clipped the plate left at %s" % tag)
+		assert_lte(x_box.end.x, delete_rect.size.x + 0.01,
+			"the delete glyph clipped the plate right at %s" % tag)
+		assert_almost_eq(x_box.get_center().x, delete_rect.size.x * 0.5, 0.01,
+			"the delete glyph left the plate centre at %s" % tag)
+
+
+func test_a_pooled_save_row_follows_a_density_change() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	if focus != null and is_instance_valid(focus):
+		focus.free()
+	focus = Control.new()
+	focus.theme = UiTheme.theme()
+	add_child(focus)
+	var sheet := LeagueLoadSheet.new()
+	focus.add_child(sheet.board)
+	var saves := [{"slug": "a", "name": "My League Sim", "status": "in_progress",
+		"current_date": "2026-09-05", "competitions": "PL", "uefa": "off", "modified": 0}]
+	sheet.load_layout(Vector2(1600, 900), {"saves": saves, "touch": false})
+	var row := _visible(sheet.board.controls("save_row"))[0] as Panel
+	var delete := _visible(sheet.board.controls("delete"))[0] as Panel
+	assert_almost_eq(row.size.y, 45.0, 0.01, "the desktop save row lost its normal-density pitch")
+	assert_eq((row.get_node("Name") as Label).get_theme_font_size("font_size"), 14,
+		"the desktop save name lost its normal-density size")
+	assert_eq((delete.get_node("Text") as Label).get_theme_font_size("font_size"), 15,
+		"the desktop delete glyph lost its normal-density size")
+	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
+	sheet.load_layout(Vector2(1600, 900), {"saves": saves, "touch": false})
+	var tall := _visible(sheet.board.controls("save_row"))[0] as Panel
+	var tall_delete := _visible(sheet.board.controls("delete"))[0] as Panel
+	assert_is(tall, row, "the save row did not reuse its pooled panel")
+	assert_almost_eq(tall.size.y, 56.0, 0.01, "the pooled save row did not grow with the density")
+	assert_eq((tall.get_node("Name") as Label).get_theme_font_size("font_size"), 16,
+		"the pooled save name ignored the density change")
+	assert_eq((tall.get_node("Line") as Label).get_theme_font_size("font_size"), 16,
+		"the pooled save subtitle ignored the density change")
+	assert_eq((tall_delete.get_node("Text") as Label).get_theme_font_size("font_size"), 16,
+		"the pooled delete glyph ignored the density change")
+	assert_almost_eq(tall_delete.size.y, 48.0, 0.01,
+		"the pooled delete plate did not grow with the density")
+	assert_almost_eq(tall_delete.position.y - tall.position.y, 4.0, 0.01,
+		"the pooled delete plate lost its top padding")
+
+
+func _war_floor_view() -> Dictionary:
+	var bid := {"id": "bid:a", "state": MarketWars.ACTIVE, "buyer_name": "Buyer A",
+		"buyer_id": "ENG-ARS1", "buyer_country": "ENG", "fee": 7_000_000,
+		"score": 0.8, "lead": true, "live": true, "weight": 1.0}
+	return {
+		"empty": false, "war_id": "war:floor:1", "date": "2026-08-20",
+		"state": MarketWars.OPEN, "player_id": "probe-player", "player_name": "Probe",
+		"closes_on": "2026-08-31", "opens_on": "2026-08-20", "can_act": false,
+		"touch": false, "ask": 8_000_000, "seller_id": "ENG-LIV1",
+		"seller_name": "Liverpool", "seller_country": "ENG", "total": 1,
+		"sole_bidder": true, "bids": [bid], "top": [bid], "rest": [],
+		"timeline": [{"date": "2026-08-20", "kind": "open", "detail": ""}],
+	}
+
+
+func _war_item(items: Array, kind: String, label_text: String) -> Dictionary:
+	for item in items:
+		if str(item.get("kind", "")) == kind and str(item.get("label", "")) == label_text:
+			return item
+	return {}
+
+
+func _board_label(board: Node, text: String) -> Label:
+	for child in board.get_children():
+		if child is Label and (child as Label).visible and (child as Label).text == text:
+			return child as Label
+	return null
+
+
+func test_war_sheet_captions_and_bid_cards_hold_their_bands_at_every_readable_floor() -> void:
+	var floors := [
+		{"tag": "min-10", "scale": ChromeDensity.BASE, "density": 1.0},
+		{"tag": "min-16", "scale": ChromeDensity.BASE, "density": 2.0},
+		{"tag": "min-20", "scale": 1.0, "density": 2.0},
+	]
+	for floor in floors:
+		for vp in [Vector2(1600, 900), Vector2(360, 640)]:
+			var profile := {"name": "%s %s" % [str(floor["tag"]), str(vp)],
+				"scale": float(floor["scale"]), "density": float(floor["density"]),
+				"touch": vp.x < LeagueWarSheet.WIDE_AT, "vp": vp}
+			_sync(profile)
+			var sheet := LeagueWarSheet.new()
+			var board: Control = sheet.body_board()
+			focus.add_child(board)
+			var items: Array = sheet.layout(vp, _war_floor_view())
+			sheet.settle(items, vp)
+			var seller := _war_item(items, "seller", "")
+			var header_item: Dictionary = {}
+			for item in items:
+				if str(item.get("kind", "")) == "caption" \
+						and str(item.get("label", "")).begins_with("LIVE BIDS"):
+					header_item = item
+			var bubble := _war_item(items, "bubble", "")
+			assert_false(seller.is_empty(), "the seller card vanished at %s" % profile["name"])
+			assert_false(header_item.is_empty(),
+				"the live-bids header band vanished at %s" % profile["name"])
+			assert_false(bubble.is_empty(), "the bid card vanished at %s" % profile["name"])
+			if seller.is_empty() or header_item.is_empty() or bubble.is_empty():
+				board.queue_free()
+				continue
+			var seller_rect: Rect2 = seller["rect"]
+			var header_rect: Rect2 = header_item["rect"]
+			var bubble_rect: Rect2 = bubble["rect"]
+			if vp.x >= LeagueWarSheet.WIDE_AT:
+				assert_almost_eq(header_rect.position.y, seller_rect.position.y, 0.01,
+					"the live-bids header left the seller top at %s" % profile["name"])
+			else:
+				assert_almost_eq(header_rect.position.y, seller_rect.end.y + 10.0, 0.01,
+					"the bid column lost its 10-unit gap at %s" % profile["name"])
+			assert_almost_eq((bubble_rect as Rect2).size.y,
+				MarketBoardLayout.card_height(LeagueWarSheet.BUBBLE_H, bool(profile["touch"])),
+				0.01, "the bid card height ignored the readable floor at %s" % profile["name"])
+			var bands := [
+				{"item": header_item,
+					"label": _board_label(board, "LIVE BIDS · 1 LIVE — SOLE BIDDER"),
+					"font": UiTheme.bold(), "name": "LIVE BIDS header",
+					"next": bubble_rect.position.y},
+			]
+			for band in bands:
+				var band_item: Dictionary = band["item"]
+				var band_label: Label = band["label"]
+				var font: Font = band["font"]
+				var band_name := str(band["name"])
+				assert_not_null(band_label, "the sheet did not paint %s at %s" % [
+					band_name, profile["name"]])
+				if band_label == null:
+					continue
+				assert_eq(band_label.get_theme_font_size("font_size"),
+					ChromeDensity.read_size(10),
+					"a caption ignored the readable floor at %s" % profile["name"])
+				var band_rect: Rect2 = band_item["rect"]
+				var glyph := _glyph_box(band_label, font, 10)
+				assert_gte(glyph.position.x, band_rect.position.x - 0.01,
+					"%s started left of its band at %s" % [band_name, profile["name"]])
+				assert_lte(glyph.end.x, band_rect.end.x + 0.01,
+					"%s ran past its band right edge at %s" % [band_name, profile["name"]])
+				assert_gte(glyph.position.y, band_rect.position.y - 0.01,
+					"%s rose above its band at %s" % [band_name, profile["name"]])
+				assert_lte(glyph.end.y, band_rect.end.y + 0.01,
+					"%s crossed its band bottom at %s" % [band_name, profile["name"]])
+				assert_gte(float(band["next"]) - glyph.end.y, 8.0 - 0.01,
+					"%s did not clear the next row by 8 units at %s" % [
+						band_name, profile["name"]])
+			var cards := 0
+			for child in board.get_children():
+				if not (child is Panel) or not (child as Control).visible:
+					continue
+				var panel := child as Panel
+				if not panel.has_node("Name") or not panel.has_node("Note"):
+					continue
+				cards += 1
+				var specs := [
+					[panel.get_node("Name") as Label, MarketBoardLayout.NAME_SIZE],
+					[panel.get_node("Value") as Label, MarketBoardLayout.VALUE_SIZE],
+					[panel.get_node("Note") as Label, MarketBoardLayout.NOTE_SIZE],
+				]
+				for spec in specs:
+					var callout: Label = spec[0]
+					var size: int = spec[1]
+					if not callout.visible:
+						continue
+					assert_eq(callout.get_theme_font_size("font_size"),
+						ChromeDensity.read_size(size),
+						"a card label ignored the readable floor at %s" % profile["name"])
+					var box := _glyph_box(callout, UiTheme.bold(), size)
+					assert_gte(box.position.x, -0.01,
+						"a card label started outside its card at %s" % profile["name"])
+					assert_lte(box.end.x, panel.size.x + 0.01,
+						"a card label ran past its card at %s" % profile["name"])
+					assert_gte(box.position.y, -0.01,
+						"a card label rose above its card at %s" % profile["name"])
+					assert_lte(box.end.y, panel.size.y + 0.01,
+						"a card label crossed its card border at %s" % profile["name"])
+			assert_gte(cards, 2, "the sheet lost its seller or bid card at %s" % profile["name"])
+			board.queue_free()
+
+
+func test_market_captions_align_opt_in_and_headers_stay_at_the_lane_edge_after_relayout() -> void:
+	for profile in PROFILES:
+		_sync(profile)
+		var band_h: float = ChromeRhythm.pitch(18.0, UiTheme.bold(), 10)
+		var rect := Rect2(40.0, 20.0, 300.0, band_h)
+		var left_label := WikiText.new_label(10, true, UiTheme.color(&"dim"))
+		focus.add_child(left_label)
+		MarketBoardChrome.text_at(left_label, rect, "caption",
+			{"label": "LIVE BIDS · 2 LIVE"}, 10)
+		assert_almost_eq(left_label.position.x, rect.position.x, 0.01,
+			"the default caption moved off its left edge at %s" % profile["name"])
+		var left_box := _glyph_box(left_label, UiTheme.bold(), 10)
+		assert_gte(left_box.position.y, rect.position.y - 0.01,
+			"a default caption rose above its band at %s" % profile["name"])
+		assert_lte(left_box.end.y, rect.end.y + 0.01,
+			"a default caption crossed its band bottom at %s" % profile["name"])
+		var right_label := WikiText.new_label(10, true, UiTheme.color(&"dim"))
+		focus.add_child(right_label)
+		MarketBoardChrome.text_at(right_label, rect, "caption",
+			{"label": "LIVE BIDS · 2 LIVE", "align": "right"}, 10)
+		var width: float = ChromeRhythm.width(UiTheme.bold(), "LIVE BIDS · 2 LIVE", 10)
+		assert_almost_eq(right_label.position.x, rect.end.x - width, 0.01,
+			"a right caption is not flush with its band right edge at %s" % profile["name"])
+		assert_almost_eq(right_label.position.x + width, rect.end.x, 0.01,
+			"a right caption box left its band right edge at %s" % profile["name"])
+	var sheet := LeagueWarSheet.new()
+	var board: Control = sheet.body_board()
+	add_child(board)
+	for config in [["10", ChromeDensity.BASE, 1.0, 1600.0],
+			["16", ChromeDensity.BASE, 2.0, 1600.0],
+			["20", 1.0, 2.0, 1600.0],
+			["20-phone", 1.0, 2.0, 360.0]]:
+		ChromeDensity.sync(float(config[1]), null, float(config[2]))
+		var vp := Vector2(float(config[3]), 900.0 if float(config[3]) >= 1000.0 else 640.0)
+		sheet.settle(sheet.layout(vp, _war_floor_view()), vp)
+		var header_label := _board_label(board, "LIVE BIDS · 1 LIVE — SOLE BIDDER")
+		assert_not_null(header_label,
+			"the pooled board lost its live-bids header at %s" % str(config[0]))
+		if header_label == null:
+			continue
+		var lane_x := 24.0
+		if vp.x >= LeagueWarSheet.WIDE_AT:
+			lane_x = 24.0 + minf(LeagueWarSheet.SELLER_W, vp.x - 48.0) + LeagueWarSheet.LANE_GAP
+		assert_almost_eq(header_label.position.x, lane_x, 0.01,
+			"the relaid live-bids header left the bid lane edge at %s" % str(config[0]))
+		assert_eq(header_label.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(10),
+			"the relaid header ignored the readable floor at %s" % str(config[0]))
+	board.queue_free()
+
+
+func test_long_load_league_save_text_ellipsizes_before_the_delete_plate() -> void:
+	var long_name := "A Very Long Named Season ".repeat(16)
+	var long_status := "a_very_long_status_that_keeps_going_".repeat(16)
+	var saves := [{"slug": "a", "name": long_name, "status": long_status,
+		"current_date": "2026-09-05", "competitions": "PL,CH,L1,L2,NL", "uefa": "on",
+		"modified": 0}]
+	for profile in PROFILES:
+		var laid := _load_sheet(profile, saves)
+		var row: Panel = laid["row"]
+		var delete: Panel = laid["delete"]
+		var tag := str(profile["name"])
+		var room: float = delete.position.x - ChromeRhythm.CLEAR \
+			- (row.position.x + StartSaveRows.ROW_INSET)
+		var name_label := row.get_node("Name") as Label
+		var line_label := row.get_node("Line") as Label
+		assert_true(name_label.text.ends_with(ChromeRhythm.ELLIPSIS),
+			"a long save name did not ellipsize at %s" % tag)
+		assert_true(line_label.text.ends_with(ChromeRhythm.ELLIPSIS),
+			"a long save subtitle did not ellipsize at %s" % tag)
+		assert_almost_eq(name_label.size.x, room, 0.01,
+			"the save name did not claim the full text room at %s" % tag)
+		assert_almost_eq(line_label.size.x, room, 0.01,
+			"the save subtitle did not claim the full text room at %s" % tag)
+		assert_lte(name_label.position.x + ChromeRhythm.width(UiTheme.bold(),
+			name_label.text, StartSaveRows.SAVE_NAME_SIZE),
+			room + StartSaveRows.ROW_INSET + 0.01,
+			"the ellipsized save name ran under the delete plate at %s" % tag)
+		assert_lte(line_label.position.x + ChromeRhythm.width(UiTheme.medium(),
+			line_label.text, StartSaveRows.SAVE_LINE_SIZE),
+			room + StartSaveRows.ROW_INSET + 0.01,
+			"the ellipsized save subtitle ran under the delete plate at %s" % tag)
+		assert_lte(name_label.position.x + name_label.size.x,
+			delete.position.x - ChromeRhythm.CLEAR + 0.01,
+			"the save name reserved room behind the delete plate at %s" % tag)
+		assert_lte(line_label.position.x + line_label.size.x,
+			delete.position.x - ChromeRhythm.CLEAR + 0.01,
+			"the save subtitle reserved room behind the delete plate at %s" % tag)
+
+
+func _check_box(label: Label, font: Font, size: int, rect: Rect2, tag: String,
+		what: String) -> void:
+	var box := _glyph_box(label, font, size)
+	assert_gte(box.position.y, rect.position.y - 0.01,
+		"%s clips the top at %s" % [what, tag])
+	assert_lte(box.end.y, rect.end.y + 0.01,
+		"%s clips the bottom at %s" % [what, tag])
+	assert_gte(box.position.x, rect.position.x - 0.01,
+		"%s clips the left at %s" % [what, tag])
+	assert_lte(box.end.x, rect.end.x + 0.01,
+		"%s clips the right at %s" % [what, tag])
+
+
+func test_market_card_geometry_helpers_track_density_and_touch() -> void:
+	var cases := [
+		{"density": 1.0, "touch": false, "seller": 74.0, "bid": 56.0, "route": 34.0,
+			"metrics": 26.0, "package": 103.0, "deal": 103.0},
+		{"density": 2.0, "touch": false, "seller": 74.0, "bid": 64.0, "route": 34.0,
+			"metrics": 28.0, "package": 124.0, "deal": 124.0},
+		{"density": 2.5, "touch": false, "seller": 74.0, "bid": 72.0, "route": 34.0,
+			"metrics": 32.0, "package": 136.0, "deal": 136.0},
+		{"density": 1.0, "touch": true, "seller": 74.0, "bid": 56.0, "route": 44.0,
+			"metrics": 44.0, "package": 103.0, "deal": 103.0},
+		{"density": 2.0, "touch": true, "seller": 74.0, "bid": 64.0, "route": 44.0,
+			"metrics": 44.0, "package": 124.0, "deal": 124.0},
+	]
+	for entry in cases:
+		ChromeDensity.sync(ChromeDensity.BASE, null, float(entry["density"]))
+		var touch := bool(entry["touch"])
+		var tag := "density %.1f touch %s" % [float(entry["density"]), str(touch)]
+		assert_almost_eq(MarketBoardLayout.card_height(74.0, touch), float(entry["seller"]),
+			0.01, "the seller card height at %s" % tag)
+		assert_almost_eq(MarketBoardLayout.card_height(56.0, touch), float(entry["bid"]),
+			0.01, "the bid bubble height at %s" % tag)
+		assert_almost_eq(MarketBoardLayout.outcome_route_h(touch), float(entry["route"]),
+			0.01, "the outcome route height at %s" % tag)
+		assert_almost_eq(MarketBoardLayout.outcome_metrics_h(touch), float(entry["metrics"]),
+			0.01, "the outcome metrics height at %s" % tag)
+		assert_almost_eq(MarketBoardLayout.package_height(), float(entry["package"]), 0.01,
+			"the package height at %s" % tag)
+		assert_almost_eq(MarketBoardLayout.deal_card_height(touch), float(entry["deal"]), 0.01,
+			"the deal card height at %s" % tag)
+		var deal_h := 44.0
+		var sold_h: float = MarketBoardLayout.outcome_height(true, touch, deal_h)
+		assert_almost_eq(sold_h, float(entry["route"]) + float(entry["metrics"]) + 12.0 + 2.0
+			+ 14.0 + 8.0 + deal_h, 0.01, "the sold outcome height at %s" % tag)
+		assert_almost_eq(MarketBoardLayout.outcome_height(false, touch, deal_h),
+			sold_h - 8.0 - deal_h, 0.01, "the open outcome height at %s" % tag)
+
+
+func test_market_cards_scale_type_fit_names_and_contain_flags() -> void:
+	var flag := EntityLabel.flag("ENG")
+	assert_not_null(flag, "ENG lost its flag")
+	var long_name := "A Very Long Club Name That Keeps Going ".repeat(4)
+	for profile in PROFILES:
+		_sync(profile)
+		var touch := bool(profile["touch"])
+		var tag := str(profile["name"])
+		for spec in [{"kind": "seller", "floor": 74.0, "lead": false},
+				{"kind": "bubble", "floor": 56.0, "lead": true}]:
+			var kind := str(spec["kind"])
+			var height: float = MarketBoardLayout.card_height(float(spec["floor"]), touch)
+			var rect := Rect2(24.0, 90.0, 380.0, height)
+			var card := MarketBoardChrome.make_card(focus, 0)
+			MarketBoardChrome.card_at(card, rect, {"name": long_name, "value": "£123.4M",
+				"note": "LEAD · +£1.4M (+6%) · SELECTED", "flag": flag,
+				"lead": bool(spec["lead"]), "selected": true, "live": true})
+			var bold := UiTheme.bold()
+			var name := card["name"] as Label
+			var value := card["value"] as Label
+			var note := card["note"] as Label
+			var icon := card["icon"] as TextureRect
+			assert_eq(name.get_theme_font_size("font_size"),
+				ChromeDensity.read_size(MarketBoardLayout.NAME_SIZE),
+				"the %s name ignored density at %s" % [kind, tag])
+			assert_eq(value.get_theme_font_size("font_size"),
+				ChromeDensity.read_size(MarketBoardLayout.VALUE_SIZE),
+				"the %s value ignored density at %s" % [kind, tag])
+			assert_eq(note.get_theme_font_size("font_size"),
+				ChromeDensity.read_size(MarketBoardLayout.NOTE_SIZE),
+				"the %s note ignored density at %s" % [kind, tag])
+			var bases: Array = ChromeRhythm.stack_baselines(rect.size.y, MarketBoardLayout.PAD_Y,
+				bold, MarketBoardLayout.NAME_SIZE, MarketBoardLayout.NOTE_SIZE)
+			assert_almost_eq(_baseline(name, bold, MarketBoardLayout.NAME_SIZE),
+				float(bases[0]), 0.01,
+				"the %s name left its stacked baseline at %s" % [kind, tag])
+			assert_almost_eq(_baseline(value, bold, MarketBoardLayout.VALUE_SIZE),
+				float(bases[0]), 0.01,
+				"the %s value left the name baseline at %s" % [kind, tag])
+			assert_almost_eq(_baseline(note, bold, MarketBoardLayout.NOTE_SIZE),
+				float(bases[1]), 0.01,
+				"the %s note left its stacked baseline at %s" % [kind, tag])
+			assert_true(name.text.ends_with(ChromeRhythm.ELLIPSIS),
+				"the long %s name did not ellipsize at %s" % [kind, tag])
+			_check_box(name, bold, MarketBoardLayout.NAME_SIZE, Rect2(Vector2.ZERO, rect.size),
+				tag, "%s name" % kind)
+			_check_box(value, bold, MarketBoardLayout.VALUE_SIZE,
+				Rect2(Vector2.ZERO, rect.size), tag, "%s value" % kind)
+			_check_box(note, bold, MarketBoardLayout.NOTE_SIZE, Rect2(Vector2.ZERO, rect.size),
+				tag, "%s note" % kind)
+			var name_box := _glyph_box(name, bold, MarketBoardLayout.NAME_SIZE)
+			var value_box := _glyph_box(value, bold, MarketBoardLayout.VALUE_SIZE)
+			assert_lte(name_box.end.x, value_box.position.x - MarketBoardLayout.FEE_GAP + 0.01,
+				"the %s name ran under the fee at %s" % [kind, tag])
+			assert_almost_eq(value_box.end.x, rect.size.x - MarketBoardLayout.PAD_X, 0.01,
+				"the %s fee left the card right padding at %s" % [kind, tag])
+			assert_true(icon.visible, "the %s lost its club flag at %s" % [kind, tag])
+			assert_almost_eq(icon.position.x, MarketBoardLayout.PAD_X, 0.01,
+				"the %s flag left the card left padding at %s" % [kind, tag])
+			assert_almost_eq(icon.size.y, minf(float(ChromeDensity.read_size(
+				MarketBoardLayout.NAME_SIZE)), MarketBoardLayout.FLAG_CAP), 0.01,
+				"the %s flag ignored the name size at %s" % [kind, tag])
+			var name_top: float = float(bases[0]) - ChromeRhythm.ascent(bold,
+				MarketBoardLayout.NAME_SIZE)
+			var name_center: float = name_top + ChromeRhythm.box_h(bold,
+				MarketBoardLayout.NAME_SIZE) * 0.5
+			assert_almost_eq(icon.position.y + icon.size.y * 0.5, name_center, 0.01,
+				"the %s flag left the name line at %s" % [kind, tag])
+			assert_gte(icon.position.y, -0.01,
+				"the %s flag clipped the card top at %s" % [kind, tag])
+			assert_lte(icon.position.y + icon.size.y, rect.size.y + 0.01,
+				"the %s flag clipped the card bottom at %s" % [kind, tag])
+
+
+func test_sold_outcome_card_scales_metrics_and_contains_its_labels() -> void:
+	var seller_flag := EntityLabel.flag("ENG")
+	var buyer_flag := EntityLabel.flag("ESP")
+	assert_not_null(seller_flag, "ENG lost its flag")
+	assert_not_null(buyer_flag, "ESP lost its flag")
+	var long_seller := "A Very Long Selling Club Name ".repeat(4)
+	var long_buyer := "Another Very Long Buying Club Name ".repeat(4)
+	for profile in PROFILES:
+		_sync(profile)
+		var touch := bool(profile["touch"])
+		var tag := str(profile["name"])
+		var pad := MarketBoardLayout.PAD_X
+		var card := Rect2(24.0, 80.0, 520.0,
+			MarketBoardLayout.outcome_height(true, touch, 44.0))
+		var route := Rect2(card.position.x + pad, card.position.y + 12.0,
+			card.size.x - pad * 2.0, MarketBoardLayout.outcome_route_h(touch))
+		var metrics := Rect2(card.position.x + pad, route.end.y + 2.0,
+			card.size.x - pad * 2.0, MarketBoardLayout.outcome_metrics_h(touch))
+		var panel := MarketBoardChrome.make_outcome(focus, 0)
+		MarketBoardChrome.outcome_at(panel, card, {"sold": true,
+			"seller_name": long_seller, "buyer_name": long_buyer,
+			"seller_flag": seller_flag, "buyer_flag": buyer_flag,
+			"metrics": "ASK £123.4M   FEE £123.4M", "delta": "−£0.6M (−3%)",
+			"route_rect": route, "metrics_rect": metrics})
+		var bold := UiTheme.bold()
+		var route_y := 12.0
+		var route_base: float = route_y + ChromeRhythm.row_baseline(route.size.y, bold,
+			MarketBoardLayout.ROUTE_SIZE)
+		var metrics_y: float = route_y + route.size.y + 2.0
+		var metrics_base: float = metrics_y + ChromeRhythm.row_baseline(metrics.size.y, bold,
+			MarketBoardLayout.METRICS_SIZE)
+		var local := Rect2(Vector2.ZERO, card.size)
+		var seller := panel.get_node("Seller") as Label
+		var buyer := panel.get_node("Buyer") as Label
+		var arrow := panel.get_node("Arrow") as Label
+		var band := panel.get_node("Metrics") as Label
+		var delta := panel.get_node("Delta") as Label
+		for entry in [[seller, MarketBoardLayout.ROUTE_SIZE, route_base, "seller"],
+				[buyer, MarketBoardLayout.ROUTE_SIZE, route_base, "buyer"],
+				[arrow, MarketBoardLayout.ROUTE_SIZE, route_base, "arrow"],
+				[band, MarketBoardLayout.METRICS_SIZE, metrics_base, "metrics"],
+				[delta, MarketBoardLayout.METRICS_SIZE, metrics_base, "delta"]]:
+			var label := entry[0] as Label
+			var size := int(entry[1])
+			var what := "outcome %s" % str(entry[3])
+			assert_true(label.visible, "the %s hid at %s" % [what, tag])
+			assert_eq(label.get_theme_font_size("font_size"), ChromeDensity.read_size(size),
+				"the %s ignored density at %s" % [what, tag])
+			assert_almost_eq(_baseline(label, bold, size), float(entry[2]), 0.01,
+				"the %s left its band baseline at %s" % [what, tag])
+			_check_box(label, bold, size, local, tag, what)
+		assert_true(seller.text.ends_with(ChromeRhythm.ELLIPSIS),
+			"the long seller name did not ellipsize at %s" % tag)
+		assert_true(buyer.text.ends_with(ChromeRhythm.ELLIPSIS),
+			"the long buyer name did not ellipsize at %s" % tag)
+		var seller_box := _glyph_box(seller, bold, MarketBoardLayout.ROUTE_SIZE)
+		var buyer_box := _glyph_box(buyer, bold, MarketBoardLayout.ROUTE_SIZE)
+		var arrow_box := _glyph_box(arrow, bold, MarketBoardLayout.ROUTE_SIZE)
+		var band_box := _glyph_box(band, bold, MarketBoardLayout.METRICS_SIZE)
+		var delta_box := _glyph_box(delta, bold, MarketBoardLayout.METRICS_SIZE)
+		var mid_x: float = pad + route.size.x * 0.5
+		assert_lte(seller_box.end.x, mid_x + 0.01,
+			"the outcome seller name crossed the middle at %s" % tag)
+		assert_gte(buyer_box.position.x, mid_x - 0.01,
+			"the outcome buyer name crossed the middle at %s" % tag)
+		assert_almost_eq(arrow_box.get_center().x, mid_x, 0.01,
+			"the outcome arrow left the middle at %s" % tag)
+		assert_almost_eq(band.position.x + band.size.x,
+			delta_box.position.x - ChromeRhythm.CLEAR, 0.01,
+			"the outcome metrics band lost its clear gap before the delta at %s" % tag)
+		assert_lte(band_box.end.x, delta_box.position.x - ChromeRhythm.CLEAR + 0.01,
+			"the outcome metrics text ran under the delta at %s" % tag)
+		assert_almost_eq(delta_box.end.x, pad + metrics.size.x, 0.01,
+			"the outcome delta left the metrics right edge at %s" % tag)
+		var seller_icon := panel.get_node("SellerFlag") as TextureRect
+		var buyer_icon := panel.get_node("BuyerFlag") as TextureRect
+		var flag_h: float = minf(float(ChromeDensity.read_size(MarketBoardLayout.ROUTE_SIZE)),
+			MarketBoardLayout.FLAG_CAP)
+		for pair in [[seller_icon, "seller"], [buyer_icon, "buyer"]]:
+			var icon := pair[0] as TextureRect
+			var what := "outcome %s flag" % str(pair[1])
+			assert_true(icon.visible, "the %s hid at %s" % [what, tag])
+			assert_almost_eq(icon.size.y, flag_h, 0.01,
+				"the %s ignored the route font at %s" % [what, tag])
+			assert_almost_eq(icon.position.y + icon.size.y * 0.5,
+				route_y + route.size.y * 0.5, 0.01,
+				"the %s left the route band centre at %s" % [what, tag])
+			assert_gte(icon.position.y, -0.01, "the %s clipped the card top at %s" % [what, tag])
+			assert_lte(icon.position.y + icon.size.y, card.size.y + 0.01,
+				"the %s clipped the card bottom at %s" % [what, tag])
+		assert_almost_eq(seller_icon.position.x + seller_icon.size.x
+			+ MarketBoardLayout.FLAG_GAP, seller.position.x, 0.01,
+			"the seller flag is not ahead of the fitted name at %s" % tag)
+		assert_almost_eq(buyer_icon.position.x + buyer_icon.size.x
+			+ MarketBoardLayout.FLAG_GAP, buyer_box.position.x, 0.01,
+			"the buyer flag is not ahead of the fitted name at %s" % tag)
+		assert_gte(buyer_icon.position.x, mid_x - 0.01,
+			"the buyer flag crossed into the seller half at %s" % tag)
+
+
+func test_package_card_scales_centres_and_fits_every_line() -> void:
+	var long_line := "£250K/WK · 5 YEARS · A VERY LONG CONTRACT LINE THAT KEEPS GOING ".repeat(3)
+	var long_foot := "AGENT £1.2M · BONUS £500K · SELL-ON 10% ".repeat(4)
+	for profile in PROFILES:
+		_sync(profile)
+		var tag := str(profile["name"])
+		var height: float = MarketBoardLayout.deal_card_height(bool(profile["touch"]))
+		for extra in [0.0, 20.0]:
+			var rect := Rect2(24.0, 80.0, 420.0, height + extra)
+			var panel := MarketBoardChrome.make_package(focus, 0)
+			MarketBoardChrome.package_at(panel, rect, {"caption": "FEE",
+				"fee": "£123,456,789", "line": long_line, "foot": long_foot})
+			var bold := UiTheme.bold()
+			var bases: Array = MarketBoardLayout.package_baselines(rect.size.y)
+			var local := Rect2(Vector2.ZERO, rect.size)
+			var room := maxf(rect.size.x - MarketBoardLayout.PAD_X * 2.0, 0.0)
+			var entries := [
+				[panel.get_node("Caption") as Label, MarketBoardLayout.PACKAGE_CAPTION_SIZE,
+					"caption"],
+				[panel.get_node("Fee") as Label, MarketBoardLayout.PACKAGE_FEE_SIZE, "fee"],
+				[panel.get_node("Line") as Label, MarketBoardLayout.PACKAGE_LINE_SIZE, "line"],
+				[panel.get_node("Foot") as Label, MarketBoardLayout.PACKAGE_FOOT_SIZE, "foot"],
+			]
+			for i in range(entries.size()):
+				var label := entries[i][0] as Label
+				var size := int(entries[i][1])
+				var what := "package %s at %s (+%s)" % [str(entries[i][2]), tag, str(extra)]
+				assert_eq(label.get_theme_font_size("font_size"), ChromeDensity.read_size(size),
+					"the %s ignored density" % what)
+				assert_almost_eq(_baseline(label, bold, size), float(bases[i]), 0.01,
+					"the %s left its stack baseline" % what)
+				_check_box(label, bold, size, local, tag, what)
+				assert_almost_eq(label.position.x, MarketBoardLayout.PAD_X, 0.01,
+					"the %s left the card left padding" % what)
+				assert_almost_eq(label.size.x, room, 0.01,
+					"the %s did not claim the full room" % what)
+			var line := entries[2][0] as Label
+			var foot := entries[3][0] as Label
+			assert_true(line.text.ends_with(ChromeRhythm.ELLIPSIS),
+				"the long package line did not ellipsize at %s" % tag)
+			assert_true(foot.text.ends_with(ChromeRhythm.ELLIPSIS),
+				"the long package foot did not ellipsize at %s" % tag)
+			var first_box := _glyph_box(entries[0][0] as Label, bold,
+				MarketBoardLayout.PACKAGE_CAPTION_SIZE)
+			var last_box := _glyph_box(foot, bold, MarketBoardLayout.PACKAGE_FOOT_SIZE)
+			assert_gte(first_box.position.y, 8.0 - 0.01,
+				"the package stack clipped the top padding at %s" % tag)
+			assert_lte(last_box.end.y, rect.size.y - 8.0 + 0.01,
+				"the package stack clipped the bottom padding at %s" % tag)
+			assert_almost_eq(first_box.position.y,
+				rect.size.y - last_box.end.y, 0.01,
+				"the package stack is not vertically centred at %s" % tag)
+
+
+func test_market_war_sheet_cards_and_wide_bids_follow_density() -> void:
+	var bids: Array = []
+	for i in range(2):
+		bids.append({"id": "bid:%d" % i, "state": MarketWars.ACTIVE,
+			"buyer_name": "Buyer %d" % i, "buyer_id": "ENG-C%d" % i,
+			"buyer_country": "ENG", "fee": 8_000_000 - i * 1_000_000,
+			"score": 0.8 - i * 0.1, "lead": i == 0, "live": true,
+			"weight": 0.8 - i * 0.2})
+	for profile in PROFILES:
+		_sync(profile)
+		var vp: Vector2 = profile["vp"]
+		var touch := bool(profile["touch"])
+		var tag := str(profile["name"])
+		var view := {"empty": false, "layout": "open", "state": MarketWars.OPEN,
+			"can_act": false, "touch": touch, "player_name": "Probe", "player_id": "p1",
+			"seller_id": "ENG-LIV1", "seller_name": "Liverpool",
+			"seller_country": "ENG", "ask": 8_000_000, "total": 2, "top": bids,
+			"rest": [], "timeline": []}
+		var items: Array = LeagueWarSheet.new().layout(vp, view)
+		var seller: Dictionary = {}
+		var bubbles: Array = []
+		var bids_caption: Dictionary = {}
+		var timeline: Dictionary = {}
+		for item in items:
+			var kind := str(item.get("kind", ""))
+			if kind == "seller":
+				seller = item
+			if kind == "bubble":
+				bubbles.append(item)
+			if kind == "caption" and str(item.get("label", "")).begins_with("LIVE BIDS"):
+				bids_caption = item
+			if kind == "caption" and str(item.get("label", "")) == "TIMELINE":
+				timeline = item
+		assert_false(seller.is_empty(), "the open sheet lost its seller card at %s" % tag)
+		assert_eq(bubbles.size(), 2, "the open sheet lost its bid bubbles at %s" % tag)
+		assert_false(bids_caption.is_empty(), "the open sheet lost its BIDS caption at %s" % tag)
+		assert_false(timeline.is_empty(), "the open sheet lost its TIMELINE caption at %s" % tag)
+		var seller_rect: Rect2 = seller["rect"]
+		assert_almost_eq(seller_rect.size.y,
+			MarketBoardLayout.card_height(LeagueWarSheet.SELLER_H, touch), 0.01,
+			"the seller card left the shared height at %s" % tag)
+		var bid_rects: Array = []
+		for item in bubbles:
+			var rect: Rect2 = item["rect"]
+			bid_rects.append(rect)
+			assert_almost_eq(rect.size.y, MarketBoardLayout.card_height(LeagueWarSheet.BUBBLE_H,
+				touch), 0.01, "a bid bubble left the shared height at %s" % tag)
+		var bids_rect: Rect2 = bids_caption["rect"]
+		var timeline_rect: Rect2 = timeline["rect"]
+		var first_bid: Rect2 = bid_rects[0]
+		var last_bubble: Rect2 = bid_rects[bid_rects.size() - 1]
+		if vp.x >= LeagueWarSheet.WIDE_AT:
+			assert_almost_eq(bids_rect.position.y, seller_rect.position.y, 0.01,
+				"wide BIDS does not start at the seller top at %s" % tag)
+			assert_gt(first_bid.position.x, seller_rect.end.x,
+				"the wide bid column does not sit beside the seller at %s" % tag)
+			assert_almost_eq(timeline_rect.position.y,
+				maxf(last_bubble.end.y + 4.0, seller_rect.end.y) + 12.0, 0.01,
+				"the lane did not continue past both columns at %s" % tag)
+		else:
+			assert_almost_eq(bids_rect.position.y, seller_rect.end.y + 10.0, 0.01,
+				"narrow BIDS did not drop 10 units under the seller at %s" % tag)
+			assert_almost_eq(timeline_rect.position.y, last_bubble.end.y + 16.0, 0.01,
+				"the narrow lane did not continue after the bids at %s" % tag)
+
+
+func test_market_war_outcome_card_and_bands_follow_density() -> void:
+	for profile in PROFILES:
+		_sync(profile)
+		var touch := bool(profile["touch"])
+		var tag := str(profile["name"])
+		for sold in [false, true]:
+			var view := {"empty": false, "layout": "outcome",
+				"outcome_kind": "sold" if sold else "collapsed",
+				"state": MarketWars.SETTLED if sold else MarketWars.COLLAPSED,
+				"status_line": "SOLD · 2026-08-21", "player_id": "p1",
+				"player_name": "Probe", "opens_on": "2026-08-20", "can_act": false,
+				"touch": touch, "ask": 10_000_000, "fee": 9_000_000,
+				"ask_delta": "−£1.0M (−10%)" if sold else "",
+				"deal_id": "deal:probe:1" if sold else "",
+				"can_open_deal": sold, "outcome_note": "" if sold else "NO BIDS",
+				"seller_id": "ENG-MUN1", "seller_name": "Man Utd",
+				"seller_country": "ENG", "winner_id": "ENG-NFO1",
+				"winner_name": "Forest", "winner_country": "ENG", "total": 0,
+				"top": [], "rest": [], "timeline": []}
+			var items: Array = LeagueWarSheet.new().layout(Vector2(1600, 900), view)
+			var outcome: Dictionary = {}
+			var deal: Dictionary = {}
+			for item in items:
+				if str(item.get("kind", "")) == "outcome":
+					outcome = item
+				if str(item.get("label", "")) == "OPEN DEAL":
+					deal = item
+			assert_false(outcome.is_empty(), "the sold war lost its outcome card at %s" % tag)
+			var rect: Rect2 = outcome["rect"]
+			var deal_h: float = 44.0
+			assert_almost_eq(rect.size.y,
+				MarketBoardLayout.outcome_height(sold, touch, deal_h), 0.01,
+				"the war outcome card left its shared height at %s" % tag)
+			var route: Rect2 = outcome["route_rect"]
+			var metrics: Rect2 = outcome["metrics_rect"]
+			assert_almost_eq(route.size.y, MarketBoardLayout.outcome_route_h(touch), 0.01,
+				"the war route band left its shared height at %s" % tag)
+			assert_almost_eq(metrics.size.y, MarketBoardLayout.outcome_metrics_h(touch), 0.01,
+				"the war metrics band left its shared height at %s" % tag)
+			assert_almost_eq(route.position.y, rect.position.y + 12.0, 0.01,
+				"the war route band lost its top inset at %s" % tag)
+			assert_almost_eq(metrics.position.y, route.end.y + 2.0, 0.01,
+				"the war metrics band lost its gap under the route at %s" % tag)
+			if sold:
+				assert_false(deal.is_empty(), "the sold war lost its deal door at %s" % tag)
+				var deal_rect: Rect2 = deal["rect"]
+				assert_almost_eq(deal_rect.position.y, metrics.end.y + 8.0, 0.01,
+					"the war deal door lost its gap under the metrics at %s" % tag)
+			else:
+				assert_true(deal.is_empty(), "the collapsed war offered a deal door at %s" % tag)
+
+
+func test_a_six_bid_war_fits_on_dense_desktops_and_scrolls_on_phones() -> void:
+	var bids: Array = []
+	for i in range(6):
+		bids.append({"id": "bid:%d" % i, "state": MarketWars.ACTIVE if i % 2 == 0
+			else MarketWars.WITHDRAWN, "buyer_name": "Buyer %d" % i,
+			"buyer_id": "ENG-C%d" % i, "buyer_country": "ENG",
+			"fee": 9_000_000 - i * 500_000, "score": 0.9 - float(i) * 0.1,
+			"lead": i == 0, "live": i % 2 == 0, "weight": 1.0 - float(i) * 0.14})
+	var timeline: Array = []
+	for i in range(6):
+		timeline.append({"date": "2026-08-20", "kind": "raise", "detail": "step %d" % i})
+	var base := {
+		"empty": false, "war_id": "war:dense:1", "date": "2026-08-20",
+		"state": MarketWars.OPEN, "player_id": "probe-player", "player_name": "Probe",
+		"closes_on": "2026-08-31", "opens_on": "2026-08-20", "can_act": true,
+		"bids": bids, "top": bids.slice(0, 3), "rest": bids.slice(3), "total": 6,
+		"ask": 8_000_000, "seller_id": "ENG-LIV1", "seller_name": "Liverpool",
+		"seller_country": "ENG", "timeline": timeline,
+	}
+	for density in [1.0, 2.0, 2.5]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		var desktop: Dictionary = base.duplicate(true)
+		desktop["touch"] = false
+		var desk_items: Array = LeagueWarSheet.new().layout(Vector2(1600, 900), desktop)
+		var desk_body := LeagueBody.new()
+		desk_body.set_sheet(desk_items, Vector2(1600, 900), true, 0.0)
+		assert_eq(desk_body.max_scroll(), 0.0,
+			"a six-bid war needs a desktop scroll at density %s" % str(density))
+		desk_body.free()
+		for vp in [Vector2(360, 640), Vector2(411, 914)]:
+			var phone: Dictionary = base.duplicate(true)
+			phone["touch"] = true
+			var phone_items: Array = LeagueWarSheet.new().layout(vp, phone)
+			for item in phone_items:
+				var rect: Rect2 = item["rect"]
+				assert_gte(rect.position.x, 0.0,
+					"a dense war row starts left of the phone at %s" % str(vp))
+				assert_lte(rect.end.x, vp.x,
+					"a dense war row runs past the phone at %s" % str(vp))
+			var phone_body := LeagueBody.new()
+			phone_body.set_sheet(phone_items, vp, true, 0.0)
+			if vp.x <= 360.0:
+				assert_gt(phone_body.max_scroll(), 0.0,
+					"a six-bid war does not scroll on a 360x640 phone at density %s" % str(density))
+			assert_eq(phone_body.max_hscroll(), 0.0,
+				"a six-bid war scrolls sideways at %s" % str(vp))
+			phone_body.free()
+
+
+func test_market_deal_sheet_cards_share_the_card_height_across_density() -> void:
+	var phone := {"name": "phone-360", "density": 1.0, "touch": true,
+		"vp": Vector2(360, 640)}
+	var cases: Array = PROFILES.duplicate()
+	cases.append(phone)
+	for profile in cases:
+		_sync(profile)
+		var vp: Vector2 = profile["vp"]
+		var touch := bool(profile["touch"])
+		var tag := str(profile["name"])
+		var view := {"empty": false, "deal_id": "deal:card:1", "deal": {},
+			"player_id": "P-1", "player_name": "Ada", "from_name": "Arsenal",
+			"to_name": "Chelsea", "from_id": "ENG-ARS1", "to_id": "ENG-CHE1",
+			"from_country": "ENG", "to_country": "ENG", "fee_text": "£5.0M",
+			"wage_text": "£20K/WK", "agent_text": "£0", "bonus_text": "£0",
+			"sell_on_text": "0%", "years": 3, "date": "2026-08-20", "state": "signed",
+			"reason": "", "clears_on": "", "details": false, "trail": false,
+			"can_act": false, "touch": touch, "window": {"open": true},
+			"timeline": [], "checks": []}
+		var route: Dictionary = {}
+		var pkg: Dictionary = {}
+		for item in LeagueDealSheet.new().layout(vp, view):
+			if str(item["kind"]) == "outcome":
+				route = item
+			if str(item["kind"]) == "package":
+				pkg = item
+		assert_false(route.is_empty(), "the deal lost its route card at %s" % tag)
+		assert_false(pkg.is_empty(), "the deal lost its package card at %s" % tag)
+		var want: float = MarketBoardLayout.deal_card_height(touch)
+		var route_rect: Rect2 = route["rect"]
+		var pkg_rect: Rect2 = pkg["rect"]
+		assert_almost_eq(route_rect.size.y, want, 0.01,
+			"the route card left the shared deal height at %s" % tag)
+		assert_almost_eq(pkg_rect.size.y, want, 0.01,
+			"the package card left the shared deal height at %s" % tag)
+		assert_gte(route_rect.size.y, MarketBoardLayout.package_height() - 0.01,
+			"the deal cards fell under the package stack at %s" % tag)
+		var inner: Rect2 = route["route_rect"]
+		var route_h: float = MarketBoardLayout.outcome_route_h(touch)
+		var pad: float = MarketBoardLayout.PAD_X
+		assert_almost_eq(inner.size.y, route_h, 0.01,
+			"the route band left its shared height at %s" % tag)
+		assert_almost_eq(inner.position.y,
+			route_rect.position.y + (route_rect.size.y - route_h) * 0.5, 0.01,
+			"the route band is not centred in its card at %s" % tag)
+		assert_almost_eq(inner.position.x, route_rect.position.x + pad, 0.01,
+			"the route band left the card left padding at %s" % tag)
+		assert_almost_eq(inner.size.x, route_rect.size.x - pad * 2.0, 0.01,
+			"the route band left the card right padding at %s" % tag)
+		if vp.x >= LeagueDealSheet.WIDE_AT:
+			assert_almost_eq(route_rect.position.y, pkg_rect.position.y, 0.01,
+				"the wide deal cards do not sit side by side at %s" % tag)
+		else:
+			assert_gt(pkg_rect.position.y, route_rect.end.y,
+				"the phone package is not below the route at %s" % tag)
+
+
+func _war_line_view(touch: bool) -> Dictionary:
+	var bids: Array = []
+	for i in range(2):
+		bids.append({"id": "bid:%d" % i, "state": MarketWars.ACTIVE,
+			"buyer_name": "Buyer %d" % i, "buyer_id": "ENG-C%d" % i,
+			"buyer_country": "ENG", "fee": 8_000_000 - i * 1_000_000,
+			"score": 0.8 - i * 0.1, "lead": i == 0, "live": true,
+			"weight": 0.8 - i * 0.2})
+	return {"empty": false, "layout": "open", "state": MarketWars.OPEN,
+		"can_act": true, "touch": touch, "player_name": "Probe", "player_id": "p1",
+		"seller_id": "ENG-LIV1", "seller_name": "Liverpool", "seller_country": "ENG",
+		"ask": 8_000_000, "total": 2, "top": bids, "rest": [],
+		"timeline": [{"date": "2026-08-20", "kind": "open", "detail": ""}]}
+
+
+func _text_ink(item: Dictionary) -> Rect2:
+	var kind := str(item.get("kind", ""))
+	var rect: Rect2 = item.get("rect", Rect2())
+	var font: Font = UiTheme.bold() if kind != "note" else UiTheme.medium()
+	var size: int = SheetLane.NOTE_TEXT_SIZE
+	if kind == "caption":
+		size = SheetLane.CAPTION_SIZE
+	elif kind == "title":
+		size = SheetLane.TITLE_SIZE
+	var asc: float = ChromeRhythm.ascent(font, size)
+	var desc: float = ChromeRhythm.descent(font, size)
+	var base: float = maxf(16.0 if kind == "title" else 14.0, asc)
+	return Rect2(rect.position.x, rect.position.y + base - asc, rect.size.x, asc + desc)
+
+
+func test_market_sheet_lines_scale_with_the_readable_text_floor() -> void:
+	for density in [1.0, 2.0, 2.5]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		var tag := "density %.1f" % density
+		var floor_px: int = ChromeDensity.min_units()
+		assert_true(floor_px == 10 or floor_px == 16 or floor_px == 20,
+			"the readable floor changed (%d)" % floor_px)
+		var box10: float = ChromeRhythm.box_h(UiTheme.bold(), 10)
+		var want_title_step: float = maxf(28.0, box10 + ChromeRhythm.CLEAR)
+		var want_tail_step: float = maxf(24.0, box10 + ChromeRhythm.CLEAR)
+		for vp in [Vector2(1600, 900), Vector2(360, 640)]:
+			var items: Array = LeagueWarSheet.new().layout(vp, _war_line_view(vp.x < 500.0))
+			var title: Dictionary = {}
+			var status: Dictionary = {}
+			var header: Dictionary = {}
+			var helper: Dictionary = {}
+			var timeline: Dictionary = {}
+			var first_bubble: Rect2 = Rect2()
+			for item in items:
+				var kind := str((item as Dictionary).get("kind", ""))
+				var label := str((item as Dictionary).get("label", ""))
+				if kind == "title":
+					title = item
+				elif kind == "note" and label.begins_with("OPEN"):
+					status = item
+				elif kind == "caption" and label.begins_with("LIVE BIDS"):
+					header = item
+				elif kind == "note" and label.begins_with("SELECT A BID"):
+					helper = item
+				elif kind == "caption" and label == "TIMELINE":
+					timeline = item
+				elif kind == "bubble" and first_bubble == Rect2():
+					first_bubble = (item as Dictionary)["rect"]
+			for need in [[title, "title"], [status, "status"], [header, "header"],
+					[helper, "helper"], [timeline, "timeline"]]:
+				assert_false((need[0] as Dictionary).is_empty(),
+					"the war lost its %s line at %s %s" % [str(need[1]), tag, str(vp)])
+			var title_ink := _text_ink(title)
+			var status_ink := _text_ink(status)
+			var header_ink := _text_ink(header)
+			var helper_ink := _text_ink(helper)
+			var timeline_ink := _text_ink(timeline)
+			assert_gte(status_ink.position.y - title_ink.end.y, ChromeRhythm.CLEAR - 0.01,
+				"the title does not clear the status line at %s %s" % [tag, str(vp)])
+			assert_gte(timeline_ink.position.y - helper_ink.end.y, ChromeRhythm.CLEAR - 0.01,
+				"the helper does not clear TIMELINE at %s %s" % [tag, str(vp)])
+			if density > 1.0:
+				assert_gte(first_bubble.position.y - header_ink.end.y,
+					ChromeRhythm.CLEAR - 0.01,
+					"the bid heading does not clear the next row at %s %s" % [tag, str(vp)])
+			var title_step: float = (status["rect"] as Rect2).position.y \
+				- (title["rect"] as Rect2).position.y
+			var tail_step: float = (timeline["rect"] as Rect2).position.y \
+				- (helper["rect"] as Rect2).position.y
+			assert_almost_eq(title_step, want_title_step, 0.01,
+				"the title step is not the shared step at %s %s" % [tag, str(vp)])
+			assert_almost_eq(tail_step, want_tail_step, 0.01,
+				"the helper step is not the shared step at %s %s" % [tag, str(vp)])
+			if density == 1.0:
+				assert_almost_eq((title["rect"] as Rect2).size.y, 24.0, 0.01,
+					"the title line moved at readable floor 10")
+				assert_almost_eq((status["rect"] as Rect2).size.y, 18.0, 0.01,
+					"the status line moved at readable floor 10")
+				assert_almost_eq((helper["rect"] as Rect2).size.y, 18.0, 0.01,
+					"the helper line moved at readable floor 10")
+				assert_almost_eq((timeline["rect"] as Rect2).size.y, 18.0, 0.01,
+					"the timeline line moved at readable floor 10")
+			if density == 2.5:
+				assert_almost_eq((title["rect"] as Rect2).size.y, 28.0, 0.01,
+					"the title line did not grow at readable floor 20")
+				assert_almost_eq((timeline["rect"] as Rect2).size.y, 28.0, 0.01,
+					"the timeline line did not grow at readable floor 20")
+		var holder := Control.new()
+		holder.theme = UiTheme.theme()
+		add_child(holder)
+		for kind in ["note", "caption", "title"]:
+			var label := WikiText.label(holder, "L_" + str(kind), 10, kind != "note",
+				UiTheme.color(&"text"))
+			var r := Rect2(24.0, 100.0, 300.0, 24.0)
+			MarketBoardChrome.text_at(label, r, str(kind), {"label": "Probe"}, 10)
+			var font: Font = UiTheme.bold() if kind != "note" else UiTheme.medium()
+			var size: int = SheetLane.TITLE_SIZE if kind == "title" \
+				else (SheetLane.CAPTION_SIZE if kind == "caption" \
+				else SheetLane.NOTE_TEXT_SIZE)
+			var want: float = maxf(16.0 if kind == "title" else 14.0,
+				ChromeRhythm.ascent(font, size))
+			assert_almost_eq(_label_baseline(label), r.position.y + want, 0.01,
+				"the %s baseline ignored the readable text at %s" % [str(kind), tag])
+		holder.free()
+		var lane := SheetLane.new(Vector2(360, 640), 10.0, 34.0, 6.0)
+		var lane_items: Array = []
+		lane.caption(lane_items, "TIMELINE", 18.0)
+		var want_caption_step: float = maxf(22.0, box10 + ChromeRhythm.CLEAR)
+		assert_almost_eq(lane.y, 10.0 + want_caption_step, 0.01,
+			"an explicit caption step ignored the readable text at %s" % tag)
+		lane.note(lane_items, "THIS NEGOTIATION IS CLOSED · OPENED 2026-08-20", 20.0, 6.0)
+		var want_note_step: float = maxf(26.0,
+			ChromeRhythm.box_h(UiTheme.medium(), 10) + ChromeRhythm.CLEAR)
+		assert_almost_eq(lane.y, 10.0 + want_caption_step + want_note_step, 0.01,
+			"the closed footer step ignored the readable text at %s" % tag)

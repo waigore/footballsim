@@ -151,11 +151,9 @@ func test_only_the_primary_door_is_gold() -> void:
 func test_the_touch_pose_drops_the_key_hints() -> void:
 	sheet.show_menu(false, 0.7, false, DESKTOP)
 	assert_eq((sheet._by_id["start"] as MenuDoor).hint, "ENTER", "desktop lost the Enter hint")
-	assert_false(sheet._foot_hint.text.begins_with("TAP"), "the desktop footer offered a tap")
 	sheet.show_menu(false, 0.7, true, PORTRAIT)
 	for id in MenuLayout.door_ids(false):
 		assert_eq((sheet._by_id[id] as MenuDoor).hint, "", "touch kept a key hint on %s" % id)
-	assert_true(sheet._foot_hint.text.begins_with("TAP"), "the touch footer did not offer a tap")
 
 
 func test_hover_lights_only_the_pointered_door() -> void:
@@ -174,22 +172,83 @@ func test_a_press_on_empty_space_answers_nothing() -> void:
 	assert_eq(sheet.button_at(Vector2(2.0, 2.0), DESKTOP), "", "the corner answered a hit")
 
 
-func test_the_footer_names_the_primary_door() -> void:
-	for vp in [DESKTOP, PHONE]:
-		_open(vp, true)
-		if sheet._foot_hint.visible:
-			assert_true(sheet._foot_hint.text.begins_with("ENTER  RESUME MATCH"),
-				"the footer named the wrong door at %s: %s" % [vp, sheet._foot_hint.text])
-		_open(vp, false)
-		if sheet._foot_hint.visible:
-			assert_true(sheet._foot_hint.text.begins_with("ENTER  START SIM"),
-				"a cold start's footer named the wrong door at %s" % vp)
-
-
-func test_the_volume_caption_follows_the_setting() -> void:
+func test_the_footer_rule_hint_and_music_are_gone() -> void:
+	assert_false(sheet.has_method("_lay_foot"), "the menu still lays out the old footer")
 	sheet.show_menu(false, 0.42, false, DESKTOP)
-	if sheet._foot_music.visible:
-		assert_true(sheet._foot_music.text.contains("42%"), "the music caption did not follow the volume")
+	for node in sheet.find_children("*", "Label", true, false):
+		var label := node as Label
+		assert_false(label.text.contains("MENU MUSIC"), "the menu still paints a music footer")
+		assert_false(label.text.contains("ENTER  START SIM"), "the menu still paints a footer hint")
+
+
+func test_the_menu_bar_names_the_snapshot_or_save_and_lines_up_with_doors() -> void:
+	for vp in [DESKTOP, PHONE]:
+		for has_match in [false, true]:
+			sheet.show_menu(has_match, 0.7, vp.y < 620.0, vp)
+			assert_true(sheet._bar.shown(), "the menu bar hid at %s" % vp)
+			assert_eq(sheet._bar._tip.text, "", "the menu bar added a tip at %s" % vp)
+			assert_true(sheet._bar._context.text.begins_with("SNAPSHOT · "),
+				"a menu with no season lost the snapshot at %s" % vp)
+			var left := 1e9
+			var lowest := 0.0
+			for b in MenuLayout.door_ids(has_match, false):
+				var dr: Rect2 = sheet.rect_for(str(b))
+				left = minf(left, dr.position.x)
+				lowest = maxf(lowest, dr.end.y)
+			assert_almost_eq(sheet._bar._context.position.x, left, 0.5,
+				"the bar text left the door column at %s" % vp)
+			assert_gte(sheet._bar.position.y - lowest, 8.0,
+				"the doors crowd the bar at %s" % vp)
+			assert_lte(sheet._bar.position.y + sheet._bar.size.y, vp.y - 56.0 + 0.5,
+				"the bar entered the reserved band at %s" % vp)
+
+
+func test_the_menu_and_bar_clear_the_band_and_each_other_at_every_size() -> void:
+	var sizes: Array = [Vector2(1280, 720), Vector2(1920, 1080), Vector2(844, 390),
+		Vector2(800, 360), Vector2(1097, 507), Vector2(411, 914)]
+	var ctx := {"save_open": true, "name": "My Save", "season_label": "2026-27",
+		"date": "2026-07-12"}
+	for inset in [0.0, 24.0]:
+		DisplayCaps.simulate_safe_margins(Vector4(0.0, 0.0, 0.0, inset))
+		for vp in sizes:
+			for touch in [false, true]:
+				for has_match in [false, true]:
+					sheet.show_menu(has_match, 0.7, touch, vp, false, ctx)
+					var band := Rect2(0.0, vp.y - DisplayCaps.safe_bottom(vp) - 56.0, vp.x, 56.0)
+					var rects: Array = []
+					for id in MenuLayout.door_ids(has_match, false):
+						var r: Rect2 = sheet.rect_for(str(id))
+						rects.append([str(id), r])
+						assert_false(r.intersects(band),
+							"the %s door entered the band at %s" % [id, vp])
+						assert_lte(r.end.y, band.position.y + 0.5,
+							"the %s door crossed the band at %s" % [id, vp])
+					var bar_rect := Rect2(sheet._bar.position, sheet._bar.size)
+					if sheet._bar.shown():
+						assert_false(bar_rect.intersects(band),
+							"the menu bar entered the band at %s" % vp)
+						assert_lte(bar_rect.end.y, band.position.y + 0.5,
+							"the menu bar crossed the band at %s" % vp)
+						for entry in rects:
+							assert_lte((entry[1] as Rect2).end.y + 8.0, bar_rect.position.y + 0.01,
+								"the %s door crowded the bar at %s" % [entry[0], vp])
+					for i in range(rects.size()):
+						for j in range(i + 1, rects.size()):
+							assert_false((rects[i][1] as Rect2).intersects(rects[j][1] as Rect2),
+								"%s overlaps %s at %s" % [rects[i][0], rects[j][0], vp])
+	DisplayCaps.clear_simulated_safe_margins()
+
+
+func test_the_menu_bar_hides_before_the_doors_shrink_on_a_short_window() -> void:
+	sheet.show_menu(true, 0.7, false, Vector2(640, 300), false,
+		{"save_open": false, "name": "", "season_label": "", "date": "2026-12-10"})
+	assert_false(sheet._bar.shown(), "the bar stayed on a window too short for its doors")
+	var band := Rect2(0.0, 300.0 - 56.0, 640.0, 56.0)
+	for id in MenuLayout.door_ids(true, false):
+		var r: Rect2 = sheet.rect_for(str(id))
+		assert_gte(r.size.y, MenuLayout.DOOR_FLOOR,
+			"the %s door shrank below its floor" % id)
+		assert_lte(r.end.y, band.position.y + 0.5, "the %s door entered the band" % id)
 
 
 func test_hiding_clears_the_hover() -> void:
@@ -316,7 +375,7 @@ func _control_ids(vp: Vector2, touch: bool) -> Array:
 	var band := HudControlsBand.new()
 	var paint := HudPaint.new(HudChrome.new(), vp)
 	var game := {"paused": false, "mode": Prefs.DEFAULT_MODE, "speed": 1.0,
-		"fast_mode": false, "camera_follow": true}
+		"fast_mode": false}
 	var ids: Array = []
 	for spec in band.control_specs(paint, game, touch):
 		ids.append(str(spec[0]))
@@ -447,7 +506,6 @@ func test_a_cold_start_keeps_the_seven_door_menu() -> void:
 	assert_eq(MenuLayout.primary_id(false, false), "start", "a cold start lost Start Sim's gold")
 	assert_eq(door("resume_season").size.x, 0.0, "a cold-start menu offered a resume door")
 	assert_gt(door("start").size.x, 0.0, "the start door is missing")
-	assert_false(MenuLayout.footer_hint(false, false).contains("RESUME"), "a cold start named a resume door")
 
 
 func test_a_loaded_season_adds_the_resume_door() -> void:
@@ -469,8 +527,11 @@ func test_the_season_door_is_the_gold_door_and_enter_returns_to_the_hub() -> voi
 	assert_eq(str(MenuLayout.door_hints(false, true)["resume_season"]), "ENTER",
 		"Resume Season has no confirm key")
 	assert_eq(str(MenuLayout.door_hints(false, true)["start"]), "T", "Start Sim lost its key")
-	assert_true(MenuLayout.footer_hint(false, false, true).begins_with("ENTER  RESUME SEASON"),
-		"the footer names the wrong door: %s" % MenuLayout.footer_hint(false, false, true))
+	var ctx := StatusContext.season_context(game.menus.league.season)
+	var save_line := StatusBarLayout.context(true, str(ctx.get("name", "")),
+		str(ctx.get("season_label", "")), str(ctx.get("date", "")))
+	assert_eq(game.menus.shell.menu._bar._context.text, save_line,
+		"a loaded season's menu bar did not name the save")
 	assert_true(game.menus.shell.key(KEY_ENTER), "Enter was not taken by the menu")
 	assert_false(game.menus.shell.visible, "Enter left the menu over the season")
 	assert_true(game.menus.league.is_open(), "Enter did not reopen the season")
@@ -489,8 +550,7 @@ func test_a_waiting_match_keeps_gold_and_the_season_sits_one_row_under() -> void
 	assert_eq(MenuLayout.primary_id(true, true), "resume", "the match lost the gold door to the season")
 	assert_eq(str(MenuLayout.door_hints(true, true)["resume"]), "ENTER", "Resume Match lost Enter")
 	assert_eq(str(MenuLayout.door_hints(true, true)["resume_season"]), "R", "Resume Season has no key")
-	assert_true(MenuLayout.footer_hint(true, false, true).begins_with("ENTER  RESUME MATCH"),
-		"the footer named the season over the match")
+	assert_true(game.menus.shell.menu._bar.shown(), "the season menu hid its status bar")
 	var menu_doors := MenuLayout.door_rects(vp(), true, true)
 	var first: Rect2 = menu_doors[0]["rect"]
 	var second: Rect2 = menu_doors[1]["rect"]
@@ -573,7 +633,50 @@ func test_start_sim_still_detaches_the_waiting_season() -> void:
 	press("start")
 	assert_true(game.select_open, "Start Sim did not open fixture setup")
 	assert_true(game.menus.league.season == null, "Start Sim kept the old season loaded")
+	game.selector._dirty = true
+	game.selector._sync_view()
+	assert_false(bool(game.selector.view.context.get("save_open", false)),
+		"the picker kept the detached season's save")
+	assert_true(game.selector.view.status_bar._context.text.begins_with("SNAPSHOT · "),
+		"the picker bar lost the snapshot after Start Sim")
 	game._close_select()
 	game.menus.open_menu()
 	assert_eq(door("resume_season").size.x, 0.0, "the resume door outlived the detached season")
 	assert_gt(door("start").size.x, 0.0, "Start Sim left the menu")
+
+
+func test_a_friendly_with_a_loaded_season_shows_that_save_in_the_picker() -> void:
+	load_season()
+	game.open_select()
+	game.selector._dirty = true
+	game.selector._sync_view()
+	var ctx := StatusContext.season_context(game.menus.league.season)
+	assert_true(bool(game.selector.view.context.get("save_open", false)),
+		"the friendly picker did not keep the loaded save")
+	assert_true(game.selector.view.status_bar._context.text.begins_with(str(ctx.get("name", ""))),
+		"the picker bar did not name the loaded save")
+	game._close_select()
+	game.menus.open_menu()
+
+
+func test_opening_the_menu_picker_and_dialog_makes_no_queries() -> void:
+	load_season()
+	PLDatabase.invalidate_caches()
+	var before := PLDatabase.query_count
+	game.menus.open_menu()
+	assert_eq(PLDatabase.query_count - before, 0, "opening the menu queried the database")
+	PLDatabase.invalidate_caches()
+	before = PLDatabase.query_count
+	StatusContext.season_context(game.menus.league.season)
+	StatusContext.snapshot_context()
+	assert_eq(PLDatabase.query_count - before, 0, "the status context queried the database")
+	PLDatabase.invalidate_caches()
+	before = PLDatabase.query_count
+	game.open_select(true)
+	assert_eq(PLDatabase.query_count - before, 0, "opening the picker queried the database")
+	game._close_select()
+	PLDatabase.invalidate_caches()
+	before = PLDatabase.query_count
+	game.menus.open_menu()
+	game.menus.ask_quit()
+	assert_eq(PLDatabase.query_count - before, 0, "opening a dialog queried the database")

@@ -177,9 +177,36 @@ func test_the_interest_card_renders_its_parts() -> void:
 	assert_eq(card._name.text, "MANCHESTER UNITED", "the card lost the club name")
 	assert_true(card._door_label.text.contains("FOLLOW MUN"), "the door lost its follow label")
 	assert_true(card._scrim.visible, "the card drew no scrim")
+	for pair in [[card._eyebrow, card._name], [card._name, card._state]]:
+		var upper: Label = pair[0]
+		var lower: Label = pair[1]
+		var upper_font := upper.get_theme_font("font")
+		var upper_px := upper.get_theme_font_size("font_size")
+		var upper_bottom := upper.position.y + upper_font.get_height(upper_px)
+		assert_lte(upper_bottom, lower.position.y + 0.01,
+			"the %s line overlapped the %s line" % [upper.name, lower.name])
+	var state_font := card._state.get_theme_font("font")
+	var state_px := card._state.get_theme_font_size("font_size")
+	var state_bottom := card._state.position.y + state_font.get_height(state_px)
+	assert_lte(state_bottom, card._door_panel.position.y + 0.01,
+		"the gold follow door covered the state line")
+	var panel_bottom := card._panel.position.y + card._panel.size.y
+	assert_lte(card._door_panel.position.y + card._door_panel.size.y, panel_bottom - 4.0,
+		"the follow door left the card")
 	menu.close()
 	card.show_menu(menu, Vector2(1280, 800))
 	assert_false(card.visible, "the card stayed up after the menu closed")
+	card.queue_free()
+
+
+func test_the_interest_card_always_shows_its_close_door_and_no_hint() -> void:
+	var card := InterestCard.new()
+	add_child(card)
+	var menu := InterestMenu.new()
+	menu.show("ENG-MUN1", "Manchester United", "MUN", false, Vector2(400, 300))
+	card.show_menu(menu, Vector2(1280, 800))
+	assert_true(card._close_panel.visible, "the close door hid until hovered")
+	assert_null(card.find_child("Hint", true, false), "the card kept its close hint line")
 	card.queue_free()
 
 
@@ -260,3 +287,183 @@ func test_the_overlays_paint_nothing_by_hand() -> void:
 		assert_eq(text.find("func _draw("), -1, "%s still owns a _draw" % path)
 		assert_eq(text.find("draw_rect"), -1, "%s still draws rectangles" % path)
 		assert_eq(text.find("draw_style_box"), -1, "%s still draws style boxes" % path)
+
+
+func _club_row(id: String, name: String, abbr: String) -> Dictionary:
+	return {"id": id, "name": name, "abbr": abbr, "club_id": id,
+		"color": UiTheme.color(&"gold")}
+
+
+func _player_row(id: String) -> Dictionary:
+	return {"id": id, "name": "Bukayo Saka", "pos": "RW", "ovr": 88, "club_id": "ENG-ARS1",
+		"club": "Arsenal", "next": "v MUN · 12/AUG", "status": "IN STAR",
+		"color": UiTheme.color(&"gold")}
+
+
+func _news_event() -> Dictionary:
+	return {"id": 1, "badge": "INJURY", "date": "2026-12-27", "club_id": "ENG-MUN1",
+		"club_name": "Manchester United", "headline": "SAKA INJURED",
+		"detail": "ARSENAL · 3 WEEKS", "new": true, "door": "player:P1"}
+
+
+func _assert_layers(board: InterestBoard) -> void:
+	var back := board.get_node_or_null("Back") as Control
+	var overlay := board.get_node_or_null("Overlay") as Control
+	var popover := board.get_node_or_null("Popover") as Control
+	assert_not_null(back, "the board lost its Back layer")
+	assert_not_null(overlay, "the board lost its Overlay layer")
+	assert_not_null(popover, "the board lost its Popover layer")
+	assert_eq(back.get_index(), 0, "Back is not the bottom layer")
+	assert_eq(overlay.get_index(), 1, "Overlay is not the middle layer")
+	assert_eq(popover.get_index(), 2, "Popover is not the top layer")
+	assert_true(overlay.get_index() > back.get_index(),
+		"the overlay layer paints behind the row plates")
+	assert_true(popover.get_index() > overlay.get_index(),
+		"the popover layer paints behind the overlay layer")
+	assert_eq(back.size, board.size, "Back does not fill the board")
+	assert_eq(overlay.size, board.size, "Overlay does not fill the board")
+	assert_eq(popover.size, board.size, "Popover does not fill the board")
+	for layer in [back, overlay, popover]:
+		assert_eq((layer as Control).mouse_filter, Control.MOUSE_FILTER_IGNORE,
+			"%s takes mouse input" % (layer as Control).name)
+	for node in board._chips:
+		assert_true((node as Control).get_parent() == overlay,
+			"%s is not parented to Overlay" % (node as Control).name)
+	for node in board._removes:
+		assert_true((node as Control).get_parent() == overlay,
+			"%s is not parented to Overlay" % (node as Control).name)
+	for node in board._lists:
+		assert_true((node as Control).get_parent() == popover,
+			"%s is not parented to Popover" % (node as Control).name)
+	for pool in [board._results, board._clubs, board._players, board._news_cards,
+			board._ticks, board._selects, board._captions, board._notes]:
+		for node in pool:
+			assert_true((node as Control).get_parent() == back,
+				"%s is not parented to Back" % (node as Control).name)
+	assert_true(board._field.get_parent() == back, "the search field is not on Back")
+	for raw in board._more_fields:
+		var panel: Control = (raw as Dictionary)["panel"]
+		assert_true(panel.get_parent() == back, "a second search field is not on Back")
+
+
+func test_a_chip_minted_before_the_rows_still_paints_above_their_plates() -> void:
+	var board := InterestBoard.new()
+	add_child(board)
+	board.size = Vector2(600.0, 400.0)
+	board.settle([{"kind": "chip", "label": "FILTER", "rect": Rect2(24.0, 40.0, 88.0, 28.0)}],
+		false)
+	assert_eq(board._chips.size(), 1, "the chip-only settle minted no chip")
+	assert_eq((board._chips[0] as Control).name, "Chip0",
+		"the chip-first settle did not mint Chip0")
+	var rows: Array = [
+		{"id": "interest:add:ENG-ARS1", "kind": "result",
+			"club": _club("ENG-ARS1", "Arsenal", "ARS"),
+			"rect": Rect2(24.0, 76.0, 600.0, 40.0)},
+		{"id": "club:ENG-MUN1", "kind": "club",
+			"club": _club_row("ENG-MUN1", "Manchester United", "MUN"),
+			"rect": Rect2(24.0, 126.0, 600.0, 48.0)},
+		{"id": "interest:remove:ENG-MUN1", "kind": "remove",
+			"rect": Rect2(536.0, 134.0, 88.0, 32.0)},
+		{"id": "interest:follow:ENG-MUN1", "kind": "chip", "label": "FOLLOWING",
+			"rect": Rect2(440.0, 134.0, 88.0, 28.0)},
+		{"id": "interest:alerts:ENG-MUN1", "kind": "chip", "label": "ALERTS ▾",
+			"rect": Rect2(340.0, 134.0, 94.0, 28.0)},
+		{"id": "club:custom:1", "kind": "club",
+			"club": _club_row("custom:1", "Waigore Athletic", "WAI"),
+			"rect": Rect2(24.0, 182.0, 600.0, 48.0)},
+		{"id": "interest:remove:custom:1", "kind": "remove",
+			"rect": Rect2(536.0, 190.0, 88.0, 32.0)},
+		{"id": "interest:alerts:custom:1", "kind": "chip", "label": "ALERTS ▾",
+			"rect": Rect2(340.0, 190.0, 94.0, 28.0)},
+	]
+	board.settle(rows, false)
+	_assert_layers(board)
+	assert_true((board._chips[0] as Control).get_parent() == board._overlay,
+		"the earlier-minted Chip0 did not sit on the overlay layer")
+	assert_eq(board._chips.size(), 3, "the rows did not reuse the Chip0 pool")
+	assert_eq(board._clubs.size(), 2, "the built-in and custom rows did not pool two plates")
+	assert_eq(board._removes.size(), 2, "the two rows did not pool two REMOVE doors")
+	assert_eq(board._results.size(), 1, "the result row lost its plate")
+	var counts := [board._chips.size(), board._clubs.size(), board._removes.size(),
+		board._results.size(), board._ticks.size(), board._selects.size(),
+		board._lists.size(), board.get_child_count()]
+	board.settle(rows, false)
+	assert_eq([board._chips.size(), board._clubs.size(), board._removes.size(),
+		board._results.size(), board._ticks.size(), board._selects.size(),
+		board._lists.size(), board.get_child_count()], counts,
+		"a second identical settle grew the pools")
+	board.queue_free()
+
+
+func test_every_shared_surface_paints_overlays_above_plates_and_cards() -> void:
+	var toi := InterestBoard.new()
+	add_child(toi)
+	toi.size = Vector2(600.0, 400.0)
+	toi.settle([
+		{"kind": "result", "club": _club("ENG-ARS1", "Arsenal", "ARS"),
+			"rect": Rect2(24.0, 40.0, 600.0, 40.0)},
+		{"kind": "tick", "label": "AUTO ADVANCE", "checked": false,
+			"rect": Rect2(24.0, 84.0, 600.0, 36.0)},
+		{"kind": "club", "club": _club_row("ENG-MUN1", "Manchester United", "MUN"),
+			"rect": Rect2(24.0, 130.0, 600.0, 48.0)},
+		{"kind": "remove", "rect": Rect2(536.0, 138.0, 88.0, 32.0)},
+		{"kind": "chip", "label": "WATCH ALL", "rect": Rect2(346.0, 138.0, 88.0, 28.0)},
+		{"kind": "chip", "label": "ALERTS ▾", "rect": Rect2(438.0, 138.0, 94.0, 28.0)},
+		{"kind": "tick", "label": "Transfers", "checked": true,
+			"rect": Rect2(40.0, 184.0, 500.0, 34.0)},
+		{"kind": "chip", "label": "RESET DEFAULTS", "rect": Rect2(40.0, 222.0, 180.0, 28.0)},
+	], false)
+	_assert_layers(toi)
+	toi.queue_free()
+	var place := InterestBoard.new()
+	add_child(place)
+	place.size = Vector2(600.0, 440.0)
+	place.settle([
+		{"kind": "field", "value": "ars", "placeholder": "SEARCH CLUBS",
+			"rect": Rect2(24.0, 40.0, 400.0, 34.0)},
+		{"kind": "floor", "label": "England · Premier League",
+			"rect": Rect2(24.0, 78.0, 240.0, 34.0)},
+		{"kind": "floor_list", "entries": [{"label": "England", "heading": true}],
+			"chosen": 0, "marked": -1, "visible_cap": 10, "touch": false,
+			"rect": Rect2(24.0, 116.0, 240.0, 70.0)},
+		{"kind": "club", "club": _club_row("custom:1", "Harbour Rovers", "HAR"),
+			"rect": Rect2(24.0, 200.0, 600.0, 48.0)},
+		{"kind": "chip", "label": "SELECTED", "rect": Rect2(432.0, 210.0, 96.0, 28.0)},
+		{"kind": "club", "club": _club_row("ENG-ARS1", "Arsenal", "ARS"),
+			"rect": Rect2(24.0, 252.0, 600.0, 48.0)},
+		{"kind": "chip", "label": "SWAP", "rect": Rect2(432.0, 262.0, 96.0, 28.0)},
+		{"kind": "club", "club": _club_row("ENG-EVE1", "Everton", "EVE"),
+			"rect": Rect2(24.0, 304.0, 600.0, 48.0)},
+		{"kind": "chip", "label": "UNDO  ×", "rect": Rect2(432.0, 314.0, 96.0, 28.0)},
+		{"kind": "chip", "label": "FINANCES ▾", "rect": Rect2(24.0, 360.0, 116.0, 28.0)},
+		{"kind": "chip", "label": "DONE", "rect": Rect2(150.0, 360.0, 96.0, 28.0)},
+	], false)
+	_assert_layers(place)
+	assert_eq(place._selects.size(), 1, "the place board drew no league select")
+	assert_eq(place._lists.size(), 1, "the place board drew no open league list")
+	place.queue_free()
+	var players := InterestBoard.new()
+	add_child(players)
+	players.size = Vector2(600.0, 400.0)
+	players.settle([
+		{"kind": "player_result", "player": _player_row("P-1"),
+			"rect": Rect2(24.0, 40.0, 600.0, 40.0)},
+		{"kind": "player", "player": _player_row("P-2"),
+			"rect": Rect2(24.0, 90.0, 600.0, 62.0)},
+		{"kind": "remove", "rect": Rect2(536.0, 104.0, 88.0, 32.0)},
+	], false)
+	_assert_layers(players)
+	players.queue_free()
+	var news := InterestNewsBoard.new()
+	add_child(news)
+	news.size = Vector2(600.0, 400.0)
+	news.settle([
+		{"kind": "chip", "label": "ALL 12", "rect": Rect2(24.0, 40.0, 80.0, 28.0)},
+		{"kind": "chip", "label": "TRANSFERS 5", "rect": Rect2(112.0, 40.0, 110.0, 28.0)},
+		{"kind": "interest_card", "event": _news_event(),
+			"rect": Rect2(24.0, 80.0, 300.0, 96.0)},
+		{"kind": "interest_card", "event": _news_event(),
+			"rect": Rect2(334.0, 80.0, 300.0, 96.0)},
+	], false)
+	_assert_layers(news)
+	news.queue_free()

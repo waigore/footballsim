@@ -44,6 +44,7 @@ const REASON_PHRASES := {
 	"non_eu_cap": "non-EU quota",
 	"contract": "contract error",
 	"no_deal": "no deal",
+	"name_clash": "shares the manager's name",
 }
 
 

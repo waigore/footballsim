@@ -126,12 +126,14 @@ static func _split_dividers(view: Dictionary, order: LeagueTableSort, rows: Arra
 	var bands: Variant = rules.get("split_bands", [])
 	if bands is Array and (bands as Array).size() >= 3 and THREE_BANDS.has(rows.size()):
 		return _three_bands(bands, rows.size(), int(rules.get("split_after", 0)))
-	if rows.size() != 12:
-		return []
 	var after := int(rules.get("split_after", 0))
 	var cid := str(view.get("league_tab", ""))
-	if cid == SwissSplit.SSL:
-		var locked := not SwissSplit.locked(LeagueSave.current, cid).is_empty()
+	if IsraeliSplit.META.has(cid):
+		return israeli_divider(cid, after)
+	if rows.size() != 12:
+		return []
+	if cid == "SSL":
+		var locked := not TwoBandSplit.locked(LeagueSave.current, cid).is_empty()
 		var label := "CHAMPIONSHIP / RELEGATION SPLIT AFTER MD %d" % after
 		if locked:
 			label = "CHAMPIONSHIP (1–6) / RELEGATION (7–12)"
@@ -153,12 +155,25 @@ static func _split_dividers(view: Dictionary, order: LeagueTableSort, rows: Arra
 	return [{"after": 6, "height": 18.0, "locked": locked, "label": label}]
 
 
+static func israeli_divider(cid: String, after: int) -> Array:
+	var locked := not IsraeliSplit.locked(LeagueSave.current, cid).is_empty()
+	var upper: String = "CHAMPIONSHIP" if cid == "IPL" else "PROMOTION"
+	var label: String = "%s / RELEGATION SPLIT AFTER MD %d" % [upper, after]
+	if locked and cid == "IPL":
+		label = "CHAMPIONSHIP 1–6 (36 MDs) / RELEGATION 7–14 (33 MDs)"
+	elif locked:
+		label = "PROMOTION 1–8 / RELEGATION 9–16 (37 MDs)"
+	var sizes: Dictionary = IsraeliSplit.SIZES.get(cid, {})
+	return [{"after": int(sizes.get("top", 6)), "height": 18.0, "locked": locked,
+		"label": label}]
+
+
 static func _split_lock(after: int, korea := false) -> Dictionary:
 	if korea:
-		return KoreanSplit.locked(LeagueSave.current, KoreanSplit.KL1)
+		return TwoBandSplit.locked(LeagueSave.current, "KL1")
 	if after == AustrianSplit.AFTER:
 		return AustrianSplit.locked(LeagueSave.current, AustrianSplit.ABL)
-	return ScottishSplit.locked(LeagueSave.current, "SPL")
+	return TwoBandSplit.locked(LeagueSave.current, "SPL")
 
 
 static func _three_bands(bands: Array, clubs: int, after: int) -> Array:

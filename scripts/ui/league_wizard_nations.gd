@@ -12,6 +12,7 @@ const NAME_MIN := 64.0
 const NAME_GAP := 10.0
 const CUPS_MIN := 96.0
 const SELECT_MIN := 96.0
+const SELECT_MAX := 280.0
 const CUPS_REASON := "CUPS NEED A LEAGUE"
 const SELECT_LABEL := "ALL"
 const ROW_PAD := 8.0
@@ -36,7 +37,7 @@ static func select_need(nation: String) -> float:
 	for option in LeagueWizardCustom.floor_choices(nation):
 		widest = maxf(widest, UiChrome.text_width(UiTheme.bold(),
 			str((option as Dictionary).get("label", "")), LABEL_SIZE))
-	return maxf(widest + ROW_PAD * 2.0 + FloorSelect.CARET_W + 10.0, SELECT_MIN)
+	return clampf(widest + ROW_PAD * 2.0 + FloorSelect.CARET_W + 10.0, SELECT_MIN, SELECT_MAX)
 
 
 static func cups_need() -> float:
