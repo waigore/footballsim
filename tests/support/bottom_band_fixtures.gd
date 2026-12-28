@@ -42,7 +42,7 @@ class FakePicker:
 		return "%d CLUBS · %s" % [count, competition_name.to_upper()]
 
 	func header_line() -> String:
-		return "1162 CLUBS · 62 COMPETITIONS"
+		return "1384 CLUBS · 64 COMPETITIONS"
 
 
 class FakeWikiOverlayBody:

@@ -83,7 +83,7 @@ func test_every_shipped_league_describes_its_rules() -> void:
 		var points: Dictionary = described.get("points", {})
 		assert_eq(int(points.get("win", 0)), 3, "%s does not pay three" % str(competition_id))
 		seen += 1
-	assert_eq(seen, 62, "the shipped league set changed shape")
+	assert_eq(seen, 64, "the shipped league set changed shape")
 
 
 func test_the_domestic_table_names_a_destination_for_every_club() -> void:
@@ -255,7 +255,7 @@ func test_the_association_doors_name_their_league() -> void:
 
 func test_the_projection_registries_come_from_shipped_tiers() -> void:
 	var shipped := LeaguePyramidLinks.shipped()
-	assert_eq(shipped.size(), 62, "the shipped tier registry changed shape")
+	assert_eq(shipped.size(), 64, "the shipped tier registry changed shape")
 	assert_true(LeaguePyramidLinks.is_shipped("CZ1"), "Chance Liga is not a shipped tier")
 	assert_true(LeaguePyramidLinks.is_shipped("DSL2"), "Betinia Liga is not a shipped tier")
 	assert_false(LeaguePyramidLinks.is_shipped("UCL"),
