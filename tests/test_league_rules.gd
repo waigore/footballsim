@@ -1187,13 +1187,13 @@ func test_the_wizard_default_start_counts_calendar_and_split_cycles() -> void:
 	assert_eq(LeagueWizardActions.default_start({"Brazil": "BSA", "South Korea": "KL2",
 		"Norway": "OBO", "Sweden": "SUP", "England": "CH"}), "south_america",
 		"every calendar-year tier should count against every split-year tier")
-	assert_eq(LeagueWizardCycles.cycle_of("DSL"), "europe", "Denmark left the European cycle")
-	assert_eq(LeagueWizardCycles.cycle_of("J1L"), "europe", "Japan left the European cycle")
-	assert_eq(LeagueWizardCycles.cycle_of("ALM"), "australia", "Australia left its cycle")
-	assert_eq(LeagueWizardCycles.cycle_of("KL1"), "korea", "South Korea left its cycle")
-	assert_eq(LeagueWizardCycles.cycle_of("ELS"), "norway", "Norway left its cycle")
-	assert_eq(LeagueWizardCycles.cycle_of("ASV"), "sweden", "Sweden left its cycle")
-	assert_eq(LeagueWizardCycles.cycle_of("BSA"), "south_america",
+	assert_eq(LeagueWizardActions.cycle_of("DSL"), "europe", "Denmark left the European cycle")
+	assert_eq(LeagueWizardActions.cycle_of("J1L"), "europe", "Japan left the European cycle")
+	assert_eq(LeagueWizardActions.cycle_of("ALM"), "australia", "Australia left its cycle")
+	assert_eq(LeagueWizardActions.cycle_of("KL1"), "korea", "South Korea left its cycle")
+	assert_eq(LeagueWizardActions.cycle_of("ELS"), "norway", "Norway left its cycle")
+	assert_eq(LeagueWizardActions.cycle_of("ASV"), "sweden", "Sweden left its cycle")
+	assert_eq(LeagueWizardActions.cycle_of("BSA"), "south_america",
 		"Brazil left its calendar-year cycle")
-	assert_eq(LeagueWizardCycles.cycle_of("custom:00000000-0000-4000-8000-000000000000"), "",
+	assert_eq(LeagueWizardActions.cycle_of("custom:00000000-0000-4000-8000-000000000000"), "",
 		"a missing standalone custom league counted toward the default")
