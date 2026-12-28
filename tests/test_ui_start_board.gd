@@ -350,8 +350,9 @@ func test_the_wide_wizard_places_two_nation_rows_per_line() -> void:
 		var items: Array = sheet.wizard_layout(vp, _wizard_view())
 		var xs := _nation_xs(items)
 		assert_eq(xs.size(), 2, "the wide wizard did not keep two nation columns at %s" % vp)
-		var row_w: float = LeagueWizardNations.row_width(LeagueStartSheet.form_width(vp), xs.size())
-		assert_gte(row_w, LeagueWizardNations.ROW_MIN - 0.5,
+		var row_w: float = LeagueWizardNationsMetrics.row_width(
+			LeagueStartSheet.form_width(vp), xs.size())
+		assert_gte(row_w, LeagueWizardNationsMetrics.ROW_MIN - 0.5,
 			"a wide nation row fell under the minimum width at %s" % vp)
 	for vp in [Vector2(913, 411), Vector2(640, 360)]:
 		var items: Array = sheet.wizard_layout(vp, _wizard_view({"touch": true}))
@@ -371,25 +372,25 @@ func _nation_xs(items: Array) -> Array:
 
 
 func test_the_floor_select_width_cap_keeps_the_grid_budget() -> void:
-	var need := LeagueWizardNations.row_need(LeagueWizardNations.nation_groups({}))
+	var need := LeagueWizardNationsMetrics.row_need(LeagueWizardNations.nation_groups({}))
 	assert_lte(need, 469.0, "the nation row outgrew the two-column budget")
-	assert_eq(LeagueWizardNations.columns(LeagueStartSheet.form_width(Vector2(1600, 900)), need), 2,
+	assert_eq(LeagueWizardNationsMetrics.columns(LeagueStartSheet.form_width(Vector2(1600, 900)), need), 2,
 		"the wide form did not keep two columns")
-	assert_eq(LeagueWizardNations.columns(LeagueStartSheet.form_width(Vector2(1280, 720)), need), 2,
+	assert_eq(LeagueWizardNationsMetrics.columns(LeagueStartSheet.form_width(Vector2(1280, 720)), need), 2,
 		"the desktop form did not keep two columns")
-	assert_eq(LeagueWizardNations.columns(952.0, need), 2,
+	assert_eq(LeagueWizardNationsMetrics.columns(952.0, need), 2,
 		"a 952-unit form did not keep two columns")
-	assert_eq(LeagueWizardNations.columns(LeagueStartSheet.form_width(Vector2(913, 411)), need), 1,
+	assert_eq(LeagueWizardNationsMetrics.columns(LeagueStartSheet.form_width(Vector2(913, 411)), need), 1,
 		"the phone form did not stay one column")
-	assert_eq(LeagueWizardNations.columns(LeagueStartSheet.form_width(Vector2(640, 360)), need), 1,
+	assert_eq(LeagueWizardNationsMetrics.columns(LeagueStartSheet.form_width(Vector2(640, 360)), need), 1,
 		"the short phone form did not stay one column")
 	for country in LeagueTiers.countries():
-		var select_w: float = LeagueWizardNations.select_need(str(country))
-		assert_lte(select_w, LeagueWizardNations.SELECT_MAX,
+		var select_w: float = LeagueWizardNationsMetrics.select_need(str(country))
+		assert_lte(select_w, LeagueWizardNationsMetrics.SELECT_MAX,
 			"%s pushed the grid past the select cap" % str(country))
-		assert_gte(select_w, LeagueWizardNations.SELECT_MIN,
+		assert_gte(select_w, LeagueWizardNationsMetrics.SELECT_MIN,
 			"%s fell under the select floor" % str(country))
-	assert_eq(LeagueWizardNations.select_need("England"), LeagueWizardNations.SELECT_MAX,
+	assert_eq(LeagueWizardNationsMetrics.select_need("England"), LeagueWizardNationsMetrics.SELECT_MAX,
 		"the long English label did not hit the select cap")
 
 

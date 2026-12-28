@@ -68,15 +68,15 @@ static func form_width(vp: Vector2) -> float:
 
 
 static func row_cols(room: float) -> int:
-	return LeagueWizardNations.row_cols(room)
+	return LeagueWizardNationsMetrics.row_cols(room)
 
 
 static func row_width(room: float, cols: int) -> float:
-	return LeagueWizardNations.row_width(room, cols)
+	return LeagueWizardNationsMetrics.row_width(room, cols)
 
 
 static func head_h() -> float:
-	return LeagueWizardNations.head_h()
+	return LeagueWizardNationsMetrics.head_h()
 
 
 static func head_item(label: String, x: float, y: float, room: float, kind: String) -> Dictionary:
@@ -85,7 +85,7 @@ static func head_item(label: String, x: float, y: float, room: float, kind: Stri
 
 
 static func nation_row_h(touch: bool) -> float:
-	return LeagueWizardNations.nation_row_h(touch)
+	return LeagueWizardNationsMetrics.nation_row_h(touch)
 
 
 static func nation_groups(view: Dictionary) -> Array:
@@ -93,14 +93,14 @@ static func nation_groups(view: Dictionary) -> Array:
 
 
 static func name_column(groups: Array) -> float:
-	return LeagueWizardNations.name_column(groups)
+	return LeagueWizardNationsMetrics.name_column(groups)
 
 
 func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
 	var w := form_width(vp)
-	var toggle_h: float = LeagueWizardNations.nation_row_h(touch)
+	var toggle_h: float = nation_row_h(touch)
 	var y := HEADER + 30.0
 	var field_h: float = UiChrome.tap_h(LeagueExtra.FIELD_H, touch)
 	items.append({"id": "name", "kind": "field", "label": "NAME",

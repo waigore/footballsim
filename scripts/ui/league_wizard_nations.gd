@@ -2,78 +2,12 @@ class_name LeagueWizardNations
 extends RefCounted
 
 
-const HEAD_SIZE := 10
-const LABEL_SIZE := 10
-const REASON_SIZE := 8
-const ROW_MIN := 320.0
-const ROW_MAX_COLS := 3
-const GUTTER := 12.0
-const NAME_MIN := 64.0
-const NAME_GAP := 10.0
-const CUPS_MIN := 96.0
-const SELECT_MIN := 96.0
-const SELECT_MAX := 280.0
-const CUPS_REASON := "CUPS NEED A LEAGUE"
-const SELECT_LABEL := "ALL"
-const ROW_PAD := 8.0
-const HEAD_GAP := 6.0
 const ROW_GAP := 4.0
 const BLOCK_GAP := 4.0
-const INLINE_MIN := 360.0
+const HEAD_GAP := 6.0
+const CUPS_MIN := 96.0
 const REASONS := {"uefa": "NEEDS A EUROPEAN NATION", "conmebol": "NEEDS A SOUTH AMERICAN NATION",
 	"afc": "NEEDS AN ASIA-OCEANIA NATION"}
-
-
-static func row_cols(room: float) -> int:
-	return columns(room, ROW_MIN)
-
-
-static func columns(room: float, need: float) -> int:
-	return clampi(int(floor((room + GUTTER) / (maxf(need, ROW_MIN) + GUTTER))), 1, ROW_MAX_COLS)
-
-
-static func select_need(nation: String) -> float:
-	var widest := 0.0
-	for option in LeagueWizardCustom.floor_choices(nation):
-		widest = maxf(widest, UiChrome.text_width(UiTheme.bold(),
-			str((option as Dictionary).get("label", "")), LABEL_SIZE))
-	return clampf(widest + ROW_PAD * 2.0 + FloorSelect.CARET_W + 10.0, SELECT_MIN, SELECT_MAX)
-
-
-static func cups_need() -> float:
-	var widest := maxf(UiChrome.text_width(UiTheme.bold(), CUPS_REASON, REASON_SIZE),
-		UiChrome.text_width(UiTheme.bold(), "CUPS", LABEL_SIZE))
-	return widest + TickButton.BOX + TickButton.PAD * 2.0 + 10.0
-
-
-static func row_need(groups: Array) -> float:
-	var want := name_column(groups) + NAME_GAP + cups_need() + SELECT_MIN
-	for group in groups:
-		for country in (group.get("countries", []) as Array):
-			want = maxf(want, name_column(groups) + NAME_GAP + cups_need()
-				+ select_need(str(country)))
-	return want
-
-
-static func row_width(room: float, cols: int) -> float:
-	return (room - GUTTER * float(cols - 1)) / float(cols)
-
-
-static func head_h() -> float:
-	return float(ChromeDensity.read_size(HEAD_SIZE)) * 1.4
-
-
-static func region_head_h(touch: bool) -> float:
-	return maxf(head_h(), UiChrome.tap_h(TickButton.BOX + 8.0, touch))
-
-
-static func region_tick_need() -> float:
-	var widest: float = UiChrome.text_width(UiTheme.bold(), SELECT_LABEL, LABEL_SIZE)
-	return TickButton.PAD * 2.0 + TickButton.BOX + 8.0 + widest
-
-
-static func nation_row_h(touch: bool) -> float:
-	return maxf(UiChrome.tap_h(LeagueStartSheet.TOGGLE_H, touch), TickButton.caption_height() + 4.0)
 
 
 static func nation_groups(view: Dictionary) -> Array:
@@ -83,24 +17,11 @@ static func nation_groups(view: Dictionary) -> Array:
 	return LeagueRegions.groups(LeagueTiers.countries())
 
 
-static func name_column(groups: Array) -> float:
-	var widest := 0.0
-	for group in groups:
-		for country in (group.get("countries", []) as Array):
-			widest = maxf(widest, UiChrome.text_width(UiTheme.bold(),
-				str(country).to_upper(), HEAD_SIZE))
-	return maxf(ceilf(widest) + 10.0, NAME_MIN)
-
-
 static func floors_of(view: Dictionary) -> Dictionary:
 	var raw: Variant = view.get("floors", {})
 	if raw is Dictionary and not (raw as Dictionary).is_empty():
 		return (raw as Dictionary).duplicate()
 	return LeagueFloors.floors_from(view.get("competitions", []))
-
-
-static func uefa_ready(floors: Dictionary) -> bool:
-	return region_continental_ready(floors, "europe")
 
 
 static func region_continental_ready(floors: Dictionary, region_id: String) -> bool:
@@ -113,16 +34,16 @@ static func region_continental_ready(floors: Dictionary, region_id: String) -> b
 
 static func layout(view: Dictionary, x: float, y: float, room: float, touch: bool) -> Dictionary:
 	var items: Array = []
-	var toggle_h := nation_row_h(touch)
+	var toggle_h := LeagueWizardNationsMetrics.nation_row_h(touch)
 	var pitch := toggle_h + ROW_GAP
 	var floors := floors_of(view)
 	var groups := nation_groups(view)
-	var need := row_need(groups)
-	var cols := columns(room, need)
-	var cell_w := row_width(room, cols)
-	var name_w := minf(name_column(groups), room * 0.4)
-	var region_head := region_head_h(touch)
-	var tick_w := region_tick_need()
+	var need := LeagueWizardNationsMetrics.row_need(groups)
+	var cols := LeagueWizardNationsMetrics.columns(room, need)
+	var cell_w := LeagueWizardNationsMetrics.row_width(room, cols)
+	var name_w := minf(LeagueWizardNationsMetrics.name_column(groups), room * 0.4)
+	var region_head := LeagueWizardNationsMetrics.region_head_h(touch)
+	var tick_w := LeagueWizardNationsMetrics.region_tick_need()
 	for group in groups:
 		items.append_array(header(str(group["label"]).to_upper(), str(group.get("id", "")),
 			floors, x, y, room, tick_w, region_head))
@@ -132,11 +53,13 @@ static func layout(view: Dictionary, x: float, y: float, room: float, touch: boo
 			var nation := str(country)
 			if line > 0 and line % cols == 0:
 				y += pitch
-			items.append_array(_row(view, nation, floors, x + float(line % cols) * (cell_w + GUTTER),
+			items.append_array(_row(view, nation, floors,
+				x + float(line % cols) * (cell_w + LeagueWizardNationsMetrics.GUTTER),
 				y, name_w, cell_w, toggle_h))
 			line += 1
 		var continental: Dictionary = group.get("continental", {})
-		var inline := inline_x(line, cols, cell_w, room) if not continental.is_empty() else -1.0
+		var inline := LeagueWizardNationsMetrics.inline_x(line, cols, cell_w, room) \
+			if not continental.is_empty() else -1.0
 		if inline >= 0.0:
 			items.append(_continental(view, floors, continental, str(group.get("id", "")),
 				x + inline, y, room - inline, toggle_h))
@@ -147,18 +70,11 @@ static func layout(view: Dictionary, x: float, y: float, room: float, touch: boo
 				x, y, room, toggle_h))
 			y += pitch
 		y += BLOCK_GAP
-	var custom := LeagueWizardCustomUi.layout(view, x, y, room, touch, head_h(), toggle_h)
+	var custom := LeagueWizardCustomUi.layout(view, x, y, room, touch,
+		LeagueWizardNationsMetrics.head_h(), toggle_h)
 	items.append_array(custom["items"])
 	y = float(custom["y"])
 	return {"items": items, "y": y}
-
-
-static func inline_x(line: int, cols: int, cell_w: float, room: float) -> float:
-	var used := line % cols
-	if line == 0 or used == 0:
-		return -1.0
-	var at := float(used) * (cell_w + GUTTER)
-	return at if room - at >= INLINE_MIN else -1.0
 
 
 static func open_list(items: Array, view: Dictionary, touch: bool, vp: Vector2) -> Dictionary:
@@ -216,14 +132,15 @@ static func header(label: String, region_id: String, floors: Dictionary, x: floa
 		room: float, tick_w: float, tick_h: float) -> Array:
 	if region_id == "" or region_id == LeagueRegions.UNGROUPED:
 		return [{"id": "", "kind": "country", "label": label,
-			"rect": Rect2(x, y, room, head_h())}]
-	var label_w := maxf(room - tick_w - GUTTER, 0.0)
+			"rect": Rect2(x, y, room, LeagueWizardNationsMetrics.head_h())}]
+	var label_w := maxf(room - tick_w - LeagueWizardNationsMetrics.GUTTER, 0.0)
 	var state := LeagueWizardRegions.state(floors, LeagueRegions.countries_in(region_id))
 	return [
 		{"id": "", "kind": "country", "label": label,
 			"rect": Rect2(x, y, label_w, tick_h)},
-		{"id": "wregion:" + region_id, "kind": "region", "label": SELECT_LABEL,
-			"rect": Rect2(x + label_w + GUTTER, y, tick_w, tick_h),
+		{"id": "wregion:" + region_id, "kind": "region",
+			"label": LeagueWizardNationsMetrics.SELECT_LABEL,
+			"rect": Rect2(x + label_w + LeagueWizardNationsMetrics.GUTTER, y, tick_w, tick_h),
 			"selected": state == LeagueWizardRegions.FULL,
 			"partial": state == LeagueWizardRegions.PARTIAL},
 	]
@@ -234,9 +151,9 @@ static func _row(view: Dictionary, nation: String, floors: Dictionary, x: float,
 	var items: Array = []
 	items.append({"id": "wname:" + nation, "kind": "nation", "label": nation.to_upper(),
 		"rect": Rect2(x, y, name_w, toggle_h)})
-	var control_x := x + name_w + NAME_GAP
-	var room_w := maxf(cell_w - name_w - NAME_GAP, 0.0)
-	var cups_w := minf(maxf(cups_need(), CUPS_MIN), room_w)
+	var control_x := x + name_w + LeagueWizardNationsMetrics.NAME_GAP
+	var room_w := maxf(cell_w - name_w - LeagueWizardNationsMetrics.NAME_GAP, 0.0)
+	var cups_w := minf(maxf(LeagueWizardNationsMetrics.cups_need(), CUPS_MIN), room_w)
 	var select_w := maxf(room_w - cups_w, 0.0)
 	var floor_id := str(floors.get(nation, LeagueFloors.OFF))
 	items.append({"id": "wfloor:" + nation, "kind": "floor",
