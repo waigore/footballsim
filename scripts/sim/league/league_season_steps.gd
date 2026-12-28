@@ -64,9 +64,12 @@ static func _build(ctx: Dictionary, cid: String, index: int) -> Dictionary:
 				comp_rules = CustomCompetitionInstall.build_league_rules(
 					(raw as Dictionary)["doc"], str(ctx["saved_mode"]), cid)
 				break
-	SeasonStart.apply_epoch(comp_rules, cid, str(ctx.get("season_start", "")))
+	var info := {"years": 0}
+	var start := str(ctx.get("season_start", ""))
+	if SeasonStart.valid(start):
+		info = SeasonStart.apply_epoch(comp_rules, cid, start)
 	var fixtures := build_fixtures(str(ctx["saved_mode"]), comp_rules,
-		int(ctx["seed"]) + index * 97, cid)
+		int(ctx["seed"]) + index * 97, cid, int(info.get("years", 0)))
 	if fixtures.is_empty():
 		return {"ok": false, "error": "the fixtures could not be built for %s" % cid}
 	comp_rules["season_start"] = str(fixtures[0]["kickoff"])
@@ -81,22 +84,22 @@ static func _build(ctx: Dictionary, cid: String, index: int) -> Dictionary:
 
 
 static func build_fixtures(mode: String, rules: Dictionary, seed: int,
-		competition_id: String) -> Array:
+		competition_id: String, align_years: int = 0) -> Array:
 	if CustomCompetitionSchema.custom_id(competition_id) != "":
 		return CustomCompetitionFixtures.custom_fixtures(mode, rules, seed, competition_id)
 	if ScottishSchedule.handles(competition_id):
-		return ScottishSchedule.build(mode, rules, seed, competition_id)
+		return ScottishSchedule.build(mode, rules, seed, competition_id, align_years)
 	if KoreaSchedule.handles(competition_id):
-		return KoreaSchedule.build(mode, rules, seed, competition_id)
+		return KoreaSchedule.build(mode, rules, seed, competition_id, align_years)
 	if SwissSchedule.handles(competition_id):
-		return SwissSchedule.build(mode, rules, seed, competition_id)
+		return SwissSchedule.build(mode, rules, seed, competition_id, align_years)
 	if RulesSplit.handles(competition_id, rules):
-		return RulesSplit.pre_split(mode, rules, seed, competition_id)
+		return RulesSplit.pre_split(mode, rules, seed, competition_id, align_years)
 	if ArgentinaSchedule.is_zoned(competition_id, rules) and mode != "real":
 		return ArgentinaSchedule.build(competition_id, rules, seed)
 	if LeagueGroups.grouped(rules) and mode != "real":
 		return LeagueGroups.build(competition_id, rules, seed)["fixtures"]
-	return FixtureCalendar.build(mode, rules, seed, competition_id)
+	return FixtureCalendar.build(mode, rules, seed, competition_id, align_years)
 
 
 static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
@@ -107,6 +110,11 @@ static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 			else "The season could not be created.")
 	ctx["slug"] = save.slug
 	PLDatabase.defer_schedule = true
+	var start := str(ctx.get("season_start", ""))
+	if SeasonStart.valid(start):
+		ctx["alignment"] = SeasonAlignment.align_stored(save, start,
+			(ctx["rules_map"] as Dictionary).keys())
+		save.reload()
 	var built_custom := _custom_fixtures(ctx, save)
 	if not bool(built_custom.get("ok", true)):
 		return _fail(ctx, str(built_custom.get("error", "the custom fixtures could not be built")))
@@ -218,8 +226,10 @@ static func _meta(ctx: Dictionary) -> Dictionary:
 	save.put_meta("conmebol", "on" if bool(ctx.get("conmebol", false)) else "off")
 	save.put_meta("afc", "on" if bool(ctx.get("afc", false)) else "off")
 	var start := str(ctx.get("season_start", ""))
-	if SeasonStart.valid(start):
-		save.put_meta("season_start_epoch", start)
+	var epoch_start := SeasonStart.normalize_start(start)
+	save.put_meta("season_start_epoch", epoch_start)
+	save.put_meta("opening_date", SeasonStart.epoch(epoch_start))
+	save.put_meta("season_alignment", JSON.stringify(ctx.get("alignment", {})))
 	if SeasonHemisphere.cycles(season) == [SeasonHemisphere.KOREA]:
 		save.set_season(0, SeasonHemisphere.year_label(save, SeasonHemisphere.KOREA))
 	return {"ok": true}
