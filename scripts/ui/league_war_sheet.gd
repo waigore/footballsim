@@ -57,6 +57,9 @@ func _open_body(items: Array, vp: Vector2, view: Dictionary, lane: SheetLane,
 		"kind": "seller", "name": str(view.get("seller_name", "")),
 		"flag": EntityLabel.flag(str(view.get("seller_country", ""))),
 		"value": _ask(view), "note": "SELLER · ASK", "rect": seller})
+	if seller_id != "":
+		names.add(InterestNames.lead(seller, UiTheme.bold(), str(view.get("seller_name", "")),
+			13), seller_id)
 	var top_end := 0.0
 	if wide:
 		top_end = _bid_lane(items, view, lane_x, vp.x - 24.0, seller.position.y, touch, true)
@@ -122,6 +125,7 @@ func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 	var total := int(view.get("total", bubbles.size()))
 	var more_open := bool(view.get("more", false))
 	var picked := _pick_of(view)
+	var can_act := bool(view.get("can_act", false))
 	var ask := int(view.get("ask", 0))
 	var head_w := lane_end - lane
 	var head_h: float = ChromeRhythm.pitch(18.0, UiTheme.bold(), 10)
@@ -145,7 +149,7 @@ func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 			"value": MarketCurrency.format(int(bid.get("fee", 0))),
 			"note": _bid_note(bid, lead, picked, ask),
 			"flag": EntityLabel.flag(str(bid.get("buyer_country", ""))),
-			"lead": lead, "live": live,
+			"lead": lead, "live": live, "pickable": can_act,
 			"selected": live and str(bid.get("id", "")) == picked, "rect": rect})
 		if bool(pair["button"]):
 			items.append(MarketCardSplit.club_item(club_id, pair["club"]))
@@ -169,7 +173,7 @@ func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 			items.append({"id": "war:pick:" + str(bid.get("id", "")) if live else "",
 				"kind": "bid", "row": bid,
 				"flag": EntityLabel.flag(str(bid.get("buyer_country", ""))),
-				"lead": bool(bid.get("lead", false)),
+				"lead": bool(bid.get("lead", false)), "pickable": can_act,
 				"selected": live and str(bid.get("id", "")) == picked, "rect": rect})
 			if bool(pair["button"]):
 				items.append(MarketCardSplit.club_item(club_id, pair["club"]))

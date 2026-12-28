@@ -98,7 +98,13 @@ func _field(index: int) -> Dictionary:
 
 func _door(index: int) -> Panel:
 	while _doors.size() <= index:
-		_doors.append(MarketBoardChrome.make_door(self, _doors.size()))
+		var door := Panel.new()
+		door.name = "Door%d" % _doors.size()
+		door.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var label := WikiText.label(door, "Text", 12, true, UiTheme.color(&"text"))
+		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		add_child(door)
+		_doors.append(door)
 	return _doors[index] as Panel
 
 

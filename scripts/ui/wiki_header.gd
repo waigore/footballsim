@@ -55,17 +55,16 @@ static func strip_band(vp: Vector2, touch: bool) -> Rect2:
 	return Rect2(left, COMPACT_DOOR_Y, maxf(right - left, 40.0), door_h)
 
 
-static func footer_baseline(vp: Vector2) -> float:
-	return ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - 14.0
-
-
 static func body_rect(vp: Vector2, compact: bool, touch := false, has_strip := false,
-		nav_h := 0.0) -> Rect2:
+		nav_h := 0.0, bar_shown := true) -> Rect2:
 	var m := metrics(vp, compact, touch, has_strip)
 	var w: float = m["width"]
 	var head: float = float(m["head"]) + nav_h
-	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
-	return Rect2((vp.x - w) * 0.5, head, w, maxf(floor_y - head - 34.0, 40.0))
+	var safe: float = DisplayCaps.safe_bottom(vp)
+	var floor_y: float = StatusBarLayout.content_bottom(vp, safe, UiTheme.medium(), bar_shown)
+	if not bar_shown:
+		floor_y = ChromeRhythm.usable_bottom(vp, safe)
+	return Rect2((vp.x - w) * 0.5, head, w, maxf(floor_y - head, 40.0))
 
 
 static func compact(screen: WikiScreen) -> bool:
@@ -73,8 +72,14 @@ static func compact(screen: WikiScreen) -> bool:
 
 
 static func body_for(screen: WikiScreen) -> Rect2:
+	var bar_shown: bool = screen.status_bar == null or screen.status_bar.shown()
 	return body_rect(screen.design_vp(), compact(screen), screen.touch,
-		not screen.strip.chips.is_empty(), WikiNavBand.height(screen))
+		not screen.strip.chips.is_empty(), WikiNavBand.height(screen), bar_shown)
+
+
+static func page_column(vp: Vector2) -> Rect2:
+	var w: float = minf(vp.x - 48.0, 1160.0)
+	return Rect2((vp.x - w) * 0.5, 0.0, w, vp.y)
 
 
 static func reading_left(vp: Vector2, back: Rect2) -> float:
@@ -122,7 +127,7 @@ static func paint(screen: WikiScreen) -> void:
 	if is_phone and not chips.is_empty():
 		band = strip_band(vp, screen.touch)
 		view.strip(band.position, strip.rects, chips, strip.short, strip.scroll, band.size.x,
-			followed, screen.mouse)
+			followed, screen.mouse, strip.cue_left(), strip.cue_right())
 		_cover_band(view, vp, band, wash if themed else _backdrop())
 	view.button(back_rect, "‹  BACK", 13, back_rect.has_point(screen.mouse), false)
 	_door(screen, "back", back_rect)
@@ -151,6 +156,7 @@ static func paint(screen: WikiScreen) -> void:
 		Vector2(br.position.x + br.size.x, float(m["head"]) - 6.0), divider, 1)
 	WikiNavBand.paint(screen, view, vp)
 	_furniture(screen, view, vp, br, palette)
+	_add_bar_hint(screen)
 	view.end()
 	if screen.search_layer != null:
 		screen.search.settle()
@@ -265,7 +271,16 @@ static func _crumbs(screen: WikiScreen, view: WikiChromeView, trail: Array, y: f
 			WikiChrome.GOLD)
 
 
-static func _furniture(screen: WikiScreen, view: WikiChromeView, vp: Vector2, br: Rect2,
+static func _add_bar_hint(screen: WikiScreen) -> void:
+	if screen.status_bar == null:
+		return
+	var zone: Dictionary = screen.status_bar.date_zone()
+	if zone.is_empty():
+		return
+	screen.hints.add(zone["rect"] as Rect2, str(zone["date"]))
+
+
+static func _furniture(screen: WikiScreen, view: WikiChromeView, _vp: Vector2, br: Rect2,
 		palette: Dictionary = {}) -> void:
 	var body = screen.body
 	var can_scroll := body != null and body.max_scroll() > 0.0
@@ -279,25 +294,3 @@ static func _furniture(screen: WikiScreen, view: WikiChromeView, vp: Vector2, br
 		view.fill(track, Color(1, 1, 1, 0.05))
 		view.fill(Rect2(track.position.x, track.position.y + (track.size.y - h) * offset, 3.0, h),
 			thumb)
-	var can_open := body != null and body.has_open_row_in_view()
-	var strip_more: bool = compact(screen) and screen.strip.overflows()
-	var hint := WikiChrome.footer_hint(screen.touch, can_open, can_scroll, strip_more)
-	var foot_y: float = footer_baseline(vp)
-	if hint != "":
-		view.label(Vector2(br.position.x, foot_y), hint, 10, false, WikiChrome.DIM)
-	if LeagueLedger.bound():
-		var today := str(WikiModel.repo().meta().get("current_date", ""))
-		if today == "":
-			return
-		var today_label := FixtureCalendar.day_label(today)
-		view.text_right(br.end.x, foot_y, "SAVE  ·  %s" % today_label, 10, false,
-			Color(0.96, 0.78, 0.30, 0.55))
-		screen.hints.add(DateHints.strip_right(screen.f_med, today_label, br.end.x,
-			foot_y, 10), today)
-		return
-	var snap := str(WikiModel.repo().meta().get("snapshot_date", ""))
-	var label := FixtureCalendar.day_label(snap)
-	view.text_right(br.end.x, foot_y, "DATA  ·  %s" % label, 10, false,
-		Color(0.96, 0.78, 0.30, 0.55))
-	if snap != "":
-		screen.hints.add(DateHints.strip_right(screen.f_med, label, br.end.x, foot_y, 10), snap)

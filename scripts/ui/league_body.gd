@@ -27,6 +27,7 @@ var content_layer: Control = null
 var _pool := LeagueDoorPool.new()
 
 var _cue: LeagueScrollCue = null
+var _edge_cues: LeagueEdgeCues = null
 
 
 var frozen := false
@@ -70,6 +71,9 @@ func _ready() -> void:
 	_cue = LeagueScrollCue.new()
 	_cue.name = "ScrollCue"
 	add_child(_cue)
+	_edge_cues = LeagueEdgeCues.new()
+	_edge_cues.name = "EdgeCues"
+	add_child(_edge_cues)
 
 
 func _process(_delta: float) -> void:
@@ -216,3 +220,5 @@ func layout_cue() -> void:
 	if _cue == null:
 		return
 	_cue.paint(more_below(), Vector2(size.x, maxf(size.y - _band_reserve, 0.0)))
+	if _edge_cues != null:
+		_edge_cues.settle(hscroll, max_hscroll(), size)

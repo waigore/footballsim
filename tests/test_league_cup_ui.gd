@@ -405,11 +405,15 @@ func test_the_table_bottom_bar_reserves_a_phone_notice() -> void:
 	var pages = screen().pages
 	var notice := "BARRAGE · SSL 11TH v SCL 2ND · TWO LEGS · SCL 2ND HOSTS LEG 1"
 	var phone := Vector2(730.0, 411.0)
-	assert_gt(pages.bottom_bar([], {"notice": notice}, phone), 52.0,
+	var floor_y: float = StatusBarLayout.content_bottom(phone, 0.0, UiTheme.medium(), false)
+	var content: float = StatusBarLayout.content_bottom(phone, 0.0, UiTheme.medium(), true)
+	var bar_row: float = (floor_y - content) + LeagueTableLayout.mode_row_h(bool(screen().touch)) \
+		+ StatusBarLayout.CLEAR + LeagueTableChrome.legend_height() + StatusBarLayout.CLEAR
+	assert_gt(pages.bottom_bar([], {"notice": notice}, phone), bar_row,
 		"the table bottom bar did not reserve the phone notice")
-	assert_eq(pages.bottom_bar([], {"notice": ""}, phone), 52.0,
+	assert_almost_eq(pages.bottom_bar([], {"notice": ""}, phone), bar_row, 0.01,
 		"an empty notice changed the table bottom bar")
-	assert_eq(pages.bottom_bar([], {}, phone), 52.0,
+	assert_almost_eq(pages.bottom_bar([], {}, phone), bar_row, 0.01,
 		"the table bottom bar lost its mode bar")
 	screen().mode = "hub"
 

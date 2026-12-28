@@ -117,7 +117,7 @@ func _swaps(items: Array, box: Rect2, view: Dictionary, touch: bool) -> float:
 	var swaps: Array = view.get("swaps", [])
 	if swaps.is_empty():
 		items.append({"id": "", "kind": "note",
-			"label": "No swaps yet. Select a custom club, then tap a league club to replace.",
+			"label": "No swaps yet. Choose a custom club, then the league club it replaces.",
 			"rect": Rect2(x, y, w, 22.0)})
 		return y + 30.0
 	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
@@ -199,7 +199,7 @@ func _left(items: Array, box: Rect2, view: Dictionary, touch: bool) -> void:
 	var x := box.position.x
 	var w := box.size.x
 	var y := box.position.y
-	items.append({"id": "", "kind": "caption", "label": "YOUR CUSTOM CLUBS · TAP TO SELECT",
+	items.append({"id": "", "kind": "caption", "label": "YOUR CUSTOM CLUBS",
 		"rect": Rect2(x, y, w, 20.0)})
 	y += 24.0
 	var hidden_note := str(view.get("hidden_note", ""))

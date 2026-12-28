@@ -115,30 +115,51 @@ func name_zones() -> Array:
 	return out
 
 
-func _show_head(head: Control, item: Dictionary, compact: bool, full: bool) -> void:
+func _show_head(head: Control, item: Dictionary, _compact: bool, full: bool) -> void:
 	head.visible = true
 	var label := head.get_node("Text") as Label
+	var arrow := head.get_node("Arrow") as Label
 	var sorted := bool(item.get("sorted", false))
+	var sortable := bool(item.get("sortable", false))
 	var touch := bool(item.get("touch", false))
 	var size_px: int = TAP_HEAD_SIZE if touch else HEAD_SIZE
 	var px := ChromeDensity.read_size(size_px)
+	var font := UiTheme.bold()
 	label.add_theme_font_size_override("font_size", px)
 	var ink := &"gold" if sorted else (&"soft" if full else &"dim")
 	label.add_theme_color_override("font_color", UiTheme.color(ink))
 	var base: float = head.size.y * 0.5 + float(px) * 0.36 if touch \
 		else WikiText.ascent(label, px)
-	if bool(item.get("align_right", false)):
-		WikiText.right(label, str(item.get("label", "")), head.size.x, base)
+	var text := str(item.get("label", ""))
+	var glyph := str(item.get("arrow_glyph", ""))
+	var below := bool(item.get("arrow_below", false))
+	var right := bool(item.get("align_right", false))
+	arrow.visible = glyph != "" and below
+	if arrow.visible:
+		base = WikiText.ascent(label, px)
+		arrow.add_theme_font_size_override("font_size", px)
+		arrow.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+		if right:
+			WikiText.right(arrow, glyph, head.size.x, base + float(px) + 2.0)
+		else:
+			WikiText.fill(arrow, glyph, Vector2(0.0, base + float(px) + 2.0), head.size.x)
+	var composed := text if glyph == "" or below else "%s %s" % [text, glyph]
+	if right:
+		WikiText.right(label, composed, head.size.x, base)
 	else:
-		WikiText.fill(label, str(item.get("label", "")), Vector2(0.0, base), head.size.x)
+		WikiText.fill(label, composed, Vector2(0.0, base), head.size.x)
 	label.position = Vector2(label.position.x, maxf(label.position.y, 0.0))
 	label.size = Vector2(label.size.x, maxf(head.size.y - label.position.y, 1.0))
 	var rule := head.get_node("Rule") as ColorRect
-	rule.visible = sorted
-	if sorted:
-		rule.position = Vector2(0.0, minf(base + 3.0, head.size.y - RULE_H) if touch
-			else head.size.y - RULE_H)
-		rule.size = Vector2(head.size.x, RULE_H)
+	rule.visible = sortable
+	if sortable:
+		var text_w: float = ChromeRhythm.width(font, composed, size_px)
+		var rule_w: float = minf(maxf(text_w, 6.0), head.size.x)
+		var rule_x: float = clampf(head.size.x - text_w, 0.0, maxf(head.size.x - rule_w, 0.0)) \
+			if right else 0.0
+		rule.position = Vector2(rule_x, minf(base + 3.0, head.size.y - RULE_H))
+		rule.size = Vector2(rule_w, RULE_H)
+		rule.color = UiTheme.color(&"gold") if sorted else Color(UiTheme.color(&"text"), 0.18)
 
 
 func _show_caption(caption: Label, rect: Rect2, item: Dictionary, full: bool) -> void:
@@ -196,6 +217,15 @@ func _head(index: int) -> Control:
 		label.add_theme_font_override("font", UiTheme.bold())
 		label.add_theme_constant_override("line_spacing", 0)
 		head.add_child(label)
+		var arrow := Label.new()
+		arrow.name = "Arrow"
+		arrow.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		arrow.clip_text = true
+		arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		arrow.add_theme_font_override("font", UiTheme.bold())
+		arrow.add_theme_constant_override("line_spacing", 0)
+		arrow.visible = false
+		head.add_child(arrow)
 		var rule := ColorRect.new()
 		rule.name = "Rule"
 		rule.mouse_filter = Control.MOUSE_FILTER_IGNORE

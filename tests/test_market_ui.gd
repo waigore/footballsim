@@ -2292,6 +2292,53 @@ func test_the_deal_sheet_cards_share_the_card_height() -> void:
 				"the phone package is not below the route at %s" % tag)
 
 
+func _bid_card(lead: bool, selected: bool, pickable: bool) -> Dictionary:
+	var host := Control.new()
+	add_child(host)
+	var card: Dictionary = MarketBoardChrome.make_card(host, 0)
+	MarketBoardChrome.card_at(card, Rect2(0.0, 0.0, 300.0, 56.0), {
+		"name": "Chelsea", "value": "€62M", "note": "HIGHEST" if lead else "",
+		"lead": lead, "selected": selected, "pickable": pickable, "live": true})
+	var panel: Panel = card["panel"]
+	var box := panel.get_theme_stylebox("panel") as StyleBoxFlat
+	var mark: Panel = card["mark"]
+	var mark_box := mark.get_theme_stylebox("panel") as StyleBoxFlat
+	return {"host": host, "fill": box.bg_color, "width": box.border_width_left,
+		"mark_visible": mark.visible,
+		"mark_fill": mark_box.bg_color.a if mark_box != null else -1.0}
+
+
+func test_selected_and_highest_bids_can_be_told_apart_in_every_combination() -> void:
+	var keys := {}
+	for lead in [false, true]:
+		for selected in [false, true]:
+			var out := _bid_card(lead, selected, true)
+			(out["host"] as Node).queue_free()
+			assert_true(bool(out["mark_visible"]), "an actionable bid showed no round mark")
+			assert_eq(float(out["mark_fill"]) > 0.5, selected,
+				"the round mark did not follow the selection")
+			if lead:
+				assert_ne(out["fill"], UiTheme.color(&"panel_light"),
+					"the highest bid lost its own fill")
+			var key := "%s|%s|%s" % [str(out["fill"]), str(out["width"]),
+				str(float(out["mark_fill"]) > 0.5)]
+			keys[key] = true
+	assert_eq(keys.size(), 4, "two bid combinations look the same")
+	var locked := _bid_card(false, false, false)
+	assert_false(bool(locked["mark_visible"]),
+		"a bid showed a round mark when the player cannot act")
+	var row := SheetRow.new()
+	MarketBoardRows.paint(row, Rect2(0.0, 0.0, 300.0, 34.0), "bid", {
+		"row": {"buyer_name": "Chelsea", "fee": 62000000, "state": "active"},
+		"lead": true, "selected": true, "pickable": true})
+	var mark := row.get_node_or_null("Mark") as Panel
+	assert_not_null(mark, "a selectable bid row showed no round mark")
+	assert_true(mark.visible, "the selectable bid row hid its mark")
+	var rbox := mark.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_true(rbox.bg_color.a > 0.5, "the selected bid row mark did not fill")
+	row.queue_free()
+
+
 func _press_hits(items: Array, vp: Vector2, points: Array) -> Array:
 	var body := LeagueBody.new()
 	body.set_sheet(items, vp, true, 0.0)

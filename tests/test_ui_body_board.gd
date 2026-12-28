@@ -170,20 +170,34 @@ func _hub_hint_sits_in_its_lane() -> void:
 	for item in items:
 		if str(item["kind"]) == "hint":
 			hint_rect = item["rect"]
-	assert_gt(hint_rect.size.y, 0.0, "the hub laid out no hint")
+	assert_gt(hint_rect.size.y, 0.0, "the hub laid out no state line")
 	var strip := sheet.strip
 	add_child(strip)
 	strip.settle(items)
+	for child in strip.get_children():
+		if child is Label and (child as Label).visible:
+			assert_false((child as Label).text.contains("CLICK A GAME"),
+				"the hub still tells the player to click a game")
+	var watch := state.duplicate(true)
+	watch["plan"] = [{"id": "f1", "status": "pending", "watched": 1,
+		"home_name": "HOME", "away_name": "AWAY"}]
+	var watched_items: Array = sheet.hub_layout(DESKTOP, watch)
+	var watched_rect := Rect2()
+	for item in watched_items:
+		if str(item["kind"]) == "hint":
+			watched_rect = item["rect"]
+	assert_eq(watched_rect, hint_rect, "the state line moved when a watch was set")
+	strip.settle(watched_items)
 	var placed := false
 	for child in strip.get_children():
 		if child is Label and (child as Label).visible and \
-				(child as Label).text.contains("CLICK A GAME"):
-			assert_almost_eq((child as Label).position.x, hint_rect.position.x, 0.5,
-				"the hint left the header strip")
-			assert_between((child as Label).position.y, hint_rect.position.y - 4.0,
-				hint_rect.end.y, "the hint sits off the strip it belongs to")
+				(child as Label).text.contains("CONTINUE OPENS"):
+			assert_almost_eq((child as Label).position.x, watched_rect.position.x, 0.5,
+				"the state line left the header strip")
+			assert_between((child as Label).position.y, watched_rect.position.y - 4.0,
+				watched_rect.end.y, "the state line sits off the strip it belongs to")
 			placed = true
-	assert_true(placed, "the hint never reached the strip")
+	assert_true(placed, "the CONTINUE line never reached the strip")
 	strip.queue_free()
 
 
@@ -438,3 +452,31 @@ func test_more_below_hides_at_the_padded_end_and_overflow_keeps_one_gap() -> voi
 	body.scroll_to(body.max_scroll())
 	assert_false(body.more_below(), "MORE BELOW survived the padded end")
 	body.free()
+
+
+func test_the_body_shows_edge_cues_only_while_more_content_waits() -> void:
+	var vp := Vector2(1280.0, 720.0)
+	var body := LeagueBody.new()
+	add_child(body)
+	body.position = Vector2(0.0, LeagueChrome.HEADER)
+	body.set_sheet([
+		{"id": "", "kind": "extent", "rect": Rect2(24.0, 100.0, 2200.0, 0.0)},
+	], vp, true, 32.0)
+	body.layout_cue()
+	assert_gt(body.max_hscroll(), 0.0, "the fixture does not overflow sideways")
+	var cues := body._edge_cues
+	assert_true(cues.visible, "the edge cues did not show")
+	assert_false((cues._left_glyph as Label).visible, "a left cue showed at the start")
+	assert_true((cues._right_glyph as Label).visible, "a right cue did not show at the start")
+	body.pan_by(Vector2(body.max_hscroll() * 0.5, 0.0))
+	assert_true((cues._left_glyph as Label).visible, "a left cue did not show mid-way")
+	assert_true((cues._right_glyph as Label).visible, "a right cue did not show mid-way")
+	body.pan_by(Vector2(body.max_hscroll(), 0.0))
+	assert_true((cues._left_glyph as Label).visible, "a left cue did not show at the end")
+	assert_false((cues._right_glyph as Label).visible, "a right cue showed at the end")
+	body.set_sheet([
+		{"id": "", "kind": "extent", "rect": Rect2(24.0, 100.0, 400.0, 0.0)},
+	], vp, true, 32.0)
+	body.layout_cue()
+	assert_false(cues.visible, "edge cues stayed when every item fits")
+	body.queue_free()

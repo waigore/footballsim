@@ -11,6 +11,8 @@ var _l := 0
 var _g := 0
 var _flags: Array = []
 var _strip: WikiStripRow = null
+var _cue_left: Label = null
+var _cue_right: Label = null
 
 
 func _init() -> void:
@@ -27,6 +29,18 @@ func _ready() -> void:
 	_strip = WikiStripRow.new()
 	_strip.name = "Strip"
 	add_child(_strip)
+	_cue_left = _strip_cue("StripCueLeft", "‹")
+	_cue_right = _strip_cue("StripCueRight", "›")
+
+
+func _strip_cue(node_name: String, glyph: String) -> Label:
+	var label := WikiText.label(self, node_name, WikiPageStrip.SIZE, true,
+		UiTheme.color(&"soft"))
+	label.text = glyph
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.visible = false
+	return label
 
 
 func begin() -> void:
@@ -35,6 +49,8 @@ func begin() -> void:
 	_l = 0
 	_g = 0
 	_strip.visible = false
+	_cue_left.visible = false
+	_cue_right.visible = false
 
 
 func end() -> void:
@@ -143,8 +159,17 @@ func button(rect: Rect2, text: String, size: int, hover: bool, primary: bool) ->
 
 
 func strip(origin: Vector2, rects: Array, chips: Array, short: bool, scroll: float,
-		view_w: float, followed: Dictionary, mouse: Vector2) -> void:
+		view_w: float, followed: Dictionary, mouse: Vector2, cue_left := false,
+		cue_right := false) -> void:
 	_strip.visible = true
 	_strip.position = origin
 	_strip.settle(rects, chips, short, scroll, view_w, followed, mouse)
 	move_child(_strip, mini(1, get_child_count() - 1))
+	_cue_left.visible = cue_left and view_w > 0.0
+	_cue_right.visible = cue_right and view_w > 0.0
+	if _cue_left.visible:
+		_cue_left.position = origin
+		_cue_left.size = Vector2(18.0, WikiPageStrip.H)
+	if _cue_right.visible:
+		_cue_right.position = Vector2(origin.x + view_w - 18.0, origin.y)
+		_cue_right.size = Vector2(18.0, WikiPageStrip.H)

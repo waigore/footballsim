@@ -190,46 +190,96 @@ func test_a_snapshot_date_reveals_its_weekday_on_hover() -> void:
 		"a hovered snapshot date did not reach the overlay")
 
 
-func test_the_touch_footer_names_no_keys() -> void:
-	var hint := WikiChrome.footer_hint(true, true, true)
-	assert_eq(hint, "TAP A ROW TO OPEN  ·  DRAG TO SCROLL", "the phone footer is not the touch copy")
-	for word in ["KEY", "ESC", "WHEEL", "CLICK"]:
-		assert_false(hint.contains(word), "the phone footer still says %s" % word)
+func test_the_shared_bar_replaces_the_footer_copy() -> void:
+	wiki.touch = false
+	wiki.ui_scale = 1.0
+	wiki.open(WikiModel.LEAGUE, "")
+	await get_tree().process_frame
+	assert_true(wiki.status_bar.shown(), "the encyclopedia bar did not show")
+	var context: String = str(wiki.status_bar._context.text)
+	assert_false(context.begins_with("SAVE"), "the encyclopedia bar went back to SAVE")
+	assert_true(context.begins_with("SNAPSHOT · "), "the unbound bar lost SNAPSHOT: %s" % context)
+	var texts: Array = []
+	for node in wiki.chrome._labels.items:
+		if (node as Label).visible:
+			texts.append((node as Label).text)
+	var joined := " ".join(PackedStringArray(texts))
+	assert_false(joined.contains("CLICK A ROW"), "the old row hint survived")
+	assert_false(joined.contains("ESC BACK"), "the old escape hint survived")
+	assert_false(joined.contains("DRAG TO SCROLL"), "the old scroll hint survived")
+	assert_false(joined.contains("SAVE"), "the old gold SAVE footer survived")
+	assert_false(joined.contains("DATA  ·"), "the old DATA footer survived")
+	assert_false(wiki.status_bar._tip.visible, "an unbound page painted a follow tip")
 
 
-func test_the_desktop_footer_keeps_its_keys() -> void:
-	var hint := WikiChrome.footer_hint(false, true, true)
-	assert_eq(hint, "CLICK A ROW TO OPEN  ·  ESC BACK  ·  WHEEL, DRAG OR KEYS SCROLL",
-		"the desktop footer lost its own copy")
-
-
-func test_a_page_with_nothing_to_open_advertises_no_row() -> void:
-	var hint := WikiChrome.footer_hint(true, false, true)
-	assert_eq(hint, "DRAG TO SCROLL", "a stat-only page still advertises a row to open")
-	assert_false(WikiChrome.footer_hint(false, false, true).contains("ROW"),
-		"the desktop footer advertises a row a stat-only page does not have")
-
-
-func test_a_short_page_has_no_scroll_advice() -> void:
-	assert_eq(WikiChrome.footer_hint(true, true, false), "TAP A ROW TO OPEN", "a fitting page still says drag")
-	assert_eq(WikiChrome.footer_hint(true, false, false), "", "a fitted stat page still paints a footer")
-	assert_eq(WikiChrome.footer_hint(false, false, false), "ESC BACK", "the desktop footer lost the escape door")
-
-
-func test_a_club_page_top_has_no_row_to_open_but_its_squad_has() -> void:
-	var body := WikiBody.new()
-	body.size = Vector2(800.0, 360.0)
-	body.set_page(WikiModel.page(WikiModel.TEAM, "ENG-MUN1"), true)
-	assert_false(body.has_open_row_in_view(), "the club page top advertises a row it does not paint")
-	var squad: Rect2 = Rect2()
-	for row in body.rows():
-		if str(row["k"]) == "trow" and not (row.get("target", {}) as Dictionary).is_empty():
-			squad = row["rect"]
+func test_table_rows_that_open_a_page_reserve_the_chevron_space() -> void:
+	var page := WikiModel.page(WikiModel.LEAGUE, "")
+	var built := WikiBody.layout(page["blocks"], 800.0, false, false)
+	var head: Dictionary = {}
+	for row in built["rows"]:
+		if str(row["k"]) == "thead" and str((row["cols"] as Array)[0]) == "#":
+			head = row
 			break
-	assert_gt(squad.size.y, 0.0, "the club page drew no link row")
-	body.scroll_to(squad.position.y)
-	assert_true(body.has_open_row_in_view(), "the squad on screen is not read as rows to open")
-	body.free()
+	assert_true(bool(head.get("open_pad", false)), "the table did not reserve the chevron space")
+	var widths := [0.4, 0.3, 0.3]
+	var open_row := {"k": "trow", "rect": Rect2(0.0, 0.0, 800.0, 24.0),
+		"cells": ["A", "B", "C"], "widths": widths, "text_cols": [0], "open_pad": true,
+		"club_cell": 1, "target": {"page": WikiModel.TEAM, "id": "ENG-ARS1"}}
+	var closed_row := {"k": "trow", "rect": Rect2(0.0, 0.0, 800.0, 24.0),
+		"cells": ["A", "B", "C"], "widths": widths, "text_cols": [0], "open_pad": true,
+		"target": {}}
+	assert_almost_eq(WikiTableLayout.inner_width(open_row, open_row["rect"] as Rect2), 800.0 - 6.0 - 16.0, 0.01,
+		"the chevron space is not 16 units")
+	var expected := 6.0 + (800.0 - 22.0) * float(widths[0])
+	assert_almost_eq(WikiTableLayout.cell_start(open_row, 1, open_row["rect"] as Rect2), expected,
+		0.01, "the second cell does not follow the reserved space")
+	var zones := WikiBodyLayout.name_zones(open_row, open_row["rect"] as Rect2)
+	assert_eq(zones.size(), 1, "the club name zone went missing")
+	var zone: Rect2 = zones[0]["rect"]
+	assert_almost_eq(zone.position.x, expected, 0.01, "the name zone does not line up with its cell")
+	assert_almost_eq(zone.size.x, WikiTableLayout.cell_width(open_row, 1, open_row["rect"] as Rect2),
+		0.01, "the name zone does not share the cell width")
+	var node := WikiRow.new()
+	node.size = Vector2(800.0, 24.0)
+	node.show_row(open_row, false)
+	var open_seen := false
+	for child in node.get_children():
+		if child is Label and (child as Label).text == "›":
+			open_seen = true
+	assert_true(open_seen, "a row that opens a page shows no chevron")
+	node.show_row(closed_row, false)
+	for child in node.get_children():
+		assert_false(child is Label and (child as Label).text == "›",
+			"a row that opens nothing showed a chevron")
+	node.free()
+
+
+func test_page_strip_cues_show_only_while_more_chips_wait() -> void:
+	var chips: Array = []
+	for i in range(12):
+		chips.append({"text": "PAGE %d" % i, "short": "P%d" % i,
+			"target": {"page": WikiModel.TEAM, "id": "x"}})
+	var built := WikiPageStrip.layout(wiki.f_bold, 200.0, chips)
+	var strip := WikiPageStrip.new()
+	strip.chips = chips
+	strip.rects = built["rects"]
+	strip.content_w = float(built["content"])
+	strip.view_w = 200.0
+	assert_true(strip.overflows(), "the strip fixture does not overflow")
+	strip.scroll = 0.0
+	assert_false(strip.cue_left(), "a left cue showed at the start")
+	assert_true(strip.cue_right(), "a right cue did not show at the start")
+	strip.scroll = strip.max_scroll()
+	assert_true(strip.cue_left(), "a left cue did not show at the end")
+	assert_false(strip.cue_right(), "a right cue showed at the end")
+	strip.scroll = strip.max_scroll() * 0.5
+	assert_true(strip.cue_left() and strip.cue_right(), "both cues did not show mid-strip")
+	var wide := WikiPageStrip.layout(wiki.f_bold, 5000.0, chips)
+	strip.rects = wide["rects"]
+	strip.content_w = float(wide["content"])
+	strip.view_w = 5000.0
+	strip.scroll = 0.0
+	assert_false(strip.cue_left() or strip.cue_right(), "cues showed when every chip fits")
 
 
 func test_touch_table_rows_are_finger_sized() -> void:
@@ -282,12 +332,20 @@ func test_a_touch_row_answers_a_press_after_scrolling() -> void:
 	body.free()
 
 
-func test_the_league_table_keeps_the_row_hint() -> void:
-	var body := WikiBody.new()
-	body.size = Vector2(800.0, 360.0)
-	body.set_page(WikiModel.page(WikiModel.LEAGUE, ""), true)
-	assert_true(body.has_open_row_in_view(), "the league table's own rows are not read as links")
-	body.free()
+func test_the_league_table_reserves_the_chevron_for_every_row() -> void:
+	var built := WikiBody.layout(WikiModel.page(WikiModel.LEAGUE, "")["blocks"], 800.0, true,
+		false)
+	var seen := 0
+	for row in built["rows"]:
+		if str(row["k"]) == "thead" and str((row["cols"] as Array)[0]) == "#":
+			seen += 1
+			assert_true(bool(row.get("open_pad", false)),
+				"the table heading did not reserve the chevron space")
+		if str(row["k"]) == "trow" and str((row["cols"] as Array)[0]) == "#":
+			seen += 1
+			assert_true(bool(row.get("open_pad", false)),
+				"a table row did not reserve the chevron space")
+	assert_gte(seen, 21, "the league table lost its rows")
 
 func test_the_club_page_opens_its_manager() -> void:
 	wiki.open(WikiModel.TEAM, "ENG-MUN1")
@@ -337,8 +395,9 @@ func test_a_phone_league_page_opens_on_the_table() -> void:
 				shown += 1
 		assert_gte(shown, 3, "the phone league page opens on %d club rows at %s" % [shown, vp])
 		assert_almost_eq(box.end.y,
-			vp.y - 56.0 - DisplayCaps.safe_bottom(vp) - 34.0, 0.01,
-			"the phone wiki body stops above the reserved bottom band at %s" % vp)
+			StatusBarLayout.content_bottom(vp, DisplayCaps.safe_bottom(vp), UiTheme.medium(),
+				true), 0.01,
+			"the phone wiki body stops above the bar at %s" % vp)
 
 
 func _strip_size() -> int:
@@ -450,7 +509,8 @@ func test_the_desktop_header_keeps_its_title_and_dense_rows() -> void:
 	var box: Rect2 = WikiHeader.body_rect(vp, false, false, true)
 	assert_almost_eq(box.position.y, 168.0, 0.01, "the desktop header moved")
 	assert_almost_eq(box.size.y,
-		vp.y - 168.0 - 34.0 - 56.0, 0.01, "the desktop body moved")
+		StatusBarLayout.content_bottom(vp, DisplayCaps.safe_bottom(vp), UiTheme.medium(),
+			true) - 168.0, 0.01, "the desktop body moved")
 	var laid := WikiBody.layout(WikiModel.page(WikiModel.LEAGUE, "")["blocks"], box.size.x,
 		false, false)
 	var pitches: Array = []
@@ -1229,3 +1289,23 @@ func test_resizing_across_the_breakpoint_rebuilds_and_keeps_the_visible_section_
 		"resizing into phone mode lost the visible section")
 	wiki.touch = false
 	wiki.ui_scale = 1.0
+
+
+func test_the_follow_tip_wording_covers_clubs_players_and_touch() -> void:
+	assert_eq(FollowTip.wording(false, false, false), ["", ""], "an empty page got a tip")
+	assert_eq(FollowTip.wording(true, false, false),
+		["HOLD A CLUB NAME TO FOLLOW IT", "HOLD A NAME TO FOLLOW"], "the club tip drifted")
+	assert_eq(FollowTip.wording(false, true, false),
+		["HOLD A PLAYER NAME TO FOLLOW THEM", "HOLD A NAME TO FOLLOW"], "the player tip drifted")
+	assert_eq(FollowTip.wording(true, true, false),
+		["HOLD A CLUB OR PLAYER NAME TO FOLLOW", "HOLD A NAME TO FOLLOW"],
+		"the mixed tip drifted")
+	assert_eq(FollowTip.wording(true, false, true),
+		["LONG-PRESS A CLUB NAME TO FOLLOW IT", "LONG-PRESS A NAME TO FOLLOW"],
+		"the touch club tip drifted")
+	assert_eq(FollowTip.wording(false, true, true),
+		["LONG-PRESS A PLAYER NAME TO FOLLOW THEM", "LONG-PRESS A NAME TO FOLLOW"],
+		"the touch player tip drifted")
+	assert_eq(FollowTip.wording(true, true, true),
+		["LONG-PRESS A CLUB OR PLAYER NAME TO FOLLOW", "LONG-PRESS A NAME TO FOLLOW"],
+		"the touch mixed tip drifted")
