@@ -244,13 +244,18 @@ func test_generate_nation_mix_and_home_fallback() -> void:
 		"abroad included the default pool")
 
 
+func _roll_budget_ms() -> float:
+	return 25.0 if GdToolsNativeCoverage._active else 5.0
+
+
 func test_generate_is_fast() -> void:
+	var budget_ms := _roll_budget_ms()
 	CustomClubPlayerGen.generate(base_club, 1)
 	var started := Time.get_ticks_usec()
 	for seed in range(1, 21):
 		CustomClubPlayerGen.generate(base_club, seed)
 	var gen_ms := float(Time.get_ticks_usec() - started) / 20000.0
-	assert_lt(gen_ms, 5.0, "generation averaged %.2f ms" % gen_ms)
+	assert_lt(gen_ms, budget_ms, "generation averaged %.2f ms" % gen_ms)
 	var locks := CustomClubPlayerGen.default_locks()
 	for i in range(0, 34, 2):
 		locks[str(FCRatings.sub_stat_keys()[i])] = true
@@ -259,12 +264,12 @@ func test_generate_is_fast() -> void:
 	for seed in range(1, 21):
 		CustomClubPlayerGen.randomize(before, base_club, 0, locks, seed)
 	var roll_ms := float(Time.get_ticks_usec() - started) / 20000.0
-	assert_lt(roll_ms, 5.0, "randomize averaged %.2f ms" % roll_ms)
+	assert_lt(roll_ms, budget_ms, "randomize averaged %.2f ms" % roll_ms)
 	started = Time.get_ticks_usec()
 	for seed in range(1, 21):
 		CustomClubPlayerGen.randomize_sub_stats(before, base_club, 0, locks, seed)
 	var sub_ms := float(Time.get_ticks_usec() - started) / 20000.0
-	assert_lt(sub_ms, 5.0, "randomize sub-stats averaged %.2f ms" % sub_ms)
+	assert_lt(sub_ms, budget_ms, "randomize sub-stats averaged %.2f ms" % sub_ms)
 
 
 func test_randomize_preserves_every_locked_core_field_across_all_masks() -> void:
