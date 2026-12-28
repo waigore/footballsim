@@ -674,8 +674,7 @@ func test_the_table_bar_stacks_the_legend_and_view_buttons_above_the_bar() -> vo
 	for vp in VIEWPORTS:
 		for touch in [false, true]:
 			var legend: Rect2 = LeagueTableChrome.legend_rect(vp, touch, true)
-			var band: Rect2 = StatusBarLayout.bar_rect(vp, DisplayCaps.safe_bottom(vp),
-				UiTheme.medium())
+			var band: Rect2 = BottomBandFixtures.status_bar_rect(vp, UiTheme.medium())
 			if LeagueTableChrome.narrow(vp):
 				assert_lt(legend.end.x, vp.x - 23.0 + 0.01,
 					"a phone legend runs off the sheet at %s" % vp)

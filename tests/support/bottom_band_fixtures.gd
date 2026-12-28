@@ -106,6 +106,10 @@ static func usable_bottom(vp: Vector2) -> float:
 	return ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 
 
+static func status_bar_rect(vp: Vector2, font: Font) -> Rect2:
+	return StatusBarLayout.bar_rect(vp, DisplayCaps.safe_bottom(vp), font)
+
+
 static func band_height() -> float:
 	return ChromeRhythm.BOTTOM_BAND_H
 
