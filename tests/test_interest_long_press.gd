@@ -375,6 +375,86 @@ func test_the_screen_arms_a_table_hint_for_a_touch_hold() -> void:
 	screen.queue_free()
 
 
+func _open_wizard_screen() -> LeagueScreen:
+	_fresh()
+	var screen := LeagueScreen.new()
+	add_child(screen)
+	screen.ui_scale = 1.0
+	screen.touch = true
+	screen.size = Vector2(1280, 600)
+	screen.pages.open_wizard()
+	return screen
+
+
+func _cup_hint(screen: LeagueScreen) -> Dictionary:
+	for zone in screen.rows_hints.zones:
+		if str(zone.get("text", "")) == "FA CUP · CARABAO CUP · COMMUNITY SHIELD":
+			return zone
+	return {}
+
+
+func test_a_hold_on_a_scrolled_cup_tick_reveals_it_without_toggling() -> void:
+	var screen := _open_wizard_screen()
+	await get_tree().process_frame
+	screen.refresh()
+	var hint := _cup_hint(screen)
+	assert_false(hint.is_empty(), "England's cups tick registered no cup list hint")
+	var scroll := minf(60.0, screen.body.max_scroll())
+	screen.body.scroll_to(scroll)
+	var at: Vector2 = (hint["rect"] as Rect2).get_center() \
+		- Vector2(screen.body.hscroll, scroll)
+	var pointer := SheetPointer.new(screen)
+	pointer.hold = screen.interest
+	pointer.handle(_down(at), at)
+	var found: Dictionary = screen.interest.hint_at.call(at)
+	assert_eq(str(found.get("text", "")), str(hint.get("text", "")),
+		"a scrolled cup tick was not armed for a touch hold")
+	screen._process(InterestPress.HOLD + 0.01)
+	assert_true(screen.holding, "a held cup tick did not keep the tooltip up")
+	pointer.handle(_up(at), at)
+	assert_eq(screen.state.wizard["cups_off"], [],
+		"a held cup tick toggled when the finger lifted")
+	screen.pages.close()
+	screen.queue_free()
+
+
+func test_a_short_tap_on_a_cup_tick_still_toggles() -> void:
+	var screen := _open_wizard_screen()
+	await get_tree().process_frame
+	screen.refresh()
+	var hint := _cup_hint(screen)
+	assert_false(hint.is_empty(), "England's cups tick registered no cup list hint")
+	var at: Vector2 = (hint["rect"] as Rect2).get_center()
+	var pointer := SheetPointer.new(screen)
+	pointer.hold = screen.interest
+	pointer.handle(_down(at), at)
+	pointer.handle(_up(at), at)
+	assert_eq(screen.state.wizard["cups_off"], ["England"],
+		"a short tap on a cup tick lost its toggle")
+	screen.pages.close()
+	screen.queue_free()
+
+
+func test_a_drag_on_a_cup_tick_cancels_the_hold_and_toggle() -> void:
+	var screen := _open_wizard_screen()
+	await get_tree().process_frame
+	screen.refresh()
+	var hint := _cup_hint(screen)
+	assert_false(hint.is_empty(), "England's cups tick registered no cup list hint")
+	var at: Vector2 = (hint["rect"] as Rect2).get_center()
+	var pointer := SheetPointer.new(screen)
+	pointer.hold = screen.interest
+	pointer.handle(_down(at), at)
+	var moved: Vector2 = at + Vector2(0.0, -40.0)
+	pointer.handle(_motion(moved), moved)
+	screen._process(InterestPress.HOLD + 0.01)
+	pointer.handle(_up(moved), moved)
+	assert_eq(screen.state.wizard["cups_off"], [], "a drag on a cup tick toggled it")
+	assert_gt(screen.body.scroll, 0.0, "a drag on a cup tick did not scroll the sheet")
+	screen.pages.close()
+	screen.queue_free()
+
+
 func _first_name(screen: LeagueScreen) -> Dictionary:
 	for zone in screen.rows_names.zones:
 		return zone

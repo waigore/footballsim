@@ -63,18 +63,24 @@ func test_the_name_field_shows_its_value_and_only_carets_when_live() -> void:
 
 
 func test_every_cups_tick_lands_as_a_control() -> void:
-	sheet.wizard_layout(DESKTOP, _wizard_view())
+	var items: Array = sheet.wizard_layout(DESKTOP, _wizard_view())
 	var ticks := _shown(sheet.wizard_board.controls("tick"))
 	assert_eq(ticks.size(), LeagueTiers.countries().size(),
 		"a nation lost its cups tick Control")
-	for node in ticks:
-		var tick := node as TickButton
+	var index := 0
+	for item in items:
+		if str(item.get("kind", "")) != "tick":
+			continue
+		var tick := ticks[index] as TickButton
 		assert_true(tick.has_node("Box"), "the tick lost its box")
-		assert_eq((tick.get_node("Text") as Label).text, "CUPS", "the tick lost its label")
+		assert_eq((tick.get_node("Text") as Label).text, str(item.get("label", "")),
+			"a cups tick lost its count label")
 		assert_eq((tick.get_node("Text") as Label).text_overrun_behavior,
 			TextServer.OVERRUN_TRIM_ELLIPSIS, "the tick label stopped ellipsizing")
 		assert_eq((tick.get_node("Reason") as Label).text_overrun_behavior,
 			TextServer.OVERRUN_TRIM_ELLIPSIS, "the tick reason stopped ellipsizing")
+		index += 1
+	assert_eq(index, ticks.size(), "a cups tick item left the layout")
 
 
 func test_a_nations_floor_lands_as_a_select_control() -> void:

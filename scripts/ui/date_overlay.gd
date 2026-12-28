@@ -33,6 +33,22 @@ func showing() -> bool:
 	return screen != null and (not bool(screen.touch) or bool(screen.holding))
 
 
+static func sheet_list_open(target: Variant) -> bool:
+	if target == null:
+		return false
+	var pinned: Variant = target.get("pinned")
+	if pinned is Object and (pinned as Object).has_method("list_open") \
+			and bool((pinned as Object).call("list_open")):
+		return true
+	if str(target.get("mode")) != "wizard":
+		return false
+	var state: Variant = target.get("state")
+	if state == null:
+		return false
+	var wizard: Variant = state.get("wizard")
+	return wizard is Dictionary and str((wizard as Dictionary).get("floor_open", "")) != ""
+
+
 func zone_at() -> Dictionary:
 	if screen == null:
 		return {}
@@ -40,13 +56,30 @@ func zone_at() -> Dictionary:
 	var zone: Dictionary = screen.hints.at(p)
 	if not zone.is_empty() or body == null or screen.rows_hints == null:
 		return zone
+	if sheet_list_open(screen):
+		return zone
 	if not Rect2(body.position, body.size).has_point(p):
 		return zone
 	var origin: Vector2 = body.position if rows_local else Vector2.ZERO
 	var offset := Vector2(0.0, body.scroll)
 	if not rows_local:
 		offset = Vector2(body.hscroll, body.scroll)
-	return screen.rows_hints.at(p - origin + offset)
+	var found: Dictionary = screen.rows_hints.at(p - origin + offset)
+	if found.is_empty():
+		return zone
+	var out: Dictionary = found.duplicate()
+	out["rows"] = true
+	return out
+
+
+func _visible_rect(content: Rect2) -> Rect2:
+	if body == null:
+		return content
+	var origin: Vector2 = body.position if rows_local else Vector2.ZERO
+	var offset := Vector2(0.0, body.scroll)
+	if not rows_local:
+		offset = Vector2(body.hscroll, body.scroll)
+	return Rect2(content.position + origin - offset, content.size)
 
 
 func _process(_delta: float) -> void:
@@ -70,34 +103,11 @@ func _settle() -> void:
 
 func show_text(zone: Dictionary, vp: Vector2) -> void:
 	var text := str(zone.get("text", ""))
-	if text == "":
+	if text == "" or tooltip == null:
 		return
-	var label := tooltip.get_node_or_null("Label") as Label
-	var panel := tooltip.get_node_or_null("Panel") as Panel
-	if label == null or panel == null:
-		return
-	tooltip.visible = true
-	var bold: Font = UiTheme.bold()
-	var size := ChromeDensity.MIN_READ
-	var width: float = bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x \
-		+ DateHints.PAD * 2.0
 	var rect: Rect2 = zone["rect"]
-	var x: float = clampf(rect.position.x, 4.0, maxf(vp.x - width - 4.0, 4.0))
+	if bool(zone.get("rows", false)):
+		rect = _visible_rect(rect)
 	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
-	var y: float = rect.end.y + 2.0
-	if y + DateHints.BUBBLE_H > floor_y - 2.0:
-		y = rect.position.y - DateHints.BUBBLE_H - 3.0
-	y = clampf(y, 2.0, maxf(floor_y - DateHints.BUBBLE_H - 2.0, 2.0))
-	var box := StyleBoxFlat.new()
-	box.bg_color = UiChrome.C_PANEL_LIGHT
-	box.set_corner_radius_all(4)
-	box.border_color = UiChrome.C_GOLD
-	box.set_border_width_all(1)
-	panel.position = Vector2(x, y)
-	panel.size = Vector2(width, DateHints.BUBBLE_H)
-	panel.add_theme_stylebox_override("panel", box)
-	var font: Font = label.get_theme_font("font")
-	label.text = text
-	label.position = Vector2(x + width * 0.5 - bold.get_string_size(text,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 0.5, y + 12.0 - font.get_ascent(size))
-	label.size = Vector2(width, float(size) * 1.4)
+	tooltip.visible = true
+	tooltip.show_text(text, rect, vp, floor_y)

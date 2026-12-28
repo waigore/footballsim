@@ -12,6 +12,8 @@ const FLOOR := 1.0
 
 const MIN_READ := 10
 
+const MIN_STEP := 3
+
 static var _scale := BASE
 static var _stretch := 1.0
 static var _density := 1.0
@@ -34,6 +36,12 @@ static func min_units() -> int:
 
 static func read_size(size: int) -> int:
 	return maxi(size, min_units())
+
+
+static func read_pair(primary: int, secondary: int) -> Vector2i:
+	var low: int = maxi(secondary, min_units())
+	var high: int = maxi(primary, low + MIN_STEP)
+	return Vector2i(high, low)
 
 
 static func window_points() -> Vector2:
