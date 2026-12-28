@@ -25,6 +25,9 @@ static var ROUTES := {
 	"wafc": func(screen: Object, _rest: String) -> bool:
 		LeagueWizardRegions.toggle_continental(screen, "wafc")
 		return true,
+	"wfold:": func(screen: Object, rest: String) -> bool:
+		LeagueWizardRegions.fold(screen, rest)
+		return true,
 	"wregion:": func(screen: Object, rest: String) -> bool:
 		LeagueWizardRegions.press(screen, rest)
 		return true,

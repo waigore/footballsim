@@ -61,17 +61,20 @@ func test_the_wizard_offers_the_afc_toggle_under_asia_oceania() -> void:
 		"Asia-Oceania lost its AFC label")
 	assert_eq(str(continental.get("adds", "")), "ADDS ACLE · ACL2", "the AFC toggle lost its adds")
 	var view := {"floors": {"England": "PL"}, "afc": false}
-	var dark := _toggle(LeagueWizardNations.layout(view, 24.0, 80.0, 1232.0, false)["items"])
+	var dark := _toggle(LeagueWizardNations.layout(view, 24.0, 80.0, 1232.0, false,
+		1280.0)["items"])
 	assert_false(dark.is_empty(), "the wizard drew no AFC toggle")
 	assert_eq(str(dark.get("region", "")), "asia_oceania", "the AFC toggle sits in another region")
 	assert_true(bool(dark.get("disabled", false)), "AFC is live with no Asian nation")
 	assert_eq(str(dark.get("reason", "")), "NEEDS AN ASIA-OCEANIA NATION",
 		"the dark AFC toggle does not say why")
 	view = {"floors": {"England": "PL", "Japan": "J1L"}, "afc": true}
-	var lit := _toggle(LeagueWizardNations.layout(view, 24.0, 80.0, 1232.0, false)["items"])
+	var lit := _toggle(LeagueWizardNations.layout(view, 24.0, 80.0, 1232.0, false,
+		1280.0)["items"])
 	assert_false(bool(lit.get("disabled", true)), "AFC stayed dark with Japan in the save")
 	assert_true(bool(lit.get("selected", false)), "the AFC toggle did not read the wizard")
-	var phone := LeagueWizardNations.layout(view, 24.0, 80.0, 342.0, true)["items"] as Array
+	var phone := LeagueWizardNations.layout(view, 24.0, 80.0, 342.0, true,
+		390.0)["items"] as Array
 	var rect: Rect2 = _toggle(phone)["rect"]
 	assert_gte(rect.size.y, 44.0, "the AFC toggle is under a finger on a phone")
 	assert_lte(rect.end.x, 24.0 + 342.0 + 0.01, "the AFC toggle runs off a phone")

@@ -385,6 +385,7 @@ screens:
   - scripts/ui/league_wizard_custom_selection.gd
   - scripts/ui/league_wizard_custom_warnings.gd
   - scripts/ui/league_region_tick.gd
+  - scripts/ui/league_region_head.gd
   - scripts/ui/start_board.gd
   - scripts/ui/start_switches.gd
   - scripts/ui/pinned_strip.gd

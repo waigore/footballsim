@@ -13,27 +13,13 @@ static func save_name(typed: String) -> String:
 	return name if name != "" else SAVE_NAME
 
 const TOGGLE_H := 40.0
-const TOGGLE_PITCH := 46.0
+const CHOICE_GAP := 4.0
 const CAP_AFTER := 9.0
 const CAP_LIP := 4.0
 
-const FORM_W := 520.0
-const FORM_WIDE := 1120.0
 const WIDE_AT := 1000.0
-
-const HEAD_SIZE := 10
-const ROW_MIN := 320.0
-const ROW_MAX_COLS := 3
 const GUTTER := 12.0
-const NAME_MIN := 88.0
-const NAME_GAP := 12.0
-const CUPS_MIN := 128.0
-
-const HEAD_GAP := 6.0
 const SEC_GAP := 12.0
-const ROW_GAP := 4.0
-const SECTION_TAIL := 4.0
-const BLOCK_GAP := 10.0
 
 const CREATE_W := 140.0
 const PLACE_W := 190.0
@@ -59,12 +45,8 @@ var wizard_board := StartBoard.new()
 
 var board: StartBoard = wizard_board
 
-static func capped_width(vp: Vector2, narrow: float, wide: float) -> float:
-	var cap: float = wide if vp.x >= WIDE_AT else narrow
-	return minf(cap, vp.x - 48.0)
-
 static func form_width(vp: Vector2) -> float:
-	return capped_width(vp, FORM_W, FORM_WIDE)
+	return maxf(vp.x - 48.0, 1.0)
 
 
 static func row_cols(room: float) -> int:
@@ -116,34 +98,40 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 
 	items.append(head_item("COMPETITIONS", 24.0, y, w, "caption"))
 	y += head_h() + SEC_GAP
-	var laid := LeagueWizardNations.layout(view, 24.0, y, w, touch)
+	var laid := LeagueWizardNations.layout(view, 24.0, y, w, touch, vp.x)
 	items.append_array(laid["items"])
 	y = float(laid["y"])
 	var cap_h := head_h()
-	var start_cap_y: float = y + CAP_AFTER
+	var wide := vp.x >= WIDE_AT
+	var start_cap_y: float = y
 	var start_y: float = start_cap_y + cap_h + CAP_LIP
-	var mode_cap_y: float = start_y + toggle_h + CAP_AFTER
+	var start_rects := _choice_rects(24.0, start_y, w, toggle_h, wide)
+	var start_ids := ["start:europe", "start:south_america"]
+	var start_vals := ["europe", "south_america"]
+	var start_labels := ["EUROPE · JUL 2026", "SOUTH AMERICA · JAN 2026"]
+	var chosen_start := str(view.get("season_start", "europe"))
+	for i in range(2):
+		items.append({"id": str(start_ids[i]), "kind": "choice",
+			"label": str(start_labels[i]), "rect": start_rects[i],
+			"selected": chosen_start == str(start_vals[i])})
+	var start_bottom := maxf((start_rects[0] as Rect2).end.y, (start_rects[1] as Rect2).end.y)
+	var mode_cap_y: float = start_bottom + CAP_AFTER
 	var mode_y: float = mode_cap_y + cap_h + CAP_LIP
-	var half := (w - GUTTER) * 0.5
-	var start_choice := str(view.get("season_start", "europe"))
-	items.append({"id": "start:europe", "kind": "choice", "label": "EUROPE · JUL 2026",
-		"rect": Rect2(24.0, start_y, half, toggle_h),
-		"selected": start_choice == "europe"})
-	items.append({"id": "start:south_america", "kind": "choice", "label": "SOUTH AMERICA · JAN 2026",
-		"rect": Rect2(24.0 + half + GUTTER, start_y, half, toggle_h),
-		"selected": start_choice == "south_america"})
-	items.append({"id": "mode:real", "kind": "choice", "label": "REAL FIXTURES",
-		"rect": Rect2(24.0, mode_y, half, toggle_h),
-		"selected": str(view.get("calendar_mode", "")) == "real"})
-	items.append({"id": "mode:generated", "kind": "choice", "label": "GENERATED",
-		"rect": Rect2(24.0 + half + GUTTER, mode_y, half, toggle_h),
-		"selected": str(view.get("calendar_mode", "")) == "generated"})
+	var mode_rects := _choice_rects(24.0, mode_y, w, toggle_h, wide)
+	var mode_ids := ["mode:real", "mode:generated"]
+	var mode_vals := ["real", "generated"]
+	var mode_labels := ["REAL FIXTURES", "GENERATED"]
+	var chosen_mode := str(view.get("calendar_mode", ""))
+	for i in range(2):
+		items.append({"id": str(mode_ids[i]), "kind": "choice",
+			"label": str(mode_labels[i]), "rect": mode_rects[i],
+			"selected": chosen_mode == str(mode_vals[i])})
 	var start_label := "SEASON START"
 	if bool(view.get("season_start_override", false)):
 		start_label = "SEASON START · CUSTOM OVERRIDE"
 	var caps: Array = [
-		head_item(start_label, 24.0, start_cap_y, half, "inline"),
-		head_item("FIXTURES", 24.0, mode_cap_y, half, "inline"),
+		head_item(start_label, 24.0, start_cap_y, w, "inline"),
+		head_item("FIXTURES", 24.0, mode_cap_y, w, "inline"),
 	]
 	items.append(create_item(view, vp, touch))
 	items.append(LeagueExtra.back_item(touch))
@@ -155,6 +143,13 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	wizard_board.extras = caps
 	wizard_board.settle(LeagueWizardNations.scrolling(items), _field_live(view))
 	return items
+
+
+static func _choice_rects(x: float, y: float, w: float, h: float, wide: bool) -> Array:
+	if wide:
+		var half := (w - GUTTER) * 0.5
+		return [Rect2(x, y, half, h), Rect2(x + half + GUTTER, y, half, h)]
+	return [Rect2(x, y, w, h), Rect2(x, y + h + CHOICE_GAP, w, h)]
 
 
 static func create_width(view: Dictionary, vp: Vector2) -> float:
