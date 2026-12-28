@@ -24,13 +24,13 @@ static func _apply(draft: CustomClubDraft, rows: Array, verb: String, arg: Strin
 		draft.nation_query = ""
 	if verb == "date":
 		if arg == "toggle" and not draft.date_open:
-			ColourPickerPanel.close(draft)
+			ColourPickerActions.close(draft)
 		return CustomClubDatePickerActions.action(draft, arg)
 	if verb == "colour":
 		if arg.begins_with("toggle:") and draft.date_open:
 			CustomClubDatePickerActions.commit_year(draft)
 			CustomClubDatePickerActions.close(draft)
-		return ColourPickerPanel.action(draft, arg)
+		return ColourPickerActions.action(draft, arg)
 	if verb == "away":
 		return _away_toggle(draft, arg)
 	if draft.date_open:
@@ -70,7 +70,7 @@ static func _away_toggle(draft: CustomClubDraft, arg: String) -> bool:
 	if index < 0 or index >= kits.size():
 		return false
 	draft.away_open = -1 if draft.away_open == index else index
-	ColourPickerPanel.close(draft)
+	ColourPickerActions.close(draft)
 	draft.focus = ""
 	return true
 
@@ -98,7 +98,7 @@ static func _nation(draft: CustomClubDraft, arg: String) -> bool:
 		return true
 	CustomClubDatePickerActions.commit_year(draft)
 	CustomClubDatePickerActions.close(draft)
-	ColourPickerPanel.close(draft)
+	ColourPickerActions.close(draft)
 	draft.focus = ""
 	draft.nation_open = path
 	draft.nation_query = ""
@@ -109,7 +109,7 @@ static func go(draft: CustomClubDraft, index: int) -> void:
 	if draft.date_open:
 		CustomClubDatePickerActions.commit_year(draft)
 		CustomClubDatePickerActions.close(draft)
-	ColourPickerPanel.close(draft)
+	ColourPickerActions.close(draft)
 	draft.nation_open = ""
 	draft.nation_query = ""
 	draft.away_open = -1
@@ -177,31 +177,31 @@ static func act(draft: CustomClubDraft, arg: String) -> bool:
 	elif arg.begins_with("lever="):
 		draft.flip_lever(arg.substr(6))
 	elif arg == "auto":
-		ColourPickerPanel.close(draft)
+		ColourPickerActions.close(draft)
 		draft.set_auto_colours(draft.club["colours"].has("dark"))
 	elif arg == "away_add":
 		var added := CustomClubAwayKits.add(draft.club["colours"])
 		if added < 0:
 			return false
 		draft.away_open = added
-		ColourPickerPanel.close(draft)
+		ColourPickerActions.close(draft)
 	elif arg.begins_with("away_remove:"):
 		var remove_index := arg.substr(12)
 		if not remove_index.is_valid_int() \
 				or not CustomClubAwayKits.remove(draft.club["colours"], int(remove_index)):
 			return false
 		draft.away_open = -1
-		ColourPickerPanel.close(draft)
+		ColourPickerActions.close(draft)
 	elif arg.begins_with("away_up:"):
 		var up_index := arg.substr(8)
 		if not up_index.is_valid_int() \
 				or not CustomClubAwayKits.move_up(draft.club["colours"], int(up_index)):
 			return false
 		draft.away_open = int(up_index) - 1
-		ColourPickerPanel.close(draft)
+		ColourPickerActions.close(draft)
 	elif arg.begins_with("away_done:"):
 		draft.away_open = -1
-		ColourPickerPanel.close(draft)
+		ColourPickerActions.close(draft)
 	elif arg == "regen":
 		draft.reroll_seed()
 	elif arg.begins_with("filter="):

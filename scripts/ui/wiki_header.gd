@@ -47,15 +47,19 @@ static func metrics(vp: Vector2, compact: bool, touch: bool, has_strip: bool) ->
 static func strip_band(vp: Vector2, touch: bool) -> Rect2:
 	var door_h: float = UiChrome.TAP_H if touch else COMPACT_DOOR_H
 	var left: float = 24.0 + DOOR_W + BAND_LEAD
+	if touch:
+		var search_door: Rect2 = SearchBand.door_rect(vp)
+		if search_door.size.x > 0.0:
+			left = maxf(left, search_door.end.x + BAND_LEAD)
 	var right: float = vp.x - 68.0 - BAND_LEAD
 	return Rect2(left, COMPACT_DOOR_Y, maxf(right - left, 40.0), door_h)
 
 
 static func body_rect(vp: Vector2, compact: bool, touch := false, has_strip := false,
-		bar_shown := true) -> Rect2:
+		nav_h := 0.0, bar_shown := true) -> Rect2:
 	var m := metrics(vp, compact, touch, has_strip)
 	var w: float = m["width"]
-	var head: float = m["head"]
+	var head: float = float(m["head"]) + nav_h
 	var safe: float = DisplayCaps.safe_bottom(vp)
 	var floor_y: float = StatusBarLayout.content_bottom(vp, safe, UiTheme.medium(), bar_shown)
 	if not bar_shown:
@@ -70,7 +74,7 @@ static func compact(screen: WikiScreen) -> bool:
 static func body_for(screen: WikiScreen) -> Rect2:
 	var bar_shown: bool = screen.status_bar == null or screen.status_bar.shown()
 	return body_rect(screen.design_vp(), compact(screen), screen.touch,
-		not screen.strip.chips.is_empty(), bar_shown)
+		not screen.strip.chips.is_empty(), WikiNavBand.height(screen), bar_shown)
 
 
 static func page_column(vp: Vector2) -> Rect2:
@@ -108,12 +112,12 @@ static func paint(screen: WikiScreen) -> void:
 	var themed := bool(palette.get("themed", false))
 	var bar: Color = palette.get("bar", UiTokens.C_GOLD)
 	var wash: Color = palette.get("wash", UiTokens.C_BG)
-	var br := body_rect(vp, is_phone, screen.touch, not chips.is_empty())
+	var br := body_for(screen)
 	view.begin()
 	view.fill(Rect2(Vector2.ZERO, vp), _backdrop())
 	if themed:
 		view.fill(Rect2(0, 0, vp.x, 4), bar)
-		view.fill(Rect2(0, 4, vp.x, maxf(br.position.y - 10.0, 0.0)), wash)
+		view.fill(Rect2(0, 4, vp.x, maxf(float(m["head"]) - 10.0, 0.0)), wash)
 	else:
 		view.fill(Rect2(0, 0, vp.x, 3), _edge())
 	view.fill(Rect2(0, vp.y - 3, vp.x, 3), _edge())
@@ -148,8 +152,9 @@ static func paint(screen: WikiScreen) -> void:
 		_reading(screen, view, reading_left(vp, back_rect), reading_right,
 			(back_rect.position.y + back_rect.size.y * 0.5) + 4.0, trail, palette)
 	var divider := Color(bar, 0.32) if themed else Color(1, 1, 1, 0.07)
-	view.line(Vector2(br.position.x, br.position.y - 6.0),
-		Vector2(br.position.x + br.size.x, br.position.y - 6.0), divider, 1)
+	view.line(Vector2(br.position.x, float(m["head"]) - 6.0),
+		Vector2(br.position.x + br.size.x, float(m["head"]) - 6.0), divider, 1)
+	WikiNavBand.paint(screen, view, vp)
 	_furniture(screen, view, vp, br, palette)
 	_add_bar_hint(screen)
 	view.end()

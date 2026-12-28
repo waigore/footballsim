@@ -35,7 +35,7 @@ static func build(season: LeagueSeason) -> Dictionary:
 	var summary: Dictionary = season.summary() if complete else {}
 	if complete:
 		_attach_swiss_uefa(season, summary)
-	var season_label := _season_label(save, primary, summary)
+	var season_label := _season_label(season, primary, summary)
 
 
 	var can_suggest := bool(MatchStorylines.day(date).get("has_suggestions", false))
@@ -93,20 +93,23 @@ static func context(season: LeagueSeason) -> Dictionary:
 	var save: LeagueSave = season.save
 	var primary := str(save.actives[0]) if not save.actives.is_empty() else "PL"
 	var summary: Dictionary = season.summary() if save.status() == "complete" else {}
-	return {"name": save.name(), "season_label": _season_label(save, primary, summary),
+	return {"name": save.name(), "season_label": _season_label(season, primary, summary),
 		"date": save.current_date()}
 
 
-static func _season_label(save: LeagueSave, primary: String, summary: Dictionary) -> String:
+static func _season_label(season: LeagueSeason, primary: String,
+		summary: Dictionary) -> String:
+	var save: LeagueSave = season.save
 	var cycle := ""
 	var sections: Array = summary.get("competitions", [])
 	if not sections.is_empty():
 		cycle = SeasonHemisphere.of(str((sections[0] as Dictionary).get("id", "")))
 	if cycle == "":
 		cycle = SeasonHemisphere.of(primary)
-	if cycle == SeasonHemisphere.EUROPE:
-		return save.season_label()
-	return SeasonHemisphere.label(save, cycle)
+	var label: String = save.season_label() if cycle == SeasonHemisphere.EUROPE \
+		else SeasonHemisphere.label(save, cycle)
+	season.published_season_label = label
+	return label
 
 
 static func _attach_swiss_uefa(season: LeagueSeason, summary: Dictionary) -> void:

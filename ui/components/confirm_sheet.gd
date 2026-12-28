@@ -5,7 +5,6 @@ signal confirmed
 signal cancelled
 
 const WIDE := 480.0
-const HEIGHT := 188.0
 const EDGE := 24.0
 const PAD_TOP := 18.0
 const PAD_BOTTOM := 14.0
@@ -14,10 +13,8 @@ const GAP := 12.0
 const DOOR_H := 44.0
 const TITLE_SIZE := 26
 const BODY_SIZE := 11
-const HINT_SIZE := 10
 const TITLE_ROLE := &"Band"
 const BODY_ROLE := &"Dim"
-const HINT_ROLE := &"Caption"
 
 var title := ""
 var body := ""
@@ -28,7 +25,6 @@ var _center: CenterContainer = null
 var _panel: PanelContainer = null
 var _title_label: Label = null
 var _body_label: Label = null
-var _hint_label: Label = null
 var _ok: DoorButton = null
 var _no: DoorButton = null
 var _hover := ""
@@ -103,12 +99,6 @@ func _build() -> void:
 	_body_label = _label("Body", BODY_ROLE, BODY_SIZE)
 	rows.add_child(_body_label)
 
-	var spacer := Control.new()
-	spacer.name = "Spacer"
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rows.add_child(spacer)
-
 	var doors := HBoxContainer.new()
 	doors.name = "Doors"
 	doors.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -120,9 +110,6 @@ func _build() -> void:
 	doors.add_child(_ok)
 	doors.add_child(_no)
 
-	_hint_label = _label("Hint", HINT_ROLE, HINT_SIZE)
-	rows.add_child(_hint_label)
-
 
 func _label(node_name: String, role: StringName, px: int) -> Label:
 	var label := Label.new()
@@ -130,7 +117,7 @@ func _label(node_name: String, role: StringName, px: int) -> Label:
 	label.theme_type_variation = role
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.clip_text = true
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override("font_size", px)
 	return label
@@ -151,8 +138,6 @@ func open(next_title: String, next_body: String, ok_text: String, no_text: Strin
 	_body_label.text = body
 	_ok.setup(ok_text, DoorButton.DANGER)
 	_no.setup(no_text, DoorButton.PLAIN)
-	_hint_label.text = "TAP %s TO STAY" % no_text if touch \
-		else "ENTER %s · ESC %s" % [ok_text, no_text]
 	_hover = ""
 	_focus = "confirm"
 	_ok.set_hover(false)
@@ -184,10 +169,32 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	_center.position = Vector2.ZERO
 	_center.size = vp
 	var wide: float = minf(WIDE, maxf(vp.x - 2.0 * EDGE, 1.0))
-	_panel.custom_minimum_size = Vector2(wide, HEIGHT)
+	var inner: float = maxf(wide - 2.0 * EDGE, 1.0)
+	var title_h: float = _text_height(title, TITLE_ROLE, TITLE_SIZE, inner)
+	var body_h: float = _text_height(body, BODY_ROLE, BODY_SIZE, inner)
+	_title_label.custom_minimum_size = Vector2(inner, title_h)
+	_body_label.custom_minimum_size = Vector2(inner, body_h)
+	_title_label.size.x = inner
+	_body_label.size.x = inner
+	var height: float = ACCENT_H + PAD_TOP + PAD_BOTTOM + title_h + body_h + DOOR_H \
+		+ 2.0 * GAP
+	_panel.custom_minimum_size = Vector2(wide, height)
+	_title_label.update_minimum_size()
+	_body_label.update_minimum_size()
+	_panel.update_minimum_size()
+	_center.update_minimum_size()
 	_ok.custom_minimum_size = Vector2(0.0, DOOR_H)
 	_no.custom_minimum_size = Vector2(0.0, DOOR_H)
 	_sort(self)
+
+
+static func _text_height(text: String, role: StringName, px: int, width: float) -> float:
+	var font := UiTheme.font(role)
+	if text == "" or font == null:
+		return float(px) * 1.25
+	var measured := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER,
+		maxf(width, 1.0), px)
+	return maxf(ceilf(measured.y), float(px) * 1.25)
 
 
 func _sort(node: Node) -> void:

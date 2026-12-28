@@ -79,7 +79,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			"label": "No UEFA fixture is due today — CONTINUE moves the clock.",
 			"rect": Rect2(24.0, y, width, 18.0)})
 	items.append(LeagueExtra.back_item(touch))
-	items.append({"id": "continue", "kind": "button", "label": "CONTINUE", "primary": true,
+	items.append({"id": "continue", "kind": "button", "label": "CONTINUE",
 		"pinned": true, "rect": LeagueExtra.primary_rect(vp, 140.0, touch)})
 	return items
 

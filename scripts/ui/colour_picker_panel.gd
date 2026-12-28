@@ -1,20 +1,6 @@
 class_name ColourPickerPanel
 extends Control
 
-const ROW_H := 44.0
-const GAP := 8.0
-const PAD := 8.0
-const SV_H := 120.0
-const HUE_H := 44.0
-const SWATCH_H := 44.0
-const SW_GAP := 4.0
-const VAL_H := 44.0
-const SV_W := 32
-const SV_TEX_H := 32
-const SWATCHES := ["#c8102e", "#e03a3e", "#f47a20", "#fdb913", "#f2d24b", "#00a650",
-	"#1f7a4c", "#6cabdd", "#1d428a", "#003399", "#5a2d82", "#7a263a", "#ffffff",
-	"#d9d9d6", "#141a1f", "#8b4513"]
-
 var form: Control = null
 var path := ""
 var expanded := false
@@ -23,7 +9,8 @@ var hex_text := ""
 var hue := 0.0
 var sat := 1.0
 var val := 1.0
-var current_hex := "#c8102e"
+var current_hex := ColourPickerActions.DEFAULT_HEX
+var layout: ColourPickerLayout = null
 var _trigger: Panel = null
 var _trigger_swatch: ColorRect = null
 var _trigger_hex: Label = null
@@ -46,104 +33,9 @@ var _rows := 2
 
 func _init() -> void:
 	name = "ColourPicker"
+	layout = ColourPickerLayout.new(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
-
-
-static func panel_height(narrow_form: bool) -> float:
-	var rows := 4 if narrow_form else 2
-	var grid := float(rows) * SWATCH_H + SW_GAP * float(rows - 1)
-	return PAD + SV_H + 6.0 + HUE_H + 6.0 + grid + 6.0 + VAL_H + PAD
-
-
-static func row_height(row: Dictionary, narrow_form: bool) -> float:
-	if not bool(row.get("expanded", false)):
-		return ROW_H
-	return ROW_H + GAP + panel_height(narrow_form)
-
-
-static func normal_hex(text: String) -> String:
-	var raw := text.strip_edges().to_lower()
-	if raw.begins_with("#"):
-		raw = raw.substr(1)
-	if raw.length() != 6:
-		return ""
-	for ch in raw:
-		if not "0123456789abcdef".contains(ch):
-			return ""
-	return "#" + raw
-
-
-static func value_hex(draft: CustomClubDraft, target: String) -> String:
-	var value := normal_hex(draft.text_of(target))
-	return value if value != "" else "#c8102e"
-
-
-static func action(draft: CustomClubDraft, arg: String) -> bool:
-	var parts := arg.split(":")
-	if parts.is_empty():
-		return false
-	var verb := str(parts[0])
-	if verb == "toggle" and parts.size() >= 2:
-		var target := ":".join(parts.slice(1))
-		if draft.colour_open == target:
-			close(draft)
-		else:
-			draft.colour_open = target
-			draft.colour_hex_path = ""
-			draft.colour_hex_text = ""
-			draft.colour_hex_fresh = false
-			draft.colour_hue = Color.from_string(value_hex(draft, target),
-				Color("#c8102e")).h
-			draft.focus = ""
-		return true
-	if verb == "done" and parts.size() >= 2:
-		close(draft)
-		return true
-	if verb == "swatch" and parts.size() >= 3:
-		var target := ":".join(parts.slice(1, parts.size() - 1))
-		var index := str(parts[parts.size() - 1])
-		if not index.is_valid_int() or int(index) < 0 or int(index) >= SWATCHES.size():
-			return false
-		var chip := str(SWATCHES[int(index)])
-		draft.write(target, chip)
-		draft.colour_hue = Color.from_string(chip, Color("#c8102e")).h
-		draft.colour_hex_path = ""
-		draft.colour_hex_text = ""
-		return true
-	if verb == "hex" and parts.size() >= 2:
-		var target := ":".join(parts.slice(1))
-		if draft.colour_hex_path == target:
-			draft.colour_hex_path = ""
-			draft.colour_hex_text = ""
-		else:
-			draft.colour_hex_path = target
-			draft.colour_hex_text = value_hex(draft, target)
-			draft.colour_hex_fresh = true
-			draft.focus = ""
-		return true
-	return false
-
-
-static func close(draft: CustomClubDraft) -> void:
-	draft.colour_open = ""
-	draft.colour_hex_path = ""
-	draft.colour_hex_text = ""
-	draft.colour_hex_fresh = false
-
-
-static func apply_hex(draft: CustomClubDraft, text: String) -> bool:
-	var target := draft.colour_hex_path
-	if target == "":
-		return false
-	var chip := normal_hex(text)
-	if chip == "":
-		return false
-	draft.write(target, chip)
-	var parsed := Color.from_string(chip, Color("#c8102e"))
-	if parsed.s > 0.0 and parsed.v > 0.0:
-		draft.colour_hue = parsed.h
-	return true
 
 
 func configure(form_in: Control, row: Dictionary) -> void:
@@ -152,10 +44,10 @@ func configure(form_in: Control, row: Dictionary) -> void:
 	expanded = bool(row.get("expanded", false))
 	hex_focused = bool(row.get("hex_focused", false))
 	hex_text = str(row.get("hex_text", ""))
-	current_hex = normal_hex(str(row.get("value", "")))
+	current_hex = ColourPickerActions.normal_hex(str(row.get("value", "")))
 	if current_hex == "":
-		current_hex = "#c8102e"
-	var parsed := Color.from_string(current_hex, Color("#c8102e"))
+		current_hex = ColourPickerActions.DEFAULT_HEX
+	var parsed := Color.from_string(current_hex, Color(ColourPickerActions.DEFAULT_HEX))
 	hue = parsed.h
 	if expanded and (parsed.s < 0.001 or parsed.v < 0.001):
 		hue = float(row.get("hue", parsed.h))
@@ -245,14 +137,15 @@ func _build() -> void:
 	_hue_tex.texture = _hue_texture()
 	_card.add_child(_hue_tex)
 	_hue_marker = _marker(_card, "HueMarker")
-	_cols = 4 if bool(form.call("narrow")) else 8
-	_rows = 4 if _cols == 4 else 2
-	for i in range(SWATCHES.size()):
+	_cols = ColourPickerLayout.cols(bool(form.call("narrow")))
+	_rows = ColourPickerLayout.rows(_cols)
+	for i in range(ColourPickerActions.SWATCHES.size()):
 		var swatch := Panel.new()
 		swatch.name = "Swatch%d" % i
 		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		swatch.add_theme_stylebox_override("panel", _box(Color.from_string(
-			str(SWATCHES[i]), UiTheme.color(&"dim")), UiTheme.color(&"border"), 6))
+			str(ColourPickerActions.SWATCHES[i]), UiTheme.color(&"dim")),
+			UiTheme.color(&"border"), 6))
 		_card.add_child(swatch)
 		form.doors["colour:swatch:%s:%d" % [path, i]] = swatch
 		_swatch_nodes.append(swatch)
@@ -277,11 +170,13 @@ func _build() -> void:
 
 
 func _sv_texture() -> ImageTexture:
-	var img := Image.create(SV_W, SV_TEX_H, false, Image.FORMAT_RGBA8)
-	for x in range(SV_W):
-		for y in range(SV_TEX_H):
-			img.set_pixel(x, y, Color.from_hsv(hue, float(x) / float(maxi(SV_W - 1, 1)),
-				1.0 - float(y) / float(maxi(SV_TEX_H - 1, 1)), 1.0))
+	var img := Image.create(ColourPickerLayout.SV_W, ColourPickerLayout.SV_TEX_H, false,
+		Image.FORMAT_RGBA8)
+	for x in range(ColourPickerLayout.SV_W):
+		for y in range(ColourPickerLayout.SV_TEX_H):
+			img.set_pixel(x, y, Color.from_hsv(hue,
+				float(x) / float(maxi(ColourPickerLayout.SV_W - 1, 1)),
+				1.0 - float(y) / float(maxi(ColourPickerLayout.SV_TEX_H - 1, 1)), 1.0))
 	return ImageTexture.create_from_image(img)
 
 
@@ -293,64 +188,7 @@ func _hue_texture() -> ImageTexture:
 
 
 func settle(wide: float) -> void:
-	if _trigger == null:
-		return
-	_trigger.position = Vector2.ZERO
-	_trigger.size = Vector2(wide, ROW_H)
-	_trigger_swatch.position = Vector2(10.0, 8.0)
-	_trigger_swatch.size = Vector2(28.0, 28.0)
-	_trigger_hex.position = Vector2(46.0, 0.0)
-	_trigger_hex.size = Vector2(maxf(wide - 118.0, 1.0), ROW_H)
-	_trigger_pick.position = Vector2(maxf(wide - 70.0, 0.0), 0.0)
-	_trigger_pick.size = Vector2(62.0, ROW_H)
-	if _card == null:
-		return
-	var card_y := ROW_H + GAP
-	var narrow_form := bool(form.call("narrow"))
-	_cols = 4 if narrow_form else 8
-	_rows = 4 if _cols == 4 else 2
-	var inner_x := PAD
-	var inner_w := maxf(wide - 2.0 * PAD, 1.0)
-	var y := PAD
-	_card.position = Vector2(0.0, card_y)
-	_card.size = Vector2(wide, panel_height(narrow_form))
-	_put(_sv, Vector2(inner_x, y), Vector2(inner_w, SV_H))
-	y += SV_H + 6.0
-	_hue_tex_rect = Rect2(inner_x, y, inner_w, HUE_H)
-	_put(_hue_tex, Vector2(inner_x, y + 14.0), Vector2(inner_w, 16.0))
-	y += HUE_H + 6.0
-	var swatch_w := maxf((inner_w - SW_GAP * float(_cols - 1)) / float(_cols), 1.0)
-	for i in range(_swatch_nodes.size()):
-		_put(_swatch_nodes[i] as Control, Vector2(inner_x + float(i % _cols)
-			* (swatch_w + SW_GAP), y + float(int(i / _cols)) * (SWATCH_H + SW_GAP)),
-			Vector2(swatch_w, SWATCH_H))
-	y += float(_rows) * SWATCH_H + float(_rows - 1) * SW_GAP + 6.0
-	var done_w := 96.0
-	_put(_done, Vector2(inner_x + inner_w - done_w, y), Vector2(done_w, VAL_H))
-	_put(_live, Vector2(inner_x, y + 6.0), Vector2(32.0, 32.0))
-	_put(_hex_panel, Vector2(inner_x + 40.0, y), Vector2(maxf(inner_w - 144.0, 1.0),
-		VAL_H))
-	_put(_hex_label, Vector2.ZERO, Vector2(_hex_panel.size.x, VAL_H))
-	_sync_markers()
-
-
-func _put(node: Control, at: Vector2, extent: Vector2) -> void:
-	if node == null:
-		return
-	node.position = at
-	node.size = extent
-
-
-func _sync_markers() -> void:
-	if _sv == null:
-		return
-	if _sv.size.x > 0.0 and _sv.size.y > 0.0:
-		_sv_marker.position = _sv.position + Vector2(sat * _sv.size.x - 6.0,
-			(1.0 - val) * _sv.size.y - 6.0)
-		_sv_marker.size = Vector2(12.0, 12.0)
-	_hue_marker.position = Vector2(_hue_tex_rect.position.x + hue
-		* maxf(_hue_tex_rect.size.x - 8.0, 0.0), _hue_tex_rect.position.y + 10.0)
-	_hue_marker.size = Vector2(8.0, 24.0)
+	layout.settle(wide)
 
 
 func pad_at(p: Vector2) -> Dictionary:
@@ -381,7 +219,7 @@ func sample(pad: String, p: Vector2) -> String:
 			_sv_tex = _sv_texture()
 			_sv.texture = _sv_tex
 	var hex := Color.from_hsv(hue, sat, val, 1.0).to_html(false)
-	_sync_markers()
+	layout.sync_markers()
 	return "#" + hex
 
 
@@ -392,4 +230,4 @@ func preview_hex(hex: String) -> void:
 	_live.color = Color.from_string(hex, UiTheme.color(&"dim"))
 	if not hex_focused:
 		_hex_label.text = hex
-	_sync_markers()
+	layout.sync_markers()

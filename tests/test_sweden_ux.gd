@@ -15,7 +15,6 @@ class StubState extends RefCounted:
 	var rules := {}
 	var wizard := {}
 	var market_pages := {}
-	var market_menu := ""
 	var loan_pick := ""
 
 

@@ -384,7 +384,7 @@ func test_the_layout_maps_a_table_row_to_its_date_cells() -> void:
 		if str(r.get("k", "")) == "trow":
 			row = r
 	assert_false(row.is_empty(), "the table laid out no body row")
-	var zones := WikiBodyLayout.date_zones(row, 40.0)
+	var zones := WikiTableLayout.date_zones(row, 40.0)
 	assert_eq(zones.size(), 1, "the dated cell did not map to one zone")
 	assert_eq(str(zones[0]["date"]), "2026-08-01", "the zone lost its date")
 	assert_almost_eq((zones[0]["rect"] as Rect2).position.y, 42.0, 0.001,

@@ -53,3 +53,7 @@ static func apply_geometry_plant(name: String) -> bool:
 
 static func pyramid_balance(actives: Array) -> Array:
 	return GeometryPyramidScopes.balance_breaches(actives)
+
+
+static func wiki_league_page(competition_id: String) -> Dictionary:
+	return WikiLeague.page(competition_id)

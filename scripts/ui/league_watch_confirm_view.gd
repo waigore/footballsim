@@ -12,19 +12,14 @@ const ROW_GAP := 8.0
 const DOOR_H := 44.0
 const TITLE_H := 30.0
 const BODY_H := 16.0
-const HINT_H := 14.0
 const TITLE_SIZE := 24
 const BODY_SIZE := 11
-const HINT_SIZE := 10
 const TITLE_ROLE := &"Band"
 const BODY_ROLE := &"Dim"
-const HINT_ROLE := &"Caption"
 const OPTION_MAX := 3
 const TITLE_TEXT := "STOP WATCHING?"
 const CONFIRM_TEXT := "CONFIRM"
 const CANCEL_TEXT := "CANCEL"
-const HINT_DESKTOP := "↑/↓ MOVE · ENTER SELECT · ESC CANCEL"
-const HINT_TOUCH := "TAP A CHOICE, THEN CONFIRM"
 
 
 static func build(sheet: Control) -> Dictionary:
@@ -111,12 +106,9 @@ static func build(sheet: Control) -> Dictionary:
 	doors.add_child(ok)
 	doors.add_child(no)
 
-	var hint := _label("Hint", HINT_ROLE, HINT_SIZE, HINT_H, true)
-	rows.add_child(hint)
-
 	return {"scrim": scrim, "center": center, "panel": panel, "title": title,
 		"body": body, "option_box": option_box, "options": options,
-		"ok": ok, "no": no, "hint": hint}
+		"ok": ok, "no": no}
 
 
 static func _label(node_name: String, role: StringName, px: int, height: float,
@@ -156,10 +148,6 @@ static func body(fixture_label: String, sides: Array, chosen: Dictionary) -> Str
 					return "%s — %s still prefers Watch, so this match stays Watch." % [
 						fixture_label, str((side as Dictionary).get("abbr", cid))]
 	return "%s — choose how far this goes." % fixture_label
-
-
-static func hint(touch: bool) -> String:
-	return HINT_TOUCH if touch else HINT_DESKTOP
 
 
 static func text_height(text: String, role: StringName, px: int, width: float) -> float:

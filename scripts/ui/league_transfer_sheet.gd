@@ -17,7 +17,6 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 	_free_agents(items, lane, view)
 	_movers(items, lane, view)
 	_pipelines(items, lane, view)
-	items.append_array(_menu(view, vp, touch, view.get("loans", [])))
 
 
 func _windows(items: Array, lane: SheetLane, view: Dictionary) -> void:
@@ -86,6 +85,14 @@ func _loans(items: Array, lane: SheetLane, view: Dictionary) -> void:
 		lane.y += box.size.y + lane.gap
 	LeagueMarketPager.band(items, lane, view.get("loans_page", {}), "tpage:loans",
 		bool(view.get("touch", false)))
+	lane.skip(ChromeRhythm.CLEAR)
+	var touch := bool(view.get("touch", false))
+	var bottom: float = MarketMenu.place(items, SheetLane.MARGIN, lane.y, lane.width(),
+		touch, _verbs(view), 2)
+	lane.y = bottom + ChromeRhythm.CLEAR
+	var hint := _hint(view, loans)
+	if hint != "":
+		lane.note(items, hint, 18.0, 6.0)
 	lane.skip(6.0)
 
 
@@ -171,12 +178,6 @@ func _pipelines(items: Array, lane: SheetLane, view: Dictionary) -> void:
 				MarketCurrency.format(int(row.get("fee", 0)))]})
 
 
-func _menu(view: Dictionary, vp: Vector2, touch: bool, loans: Array) -> Array:
-	if loans.is_empty():
-		return []
-	return MarketMenu.items(vp, touch, _verbs(view), _menu_open(view))
-
-
 func _verbs(view: Dictionary) -> Array:
 	var picked := str(view.get("loan_pick", ""))
 	var loan := {}
@@ -192,8 +193,20 @@ func _verbs(view: Dictionary) -> Array:
 	]
 
 
-func _menu_open(view: Dictionary) -> bool:
-	return str(view.get("menu", "")) == "recall"
+func _hint(view: Dictionary, loans: Array) -> String:
+	var picked := str(view.get("loan_pick", ""))
+	var loan := {}
+	for row in loans:
+		if str((row as Dictionary).get("id", "")) == picked:
+			loan = row
+			break
+	if loan.is_empty():
+		return "SELECT A LOAN TO RECALL OR EXERCISE"
+	if not bool((loan as Dictionary).get("can_recall", true)):
+		return "THIS LOAN HAS A COMPULSORY BUY"
+	if not bool((loan as Dictionary).get("can_exercise", false)):
+		return "NO OPTION ON THIS LOAN"
+	return ""
 
 
 static func _closed_line(windows: Array) -> String:

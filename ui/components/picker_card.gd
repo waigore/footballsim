@@ -47,7 +47,7 @@ func _build() -> void:
 	_view.text = VIEW
 	_view.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_view)
-	_side = _label("Side", 11)
+	_side = _label("Side", 10)
 	_side.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_side)
 
@@ -71,6 +71,8 @@ func show_team(team: Dictionary, side: int, followed: bool, id: String = "") -> 
 func settle() -> void:
 	var w := size.x
 	var h := size.y
+	_nick.visible = h >= 156.0
+	_meta.visible = h >= 118.0
 	_accent.position = Vector2(1.0, 1.0)
 	_accent.size = Vector2(6.0, maxf(h - 2.0, 0.0))
 	_place(_abbr, 54, w, h * 0.30)
@@ -78,7 +80,7 @@ func settle() -> void:
 	_place(_nick, 11, w, h * 0.64)
 	_place(_meta, 10, w, h * 0.80)
 	_place(_view, 10, w, h - 12.0)
-	_place(_side, 11, w, -10.0)
+	_place(_side, 10, w, -3.0)
 	var flag: Texture2D = EntityLabel.club_flag(club_id)
 	var box := EntityLabel.icon_size(h * 0.5)
 	var abbr_w: float = InterestNames.width(UiTheme.bold(), _abbr.text, 54)

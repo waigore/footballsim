@@ -11,7 +11,14 @@ signal interest_toggled(club_id: String)
 signal player_interest_toggled(player_id: String)
 
 var ui_scale := 1.0
-var touch := false
+var search := SearchFocus.new()
+var touch := false:
+	set(value):
+		var changed := touch != value
+		touch = value
+		search.touch = value
+		if changed and value and not search.focused:
+			search.state.expanded = false
 var mouse := Vector2(-1000, -1000)
 
 
@@ -38,7 +45,6 @@ var strip := WikiPageStrip.new()
 var input: WikiScreenInput = null
 var sync: WikiScreenSync = null
 
-var search := SearchFocus.new()
 var search_layer: SearchOverlay = null
 
 var nav: WikiNav:
@@ -62,6 +68,7 @@ var f_med: FontFile
 var f_body: FontFile
 
 var chrome: WikiChromeView = null
+var overlay: WikiChromeView = null
 
 var status_bar: StatusBar = null
 var bar_tip_full := ""
@@ -71,6 +78,9 @@ var bar_values := [false, "", "", ""]
 var ffp_clear: WikiFfpClear = null
 var promote: WikiPromote = null
 var confirm: ConfirmSheet = null
+var picker: WikiSquadPicker = null
+var jump: WikiJump = null
+var tab_focus := -1
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -122,6 +132,11 @@ func _ready() -> void:
 	add_child(promote_sheet)
 	promote = WikiPromote.new()
 	promote.bind(promote_sheet, self)
+	picker = WikiSquadPicker.new()
+	jump = WikiJump.new()
+	overlay = WikiChromeView.new()
+	overlay.name = "Overlay"
+	add_child(overlay)
 
 
 func bind_season(target: LeagueSeason) -> void:
@@ -148,6 +163,10 @@ func back() -> void:
 		return
 
 func close() -> void:
+	if picker != null:
+		picker.close()
+	if jump != null:
+		jump.close()
 	state.close()
 	strip.clear()
 	closed.emit()
@@ -209,3 +228,10 @@ func _process(d: float) -> void:
 		promote.sync()
 	if chrome != null and is_open():
 		WikiHeader.paint(self)
+	if overlay != null:
+		overlay.begin()
+		if is_open() and picker != null and picker.is_open():
+			picker.paint(self, overlay, design_vp())
+		elif is_open() and jump != null and jump.is_open():
+			jump.paint_list(self, overlay, design_vp())
+		overlay.end()

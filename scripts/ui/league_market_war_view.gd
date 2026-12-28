@@ -83,7 +83,6 @@ static func war(screen: Object) -> Dictionary:
 		"touch": bool(screen.touch),
 		"pick": picked,
 		"more": bool(screen.state.war_more),
-		"menu": str(screen.state.market_menu),
 	}
 
 

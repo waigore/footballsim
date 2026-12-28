@@ -84,7 +84,7 @@ static func hub(screen: Object) -> Dictionary:
 		"pipelines": links_page["rows"], "pipelines_page": links_page,
 		"corridors": ClubLinkFlows.corridors(index, 4),
 		"touch": bool(screen.touch), "deal": "",
-		"menu": str(screen.state.market_menu), "loan_pick": str(screen.state.loan_pick),
+		"loan_pick": str(screen.state.loan_pick),
 	}
 
 

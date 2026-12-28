@@ -163,6 +163,7 @@ func test_the_menu_stays_inside_the_sheet() -> void:
 	assert_true(r.position.x >= InterestMenu.EDGE - 0.01, "the card hung off the left")
 	assert_true(r.end.x <= vp.x - InterestMenu.EDGE + 0.01, "the card hung off the right")
 	assert_true(r.end.y <= vp.y - InterestMenu.EDGE + 0.01, "the card hung off the bottom")
+	assert_lt(r.size.y, 122.0, "the card kept its old hint-line height")
 
 func test_the_door_says_what_a_press_does() -> void:
 	var menu := InterestMenu.new()
@@ -182,13 +183,20 @@ func test_every_press_is_answered_by_the_open_menu() -> void:
 	assert_eq(menu.hit(menu.door_rect(vp).get_center(), vp), "", "a closed menu answered a press")
 
 
-func test_the_footer_names_the_pointer_that_dismisses() -> void:
+func test_the_close_door_is_always_offered_and_finger_sized() -> void:
 	var menu := InterestMenu.new()
-	assert_eq(menu.close_hint(), "CLICK ELSEWHERE TO CLOSE",
-		"a desktop card still told the player to tap")
+	menu.show("ENG-MUN1", "Manchester United", "MUN", false, Vector2(400, 300))
+	var vp := Vector2(1280, 800)
+	assert_true(menu.rect(vp).encloses(menu.close_rect(vp)),
+		"the desktop close door left the card")
 	menu.touch = true
-	assert_eq(menu.close_hint(), "TAP ELSEWHERE TO CLOSE",
-		"a phone card stopped naming the finger")
+	var finger := menu.close_rect(vp)
+	assert_gte(finger.size.x, 44.0, "the touch close door is too narrow")
+	assert_gte(finger.size.y, 44.0, "the touch close door is too short")
+	assert_true(menu.rect(vp).encloses(finger), "the touch close door left the card")
+	assert_eq(menu.hit(finger.get_center(), vp), InterestMenu.CLOSE,
+		"the touch close door did not hit")
+	assert_false(menu.has_method("close_hint"), "the card still offers a close hint")
 
 
 func test_strips_name_the_club_under_a_point() -> void:

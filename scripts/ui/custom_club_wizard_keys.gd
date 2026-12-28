@@ -61,7 +61,7 @@ func key(event: InputEventKey) -> bool:
 	if draft.date_open:
 		return _date_key(event)
 	if draft.colour_open != "" and event.keycode == KEY_ESCAPE:
-		ColourPickerPanel.close(draft)
+		ColourPickerActions.close(draft)
 		flow.refresh()
 		return true
 	var code := event.keycode
@@ -115,7 +115,7 @@ func _hex_key(event: InputEventKey) -> bool:
 	var draft := flow.draft
 	var code := event.keycode
 	if code == KEY_ESCAPE:
-		ColourPickerPanel.close(draft)
+		ColourPickerActions.close(draft)
 		flow.refresh()
 		return true
 	if code == KEY_ENTER or code == KEY_KP_ENTER or code == KEY_TAB:
@@ -137,7 +137,7 @@ func _hex_key(event: InputEventKey) -> bool:
 			draft.colour_hex_fresh = false
 		if draft.colour_hex_text.length() < 7:
 			draft.colour_hex_text += ch
-	ColourPickerPanel.apply_hex(draft, draft.colour_hex_text)
+	ColourPickerActions.apply_hex(draft, draft.colour_hex_text)
 	flow.refresh()
 	return true
 

@@ -1,12 +1,11 @@
 class_name MenuLayout
 extends RefCounted
 
-const FOOT := UiChrome.C_SOFT
-
 const TITLE_AIR := 9.0
 const TITLE_GAP := 8.0
 
 const DOOR_MIN := 44.0
+const DOOR_SLACK := 0.05
 const DOOR_FLOOR := 36.0
 const DOOR_MAX := 56.0
 const DOOR_GAP_MAX := 12.0
@@ -85,20 +84,27 @@ static func door_label(id: String) -> String:
 	return "START SIM"
 
 
-static func footer_hint(has_match_now: bool, touch_now: bool, has_season_now: bool = false) -> String:
-	if touch_now:
-		return "TAP A DOOR TO BEGIN"
-	return "ENTER  %s     ESC  QUIT" % door_label(primary_id(has_match_now, has_season_now))
-
-
 static func layout(vp: Vector2, has_match_now: bool, has_season_now: bool = false,
-		font: Font = null) -> Dictionary:
+		font: Font = null, bar_ready: bool = false) -> Dictionary:
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+	if not bar_ready:
+		return _fit(vp, has_match_now, has_season_now, font, floor_y, false)
+	var content: float = StatusBarLayout.content_bottom(vp, DisplayCaps.safe_bottom(vp),
+		UiTheme.medium(), true)
+	var tall := _fit(vp, has_match_now, has_season_now, font, content, true)
+	var title_ok: bool = int((tall["title"] as Dictionary).get("size", 0)) > 0
+	if title_ok and not bool(tall["squeezed"]):
+		return tall
+	return _fit(vp, has_match_now, has_season_now, font, floor_y, false)
+
+
+static func _fit(vp: Vector2, has_match_now: bool, has_season_now: bool, font: Font,
+		floor_y: float, bar_shown: bool) -> Dictionary:
 	var compact: bool = vp.y < 620.0
 	var mx: float = clampf(vp.x * 0.07, 24.0, 96.0)
-	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 	var ids := door_ids(has_match_now, has_season_now)
 	var bottom_pad: float = 18.0 if compact else 60.0
-	var cols := columns(vp, ids.size(), bottom_pad, mx)
+	var cols := columns(vp, ids.size(), bottom_pad, mx, floor_y)
 	var n: float = ceilf(float(ids.size()) / float(cols))
 	var w: float = minf(340.0, vp.x - 2.0 * mx) if cols == 1 \
 		else minf(COL_MAX, (vp.x - 2.0 * mx - COL_GAP) * 0.5)
@@ -107,23 +113,35 @@ static func layout(vp: Vector2, has_match_now: bool, has_season_now: bool = fals
 		floor_y - bottom_pad - DOOR_MIN * n), 8.0, maxf(floor_y, 8.0))
 	var avail: float = maxf(floor_y - top - bottom_pad, 0.0)
 
-	var gap: float = clampf((avail - DOOR_MIN * n) / maxf(n - 1.0, 1.0), 0.0, DOOR_GAP_MAX)
-	var h: float = clampf((avail - gap * (n - 1.0)) / n, DOOR_MIN, DOOR_MAX)
+	var min_h: float = DOOR_MIN + DOOR_SLACK
+	var gap: float = clampf((avail - min_h * n) / maxf(n - 1.0, 1.0), 0.0, DOOR_GAP_MAX)
+	var h: float = clampf((avail - gap * (n - 1.0)) / n, min_h, DOOR_MAX)
+	var squeezed := false
 	if h * n + gap * maxf(n - 1.0, 0.0) > avail:
 		gap = 0.0
-		h = clampf(avail / n, DOOR_FLOOR, DOOR_MAX)
-		top = maxf(floor_y - bottom_pad - h * n, 0.0)
+		if avail / n >= DOOR_MIN:
+			h = min_h
+		else:
+			h = clampf(avail / n, DOOR_FLOOR, DOOR_MAX)
+			squeezed = true
+	gap = maxf(gap, DOOR_SLACK)
+	var span_h: float = h * n + gap * maxf(n - 1.0, 0.0)
+	if span_h > avail:
+		top = maxf(floor_y - bottom_pad - span_h, 0.0)
 	var doors: Array = []
 	for i in range(ids.size()):
 		var col := float(i % cols)
 		var row := floorf(float(i) / float(cols))
 		doors.append({"id": ids[i],
 			"rect": Rect2(mx + col * (w + COL_GAP), top + row * (h + gap), w, h)})
-	return {"doors": doors, "title": title_pose(vp, top, compact, font)}
+	var span: float = w if cols == 1 else 2.0 * w + COL_GAP
+	return {"doors": doors, "title": title_pose(vp, top, compact, font),
+		"bar_shown": bar_shown, "squeezed": squeezed,
+		"bar_column": Rect2(mx, 0.0, span, 0.0)}
 
 
-static func columns(vp: Vector2, count: int, bottom_pad: float, mx: float) -> int:
-	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+static func columns(vp: Vector2, count: int, bottom_pad: float, mx: float,
+		floor_y: float) -> int:
 	if floor_y - bottom_pad - DOOR_MIN * float(count) >= TITLE_ROOM:
 		return 1
 	if vp.x - 2.0 * mx < 2.0 * COL_MIN + COL_GAP:

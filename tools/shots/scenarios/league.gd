@@ -4792,3 +4792,263 @@ class sweden_shots extends "res://tools/shots/scenario.gd":
 			for row in LeagueCup.rounds(str(cup)):
 				stages.append(str((row as Dictionary).get("id", "")))
 			print("CUP %s rounds=%s" % [str(cup), ", ".join(PackedStringArray(stages))])
+
+
+class israel_shots extends "res://tools/shots/scenario.gd":
+
+	## Evidence capture for issue #2570: Israel in the New League cascade, the
+	## locked IPL 6/8 and IL2 8/8 split tables, Israeli rules notes, the State
+	## Cup and Super Cup pages, Europe, podium and encyclopedia at desktop and
+	## phone widths.
+	##
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=israel_shots
+
+
+	const SEED := 2570
+	const FULL := ["IPL", "IL2"]
+
+	var league: LeagueHost = null
+
+	func _initialize() -> void:
+		DisplayServer.window_set_size(Vector2i(1600, 900))
+		boot()
+		await _frames(4)
+		await _wizard()
+		league = scene.menus.league
+		var season := LeagueSeason.create("Israel Evidence", "generated", "fixture_days", SEED,
+			FULL, true, ["Israel"], true)
+		if season == null:
+			print("EXIT could not create a season")
+			quit()
+			return
+		_prepare(season)
+		league.show_season(season)
+		var screen: LeagueScreen = league.screen
+		await _frames(6)
+		print("HUB competitions=%s label=%s" % [
+			str(season.save.competition_ids()), str(season.state().get("season_label", ""))])
+		await _shot("israel_hub", 4)
+		await _tables(screen, season)
+		await _rules(screen, season)
+		await _cups(screen, season)
+		await _europe(screen, season)
+		_finish(season)
+		await _podium(screen, season)
+		await _wiki(WikiModel.LEAGUE, "IPL", "LEAGUE TABLE", "israel_wiki_ipl")
+		await _wiki(WikiModel.LEAGUE, "IL2", "LEAGUE TABLE", "israel_wiki_il2")
+		var club := str(PLDatabase.row(
+			"SELECT id FROM club WHERE competition_id = 'IPL' AND stub = 0 ORDER BY id LIMIT 1;")
+			.get("id", ""))
+		await _wiki(WikiModel.TEAM, club, "REGISTRATION", "israel_wiki_team")
+		print("EXIT season=", season.save.slug)
+		var slug := season.save.slug
+		league.close()
+		await _frames(2)
+		season.close()
+		LeagueSaveCatalog.remove(slug)
+		quit()
+
+	func _wizard() -> void:
+		var host: LeagueHost = scene.menus.league
+		host.open_wizard()
+		await _frames(4)
+		var screen: LeagueScreen = host.screen
+		for country in LeagueWizardActions.floors_of(screen).keys():
+			if str(country) != "Israel":
+				LeagueWizardActions.set_floor(screen, str(country), "")
+		LeagueWizardActions.set_floor(screen, "Israel", "IL2")
+		LeagueWizardActions.open_floor(screen, "Israel")
+		await _frames(3)
+		for item in screen.buttons:
+			if str(item.get("id", "")) != "wfloor:Israel":
+				continue
+			var rect: Rect2 = item["rect"]
+			screen.body.scroll_to(maxf(rect.position.y - 180.0, 0.0))
+			break
+		await _frames(3)
+		print("WIZARD floors=%s" % str(LeagueWizardActions.competitions_of(screen)))
+		await _shot("israel_wizard", 4)
+		await _touch(true)
+		await _shot("israel_phone_wizard", 4)
+		await _touch(false)
+		host.close()
+		await _frames(3)
+
+	func _prepare(season: LeagueSeason) -> void:
+		_mark_where("IPL", "matchday <= 26")
+		_mark_where("IL2", "matchday <= 30")
+		season.record.standings.recompute()
+		var ipl := IsraeliSplit.maybe_apply(season, "IPL")
+		var il2 := IsraeliSplit.maybe_apply(season, "IL2")
+		season.record.standings.recompute()
+		season.save.reload()
+		print("LOCK ipl=%s il2=%s" % [str(ipl), str(il2)])
+
+	func _mark_where(competition_id: String, where: String) -> void:
+		for row in PLDatabase.rows("SELECT id, home_club_id, away_club_id FROM league_fixture "
+				+ "WHERE competition_id = ? AND " + where + " AND status <> 'played' ORDER BY id;",
+				[competition_id]):
+			_mark_played(row)
+
+	func _mark_played(row: Dictionary) -> void:
+		var id := str(row["id"])
+		var key := abs(hash(id + str(row.get("home_club_id", ""))))
+		PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = ?, "
+			+ "away_goals = ? WHERE id = ?;", [key % 4, (key % 5) % 3, id])
+
+	func _tables(screen: LeagueScreen, season: LeagueSeason) -> void:
+		screen.click("table")
+		await _frames(3)
+		for pair in [["IPL", "israel_table_ipl"], ["IL2", "israel_table_il2"]]:
+			screen.click("tbl:league:%s" % pair[0])
+			await _frames(3)
+			_print_table(screen, season, str(pair[0]))
+			await _shot(str(pair[1]), 4)
+		await _touch(true)
+		for pair in [["IPL", "israel_phone_table_ipl"], ["IL2", "israel_phone_table_il2"]]:
+			screen.click("tbl:league:%s" % pair[0])
+			await _frames(3)
+			_print_table(screen, season, str(pair[0]))
+			await _shot(str(pair[1]), 4)
+		await _touch(false)
+
+	func _rules(screen: LeagueScreen, season: LeagueSeason) -> void:
+		var shots := {"IPL": "israel_rules_ipl", "IL2": "israel_rules_il2"}
+		if str(screen.mode) != LeagueScreen.MODE_TABLE:
+			screen.click("table")
+			await _frames(3)
+		for cid in ["IPL", "IL2"]:
+			screen.click("tbl:league:%s" % cid)
+			await _frames(3)
+			screen.click("rules:open")
+			await _frames(3)
+			_print_rules(screen, cid)
+			await _shot(str(shots[cid]), 4)
+			if cid == "IL2":
+				await _touch(true)
+				await _shot("israel_phone_rules_il2", 4)
+				await _touch(false)
+			screen.click("rules:reset")
+			await _frames(2)
+			await _back(screen, 1)
+
+	func _cups(screen: LeagueScreen, season: LeagueSeason) -> void:
+		screen.click("nav:cups")
+		await _frames(4)
+		_print_cups(season)
+		await _shot("israel_cups", 4)
+		screen.click("cup:ISC")
+		await _frames(4)
+		screen.click("cupround:ISC:F")
+		await _frames(3)
+		await _shot("israel_cup_final", 4)
+		await _touch(true)
+		await _shot("israel_phone_cup", 4)
+		await _touch(false)
+		await _back(screen, 2)
+		screen.click("nav:cups")
+		await _frames(3)
+		screen.click("cup:ISSC")
+		await _frames(4)
+		screen.click("cupround:ISSC:F")
+		await _frames(3)
+		await _shot("israel_super_cup", 4)
+		await _back(screen, 2)
+
+	func _europe(screen: LeagueScreen, season: LeagueSeason) -> void:
+		screen.click("nav:europe")
+		await _frames(4)
+		print("EUROPE cards=%d" % (LeagueEuropeView.hub(screen).get("cards", []) as Array).size())
+		await _shot("israel_europe", 4)
+		await _back(screen, 1)
+
+	func _finish(season: LeagueSeason) -> void:
+		for row in PLDatabase.rows("SELECT id, home_club_id FROM league_fixture "
+				+ "WHERE status <> 'played' ORDER BY id;"):
+			var id := str(row["id"])
+			var key := abs(hash(id + str(row.get("home_club_id", ""))))
+			PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = ?, "
+				+ "away_goals = ? WHERE id = ?;", [key % 4, (key % 5) % 3, id])
+		season.record.standings.recompute()
+		season.save.set_status("complete")
+		season.save.reload()
+
+	func _podium(screen: LeagueScreen, season: LeagueSeason) -> void:
+		league.show_season(season, true)
+		await _frames(8)
+		print("PODIUM status=%s mode=%s max_scroll=%.0f" % [
+			str(season.state().get("status", "")), str(screen.mode), screen.body.max_scroll()])
+		await _shot("israel_podium", 6)
+		await _touch(true)
+		await _shot("israel_phone_podium", 6)
+		await _touch(false)
+
+	func _wiki(page: String, page_id: String, needle: String, shot_name: String) -> void:
+		scene.wiki_host.open_page_over_league(page, page_id)
+		await _frames(5)
+		var screen = scene.wiki_host.screen
+		if screen != null and screen.body != null:
+			screen.body.touch = screen.touch
+			for row in screen.body.rows():
+				if str(row.get("k", "")) != "section" or str(row.get("text", "")) != needle:
+					continue
+				var rect: Rect2 = row.get("rect", Rect2())
+				screen.body.scroll_to(maxf(rect.position.y - 60.0, 0.0))
+				break
+		await _frames(3)
+		await _shot(shot_name, 4)
+		scene.wiki_host.close()
+		await _frames(2)
+
+	func _touch(on: bool) -> void:
+		var vp: Vector2 = scene.get_viewport().get_visible_rect().size
+		scene.touch = on
+		scene.dev.ui_scale = maxf(vp.y / 411.0, 1.0) if on else 0.0
+		scene._sync_overlay_scale()
+		await _frames(2)
+		var host: LeagueHost = scene.menus.league
+		if host.screen != null and host.screen.search != null:
+			host.screen.search.touch = on
+			host.screen.search.state.expanded = not on
+			if host.screen.search.frame != null:
+				host.screen.search.frame.touch = on
+		if host.screen != null and host.screen.is_open():
+			host.sync(Transform2D.IDENTITY.scaled(Vector2(scene.chrome_scale, scene.chrome_scale)),
+				scene.chrome_scale, scene.touch)
+			host.screen.refresh()
+		await _frames(2)
+
+	func _back(screen: LeagueScreen, times: int) -> void:
+		for _i in range(times):
+			screen.click("back")
+			LeagueBusy.tick(screen)
+			await _frames(2)
+
+	func _short_name(competition_id: String) -> String:
+		return str(PLDatabase.row(
+			"SELECT short_name FROM competition WHERE id = ?;", [competition_id])
+			.get("short_name", ""))
+
+	func _print_table(screen: LeagueScreen, season: LeagueSeason, competition_id: String) -> void:
+		var rules := season.save.rules_for(competition_id)
+		var bands := LeagueTableChrome.bands_for(rules, competition_id)
+		print("TABLE tab=%s bands=%s labels=%s switcher=%s" % [
+			str(screen.sheets.book.table.league_tab), str(bands),
+			str(LeagueTableChrome.labels_for(bands, true, competition_id)),
+			LeagueCompetitionLabels.competition_code(
+				{"id": competition_id, "short_name": _short_name(competition_id)})])
+
+	func _print_rules(screen: LeagueScreen, target: String) -> void:
+		var described: Dictionary = CompetitionProjectionRules.describe(screen.season, target)
+		print("RULES target=%s/%s chain=%s notes=%s" % [
+			str(screen.state.rules.get("target", "")), target,
+			str(described.get("tiebreakers", [])), str(described.get("special", []))])
+
+	func _print_cups(season: LeagueSeason) -> void:
+		var cups := LeagueCupActive.ids(season.save)
+		print("CUPS %s" % str(cups))
+		for cup in cups:
+			var stages: Array = []
+			for row in LeagueCup.rounds(str(cup)):
+				stages.append(str((row as Dictionary).get("id", "")))
+			print("CUP %s rounds=%s" % [str(cup), ", ".join(PackedStringArray(stages))])

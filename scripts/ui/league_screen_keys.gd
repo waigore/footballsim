@@ -82,12 +82,6 @@ func key(code: int) -> bool:
 				if screen.overlay != null and screen.overlay.market_confirm != null:
 					screen.overlay.market_confirm.toggle_focus()
 		return true
-	if menu_open():
-		if code == KEY_ESCAPE or code == KEY_BACKSPACE:
-			screen.state.market_menu = ""
-			screen.refresh()
-			return true
-
 	if screen.interest.is_open() and (code == KEY_ESCAPE or code == KEY_BACKSPACE):
 		screen.interest.close()
 		screen.refresh()

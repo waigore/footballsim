@@ -88,7 +88,7 @@ func row_height(row: Dictionary, wide: float) -> float:
 
 
 static func per_line_segments(wide: float) -> int:
-	return CustomClubFormRows.per_line_segments(wide)
+	return CustomClubFormLayout.per_line_segments(wide)
 
 
 func settle() -> void:
@@ -120,7 +120,7 @@ func _shift() -> void:
 
 
 func _update_thumb() -> void:
-	CustomClubFormParts.update_thumb(_thumb, size, _pin_h, _content_h, scroll, max_scroll())
+	layout.update_thumb()
 
 
 func reveal_door(id: String) -> void:
@@ -159,6 +159,22 @@ func button_at(p: Vector2) -> String:
 			continue
 		return str(id)
 	return ""
+
+
+func picker_at(p: Vector2) -> Dictionary:
+	if not get_global_rect().has_point(p):
+		return {}
+	for raw in _holders:
+		var picker := (raw as Control).get_node_or_null("ColourPicker") as ColourPickerPanel
+		if picker == null or not is_instance_valid(picker):
+			continue
+		if _scroll_clip != null and _scroll_clip.is_ancestor_of(picker) \
+				and not _scroll_clip.get_global_rect().has_point(p):
+			continue
+		var hit := picker.pad_at(p)
+		if not hit.is_empty():
+			return hit
+	return {}
 
 
 func slider_at(p: Vector2) -> Array:

@@ -40,14 +40,12 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 	lane.skip(8.0)
 	if not bool(view.get("can_act", false)):
 		lane.note(items, _closed_line(view), 20.0, 6.0)
-	if bool(view.get("can_act", false)):
-		items.append_array(MarketMenu.items(vp, touch, _verbs(view), _menu_open(view)))
 
 
 func _open_body(items: Array, vp: Vector2, view: Dictionary, lane: SheetLane,
 		touch: bool) -> void:
 	var wide := vp.x >= WIDE_AT
-	var seller_h: float = MarketBoardChrome.card_height(SELLER_H, touch)
+	var seller_h: float = MarketBoardLayout.card_height(SELLER_H, touch)
 	var seller_id := str(view.get("seller_id", ""))
 	var lane_x := 24.0
 	var seller_w := lane.width()
@@ -68,20 +66,30 @@ func _open_body(items: Array, vp: Vector2, view: Dictionary, lane: SheetLane,
 	else:
 		lane.y = seller.end.y + 10.0
 		top_end = _bid_lane(items, view, 24.0, vp.x - 24.0, lane.y, touch, false)
-	lane.y = maxf(top_end, seller.end.y) + 12.0
+	var region_end := maxf(top_end, seller.end.y)
+	if not bool(view.get("can_act", false)):
+		lane.y = region_end + 12.0
+		return
+	lane.y = region_end + ChromeRhythm.CLEAR
+	var bottom: float = MarketMenu.place(items, SheetLane.MARGIN, lane.y, lane.width(), touch,
+		_verbs(view), 2)
+	lane.y = bottom + ChromeRhythm.CLEAR
+	var hint := _hint(view)
+	if hint != "":
+		lane.note(items, hint, 18.0, 6.0)
 
 
 func _outcome_body(items: Array, view: Dictionary, lane: SheetLane, touch: bool) -> void:
 	var sold := str(view.get("outcome_kind", "")) == "sold"
-	var route_h: float = MarketBoardChrome.outcome_route_h(touch)
+	var route_h: float = MarketBoardLayout.outcome_route_h(touch)
 	var deal_h: float = UiChrome.tap_h(OPEN_DEAL_H, touch)
-	var card_h: float = MarketBoardChrome.outcome_height(sold, touch, deal_h)
+	var card_h: float = MarketBoardLayout.outcome_height(sold, touch, deal_h)
 	var rect := lane.rect(card_h)
-	var pad: float = MarketBoardChrome.PAD_X
+	var pad: float = MarketBoardLayout.PAD_X
 	var route := Rect2(rect.position.x + pad, rect.position.y + 12.0,
 		rect.size.x - pad * 2.0, route_h)
 	var metrics := Rect2(rect.position.x + pad, route.end.y + 2.0,
-		rect.size.x - pad * 2.0, MarketBoardChrome.outcome_metrics_h(touch))
+		rect.size.x - pad * 2.0, MarketBoardLayout.outcome_metrics_h(touch))
 	var deal_rect := Rect2(metrics.position.x, metrics.end.y + 8.0, metrics.size.x, deal_h)
 	var ask := int(view.get("ask", 0))
 	var fee := int(view.get("fee", 0))
@@ -126,7 +134,7 @@ func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 	y += head_h + ChromeRhythm.CLEAR
 	for item in bubbles:
 		var bid: Dictionary = item
-		var h: float = MarketBoardChrome.card_height(BUBBLE_H, touch)
+		var h: float = MarketBoardLayout.card_height(BUBBLE_H, touch)
 		var w: float = lane_end - lane
 		if wide:
 			w = lerpf(BUBBLE_MIN, BUBBLE_MAX, clampf(float(bid.get("weight", 0.0)), 0.0, 1.0))
@@ -196,13 +204,20 @@ func _verbs(view: Dictionary) -> Array:
 	var act := bool(view.get("can_act", false))
 	var picked := _pick_of(view) != ""
 	return [
-		{"verb": "forcewar", "label": "FORCE WINNER", "disabled": not act or not picked},
+		{"verb": "forcewar", "label": "FORCE WINNER", "primary": true,
+			"disabled": not act or not picked},
 		{"verb": "blockwar", "label": "BLOCK WINDOW", "disabled": not act},
 	]
 
 
-func _menu_open(view: Dictionary) -> bool:
-	return str(view.get("menu", "")) == "forcewar"
+func _hint(view: Dictionary) -> String:
+	if _pick_of(view) != "":
+		return ""
+	if not (view.get("top", []) as Array).is_empty():
+		return "SELECT A BID TO FORCE THE WINNER"
+	if not (view.get("bids", []) as Array).is_empty():
+		return "SELECT A BID TO FORCE THE WINNER"
+	return ""
 
 
 func _ask(view: Dictionary) -> String:

@@ -46,6 +46,14 @@ static var ROUTES := {
 		return push_page(screen, rest),
 	"link:": func(screen: Object, rest: String) -> bool:
 		return WikiLinkDoors.press(screen, rest),
+	"squadpick:": func(screen: Object, rest: String) -> bool:
+		return picker(screen, rest),
+	"squadcols:": func(screen: Object, rest: String) -> bool:
+		return open_picker(screen, rest),
+	"tab:": func(screen: Object, rest: String) -> bool:
+		return screen.sync.set_tab(rest),
+	"jump:": func(screen: Object, rest: String) -> bool:
+		return jump(screen, rest),
 }
 
 
@@ -66,6 +74,55 @@ static func _intercept(screen: Object, id: String) -> bool:
 		answer_clear(screen, id)
 		return true
 	return screen.interest.click(id)
+
+
+static func open_picker(screen: Object, rest: String) -> bool:
+	if rest != "open":
+		return false
+	var flow = screen.get("picker")
+	if flow == null:
+		return false
+	flow.open(screen)
+	screen.queue_redraw()
+	return true
+
+
+static func picker(screen: Object, rest: String) -> bool:
+	if rest == "":
+		return false
+	var flow = screen.get("picker")
+	if flow == null:
+		return false
+	if rest == "close" or rest == "outside":
+		flow.close()
+		screen.queue_redraw()
+		return true
+	if rest.begins_with("preset:"):
+		flow.press_preset(screen, rest.substr(7))
+		return true
+	if rest.begins_with("col:"):
+		flow.press_column(screen, rest.substr(4))
+		return true
+	return false
+
+
+static func jump(screen: Object, rest: String) -> bool:
+	if rest == "":
+		return false
+	var flow = screen.get("jump")
+	if flow == null:
+		return false
+	if rest == "open":
+		if not flow.open(screen):
+			return false
+		screen.queue_redraw()
+		return true
+	if rest == "close" or rest == "outside":
+		flow.close(screen)
+		return true
+	if rest.is_valid_int():
+		return flow.jump_to(screen, int(rest))
+	return false
 
 
 static func push_page(screen: Object, rest: String) -> bool:

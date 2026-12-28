@@ -26,7 +26,6 @@ class StubSheets extends RefCounted:
 class StubState extends RefCounted:
 	var rules := {}
 	var market_pages := {}
-	var market_menu := ""
 	var loan_pick := ""
 
 

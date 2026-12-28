@@ -18,13 +18,11 @@ const CURVE_COMPACT_H := 136.0
 const MINI_CURVE_H := 116.0
 const MINI_CURVE_COMPACT_H := 112.0
 const CHIP_H := 34.0
-const HEADER_ROW := 22.0
 const GRID_HEAD := 20.0
 const GRID_ROW := 26.0
 const GRID_COMPACT_ROW := 22.0
 const DOOR_H := 34.0
 const TAP_ROW_H := 49.0
-const HSCROLL_H := 12.0
 const NOTE_TOP := 4.0
 const NOTE_LINE_H := 14.0
 const NOTE_BOTTOM := 6.0
@@ -99,7 +97,7 @@ static func _append_block(rows: Array, block: Dictionary, width: float,
 		"chips":
 			return _append_chips(rows, block, width, compact, y)
 		"table":
-			return _append_table(rows, block, width, row_h, y)
+			return WikiTableLayout.append_table(rows, block, width, row_h, y)
 	return y
 
 
@@ -288,63 +286,6 @@ static func _append_chips(rows: Array, block: Dictionary, width: float,
 	return y + CHIP_H * float(ceil(float(chips.size()) / float(per)))
 
 
-static func _append_table(rows: Array, block: Dictionary, width: float,
-		row_h: float, y: float) -> float:
-	var cols: Array = block.get("cols", [])
-	var table_rows: Array = block.get("rows", [])
-	var open_pad := false
-	for raw in table_rows:
-		if not ((raw as Dictionary).get("target", {}) as Dictionary).is_empty():
-			open_pad = true
-			break
-	var pad: float = WikiTableLayout.OPEN_PAD if open_pad else 0.0
-	var fixed := bool(block.get("fixed", false))
-	var widths: Array = []
-	var total_w := width
-	var overflow := false
-	if fixed:
-		var built := WikiTableLayout.fixed_widths(block, maxf(width - pad, 0.0))
-		widths = built["widths"]
-		total_w = float(built["content"])
-		overflow = bool(built["overflow"])
-	else:
-		widths = _widths(block, cols.size())
-	var pinned := int(block.get("pinned", 0))
-	var view_w: float = maxf(width - pad, 0.0)
-	var head_index := rows.size()
-	rows.append({
-		"k": "thead", "rect": Rect2(0.0, y, width, HEADER_ROW), "cols": cols,
-		"widths": widths, "text_cols": block.get("text_cols", [1]), "index": -1,
-		"sticky": true, "open_pad": open_pad, "abs": fixed, "pinned": pinned,
-		"overflow": overflow, "content_w": total_w,
-		"hscroll_max": maxf(total_w - view_w, 0.0) if overflow else 0.0,
-	})
-	y += HEADER_ROW
-	for i in range(table_rows.size()):
-		var tr: Dictionary = table_rows[i]
-		rows.append({
-			"k": "trow", "rect": Rect2(0.0, y, width, row_h), "cells": tr.get("cells", []),
-			"widths": widths, "cols": cols, "target": tr.get("target", {}),
-			"accent": str(tr.get("accent", "")), "index": i,
-			"open_pad": open_pad,
-			"club_cell": int(tr.get("club_cell", block.get("club_cell", -1))),
-			"text_cols": block.get("text_cols", [1]),
-			"dates": tr.get("dates", {}),
-			"action": tr.get("action", {}),
-			"abs": fixed, "pinned": pinned, "overflow": overflow, "content_w": total_w,
-			"flag_col": int(block.get("flag_col", -1)), "flag": str(tr.get("flag", "")),
-		})
-		y += row_h
-	if overflow:
-		rows.append({
-			"k": "hscroll", "rect": Rect2(0.0, y, width, HSCROLL_H),
-			"content_w": total_w, "view_w": view_w,
-		})
-		y += HSCROLL_H
-	rows[head_index]["table_end"] = y
-	return y + 6.0
-
-
 static func name_zones(row: Dictionary, rect: Rect2) -> Array:
 	var target: Dictionary = row.get("target", {})
 	var page := str(target.get("page", ""))
@@ -366,34 +307,3 @@ static func name_zones(row: Dictionary, rect: Rect2) -> Array:
 		"id": str(target["id"]),
 		"kind": kind,
 	}]
-
-
-static func date_zones(row: Dictionary, top: float) -> Array:
-	if str(row.get("k", "")) != "trow":
-		return []
-	var dates: Dictionary = row.get("dates", {})
-	if dates.is_empty():
-		return []
-	var cells: Array = row.get("cells", [])
-	var rect: Rect2 = row["rect"]
-	var out: Array = []
-	for i in range(cells.size()):
-		if dates.has(i):
-			out.append({
-				"rect": Rect2(WikiTableLayout.cell_start(row, i, rect), top + 2.0,
-					WikiTableLayout.cell_width(row, i, rect), rect.size.y - 4.0),
-				"date": str(dates[i]),
-			})
-	return out
-
-
-static func _widths(block: Dictionary, count: int) -> Array:
-	if block.has("widths"):
-		var given: Array = block["widths"]
-		if given.size() == count:
-			return given
-	var out: Array = []
-	var width := 1.0 / float(maxi(count, 1))
-	for i in range(count):
-		out.append(width)
-	return out

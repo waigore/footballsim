@@ -28,11 +28,19 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 		lane.note(items, str(view["loan_back_text"]), 22.0, 4.0)
 	_briefing(items, lane, view)
 	_route_package(items, lane, view, vp, touch)
+	if can_show_strip(view):
+		var bottom: float = MarketMenu.place(items, SheetLane.MARGIN, lane.y, lane.width(),
+			touch, _verbs(view), 4)
+		lane.y = bottom + ChromeRhythm.CLEAR
 	_compliance(items, lane, view, touch)
-	if not bool(view.get("can_act", false)) \
-			and str(view.get("state", "")) != MarketDealRecords.SIGNED:
+	var state := str(view.get("state", ""))
+	var window_open := bool((view.get("window", {}) as Dictionary).get("open", false))
+	var escape_free := bool(view.get("free_agent", false))
+	var terminal := state == MarketDealRecords.BLOCKED or state == MarketDealRecords.FAILED
+	if not bool(view.get("can_act", false)) and state != MarketDealRecords.SIGNED \
+			and (not window_open or (escape_free and not terminal)):
 		lane.note(items, _window_line(view), 22.0, 6.0)
-	items.append_array(MarketMenu.items(vp, touch, _verbs(view), _menu_open(view)))
+
 
 
 func _verdict(items: Array, lane: SheetLane, view: Dictionary) -> void:
@@ -60,7 +68,7 @@ func _route_package(items: Array, lane: SheetLane, view: Dictionary, vp: Vector2
 		touch: bool) -> void:
 	var wide := vp.x >= WIDE_AT
 	var w := lane.width()
-	var card_h: float = MarketBoardChrome.deal_card_height(touch)
+	var card_h: float = MarketBoardLayout.deal_card_height(touch)
 	if wide:
 		w = (lane.width() - GAP_X) * 0.5
 		var left := SheetLane.MARGIN
@@ -72,23 +80,23 @@ func _route_package(items: Array, lane: SheetLane, view: Dictionary, vp: Vector2
 		lane.skip(20.0)
 		_route_card(items, Rect2(left, lane.y, w, card_h), view, touch)
 		_package_card(items, Rect2(right, lane.y, w, card_h), view)
-		lane.skip(card_h + 10.0)
+		lane.skip(card_h + ChromeRhythm.CLEAR)
 		return
 	items.append({"id": "", "kind": "caption", "label": "ROUTE",
 		"rect": Rect2(SheetLane.MARGIN, lane.y, w, 16.0)})
 	lane.skip(20.0)
 	_route_card(items, Rect2(SheetLane.MARGIN, lane.y, w, card_h), view, touch)
-	lane.skip(card_h + 10.0)
+	lane.skip(card_h + ChromeRhythm.CLEAR)
 	items.append({"id": "", "kind": "caption", "label": "PACKAGE",
 		"rect": Rect2(SheetLane.MARGIN, lane.y, w, 16.0)})
 	lane.skip(20.0)
 	_package_card(items, Rect2(SheetLane.MARGIN, lane.y, w, card_h), view)
-	lane.skip(card_h + 10.0)
+	lane.skip(card_h + ChromeRhythm.CLEAR)
 
 
 func _route_card(items: Array, card: Rect2, view: Dictionary, touch: bool) -> void:
-	var route_h: float = MarketBoardChrome.outcome_route_h(touch)
-	var pad: float = MarketBoardChrome.PAD_X
+	var route_h: float = MarketBoardLayout.outcome_route_h(touch)
+	var pad: float = MarketBoardLayout.PAD_X
 	var route := Rect2(card.position.x + pad,
 		card.position.y + (card.size.y - route_h) * 0.5,
 		card.size.x - pad * 2.0, route_h)
@@ -173,18 +181,21 @@ func _window_line(view: Dictionary) -> String:
 	return line
 
 
-func _verbs(view: Dictionary) -> Array:
-	var act := bool(view.get("can_act", false))
+static func can_show_strip(view: Dictionary) -> bool:
+	if not bool(view.get("can_act", false)):
+		return false
+	var state := str(view.get("state", ""))
+	return state != MarketDealRecords.SIGNED and state != MarketDealRecords.BLOCKED \
+		and state != MarketDealRecords.FAILED
+
+
+func _verbs(_view: Dictionary) -> Array:
 	return [
-		{"verb": "force", "label": "FORCE THE DEAL", "disabled": not act},
-		{"verb": "forceback", "label": "FORCE BUY + LOAN BACK", "disabled": not act},
-		{"verb": "block", "label": "BLOCK THE DEAL", "disabled": not act},
-		{"verb": "rewrite", "label": "REWRITE TERMS", "disabled": not act},
+		{"verb": "force", "label": "FORCE THE DEAL", "primary": true},
+		{"verb": "forceback", "label": "FORCE BUY + LOAN BACK"},
+		{"verb": "block", "label": "BLOCK THE DEAL"},
+		{"verb": "rewrite", "label": "REWRITE TERMS"},
 	]
-
-
-func _menu_open(view: Dictionary) -> bool:
-	return str(view.get("menu", "")) == "force"
 
 
 class ViewCopy:
