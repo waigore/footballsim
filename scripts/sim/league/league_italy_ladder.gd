@@ -149,8 +149,8 @@ static func _playout(season: LeagueSeason, group: String, index: int,
 	var low_goals := 0
 	for leg in range(2):
 		var high_home := leg == 1
-		var home := high_id if high_home else low_id
-		var away := low_id if high_home else high_id
+		var home: String = high_id if high_home else low_id
+		var away: String = low_id if high_home else high_id
 		var score := LeagueTie.ninety(seed + 2063 + leg * 883, home, away, conditions)
 		legs.append({
 			"leg": leg + 1, "home": home, "away": away,
@@ -160,9 +160,9 @@ static func _playout(season: LeagueSeason, group: String, index: int,
 		})
 		high_goals += score.x if high_home else score.y
 		low_goals += score.y if high_home else score.x
-	var survivor := high_id if high_goals >= low_goals else low_id
-	var relegated := low_id if survivor == high_id else high_id
-	var decided := "aggregate" if high_goals != low_goals else "higher place"
+	var survivor: String = high_id if high_goals >= low_goals else low_id
+	var relegated: String = low_id if survivor == high_id else high_id
+	var decided: String = "aggregate" if high_goals != low_goals else "higher place"
 	return {
 		"id": "playout:SC3:%s:%d" % [group, index],
 		"competition": "SC3",

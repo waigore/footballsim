@@ -34,7 +34,7 @@ const LADDER_NOTE := "POINTS GAP / PERIOD TITLES / PROMEDIO HELD AS LIVE"
 static func outcomes(season: LeagueSeason, competition_id: String, rules: Dictionary,
 		rows: Array) -> Array:
 	var plan := promotion_plan(rules, rows, competition_id)
-	var size := int(rules.get("clubs", rows.size())) if LeagueGroups.grouped(rules) \
+	var size: int = int(rules.get("clubs", rows.size())) if LeagueGroups.grouped(rules) \
 		else rows.size()
 	var context := _outcome_context(season, competition_id, rules, size, plan)
 	var out: Array = []

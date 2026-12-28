@@ -213,9 +213,9 @@ static func italy_breaches(active_leagues: Array) -> Array:
 			found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_ITALY,
 				"Serie C is not 3 groups of 20 over 38 matchdays"))
 		if active_leagues.has("SB"):
-			var sb_down := int(sb.get("relegation_places", 0)) \
+			var sb_down: int = int(sb.get("relegation_places", 0)) \
 				+ (1 if int(sb.get("playout_places", 0)) > 0 else 0)
-			var sc3_up := int(sc3.get("groups", 0)) \
+			var sc3_up: int = int(sc3.get("groups", 0)) \
 				* int(sc3.get("promotion_places", 0)) \
 				+ (1 if str(sc3.get("playoff_format", "")) == LeagueItalyLadder.FORMAT else 0)
 			if sb_down != sc3_up:
