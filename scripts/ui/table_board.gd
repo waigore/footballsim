@@ -196,18 +196,13 @@ func _show_chip(chip: Panel, rect: Rect2, item: Dictionary) -> void:
 
 
 func _row(index: int) -> TableRow:
-	while _rows.size() <= index:
-		var row := TableRow.new()
-		row.name = "Row%d" % _rows.size()
-		_scroll.add_child(row)
-		_rows.append(row)
-	return _rows[index] as TableRow
+	return WikiNodePool.borrow(_rows, _scroll, "Row", index,
+		func() -> Control: return TableRow.new()) as TableRow
 
 
 func _head(index: int) -> Control:
-	while _heads.size() <= index:
+	return WikiNodePool.borrow(_heads, _fixed, "Head", index, func() -> Control:
 		var head := Control.new()
-		head.name = "Head%d" % _heads.size()
 		head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var label := Label.new()
 		label.name = "Text"
@@ -232,30 +227,24 @@ func _head(index: int) -> Control:
 		rule.color = UiTheme.color(&"gold")
 		rule.visible = false
 		head.add_child(rule)
-		_fixed.add_child(head)
-		_heads.append(head)
-	return _heads[index] as Control
+		return head) as Control
 
 
 func _caption(index: int) -> Label:
-	while _captions.size() <= index:
+	return WikiNodePool.borrow(_captions, _fixed, "Caption", index, func() -> Control:
 		var label := Label.new()
-		label.name = "Caption%d" % _captions.size()
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		label.clip_text = true
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.add_theme_font_override("font", UiTheme.bold())
 		label.add_theme_constant_override("line_spacing", 0)
 		label.add_theme_color_override("font_color", UiTheme.color(&"dim"))
-		_fixed.add_child(label)
-		_captions.append(label)
-	return _captions[index] as Label
+		return label) as Label
 
 
 func _chip(index: int) -> Panel:
-	while _chips.size() <= index:
+	return WikiNodePool.borrow(_chips, _fixed, "Chip", index, func() -> Control:
 		var panel := Panel.new()
-		panel.name = "Chip%d" % _chips.size()
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var label := Label.new()
 		label.name = "Text"
@@ -265,15 +254,12 @@ func _chip(index: int) -> Panel:
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.add_theme_font_override("font", UiTheme.bold())
 		panel.add_child(label)
-		_fixed.add_child(panel)
-		_chips.append(panel)
-	return _chips[index] as Panel
+		return panel) as Panel
 
 
 func _divider(index: int) -> Control:
-	while _dividers.size() <= index:
+	return WikiNodePool.borrow(_dividers, _scroll, "Divider", index, func() -> Control:
 		var node := Control.new()
-		node.name = "Divider%d" % _dividers.size()
 		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var label := Label.new()
 		label.name = "Text"
@@ -286,9 +272,7 @@ func _divider(index: int) -> Control:
 		rule.name = "Rule"
 		rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		node.add_child(rule)
-		_scroll.add_child(node)
-		_dividers.append(node)
-	return _dividers[index] as Control
+		return node) as Control
 
 
 func _show_divider(node: Control, rect: Rect2, item: Dictionary, full: bool) -> void:

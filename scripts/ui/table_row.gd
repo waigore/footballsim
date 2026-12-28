@@ -165,11 +165,8 @@ func _hide_pips(used: int) -> void:
 
 
 func _num(index: int) -> Label:
-	while _nums.size() <= index:
-		var label := LeafText.label("Num%d" % _nums.size(), NUM_SIZE, HORIZONTAL_ALIGNMENT_LEFT, false)
-		add_child(label)
-		_nums.append(label)
-	return _nums[index] as Label
+	return WikiNodePool.borrow(_nums, self, "Num", index, func() -> Control:
+		return LeafText.label("Num", NUM_SIZE, HORIZONTAL_ALIGNMENT_LEFT, false)) as Label
 
 
 func _pip(index: int) -> Dictionary:

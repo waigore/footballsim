@@ -248,19 +248,12 @@ func _hide_heads() -> void:
 
 
 func _head(index: int) -> Label:
-	while _heads.size() <= index:
-		var head := ResultLabels.label("Head%d" % _heads.size(), NAME_SIZE, true,
-			UiTheme.color(&"text"))
-		add_child(head)
-		_heads.append(head)
-	(_heads[index] as Control).visible = true
-	return _heads[index] as Label
+	var out := WikiNodePool.borrow(_heads, self, "Head", index, func() -> Control:
+		return ResultLabels.label("Head", NAME_SIZE, true, UiTheme.color(&"text"))) as Label
+	out.visible = true
+	return out
 
 
 func _line(index: int) -> ResultEventLine:
-	while _lines.size() <= index:
-		var line := ResultEventLine.new()
-		line.name = "Event%d" % _lines.size()
-		add_child(line)
-		_lines.append(line)
-	return _lines[index] as ResultEventLine
+	return WikiNodePool.borrow(_lines, self, "Event", index,
+		func() -> Control: return ResultEventLine.new()) as ResultEventLine

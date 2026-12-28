@@ -172,8 +172,7 @@ static func _rebuild_player_stat_for_season() -> void:
 	var sets := carried.duplicate()
 	if LeagueSaveSchema.columns("league_player_stat_pre_season").has("season_index"):
 		sets.append("season_index")
-	if LeagueSaveSchema.columns("league_player_stat_pre_season").has("summary_goals"):
-		sets.append("summary_goals")
+	sets.append("summary_goals")
 	PLDatabase.execute(
 		"INSERT INTO league_player_stat (" + ", ".join(sets) + ") SELECT "
 		+ ", ".join(sets) + " FROM league_player_stat_pre_season;")

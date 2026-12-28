@@ -247,7 +247,8 @@ func _head_leaf(pool: Array, index: int, rect: Rect2, item: Dictionary) -> void:
 
 
 func _floor_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var select := _floor_control(index)
+	var select: FloorSelect = _seat("floor", index, "Floor",
+		func() -> Control: return FloorSelect.new()) as FloorSelect
 	select.set_options(LeagueWizardNations.labels_of(item.get("options", [])), 0)
 	select.index = _floor_choice(item)
 	select.set_open(bool(item.get("open", false)))
@@ -256,7 +257,8 @@ func _floor_at(index: int, rect: Rect2, item: Dictionary) -> void:
 
 
 func _tick_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var tick := _tick_control(index, "tick")
+	var tick: TickButton = _seat("tick", index, "TickTick",
+		func() -> Control: return TickButton.new()) as TickButton
 	for leaf_name in ["Text", "Reason"]:
 		var leaf := tick.get_node_or_null(leaf_name) as Label
 		if leaf != null:
@@ -270,45 +272,24 @@ func _tick_at(index: int, rect: Rect2, item: Dictionary) -> void:
 
 
 func _region_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var tick := _region_control(index)
+	var tick: LeagueRegionTick = _seat("region", index, "RegionTick",
+		func() -> Control: return LeagueRegionTick.new()) as LeagueRegionTick
 	tick.setup(str(item.get("label", "")), bool(item.get("selected", false)),
 		bool(item.get("partial", false)))
 	tick.settle(rect)
 
 
-func _region_control(index: int) -> LeagueRegionTick:
-	var seats: Array = _pool("region")
-	while seats.size() <= index:
-		var tick := LeagueRegionTick.new()
-		tick.name = "RegionTick%d" % seats.size()
-		add_child(tick)
-		seats.append(tick)
-	var out: LeagueRegionTick = seats[index]
-	out.visible = true
-	return out
-
-
 func _region_head_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var head := _region_head_control(index)
+	var head: LeagueRegionHead = _seat("region_head", index, "RegionHead",
+		func() -> Control: return LeagueRegionHead.new()) as LeagueRegionHead
 	head.setup(str(item.get("label", "")), str(item.get("summary", "")),
 		bool(item.get("expanded", true)))
 	head.settle(rect, float(item.get("rule_w", rect.size.x)))
 
 
-func _region_head_control(index: int) -> LeagueRegionHead:
-	var seats: Array = _pool("region_head")
-	while seats.size() <= index:
-		var head := LeagueRegionHead.new()
-		head.name = "RegionHead%d" % seats.size()
-		add_child(head)
-		seats.append(head)
-	var out: LeagueRegionHead = seats[index]
-	out.visible = true
-	return out
-
-
 func _continental_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var tick := _tick_control(index, "continental")
+	var tick: TickButton = _seat("continental", index, "ContinentalTick",
+		func() -> Control: return TickButton.new()) as TickButton
 	tick.label = str(item.get("label", ""))
 	tick.reason = str(item.get("sub", ""))
 	tick.setup(str(item.get("label", "")), bool(item.get("selected", false)),
@@ -317,26 +298,8 @@ func _continental_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	tick.settle(rect)
 
 
-func _floor_control(index: int) -> FloorSelect:
-	var seats: Array = _pool("floor")
-	while seats.size() <= index:
-		var select := FloorSelect.new()
-		select.name = "Floor%d" % seats.size()
-		add_child(select)
-		seats.append(select)
-	var out: FloorSelect = seats[index]
-	out.visible = true
-	return out
-
-
-func _tick_control(index: int, kind: String = "tick") -> TickButton:
-	var seats: Array = _pool(kind)
-	while seats.size() <= index:
-		var tick := TickButton.new()
-		tick.name = "%sTick%d" % [kind.capitalize(), seats.size()]
-		add_child(tick)
-		seats.append(tick)
-	var out: TickButton = seats[index]
+func _seat(kind: String, index: int, prefix: String, make: Callable) -> Control:
+	var out := WikiNodePool.borrow(_pool(kind), self, prefix, index, make) as Control
 	out.visible = true
 	return out
 
