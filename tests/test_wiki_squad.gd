@@ -171,27 +171,27 @@ func test_note_joins_labels_in_order_and_never_prints_codes() -> void:
 		"stand_in": "", "absences": {},
 	}
 	var player := {"id": "p1", "ovr": 65, "nationality": "Brazil"}
-	assert_eq(WikiSquad._note_text(player, cache), "PERMIT · 65 / 72 · U21 EXEMPT",
+	assert_eq(WikiSquadCells.note_text(player, cache), "PERMIT · 65 / 72 · U21 EXEMPT",
 		"the permit note did not join its labels in order")
 	cache["summary"] = {"permit_floor": 0}
 	cache["roster"]["p1"]["permit_reason"] = "permit"
-	assert_eq(WikiSquad._note_text(player, cache), "NO PERMIT · U21 EXEMPT",
+	assert_eq(WikiSquadCells.note_text(player, cache), "NO PERMIT · U21 EXEMPT",
 		"a zero permit floor did not read NO PERMIT")
 	cache["roster"]["p1"] = {"state": "unlisted", "reason": "list_full", "u21_exempt": 0,
 		"permit_state": "ok", "permit_reason": ""}
-	assert_eq(WikiSquad._note_text(player, cache), "THE LIST IS FULL",
+	assert_eq(WikiSquadCells.note_text(player, cache), "THE LIST IS FULL",
 		"a stored reason did not read through MarketDealCopy")
 	cache["competition_id"] = "J2L"
 	cache["roster"]["p1"] = {"state": "registered", "reason": "", "u21_exempt": 0,
 		"permit_state": "ok", "permit_reason": ""}
 	var thai := {"id": "p1", "ovr": 65, "nationality": "Thailand"}
-	assert_eq(WikiSquad._note_text(thai, cache), "PARTNER NATION EXEMPT",
+	assert_eq(WikiSquadCells.note_text(thai, cache), "PARTNER NATION EXEMPT",
 		"a Japan partner nation lost its plain note")
 	player["nationality"] = "Wales"
-	assert_eq(WikiSquad._note_text(player, cache), "FOREIGN",
+	assert_eq(WikiSquadCells.note_text(player, cache), "FOREIGN",
 		"a Japan foreign player lost the FOREIGN note")
 	cache["roster"]["p1"]["reason"] = "registered"
-	assert_eq(WikiSquad._note_text(player, cache), "FOREIGN",
+	assert_eq(WikiSquadCells.note_text(player, cache), "FOREIGN",
 		"a reason equal to the state still printed")
 
 
@@ -207,22 +207,22 @@ func test_optional_columns_auto_hide_unless_forced() -> void:
 	}
 	var state := WikiSquadColumns.normalize({"columns": WikiSquadColumns.DEFAULT_IDS,
 		"forced": []})
-	var cols := WikiSquad._visible_columns(cache, state)
+	var cols := WikiSquadCache.visible_columns(cache, state)
 	assert_false(cols.has("note"), "an empty NOTE column did not auto-hide")
 	assert_false(cols.has("status"), "an empty STATUS column did not auto-hide")
 	assert_true(cols.has("reg"), "the REG column hid with registration data present")
 	var forced := WikiSquadColumns.normalize({"columns": WikiSquadColumns.DEFAULT_IDS,
 		"forced": ["note", "status"]})
-	cols = WikiSquad._visible_columns(cache, forced)
+	cols = WikiSquadCache.visible_columns(cache, forced)
 	assert_true(cols.has("note"), "a forced NOTE column still hid")
 	assert_true(cols.has("status"), "a forced STATUS column still hid")
 	cache["registration"] = false
-	cols = WikiSquad._visible_columns(cache, forced)
+	cols = WikiSquadCache.visible_columns(cache, forced)
 	assert_false(cols.has("note"), "a forced NOTE column showed without registration data")
 	assert_false(cols.has("reg"), "the REG column showed without registration data")
 	cache["registration"] = true
 	cache["show_condition"] = false
-	cols = WikiSquad._visible_columns(cache, state)
+	cols = WikiSquadCache.visible_columns(cache, state)
 	assert_false(cols.has("cond"), "the COND column showed without a bound season")
 
 
