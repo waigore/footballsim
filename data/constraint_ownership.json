@@ -2287,6 +2287,21 @@
       "id": "C-SETUP-18",
       "owner": "league-setup",
       "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-09",
+      "owner": "friendlies",
+      "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-10",
+      "owner": "friendlies",
+      "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-11",
+      "owner": "friendlies",
+      "cited_by": []
     }
   ]
 }

@@ -331,7 +331,17 @@ static func _finish(ctx: Dictionary) -> Dictionary:
 	InterestConstraints.scan("interest")
 	if not (fixed.get("conflicts", []) as Array).is_empty():
 		ctx["schedule_conflict"] = fixed.get("conflicts", [])
-	if bool(ctx["uefa"]) or bool(ctx.get("afc", false)):
+	var align: Variant = ctx.get("alignment", {})
+	if SeasonStart.valid(str(ctx.get("season_start", ""))) and align is Dictionary and not (align as Dictionary).is_empty():
+		var epoch := SeasonStart.epoch(str(ctx["season_start"]))
+		var earliest := PLDatabase.row(
+			"SELECT MIN(kickoff) AS d FROM league_fixture WHERE status <> 'played';")
+		var when := epoch
+		if earliest.get("d", null) != null and str(earliest["d"]) > epoch:
+			when = str(earliest["d"])
+		save.set_date(when)
+		save.set_matchday(season.matchday_of(when))
+	elif bool(ctx["uefa"]) or bool(ctx.get("afc", false)):
 		var earliest := PLDatabase.row(
 			"SELECT MIN(kickoff) AS d FROM league_fixture WHERE status <> 'played';")
 		if earliest.get("d", null) != null and str(earliest["d"]) < save.current_date():
