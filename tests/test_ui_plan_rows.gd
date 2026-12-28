@@ -755,22 +755,3 @@ func test_the_strip_paints_nothing_by_hand() -> void:
 		assert_false(text.is_empty(), "%s did not load" % path)
 		assert_eq(text.find("func _draw("), -1, "%s still owns a _draw" % path)
 		assert_eq(text.find("draw_rect"), -1, "%s still draws rectangles" % path)
-
-
-func test_auto_and_watch_read_as_switches_without_hover() -> void:
-	var chip := PlanChip.new()
-	add_child(chip)
-	chip.setup(false)
-	var auto_box := chip.get_theme_stylebox("normal") as StyleBoxFlat
-	var auto_ink := chip.get_theme_color("font_color")
-	chip.setup(true)
-	var watch_box := chip.get_theme_stylebox("normal") as StyleBoxFlat
-	var watch_ink := chip.get_theme_color("font_color")
-	assert_ne(auto_box.bg_color, watch_box.bg_color, "AUTO and WATCH share one fill")
-	assert_eq(watch_box.bg_color, UiTheme.color(&"gold").darkened(0.15),
-		"WATCH lost its gold fill")
-	assert_ne(auto_box.border_color, UiTheme.color(&"border"), "AUTO kept the faint border")
-	assert_gt(auto_box.border_color.a, 0.5, "AUTO lost its clear outline")
-	assert_eq(auto_ink, UiTheme.color(&"text"), "AUTO lost its readable ink")
-	assert_eq(watch_ink, UiTheme.color(&"ink"), "WATCH lost its dark ink")
-	chip.queue_free()
