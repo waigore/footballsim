@@ -95,16 +95,13 @@ func settle(items: Array) -> void:
 
 
 func _door(index: int) -> Panel:
-	while _doors.size() <= index:
+	return WikiNodePool.borrow(_doors, self, "Door", index, func() -> Control:
 		var panel := Panel.new()
-		panel.name = "Door%d" % _doors.size()
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var label := WikiText.label(panel, "Text", 15, true, UiTheme.color(&"ink"))
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		add_child(panel)
-		_doors.append(panel)
-	return _doors[index] as Panel
+		return panel) as Panel
 
 
 func _day(index: int) -> Dictionary:

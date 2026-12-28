@@ -111,27 +111,16 @@ func _comment_at(index: int, text: String, rect: Rect2, room: float) -> void:
 
 
 func _card(index: int) -> ResultCard:
-	while _cards.size() <= index:
-		var card := ResultCard.new()
-		card.name = "Card%d" % _cards.size()
-		add_child(card)
-		_cards.append(card)
-	return _cards[index] as ResultCard
+	return WikiNodePool.borrow(_cards, self, "Card", index,
+		func() -> Control: return ResultCard.new()) as ResultCard
 
 
 func _line(index: int) -> ResultEventLine:
-	while _lines.size() <= index:
-		var line := ResultEventLine.new()
-		line.name = "Line%d" % _lines.size()
-		add_child(line)
-		_lines.append(line)
-	return _lines[index] as ResultEventLine
+	return WikiNodePool.borrow(_lines, self, "Line", index,
+		func() -> Control: return ResultEventLine.new()) as ResultEventLine
 
 
 func _comment(index: int) -> Label:
-	while _comments.size() <= index:
-		var label := ResultLabels.label("Comment%d" % _comments.size(), COMMENT_SIZE, false,
-			UiTheme.color(&"soft"))
-		add_child(label)
-		_comments.append(label)
-	return _comments[index] as Label
+	return WikiNodePool.borrow(_comments, self, "Comment", index, func() -> Control:
+		return ResultLabels.label("Comment", COMMENT_SIZE, false,
+			UiTheme.color(&"soft"))) as Label

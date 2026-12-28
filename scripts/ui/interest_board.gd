@@ -195,7 +195,8 @@ func _note_at(index: int, rect: Rect2, item: Dictionary) -> int:
 
 
 func _floor_at(index: int, rect: Rect2, item: Dictionary) -> int:
-	var select := _select_control(index)
+	var select: FloorSelect = WikiNodePool.borrow(_selects, _back, "Select", index,
+		func() -> Control: return FloorSelect.new()) as FloorSelect
 	select.visible = true
 	select.set_options([str(item.get("label", ""))], 0, item.get("flag", null) as Texture2D)
 	select.set_open(bool(item.get("open", false)))
@@ -206,7 +207,8 @@ func _floor_at(index: int, rect: Rect2, item: Dictionary) -> int:
 
 
 func _list_at(index: int, rect: Rect2, item: Dictionary) -> FloorList:
-	var list := _list_control(index)
+	var list: FloorList = WikiNodePool.borrow(_lists, _popover, "FloorList", index,
+		func() -> Control: return FloorList.new()) as FloorList
 	list.visible = true
 	list.touch = bool(item.get("touch", false))
 	list.visible_cap = maxi(int(item.get("visible_cap", FloorList.VISIBLE_CAP)), 0)
@@ -217,49 +219,19 @@ func _list_at(index: int, rect: Rect2, item: Dictionary) -> FloorList:
 	return list
 
 
-func _select_control(index: int) -> FloorSelect:
-	while _selects.size() <= index:
-		var select := FloorSelect.new()
-		select.name = "Select%d" % _selects.size()
-		_back.add_child(select)
-		_selects.append(select)
-	return _selects[index] as FloorSelect
-
-
-func _list_control(index: int) -> FloorList:
-	while _lists.size() <= index:
-		var list := FloorList.new()
-		list.name = "FloorList%d" % _lists.size()
-		_popover.add_child(list)
-		_lists.append(list)
-	return _lists[index] as FloorList
-
-
 func _chip(index: int) -> ChipPill:
-	while _chips.size() <= index:
-		var chip := ChipPill.new()
-		chip.name = "Chip%d" % _chips.size()
-		_overlay.add_child(chip)
-		_chips.append(chip)
-	return _chips[index] as ChipPill
+	return WikiNodePool.borrow(_chips, _overlay, "Chip", index,
+		func() -> Control: return ChipPill.new()) as ChipPill
 
 
 func _tick(index: int) -> TickButton:
-	while _ticks.size() <= index:
-		var tick := TickButton.new()
-		tick.name = "Tick%d" % _ticks.size()
-		_back.add_child(tick)
-		_ticks.append(tick)
-	return _ticks[index] as TickButton
+	return WikiNodePool.borrow(_ticks, _back, "Tick", index,
+		func() -> Control: return TickButton.new()) as TickButton
 
 
 func _news_card(index: int) -> InterestNewsCard:
-	while _news_cards.size() <= index:
-		var card := InterestNewsCard.new()
-		card.name = "NewsCard%d" % _news_cards.size()
-		_back.add_child(card)
-		_news_cards.append(card)
-	return _news_cards[index] as InterestNewsCard
+	return WikiNodePool.borrow(_news_cards, _back, "NewsCard", index,
+		func() -> Control: return InterestNewsCard.new()) as InterestNewsCard
 
 
 func _field_slot(index: int) -> Dictionary:

@@ -131,10 +131,11 @@ func _label(node_name: String, px: int, bold: bool) -> Label:
 
 
 func _beat_label(index: int) -> Label:
-	while _beats.size() <= index:
-		var label := _label("Beat%d" % _beats.size(), BEAT_PX, false)
-		_beats.append(label)
-	return _beats[index] as Label
+	return WikiNodePool.borrow(_beats, self, "Beat", index, func() -> Control:
+		var label := LeafText.label("Beat", BEAT_PX, HORIZONTAL_ALIGNMENT_LEFT, false)
+		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		return label) as Label
 
 
 func show_arc(arc: Dictionary, width: float, touch: bool) -> void:

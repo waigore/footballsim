@@ -169,59 +169,49 @@ func remove_at(parent: Node, index: int, rect: Rect2) -> void:
 
 
 func _result(parent: Node, index: int) -> Panel:
-	while _results.size() <= index:
-		var panel := _plate(parent, "Result%d" % _results.size(), RESULT_RADIUS, _gold_edge())
+	return WikiNodePool.borrow(_results, parent, "Result", index, func() -> Control:
+		var panel := _plate(RESULT_RADIUS, _gold_edge())
 		WikiText.block(panel, "Swatch", UiTheme.color(&"gold"), Vector2.ZERO, Vector2(SWATCH_W, 1.0))
 		WikiText.label(panel, "Name", RESULT_NAME_SIZE, true, UiTheme.color(&"text"))
 		WikiText.label(panel, "Door", RESULT_DOOR_SIZE, true, UiTheme.color(&"gold"))
-		_results.append(panel)
-	return _results[index] as Panel
+		return panel) as Panel
 
 
 func _club(parent: Node, index: int) -> Panel:
-	while _clubs.size() <= index:
-		var panel := _plate(parent, "Club%d" % _clubs.size(), CLUB_RADIUS,
-			UiTheme.color(&"border"))
+	return WikiNodePool.borrow(_clubs, parent, "Club", index, func() -> Control:
+		var panel := _plate(CLUB_RADIUS, UiTheme.color(&"border"))
 		WikiText.block(panel, "Swatch", UiTheme.color(&"gold"), Vector2.ZERO, Vector2(SWATCH_W, 1.0))
 		WikiText.label(panel, "Name", CLUB_NAME_SIZE, true, UiTheme.color(&"gold"))
 		WikiText.label(panel, "Abbr", CLUB_ABBR_SIZE, false, UiTheme.color(&"dim"))
-		_clubs.append(panel)
-	return _clubs[index] as Panel
+		return panel) as Panel
 
 
 func _player(parent: Node, index: int) -> Panel:
-	while _players.size() <= index:
-		var panel := _plate(parent, "Player%d" % _players.size(), PLAYER_RADIUS,
-			UiTheme.color(&"border"))
+	return WikiNodePool.borrow(_players, parent, "Player", index, func() -> Control:
+		var panel := _plate(PLAYER_RADIUS, UiTheme.color(&"border"))
 		WikiText.block(panel, "Swatch", UiTheme.color(&"gold"), Vector2.ZERO, Vector2(SWATCH_W, 1.0))
 		WikiText.label(panel, "Name", PLAYER_NAME_SIZE, true, UiTheme.color(&"gold"))
 		WikiText.label(panel, "Meta", PLAYER_META_SIZE, false, UiTheme.color(&"dim"))
 		var status := WikiText.label(panel, "Status", PLAYER_STATUS_SIZE, true,
 			UiTheme.color(&"gold"))
 		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		_players.append(panel)
-	return _players[index] as Panel
+		return panel) as Panel
 
 
 func _remove(parent: Node, index: int) -> Panel:
-	while _removes.size() <= index:
-		var panel := _plate(parent, "Remove%d" % _removes.size(), REMOVE_RADIUS,
-			UiTheme.color(&"border"), &"panel_light")
+	return WikiNodePool.borrow(_removes, parent, "Remove", index, func() -> Control:
+		var panel := _plate(REMOVE_RADIUS, UiTheme.color(&"border"), &"panel_light")
 		var label := WikiText.label(panel, "Text", REMOVE_SIZE, true, UiTheme.color(&"soft"))
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_removes.append(panel)
-	return _removes[index] as Panel
+		return panel) as Panel
 
 
-static func _plate(parent: Node, node_name: String, radius: int, edge: Color,
-		fill: StringName = &"panel") -> Panel:
+static func _plate(radius: int, edge: Color, fill: StringName = &"panel") -> Panel:
 	var panel := Panel.new()
-	panel.name = node_name
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_theme_stylebox_override("panel",
 		BoardPool.plate(UiTheme.color(fill), radius, edge))
-	parent.add_child(panel)
 	return panel
 
 
