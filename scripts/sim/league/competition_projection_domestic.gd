@@ -40,7 +40,7 @@ static func outcomes(season: LeagueSeason, competition_id: String, rules: Dictio
 	var plan := promotion_plan(rules, rows, competition_id, parent_tiers)
 	var size: int = int(rules.get("clubs", rows.size())) if LeagueGroups.grouped(rules) \
 		else rows.size()
-	var context := _outcome_context(season, competition_id, rules, size, plan)
+	var context := _outcome_context(season, competition_id, rules, size, plan, parent_tiers)
 	var out: Array = []
 	for index in range(rows.size()):
 		out.append(_banded_row(rows[index], index, context))
@@ -48,7 +48,7 @@ static func outcomes(season: LeagueSeason, competition_id: String, rules: Dictio
 
 
 static func _outcome_context(season: LeagueSeason, competition_id: String, rules: Dictionary,
-		size: int, plan: Dictionary) -> Dictionary:
+		size: int, plan: Dictionary, parent_tiers: Dictionary) -> Dictionary:
 	var lower := LeagueTiers.below(competition_id)
 	var linked: bool = lower != "" and season != null and season.save != null \
 		and season.save.actives.has(lower)
@@ -76,6 +76,8 @@ static func _outcome_context(season: LeagueSeason, competition_id: String, rules
 		"above_table": above_table,
 		"above_down": int(above_rules.get("relegation_places", 0)),
 		"above_playout": int(above_rules.get("playout_places", 0)),
+		"italy": LeagueTiers.country_of(competition_id) == "Italy",
+		"parent_tiers": parent_tiers,
 	}
 
 
@@ -117,10 +119,8 @@ static func _classify(entry: Dictionary, row: Dictionary, context: Dictionary) -
 	elif playoff.has(club_id):
 		fill(entry, "playoff", "PROMOTION PLAY-OFF · " + str(context["entry_label"]),
 			"%d-PLACE BRACKET, PROJECTED AS ENTRY ONLY" % playoff.size())
-	elif bool(entry["filial"]) \
-			and at <= int((context["last_by_group"] as Dictionary).get(str(entry["group"]), 0)):
-		fill(entry, "filial", "FILIAL · NO PROMOTION",
-			"FILIAL SKIPPED, THE PLACE PASSES TO THE NEXT ELIGIBLE CLUB")
+	elif _filial_skipped(entry, context):
+		_filial_fill(entry, row, context)
 	elif down > 0 and at > size - down:
 		fill(entry, "relegation",
 			"RELEGATED" if linked else "RELEGATED · LINKED TIER INACTIVE",
@@ -150,6 +150,23 @@ static func _classify(entry: Dictionary, row: Dictionary, context: Dictionary) -
 	if drop != "":
 		fill(entry, "cohabitation", "COHABITATION DROP",
 			"SENIOR CLUB %s IS IN THE RELEGATION ZONE ABOVE" % drop)
+
+
+static func _filial_skipped(entry: Dictionary, context: Dictionary) -> bool:
+	var at := int(entry["position"])
+	return bool(entry["filial"]) \
+		and at <= int((context["last_by_group"] as Dictionary).get(str(entry["group"]), 0))
+
+
+static func _filial_fill(entry: Dictionary, row: Dictionary, context: Dictionary) -> void:
+	if not bool(context["italy"]):
+		fill(entry, "filial", "FILIAL · NO PROMOTION",
+			"FILIAL SKIPPED, THE PLACE PASSES TO THE NEXT ELIGIBLE CLUB")
+		return
+	var senior := str(row.get("club_reserve_of", ""))
+	var parent_tier := str((context["parent_tiers"] as Dictionary).get(senior, ""))
+	fill(entry, "filial", "U23 · NO PROMOTION",
+		LeagueItalyPyramid.promotion_block_reason(str(entry["club_id"]), parent_tier))
 
 
 static func fill(entry: Dictionary, band: String, label: String, reason: String) -> void:

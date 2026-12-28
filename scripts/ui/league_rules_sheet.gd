@@ -25,9 +25,11 @@ func view(screen: Object) -> Dictionary:
 			else "PL"
 	var described: Dictionary = CompetitionProjectionRules.describe(screen.season, target)
 	var overrides := _overrides(state)
+	var projected := CompetitionProjection.project(screen.season, target, overrides)
+	_apply_u23_notes(projected)
 	return {
 		"described": described,
-		"projected": CompetitionProjection.project(screen.season, target, overrides),
+		"projected": projected,
 		"target": target,
 		"focus": str(state.get("club_id", "")),
 		"rank": int(state.get("rank", 0)),
@@ -36,6 +38,18 @@ func view(screen: Object) -> Dictionary:
 		"playoff": str(state.get("playoff", "")),
 		"touch": bool(screen.touch),
 	}
+
+
+func _apply_u23_notes(projected: Dictionary) -> void:
+	var notes: Array = (projected.get("notes", []) as Array).duplicate()
+	for raw in projected.get("rows", []):
+		var row: Dictionary = raw
+		if str(row.get("label", "")) != "U23 · NO PROMOTION":
+			continue
+		var reason := str(row.get("reason", ""))
+		if reason != "" and not notes.has(reason):
+			notes.append(reason)
+	projected["notes"] = notes
 
 
 func _overrides(state: Dictionary) -> Dictionary:
@@ -292,11 +306,16 @@ func _outcomes(items: Array, projected: Dictionary, width: float, y: float,
 			"focused": str(entry.get("club_id", "")) == focus,
 			"rect": Rect2(24.0, y, width, row_h - 2.0)})
 		y += row_h
+	var note_y := y
 	for note in projected.get("notes", []):
-		y = _note(items, str(note), 24.0, width, y + 2.0)
+		var lines: Array = LeagueTableChrome.notice_lines(str(note), UiTheme.medium(),
+			width - 4.0, RulesBoard.NOTE_SIZE)
+		for i in range(lines.size()):
+			var top: float = note_y + (2.0 if i == 0 else 0.0)
+			note_y = _note(items, str(lines[i]), 24.0, width, top)
 	for banner in projected.get("banners", []):
-		y = _note(items, "BANNER · " + str(banner), 24.0, width, y)
-	return y
+		note_y = _note(items, "BANNER · " + str(banner), 24.0, width, note_y)
+	return note_y
 
 # gd-tools: no cover start
 
