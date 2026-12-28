@@ -820,6 +820,8 @@ screens:
   - scripts/ui/wiki_page_strip.gd
   - scripts/ui/wiki_registration.gd
   - scripts/ui/wiki_squad.gd
+  - scripts/ui/wiki_squad_cache.gd
+  - scripts/ui/wiki_squad_cells.gd
   - scripts/ui/wiki_squad_columns.gd
   - scripts/ui/wiki_squad_picker.gd
   - scripts/ui/wiki_table_layout.gd
