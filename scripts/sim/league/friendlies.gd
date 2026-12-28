@@ -10,7 +10,9 @@ const TOUR_ICC := "FRI"
 const FILTER := "__friendly"
 const META_KEY := "friendly_season"
 const META_WINDOW_END := "friendly_window_end"
-const WINDOW_DAYS := 14
+const META_WINDOWS := "friendly_windows"
+const WINDOW_DAYS := 21
+const LEGACY_WINDOW_DAYS := 14
 const MIN_TIES := 3
 const MAX_TIES := 5
 const TARGET_TIES := 4
@@ -112,3 +114,23 @@ static func window_end(season: LeagueSeason) -> String:
 	if season == null or season.save == null:
 		return ""
 	return str(season.save.meta.get(META_WINDOW_END, ""))
+
+
+static func one_off_id(cycle: String) -> String:
+	return ONE_OFF_ID if cycle == "" else ONE_OFF_ID + "_" + cycle
+
+
+static func cycle_of(competition_id: String) -> String:
+	if competition_id == "" or PLDatabase.get_db() == null:
+		return ""
+	return str(rules(competition_id).get("cycle", ""))
+
+
+static func windows(season: LeagueSeason) -> Dictionary:
+	if season == null or season.save == null:
+		return {}
+	var raw := str(season.save.meta.get(META_WINDOWS, ""))
+	if raw == "":
+		return {}
+	var parsed: Variant = JSON.parse_string(raw)
+	return parsed if parsed is Dictionary else {}

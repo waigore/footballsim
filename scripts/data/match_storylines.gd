@@ -59,15 +59,31 @@ static func pre_season(date: String) -> bool:
 		return false
 	if not PLDatabase.table_exists("save_meta"):
 		return false
+	if _modern_windows():
+		return false
 	var row := PLDatabase.row("SELECT value FROM save_meta WHERE key = 'friendly_window_end';")
 	var end := str(row.get("value", ""))
 	return end != "" and date.substr(0, 10) <= end
 
 
+static func _modern_windows() -> bool:
+	if PLDatabase.get_db() == null or not PLDatabase.table_exists("save_meta"):
+		return false
+	return not PLDatabase.row(
+		"SELECT value FROM save_meta WHERE key = 'friendly_windows' LIMIT 1;").is_empty()
+
+
+static func _pre_fixture(fixture: Dictionary) -> bool:
+	var date := str(fixture.get("kickoff", "")).substr(0, 10)
+	if _modern_windows():
+		return CompetitionRules.kind(str(fixture.get("competition_id", ""))) == "friendly"
+	return pre_season(date)
+
+
 static func day(date: String) -> Dictionary:
 	if date == "" or PLDatabase.get_db() == null:
 		return _empty("", "none")
-	if pre_season(date):
+	if not _modern_windows() and pre_season(date):
 		return _empty(date, "none")
 	var fixtures := _day_fixtures(date)
 	var open := false
@@ -96,7 +112,7 @@ static func roundup(reports: Array) -> Dictionary:
 			continue
 		var fx: Dictionary = (fixture as Dictionary).duplicate()
 		var id := str(fx.get("id", ""))
-		if id == "" or pre_season(str(fx.get("kickoff", "")).substr(0, 10)):
+		if id == "" or _pre_fixture(fx):
 			continue
 		var events: Array = report.get("events", fx.get("events", []))
 		fx["events"] = events
@@ -149,7 +165,7 @@ static func story(fixture: Dictionary, events: Array = []) -> Dictionary:
 	if _story_cache.has(key):
 		return _story_cache[key] as Dictionary
 	var date := str(fixture.get("kickoff", "")).substr(0, 10)
-	if not MatchStorylinesScore.played_competitive(fixture) or pre_season(date):
+	if not MatchStorylinesScore.played_competitive(fixture) or _pre_fixture(fixture):
 		var none := {"tag": "", "text": ""}
 		_story_cache[key] = none
 		return none

@@ -3,7 +3,7 @@ extends RefCounted
 
 
 static func is_tournament(competition_id: String) -> bool:
-	if not Friendlies.is_friendly(competition_id) or competition_id == Friendlies.ONE_OFF_ID:
+	if not Friendlies.is_friendly(competition_id):
 		return false
 	return Friendlies.format(competition_id) != Friendlies.FORMAT_ONEOFF
 
