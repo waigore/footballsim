@@ -200,8 +200,8 @@ func wheel(event: InputEventMouseButton) -> bool:
 	return input.wheel(event) if input != null else false
 
 
-func key(code: int) -> bool:
-	return input.key(code) if input != null else false
+func key(code: int, shift: bool = false) -> bool:
+	return input.key(code, shift) if input != null else false
 
 
 func button_at(p: Vector2) -> String:
