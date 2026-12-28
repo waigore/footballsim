@@ -13,9 +13,11 @@ static func rows(played_index: int, winners: Dictionary, runners: Dictionary) ->
 			"SERIE A" if seeded.has(club) else "SERIE A R1"))
 		used[club] = true
 	var sb: Array = []
-	for club_id in LeagueCupPoolRows.tier("SB", played_index):
+	var sb_tier := LeagueCupPoolRows.tier("SB", played_index)
+	for club_id in sb_tier:
 		if not _is_u23(str(club_id)):
 			sb.append(str(club_id))
+	var sb_short := _active("SB") and sb.size() < sb_tier.size()
 	var low := LeagueCupPoolRows.tail(sb, 4)
 	for club_id in sb:
 		rows.append(LeagueCupPoolRows.row("CI", club_id, "PR" if low.has(club_id) else "R1",
@@ -29,7 +31,7 @@ static func rows(played_index: int, winners: Dictionary, runners: Dictionary) ->
 			rows.append(LeagueCupPoolRows.row("CI", club, "PR", "SERIE C"))
 			used[club] = true
 		index = i + 1
-	while rows.size() < 44 and index < sc3.size():
+	while sb_short and rows.size() < 44 and index < sc3.size():
 		var club := str(sc3[index])
 		index += 1
 		if used.has(club):

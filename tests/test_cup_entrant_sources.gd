@@ -13,7 +13,8 @@ func before_all() -> void:
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
 	PLDatabase.execute("CREATE TABLE IF NOT EXISTS season_archive (season_index INTEGER, "
-		+ "competition_id TEXT, position INTEGER, club_id TEXT);")
+		+ "competition_id TEXT, position INTEGER, club_id TEXT, "
+		+ "group_id TEXT NOT NULL DEFAULT '');")
 
 
 func after_all() -> void:
