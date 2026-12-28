@@ -986,11 +986,22 @@ class negotiation_shots extends "res://tools/shots/scenario.gd":
 			MarketWars.join(war_id, str(clubs[i]), _terms(player, 6_000_000 + i * 2_000_000), day)
 		var loan_id := _loan(str(clubs[7]), str(clubs[8]), day)
 		LeagueDoors.go(league.screen, LeagueScreen.MODE_TRANSFERS)
+		league.screen.refresh()
+		_scroll_to("ON LOAN", 150.0)
 		await _shot_with("negotiation_hub", func() -> void: _report("hub"), 6)
 		if loan_id != "":
 			LeagueMarketDoors.press(league.screen, "loan:pick:" + loan_id)
 			_scroll_to("ON LOAN", 150.0)
 			await _shot_with("negotiation_hub_loan", func() -> void: _report("hub_loan"), 6)
+			scene.dev.ui_scale = scene.get_viewport_rect().size.y / 411.0
+			scene._sync_overlay_scale()
+			league.screen.refresh()
+			_scroll_to("ON LOAN", 80.0)
+			await _shot_with("negotiation_hub_loan_phone",
+				func() -> void: _report("hub_loan_phone"), 6)
+			scene.dev.ui_scale = 0.0
+			scene._sync_overlay_scale()
+			league.screen.refresh()
 			PLDatabase.execute("UPDATE club_finance SET cash = 0 WHERE club_id = ?;",
 				[str(clubs[8])])
 			LeagueMarketDoors.god(league.screen, "exercise:" + loan_id)
@@ -1029,6 +1040,7 @@ class negotiation_shots extends "res://tools/shots/scenario.gd":
 		scene.dev.ui_scale = scene.get_viewport_rect().size.y / 411.0
 		scene._sync_overlay_scale()
 		league.screen.refresh()
+		_scroll_to_war_action()
 		await _shot_with("negotiation_phone", func() -> void: _report("phone"), 6)
 		scene.dev.ui_scale = 0.0
 		scene._sync_overlay_scale()
@@ -1104,6 +1116,16 @@ class negotiation_shots extends "res://tools/shots/scenario.gd":
 			league.screen.body.scroll_to(maxf(lowest - 220.0, 0.0))
 
 
+	func _scroll_to_war_action() -> void:
+		var lowest := 999999.0
+		for item in LeagueWarSheet.new().layout(league.screen.design_vp(),
+				LeagueView.build(league.screen)):
+			if str((item as Dictionary).get("id", "")).begins_with(MarketMenu.ACT):
+				lowest = minf(lowest, (item["rect"] as Rect2).position.y)
+		if lowest < 999999.0:
+			league.screen.body.scroll_to(maxf(lowest - 190.0, 0.0))
+
+
 	func _bubbles() -> Array:
 		var out: Array = []
 		for item in league.screen.sheets.war.layout(league.screen.design_vp(),
@@ -1150,6 +1172,7 @@ class negotiation_shots extends "res://tools/shots/scenario.gd":
 			" | ".join(PackedStringArray(lines)), ", ".join(PackedStringArray(strip))])
 		print("CONFIRM open=%s verb=%s rest=%s" % [str(screen.market_confirm.is_open()),
 			screen.market_confirm.verb, screen.market_confirm.rest])
+
 
 class registration_shots extends "res://tools/shots/scenario.gd":
 

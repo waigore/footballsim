@@ -55,11 +55,14 @@ static func columns(verbs: Array, width: float, max_cols: int) -> int:
 	if count <= 0:
 		return 1
 	var w: float = minf(strip_width(verbs), width)
-	var cols := mini(max_cols, count)
-	while cols > 1:
+	var options: Array = [1]
+	if max_cols >= 2 and count >= 2:
+		options.push_front(2)
+	if max_cols >= 4 and count >= 4:
+		options.push_front(4)
+	for cols in options:
 		if float(cols) * w + float(cols - 1) * GAP <= width + 0.01:
 			return cols
-		cols -= 1
 	return 1
 
 
