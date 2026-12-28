@@ -2698,21 +2698,45 @@ func test_the_legend_paints_the_barrage_below_the_promotion_playoff() -> void:
 func test_the_legend_has_its_own_line_above_the_view_buttons() -> void:
 	assert_true(LeagueTableChrome.narrow(Vector2(360, 780)), "a portrait phone is not narrow")
 	assert_false(LeagueTableChrome.narrow(Vector2(1600, 900)), "a desktop sheet was called narrow")
-	for vp in [Vector2(360, 300), Vector2(300, 280)]:
+	var bold: Font = load("res://fonts/BarlowCondensed-SemiBold.ttf")
+	for vp in [Vector2(360, 300), Vector2(300, 280), Vector2(411, 914), Vector2(619, 700)]:
 		var phone := LeagueTableChrome.legend_rect(vp)
 		assert_gt(phone.position.y, 0.0, "a phone legend left the sheet at %s" % vp)
 		assert_lte(phone.end.x, vp.x - 24.0 + 0.01,
 			"a phone legend runs off the sheet at %s" % vp)
-		assert_eq(phone.size.y, 1.0, "the phone legend stopped sharing the header line")
-	var narrow_legend := LeagueTableChrome.legend_rect(Vector2(619, 700), false, true)
-	assert_eq(narrow_legend.size.y, 1.0, "a 619-wide sheet lost the header legend")
-	assert_lte(narrow_legend.end.x, 619.0 - 24.0 + 0.01, "a 619-wide legend runs off the sheet")
+		assert_gte(phone.size.y, LeagueTableChrome.legend_height() - 0.01,
+			"the phone legend flattened its swatches at %s" % vp)
+		assert_lte(phone.end.y, LeagueTableChrome.header_h(vp) - ChromeRhythm.CLEAR + 0.01,
+			"the phone legend left its header line at %s" % vp)
+		for touch in [false, true]:
+			var back := LeagueExtra.back_rect(touch)
+			var rules_box := LeagueExtra.primary_rect(vp, LeagueTableChrome.RULES_W, touch)
+			var band := LeagueExtra.header_band(vp, bold, "LEAGUE TABLE",
+				"PREMIER LEAGUE · 26 AUG", LeagueExtra.primary_right(vp,
+					LeagueTableChrome.SEARCH_RIGHT_W, touch), true, touch)
+			var controls: Array = [back, rules_box, band["title_rect"], band["caption_rect"]]
+			for raw in controls:
+				var rect: Rect2 = raw
+				if rect.size.x <= 0.0:
+					continue
+				assert_false(phone.intersects(rect),
+					"the phone legend sits over a header control at %s (touch %s)" % [vp, touch])
+			assert_gte(phone.position.y,
+				maxf(back.end.y, rules_box.end.y) + ChromeRhythm.CLEAR - 0.01,
+				"the phone legend crowds the header controls at %s (touch %s)" % [vp, touch])
 	for vp in [Vector2(620, 700), Vector2(700, 700), Vector2(759, 700),
 			Vector2(760, 700), Vector2(1600, 900)]:
 		var legend := LeagueTableChrome.legend_rect(vp, false, true)
 		assert_lte(legend.end.y, vp.y - 0.01,
 			"the wide legend left the window at %s" % vp)
 		assert_true(legend.size.y > 6.0, "the wide legend did not get its own line at %s" % vp)
+		assert_false(legend.intersects(LeagueExtra.back_rect(false)),
+			"the colour legend overlaps the header at %s" % vp)
+		var band := LeagueExtra.header_band(vp, bold, "LEAGUE TABLE", "PREMIER LEAGUE · 26 AUG",
+			LeagueExtra.primary_right(vp, LeagueTableChrome.SEARCH_RIGHT_W, false), true, false)
+		if band["caption_rect"] != Rect2():
+			assert_false(legend.intersects(band["caption_rect"] as Rect2),
+				"the colour legend overlaps the header caption at %s" % vp)
 		var row := LeagueTableLayout.mode_bar(LeagueTableLayout.FULL, vp, false, true)
 		var row_top: float = (row[0]["rect"] as Rect2).position.y
 		assert_lte(legend.end.y, row_top + 0.01,
@@ -2720,7 +2744,6 @@ func test_the_legend_has_its_own_line_above_the_view_buttons() -> void:
 		var notice := LeagueTableChrome.notice_rect(vp, 2, false, true)
 		assert_lte(notice.end.y, legend.position.y + 0.01,
 			"the notice overlaps the legend at %s" % vp)
-	var bold: Font = load("res://fonts/BarlowCondensed-SemiBold.ttf")
 	var short_w := LeagueTableChrome.legend_width(bold, LeagueTableChrome.SHORT_LABELS, 8)
 	var wide_w := LeagueTableChrome.legend_width(bold, LeagueTableChrome.WIDE_LABELS, 9)
 	assert_gt(short_w, 0.0, "the legend measured nothing")

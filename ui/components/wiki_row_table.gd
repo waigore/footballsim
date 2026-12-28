@@ -51,6 +51,7 @@ static func _head_abs(parent: Control, row: Dictionary, palette: Dictionary) -> 
 	var pinned := mini(int(row.get("pinned", 0)), cols.size())
 	var sx := float(row.get("scroll_x", 0.0))
 	var pin_w := float(prefix[pinned]) if pinned < prefix.size() else 0.0
+	var limit: float = maxf(parent.size.x - WikiTableLayout.open_space(row), 0.0)
 	var themed := bool(palette.get("themed", false))
 	var ink: Color = palette.get("ink", Color(0.62, 0.72, 0.78)) if themed \
 		else Color(0.62, 0.72, 0.78)
@@ -59,13 +60,13 @@ static func _head_abs(parent: Control, row: Dictionary, palette: Dictionary) -> 
 	if sx <= 0.0:
 		for i in range(cols.size()):
 			_head_cell(parent, i, str(cols[i]), float(prefix[i]), float(widths[i]),
-				text_cols, ink)
+				text_cols, ink, limit)
 	else:
 		for i in range(pinned, cols.size()):
 			var x := float(prefix[i]) - sx
-			if x + float(widths[i]) <= pin_w or x >= parent.size.x:
+			if x + float(widths[i]) <= pin_w or x >= limit:
 				continue
-			_head_cell(parent, i, str(cols[i]), x, float(widths[i]), text_cols, ink)
+			_head_cell(parent, i, str(cols[i]), x, float(widths[i]), text_cols, ink, limit)
 		if pinned > 0:
 			WikiText.block(parent, "PinBg", _base_bg(palette), Vector2.ZERO,
 				Vector2(pin_w, parent.size.y))
@@ -79,13 +80,18 @@ static func _head_abs(parent: Control, row: Dictionary, palette: Dictionary) -> 
 
 
 static func _head_cell(parent: Control, i: int, label: String, x: float, cw: float,
-		text_cols: Array, ink: Color) -> void:
+		text_cols: Array, ink: Color, limit: float = INF) -> void:
+	if x >= limit:
+		return
 	if text_cols.has(i) or i == 0:
+		var room: float = minf(cw - 8.0, limit - (x + 6.0))
+		if room <= 2.0:
+			return
 		WikiRowPaint.text(parent, "Col%d" % i, 10, true, ink, label,
-			Vector2(x + 6.0, 15.0), cw - 8.0)
+			Vector2(x + 6.0, 15.0), room)
 	else:
 		WikiRowPaint.text_right(parent, "Col%d" % i, 10, true, ink, label,
-			x + cw - 8.0, 15.0)
+			minf(x + cw - 8.0, limit - 8.0), 15.0)
 
 
 static func _row(parent: Control, row: Dictionary, hovered: bool, followed: Dictionary,
@@ -170,18 +176,19 @@ static func _row_abs(parent: Control, row: Dictionary, hovered: bool,
 	var marked := mark >= 0 and followed.has(
 		str((row.get("target", {}) as Dictionary).get("id", "")))
 	var baseline := _baseline(parent.size.y)
+	var limit: float = maxf(parent.size.x - WikiTableLayout.open_space(row), 0.0)
 	var flags_used := 0
 	if sx <= 0.0:
 		for i in range(cells.size()):
 			flags_used = _abs_cell(parent, row, i, float(prefix[i]), float(widths[i]),
-				baseline, text_cols, mark, marked, flags_used)
+				baseline, text_cols, mark, marked, flags_used, limit)
 	else:
 		for i in range(pinned, cells.size()):
 			var x := float(prefix[i]) - sx
-			if x + float(widths[i]) <= pin_w or x >= parent.size.x:
+			if x + float(widths[i]) <= pin_w or x >= limit:
 				continue
 			flags_used = _abs_cell(parent, row, i, x, float(widths[i]), baseline,
-				text_cols, mark, marked, flags_used)
+				text_cols, mark, marked, flags_used, limit)
 		if pinned > 0:
 			WikiText.block(parent, "PinBg", _base_bg(palette), Vector2.ZERO,
 				Vector2(pin_w, parent.size.y))
@@ -208,7 +215,10 @@ static func _row_abs(parent: Control, row: Dictionary, hovered: bool,
 
 
 static func _abs_cell(parent: Control, row: Dictionary, i: int, x: float, cw: float,
-		baseline: float, text_cols: Array, mark: int, marked: bool, flags_used: int) -> int:
+		baseline: float, text_cols: Array, mark: int, marked: bool, flags_used: int,
+		limit: float = INF) -> int:
+	if x >= limit:
+		return flags_used
 	var cells: Array = row["cells"]
 	var ink: Color = UiTheme.color(&"gold") if marked and i == mark else UiTheme.color(&"text")
 	var flag_col := int(row.get("flag_col", -1))
@@ -223,13 +233,15 @@ static func _abs_cell(parent: Control, row: Dictionary, i: int, x: float, cw: fl
 			flags_used += 1
 	if not text_cols.has(i) and i != 0 and i != flag_col:
 		WikiRowPaint.text_right(parent, "Cell%d" % i, 11, false, ink, str(cells[i]),
-			x + cw - 8.0, baseline)
+			minf(x + cw - 8.0, limit - 8.0), baseline)
 	else:
 		var bold: bool = i == 1 and cells.size() >= 4
 		var font: Font = UiTheme.bold() if bold else UiTheme.medium()
-		var shown := WikiText.fit(font, str(cells[i]), 11, cw - 10.0 - lead)
-		WikiRowPaint.text(parent, "Cell%d" % i, 11, bold, ink, shown,
-			Vector2(x + 6.0 + lead, baseline), cw - 10.0 - lead)
+		var room: float = minf(cw - 10.0 - lead, limit - (x + 6.0 + lead))
+		if room > 1.0:
+			var shown := WikiText.fit(font, str(cells[i]), 11, room)
+			WikiRowPaint.text(parent, "Cell%d" % i, 11, bold, ink, shown,
+				Vector2(x + 6.0 + lead, baseline), room)
 	return flags_used
 
 

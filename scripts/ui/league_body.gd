@@ -12,6 +12,8 @@ var scroll := 0.0
 
 var hscroll := 0.0
 
+var top := TOP
+
 
 var bottom_bar := BAR
 var content_height := 0.0
@@ -116,16 +118,18 @@ func pan_by(delta: Vector2) -> void:
 	hscroll_to(hscroll + delta.x)
 
 
-func set_sheet(items: Array, vp: Vector2, reset: bool, bar: float = -1.0) -> Array:
+func set_sheet(items: Array, vp: Vector2, reset: bool, bar: float = -1.0,
+		top_override: float = -1.0) -> Array:
 	if bar >= 0.0:
 		bottom_bar = bar
-	position = Vector2(0.0, TOP)
+	top = TOP if top_override < 0.0 else top_override
+	position = Vector2(0.0, top)
 	if bottom_bar > 0.0:
 		var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
-		size = Vector2(vp.x, maxf(floor_y - TOP - bottom_bar, 1.0))
+		size = Vector2(vp.x, maxf(floor_y - top - bottom_bar, 1.0))
 		_band_reserve = 0.0
 	else:
-		size = Vector2(vp.x, maxf(vp.y - TOP, 1.0))
+		size = Vector2(vp.x, maxf(vp.y - top, 1.0))
 		_band_reserve = ChromeRhythm.band_reserve(vp)
 
 
@@ -135,7 +139,7 @@ func set_sheet(items: Array, vp: Vector2, reset: bool, bar: float = -1.0) -> Arr
 	if reset:
 		scroll = 0.0
 		hscroll = 0.0
-	var bottom := TOP
+	var bottom := top
 	var right := 0.0
 	for item in items:
 		if pins(item):
@@ -147,7 +151,7 @@ func set_sheet(items: Array, vp: Vector2, reset: bool, bar: float = -1.0) -> Arr
 		var rect: Rect2 = item["rect"]
 		bottom = maxf(bottom, rect.end.y)
 		right = maxf(right, rect.end.x)
-	var raw := bottom - TOP
+	var raw := bottom - top
 	_raw_height = raw
 	_raw_width = right
 	content_height = ChromeRhythm.scroll_extent(raw, size.y, _band_reserve)
@@ -186,10 +190,10 @@ func attach_layer(layer: Control) -> void:
 
 
 func _sync_layer() -> void:
-	_pool.sync(scroll, hscroll, TOP)
+	_pool.sync(scroll, hscroll, top)
 	if content_layer == null:
 		return
-	content_layer.position = Vector2(-hscroll, -TOP - scroll)
+	content_layer.position = Vector2(-hscroll, -top - scroll)
 	if content_layer.has_method("sync_sticky"):
 		content_layer.call("sync_sticky", scroll, hscroll)
 

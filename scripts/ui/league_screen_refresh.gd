@@ -118,8 +118,11 @@ func refresh() -> void:
 		if str(item.get("id", "")) == "back":
 			item["disabled"] = not can_back
 	LeagueBusy.mark(screen, items)
+	var body_top := LeagueBody.TOP
+	if screen.mode == LeagueScreen.MODE_TABLE:
+		body_top = LeagueTableChrome.header_h(vp)
 	var content: Array = screen.body.set_sheet(items, vp, screen.mode != screen._last_mode,
-		bottom_bar(items, view, vp))
+		bottom_bar(items, view, vp), body_top)
 	screen.body.cue = pose.cue()
 	screen.body.layout_cue()
 	var fonts: Dictionary = UiChrome.fonts()

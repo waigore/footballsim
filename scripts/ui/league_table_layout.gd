@@ -40,7 +40,8 @@ const TAB_MIN_W := 44.0
 
 static func tabs(comps: Array, current: String, vp: Vector2, scroll := 0.0,
 		bring := false) -> Dictionary:
-	var view := Rect2(24.0, LeagueChrome.HEADER + 2.0, maxf(vp.x - 48.0, 1.0), TAB_CHIP_H)
+	var view := Rect2(24.0, LeagueTableChrome.header_h(vp) + 2.0,
+		maxf(vp.x - 48.0, 1.0), TAB_CHIP_H)
 	var blank := {"items": [], "scroll": 0.0, "max_scroll": 0.0, "view": Rect2(),
 		"content": 0.0, "cue_left": false, "cue_right": false}
 	if comps.size() <= 1:
