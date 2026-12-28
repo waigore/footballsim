@@ -228,6 +228,7 @@ func _head_leaf(pool: Array, index: int, rect: Rect2, item: Dictionary) -> void:
 	var label := BoardPool.leaf(pool, self, index, "Nation",
 		ChromeDensity.read_size(COUNTRY_SIZE), true, &"text")
 	label.clip_text = true
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_label_at(label, rect, str(item.get("label", "")))
 

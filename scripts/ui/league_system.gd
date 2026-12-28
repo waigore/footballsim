@@ -26,8 +26,8 @@ static func row_h() -> float:
 
 func layout(vp: Vector2, view: Dictionary) -> Array:
 	var items: Array = []
-	var w := minf(560.0, vp.x - 48.0)
-	var x := (vp.x - w) * 0.5
+	var w := ResponsiveGrid.usable_width(vp)
+	var x := ResponsiveGrid.MARGIN
 	var y := HEADER + 26.0
 	var bold := UiTheme.bold()
 	var action_h := row_h()
@@ -38,18 +38,27 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			ChromeRhythm.INSET_Y * 2.0)
 		var btn_h: float = ChromeRhythm.pitch(ROW_H, bold, SystemBoard.DOOR_SIZE,
 			ChromeRhythm.INSET_Y * 2.0)
+		var half := ResponsiveGrid.cell_width(w, 2)
+		var second_x := ResponsiveGrid.cell_x(1, 2, half, ResponsiveGrid.GUTTER, x)
 		items.append({"id": "sys:name", "kind": "field", "label": "SAVE NAME",
 			"rect": Rect2(x, y + caption_room, w, field_h), "value": str(view.get("save_name", ""))})
 		y += caption_room + field_h + 24.0
 		items.append({"id": "sys:commit", "kind": "button", "label": "SAVE", "primary": true,
-			"rect": Rect2(x, y, w * 0.48, btn_h)})
+			"rect": Rect2(x, y, half, btn_h)})
 		items.append({"id": "sys:cancel", "kind": "button", "label": "CANCEL",
-			"rect": Rect2(x + w * 0.52, y, w * 0.48, btn_h)})
+			"rect": Rect2(second_x, y, half, btn_h)})
 		y += btn_h + 18.0
-	for action in ACTIONS:
+	var grid := ResponsiveGrid.layout(vp)
+	var cols: int = int(grid["cols"])
+	var cell_w: float = float(grid["cell_w"])
+	var gutter: float = float(grid["gutter"])
+	var action_y := y
+	for i in range(ACTIONS.size()):
+		var action: Dictionary = ACTIONS[i]
+		var ax: float = ResponsiveGrid.cell_x(i, cols, cell_w, gutter, x)
+		var ay: float = action_y + float(int(i / float(cols))) * (action_h + ROW_GAP)
 		items.append({"id": str(action["id"]), "kind": "row", "label": str(action["label"]),
-			"hint": str(action["hint"]), "rect": Rect2(x, y, w, action_h)})
-		y += action_h + ROW_GAP
+			"hint": str(action["hint"]), "rect": Rect2(ax, ay, cell_w, action_h)})
 
 	items.append({"id": "back", "kind": "button", "label": "BACK", "pinned": true,
 		"rect": LeagueExtra.back_rect(bool(view.get("touch", false)))})
