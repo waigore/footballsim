@@ -194,9 +194,9 @@ func test_market_field_and_outcome_body_use_the_shared_rhythm() -> void:
 		assert_almost_eq(_baseline(value, UiTheme.bold(), 12),
 			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), 12), 0.01,
 			"the market field left the row baseline at %s" % profile["name"])
-		var outcome := MarketBoardChrome.make_outcome(focus, 0)
+		var outcome := MarketBoardOutcome.make_outcome(focus, 0)
 		var card := Rect2(10.0, 80.0, 300.0, 72.0)
-		MarketBoardChrome.outcome_at(outcome, card,
+		MarketBoardOutcome.outcome_at(outcome, card,
 			{"sold": false, "body": "NO BIDS"})
 		var body := outcome.get_node("Body") as Label
 		assert_true(body.visible,
@@ -1087,8 +1087,8 @@ func test_sold_outcome_card_scales_metrics_and_contains_its_labels() -> void:
 			card.size.x - pad * 2.0, MarketBoardLayout.outcome_route_h(touch))
 		var metrics := Rect2(card.position.x + pad, route.end.y + 2.0,
 			card.size.x - pad * 2.0, MarketBoardLayout.outcome_metrics_h(touch))
-		var panel := MarketBoardChrome.make_outcome(focus, 0)
-		MarketBoardChrome.outcome_at(panel, card, {"sold": true,
+		var panel := MarketBoardOutcome.make_outcome(focus, 0)
+		MarketBoardOutcome.outcome_at(panel, card, {"sold": true,
 			"seller_name": long_seller, "buyer_name": long_buyer,
 			"seller_flag": seller_flag, "buyer_flag": buyer_flag,
 			"metrics": "ASK £123.4M   FEE £123.4M", "delta": "−£0.6M (−3%)",
@@ -1178,8 +1178,8 @@ func test_package_card_scales_centres_and_fits_every_line() -> void:
 		var height: float = MarketBoardLayout.deal_card_height(bool(profile["touch"]))
 		for extra in [0.0, 20.0]:
 			var rect := Rect2(24.0, 80.0, 420.0, height + extra)
-			var panel := MarketBoardChrome.make_package(focus, 0)
-			MarketBoardChrome.package_at(panel, rect, {"caption": "FEE",
+			var panel := MarketBoardOutcome.make_package(focus, 0)
+			MarketBoardOutcome.package_at(panel, rect, {"caption": "FEE",
 				"fee": "£123,456,789", "line": long_line, "foot": long_foot})
 			var bold := UiTheme.bold()
 			var bases: Array = MarketBoardLayout.package_baselines(rect.size.y)

@@ -658,6 +658,7 @@ screens:
   - scripts/ui/league_market_pager.gd
   - scripts/ui/market_board.gd
   - scripts/ui/market_board_chrome.gd
+  - scripts/ui/market_board_outcome.gd
   - scripts/ui/market_board_layout.gd
   - scripts/ui/market_board_rows.gd
   - scripts/ui/market_card_split.gd
@@ -683,6 +684,7 @@ screens:
   - scripts/ui/league_job_doors.gd
   - scripts/ui/market_board.gd
   - scripts/ui/market_board_chrome.gd
+  - scripts/ui/market_board_outcome.gd
   - scripts/ui/market_board_layout.gd
   - scripts/ui/market_board_rows.gd
   - scripts/ui/board_pool.gd
@@ -697,6 +699,7 @@ screens:
   - scripts/ui/league_board_sheet.gd
   - scripts/ui/market_board.gd
   - scripts/ui/market_board_chrome.gd
+  - scripts/ui/market_board_outcome.gd
   - scripts/ui/market_board_layout.gd
   - scripts/ui/market_board_rows.gd
   - scripts/ui/board_pool.gd
