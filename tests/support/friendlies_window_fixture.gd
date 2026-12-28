@@ -37,3 +37,11 @@ static func begin_epoch(name: String, mode: String, wanted: Array, cups: bool,
 
 static func add_days(date: String, days: int) -> String:
 	return FixtureCalendar.add_days(date, days)
+
+
+static func windows(season) -> Dictionary:
+	return FriendliesWindows.windows(season)
+
+
+static func one_off_id(cycle: String) -> String:
+	return FriendliesWindows.one_off_id(cycle)

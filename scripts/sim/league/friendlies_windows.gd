@@ -3,6 +3,21 @@ extends RefCounted
 
 
 const WINDOW_DAYS := 21
+const META_WINDOWS := "friendly_windows"
+
+
+static func one_off_id(cycle: String) -> String:
+	return Friendlies.ONE_OFF_ID if cycle == "" else Friendlies.ONE_OFF_ID + "_" + cycle
+
+
+static func windows(season: LeagueSeason) -> Dictionary:
+	if season == null or season.save == null:
+		return {}
+	var raw := str(season.save.meta.get(META_WINDOWS, ""))
+	if raw == "":
+		return {}
+	var parsed: Variant = JSON.parse_string(raw)
+	return parsed if parsed is Dictionary else {}
 
 static func is_modern(save: LeagueSave) -> bool:
 	if save == null:
@@ -44,7 +59,7 @@ static func run(season: LeagueSeason, cycle: String = "") -> Dictionary:
 		t_cycle, anchor, tours_on, cycle)
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	clear_friendlies(cycle)
-	var one_off := Friendlies.one_off_id(cycle)
+	var one_off := one_off_id(cycle)
 	var rules := {"kind": "friendly", "format": Friendlies.FORMAT_ONEOFF, "rounds": [],
 		"hosted": false, "tour": false, "teams": 2, "cycle": cycle,
 		"season_index": season_index, "window_start": "", "window_end": ""}
@@ -336,10 +351,10 @@ static func clear_friendlies(cycle: String) -> void:
 static func _write_windows(save: LeagueSave, windows: Dictionary, cycle: String) -> void:
 	var out := {}
 	if cycle != "":
-		var raw := str(save.meta.get(Friendlies.META_WINDOWS, ""))
+		var raw := str(save.meta.get(META_WINDOWS, ""))
 		var parsed: Variant = JSON.parse_string(raw) if raw != "" else {}
 		if parsed is Dictionary:
 			out = (parsed as Dictionary).duplicate(true)
 	for cid in windows.keys():
 		out[str(cid)] = windows[cid]
-	save.put_meta(Friendlies.META_WINDOWS, JSON.stringify(out))
+	save.put_meta(META_WINDOWS, JSON.stringify(out))

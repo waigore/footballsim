@@ -32,6 +32,9 @@ static var _day_cache := {}
 static var _roundup_cache := {}
 static var _story_cache := {}
 static var _derby_set := {}
+static var _modern_epoch := -1
+static var _modern_stamp := -1
+static var _modern_cached := false
 
 
 static func derby_pairs() -> Array:
@@ -69,8 +72,13 @@ static func pre_season(date: String) -> bool:
 static func _modern_windows() -> bool:
 	if PLDatabase.get_db() == null or not PLDatabase.table_exists("save_meta"):
 		return false
-	return not PLDatabase.row(
+	if _modern_epoch == PLDatabase.db_epoch and _modern_stamp == PLDatabase.write_stamp:
+		return _modern_cached
+	_modern_epoch = PLDatabase.db_epoch
+	_modern_stamp = PLDatabase.write_stamp
+	_modern_cached = not PLDatabase.row(
 		"SELECT value FROM save_meta WHERE key = 'friendly_windows' LIMIT 1;").is_empty()
+	return _modern_cached
 
 
 static func _pre_fixture(fixture: Dictionary) -> bool:

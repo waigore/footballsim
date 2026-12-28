@@ -2,6 +2,9 @@ class_name FriendliesMint
 extends RefCounted
 
 
+const LEGACY_WINDOW_DAYS := 14
+
+
 static func run(season: LeagueSeason, cycle: String = "") -> Dictionary:
 	if season == null or season.save == null or season.record == null:
 		return {"ok": false, "reason": "no_season"}
@@ -24,7 +27,7 @@ static func _run_legacy(season: LeagueSeason) -> Dictionary:
 	if first_league == "":
 		return {"ok": false, "reason": "no_league_fixtures"}
 	var end := FixtureCalendar.add_days(first_league, -1)
-	var start := FixtureCalendar.add_days(end, -(Friendlies.LEGACY_WINDOW_DAYS - 1))
+	var start := FixtureCalendar.add_days(end, -(LEGACY_WINDOW_DAYS - 1))
 	var clubs := _clubs(league_ids)
 	if clubs.size() < 2:
 		return {"ok": false, "reason": "too_few_clubs"}

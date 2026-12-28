@@ -183,10 +183,10 @@ static func _scoped_tags() -> Array:
 			continue
 		var cycle := str(rules.get("cycle", ""))
 		var shape := Friendlies.format(cid)
-		if shape == Friendlies.FORMAT_ONEOFF and cid != Friendlies.one_off_id(cycle):
+		if shape == Friendlies.FORMAT_ONEOFF and cid != FriendliesWindows.one_off_id(cycle):
 			found.append(_breach(FriendliesConstraints.ID_SCOPED,
 				"%s does not match its cycle one-off id %s"
-				% [cid, Friendlies.one_off_id(cycle)]))
+				% [cid, FriendliesWindows.one_off_id(cycle)]))
 		if bool(rules.get("hosted", false)) \
 				and cid.begins_with(Friendlies.HOSTED_PREFIX):
 			var top := cid.substr(Friendlies.HOSTED_PREFIX.length())

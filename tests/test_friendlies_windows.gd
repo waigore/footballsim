@@ -44,7 +44,7 @@ func _friendly_rows() -> Array:
 
 func test_july_world_uses_league_windows_and_skips_midseason_clubs() -> void:
 	var season = _create("fw_july", ["PL", "BSA"], "europe", 777)
-	var windows := Friendlies.windows(season)
+	var windows := FriendliesWindowFixture.windows(season)
 	assert_true(windows.has("PL"), "the July world did not record a Premier League window")
 	assert_false(windows.has("BSA"), "the mid-season Brasileirao received a pre-season window")
 	var pl_window: Dictionary = windows["PL"]
@@ -104,7 +104,7 @@ func test_july_world_uses_league_windows_and_skips_midseason_clubs() -> void:
 
 func test_january_world_clips_windows_at_the_epoch() -> void:
 	var season = _create("fw_jan", ["BSA", "APD"], "south_america", 778)
-	var windows := Friendlies.windows(season)
+	var windows := FriendliesWindowFixture.windows(season)
 	assert_true(windows.has("BSA") and windows.has("APD"),
 		"the January South American leagues did not receive opening windows")
 	for league in ["BSA", "APD"]:
@@ -128,10 +128,10 @@ func test_january_world_clips_windows_at_the_epoch() -> void:
 func test_windowed_minting_is_deterministic() -> void:
 	var first = _create("fw_det_a", ["PL", "LL"], "europe", 888)
 	var rows_first := JSON.stringify(_friendly_rows())
-	var windows_first := JSON.stringify(Friendlies.windows(first))
+	var windows_first := JSON.stringify(FriendliesWindowFixture.windows(first))
 	var second = _create("fw_det_b", ["PL", "LL"], "europe", 888)
 	var rows_second := JSON.stringify(_friendly_rows())
-	var windows_second := JSON.stringify(Friendlies.windows(second))
+	var windows_second := JSON.stringify(FriendliesWindowFixture.windows(second))
 	assert_eq(rows_first, rows_second, "the same seed minted two different friendly calendars")
 	assert_eq(windows_first, windows_second, "the same seed minted two different windows")
 
@@ -148,7 +148,7 @@ func test_scoped_cycle_remint_keeps_other_cycle_fixtures() -> void:
 		"SELECT id, kickoff, status FROM league_fixture WHERE competition_id = 'BSA' "
 		+ "ORDER BY id;"))
 	assert_eq(bsa_before, bsa_after, "the Europe remint touched live Brasileirao fixtures")
-	var scoped_id := Friendlies.one_off_id("europe")
+	var scoped_id := FriendliesWindowFixture.one_off_id("europe")
 	assert_true(Friendlies.rules(scoped_id).get("cycle", "") == "europe",
 		"the scoped one-off pool lost its cycle tag")
 	assert_eq(int(Friendlies.rules(scoped_id).get("season_index", -1)), 1,
