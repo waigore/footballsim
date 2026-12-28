@@ -93,7 +93,7 @@ func add_form_line(player_id: String, fixture_id: String, kickoff: String, ratin
 
 
 func _form_key(row: Array) -> String:
-	return "%s\u001f%s" % [str(row[1]), str(row[0])]
+	return "%s\u001f%s" % [str(row[2]), str(row[1])]
 
 
 func add_prize(club_id: String, date: String, amount: int, counterparty: String) -> void:
