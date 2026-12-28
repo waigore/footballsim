@@ -1589,3 +1589,136 @@ func test_market_sheet_lines_scale_with_the_readable_text_floor() -> void:
 			ChromeRhythm.box_h(UiTheme.medium(), 10) + ChromeRhythm.CLEAR)
 		assert_almost_eq(lane.y, 10.0 + want_caption_step + want_note_step, 0.01,
 			"the closed footer step ignored the readable text at %s" % tag)
+
+
+func _strip_war_view() -> Dictionary:
+	var bids: Array = []
+	for i in range(3):
+		bids.append({"id": "bid:%d" % i, "state": MarketWars.ACTIVE,
+			"buyer_name": "Buyer %d" % i, "buyer_id": "ENG-C%d" % i,
+			"buyer_country": "ENG", "fee": 8_000_000 - i * 100_000,
+			"score": 0.9 - float(i) * 0.1, "lead": i == 0, "live": true,
+			"weight": 1.0 - float(i) * 0.12})
+	return {"empty": false, "layout": "open", "state": MarketWars.OPEN, "can_act": true,
+		"touch": false, "player_name": "Probe", "player_id": "p1", "seller_id": "ENG-LIV1",
+		"seller_name": "Liverpool", "seller_country": "ENG", "ask": 8_000_000,
+		"total": 3, "top": bids, "rest": [], "bids": bids, "timeline": [],
+		"closes_on": "2026-08-31", "opens_on": "2026-08-20", "date": "2026-08-20"}
+
+
+func _strip_deal_view(state: String, touch: bool) -> Dictionary:
+	return {"empty": false, "deal_id": "deal:strip:1", "deal": {"kind": "permanent"},
+		"player_id": "P-1", "player_name": "Ada", "from_name": "Arsenal",
+		"to_name": "Chelsea", "from_id": "ENG-ARS1", "to_id": "ENG-CHE1",
+		"from_country": "ENG", "to_country": "ENG", "fee_text": "£5.0M",
+		"wage_text": "£20K/WK", "agent_text": "£0", "bonus_text": "£0",
+		"sell_on_text": "0%", "years": 3, "date": "2026-08-20", "state": state,
+		"reason": "", "clears_on": "", "details": false, "trail": false, "can_act": true,
+		"touch": touch, "window": {"open": true}, "free_agent": false, "timeline": [],
+		"checks": []}
+
+
+func _strip_hub_view(loan: Dictionary, touch: bool) -> Dictionary:
+	return {"windows": [], "any_open": true, "wars": [], "recent_wars": [], "news": [],
+		"free_agents": [], "movers": [], "pipelines": [], "corridors": [],
+		"loans": [loan], "loans_page": {}, "loan_pick": "loan:probe", "touch": touch,
+		"date": "2026-08-20"}
+
+
+func _assert_strip_buttons(items: Array, vp: Vector2, touch: bool, tag: String) -> void:
+	var buttons: Array = []
+	for item in items:
+		var entry: Dictionary = item
+		var full: Rect2 = entry.get("rect", Rect2())
+		assert_gte(full.position.x, -0.01, "a sheet row starts left of the screen %s" % tag)
+		assert_lte(full.end.x, vp.x + 0.01, "a sheet row runs past the right edge %s" % tag)
+		if str(entry.get("id", "")).begins_with(MarketMenu.ACT):
+			buttons.append(entry)
+	for entry in buttons:
+		var rect: Rect2 = entry["rect"]
+		var label := str(entry.get("label", ""))
+		var size := 15 if bool(entry.get("primary", false)) else 12
+		assert_false(bool(entry.get("pinned", false)), "a strip button is pinned %s" % tag)
+		assert_gte(rect.position.x, 24.0 - 0.01, "a strip button starts left of the margin %s" % tag)
+		assert_lte(rect.end.x, vp.x - 24.0 + 0.01, "a strip button runs past the margin %s" % tag)
+		if touch:
+			assert_gte(rect.size.y, 44.0, "a touch strip button is under 44 %s" % tag)
+		assert_gte(rect.size.y, 44.0, "a strip button is under 44 %s" % tag)
+		assert_true(ChromeRhythm.holds(label, UiTheme.bold(), size,
+			rect.size.x - ChromeRhythm.INSET_X * 2.0),
+			"a strip button cuts its label %s %s" % [label, tag])
+	for i in range(buttons.size()):
+		for j in range(i + 1, buttons.size()):
+			var a: Rect2 = (buttons[i] as Dictionary)["rect"]
+			var b: Rect2 = (buttons[j] as Dictionary)["rect"]
+			assert_lte(a.intersection(b).get_area(), 0.01,
+				"two strip buttons overlap %s" % tag)
+	for i in range(1, buttons.size()):
+		var first: Rect2 = (buttons[0] as Dictionary)["rect"]
+		var other: Rect2 = (buttons[i] as Dictionary)["rect"]
+		if is_equal_approx(first.position.y, other.position.y):
+			assert_almost_eq(other.size.x, first.size.x, 0.01,
+				"buttons in one row differ in width %s" % tag)
+
+
+func _assert_strip_line(items: Array, label: String, vp: Vector2, tag: String) -> void:
+	var found := false
+	for item in items:
+		var entry: Dictionary = item
+		if str(entry.get("kind", "")) != "note" or str(entry.get("label", "")) != label:
+			continue
+		found = true
+		var rect: Rect2 = entry["rect"]
+		assert_gte(rect.position.x, 24.0 - 0.01, "a strip line starts left of the margin %s" % tag)
+		assert_lte(rect.end.x, vp.x - 24.0 + 0.01, "a strip line runs past the margin %s" % tag)
+		assert_true(ChromeRhythm.holds(label, UiTheme.medium(), SheetLane.NOTE_TEXT_SIZE,
+			rect.size.x), "a strip line clips its words %s %s" % [label, tag])
+	assert_true(found, "the strip lost its line %s %s" % [label, tag])
+
+
+func test_market_strips_fit_every_size_and_readable_floor() -> void:
+	for density in [1.0, 2.0, 2.5]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		for raw_vp in [Vector2(1600, 900), Vector2(1000, 700), Vector2(999, 700),
+				Vector2(913, 411), Vector2(411, 914), Vector2(360, 640)]:
+			var vp: Vector2 = raw_vp
+			for touch in [false, true]:
+				var tag := "density %s at %s touch %s" % [str(density), str(vp), str(touch)]
+				var war := _strip_war_view()
+				war["touch"] = touch
+				var war_items: Array = LeagueWarSheet.new().layout(vp, war)
+				_assert_strip_buttons(war_items, vp, touch, "war idle " + tag)
+				_assert_strip_line(war_items, "SELECT A LIVE BID TO FORCE A WINNER", vp,
+					"war idle " + tag)
+				war["pick"] = "bid:0"
+				var selected_items: Array = LeagueWarSheet.new().layout(vp, war)
+				_assert_strip_buttons(selected_items, vp, touch, "war selected " + tag)
+				_assert_strip_line(selected_items,
+					"SELECTED · BUYER 0 · %s" % MarketCurrency.format(8_000_000), vp,
+					"war selected " + tag)
+				var deal := _strip_deal_view("proposed", touch)
+				var deal_items: Array = LeagueDealSheet.new().layout(vp, deal)
+				_assert_strip_buttons(deal_items, vp, touch, "deal " + tag)
+				_assert_strip_line(deal_items, "STEP IN ON THIS DEAL", vp, "deal " + tag)
+				var stopped := _strip_deal_view("failed", touch)
+				var stopped_items: Array = LeagueDealSheet.new().layout(vp, stopped)
+				_assert_strip_buttons(stopped_items, vp, touch, "deal failed " + tag)
+				_assert_strip_line(stopped_items, "REWRITE TERMS TO RE-OPEN THIS DEAL", vp,
+					"deal failed " + tag)
+				var shut := _strip_deal_view("clearance_pending", touch)
+				shut["window"] = {"open": false, "opens_on": "2027-01-01"}
+				shut["free_agent"] = false
+				var shut_items: Array = LeagueDealSheet.new().layout(vp, shut)
+				_assert_strip_buttons(shut_items, vp, touch, "deal shut " + tag)
+				_assert_strip_line(shut_items, "WINDOW SHUT · TERMS CANNOT CHANGE", vp,
+					"deal shut " + tag)
+				var loan := {"id": "loan:probe", "player_id": "p1", "player_name": "Player",
+					"loanee_name": "Arsenal", "loanee_club_id": "ENG-ARS1",
+					"loanee_country": "ENG", "end_date": "2027-05-31", "exercise_deal": "",
+					"can_recall": true, "can_exercise": false}
+				var hub := _strip_hub_view(loan, touch)
+				var hub_items: Array = LeagueTransferSheet.new().layout(vp, hub)
+				_assert_strip_buttons(hub_items, vp, touch, "hub " + tag)
+				_assert_strip_line(hub_items, "RECALL ONLY · NO OPTION TO BUY", vp,
+					"hub " + tag)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
