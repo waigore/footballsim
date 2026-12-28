@@ -1005,6 +1005,38 @@ func test_toggling_a_column_keeps_the_scroll_and_runs_only_the_new_batch() -> vo
 	wiki.ui_scale = 1.0
 
 
+func test_the_picker_hints_follow_the_bound_season_and_auto_hidden_columns() -> void:
+	var season = _picker_fresh("Picker Hints")
+	assert_not_null(wiki, "the wiki screen is missing")
+	WikiSquadColumns.reset()
+	wiki.open("team", _club())
+	await get_tree().process_frame
+	if WikiTabs.desktop(wiki.design_vp()):
+		wiki.click("tab:SQUAD")
+	wiki.click("squadcols:open")
+	WikiHeader.paint(wiki)
+	var built: Dictionary = wiki.picker.layout(wiki.design_vp())
+	assert_eq(str(_option_item(built, "cond").get("hint", "")), "",
+		"COND showed SEASON ONLY while a season was bound")
+	assert_eq(str(_option_item(built, "note").get("hint", "")), "SHOWN WHEN PRESENT",
+		"the auto-hidden NOTE column lost its hint")
+	assert_eq(str(_option_item(built, "status").get("hint", "")), "SHOWN WHEN PRESENT",
+		"the auto-hidden STATUS column lost its hint")
+	wiki.click("squadpick:preset:Face Stats")
+	wiki.click("squadpick:col:note")
+	built = wiki.picker.layout(wiki.design_vp())
+	var note_item := _option_item(built, "note")
+	assert_true(bool(note_item.get("on", false)), "enabling NOTE did not tick it")
+	assert_eq(str(note_item.get("hint", "")), "",
+		"a forced NOTE column kept the auto-hide hint")
+	wiki.picker.close()
+	wiki.jump.close()
+	season.close()
+	WikiSquadColumns.reset()
+	wiki.touch = false
+	wiki.ui_scale = 1.0
+
+
 func _club() -> String:
 	return str(PLDatabase.row(
 		"SELECT id FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id LIMIT 1;"
