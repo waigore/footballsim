@@ -170,6 +170,61 @@ func test_a_country_switched_off_creates_a_save_without_its_cups() -> void:
 	assert_eq(LeagueCup.active_ids(TestCupMint.active().save), ["CDR", "SCE"],
 		"the save created with England's cups off still runs them")
 
+func test_every_nations_cups_tick_shows_its_count_and_cup_list() -> void:
+	open_wizard()
+	var expected := {"England": "3 CUPS", "Spain": "2 CUPS", "Portugal": "3 CUPS",
+		"Japan": "2 CUPS", "Switzerland": "1 CUP"}
+	for country in expected:
+		var item := {}
+		for row in screen().buttons:
+			if str(row.get("id", "")) == "wcups:" + str(country):
+				item = row
+				break
+		assert_false(item.is_empty(), "%s has no cups tick" % str(country))
+		assert_eq(str(item.get("label", "")), str(expected[country]),
+			"%s's cups tick shows the wrong count" % str(country))
+	var hints := {}
+	for zone in screen().rows_hints.zones:
+		if str(zone.get("text", "")) != "":
+			hints[str(zone.get("text", ""))] = zone
+	assert_true(hints.has("FA CUP · CARABAO CUP · COMMUNITY SHIELD"),
+		"England's cups tick has no cup list hint")
+	assert_true(hints.has("COPA DEL REY · SUPERCOPA"),
+		"Spain's disabled cups tick has no cup list hint")
+	assert_true(hints.has("TACA DE PORTUGAL · TACA DA LIGA · SUPERTACA"),
+		"Portugal's cups tick has no cup list hint")
+	assert_true(hints.has("SWISS CUP"), "Switzerland's cups tick has no cup list hint")
+	press_id("wcups:England")
+	assert_true((screen().state.wizard["cups_off"] as Array).has("England"),
+		"England's cups did not switch off")
+	var again := {}
+	for zone in screen().rows_hints.zones:
+		if str(zone.get("text", "")) == "FA CUP · CARABAO CUP · COMMUNITY SHIELD":
+			again = zone
+	assert_false(again.is_empty(), "switching England's cups off dropped its cup list hint")
+
+
+func test_an_open_floor_list_suppresses_cup_tooltips() -> void:
+	open_wizard()
+	press_id("wfloor:England")
+	assert_true(screen().pinned.list_open(), "the floor list did not open")
+	var tick := Rect2()
+	for row in screen().buttons:
+		if str(row.get("id", "")) == "wcups:England":
+			tick = row["rect"]
+			break
+	assert_gt(tick.size.x, 0.0, "the wizard lost England's cups tick")
+	screen().touch = false
+	screen().mouse = tick.get_center()
+	screen().tooltip._settle()
+	assert_false(screen().tooltip.tooltip.visible,
+		"a cup tooltip stayed under an open floor list")
+	assert_true(screen().key(KEY_ESCAPE), "ESC did not close the floor list")
+	screen().tooltip._settle()
+	assert_true(screen().tooltip.tooltip.visible,
+		"closing the floor list did not bring the cup tooltip back")
+
+
 func press_floor(country: String, floor_id: String) -> void:
 	press_id("wfloor:" + country)
 	if not has_id("wpick:" + country + ":" + floor_id):

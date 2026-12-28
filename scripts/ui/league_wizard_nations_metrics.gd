@@ -37,15 +37,19 @@ static func select_need(nation: String) -> float:
 static func cups_need() -> float:
 	var widest := maxf(UiChrome.text_width(UiTheme.bold(), CUPS_REASON, REASON_SIZE),
 		UiChrome.text_width(UiTheme.bold(), "CUPS", LABEL_SIZE))
+	for country in LeagueTiers.countries():
+		widest = maxf(widest, UiChrome.text_width(UiTheme.bold(),
+			LeagueFloors.cups_label(str(country)), LABEL_SIZE))
 	return widest + TickButton.BOX + TickButton.PAD * 2.0 + 10.0
 
 
 static func row_need(groups: Array) -> float:
-	var want := name_column(groups) + NAME_GAP + cups_need() + SELECT_MIN
+	var name := name_column(groups)
+	var cups := cups_need()
+	var want := name + NAME_GAP + cups + SELECT_MIN
 	for group in groups:
 		for country in (group.get("countries", []) as Array):
-			want = maxf(want, name_column(groups) + NAME_GAP + cups_need()
-				+ select_need(str(country)))
+			want = maxf(want, name + NAME_GAP + cups + select_need(str(country)))
 	return want
 
 

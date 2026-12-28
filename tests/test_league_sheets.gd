@@ -306,6 +306,77 @@ func test_a_nation_that_is_off_disables_its_cups_and_remembers_the_choice() -> v
 		"the remembered nation left the floor map")
 
 
+func test_each_nation_cups_label_counts_its_seeded_cups() -> void:
+	assert_eq(LeagueFloors.cups_label("England"), "3 CUPS", "England's count is wrong")
+	assert_eq(LeagueFloors.cups_label("Spain"), "2 CUPS", "Spain's count is wrong")
+	assert_eq(LeagueFloors.cups_label("Portugal"), "3 CUPS", "Portugal's count is wrong")
+	assert_eq(LeagueFloors.cups_label("Japan"), "2 CUPS", "Japan's count is wrong")
+	assert_eq(LeagueFloors.cups_label("Switzerland"), "1 CUP", "a single cup did not read 1 CUP")
+	assert_eq(LeagueFloors.cups_label("Atlantis"), "CUPS",
+		"a nation with no seeded cups lost the fallback")
+
+
+func test_nation_cup_lists_name_cups_before_supercups() -> void:
+	assert_eq(LeagueFloors.cup_ids("England"), ["FAC", "EFLC", "CS"],
+		"England's cups do not list cups before supercups")
+	assert_eq(LeagueFloors.cup_names("England"),
+		["FA CUP", "CARABAO CUP", "COMMUNITY SHIELD"], "England's cup names are wrong")
+	assert_eq(LeagueFloors.cup_names("Spain"), ["COPA DEL REY", "SUPERCOPA"],
+		"Spain's cup names are wrong")
+	assert_eq(LeagueFloors.cup_names("Portugal"),
+		["TACA DE PORTUGAL", "TACA DA LIGA", "SUPERTACA"], "Portugal's cup names are wrong")
+	assert_eq(LeagueFloors.cup_names("Switzerland"), ["SWISS CUP"],
+		"Switzerland's cup name is wrong")
+	assert_eq(LeagueFloors.cup_names("Atlantis"), [], "a cup-less nation gained a cup")
+
+
+func test_the_wizard_carries_every_nations_cups_label_and_hint() -> void:
+	var sheet := LeagueStartSheet.new()
+	var view := _wizard_view({"cups_off": ["England"]})
+	var items: Array = sheet.wizard_layout(Vector2(1280, 720), view)
+	var england := _body_item(items, "wcups:England")
+	assert_eq(str(england.get("label", "")), "3 CUPS",
+		"switching England's cups off changed its label")
+	assert_eq(str(england.get("hint", "")),
+		"FA CUP · CARABAO CUP · COMMUNITY SHIELD", "England's cup list hint is wrong")
+	var spain := _body_item(items, "wcups:Spain")
+	assert_true(bool(spain.get("disabled", false)), "Spain is off but its cups tick is live")
+	assert_eq(str(spain.get("label", "")), "2 CUPS", "a disabled row lost its cups count")
+	assert_eq(str(spain.get("hint", "")), "COPA DEL REY · SUPERCOPA",
+		"a disabled row lost its cup list hint")
+	var portugal := _body_item(items, "wcups:Portugal")
+	assert_eq(str(portugal.get("label", "")), "3 CUPS", "Portugal's count is wrong")
+	assert_eq(str(portugal.get("hint", "")),
+		"TACA DE PORTUGAL · TACA DA LIGA · SUPERTACA", "Portugal's cup list hint is wrong")
+	var swiss := _body_item(items, "wcups:Switzerland")
+	assert_eq(str(swiss.get("label", "")), "1 CUP", "Switzerland's count is wrong")
+	assert_eq(str(swiss.get("hint", "")), "SWISS CUP", "Switzerland's cup list hint is wrong")
+
+
+func test_the_cups_width_fits_the_widest_count_label() -> void:
+	var bold: Font = UiTheme.bold()
+	var need := LeagueWizardNationsMetrics.cups_need()
+	for label in ["1 CUP", "2 CUPS", "3 CUPS", "CUPS NEED A LEAGUE"]:
+		var size := LeagueWizardNationsMetrics.LABEL_SIZE
+		if label == "CUPS NEED A LEAGUE":
+			size = LeagueWizardNationsMetrics.REASON_SIZE
+		var want := UiChrome.text_width(bold, label, size) + TickButton.BOX \
+			+ TickButton.PAD * 2.0
+		assert_gte(need, want - 0.01, "cups_need cannot hold %s" % label)
+	var sheet := LeagueStartSheet.new()
+	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(913, 411), Vector2(360, 780)]:
+		var touch: bool = vp.y < 500.0 or vp.x < 500.0
+		var items: Array = sheet.wizard_layout(vp, _wizard_view({"touch": touch}))
+		for id in ["wcups:England", "wcups:Portugal"]:
+			var item := _body_item(items, id)
+			var rect: Rect2 = item["rect"]
+			var label_w := UiChrome.text_width(bold, str(item["label"]),
+				LeagueWizardNationsMetrics.LABEL_SIZE)
+			assert_gte(rect.size.x,
+				label_w + TickButton.BOX + TickButton.PAD * 2.0 + 8.0 - 0.01,
+				"%s's label cannot fit at %s" % [id, vp])
+
+
 func test_a_dense_nation_row_holds_the_cups_reason() -> void:
 	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
 	var need := TickButton.caption_height()
