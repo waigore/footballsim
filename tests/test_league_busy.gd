@@ -424,13 +424,17 @@ func test_the_catch_up_label_reaches_the_wizard_busy_step() -> void:
 	job.label = "Catching up mid-season competitions..."
 	screen.busy_job = job
 	LeagueBusy.mark(screen, [])
-	assert_eq(str(screen.state.wizard.get("busy_step", "")),
+	var view := LeagueViewBuilders.wizard(screen)
+	assert_eq(str(view.get("busy_step", "")),
 		"Catching up mid-season competitions...", "the job label did not reach the wizard")
+	assert_eq(str(screen.state.wizard.get("busy_step", "")),
+		"Catching up mid-season competitions...", "the job label did not reach the state")
 	assert_eq(str(screen.state.wizard.get("busy", "")), LeagueBusy.CREATE,
 		"the busy mark lost its door")
 	job.label = ""
 	LeagueBusy.mark(screen, [])
-	assert_eq(str(screen.state.wizard.get("busy_step", "")), "",
+	view = LeagueViewBuilders.wizard(screen)
+	assert_eq(str(view.get("busy_step", "")), "",
 		"the finished catch-up label stayed on the wizard")
 	screen.busy = false
 	screen.busy_job = null
