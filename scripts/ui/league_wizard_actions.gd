@@ -181,9 +181,9 @@ static func _apply(screen: Object, floors: Dictionary) -> void:
 	if not bool(screen.state.wizard.get("season_start_override", false)):
 		screen.state.wizard["season_start"] = default_start(floors,
 			screen.state.wizard.get("competitions", []))
-	screen.state.wizard["kickoff_note"] = SeasonStart.midseason_note(
-		str(screen.state.wizard.get("season_start", "europe")),
-		screen.state.wizard.get("competitions", []))
+	screen.state.wizard["kickoff_note"] = kickoff_note_for(
+		screen.state.wizard.get("competitions", []),
+		str(screen.state.wizard.get("season_start", "europe")))
 	screen.refresh()
 
 
@@ -228,11 +228,25 @@ static func cycle_of(competition_id: String) -> String:
 	return SeasonHemisphere.of(competition_id)
 
 
+static var _note_cache := {}
+
+
+static func kickoff_note_for(competitions: Array, start: String) -> String:
+	var ids: Array = competitions.duplicate()
+	ids.sort()
+	var key := "%s|%s" % [start, ",".join(ids)]
+	if _note_cache.has(key):
+		return str(_note_cache[key])
+	var text := SeasonStart.midseason_note(start, ids)
+	_note_cache[key] = text
+	return text
+
+
 static func set_season_start(screen: Object, start: String) -> void:
 	if not SeasonStart.valid(start):
 		return
 	screen.state.wizard["season_start"] = start
 	screen.state.wizard["season_start_override"] = true
-	screen.state.wizard["kickoff_note"] = SeasonStart.midseason_note(start,
-		screen.state.wizard.get("competitions", []))
+	screen.state.wizard["kickoff_note"] = kickoff_note_for(
+		screen.state.wizard.get("competitions", []), start)
 	screen.refresh()

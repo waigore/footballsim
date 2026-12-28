@@ -150,9 +150,11 @@ static func start_label(index: int, wide: bool, room: float, font: Font = null) 
 	var i := clampi(index, 0, 1)
 	if not wide:
 		return COMPACT_LABELS[i]
+	if font == null and room >= 400.0 and ChromeDensity.read_size(CHOICE_SIZE) == CHOICE_SIZE:
+		return FULL_LABELS[i]
+	var px := ChromeDensity.read_size(CHOICE_SIZE)
 	if font == null:
 		font = UiTheme.bold()
-	var px := ChromeDensity.read_size(CHOICE_SIZE)
 	var inner := maxf(room - CHOICE_PAD * 2.0, 0.0)
 	var key := "%d|%d|%.1f|%d" % [i, px, inner, font.get_instance_id()]
 	if _label_cache.has(key):
