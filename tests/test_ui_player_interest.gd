@@ -147,6 +147,117 @@ func test_the_player_search_field_owns_its_focus_kind_and_text() -> void:
 		"the player search field lost its text")
 
 
+func _next_below(items: Array, rect: Rect2) -> Rect2:
+	var best := Rect2()
+	for raw in items:
+		var other: Rect2 = (raw as Dictionary)["rect"]
+		if is_equal_approx(other.position.x, rect.position.x) \
+				and is_equal_approx(other.position.y, rect.position.y) \
+				and is_equal_approx(other.size.x, rect.size.x) \
+				and is_equal_approx(other.size.y, rect.size.y):
+			continue
+		if other.position.x >= rect.end.x - 0.01 or other.end.x <= rect.position.x + 0.01:
+			continue
+		if other.position.y < rect.end.y - 0.01:
+			continue
+		if best == Rect2() or other.position.y < best.position.y:
+			best = other
+	return best
+
+
+func _assert_bands(items: Array, tag: String) -> Vector2i:
+	var counts := Vector2i.ZERO
+	for raw in items:
+		var item: Dictionary = raw
+		var kind := str(item.get("kind", ""))
+		if kind != "caption" and kind != "note":
+			continue
+		var rect: Rect2 = item["rect"]
+		var caption := kind == "caption"
+		var design := InterestBoard.CAPTION_H if caption else InterestBoard.NOTE_H
+		var font: Font = UiTheme.bold() if caption else UiTheme.medium()
+		var size := InterestBoard.CAPTION_SIZE if caption else InterestBoard.NOTE_SIZE
+		assert_gte(rect.size.y, InterestBoard.band_h(design, font, size) - 0.01,
+			"a %s band fell under its helper at %s" % [kind, tag])
+		var baseline: float = rect.position.y + ChromeRhythm.row_baseline(rect.size.y, font, size)
+		var glyph_bottom: float = ChromeRhythm.bottom(font, size, baseline)
+		assert_gte(baseline - ChromeRhythm.ascent(font, size) - rect.position.y, 4.0 - 0.01,
+			"a %s band clipped its top at %s" % [kind, tag])
+		assert_lte(glyph_bottom, rect.end.y - 4.0 + 0.01,
+			"a %s band clipped its bottom at %s" % [kind, tag])
+		var next := _next_below(items, rect)
+		if next != Rect2():
+			assert_gte(next.position.y - glyph_bottom, 8.0 - 0.01,
+				"a %s band crowded the next control at %s" % [kind, tag])
+		if caption:
+			counts.x += 1
+		else:
+			counts.y += 1
+	return counts
+
+
+func test_player_rows_use_the_two_line_stack_and_touch_floor() -> void:
+	for vp in VIEWPORTS:
+		var touch: bool = vp == PHONE
+		var items := _open(vp, _view({"touch": touch}))
+		var rows := _of_kind(items, "player")
+		var want: float = UiChrome.tap_h(
+			InterestRows.player_height(LeaguePlayerInterestSheet.ROW_H_PLAYER), touch)
+		assert_almost_eq((rows[0]["rect"] as Rect2).size.y, want, 0.01,
+			"a player row left its two-line stack at %s" % vp)
+		assert_gte((rows[0]["rect"] as Rect2).size.y,
+			LeaguePlayerInterestSheet.ROW_H_PLAYER - 0.01,
+			"a player row fell under its floor at %s" % vp)
+
+
+func test_player_captions_and_notes_use_the_band_helpers() -> void:
+	for vp in VIEWPORTS:
+		var touch: bool = vp == PHONE
+		var items := _open(vp, _view({"touch": touch, "pages": 2}))
+		var counts := _assert_bands(items, "players %s" % vp)
+		assert_gte(counts.x, 2, "the players sheet lost a caption at %s" % vp)
+		for raw in _of_kind(items, "caption"):
+			var item: Dictionary = raw
+			if str(item.get("label", "")) == "YOUR PLAYERS":
+				assert_almost_eq((item["rect"] as Rect2).size.y, InterestBoard.caption_h(),
+					0.01, "the YOUR PLAYERS caption left its band at %s" % vp)
+			if str(item.get("label", "")).begins_with("PAGE"):
+				var want: float = maxf(UiChrome.tap_h(LeaguePlayerInterestSheet.PAGE_H, touch),
+					InterestBoard.caption_h())
+				assert_gte((item["rect"] as Rect2).size.y, want - 0.01,
+					"the pager band fell under the caption floor at %s" % vp)
+		var empty := _open(vp, _view({"players": [], "total": 0, "touch": touch}))
+		var notes := _of_kind(empty, "note")
+		assert_eq(notes.size(), 1, "an empty player list lost its note at %s" % vp)
+		assert_almost_eq((notes[0]["rect"] as Rect2).size.y, InterestBoard.note_h(), 0.01,
+			"the empty player note left its band at %s" % vp)
+		assert_gte(_assert_bands(empty, "players empty %s" % vp).y, 1,
+			"the empty player note was not checked at %s" % vp)
+
+
+func test_a_long_player_list_still_scrolls_clear_of_the_bottom_band() -> void:
+	var players: Array = []
+	for i in range(30):
+		players.append(_player("P-%d" % i, "Player Number %d" % i))
+	var vp := PHONE
+	var items: Array = LeaguePlayerInterestSheet.new().layout(vp, _view({
+		"players": players, "total": players.size(), "touch": true, "pages": 2}))
+	var body := LeagueBody.new()
+	body.set_sheet(items, vp, true, 0.0)
+	assert_gt(body.max_scroll(), 0.0, "a full player list did not overflow a phone sheet")
+	body.scroll_to(body.max_scroll())
+	var bottom := 0.0
+	for raw in body.content:
+		bottom = maxf(bottom, ((raw as Dictionary)["rect"] as Rect2).end.y)
+	assert_lte(bottom - body.scroll,
+		ChromeRhythm.usable_bottom(vp) - ChromeRhythm.SCROLL_END_PAD + 0.01,
+		"the last player row scrolled into the reserved bottom band")
+	assert_gte(bottom - body.scroll,
+		ChromeRhythm.usable_bottom(vp) - ChromeRhythm.SCROLL_END_PAD - 0.01,
+		"the player list kept less than the scroll end pad")
+	body.free()
+
+
 class _Screen:
 	var state := LeagueUiState.new()
 

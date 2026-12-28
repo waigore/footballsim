@@ -2313,8 +2313,9 @@ func test_a_phone_interest_sheet_lays_its_rows_and_remove_doors_for_a_finger() -
 	var desk: Array = sheet.layout(vp, view)
 	assert_almost_eq(_item_rect(desk, "interest:add:ENG-MUN1").size.y, LeagueExtra.ROW_H, 0.01,
 		"the desktop result row left its dense pitch")
-	assert_almost_eq(_item_rect(desk, "club:ENG-MUN1").size.y, LeagueExtra.ROW_H, 0.01,
-		"the desktop shortlist row left its dense pitch")
+	assert_almost_eq(_item_rect(desk, "club:ENG-MUN1").size.y,
+		InterestRows.club_height(LeagueExtra.ROW_H), 0.01,
+		"the desktop shortlist row left its two-line stack")
 	assert_almost_eq(_item_rect(desk, "interest:remove:ENG-MUN1").size.y, LeagueExtra.ROW_H - 8.0, 0.01,
 		"the desktop REMOVE door left its dense pitch")
 
@@ -2334,6 +2335,145 @@ func test_a_phone_interest_sheet_lays_its_rows_and_remove_doors_for_a_finger() -
 	assert_true(row.encloses(door), "REMOVE left its row")
 	assert_lte(door.end.x, row.end.x - 8.0 + 0.01, "REMOVE grew into the row's edge")
 	assert_false(result.intersects(row), "the result row sits on the shortlist")
+
+
+func _next_below(items: Array, rect: Rect2) -> Rect2:
+	var best := Rect2()
+	for raw in items:
+		var other: Rect2 = (raw as Dictionary)["rect"]
+		if is_equal_approx(other.position.x, rect.position.x) \
+				and is_equal_approx(other.position.y, rect.position.y) \
+				and is_equal_approx(other.size.x, rect.size.x) \
+				and is_equal_approx(other.size.y, rect.size.y):
+			continue
+		if other.position.x >= rect.end.x - 0.01 or other.end.x <= rect.position.x + 0.01:
+			continue
+		if other.position.y < rect.end.y - 0.01:
+			continue
+		if best == Rect2() or other.position.y < best.position.y:
+			best = other
+	return best
+
+
+func _assert_bands(items: Array, tag: String) -> Vector2i:
+	var counts := Vector2i.ZERO
+	for raw in items:
+		var item: Dictionary = raw
+		var kind := str(item.get("kind", ""))
+		if kind != "caption" and kind != "note":
+			continue
+		var rect: Rect2 = item["rect"]
+		var caption := kind == "caption"
+		var design := InterestBoard.CAPTION_H if caption else InterestBoard.NOTE_H
+		var font: Font = UiTheme.bold() if caption else UiTheme.medium()
+		var size := InterestBoard.CAPTION_SIZE if caption else InterestBoard.NOTE_SIZE
+		assert_almost_eq(rect.size.y, InterestBoard.band_h(design, font, size), 0.01,
+			"a %s band did not use its helper at %s" % [kind, tag])
+		var baseline: float = rect.position.y + ChromeRhythm.row_baseline(rect.size.y, font, size)
+		var glyph_bottom: float = ChromeRhythm.bottom(font, size, baseline)
+		assert_gte(baseline - ChromeRhythm.ascent(font, size) - rect.position.y, 4.0 - 0.01,
+			"a %s band clipped its top at %s" % [kind, tag])
+		assert_lte(glyph_bottom, rect.end.y - 4.0 + 0.01,
+			"a %s band clipped its bottom at %s" % [kind, tag])
+		var next := _next_below(items, rect)
+		if next != Rect2():
+			assert_gte(next.position.y - glyph_bottom, 8.0 - 0.01,
+				"a %s band crowded the next control at %s" % [kind, tag])
+		if caption:
+			counts.x += 1
+		else:
+			counts.y += 1
+	return counts
+
+
+func test_the_interest_caption_and_note_bands_clear_their_neighbours() -> void:
+	var club := {"id": "ENG-MUN1", "name": "Manchester United", "abbr": "MUN"}
+	var view := {"query": "man", "results": [club], "clubs": [club], "touch": false,
+		"focus": "", "auto": false, "alerts": "ENG-MUN1", "mask": 0,
+		"categories": LeagueInterestAlerts.CATEGORIES}
+	var sheet := LeagueInterestSheet.new()
+	for vp in [Vector2(1600, 900), Vector2(913, 411)]:
+		for touch in [false, true]:
+			var v: Dictionary = view.duplicate(true)
+			v["touch"] = touch
+			var items: Array = sheet.layout(vp, v)
+			var counts := _assert_bands(items, "interest %s touch=%s" % [vp, touch])
+			assert_eq(counts.x, 1, "the interest sheet drew the wrong caption count")
+			for raw in items:
+				var item: Dictionary = raw
+				if str(item.get("kind", "")) == "caption":
+					assert_almost_eq((item["rect"] as Rect2).size.y,
+						InterestBoard.caption_h(), 0.01,
+						"the YOUR CLUBS caption left its band at %s touch=%s" % [vp, touch])
+			var empty: Dictionary = view.duplicate(true)
+			empty["touch"] = touch
+			empty["clubs"] = []
+			empty["results"] = []
+			empty["alerts"] = ""
+			var empty_items: Array = sheet.layout(vp, empty)
+			var empty_counts := _assert_bands(empty_items,
+				"interest empty %s touch=%s" % [vp, touch])
+			assert_eq(empty_counts.y, 1, "the empty interest note was not checked")
+			for raw in empty_items:
+				var item: Dictionary = raw
+				if str(item.get("kind", "")) == "note":
+					assert_almost_eq((item["rect"] as Rect2).size.y,
+						InterestBoard.note_h(), 0.01,
+						"the empty interest note left its band at %s touch=%s" % [vp, touch])
+
+
+func test_the_interest_club_rows_use_the_stack_pitch_and_reserve_controls() -> void:
+	var club := {"id": "ENG-MUN1", "name": "Manchester United", "abbr": "MUN"}
+	for touch in [false, true]:
+		var sheet := LeagueInterestSheet.new()
+		var view := {"query": "", "results": [], "clubs": [club], "touch": touch,
+			"focus": "", "auto": false, "alerts": "", "mask": 0}
+		var items: Array = sheet.layout(Vector2(1600, 900), view)
+		var rows := 0
+		for raw in items:
+			var item: Dictionary = raw
+			if str(item.get("kind", "")) != "club":
+				continue
+			rows += 1
+			var min_h: float = 48.0 if touch else LeagueExtra.ROW_H
+			assert_almost_eq((item["rect"] as Rect2).size.y,
+				UiChrome.tap_h(InterestRows.club_height(min_h), touch), 0.01,
+				"a Teams of Interest row left its two-line stack (touch=%s)" % touch)
+			assert_eq(float(item.get("right_reserve", 0.0)),
+				LeagueInterestSheet.ROW_RESERVE,
+				"a Teams of Interest row dropped its right-hand reserve (touch=%s)" % touch)
+			var remove: Rect2 = _item_rect(items, "interest:remove:ENG-MUN1")
+			assert_true((item["rect"] as Rect2).encloses(remove),
+				"REMOVE left its taller row (touch=%s)" % touch)
+			var chip: Rect2 = _item_rect(items, "interest:alerts:ENG-MUN1")
+			assert_almost_eq(chip.get_center().y,
+				(item["rect"] as Rect2).get_center().y, 0.01,
+				"ALERTS left the row's centre (touch=%s)" % touch)
+		assert_eq(rows, 1, "the Teams of Interest layout lost its club row")
+
+
+func test_a_long_interest_list_still_scrolls_clear_of_the_bottom_band() -> void:
+	var clubs: Array = []
+	for i in range(30):
+		clubs.append({"id": "ENG-C%d" % i, "name": "Club %d" % i, "abbr": "C%d" % i})
+	var vp := Vector2(913, 411)
+	var view := {"query": "", "results": [], "clubs": clubs, "touch": true, "focus": "",
+		"auto": false, "alerts": "", "mask": 0}
+	var items: Array = LeagueInterestSheet.new().layout(vp, view)
+	var body := _body(vp)
+	body.set_sheet(items, vp, true, 0.0)
+	assert_gt(body.max_scroll(), 0.0, "a full interest list did not overflow a phone sheet")
+	body.scroll_to(body.max_scroll())
+	var bottom := 0.0
+	for raw in body.content:
+		bottom = maxf(bottom, ((raw as Dictionary)["rect"] as Rect2).end.y)
+	assert_lte(bottom - body.scroll,
+		ChromeRhythm.usable_bottom(vp) - ChromeRhythm.SCROLL_END_PAD + 0.01,
+		"the last interest row scrolled into the reserved bottom band")
+	assert_gte(bottom - body.scroll,
+		ChromeRhythm.usable_bottom(vp) - ChromeRhythm.SCROLL_END_PAD - 0.01,
+		"the interest list kept less than the scroll end pad")
+	body.free()
 
 
 func test_a_phone_new_league_lays_its_controls_for_a_finger() -> void:
