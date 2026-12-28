@@ -153,27 +153,36 @@ func _bar_values() -> Array:
 	return [false, "", "", StatusContext.snapshot_date()]
 
 
+func _mark_tip_target(kinds: Dictionary, target: Dictionary) -> void:
+	match str(target.get("page", "")):
+		WikiModel.TEAM:
+			kinds["clubs"] = true
+		WikiModel.PLAYER:
+			kinds["players"] = true
+
+
 func _tip_flags(top: Dictionary) -> Dictionary:
-	var clubs := false
-	var players := false
+	var kinds := {"clubs": false, "players": false}
 	match str(top.get("page", "")):
 		WikiModel.TEAM:
-			clubs = true
+			kinds["clubs"] = true
 		WikiModel.PLAYER:
-			players = true
-	if screen.body != null:
-		for row in screen.body.rows():
-			var kind := str(row.get("k", ""))
-			if kind != "trow" and kind != "chip":
-				continue
-			var target: Dictionary = row.get("target", {})
-			if target.is_empty() or WikiBodyLayout.name_zones(row, Rect2()).is_empty():
-				continue
-			if str(target.get("page", "")) == WikiModel.PLAYER:
-				players = true
-			elif str(target.get("page", "")) == WikiModel.TEAM:
-				clubs = true
-	return {"clubs": clubs, "players": players}
+			kinds["players"] = true
+	for raw in screen.state.page_data.get("blocks", []):
+		var block: Dictionary = raw
+		var kind := str(block.get("k", ""))
+		if kind == "chips":
+			for chip in block.get("items", []):
+				_mark_tip_target(kinds, (chip as Dictionary).get("target", {}))
+		elif kind == "table":
+			var block_cell := int(block.get("club_cell", -1))
+			for row in block.get("rows", []):
+				var item: Dictionary = row
+				var idx := int(item.get("club_cell", block_cell))
+				if idx < 0 or idx >= (item.get("cells", []) as Array).size():
+					continue
+				_mark_tip_target(kinds, item.get("target", {}))
+	return kinds
 
 
 func _refresh_bar() -> void:
