@@ -2854,6 +2854,29 @@ func test_the_deal_inspector_inline_strip_layout_and_visibility() -> void:
 				assert_eq(int(row_ys.values()[0]), 2, "the phone strip lost a column %s" % tag)
 
 
+func test_the_deal_strip_jumps_from_four_columns_to_two() -> void:
+	var verbs: Array = LeagueDealSheet.new()._verbs(_deal_live_probe(false))
+	var w: float = MarketMenu.strip_width(verbs)
+	var three_w: float = 3.0 * w + 2.0 * MarketMenu.GAP + 1.0
+	assert_eq(MarketMenu.columns(verbs, three_w, 4), 2,
+		"the deal strip fell back to three columns")
+	assert_eq(MarketMenu.columns(verbs, 4.0 * w + 3.0 * MarketMenu.GAP + 1.0, 4), 4,
+		"the deal strip lost its four-column row")
+	assert_eq(MarketMenu.columns(verbs, 2.0 * w + MarketMenu.GAP + 1.0, 4), 2,
+		"the deal strip did not keep two columns")
+	assert_eq(MarketMenu.columns(verbs, w - 1.0, 4), 1,
+		"a narrow deal strip did not drop to one column")
+	var items: Array = []
+	MarketMenu.place(items, 0.0, 0.0, three_w, false, verbs, 4)
+	var rows := {}
+	for item in items:
+		var y: float = (item["rect"] as Rect2).position.y
+		rows[y] = int(rows.get(y, 0)) + 1
+	assert_eq(rows.size(), 2, "a three-column width did not wrap the deal strip to two rows")
+	for count in rows.values():
+		assert_eq(int(count), 2, "a three-column width left a 3 + 1 row split")
+
+
 func test_the_deal_inspector_verbs_follow_the_state_matrix() -> void:
 	var vp := Vector2(1600, 900)
 	for state in [MarketDealRecords.PROPOSED, MarketDealRecords.NEGOTIATING,
@@ -3543,12 +3566,27 @@ func test_a_refused_exercise_reports_the_pay_reason() -> void:
 	assert_false(str(fake.state.market_notice_for(day)).contains("no_cash"),
 		"a refused exercise leaked its raw reason code")
 	var hub := LeagueMarketView.hub(fake)
-	var heading := false
+	var prompt_item := {}
+	var refused_item := {}
+	var row_item := {}
 	for item in LeagueTransferSheet.new().layout(Vector2(1600, 900), hub):
-		if str(item.get("kind", "")) == "note" \
-				and str(item.get("label", "")) == "NOT DONE · THE BUYER CANNOT PAY":
-			heading = true
-	assert_true(heading, "the ON LOAN heading did not show the refusal")
+		var entry: Dictionary = item
+		if str(entry.get("kind", "")) == "note" \
+				and str(entry.get("label", "")) == "SELECT A LOAN TO RECALL OR EXERCISE":
+			prompt_item = entry
+		if str(entry.get("kind", "")) == "note" \
+				and str(entry.get("label", "")) == "NOT DONE · THE BUYER CANNOT PAY":
+			refused_item = entry
+		if str(entry.get("id", "")) == "loan:pick:" + loan_id:
+			row_item = entry
+	assert_false(prompt_item.is_empty(), "the ON LOAN heading lost its prompt")
+	assert_false(row_item.is_empty(), "the refused loan row disappeared")
+	assert_false(refused_item.is_empty(), "the refused strip lost its reason")
+	assert_gte((refused_item["rect"] as Rect2).position.y,
+		(row_item["rect"] as Rect2).end.y + ChromeRhythm.CLEAR - 0.01,
+		"the refusal did not sit on the selected row's strip line")
+	assert_gt((refused_item["rect"] as Rect2).position.y,
+		(prompt_item["rect"] as Rect2).position.y, "the refusal stayed on the heading line")
 	PLDatabase.execute("UPDATE club_finance SET cash = ? WHERE club_id = ?;", [old_cash, loanee])
 
 

@@ -380,6 +380,7 @@
       "negotiation_desktop",
       "negotiation_hub",
       "negotiation_hub_loan",
+      "negotiation_hub_loan_phone",
       "negotiation_hub_refused",
       "negotiation_phone",
       "negotiation_selected"

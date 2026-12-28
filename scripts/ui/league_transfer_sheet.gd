@@ -93,7 +93,8 @@ func _loans(items: Array, lane: SheetLane, view: Dictionary) -> void:
 			var strip_x := SheetLane.MARGIN
 			var strip_w := lane.width()
 			var y: float = box.end.y + ChromeRhythm.CLEAR
-			y = MarketMenu.line(items, _selection_line(loan, strip_w), strip_x, y, strip_w)
+			y = MarketMenu.line(items, _selection_line(loan, strip_w, notice), strip_x, y,
+				strip_w)
 			y = MarketMenu.place(items, strip_x, y, strip_w, touch, _verbs(view), 2)
 			lane.y = y + ChromeRhythm.CLEAR
 	LeagueMarketPager.band(items, lane, view.get("loans_page", {}), "tpage:loans", touch)
@@ -198,14 +199,14 @@ func _verbs(view: Dictionary) -> Array:
 
 
 func _heading(notice: String, width: float) -> String:
-	if notice == "":
-		return "SELECT A LOAN TO RECALL OR EXERCISE"
 	if notice.begins_with("DONE · "):
 		return MarketMenu.fit(notice, width)
-	return notice
+	return "SELECT A LOAN TO RECALL OR EXERCISE"
 
 
-func _selection_line(loan: Dictionary, width: float) -> String:
+func _selection_line(loan: Dictionary, width: float, notice: String = "") -> String:
+	if notice.begins_with("NOT DONE · "):
+		return notice
 	if bool(loan.get("can_exercise", false)):
 		return _loan_pair(loan, width)
 	if not bool(loan.get("can_recall", true)):
