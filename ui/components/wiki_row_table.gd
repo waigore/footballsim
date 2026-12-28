@@ -90,8 +90,10 @@ static func _head_cell(parent: Control, i: int, label: String, x: float, cw: flo
 		WikiRowPaint.text(parent, "Col%d" % i, 10, true, ink, label,
 			Vector2(x + 6.0, 15.0), room)
 	else:
+		if x + cw > limit:
+			return
 		WikiRowPaint.text_right(parent, "Col%d" % i, 10, true, ink, label,
-			minf(x + cw - 8.0, limit - 8.0), 15.0)
+			x + cw - 8.0, 15.0)
 
 
 static func _row(parent: Control, row: Dictionary, hovered: bool, followed: Dictionary,
@@ -232,8 +234,10 @@ static func _abs_cell(parent: Control, row: Dictionary, i: int, x: float, cw: fl
 			lead = box + 5.0
 			flags_used += 1
 	if not text_cols.has(i) and i != 0 and i != flag_col:
+		if x + cw > limit:
+			return flags_used
 		WikiRowPaint.text_right(parent, "Cell%d" % i, 11, false, ink, str(cells[i]),
-			minf(x + cw - 8.0, limit - 8.0), baseline)
+			x + cw - 8.0, baseline)
 	else:
 		var bold: bool = i == 1 and cells.size() >= 4
 		var font: Font = UiTheme.bold() if bold else UiTheme.medium()

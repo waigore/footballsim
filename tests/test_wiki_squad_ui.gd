@@ -83,6 +83,51 @@ func test_an_overflowing_fixed_table_marks_its_scroll_range() -> void:
 		"the scrollbar lost its view width")
 
 
+func test_overflowing_right_aligned_cells_stay_out_of_their_neighbour_and_gutter() -> void:
+	var width := 364.0
+	var limit := width - WikiTableLayout.OPEN_PAD
+	var built := WikiBodyLayout.build([_block()], width, false, false)
+	var head := _table_row(built["rows"], "thead")
+	var row := _table_row(built["rows"], "trow")
+	var head_node := WikiRow.new()
+	head_node.size = Vector2(width, (head["rect"] as Rect2).size.y)
+	head_node.show_row(head, false)
+	var row_node := WikiRow.new()
+	row_node.size = Vector2(width, (row["rect"] as Rect2).size.y)
+	row_node.show_row(row, false)
+	var head_age := head_node.get_node_or_null("Col4") as Label
+	var row_age := row_node.get_node_or_null("Cell4") as Label
+	assert_not_null(head_age, "the AGE heading was dropped while its column still fit")
+	assert_not_null(row_age, "the AGE cell was dropped while its column still fit")
+	assert_almost_eq(head_age.position.x + head_age.size.x,
+		row_age.position.x + row_age.size.x, 0.01,
+		"the AGE heading and cell drew at different right edges")
+	assert_true(head_age.position.x + head_age.size.x <= limit - 8.0 + 0.01,
+		"the AGE value entered the chevron gutter")
+	assert_null(head_node.get_node_or_null("Col5"),
+		"the OVR heading was clamped over its neighbour instead of clipped at the gutter")
+	assert_null(row_node.get_node_or_null("Cell5"),
+		"the OVR cell was clamped over its neighbour instead of clipped at the gutter")
+	head["scroll_x"] = 60.0
+	row["scroll_x"] = 60.0
+	head_node.show_row(head, false)
+	row_node.show_row(row, false)
+	var head_ovr := head_node.get_node_or_null("Col5") as Label
+	var row_ovr := row_node.get_node_or_null("Cell5") as Label
+	assert_not_null(head_ovr, "scrolling sideways did not reveal the OVR heading")
+	assert_not_null(row_ovr, "scrolling sideways did not reveal the OVR cell")
+	var head_age_scrolled := head_node.get_node_or_null("Col4") as Label
+	var row_age_scrolled := row_node.get_node_or_null("Cell4") as Label
+	assert_true(head_age_scrolled.position.x + head_age_scrolled.size.x
+		<= head_ovr.position.x + 0.01,
+		"the OVR heading overlapped the AGE heading after scrolling")
+	assert_true(row_age_scrolled.position.x + row_age_scrolled.size.x
+		<= row_ovr.position.x + 0.01,
+		"the OVR cell overlapped the AGE cell after scrolling")
+	head_node.free()
+	row_node.free()
+
+
 func test_the_name_and_date_zones_follow_the_horizontal_offset() -> void:
 	var block := {
 		"k": "table", "fixed": true, "pinned": 2, "cols": ["A", "B", "C", "D", "E"],
