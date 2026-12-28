@@ -70,7 +70,7 @@ static func seller_score(war: Dictionary, bid: Dictionary) -> float:
 		+ float(weight.get("derby", -0.10)) * derby
 
 
-static func rank(war: Dictionary, bids: Array) -> Array:
+static func rank(war: Dictionary, bids: Array, holder_known: Variant = null) -> Array:
 	var rows: Array = []
 	for bid in bids:
 		if str((bid as Dictionary).get("state", "")) != "active":
@@ -88,7 +88,7 @@ static func rank(war: Dictionary, bids: Array) -> Array:
 		if str(a.get("opened_on", "")) != str(b.get("opened_on", "")):
 			return str(a.get("opened_on", "")) < str(b.get("opened_on", ""))
 		return str(a.get("id", "")) < str(b.get("id", "")))
-	return ClubLinkWars.prioritise(war, rows)
+	return ClubLinkWars.prioritise(war, rows, holder_known)
 
 
 static func _need(buyer_id: String, group: String) -> float:

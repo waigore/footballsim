@@ -5,6 +5,9 @@ const SEARCH_SIZE := 14
 const CAPTION_SIZE := 10
 const NOTE_SIZE := 11
 const FIELD_RADIUS := 6
+const CAPTION_H := 20.0
+const NOTE_H := 22.0
+const BAND_GAP := 4.0
 
 
 var _back: Control = null
@@ -57,6 +60,18 @@ func _layer(node_name: String) -> Control:
 	return layer
 
 
+static func band_h(design_h: float, font: Font, size: int) -> float:
+	return maxf(design_h, ChromeRhythm.box_h(font, size) + ChromeRhythm.CLEAR)
+
+
+static func caption_h() -> float:
+	return band_h(CAPTION_H, UiTheme.bold(), CAPTION_SIZE)
+
+
+static func note_h() -> float:
+	return band_h(NOTE_H, UiTheme.medium(), NOTE_SIZE)
+
+
 func settle(items: Array, live: bool) -> void:
 	var captions := 0
 	var notes := 0
@@ -89,7 +104,8 @@ func settle(items: Array, live: bool) -> void:
 				_rows.player_result_at(_back, results, rect, item["player"] as Dictionary)
 				results += 1
 			"club":
-				_rows.club_at(_back, clubs, rect, item["club"] as Dictionary)
+				_rows.club_at(_back, clubs, rect, item["club"] as Dictionary,
+					float(item.get("right_reserve", InterestRows.RESULT_DOOR_W)))
 				clubs += 1
 			"player":
 				_rows.player_at(_back, players, rect, item["player"] as Dictionary)
@@ -153,8 +169,14 @@ func _settle_fields(fields: int) -> void:
 
 func _caption_at(index: int, rect: Rect2, item: Dictionary) -> int:
 	var caption := BoardPool.leaf(_captions, _back, index, "Caption", CAPTION_SIZE, true, &"dim")
-	WikiText.fill(caption, str(item.get("label", "")),
-		Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
+	caption.add_theme_font_size_override("font_size",
+		ChromeDensity.read_size(CAPTION_SIZE))
+	var font := UiTheme.bold()
+	var label := ChromeRhythm.fit(str(item.get("label", "")), font, CAPTION_SIZE, rect.size.x)
+	WikiText.fill(caption, label,
+		Vector2(rect.position.x,
+			rect.position.y + ChromeRhythm.row_baseline(rect.size.y, font, CAPTION_SIZE)),
+		rect.size.x)
 	return 1
 
 
@@ -162,8 +184,13 @@ func _note_at(index: int, rect: Rect2, item: Dictionary) -> int:
 	var tone: StringName = item.get("tone", &"soft")
 	var note := BoardPool.leaf(_notes, _back, index, "Note", NOTE_SIZE, false, tone)
 	WikiText.fill_color(note, UiTheme.color(tone))
-	WikiText.fill(note, str(item.get("label", "")),
-		Vector2(rect.position.x, rect.position.y + 15.0), rect.size.x)
+	note.add_theme_font_size_override("font_size", ChromeDensity.read_size(NOTE_SIZE))
+	var font := UiTheme.medium()
+	var label := ChromeRhythm.fit(str(item.get("label", "")), font, NOTE_SIZE, rect.size.x)
+	WikiText.fill(note, label,
+		Vector2(rect.position.x,
+			rect.position.y + ChromeRhythm.row_baseline(rect.size.y, font, NOTE_SIZE)),
+		rect.size.x)
 	return 1
 
 

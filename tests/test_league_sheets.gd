@@ -187,7 +187,7 @@ func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() ->
 	var items: Array = sheet.wizard_layout(Vector2(1280, 720), _wizard_view())
 	var countries: Array = []
 	for item in items:
-		if str(item.get("kind", "")) == "country":
+		if str(item.get("kind", "")) == "region_head":
 			countries.append(str(item["label"]))
 	assert_eq(countries, ["EUROPE", "SOUTH AMERICA", "ASIA-OCEANIA"], "the wizard's region headers changed")
 	var nations: Array = []
@@ -237,7 +237,7 @@ func test_each_region_header_carries_a_tri_state_select_all_control() -> void:
 					"%s is under a finger at %s" % [str(door["id"]), vp])
 		var header := {}
 		for item in items:
-			if str(item.get("kind", "")) == "country" and str(item["label"]) == "EUROPE":
+			if str(item.get("kind", "")) == "region_head" and str(item["label"]) == "EUROPE":
 				header = item
 		assert_false(header.is_empty(), "Europe's header label left the wizard at %s" % vp)
 		assert_lte((header["rect"] as Rect2).end.x, (europe["rect"] as Rect2).position.x,
@@ -251,6 +251,352 @@ func test_each_region_header_carries_a_tri_state_select_all_control() -> void:
 		var picked := _body_item(filled, "wregion:europe")
 		assert_true(bool(picked["selected"]), "a full region lost its tick at %s" % vp)
 		assert_false(bool(picked["partial"]), "a full region still drew a dash at %s" % vp)
+
+
+func test_continental_controls_sit_under_their_region_headers_above_nations() -> void:
+	var sheet := LeagueStartSheet.new()
+	var vp := Vector2(1280, 720)
+	var items: Array = sheet.wizard_layout(vp, _wizard_view({"regions_closed": []}))
+	var keys := {"europe": "wuefa", "south_america": "wconmebol", "asia_oceania": "wafc"}
+	for region_id in keys:
+		var head := _body_item(items, "wfold:" + region_id)
+		var cont := _body_item(items, str(keys[region_id]))
+		var countries := LeagueRegions.countries_in(region_id)
+		var first := _body_item(items, "wfloor:" + str(countries[0]))
+		var last := _body_item(items, "wfloor:" + str(countries[countries.size() - 1]))
+		assert_false(head.is_empty() or cont.is_empty(), "a region lost its header or continental row")
+		var hrect: Rect2 = head["rect"]
+		var crect: Rect2 = cont["rect"]
+		assert_eq(str(cont["kind"]), "continental", "the continental control left its kind")
+		assert_almost_eq(crect.position.x, 24.0, 0.01, "%s left its margin" % region_id)
+		assert_almost_eq(crect.size.x, LeagueStartSheet.form_width(vp), 0.01,
+			"%s did not fill the form" % region_id)
+		assert_almost_eq(crect.position.y, hrect.end.y + 12.0, 0.01,
+			"%s is not directly under its region header" % region_id)
+		assert_almost_eq((first["rect"] as Rect2).position.y, crect.end.y + 12.0, 0.01,
+			"%s nation rows do not clear the continental row" % region_id)
+		assert_eq(_ids_of(items, str(keys[region_id])).size(), 1,
+			"%s drew more than one continental control" % region_id)
+		var cont_index := _index_of_id(items, str(keys[region_id]))
+		var first_index := _index_of_id(items, "wfloor:" + str(countries[0]))
+		var last_index := _index_of_id(items, "wfloor:" + str(countries[countries.size() - 1]))
+		assert_lt(_index_of_id(items, "wfold:" + region_id), cont_index,
+			"%s drew its continental row above its header" % region_id)
+		assert_lt(cont_index, first_index, "%s drew its continental row below a nation" % region_id)
+		for i in range(last_index + 1, items.size()):
+			var item: Dictionary = items[i]
+			if str(item.get("kind", "")) == "continental" and str(item.get("region", "")) == region_id:
+				assert_true(false, "%s drew a continental control at its foot" % region_id)
+
+
+func test_region_blocks_use_the_twelve_twelve_four_twentyfour_rhythm() -> void:
+	var sheet := LeagueStartSheet.new()
+	var vp := Vector2(1280, 720)
+	var items: Array = sheet.wizard_layout(vp, _wizard_view({"regions_closed": []}))
+	var toggle_h := LeagueStartSheet.nation_row_h(false)
+	assert_eq(toggle_h, LeagueStartSheet.TOGGLE_H, "the desktop nation row pitch moved")
+	assert_eq(LeagueWizardNationsMetrics.region_head_h(false), 34.0,
+		"the desktop region header height moved")
+	var order := ["europe", "south_america", "asia_oceania"]
+	for i in range(order.size()):
+		var region_id := str(order[i])
+		var head := _body_item(items, "wfold:" + region_id)
+		assert_eq((head["rect"] as Rect2).size.y, 34.0,
+			"%s region header height moved" % region_id)
+		var countries := LeagueRegions.countries_in(region_id)
+		var first := _body_item(items, "wfloor:" + str(countries[0]))
+		var third := _body_item(items, "wfloor:" + str(countries[2]))
+		assert_almost_eq((third["rect"] as Rect2).position.y - (first["rect"] as Rect2).position.y,
+			toggle_h + 4.0, 0.01, "%s nation rows left the 4-unit pitch" % region_id)
+		var next_y := _region_bottom(items, region_id)
+		if i < order.size() - 1:
+			var next_head := _body_item(items, "wfold:" + str(order[i + 1]))
+			next_y = (next_head["rect"] as Rect2).position.y
+		else:
+			var caption := {}
+			for item in sheet.wizard_board.extras:
+				if str((item as Dictionary).get("label", "")) == "SEASON START":
+					caption = item
+			assert_false(caption.is_empty(), "the SEASON START caption went missing")
+			next_y = (caption["rect"] as Rect2).position.y
+		var bottom := _region_bottom(items, region_id)
+		assert_almost_eq(next_y - bottom, 24.0, 0.01,
+			"%s did not end with the 24-unit section gap" % region_id)
+
+
+func _index_of_id(items: Array, id: String) -> int:
+	for i in range(items.size()):
+		if str((items[i] as Dictionary).get("id", "")) == id:
+			return i
+	return -1
+
+
+func _region_bottom(items: Array, region_id: String) -> float:
+	var start := _index_of_id(items, "wfold:" + region_id)
+	if start < 0:
+		return -1.0
+	var bottom: float = (items[start] as Dictionary)["rect"].end.y
+	for i in range(start + 1, items.size()):
+		var item: Dictionary = items[i]
+		var kind := str(item.get("kind", ""))
+		if kind == "region_head":
+			break
+		if kind == "country":
+			break
+		if kind == "custom" or kind == "cue":
+			break
+		var id := str(item.get("id", ""))
+		if id == "create" or id == "back" or id == "wplace":
+			break
+		if kind in ["choice", "inline", "caption"]:
+			break
+		bottom = maxf(bottom, (item["rect"] as Rect2).end.y)
+	return bottom
+
+
+func test_a_collapsed_region_shows_only_its_header_then_the_section_gap() -> void:
+	var sheet := LeagueStartSheet.new()
+	var items: Array = sheet.wizard_layout(Vector2(1280, 720),
+		_wizard_view({"regions_closed": ["europe"]}))
+	var head := _body_item(items, "wfold:europe")
+	var all := _body_item(items, "wregion:europe")
+	assert_false(head.is_empty() or all.is_empty(), "a collapsed header lost its controls")
+	assert_false(bool(head["expanded"]), "a collapsed header still reads expanded")
+	assert_eq(str(head["summary"]), "1/19 · UEFA", "a collapsed summary lost its counts")
+	assert_true(_body_item(items, "wuefa").is_empty(),
+		"a collapsed region kept its continental row")
+	assert_true(_body_item(items, "wfloor:England").is_empty(),
+		"a collapsed region kept a floor select")
+	assert_true(_body_item(items, "wcups:England").is_empty(),
+		"a collapsed region kept a cups tick")
+	var next := _body_item(items, "wfold:south_america")
+	assert_almost_eq((next["rect"] as Rect2).position.y,
+		(head["rect"] as Rect2).end.y + 24.0, 0.01,
+		"a collapsed region did not end with the 24-unit section gap")
+
+
+func test_opening_new_league_collapses_inactive_regions_with_live_summaries() -> void:
+	var screen := FakeWizard.new()
+	screen.state.open_wizard(true, true)
+	assert_eq(screen.state.wizard["regions_closed"], ["south_america", "asia_oceania"],
+		"inactive regions did not start collapsed")
+	var sheet := LeagueStartSheet.new()
+	var items: Array = sheet.wizard_layout(Vector2(1280, 720), screen.state.wizard)
+	var europe := _body_item(items, "wfold:europe")
+	var south := _body_item(items, "wfold:south_america")
+	var asia := _body_item(items, "wfold:asia_oceania")
+	assert_true(bool(europe["expanded"]), "the active region started collapsed")
+	assert_false(bool(south["expanded"]), "the inactive South America started expanded")
+	assert_false(bool(asia["expanded"]), "the inactive Asia-Oceania started expanded")
+	assert_eq(str(europe["summary"]), "1/19 · UEFA", "Europe's live summary is wrong")
+	assert_eq(str(south["summary"]), "0/6", "South America's summary is wrong")
+	assert_eq(str(asia["summary"]), "0/3", "Asia-Oceania's summary is wrong")
+	assert_false(_body_item(items, "wuefa").is_empty(), "Europe lost its continental row")
+	assert_false(_body_item(items, "wfloor:England").is_empty(), "Europe lost its nation rows")
+	assert_true(_body_item(items, "wconmebol").is_empty(),
+		"a collapsed region drew its continental row")
+	assert_true(_body_item(items, "wfloor:Brazil").is_empty(),
+		"a collapsed region drew its nation rows")
+
+
+func test_region_summaries_track_floors_and_the_continental_badge() -> void:
+	var screen := FakeWizard.new()
+	screen.state.open_wizard(true, true)
+	var sheet := LeagueStartSheet.new()
+	var vp := Vector2(1280, 720)
+	var items: Array = sheet.wizard_layout(vp, screen.state.wizard)
+	assert_eq(str(_body_item(items, "wfold:europe")["summary"]), "1/19 · UEFA",
+		"Europe's default summary is wrong")
+	assert_true(LeagueWizardActions.press(screen, "wuefa"), "the UEFA chip was not claimed")
+	items = sheet.wizard_layout(vp, screen.state.wizard)
+	assert_eq(str(_body_item(items, "wfold:europe")["summary"]), "1/19",
+		"turning UEFA off kept the badge")
+	assert_true(LeagueWizardActions.press(screen, "wuefa"), "the UEFA chip did not switch back on")
+	assert_true(LeagueWizardActions.press(screen, "wregion:europe"), "Europe's fill was not claimed")
+	items = sheet.wizard_layout(vp, screen.state.wizard)
+	assert_eq(str(_body_item(items, "wfold:europe")["summary"]), "19/19 · UEFA",
+		"Europe's filled summary is wrong")
+	assert_true(LeagueWizardActions.press(screen, "wregion:europe"), "Europe's clear was not claimed")
+	items = sheet.wizard_layout(vp, screen.state.wizard)
+	assert_eq(str(_body_item(items, "wfold:europe")["summary"]), "0/19",
+		"Europe's cleared summary is wrong")
+	assert_true(LeagueWizardActions.press(screen, "wregion:south_america"),
+		"South America's collapsed fill was not claimed")
+	items = sheet.wizard_layout(vp, screen.state.wizard)
+	assert_eq(str(_body_item(items, "wfold:south_america")["summary"]), "6/6 · CONMEBOL",
+		"South America's filled summary is wrong")
+	assert_true(LeagueWizardActions.press(screen, "wregion:asia_oceania"),
+		"Asia-Oceania's collapsed fill was not claimed")
+	items = sheet.wizard_layout(vp, screen.state.wizard)
+	assert_eq(str(_body_item(items, "wfold:asia_oceania")["summary"]), "3/3 · AFC",
+		"Asia-Oceania's filled summary is wrong")
+
+
+func test_all_on_a_collapsed_region_updates_it_without_expanding() -> void:
+	var screen := FakeWizard.new()
+	screen.state.open_wizard(true, true)
+	var sheet := LeagueStartSheet.new()
+	var vp := Vector2(1280, 720)
+	assert_true((screen.state.wizard["regions_closed"] as Array).has("south_america"),
+		"South America did not start collapsed")
+	assert_true(LeagueWizardActions.press(screen, "wregion:south_america"),
+		"South America's ALL was not claimed")
+	assert_true((screen.state.wizard["regions_closed"] as Array).has("south_america"),
+		"ALL expanded a collapsed region")
+	var floors: Dictionary = screen.state.wizard["floors"]
+	for country in LeagueRegions.countries_in("south_america"):
+		var chain := LeagueTiers.chain(str(country))
+		assert_eq(str(floors.get(country, "")), str(chain[chain.size() - 1]),
+			"%s did not fill from the collapsed region" % country)
+	assert_true(bool(screen.state.wizard.get("conmebol", false)),
+		"South America's continental toggle stayed off after the fill")
+	var items: Array = sheet.wizard_layout(vp, screen.state.wizard)
+	assert_true(_body_item(items, "wconmebol").is_empty(),
+		"a collapsed region drew its continental row after ALL")
+	assert_eq(str(_body_item(items, "wfold:south_america")["summary"]), "6/6 · CONMEBOL",
+		"the collapsed summary did not update after ALL")
+	assert_true(LeagueWizardActions.press(screen, "wregion:south_america"),
+		"South America's clear was not claimed")
+	assert_true((screen.state.wizard["regions_closed"] as Array).has("south_america"),
+		"ALL off expanded the collapsed region")
+	items = sheet.wizard_layout(vp, screen.state.wizard)
+	assert_eq(str(_body_item(items, "wfold:south_america")["summary"]), "0/6",
+		"the collapsed summary did not clear")
+	assert_eq(str(_body_item(items, "wfold:europe")["summary"]), "1/19 · UEFA",
+		"clearing South America touched Europe")
+
+
+func test_folding_toggles_one_region_and_clears_floor_open() -> void:
+	var screen := FakeWizard.new()
+	screen.state.open_wizard(true, true)
+	var sheet := LeagueStartSheet.new()
+	var vp := Vector2(1280, 720)
+	assert_true(LeagueWizardActions.press(screen, "wfloor:England"), "the floor list did not open")
+	assert_eq(LeagueWizardActions.floor_open(screen), "England", "the floor list lost its nation")
+	assert_true(LeagueWizardActions.press(screen, "wfold:europe"), "the header fold was not claimed")
+	assert_true((screen.state.wizard["regions_closed"] as Array).has("europe"),
+		"the header press did not collapse Europe")
+	assert_eq(LeagueWizardActions.floor_open(screen), "",
+		"collapsing a region left a floor list open")
+	var items: Array = sheet.wizard_layout(vp, screen.state.wizard)
+	assert_true(_body_item(items, "wlist:England").is_empty(),
+		"a floor list stayed anchored in a collapsed region")
+	assert_true(_body_item(items, "wfloor:England").is_empty(),
+		"a collapsed region kept its floor selects")
+	assert_true(_body_item(items, "wuefa").is_empty(),
+		"a collapsed region kept its continental row")
+	assert_eq(str(_body_item(items, "wfold:europe")["summary"]), "1/19 · UEFA",
+		"a collapsed header lost its live summary")
+	assert_true(LeagueWizardActions.press(screen, "wfold:europe"), "the header did not reopen")
+	assert_false((screen.state.wizard["regions_closed"] as Array).has("europe"),
+		"the header press did not expand Europe")
+	items = sheet.wizard_layout(vp, screen.state.wizard)
+	assert_false(_body_item(items, "wfloor:England").is_empty(),
+		"an expanded region lost its floor selects")
+	assert_true(LeagueWizardActions.press(screen, "wfold:asia_oceania"),
+		"the collapsed Asia-Oceania header was not claimed")
+	assert_false((screen.state.wizard["regions_closed"] as Array).has("asia_oceania"),
+		"the header press did not expand Asia-Oceania")
+	assert_true((screen.state.wizard["regions_closed"] as Array).has("south_america"),
+		"folding Asia-Oceania touched South America")
+	items = sheet.wizard_layout(vp, screen.state.wizard)
+	var afc := _body_item(items, "wafc")
+	assert_false(afc.is_empty(), "an expanded inactive region lost its continental control")
+	assert_true(bool(afc.get("disabled", false)),
+		"an inactive region's continental control stayed live")
+	assert_eq(str(afc.get("reason", "")), "NEEDS AN ASIA-OCEANIA NATION",
+		"an inactive region's continental control lost its reason")
+	assert_false(_body_item(items, "wfloor:Japan").is_empty(),
+		"an expanded inactive region lost its nation rows")
+	assert_eq(str(_body_item(items, "wfold:asia_oceania")["summary"]), "0/3",
+		"an expanded inactive region lost its summary")
+	LeagueWizardActions.set_floor(screen, "England", LeagueFloors.OFF)
+	assert_false((screen.state.wizard["regions_closed"] as Array).has("europe"),
+		"turning off Europe's last nation collapsed it")
+	LeagueWizardActions.press(screen, "wregion:europe")
+	assert_false((screen.state.wizard["regions_closed"] as Array).has("europe"),
+		"ALL on Europe collapsed it")
+	LeagueWizardActions.press(screen, "wregion:europe")
+	assert_false((screen.state.wizard["regions_closed"] as Array).has("europe"),
+		"ALL off on Europe collapsed it")
+
+
+func test_closing_an_open_floor_list_leaves_region_folds_alone() -> void:
+	var screen := FakeWizard.new()
+	screen.state.open_wizard(true, true)
+	LeagueWizardActions.press(screen, "wfloor:England")
+	var closed_before: Array = (screen.state.wizard["regions_closed"] as Array).duplicate()
+	assert_true(LeagueWizardActions.press(screen, "wlist:close"), "the list close was not claimed")
+	assert_eq(LeagueWizardActions.floor_open(screen), "", "the floor list stayed open")
+	assert_eq(screen.state.wizard["regions_closed"], closed_before,
+		"closing a floor list toggled a region fold")
+
+
+func test_ungrouped_and_future_regions_follow_the_region_rules() -> void:
+	var sheet := LeagueStartSheet.new()
+	var vp := Vector2(1280, 720)
+	var loose: Array = sheet.wizard_layout(vp, _wizard_view({
+		"nations": ["Atlantis"], "regions_closed": ["UNGROUPED"]}))
+	var loose_header := {}
+	for item in loose:
+		if str(item.get("kind", "")) == "country" and str(item.get("label", "")) == "UNGROUPED":
+			loose_header = item
+	assert_false(loose_header.is_empty(), "the UNGROUPED fallback section vanished")
+	assert_false(loose_header.has("summary"), "UNGROUPED drew a collapse summary")
+	assert_true(_body_item(loose, "wfold:UNGROUPED").is_empty(), "UNGROUPED gained a fold door")
+	assert_true(_body_item(loose, "wregion:UNGROUPED").is_empty(), "UNGROUPED gained an ALL tick")
+	assert_false(_body_item(loose, "wfloor:Atlantis").is_empty(),
+		"UNGROUPED did not stay expanded")
+	var original := LeagueRegions.regions()
+	LeagueRegions.install([{"id": "pacific", "label": "Pacific", "order": 9, "cycle": "pacific",
+		"countries": ["England"],
+		"continental": {"id": "OFC", "label": "OFC CLUBS (2026)", "adds": "ADDS OCL",
+			"default_on": true}}])
+	var with_cup: Array = sheet.wizard_layout(vp, _wizard_view({
+		"nations": ["England"], "floors": {"England": "PL"}, "uefa": true,
+		"regions_closed": []}))
+	var record := {"id": "pacific", "label": "Pacific", "order": 9, "cycle": "pacific",
+		"countries": ["England"]}
+	LeagueRegions.install([record])
+	var bare: Array = sheet.wizard_layout(vp, _wizard_view({
+		"nations": ["England"], "floors": {"England": "PL"}, "regions_closed": []}))
+	LeagueRegions.install(original)
+	var head := _body_item(with_cup, "wfold:pacific")
+	assert_false(head.is_empty(), "a future region drew no header")
+	assert_eq(str(head["summary"]), "1/1 · OFC", "a future region's summary lost its badge")
+	var cont := {}
+	for item in with_cup:
+		if str(item.get("kind", "")) == "continental" and str(item.get("region", "")) == "pacific":
+			cont = item
+	assert_false(cont.is_empty(), "a future region lost its continental row")
+	assert_eq(str(cont.get("label", "")), "OFC CLUBS (2026)", "a future region lost its label")
+	assert_almost_eq((cont["rect"] as Rect2).position.y,
+		(head["rect"] as Rect2).end.y + 12.0, 0.01,
+		"a future region did not put its continental row under its header")
+	assert_almost_eq((_body_item(with_cup, "wfloor:England")["rect"] as Rect2).position.y,
+		(cont["rect"] as Rect2).end.y + 12.0, 0.01,
+		"a future region did not clear its continental row before nations")
+	var bare_head := _body_item(bare, "wfold:pacific")
+	assert_false(bare_head.is_empty(), "a future region without a cup drew no header")
+	assert_eq(str(bare_head["summary"]), "1/1", "a future region without a cup grew a badge")
+	for item in bare:
+		assert_ne(str(item.get("kind", "")), "continental",
+			"a future region without a cup drew a continental row")
+	assert_almost_eq((_body_item(bare, "wfloor:England")["rect"] as Rect2).position.y,
+		(bare_head["rect"] as Rect2).end.y + 12.0, 0.01,
+		"a region without a continental row did not clear its header by 12")
+
+
+func test_region_summary_counts_only_playable_nations() -> void:
+	var floors := LeagueFloors.default_floors()
+	var countries := ["England", "Spain", "Atlantis"]
+	floors["Spain"] = "LL"
+	var counts := LeagueWizardRegions.active_counts(floors, countries)
+	assert_eq(int(counts["active"]), 2, "the active count included an unplayable nation")
+	assert_eq(int(counts["playable"]), 2, "the playable count included an unplayable nation")
+	assert_eq(LeagueWizardRegions.summary(floors, countries, {
+		"id": "UEFA", "default_on": true}, "asia_oceania", true), "2/2",
+		"an unavailable continental badge still appended its id")
 
 
 func test_a_floor_pick_buys_that_league_and_every_league_above_it() -> void:
@@ -306,18 +652,152 @@ func test_a_nation_that_is_off_disables_its_cups_and_remembers_the_choice() -> v
 		"the remembered nation left the floor map")
 
 
-func test_a_dense_nation_row_holds_the_cups_reason() -> void:
+func test_a_scaled_display_keeps_two_desktop_columns_and_the_row_pitch() -> void:
 	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
-	var need := TickButton.caption_height()
+	var sheet := LeagueStartSheet.new()
+	for vp in [Vector2(1280, 720), Vector2(1600, 900), Vector2(1649, 900)]:
+		var items: Array = sheet.wizard_layout(vp, _wizard_view())
+		assert_eq(_columns(items), 2,
+			"a scaled desktop wizard dropped to one nation column at %s" % vp)
+		var cell_w: float = (LeagueStartSheet.form_width(vp) - 12.0) * 0.5
+		for item in items:
+			if str(item.get("kind", "")) not in ["nation", "floor", "tick"]:
+				continue
+			var rect: Rect2 = item["rect"]
+			assert_lte(rect.size.x, cell_w + 0.01,
+				"%s outgrew its cell at %s" % [str(item.get("id", "")), vp])
+		assert_eq((_body_item(items, "wcups:England")["rect"] as Rect2).size.y,
+			LeagueStartSheet.TOGGLE_H, "a scaled desktop row grew to fit its text at %s" % vp)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func test_scaled_text_refreshes_wizard_fonts_and_fits_names() -> void:
+	var sheet := LeagueStartSheet.new()
+	add_child(sheet.wizard_board)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	sheet.wizard_layout(Vector2(1600, 900), _wizard_view())
+	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
+	sheet.wizard_layout(Vector2(1600, 900), _wizard_view())
+	var dense: int = ChromeDensity.read_size(LeagueWizardNationsMetrics.HEAD_SIZE)
+	var nation := sheet.wizard_board.controls("nation")[0] as Label
+	assert_eq(nation.get_theme_font_size("font_size"), dense,
+		"a scaled nation name kept its old font size")
+	var floor := sheet.wizard_board.controls("floor")[0] as FloorSelect
+	assert_eq((floor.get_node("Row/Value") as Label).get_theme_font_size("font_size"), dense,
+		"a scaled floor select kept its old font size")
+	var tick := sheet.wizard_board.controls("region")[0] as LeagueRegionTick
+	assert_eq((tick.get_node("Text") as Label).get_theme_font_size("font_size"), dense,
+		"a scaled ALL tick kept its old font size")
+	var head := sheet.wizard_board.controls("region_head")[0] as LeagueRegionHead
+	assert_eq((head.get_node("Summary") as Label).get_theme_font_size("font_size"), dense,
+		"a scaled region summary kept its old font size")
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	sheet.wizard_board.queue_free()
+	var narrow: Array = LeagueStartSheet.new().wizard_layout(Vector2(170, 600),
+		_wizard_view())
+	var fitted := _body_item(narrow, "wname:Netherlands")
+	assert_false(fitted.is_empty(), "the narrow wizard lost a nation row")
+	var shown := str(fitted["label"])
+	assert_true(shown.ends_with("…"), "a nation name wider than its cell kept no ellipsis")
+	assert_lte(UiChrome.text_width(UiTheme.bold(), shown,
+		LeagueWizardNationsMetrics.HEAD_SIZE), (fitted["rect"] as Rect2).size.x + 0.01,
+		"a fitted nation name still runs wider than its cell")
+
+
+
+
+func test_each_nation_cups_label_counts_its_seeded_cups() -> void:
+	assert_eq(LeagueFloors.cups_label("England"), "3 CUPS", "England's count is wrong")
+	assert_eq(LeagueFloors.cups_label("Spain"), "2 CUPS", "Spain's count is wrong")
+	assert_eq(LeagueFloors.cups_label("Portugal"), "3 CUPS", "Portugal's count is wrong")
+	assert_eq(LeagueFloors.cups_label("Japan"), "2 CUPS", "Japan's count is wrong")
+	assert_eq(LeagueFloors.cups_label("Switzerland"), "1 CUP", "a single cup did not read 1 CUP")
+	assert_eq(LeagueFloors.cups_label("Atlantis"), "CUPS",
+		"a nation with no seeded cups lost the fallback")
+
+
+func test_nation_cup_lists_name_cups_before_supercups() -> void:
+	assert_eq(LeagueFloors.cup_ids("England"), ["FAC", "EFLC", "CS"],
+		"England's cups do not list cups before supercups")
+	assert_eq(LeagueFloors.cup_names("England"),
+		["FA CUP", "CARABAO CUP", "COMMUNITY SHIELD"], "England's cup names are wrong")
+	assert_eq(LeagueFloors.cup_names("Spain"), ["COPA DEL REY", "SUPERCOPA"],
+		"Spain's cup names are wrong")
+	assert_eq(LeagueFloors.cup_names("Portugal"),
+		["TACA DE PORTUGAL", "TACA DA LIGA", "SUPERTACA"], "Portugal's cup names are wrong")
+	assert_eq(LeagueFloors.cup_names("Switzerland"), ["SWISS CUP"],
+		"Switzerland's cup name is wrong")
+	assert_eq(LeagueFloors.cup_names("Atlantis"), [], "a cup-less nation gained a cup")
+
+
+func test_the_wizard_carries_every_nations_cups_label_and_hint() -> void:
+	var sheet := LeagueStartSheet.new()
+	var view := _wizard_view({"cups_off": ["England"]})
+	var items: Array = sheet.wizard_layout(Vector2(1280, 720), view)
+	var england := _body_item(items, "wcups:England")
+	assert_eq(str(england.get("label", "")), "3 CUPS",
+		"switching England's cups off changed its label")
+	assert_eq(str(england.get("hint", "")),
+		"FA CUP · CARABAO CUP · COMMUNITY SHIELD", "England's cup list hint is wrong")
+	var spain := _body_item(items, "wcups:Spain")
+	assert_true(bool(spain.get("disabled", false)), "Spain is off but its cups tick is live")
+	assert_eq(str(spain.get("label", "")), "2 CUPS", "a disabled row lost its cups count")
+	assert_eq(str(spain.get("hint", "")), "COPA DEL REY · SUPERCOPA",
+		"a disabled row lost its cup list hint")
+	var portugal := _body_item(items, "wcups:Portugal")
+	assert_eq(str(portugal.get("label", "")), "3 CUPS", "Portugal's count is wrong")
+	assert_eq(str(portugal.get("hint", "")),
+		"TACA DE PORTUGAL · TACA DA LIGA · SUPERTACA", "Portugal's cup list hint is wrong")
+	var swiss := _body_item(items, "wcups:Switzerland")
+	assert_eq(str(swiss.get("label", "")), "1 CUP", "Switzerland's count is wrong")
+	assert_eq(str(swiss.get("hint", "")), "SWISS CUP", "Switzerland's cup list hint is wrong")
+
+
+func test_the_cups_width_fits_the_widest_count_label() -> void:
+	var bold: Font = UiTheme.bold()
+	var need := LeagueWizardNationsMetrics.cups_need()
+	for label in ["1 CUP", "2 CUPS", "3 CUPS", "CUPS NEED A LEAGUE"]:
+		var size := LeagueWizardNationsMetrics.LABEL_SIZE
+		if label == "CUPS NEED A LEAGUE":
+			size = LeagueWizardNationsMetrics.REASON_SIZE
+		var want := UiChrome.text_width(bold, label, size) + TickButton.BOX \
+			+ TickButton.PAD * 2.0
+		assert_gte(need, want - 0.01, "cups_need cannot hold %s" % label)
+	var sheet := LeagueStartSheet.new()
+	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(913, 411), Vector2(360, 780)]:
+		var touch: bool = vp.y < 500.0 or vp.x < 500.0
+		var items: Array = sheet.wizard_layout(vp, _wizard_view({"touch": touch}))
+		for id in ["wcups:England", "wcups:Portugal"]:
+			var item := _body_item(items, id)
+			var rect: Rect2 = item["rect"]
+			var label_w := UiChrome.text_width(bold, str(item["label"]),
+				LeagueWizardNationsMetrics.LABEL_SIZE)
+			assert_gte(rect.size.x,
+				label_w + TickButton.BOX + TickButton.PAD * 2.0 + 8.0 - 0.01,
+				"%s's label cannot fit at %s" % [id, vp])
+
+
+
+func test_a_dense_nation_row_keeps_its_pitch_and_two_columns() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
 	var sheet := LeagueStartSheet.new()
 	var items: Array = sheet.wizard_layout(Vector2(1600, 900), _wizard_view())
 	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
 	var spain := _body_item(items, "wcups:Spain")
 	assert_false(spain.is_empty(), "the cups tick left the form")
 	var rect: Rect2 = spain["rect"]
-	assert_gte(rect.size.y, need, "a dense cups row is shorter than the two lines it paints")
-	assert_gt(rect.size.y, LeagueStartSheet.TOGGLE_H,
-		"a dense cups row kept the single-line pitch")
+	assert_eq(rect.size.y, LeagueStartSheet.TOGGLE_H,
+		"a dense nation row grew past its pitch")
+	assert_eq(_columns(items), 2, "a dense wide wizard dropped a nation column")
+	var floors: Array = _nation_items(items)
+	for item in floors:
+		var cell: Rect2 = item["rect"]
+		assert_lte(cell.end.x, 1600.0 - 24.0 + 0.01,
+			"a dense nation row ran past the right margin")
+	assert_gt(_body_item(items, "wfloor:Spain")["rect"].size.x, 0.0,
+		"a dense nation row gave the floor select no room")
+	assert_gt(_body_item(items, "wcups:Spain")["rect"].size.x, 0.0,
+		"a dense nation row gave the cups tick no room")
 
 
 func test_uefa_is_europe_s_control_and_dies_with_europe() -> void:
@@ -358,10 +838,44 @@ func test_wide_places_several_nations_side_by_side_and_narrow_stays_one_column()
 	assert_eq(_columns(narrow), 1, "the narrow wizard grew a column")
 	for pair in [[wide, 1600.0], [desk, 1280.0], [narrow, 913.0]]:
 		var sheet_items: Array = pair[0]
-		var edge: float = float(pair[1]) - 12.0
+		var edge: float = float(pair[1]) - 24.0 + 0.01
 		for item in _nation_items(sheet_items):
 			var rect: Rect2 = item["rect"]
 			assert_lte(rect.end.x, edge, "%s runs off the sheet" % str(item["id"]))
+
+
+func test_the_new_league_columns_ignore_display_density() -> void:
+	var sheet := LeagueStartSheet.new()
+	var cases := [
+		[Vector2(1600, 900), 2],
+		[Vector2(1649, 900), 2],
+		[Vector2(1280, 720), 2],
+		[Vector2(1024, 600), 2],
+		[Vector2(1000, 600), 2],
+		[Vector2(999, 600), 1],
+		[Vector2(913, 411), 1],
+		[Vector2(411, 914), 1],
+	]
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		for entry in cases:
+			var vp: Vector2 = entry[0]
+			var usable := LeagueStartSheet.form_width(vp)
+			var cols: int = int(entry[1])
+			assert_eq(LeagueWizardNationsMetrics.columns(usable), cols,
+				"New League changed columns at %s density %s" % [vp, density])
+			assert_eq(_columns(sheet.wizard_layout(vp, _wizard_view())), cols,
+				"New League collapsed at %s density %s" % [vp, density])
+			assert_almost_eq(LeagueWizardNationsMetrics.row_width(usable, cols),
+				ResponsiveGrid.cell_width(usable, cols), 0.01,
+				"the cell width drifted at %s density %s" % [vp, density])
+		var dense: Array = sheet.wizard_layout(Vector2(1649, 900), _wizard_view())
+		assert_eq(_columns(dense), 2,
+			"scaled text collapsed the wide nation grid at density %s" % density)
+		var spain := _body_item(dense, "wcups:Spain")
+		assert_almost_eq((spain["rect"] as Rect2).size.x, LeagueWizardNationsMetrics.CUPS_W, 0.01,
+			"the cups tick left its fixed budget at density %s" % density)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
 
 
 func test_the_open_list_is_an_overlay_and_never_moves_a_row() -> void:
@@ -591,18 +1105,22 @@ func test_the_load_list_lays_out_zero_and_many_saves() -> void:
 	var open_doors := 0
 	var delete_doors := 0
 	var last_row := Rect2()
+	var columns := {}
 	for item in items:
 		if str(item["kind"]) == "save_row":
 			open_doors += 1
 			last_row = item["rect"]
+			columns[last_row.position.x] = true
 		if str(item["kind"]) == "delete":
 			delete_doors += 1
-
-
 	assert_eq(open_doors, 9, "the load list dropped a save")
 	assert_eq(delete_doors, 9, "every save needs a delete door")
-	assert_gte(last_row.end.y, LeagueChrome.HEADER + 26.0 + 46.0 * 8.0,
-		"the ninth save was laid over an earlier row")
+	assert_eq(columns.size(), 2, "nine saves at 1280 did not split across two columns")
+	var lines := int(ceil(9.0 / 2.0))
+	var row_h := StartSaveRows.row_height(false)
+	var base_y: float = LeagueChrome.HEADER + 26.0
+	assert_almost_eq(last_row.end.y, base_y + float(lines) * (row_h + StartSaveRows.ROW_GAP)
+		- StartSaveRows.ROW_GAP, 0.01, "the ninth save left the grid rhythm")
 
 
 func test_a_phone_load_row_and_its_delete_door_are_finger_sized() -> void:
@@ -634,9 +1152,11 @@ func test_the_load_sheet_spans_the_screen_and_pins_delete_all_with_saves() -> vo
 	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(913, 411), Vector2(400, 820)]:
 		var touch: bool = vp.x < 1000.0
 		var items: Array = sheet.load_layout(vp, {"saves": saves, "touch": touch})
+		var grid := ResponsiveGrid.layout(vp)
 		var row: Rect2 = _item_rect(items, "open:s0")
 		assert_almost_eq(row.position.x, 24.0, 0.01, "a load row left its margin at %s" % vp)
-		assert_almost_eq(row.size.x, vp.x - 48.0, 0.01, "a load row did not span the sheet at %s" % vp)
+		assert_almost_eq(row.size.x, float(grid["cell_w"]), 0.01,
+			"a load row left its grid cell at %s" % vp)
 		var button := _body_item(items, "delete:all")
 		assert_false(button.is_empty(), "the load sheet lost DELETE ALL SAVES at %s" % vp)
 		assert_true(bool(button.get("pinned", false)), "DELETE ALL SAVES scrolls at %s" % vp)
@@ -645,6 +1165,35 @@ func test_the_load_sheet_spans_the_screen_and_pins_delete_all_with_saves() -> vo
 		var empty: Array = sheet.load_layout(vp, {"saves": [], "touch": touch})
 		assert_true(_body_item(empty, "delete:all").is_empty(),
 			"an empty list kept DELETE ALL SAVES at %s" % vp)
+
+
+func test_the_load_grid_columns_ignore_display_density() -> void:
+	var sheet := LeagueLoadSheet.new()
+	var saves: Array = []
+	for i in range(6):
+		saves.append({"slug": "s%d" % i, "name": "Save %d" % i, "status": "in_progress",
+			"current_date": "2026-09-0%d" % (i + 1), "matchday": i + 1, "path": "",
+			"modified": i})
+	var cases := [
+		[Vector2(1600, 900), 3],
+		[Vector2(1649, 900), 3],
+		[Vector2(1280, 720), 2],
+		[Vector2(913, 411), 1],
+		[Vector2(411, 914), 1],
+	]
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		for entry in cases:
+			var vp: Vector2 = entry[0]
+			var items: Array = sheet.load_layout(vp, {"saves": saves,
+				"touch": vp.x < 1000.0})
+			var xs := {}
+			for item in items:
+				if str(item["kind"]) == "save_row":
+					xs[(item["rect"] as Rect2).position.x] = true
+			assert_eq(xs.size(), int(entry[1]),
+				"Load League chose %d columns at %s density %s" % [xs.size(), vp, density])
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
 
 
 func test_a_phone_hub_lays_every_row_and_door_for_a_finger() -> void:
@@ -2313,8 +2862,9 @@ func test_a_phone_interest_sheet_lays_its_rows_and_remove_doors_for_a_finger() -
 	var desk: Array = sheet.layout(vp, view)
 	assert_almost_eq(_item_rect(desk, "interest:add:ENG-MUN1").size.y, LeagueExtra.ROW_H, 0.01,
 		"the desktop result row left its dense pitch")
-	assert_almost_eq(_item_rect(desk, "club:ENG-MUN1").size.y, LeagueExtra.ROW_H, 0.01,
-		"the desktop shortlist row left its dense pitch")
+	assert_almost_eq(_item_rect(desk, "club:ENG-MUN1").size.y,
+		InterestRows.club_height(LeagueExtra.ROW_H), 0.01,
+		"the desktop shortlist row left its two-line stack")
 	assert_almost_eq(_item_rect(desk, "interest:remove:ENG-MUN1").size.y, LeagueExtra.ROW_H - 8.0, 0.01,
 		"the desktop REMOVE door left its dense pitch")
 
@@ -2334,6 +2884,145 @@ func test_a_phone_interest_sheet_lays_its_rows_and_remove_doors_for_a_finger() -
 	assert_true(row.encloses(door), "REMOVE left its row")
 	assert_lte(door.end.x, row.end.x - 8.0 + 0.01, "REMOVE grew into the row's edge")
 	assert_false(result.intersects(row), "the result row sits on the shortlist")
+
+
+func _next_below(items: Array, rect: Rect2) -> Rect2:
+	var best := Rect2()
+	for raw in items:
+		var other: Rect2 = (raw as Dictionary)["rect"]
+		if is_equal_approx(other.position.x, rect.position.x) \
+				and is_equal_approx(other.position.y, rect.position.y) \
+				and is_equal_approx(other.size.x, rect.size.x) \
+				and is_equal_approx(other.size.y, rect.size.y):
+			continue
+		if other.position.x >= rect.end.x - 0.01 or other.end.x <= rect.position.x + 0.01:
+			continue
+		if other.position.y < rect.end.y - 0.01:
+			continue
+		if best == Rect2() or other.position.y < best.position.y:
+			best = other
+	return best
+
+
+func _assert_bands(items: Array, tag: String) -> Vector2i:
+	var counts := Vector2i.ZERO
+	for raw in items:
+		var item: Dictionary = raw
+		var kind := str(item.get("kind", ""))
+		if kind != "caption" and kind != "note":
+			continue
+		var rect: Rect2 = item["rect"]
+		var caption := kind == "caption"
+		var design := InterestBoard.CAPTION_H if caption else InterestBoard.NOTE_H
+		var font: Font = UiTheme.bold() if caption else UiTheme.medium()
+		var size := InterestBoard.CAPTION_SIZE if caption else InterestBoard.NOTE_SIZE
+		assert_almost_eq(rect.size.y, InterestBoard.band_h(design, font, size), 0.01,
+			"a %s band did not use its helper at %s" % [kind, tag])
+		var baseline: float = rect.position.y + ChromeRhythm.row_baseline(rect.size.y, font, size)
+		var glyph_bottom: float = ChromeRhythm.bottom(font, size, baseline)
+		assert_gte(baseline - ChromeRhythm.ascent(font, size) - rect.position.y, 4.0 - 0.01,
+			"a %s band clipped its top at %s" % [kind, tag])
+		assert_lte(glyph_bottom, rect.end.y - 4.0 + 0.01,
+			"a %s band clipped its bottom at %s" % [kind, tag])
+		var next := _next_below(items, rect)
+		if next != Rect2():
+			assert_gte(next.position.y - glyph_bottom, 8.0 - 0.01,
+				"a %s band crowded the next control at %s" % [kind, tag])
+		if caption:
+			counts.x += 1
+		else:
+			counts.y += 1
+	return counts
+
+
+func test_the_interest_caption_and_note_bands_clear_their_neighbours() -> void:
+	var club := {"id": "ENG-MUN1", "name": "Manchester United", "abbr": "MUN"}
+	var view := {"query": "man", "results": [club], "clubs": [club], "touch": false,
+		"focus": "", "auto": false, "alerts": "ENG-MUN1", "mask": 0,
+		"categories": LeagueInterestAlerts.CATEGORIES}
+	var sheet := LeagueInterestSheet.new()
+	for vp in [Vector2(1600, 900), Vector2(913, 411)]:
+		for touch in [false, true]:
+			var v: Dictionary = view.duplicate(true)
+			v["touch"] = touch
+			var items: Array = sheet.layout(vp, v)
+			var counts := _assert_bands(items, "interest %s touch=%s" % [vp, touch])
+			assert_eq(counts.x, 1, "the interest sheet drew the wrong caption count")
+			for raw in items:
+				var item: Dictionary = raw
+				if str(item.get("kind", "")) == "caption":
+					assert_almost_eq((item["rect"] as Rect2).size.y,
+						InterestBoard.caption_h(), 0.01,
+						"the YOUR CLUBS caption left its band at %s touch=%s" % [vp, touch])
+			var empty: Dictionary = view.duplicate(true)
+			empty["touch"] = touch
+			empty["clubs"] = []
+			empty["results"] = []
+			empty["alerts"] = ""
+			var empty_items: Array = sheet.layout(vp, empty)
+			var empty_counts := _assert_bands(empty_items,
+				"interest empty %s touch=%s" % [vp, touch])
+			assert_eq(empty_counts.y, 1, "the empty interest note was not checked")
+			for raw in empty_items:
+				var item: Dictionary = raw
+				if str(item.get("kind", "")) == "note":
+					assert_almost_eq((item["rect"] as Rect2).size.y,
+						InterestBoard.note_h(), 0.01,
+						"the empty interest note left its band at %s touch=%s" % [vp, touch])
+
+
+func test_the_interest_club_rows_use_the_stack_pitch_and_reserve_controls() -> void:
+	var club := {"id": "ENG-MUN1", "name": "Manchester United", "abbr": "MUN"}
+	for touch in [false, true]:
+		var sheet := LeagueInterestSheet.new()
+		var view := {"query": "", "results": [], "clubs": [club], "touch": touch,
+			"focus": "", "auto": false, "alerts": "", "mask": 0}
+		var items: Array = sheet.layout(Vector2(1600, 900), view)
+		var rows := 0
+		for raw in items:
+			var item: Dictionary = raw
+			if str(item.get("kind", "")) != "club":
+				continue
+			rows += 1
+			var min_h: float = 48.0 if touch else LeagueExtra.ROW_H
+			assert_almost_eq((item["rect"] as Rect2).size.y,
+				UiChrome.tap_h(InterestRows.club_height(min_h), touch), 0.01,
+				"a Teams of Interest row left its two-line stack (touch=%s)" % touch)
+			assert_eq(float(item.get("right_reserve", 0.0)),
+				LeagueInterestSheet.ROW_RESERVE,
+				"a Teams of Interest row dropped its right-hand reserve (touch=%s)" % touch)
+			var remove: Rect2 = _item_rect(items, "interest:remove:ENG-MUN1")
+			assert_true((item["rect"] as Rect2).encloses(remove),
+				"REMOVE left its taller row (touch=%s)" % touch)
+			var chip: Rect2 = _item_rect(items, "interest:alerts:ENG-MUN1")
+			assert_almost_eq(chip.get_center().y,
+				(item["rect"] as Rect2).get_center().y, 0.01,
+				"ALERTS left the row's centre (touch=%s)" % touch)
+		assert_eq(rows, 1, "the Teams of Interest layout lost its club row")
+
+
+func test_a_long_interest_list_still_scrolls_clear_of_the_bottom_band() -> void:
+	var clubs: Array = []
+	for i in range(30):
+		clubs.append({"id": "ENG-C%d" % i, "name": "Club %d" % i, "abbr": "C%d" % i})
+	var vp := Vector2(913, 411)
+	var view := {"query": "", "results": [], "clubs": clubs, "touch": true, "focus": "",
+		"auto": false, "alerts": "", "mask": 0}
+	var items: Array = LeagueInterestSheet.new().layout(vp, view)
+	var body := _body(vp)
+	body.set_sheet(items, vp, true, 0.0)
+	assert_gt(body.max_scroll(), 0.0, "a full interest list did not overflow a phone sheet")
+	body.scroll_to(body.max_scroll())
+	var bottom := 0.0
+	for raw in body.content:
+		bottom = maxf(bottom, ((raw as Dictionary)["rect"] as Rect2).end.y)
+	assert_lte(bottom - body.scroll,
+		ChromeRhythm.usable_bottom(vp) - ChromeRhythm.SCROLL_END_PAD + 0.01,
+		"the last interest row scrolled into the reserved bottom band")
+	assert_gte(bottom - body.scroll,
+		ChromeRhythm.usable_bottom(vp) - ChromeRhythm.SCROLL_END_PAD - 0.01,
+		"the interest list kept less than the scroll end pad")
+	body.free()
 
 
 func test_a_phone_new_league_lays_its_controls_for_a_finger() -> void:
@@ -2418,7 +3107,9 @@ func test_the_wizard_names_a_clipped_sheet_with_a_scroll_cue() -> void:
 
 	var tall := _body(Vector2(1600, 1200))
 	tall.set_sheet(LeagueStartSheet.new().wizard_layout(Vector2(1600, 1200),
-		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated"}), Vector2(1600, 1200), true, 0.0)
+		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
+			"regions_closed": ["south_america", "asia_oceania"]}),
+		Vector2(1600, 1200), true, 0.0)
 	tall.cue = true
 	assert_false(tall.more_below(), "an unclipped desktop sheet drew a scroll cue")
 

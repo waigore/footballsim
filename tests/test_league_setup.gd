@@ -711,3 +711,146 @@ func test_setup_columns_and_picker_clear_the_bar_at_every_viewport() -> void:
 				"the open setup league list entered the bar at %s touch=%s" % [vp, touch])
 			screen.click("setup:picker")
 	screen.queue_free()
+
+
+func _tap_h(base: float, touch: bool) -> float:
+	return maxf(base, 44.0) if touch else base
+
+
+func _next_below(items: Array, rect: Rect2) -> Rect2:
+	var best := Rect2()
+	for raw in items:
+		var other: Rect2 = (raw as Dictionary)["rect"]
+		if is_equal_approx(other.position.x, rect.position.x) \
+				and is_equal_approx(other.position.y, rect.position.y) \
+				and is_equal_approx(other.size.x, rect.size.x) \
+				and is_equal_approx(other.size.y, rect.size.y):
+			continue
+		if other.position.x >= rect.end.x - 0.01 or other.end.x <= rect.position.x + 0.01:
+			continue
+		if other.position.y < rect.end.y - 0.01:
+			continue
+		if best == Rect2() or other.position.y < best.position.y:
+			best = other
+	return best
+
+
+func _assert_bands(items: Array, tag: String) -> Vector2i:
+	var counts := Vector2i.ZERO
+	for raw in items:
+		var item: Dictionary = raw
+		var kind := str(item.get("kind", ""))
+		if kind != "caption" and kind != "note":
+			continue
+		var rect: Rect2 = item["rect"]
+		var caption := kind == "caption"
+		var design := InterestBoard.CAPTION_H if caption else InterestBoard.NOTE_H
+		var font: Font = UiTheme.bold() if caption else UiTheme.medium()
+		var size := InterestBoard.CAPTION_SIZE if caption else InterestBoard.NOTE_SIZE
+		assert_almost_eq(rect.size.y, InterestBoard.band_h(design, font, size), 0.01,
+			"a %s band did not use its helper at %s" % [kind, tag])
+		var asc: float = font.get_ascent(size)
+		var desc: float = font.get_descent(size)
+		var glyph_top: float = rect.position.y + (rect.size.y - asc - desc) * 0.5
+		var glyph_bottom: float = glyph_top + asc + desc
+		assert_gte(glyph_top - rect.position.y, 4.0 - 0.01,
+			"a %s band clipped its top at %s" % [kind, tag])
+		assert_lte(glyph_bottom, rect.end.y - 4.0 + 0.01,
+			"a %s band clipped its bottom at %s" % [kind, tag])
+		var next := _next_below(items, rect)
+		if next != Rect2():
+			assert_gte(next.position.y - glyph_bottom, 8.0 - 0.01,
+				"a %s band crowded the next control at %s" % [kind, tag])
+		if caption:
+			counts.x += 1
+		else:
+			counts.y += 1
+	return counts
+
+
+func test_setup_caption_and_note_bands_clear_their_neighbours() -> void:
+	var club := {"id": "ENG-MUN1", "name": "Manchester United", "abbr": "MUN"}
+	var sheet := LeagueSetupSheet.new()
+	for raw in [Vector2(1280.0, 720.0), Vector2(913.0, 411.0)]:
+		var vp: Vector2 = raw
+		for touch in [false, true]:
+			var filled := {"touch": touch, "query": "man", "clubs": [club], "picks": [club],
+				"results": [club], "nations": [], "leagues": [], "league": "", "count": 1,
+				"tab": "selected", "picker_open": false, "picker_mark": "", "alerts": "",
+				"bar_shown": true, "auto": false}
+			var items: Array = sheet.layout(vp, filled)
+			var counts := _assert_bands(items, "setup %s touch=%s" % [vp, touch])
+			assert_gte(counts.x, 1, "setup lost a caption at %s touch=%s" % [vp, touch])
+			for raw_item in items:
+				var item: Dictionary = raw_item
+				if str(item.get("kind", "")) == "caption":
+					assert_almost_eq((item["rect"] as Rect2).size.y,
+						InterestBoard.caption_h(), 0.01,
+						"a setup caption left its band at %s touch=%s" % [vp, touch])
+			var empty := filled.duplicate(true)
+			empty["clubs"] = []
+			empty["picks"] = []
+			empty["results"] = []
+			empty["count"] = 0
+			var empty_items: Array = sheet.layout(vp, empty)
+			var empty_counts := _assert_bands(empty_items,
+				"setup empty %s touch=%s" % [vp, touch])
+			assert_gte(empty_counts.y, 1, "setup lost its empty note at %s touch=%s" % [vp, touch])
+			for raw_item in empty_items:
+				var item: Dictionary = raw_item
+				if str(item.get("kind", "")) == "note":
+					assert_almost_eq((item["rect"] as Rect2).size.y, InterestBoard.note_h(),
+						0.01, "the setup empty note left its band at %s touch=%s" % [vp, touch])
+
+
+func test_setup_club_rows_use_the_stack_pitch_and_reserve_controls() -> void:
+	var club := {"id": "ENG-MUN1", "name": "Manchester United", "abbr": "MUN"}
+	var sheet := LeagueSetupSheet.new()
+	for vp in [Vector2(1280.0, 720.0), Vector2(913.0, 411.0)]:
+		for touch in [false, true]:
+			var view := {"touch": touch, "query": "man", "clubs": [club], "picks": [],
+				"results": [], "nations": [], "leagues": [], "league": "", "count": 1,
+				"tab": "selected", "picker_open": false, "picker_mark": "", "alerts": "",
+				"bar_shown": true, "auto": false}
+			var items: Array = sheet.layout(vp, view)
+			var row := _item(items, "club:ENG-MUN1")
+			assert_false(row.is_empty(),
+				"setup drew no club row at %s touch=%s" % [vp, touch])
+			var min_h: float = 48.0 if touch else LeagueExtra.ROW_H + 6.0
+			assert_almost_eq((row["rect"] as Rect2).size.y,
+				_tap_h(InterestRows.club_height(min_h), touch), 0.01,
+				"a setup club row left its two-line stack at %s touch=%s" % [vp, touch])
+			assert_eq(float(row.get("right_reserve", 0.0)), LeagueSetupSheet.ROW_RESERVE,
+				"a setup club row dropped its right-hand reserve at %s touch=%s" % [vp, touch])
+			var remove := _item(items, "setup:remove:ENG-MUN1")
+			assert_true((row["rect"] as Rect2).encloses(remove["rect"] as Rect2),
+				"REMOVE left its taller setup row at %s touch=%s" % [vp, touch])
+			var alerts := _item(items, "setup:alerts:ENG-MUN1")
+			assert_almost_eq((alerts["rect"] as Rect2).get_center().y,
+				(row["rect"] as Rect2).get_center().y, 0.01,
+				"ALERTS left the setup row's centre at %s touch=%s" % [vp, touch])
+
+
+func test_a_long_setup_club_list_still_scrolls_clear_of_the_bottom_band() -> void:
+	var clubs: Array = []
+	for i in range(30):
+		clubs.append({"id": "ENG-C%d" % i, "name": "Club %d" % i, "abbr": "C%d" % i})
+	var vp := Vector2(913.0, 411.0)
+	var view := {"touch": true, "query": "club", "clubs": clubs, "picks": [], "results": [],
+		"nations": [], "leagues": [], "league": "", "count": clubs.size(),
+		"tab": "selected", "picker_open": false, "picker_mark": "", "alerts": "",
+		"bar_shown": true, "auto": false}
+	var items: Array = LeagueSetupSheet.new().layout(vp, view)
+	var body := LeagueBody.new()
+	body.set_sheet(items, vp, true, 0.0)
+	assert_gt(body.max_scroll(), 0.0, "a full setup club list did not overflow a phone sheet")
+	body.scroll_to(body.max_scroll())
+	var bottom := 0.0
+	for raw in body.content:
+		bottom = maxf(bottom, ((raw as Dictionary)["rect"] as Rect2).end.y)
+	var usable: float = vp.y - 56.0
+	assert_lte(bottom - body.scroll, usable - 24.0 + 0.01,
+		"the last setup club scrolled into the reserved bottom band")
+	assert_gte(bottom - body.scroll, usable - 24.0 - 0.01,
+		"the setup list kept less than the scroll end pad")
+	body.free()

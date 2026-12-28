@@ -45,9 +45,11 @@ static func meet(war: Dictionary, date: String) -> void:
 	MarketWarRecords.event(war_id, date, EVENT, parent, "match")
 
 
-static func prioritise(war: Dictionary, rows: Array) -> Array:
-	var parent := holder(war)
-	if parent == "" or rows.size() < 2:
+static func prioritise(war: Dictionary, rows: Array, holder_known: Variant = null) -> Array:
+	if rows.size() < 2:
+		return rows
+	var parent := str(holder_known) if holder_known != null else holder(war)
+	if parent == "":
 		return rows
 	var top := 0
 	var pick := -1

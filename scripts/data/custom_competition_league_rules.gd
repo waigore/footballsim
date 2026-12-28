@@ -3,7 +3,7 @@ extends RefCounted
 
 
 const MAX_CLUBS := 40
-const MAX_GROUPS := 8
+const MAX_GROUPS := 9
 const REST_DAYS := 3
 const MAX_MATCHDAYS := 80
 const MAX_MEETINGS := 4

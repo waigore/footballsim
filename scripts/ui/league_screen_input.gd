@@ -9,7 +9,17 @@ func _init(host: Control) -> void:
 			if not screen.touch:
 				return {}
 			var zone: Dictionary = screen.hints.at(p)
-			return zone if bool(zone.get("hold", false)) else {}
+			if not zone.is_empty():
+				return zone if bool(zone.get("hold", false)) else {}
+			if screen.rows_hints == null or screen.body == null:
+				return {}
+			if DateOverlay.sheet_list_open(screen):
+				return {}
+			if not Rect2(screen.body.position, screen.body.size).has_point(p):
+				return {}
+			var offset := Vector2(screen.body.hscroll, screen.body.scroll)
+			var found: Dictionary = screen.rows_hints.at(p + offset)
+			return found if bool(found.get("hold", false)) else {}
 	watch_confirm = LeagueWatchConfirm.new()
 	watch_confirm.name = "WatchConfirm"
 	host.add_child(watch_confirm)

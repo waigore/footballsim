@@ -368,3 +368,86 @@ func test_a_named_hint_reveals_its_full_text() -> void:
 	over.show_text({"rect": Rect2(10.0, 10.0, 60.0, 12.0), "date": "", "text": ""},
 		Vector2(400.0, 200.0))
 	over.queue_free()
+
+
+class _FakePinned extends RefCounted:
+	var open := true
+
+	func list_open() -> bool:
+		return open
+
+
+func test_a_text_tooltip_wraps_inside_a_narrow_viewport() -> void:
+	var over := DateOverlay.new()
+	over._ready()
+	var text := "TACA DE PORTUGAL · TACA DA LIGA · SUPERTACA"
+	var vp := Vector2(160.0, 400.0)
+	over.show_text({"rect": Rect2(120.0, 60.0, 30.0, 20.0), "text": text}, vp)
+	var panel := over.tooltip.get_node("Panel") as Panel
+	var label := over.tooltip.get_node("Label") as Label
+	assert_true(over.tooltip.visible, "a text hint showed no bubble")
+	assert_eq(label.text, text, "the wrapped bubble dropped part of the cup list")
+	assert_lte(panel.size.x, vp.x - DateTooltip.EDGE * 2.0 + 0.01,
+		"the tooltip runs past the phone's side margins")
+	assert_lte(panel.size.x, DateTooltip.MAX_W + 0.01, "the tooltip exceeded its maximum width")
+	assert_gte(panel.position.x, DateTooltip.EDGE - 0.01, "the tooltip hung off the left")
+	assert_lte(panel.position.x + panel.size.x, vp.x - DateTooltip.EDGE + 0.01,
+		"the tooltip hung off the right")
+	assert_gt(panel.size.y, DateHints.BUBBLE_H, "a wrapped list stayed one line tall")
+	over.queue_free()
+
+
+func test_a_tooltip_flips_above_when_the_tick_sits_on_the_floor() -> void:
+	var over := DateOverlay.new()
+	over._ready()
+	var vp := Vector2(400.0, 300.0)
+	over.show_text({"rect": Rect2(20.0, 218.0, 70.0, 20.0), "text": "FA CUP"}, vp)
+	var panel := over.tooltip.get_node("Panel") as Panel
+	assert_lte(panel.position.y + panel.size.y, 218.0 + 0.01,
+		"a low tick opened its tooltip below the fold")
+	assert_lte(panel.position.y + panel.size.y, vp.y - 56.0 + 0.01,
+		"the tooltip ran into the reserved bottom band")
+	over.queue_free()
+
+
+func test_a_scrolled_row_keeps_its_tooltip_on_the_tick() -> void:
+	var over := DateOverlay.new()
+	over._ready()
+	var rows := DateHints.new()
+	rows.add_text(Rect2(18.0, 140.0, 80.0, 24.0), "COPA DEL REY · SUPERCOPA", true)
+	over.screen = {
+		"mouse": Vector2(40.0, 105.0), "hints": DateHints.new(), "rows_hints": rows,
+		"touch": false, "holding": false,
+	}
+	over.body = {"position": Vector2(0.0, 60.0), "size": Vector2(800.0, 600.0),
+		"scroll": 40.0, "hscroll": 10.0}
+	var zone := over.zone_at()
+	assert_eq(str(zone.get("text", "")), "COPA DEL REY · SUPERCOPA",
+		"the scrolled cup hint was not found")
+	assert_eq(zone["rect"], Rect2(18.0, 140.0, 80.0, 24.0),
+		"the row hint left the sheet's content coordinates")
+	over.show_text(zone, Vector2(800.0, 600.0))
+	var panel := over.tooltip.get_node("Panel") as Panel
+	assert_almost_eq(panel.position.y, (140.0 - 40.0) + 24.0 + 2.0, 0.01,
+		"the bubble did not follow the scrolled tick")
+	assert_almost_eq(panel.position.x, 18.0 - 10.0, 0.01,
+		"the bubble did not follow the scrolled tick sideways")
+	over.queue_free()
+
+
+func test_an_open_floor_list_suppresses_row_tooltips() -> void:
+	var rows := DateHints.new()
+	rows.add_text(Rect2(18.0, 140.0, 80.0, 24.0), "COPA DEL REY · SUPERCOPA", true)
+	var pinned := _FakePinned.new()
+	var over := DateOverlay.new()
+	over.screen = {
+		"mouse": Vector2(50.0, 145.0), "hints": DateHints.new(), "rows_hints": rows,
+		"touch": false, "holding": false, "pinned": pinned,
+	}
+	over.body = {"position": Vector2(0.0, 60.0), "size": Vector2(800.0, 600.0),
+		"scroll": 0.0, "hscroll": 0.0}
+	assert_true(over.zone_at().is_empty(), "an open floor list still showed a cup tooltip")
+	pinned.open = false
+	assert_eq(str(over.zone_at().get("text", "")), "COPA DEL REY · SUPERCOPA",
+		"a closed floor list kept suppressing cup tooltips")
+	over.queue_free()
