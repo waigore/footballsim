@@ -651,7 +651,7 @@ func test_the_picker_count_sits_in_the_header_once_and_fits_every_size() -> void
 			_open_picker(vp, touch, PICKER_SNAPSHOT)
 			var plan := _picker_plan(vp, touch, PICKER_SNAPSHOT)
 			var line: String = sheet.header_line()
-			assert_true(line.begins_with("1162 CLUBS · "),
+			assert_true(line.begins_with("1384 CLUBS · "),
 				"the all-competitions count lost its live number: %s" % line)
 			assert_true(line.ends_with(" COMPETITIONS"),
 				"the all-competitions count lost its competition number: %s" % line)

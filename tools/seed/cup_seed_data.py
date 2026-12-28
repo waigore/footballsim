@@ -1291,14 +1291,10 @@ SPANISH_STUBS = [
     ('UE Porreres', 'POR', 'Porreres', 4, 'south', 62),
 ]
 
-## The four Serie C clubs of the real 2026/27 preliminary round. The seed ships
-## no Italian third tier, so the Coppa's lower pool is an identity and a band.
-ITALIAN_STUBS = [
-    ('Catania', 'CTA', 'Catania', 3, 'south', 65),
-    ('Potenza', 'POT', 'Potenza', 3, 'south', 65),
-    ('Ravenna', 'RAV', 'Ravenna', 3, 'north', 65),
-    ('Union Brescia', 'BRE', 'Brescia', 3, 'north', 65),
-]
+## The four Serie C clubs of the real 2026/27 preliminary round, now live SC3
+## clubs (DR-20261225-19): the seed ships no Serie C stubs, so the Coppa's lower
+## pool is the real SC3 clubs named here.
+CI_PRELIMINARY_C = ["Catania", "Potenza", "Ravenna", "Union Brescia"]
 
 ## The 26 amateur clubs that top the KNVB Beker's 38 domestic entrants up to the
 ## real 64-club bracket. The seed ships no Dutch amateur tier, so each is an

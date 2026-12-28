@@ -8,7 +8,7 @@ const NARROW_LABELS := {
 	"PL": "PL", "CH": "CHAMP", "L1": "L1", "L2": "L2", "NL": "NL",
 	"LL": "LL", "BL": "BL", "BL2": "2.BL", "FAC": "FAC", "EFLC": "EFLC",
 	"CS": "CS", "CDR": "CDR", "SCE": "SCE", "DFBP": "DFBP", "DFLS": "DFLS",
-	"SA": "SA", "SB": "SB", "UCL": "UCL", "UEL": "UEL", "UECL": "UECL",
+	"SA": "SA", "SB": "SB", "SC3": "SC3", "SD": "SD", "UCL": "UCL", "UEL": "UEL", "UECL": "UECL",
 	"CI": "CI", "SCI": "SCI", "LL2": "LL2", "ER": "ER", "ED": "ED",
 	"LL3": "LL3", "LL4": "LL4",
 	"FL": "FRA", "FL2": "FRA2", "CDF": "CDF", "TDC": "TDC",

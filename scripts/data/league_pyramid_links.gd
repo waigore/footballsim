@@ -6,7 +6,7 @@ const BUILT_IN := {
 	"England": ["PL", "CH", "L1", "L2", "NL"],
 	"Spain": ["LL", "LL2", "LL3", "LL4"],
 	"Germany": ["BL", "BL2"],
-	"Italy": ["SA", "SB"],
+	"Italy": ["SA", "SB", "SC3", "SD"],
 	"Netherlands": ["ER", "ED"],
 	"France": ["FL", "FL2"],
 	"Portugal": ["LP1", "LP2"],

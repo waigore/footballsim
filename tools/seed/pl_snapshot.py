@@ -49,8 +49,9 @@ import sys as _sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cup_seed_data import (  # noqa: E402
     CUPS, NAME_POOLS, NORTH_CITIES, PL_EUROPE, PRIORS, SPANISH_NORTH,
-    CI_PRELIMINARY, CI_SEEDS, ENGLISH_STUBS, GERMAN_STUBS, SPANISH_STUBS,
-    ITALIAN_STUBS, DUTCH_STUBS, DUTCH_NORTH_CITIES, FRENCH_STUBS, FRENCH_NORTH_CITIES,
+    CI_PRELIMINARY, CI_PRELIMINARY_C, CI_SEEDS, ENGLISH_STUBS, GERMAN_STUBS,
+    SPANISH_STUBS, DUTCH_STUBS, DUTCH_NORTH_CITIES, FRENCH_STUBS,
+    FRENCH_NORTH_CITIES,
 )
 from uefa_seed_data import (  # noqa: E402
     ACCESS as UEFA_ACCESS,
@@ -148,6 +149,10 @@ from israel_seed import (  # noqa: E402
     IPL as ISRAEL_IPL, IL2 as ISRAEL_IL2, ISRAELI_STUBS,
     verify_problems as israel_verify_problems,
 )
+from italy_lower_seed import (  # noqa: E402
+    SERIE_C, SERIE_D, RESERVE_OF as ITALY_LOWER_RESERVE_OF, SD_RESERVE_STUBS,
+    verify_problems as italy_lower_verify_problems,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in _sys.path:
@@ -212,6 +217,7 @@ RESERVE_OF = {
     "GSL2": dict(GREECE_RESERVE_OF),
     "CZ2": dict(CZECH_RESERVE_OF),
     "AL2": dict(AUSTRIA_RESERVE_OF),
+    "SC3": dict(ITALY_LOWER_RESERVE_OF.get("SC3", {})),
 }
 CLUB_ID_RE = re.compile(r"^([A-Z]{3})-([A-Z0-9]{2,5})([1-9][0-9]*)$")
 PLAYER_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -703,6 +709,50 @@ COMPETITIONS = {
             "relegation_places": 3, "playout_places": 2,
             "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
             "season_start": "2026-08-22", "season_end": "2027-05-09",
+            "weekend_bias": 0.85, "midweek_matchdays": 6,
+        },
+    },
+    # The Italian lower pair (DR-20261225-19, #2587): Serie C (SC3) is 60 clubs
+    # in three regional groups of 20 over 38 matchdays, and Serie D (SD) is 162
+    # clubs in nine regional groups of 18 over 34 matchdays with a closed floor
+    # of two. ESPN has no usable 2026/27 field, so both ship curated from
+    # `tools/seed/italy_lower_seed.py` with synthesised squads. Italian ids
+    # carry `ITA-`, and the four Serie A U23 sides sit in SC3.
+    "SC3": {
+        "espn": "",
+        "source": "italy",
+        "name": "Serie C",
+        "short_name": "SERIE C",
+        "country": "Italy",
+        "strength": (67.0, 57.0),
+        "capacity": (14000, 1500),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 20, "groups": 3,
+            "matchdays": 38, "promotion_places": 1, "promotion_playoff_places": 4,
+            "relegation_places": 1, "relegation_playoff_places": 0,
+            "playout_places": 4, "promotion_skip_gap": 0,
+            "playoff_format": "serie_c_twelve",
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-08-29", "season_end": "2027-05-09",
+            "weekend_bias": 0.85, "midweek_matchdays": 6,
+        },
+    },
+    "SD": {
+        "espn": "",
+        "source": "italy",
+        "name": "Serie D",
+        "short_name": "SERIE D",
+        "country": "Italy",
+        "strength": (61.0, 51.0),
+        "capacity": (10000, 500),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 18, "groups": 9,
+            "matchdays": 34, "promotion_places": 1, "promotion_playoff_places": 0,
+            "relegation_places": 0, "relegation_playoff_places": 0,
+            "floor_places": 2, "playout_places": 0, "promotion_skip_gap": 0,
+            "playoff_format": "",
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-08-29", "season_end": "2027-05-02",
             "weekend_bias": 0.85, "midweek_matchdays": 6,
         },
     },
@@ -3051,6 +3101,106 @@ def _seed_lower_table_and_fixtures(competition_id: str, snapshot: dict,
     snapshot["fixtures"] = kept_fx + fixtures
 
 
+def _italy_lower_rows(competition_id: str) -> list[tuple[str, tuple]]:
+    """(group label, (display name, abbr, city, stadium, capacity, region)) rows."""
+    groups = SERIE_C if competition_id == "SC3" else SERIE_D
+    return [(group, row) for group, rows in groups.items() for row in rows]
+
+
+def seed_italian_lower(competition_id: str, snapshot: dict) -> None:
+    """Seed Serie C or Serie D from the curated Italian lower-tier identities.
+
+    No usable ESPN 2026/27 field exists for either tier, so the clubs are the
+    identities `tools/seed/italy_lower_seed.py` carries (name, ground, group,
+    region) and the squads are synthesised like a cup stub's. Table rows start
+    level and fixtures are a full double round robin inside each group, so
+    `verify` sees a complete field. The four Serie A U23 sides ship
+    `reserve_of` pointing at their Serie A parent, and SD also carries four
+    inactive reserve stubs for an expelled U23 side.
+    """
+    spec = spec_for(competition_id)
+    rows = _italy_lower_rows(competition_id)
+    if not rows:
+        raise SystemExit(f"{competition_id} has no authored club rows")
+    high, low = spec.get("strength", (66.0, 56.0))
+    size = len(rows)
+    taken = {str(c["id"]) for c in snapshot.get("clubs", [])
+             if str(c.get("competition_id", "PL")) != competition_id}
+    taken_players = {str(p["id"]) for c in snapshot.get("clubs", [])
+                     for p in c.get("players", []) if PLAYER_ID_RE.match(str(p.get("id", "")))}
+    prior = {(str(c.get("abbr", "")), str(c.get("name", ""))): str(c["id"])
+             for c in snapshot.get("clubs", [])
+             if str(c.get("competition_id", "PL")) == competition_id
+             and CLUB_ID_RE.match(str(c.get("id", "")))}
+    seeded: list[dict] = []
+    rank = 0
+    for group, (name, abbr, city, stadium, capacity, region) in rows:
+        club_id = (prior.get((abbr, name))
+                   or club_id_for(competition_id, abbr, taken))
+        taken.add(club_id)
+        rank += 1
+        digest = hashlib.sha1(name.encode("utf-8")).hexdigest()
+        h = int(digest[:8], 16)
+        color = STUB_COLORS[h % len(STUB_COLORS)]
+        style = {k: round(0.5 + _jitter(name + k, 12) / 100.0, 2) for k in STYLE_KEYS}
+        base = float(high) - float(rank - 1) * ((float(high) - float(low))
+                                                / float(max(size - 1, 1)))
+        players = _stub_squad("Italy", name, int(round(base)))
+        for p in players:
+            minted = player_id_for("", name, str(p["name"]), taken_players)
+            p["id"] = minted
+            taken_players.add(minted)
+        seeded.append({
+            "id": club_id, "competition_id": competition_id, "country": "Italy",
+            "name": name, "short": city, "abbr": abbr, "nickname": "",
+            "manager": "The Manager", "stadium": stadium, "city": city,
+            "capacity": int(capacity), "formation": "4-2-3-1",
+            "color": color, "color_dark": _shade(color, 0.65),
+            "color_light": _shade(color, 1.35), "shorts": "#ffffff",
+            "gk_color": "#1a1a1a", "text": _ink(color), "style": style,
+            "players": players, "reserve_of": "", "zone": group, "region": region,
+            "preferred_formation": DEFAULT_FORMATION,
+            "second_formation": "", "formation_source": "stub",
+            "formation_profile": {},
+        })
+    reserves: list[dict] = []
+    if competition_id == "SD":
+        for name, abbr, city, stadium, capacity, region in SD_RESERVE_STUBS:
+            club_id = (prior.get((abbr, name))
+                       or club_id_for(competition_id, abbr, taken))
+            taken.add(club_id)
+            digest = hashlib.sha1(name.encode("utf-8")).hexdigest()
+            h = int(digest[:8], 16)
+            color = STUB_COLORS[h % len(STUB_COLORS)]
+            style = {k: round(0.5 + _jitter(name + k, 12) / 100.0, 2) for k in STYLE_KEYS}
+            players = _stub_squad("Italy", name, int(round(float(low))))
+            for p in players:
+                minted = player_id_for("", name, str(p["name"]), taken_players)
+                p["id"] = minted
+                taken_players.add(minted)
+            reserves.append({
+                "id": club_id, "competition_id": competition_id, "country": "Italy",
+                "name": name, "short": city, "abbr": abbr, "nickname": "",
+                "manager": "The Manager", "stadium": stadium, "city": city,
+                "capacity": int(capacity), "formation": "4-2-3-1",
+                "color": color, "color_dark": _shade(color, 0.65),
+                "color_light": _shade(color, 1.35), "shorts": "#ffffff",
+                "gk_color": "#1a1a1a", "text": _ink(color), "style": style,
+                "players": players, "reserve_of": "", "zone": "", "region": region,
+                "stub": 1, "tier": 4,
+                "preferred_formation": DEFAULT_FORMATION,
+                "second_formation": "", "formation_source": "stub",
+                "formation_profile": {},
+            })
+    kept = [c for c in snapshot.get("clubs", [])
+            if str(c.get("competition_id", "PL")) != competition_id]
+    snapshot["clubs"] = kept + seeded + reserves
+    for club in seeded:
+        club["reserve_of"] = reserve_senior(snapshot, competition_id, str(club["abbr"]),
+                                            str(club["id"]))
+    _seed_lower_table_and_fixtures(competition_id, snapshot, seeded)
+
+
 def seed_portugal_lower(competition_id: str, snapshot: dict) -> None:
     """Seed Liga Portugal 2 from the curated 2026/27 snapshot.
 
@@ -4117,7 +4267,6 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("England", "FAC", ENGLISH_STUBS),
         ("Germany", "DFBP", GERMAN_STUBS),
         ("Spain", "CDR", spanish),
-        ("Italy", "CI", ITALIAN_STUBS),
         ("Netherlands", "KNVB", DUTCH_STUBS),
         ("France", "CDF", FRENCH_STUBS),
         ("Portugal", "TDP", PORTUGUESE_STUBS),
@@ -4222,11 +4371,15 @@ def _entry_members(snapshot: dict) -> list[dict]:
         add("DFBP", club_row, "R1")
 
     ci_preliminary = set(CI_PRELIMINARY)
+    ci_preliminary_c = set(CI_PRELIMINARY_C)
     ci_seeded = set(CI_SEEDS)
     for club_row in by_comp.get("SB", []):
         add("CI", club_row, "PR" if str(club_row["name"]) in ci_preliminary else "R1")
     for club_row in by_comp.get("SA", []):
         add("CI", club_row, "R16" if str(club_row["name"]) in ci_seeded else "R1")
+    for club_row in by_comp.get("SC3", []):
+        if str(club_row["name"]) in ci_preliminary_c:
+            add("CI", club_row, "PR")
     for club_row in by_comp.get("CI", []):
         add("CI", club_row, "PR")
 
@@ -5401,6 +5554,8 @@ def cmd_seed(args: argparse.Namespace) -> int:
             seed_israel(cid, snapshot, args.season)
         elif spec.get("source") == "scotland":
             seed_scotland(cid, snapshot, args.season)
+        elif spec.get("source") == "italy":
+            seed_italian_lower(cid, snapshot)
         else:
             seed_competition(cid, args.season, snapshot)
         if cid not in TOP_FLIGHTS:
@@ -6237,6 +6392,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
     problems.extend(switzerland_verify_problems(snapshot))
     problems.extend(israel_verify_problems(snapshot))
     problems.extend(scotland_verify_problems(snapshot))
+    problems.extend(italy_lower_verify_problems(snapshot))
     problems.extend(afc_problems(snapshot))
     comps = [str(c["id"]) for c in snapshot["competitions"]]
     if SEED_DB.exists():
@@ -6310,7 +6466,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
                             f"{cid}: reserve side {club['id']} entered the Greek Cup")
             continue
         need = CLUB_COUNTS.get(cid, 20)
-        clubs = comp_clubs(snapshot, cid)
+        clubs = [c for c in comp_clubs(snapshot, cid) if not int(c.get("stub", 0))]
         comp_rules = spec_for(cid)["rules"]
         groups = int(comp_rules.get("groups", 1))
         expect_clubs = need * groups if groups > 1 else need
