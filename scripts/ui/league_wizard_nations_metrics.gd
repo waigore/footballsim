@@ -5,16 +5,23 @@ extends RefCounted
 const HEAD_SIZE := 10
 const LABEL_SIZE := 10
 const REASON_SIZE := 8
+const ROW_MAX_COLS := 2
+const NATION_COL_MIN := 470.0
 const NAME_MIN := 64.0
 const NAME_MAX := 112.0
 const NAME_GAP := 10.0
 const CUPS_W := 132.0
 const CUPS_REASON := "CUPS NEED A LEAGUE"
 const SELECT_LABEL := "ALL"
+const REGION_HEAD_H := 34.0
+
+
+static func columns(room: float) -> int:
+	return ResponsiveGrid.columns(room, NATION_COL_MIN, ROW_MAX_COLS)
 
 
 static func row_cols(room: float) -> int:
-	return ResponsiveGrid.columns(room)
+	return columns(room)
 
 
 static func row_width(room: float, cols: int) -> float:
@@ -35,7 +42,7 @@ static func head_h() -> float:
 
 
 static func region_head_h(touch: bool) -> float:
-	return maxf(head_h(), UiChrome.tap_h(TickButton.BOX + 8.0, touch))
+	return UiChrome.tap_h(REGION_HEAD_H, touch)
 
 
 static func region_tick_need() -> float:
@@ -44,7 +51,7 @@ static func region_tick_need() -> float:
 
 
 static func nation_row_h(touch: bool) -> float:
-	return maxf(UiChrome.tap_h(LeagueStartSheet.TOGGLE_H, touch), TickButton.caption_height() + 4.0)
+	return UiChrome.tap_h(LeagueStartSheet.TOGGLE_H, touch)
 
 
 static func name_column(groups: Array) -> float:

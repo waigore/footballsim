@@ -142,6 +142,7 @@ func _paint() -> void:
 		fill = UiTheme.color(&"panel_light")
 		edge = Color(UiTheme.color(&"gold"), 0.45)
 	add_theme_stylebox_override("panel", BoardPool.plate(fill, RADIUS, edge, 1))
+	_label.add_theme_font_size_override("font_size", ChromeDensity.read_size(LABEL_SIZE))
 	_label.text = label_text()
 	_label.add_theme_color_override("font_color", ink)
 	_flag.visible = flag != null

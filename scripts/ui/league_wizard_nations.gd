@@ -3,8 +3,9 @@ extends RefCounted
 
 
 const ROW_GAP := 4.0
-const BLOCK_GAP := 4.0
-const HEAD_GAP := 6.0
+const HEAD_GAP := 12.0
+const CONTINENTAL_GAP := 12.0
+const SECTION_GAP := 24.0
 const REASONS := {"uefa": "NEEDS A EUROPEAN NATION", "conmebol": "NEEDS A SOUTH AMERICAN NATION",
 	"afc": "NEEDS AN ASIA-OCEANIA NATION"}
 
@@ -37,21 +38,28 @@ static func layout(view: Dictionary, x: float, y: float, room: float, touch: boo
 	var pitch := toggle_h + ROW_GAP
 	var floors := floors_of(view)
 	var groups := nation_groups(view)
-	var cols := ResponsiveGrid.columns(room)
+	var cols := LeagueWizardNationsMetrics.columns(room)
 	var cell_w := ResponsiveGrid.cell_width(room, cols)
-	var name_w := minf(LeagueWizardNationsMetrics.name_column(groups),
-		maxf(cell_w * 0.4, LeagueWizardNationsMetrics.NAME_MIN))
 	var region_head := LeagueWizardNationsMetrics.region_head_h(touch)
 	var tick_w := LeagueWizardNationsMetrics.region_tick_need()
+	var raw_closed: Variant = view.get("regions_closed", [])
+	var closed: Array = raw_closed if raw_closed is Array else []
+	var name_w := minf(LeagueWizardNationsMetrics.name_column(groups),
+		minf(room * 0.4, cell_w * 0.4))
 	for group in groups:
-		items.append_array(header(str(group["label"]).to_upper(), str(group.get("id", "")),
-			floors, x, y, room, tick_w, region_head))
+		var region_id := str(group.get("id", ""))
+		var collapsed := _collapsed(region_id, closed)
+		items.append_array(header(view, group, floors, x, y, room, tick_w, region_head,
+			collapsed))
+		if collapsed:
+			y += region_head + SECTION_GAP
+			continue
 		y += region_head + HEAD_GAP
 		var continental: Dictionary = group.get("continental", {})
 		if not continental.is_empty():
-			items.append(_continental(view, floors, continental, str(group.get("id", "")),
-				x, y, room, toggle_h))
-			y += toggle_h + HEAD_GAP
+			items.append(_continental(view, floors, continental, region_id, x, y, room,
+				toggle_h))
+			y += toggle_h + CONTINENTAL_GAP
 		var line := 0
 		for country in (group.get("countries", []) as Array):
 			var nation := str(country)
@@ -62,13 +70,19 @@ static func layout(view: Dictionary, x: float, y: float, room: float, touch: boo
 				y, name_w, cell_w, toggle_h))
 			line += 1
 		if line > 0:
-			y += pitch
-		y += BLOCK_GAP
+			y += toggle_h
+		y += SECTION_GAP
 	var custom := LeagueWizardCustomUi.layout(view, x, y, room, touch,
 		LeagueWizardNationsMetrics.head_h(), toggle_h)
 	items.append_array(custom["items"])
 	y = float(custom["y"])
 	return {"items": items, "y": y}
+
+
+static func _collapsed(region_id: String, closed: Array) -> bool:
+	if region_id == "" or region_id == LeagueRegions.UNGROUPED:
+		return false
+	return closed.has(region_id)
 
 
 static func open_list(items: Array, view: Dictionary, touch: bool, vp: Vector2) -> Dictionary:
@@ -122,15 +136,25 @@ static func scrolling(items: Array) -> Array:
 	return out
 
 
-static func header(label: String, region_id: String, floors: Dictionary, x: float, y: float,
-		room: float, tick_w: float, tick_h: float) -> Array:
+static func header(view: Dictionary, group: Dictionary, floors: Dictionary, x: float, y: float,
+		room: float, tick_w: float, tick_h: float, collapsed: bool) -> Array:
+	var region_id := str(group.get("id", ""))
+	var label := str(group.get("label", "")).to_upper()
 	if region_id == "" or region_id == LeagueRegions.UNGROUPED:
 		return [{"id": "", "kind": "country", "label": label,
 			"rect": Rect2(x, y, room, LeagueWizardNationsMetrics.head_h())}]
 	var label_w := maxf(room - tick_w - ResponsiveGrid.GUTTER, 0.0)
-	var state := LeagueWizardRegions.state(floors, LeagueRegions.countries_in(region_id))
+	var countries := LeagueRegions.countries_in(region_id)
+	var state := LeagueWizardRegions.state(floors, countries)
+	var continental: Dictionary = group.get("continental", {})
+	var key := LeagueWizardRegions.continental_key(region_id)
+	if key == "":
+		key = "uefa"
+	var summary := LeagueWizardRegions.summary(floors, countries, continental, region_id,
+		bool(view.get(key, false)))
 	return [
-		{"id": "", "kind": "country", "label": label,
+		{"id": "wfold:" + region_id, "kind": "region_head", "label": label,
+			"summary": summary, "expanded": not collapsed, "rule_w": room,
 			"rect": Rect2(x, y, label_w, tick_h)},
 		{"id": "wregion:" + region_id, "kind": "region",
 			"label": LeagueWizardNationsMetrics.SELECT_LABEL,
@@ -143,7 +167,9 @@ static func header(label: String, region_id: String, floors: Dictionary, x: floa
 static func _row(view: Dictionary, nation: String, floors: Dictionary, x: float, y: float,
 		name_w: float, cell_w: float, toggle_h: float) -> Array:
 	var items: Array = []
-	items.append({"id": "wname:" + nation, "kind": "nation", "label": nation.to_upper(),
+	var shown := LeagueColumns.fit_name(nation.to_upper(), UiTheme.bold(),
+		LeagueWizardNationsMetrics.HEAD_SIZE, name_w)
+	items.append({"id": "wname:" + nation, "kind": "nation", "label": shown,
 		"rect": Rect2(x, y, name_w, toggle_h)})
 	var control_x := x + name_w + LeagueWizardNationsMetrics.NAME_GAP
 	var room_w := maxf(cell_w - name_w - LeagueWizardNationsMetrics.NAME_GAP, 0.0)

@@ -172,6 +172,8 @@ func test_a_country_switched_off_creates_a_save_without_its_cups() -> void:
 
 func test_every_nations_cups_tick_shows_its_count_and_cup_list() -> void:
 	open_wizard()
+	if has_id("wfold:asia_oceania"):
+		press_id("wfold:asia_oceania")
 	var expected := {"England": "3 CUPS", "Spain": "2 CUPS", "Portugal": "3 CUPS",
 		"Japan": "2 CUPS", "Switzerland": "1 CUP"}
 	for country in expected:
