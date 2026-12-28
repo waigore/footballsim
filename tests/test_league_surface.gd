@@ -2169,3 +2169,17 @@ func test_the_status_bar_shows_on_open_season_screens_and_never_on_creation_scre
 		assert_false(screen.status_bar.shown(), "the %s screen kept a status bar" % mode)
 	screen.season = season
 	_hub()
+
+
+func test_a_hub_refresh_reads_followed_clubs_once_for_the_search_frame() -> void:
+	_hub()
+	PLDatabase.trace_log.clear()
+	PLDatabase.trace_enabled = true
+	screen.refresh()
+	PLDatabase.trace_enabled = false
+	var reads := 0
+	for sql in PLDatabase.trace_log:
+		if str(sql).contains("JOIN club c ON c.id = i.club_id"):
+			reads += 1
+	PLDatabase.trace_log.clear()
+	assert_eq(reads, 2, "a hub refresh read followed clubs %d times" % reads)
