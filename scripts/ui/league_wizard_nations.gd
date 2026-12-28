@@ -5,7 +5,6 @@ extends RefCounted
 const ROW_GAP := 4.0
 const BLOCK_GAP := 4.0
 const HEAD_GAP := 6.0
-const CUPS_MIN := 96.0
 const REASONS := {"uefa": "NEEDS A EUROPEAN NATION", "conmebol": "NEEDS A SOUTH AMERICAN NATION",
 	"afc": "NEEDS AN ASIA-OCEANIA NATION"}
 
@@ -38,36 +37,31 @@ static func layout(view: Dictionary, x: float, y: float, room: float, touch: boo
 	var pitch := toggle_h + ROW_GAP
 	var floors := floors_of(view)
 	var groups := nation_groups(view)
-	var need := LeagueWizardNationsMetrics.row_need(groups)
-	var cols := LeagueWizardNationsMetrics.columns(room, need)
-	var cell_w := LeagueWizardNationsMetrics.row_width(room, cols)
-	var name_w := minf(LeagueWizardNationsMetrics.name_column(groups), room * 0.4)
+	var cols := ResponsiveGrid.columns(room)
+	var cell_w := ResponsiveGrid.cell_width(room, cols)
+	var name_w := minf(LeagueWizardNationsMetrics.name_column(groups),
+		maxf(cell_w * 0.4, LeagueWizardNationsMetrics.NAME_MIN))
 	var region_head := LeagueWizardNationsMetrics.region_head_h(touch)
 	var tick_w := LeagueWizardNationsMetrics.region_tick_need()
 	for group in groups:
 		items.append_array(header(str(group["label"]).to_upper(), str(group.get("id", "")),
 			floors, x, y, room, tick_w, region_head))
 		y += region_head + HEAD_GAP
+		var continental: Dictionary = group.get("continental", {})
+		if not continental.is_empty():
+			items.append(_continental(view, floors, continental, str(group.get("id", "")),
+				x, y, room, toggle_h))
+			y += toggle_h + HEAD_GAP
 		var line := 0
 		for country in (group.get("countries", []) as Array):
 			var nation := str(country)
 			if line > 0 and line % cols == 0:
 				y += pitch
 			items.append_array(_row(view, nation, floors,
-				x + float(line % cols) * (cell_w + LeagueWizardNationsMetrics.GUTTER),
+				ResponsiveGrid.cell_x(line, cols, cell_w, ResponsiveGrid.GUTTER, x),
 				y, name_w, cell_w, toggle_h))
 			line += 1
-		var continental: Dictionary = group.get("continental", {})
-		var inline := LeagueWizardNationsMetrics.inline_x(line, cols, cell_w, room) \
-			if not continental.is_empty() else -1.0
-		if inline >= 0.0:
-			items.append(_continental(view, floors, continental, str(group.get("id", "")),
-				x + inline, y, room - inline, toggle_h))
 		if line > 0:
-			y += pitch
-		if not continental.is_empty() and inline < 0.0:
-			items.append(_continental(view, floors, continental, str(group.get("id", "")),
-				x, y, room, toggle_h))
 			y += pitch
 		y += BLOCK_GAP
 	var custom := LeagueWizardCustomUi.layout(view, x, y, room, touch,
@@ -133,14 +127,14 @@ static func header(label: String, region_id: String, floors: Dictionary, x: floa
 	if region_id == "" or region_id == LeagueRegions.UNGROUPED:
 		return [{"id": "", "kind": "country", "label": label,
 			"rect": Rect2(x, y, room, LeagueWizardNationsMetrics.head_h())}]
-	var label_w := maxf(room - tick_w - LeagueWizardNationsMetrics.GUTTER, 0.0)
+	var label_w := maxf(room - tick_w - ResponsiveGrid.GUTTER, 0.0)
 	var state := LeagueWizardRegions.state(floors, LeagueRegions.countries_in(region_id))
 	return [
 		{"id": "", "kind": "country", "label": label,
 			"rect": Rect2(x, y, label_w, tick_h)},
 		{"id": "wregion:" + region_id, "kind": "region",
 			"label": LeagueWizardNationsMetrics.SELECT_LABEL,
-			"rect": Rect2(x + label_w + LeagueWizardNationsMetrics.GUTTER, y, tick_w, tick_h),
+			"rect": Rect2(x + label_w + ResponsiveGrid.GUTTER, y, tick_w, tick_h),
 			"selected": state == LeagueWizardRegions.FULL,
 			"partial": state == LeagueWizardRegions.PARTIAL},
 	]
@@ -153,7 +147,7 @@ static func _row(view: Dictionary, nation: String, floors: Dictionary, x: float,
 		"rect": Rect2(x, y, name_w, toggle_h)})
 	var control_x := x + name_w + LeagueWizardNationsMetrics.NAME_GAP
 	var room_w := maxf(cell_w - name_w - LeagueWizardNationsMetrics.NAME_GAP, 0.0)
-	var cups_w := minf(maxf(LeagueWizardNationsMetrics.cups_need(), CUPS_MIN), room_w)
+	var cups_w := minf(LeagueWizardNationsMetrics.CUPS_W, room_w)
 	var select_w := maxf(room_w - cups_w, 0.0)
 	var floor_id := str(floors.get(nation, LeagueFloors.OFF))
 	items.append({"id": "wfloor:" + nation, "kind": "floor",

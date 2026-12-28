@@ -17,17 +17,8 @@ const TOGGLE_PITCH := 46.0
 const CAP_AFTER := 9.0
 const CAP_LIP := 4.0
 
-const FORM_W := 520.0
-const FORM_WIDE := 1120.0
-const WIDE_AT := 1000.0
-
+const COMPACT_W := 560.0
 const HEAD_SIZE := 10
-const ROW_MIN := 320.0
-const ROW_MAX_COLS := 3
-const GUTTER := 12.0
-const NAME_MIN := 88.0
-const NAME_GAP := 12.0
-const CUPS_MIN := 128.0
 
 const HEAD_GAP := 6.0
 const SEC_GAP := 12.0
@@ -37,7 +28,6 @@ const BLOCK_GAP := 10.0
 
 const CREATE_W := 140.0
 const PLACE_W := 190.0
-const COMPACT_W := 560.0
 const REASON_Y := 64.0
 const CUE_PAD := 8.0
 const CUE_INSET := 12.0
@@ -59,20 +49,8 @@ var wizard_board := StartBoard.new()
 
 var board: StartBoard = wizard_board
 
-static func capped_width(vp: Vector2, narrow: float, wide: float) -> float:
-	var cap: float = wide if vp.x >= WIDE_AT else narrow
-	return minf(cap, vp.x - 48.0)
-
 static func form_width(vp: Vector2) -> float:
-	return capped_width(vp, FORM_W, FORM_WIDE)
-
-
-static func row_cols(room: float) -> int:
-	return LeagueWizardNationsMetrics.row_cols(room)
-
-
-static func row_width(room: float, cols: int) -> float:
-	return LeagueWizardNationsMetrics.row_width(room, cols)
+	return ResponsiveGrid.usable_width(vp)
 
 
 static func head_h() -> float:
@@ -86,14 +64,6 @@ static func head_item(label: String, x: float, y: float, room: float, kind: Stri
 
 static func nation_row_h(touch: bool) -> float:
 	return LeagueWizardNationsMetrics.nation_row_h(touch)
-
-
-static func nation_groups(view: Dictionary) -> Array:
-	return LeagueWizardNations.nation_groups(view)
-
-
-static func name_column(groups: Array) -> float:
-	return LeagueWizardNationsMetrics.name_column(groups)
 
 
 func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
@@ -124,19 +94,20 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	var start_y: float = start_cap_y + cap_h + CAP_LIP
 	var mode_cap_y: float = start_y + toggle_h + CAP_AFTER
 	var mode_y: float = mode_cap_y + cap_h + CAP_LIP
-	var half := (w - GUTTER) * 0.5
+	var half := ResponsiveGrid.cell_width(w, 2)
+	var second_x := ResponsiveGrid.cell_x(1, 2, half, ResponsiveGrid.GUTTER, 24.0)
 	var start_choice := str(view.get("season_start", "europe"))
 	items.append({"id": "start:europe", "kind": "choice", "label": "EUROPE · JUL 2026",
 		"rect": Rect2(24.0, start_y, half, toggle_h),
 		"selected": start_choice == "europe"})
 	items.append({"id": "start:south_america", "kind": "choice", "label": "SOUTH AMERICA · JAN 2026",
-		"rect": Rect2(24.0 + half + GUTTER, start_y, half, toggle_h),
+		"rect": Rect2(second_x, start_y, half, toggle_h),
 		"selected": start_choice == "south_america"})
 	items.append({"id": "mode:real", "kind": "choice", "label": "REAL FIXTURES",
 		"rect": Rect2(24.0, mode_y, half, toggle_h),
 		"selected": str(view.get("calendar_mode", "")) == "real"})
 	items.append({"id": "mode:generated", "kind": "choice", "label": "GENERATED",
-		"rect": Rect2(24.0 + half + GUTTER, mode_y, half, toggle_h),
+		"rect": Rect2(second_x, mode_y, half, toggle_h),
 		"selected": str(view.get("calendar_mode", "")) == "generated"})
 	var start_label := "SEASON START"
 	if bool(view.get("season_start_override", false)):
