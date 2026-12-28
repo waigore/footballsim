@@ -440,3 +440,23 @@ func test_the_catch_up_label_reaches_the_wizard_busy_step() -> void:
 	screen.busy_job = null
 	screen.busy_door = ""
 	LeagueBusy.clear_wizard(screen)
+
+
+func test_the_catch_up_step_label_repaints_without_waiting_for_the_clock() -> void:
+	_hub()
+	screen.season = null
+	screen.pages.open_wizard()
+	var step := "Catching up mid-season competitions..."
+	var job := LeagueBusyJob.new()
+	job.push(func() -> Dictionary: return {"ok": true, "again": true})
+	job.label = step
+	LeagueBusy.next(screen, LeagueBusy.CREATE, func() -> LeagueBusyJob: return job)
+	LeagueBusy.tick(screen, 0.0)
+	assert_eq(str(screen.state.wizard.get("busy_step", "")), step,
+		"the catch-up label waited for a done-count repaint")
+	assert_eq(int(screen.busy_done), 0, "the catch-up tick advanced the step count")
+	job.label = ""
+	LeagueBusy.tick(screen, 0.0)
+	assert_eq(str(screen.state.wizard.get("busy_step", "")), "",
+		"the catch-up label lingered after its step finished")
+	LeagueBusy.release(screen)
