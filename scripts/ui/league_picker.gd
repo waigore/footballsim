@@ -199,7 +199,7 @@ static func rows(groups: Array, selected: String, mark_id: String) -> Dictionary
 
 
 static func picker_panel(items: Array, view: Dictionary, x: float, y: float, w: float,
-		touch: bool, vp: Vector2, prefix: String) -> float:
+		touch: bool, vp: Vector2, prefix: String, fold: float = -1.0) -> float:
 	var leagues: Array = view.get("leagues", [])
 	if leagues.is_empty():
 		return y
@@ -218,8 +218,9 @@ static func picker_panel(items: Array, view: Dictionary, x: float, y: float, w: 
 	var built := rows(view.get("nations", []), selected, str(view.get("picker_mark", "")))
 	var cap := PICKER_CAP_TOUCH if touch else PICKER_CAP
 	var count := (built["entries"] as Array).size()
-	var shown := FloorListMetrics.cap_below(anchor, vp, vp.y, count, touch, cap)
-	var rect := FloorListMetrics.place_below(anchor, vp, vp.y, count, touch, cap, shown)
+	var limit := vp.y if fold < 0.0 else minf(vp.y, fold)
+	var shown := FloorListMetrics.cap_below(anchor, vp, limit, count, touch, cap)
+	var rect := FloorListMetrics.place_below(anchor, vp, limit, count, touch, cap, shown)
 	items.append({"id": prefix + "list", "kind": "floor_list", "entries": built["entries"],
 		"chosen": int(built["chosen"]), "marked": int(built["marked"]),
 		"visible_cap": shown, "touch": touch, "rect": rect})

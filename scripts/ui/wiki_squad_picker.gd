@@ -227,7 +227,7 @@ func paint(screen: Object, view: WikiChromeView, vp: Vector2) -> void:
 	var content: Rect2 = built["content"]
 	_paint_rows(view, built, content, screen.mouse)
 	_paint_track(view, built, content)
-	var footer: String = "Changes apply and save at once  ·  outside press or Esc closes"
+	var footer: String = "Changes apply and save at once"
 	view.label(Vector2(inner_x, float(built["footer_y"]) + 12.0),
 		WikiChrome.fit(UiTheme.medium(), footer, 10, maxf(float(built["inner_w"]) - 8.0, 20.0)),
 		10, false, WikiChrome.DIM)

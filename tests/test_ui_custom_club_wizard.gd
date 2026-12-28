@@ -1772,7 +1772,7 @@ func test_style_copy_tags_ends_notes_and_live_callouts() -> void:
 		assert_true(str(ends[0]) != "" and str(ends[1]) != "", "empty style end %s" % k)
 		assert_true(StyleProfileCopy.explain(k) != "", "no style explain %s" % k)
 	assert_eq(StyleProfileCopy.explain("formation"),
-		"The shape your team starts in. Use ‹ and › to change it.", "formation note")
+		"The shape your team starts in.", "formation note")
 	assert_true(StyleProfileCopy.explain("second_formation").begins_with("Optional backup shape."),
 		"second formation note")
 	assert_true(StyleProfileCopy.explain("preset").contains("It never changes Step 7 (Manager)"),

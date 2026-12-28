@@ -637,3 +637,77 @@ func test_setup_picker_delegates_to_the_shared_picker_and_toggles_closed() -> vo
 	assert_false(screen.sheets.setup.picker_open, "the shared key handler kept the picker open")
 	assert_eq(screen.sheets.setup.picker_mark, "", "Esc kept the keyboard mark")
 	screen.queue_free()
+
+
+func test_setup_shows_the_save_bar_without_a_follow_tip() -> void:
+	var season := _fresh("setup_bar")
+	var screen := _screen(season)
+	assert_true(screen.status_bar != null and screen.status_bar.shown(),
+		"setup has no status bar")
+	var expected: String = StatusBarLayout.context(true, str(season.save.name()),
+		str(season.published_season_label), str(season.save.current_date()))
+	assert_eq(str(screen.status_bar._context.text), expected,
+		"the setup bar named another save, season or date")
+	screen.sheets.setup.names.add(Rect2(Vector2.ZERO, Vector2(120.0, 24.0)), "ENG-ARS1")
+	screen.refresh()
+	assert_eq(str(screen.status_bar._tip.text), "", "setup showed a follow tip")
+	screen.queue_free()
+
+
+func test_the_empty_setup_note_is_short_and_side_neutral() -> void:
+	var sheet := LeagueSetupSheet.new()
+	for raw in [Vector2(1280.0, 720.0), Vector2(411.0, 914.0)]:
+		var vp: Vector2 = raw
+		for touch in [false, true]:
+			var view := {"touch": touch, "query": "", "clubs": [], "picks": [],
+				"results": [], "nations": [], "leagues": [], "league": "", "count": 0,
+				"tab": "selected", "picker_open": false, "picker_mark": "", "alerts": "",
+				"bar_shown": true}
+			var label := ""
+			for raw_item in sheet.layout(vp, view):
+				var item: Dictionary = raw_item
+				if str(item.get("kind", "")) == "note":
+					label = str(item.get("label", ""))
+			assert_eq(label, "No teams selected yet.",
+				"the setup empty note drifted at %s touch=%s" % [vp, touch])
+
+
+func test_setup_columns_and_picker_clear_the_bar_at_every_viewport() -> void:
+	var screen := _wide_screen("setup_viewports")
+	for raw in [Vector2(1280.0, 720.0), Vector2(1920.0, 1080.0), Vector2(844.0, 390.0),
+			Vector2(1097.0, 507.0), Vector2(411.0, 914.0)]:
+		var vp: Vector2 = raw
+		for touch in [false, true]:
+			screen.size = vp
+			screen.ui_scale = 1.0
+			screen.touch = touch
+			screen.sheets.setup.query = ""
+			screen.sheets.setup.picker_open = false
+			screen.sheets.setup.tab = "pick"
+			screen.refresh()
+			assert_true(screen.status_bar.shown(),
+				"the setup bar hid at %s touch=%s" % [vp, touch])
+			var design: Vector2 = screen.design_vp()
+			var content_bottom: float = StatusBarLayout.content_bottom(design, 0.0,
+				UiTheme.medium(), true)
+			assert_lte(screen.body.position.y + screen.body.size.y, content_bottom + 0.01,
+				"a setup column entered the gap above the bar at %s touch=%s" % [vp, touch])
+			screen.body.scroll_to(screen.body.max_scroll())
+			var last := {}
+			for raw_entry in screen.buttons:
+				var entry: Dictionary = raw_entry
+				if str(entry.get("id", "")).begins_with("setup:add:"):
+					last = entry
+			assert_false(last.is_empty(), "setup drew no club row at %s touch=%s" % [vp, touch])
+			assert_lte((last["rect"] as Rect2).end.y, content_bottom + 0.01,
+				"the last setup club reached the bar at %s touch=%s" % [vp, touch])
+			screen.body.scroll_to(0.0)
+			screen.click("setup:picker")
+			assert_true(screen.sheets.setup.picker_open,
+				"the setup picker did not open at %s touch=%s" % [vp, touch])
+			var list := screen.sheets.setup.strip.pick_list()
+			assert_not_null(list, "the setup picker drew no list at %s touch=%s" % [vp, touch])
+			assert_lte(list.position.y + list.size.y, content_bottom + 0.01,
+				"the open setup league list entered the bar at %s touch=%s" % [vp, touch])
+			screen.click("setup:picker")
+	screen.queue_free()
