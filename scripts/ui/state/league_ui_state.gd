@@ -86,13 +86,8 @@ func open_wizard(uefa_available: bool, conmebol_available: bool = false) -> void
 		"competitions": competitions, "floors": floors, "floor_open": "",
 		"uefa": uefa_available and LeagueFloors.region_live(floors, "europe"),
 		"conmebol": conmebol_available and LeagueFloors.region_live(floors, "south_america"),
-<<<<<<< HEAD
-		"cups_off": [],
-		"season_start": LeagueWizardActions.default_start(floors, competitions),
-=======
 		"cups_off": [], "regions_closed": LeagueWizardRegions.initial_closed(floors),
-		"season_start": LeagueWizardActions.default_start(floors),
->>>>>>> origin/main
+		"season_start": LeagueWizardActions.default_start(floors, competitions),
 		"season_start_override": false, "error": ""}
 	mark("wizard")
 
