@@ -352,16 +352,48 @@ func test_wide_places_several_nations_side_by_side_and_narrow_stays_one_column()
 	assert_gte(shared.size(), 2, "no two wide nations share a line")
 	assert_true(shared.has("ENGLAND") and shared.has("SPAIN"),
 		"the first wide nations do not share a line")
-	assert_eq(_columns(wide), 2, "the wide wizard did not keep two columns")
+	assert_eq(_columns(wide), 3, "the wide wizard did not keep three columns")
 	assert_eq(_columns(desk), 2, "the desktop wizard did not keep two columns")
 	assert_eq(_sharing_a_line(narrow), [], "a narrow wizard put two nations on one line")
 	assert_eq(_columns(narrow), 1, "the narrow wizard grew a column")
 	for pair in [[wide, 1600.0], [desk, 1280.0], [narrow, 913.0]]:
 		var sheet_items: Array = pair[0]
-		var edge: float = float(pair[1]) - 12.0
+		var edge: float = float(pair[1]) - 24.0 + 0.01
 		for item in _nation_items(sheet_items):
 			var rect: Rect2 = item["rect"]
 			assert_lte(rect.end.x, edge, "%s runs off the sheet" % str(item["id"]))
+
+
+func test_the_new_league_columns_ignore_display_density() -> void:
+	var sheet := LeagueStartSheet.new()
+	var cases := [
+		[Vector2(1600, 900), 3],
+		[Vector2(1649, 900), 3],
+		[Vector2(1280, 720), 2],
+		[Vector2(1024, 600), 2],
+		[Vector2(913, 411), 1],
+		[Vector2(411, 914), 1],
+	]
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		for entry in cases:
+			var vp: Vector2 = entry[0]
+			var usable := LeagueStartSheet.form_width(vp)
+			var cols: int = int(entry[1])
+			assert_eq(ResponsiveGrid.columns(usable), cols,
+				"the shared helper changed columns at %s density %s" % [vp, density])
+			assert_eq(_columns(sheet.wizard_layout(vp, _wizard_view())), cols,
+				"New League collapsed at %s density %s" % [vp, density])
+			assert_almost_eq(float(ResponsiveGrid.layout(vp)["cell_w"]),
+				ResponsiveGrid.cell_width(usable, cols), 0.01,
+				"the cell width drifted at %s density %s" % [vp, density])
+		var dense: Array = sheet.wizard_layout(Vector2(1649, 900), _wizard_view())
+		assert_eq(_columns(dense), 3,
+			"scaled text collapsed the wide nation grid at density %s" % density)
+		var spain := _body_item(dense, "wcups:Spain")
+		assert_almost_eq((spain["rect"] as Rect2).size.x, LeagueWizardNationsMetrics.CUPS_W, 0.01,
+			"the cups tick left its fixed budget at density %s" % density)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
 
 
 func test_the_open_list_is_an_overlay_and_never_moves_a_row() -> void:
@@ -591,18 +623,22 @@ func test_the_load_list_lays_out_zero_and_many_saves() -> void:
 	var open_doors := 0
 	var delete_doors := 0
 	var last_row := Rect2()
+	var columns := {}
 	for item in items:
 		if str(item["kind"]) == "save_row":
 			open_doors += 1
 			last_row = item["rect"]
+			columns[last_row.position.x] = true
 		if str(item["kind"]) == "delete":
 			delete_doors += 1
-
-
 	assert_eq(open_doors, 9, "the load list dropped a save")
 	assert_eq(delete_doors, 9, "every save needs a delete door")
-	assert_gte(last_row.end.y, LeagueChrome.HEADER + 26.0 + 46.0 * 8.0,
-		"the ninth save was laid over an earlier row")
+	assert_eq(columns.size(), 2, "nine saves at 1280 did not split across two columns")
+	var lines := int(ceil(9.0 / 2.0))
+	var row_h := StartSaveRows.row_height(false)
+	var base_y: float = LeagueChrome.HEADER + 26.0
+	assert_almost_eq(last_row.end.y, base_y + float(lines) * (row_h + StartSaveRows.ROW_GAP)
+		- StartSaveRows.ROW_GAP, 0.01, "the ninth save left the grid rhythm")
 
 
 func test_a_phone_load_row_and_its_delete_door_are_finger_sized() -> void:
@@ -634,9 +670,11 @@ func test_the_load_sheet_spans_the_screen_and_pins_delete_all_with_saves() -> vo
 	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(913, 411), Vector2(400, 820)]:
 		var touch: bool = vp.x < 1000.0
 		var items: Array = sheet.load_layout(vp, {"saves": saves, "touch": touch})
+		var grid := ResponsiveGrid.layout(vp)
 		var row: Rect2 = _item_rect(items, "open:s0")
 		assert_almost_eq(row.position.x, 24.0, 0.01, "a load row left its margin at %s" % vp)
-		assert_almost_eq(row.size.x, vp.x - 48.0, 0.01, "a load row did not span the sheet at %s" % vp)
+		assert_almost_eq(row.size.x, float(grid["cell_w"]), 0.01,
+			"a load row left its grid cell at %s" % vp)
 		var button := _body_item(items, "delete:all")
 		assert_false(button.is_empty(), "the load sheet lost DELETE ALL SAVES at %s" % vp)
 		assert_true(bool(button.get("pinned", false)), "DELETE ALL SAVES scrolls at %s" % vp)
@@ -645,6 +683,35 @@ func test_the_load_sheet_spans_the_screen_and_pins_delete_all_with_saves() -> vo
 		var empty: Array = sheet.load_layout(vp, {"saves": [], "touch": touch})
 		assert_true(_body_item(empty, "delete:all").is_empty(),
 			"an empty list kept DELETE ALL SAVES at %s" % vp)
+
+
+func test_the_load_grid_columns_ignore_display_density() -> void:
+	var sheet := LeagueLoadSheet.new()
+	var saves: Array = []
+	for i in range(6):
+		saves.append({"slug": "s%d" % i, "name": "Save %d" % i, "status": "in_progress",
+			"current_date": "2026-09-0%d" % (i + 1), "matchday": i + 1, "path": "",
+			"modified": i})
+	var cases := [
+		[Vector2(1600, 900), 3],
+		[Vector2(1649, 900), 3],
+		[Vector2(1280, 720), 2],
+		[Vector2(913, 411), 1],
+		[Vector2(411, 914), 1],
+	]
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		for entry in cases:
+			var vp: Vector2 = entry[0]
+			var items: Array = sheet.load_layout(vp, {"saves": saves,
+				"touch": vp.x < 1000.0})
+			var xs := {}
+			for item in items:
+				if str(item["kind"]) == "save_row":
+					xs[(item["rect"] as Rect2).position.x] = true
+			assert_eq(xs.size(), int(entry[1]),
+				"Load League chose %d columns at %s density %s" % [xs.size(), vp, density])
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
 
 
 func test_a_phone_hub_lays_every_row_and_door_for_a_finger() -> void:
