@@ -24,9 +24,12 @@ func _label_baseline(label: Label) -> float:
 
 
 func _band_box(label: Label, font: Font, size: int, rect: Rect2) -> Rect2:
-	var baseline: float = rect.position.y + ChromeRhythm.row_baseline(rect.size.y, font, size)
-	return Rect2(label.position.x, baseline - ChromeRhythm.ascent(font, size),
-		ChromeRhythm.width(font, label.text, size), ChromeRhythm.box_h(font, size))
+	var asc: float = font.get_ascent(size)
+	var desc: float = font.get_descent(size)
+	var top: float = rect.position.y + (rect.size.y - asc - desc) * 0.5
+	var width: float = font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		size).x
+	return Rect2(label.position.x, top, width, asc + desc)
 
 
 func _club(id: String, name: String = "Manchester United", abbr: String = "MUN") -> Dictionary:
@@ -189,13 +192,17 @@ func test_the_board_places_captions_and_notes_on_their_band_baselines() -> void:
 		"a caption did not take its reading size")
 	assert_eq(note.get_theme_font_size("font_size"), InterestBoard.NOTE_SIZE,
 		"a note did not take its reading size")
-	assert_almost_eq(_label_baseline(caption), caption_rect.position.y
-		+ ChromeRhythm.row_baseline(caption_rect.size.y, UiTheme.bold(),
-			InterestBoard.CAPTION_SIZE), 0.01,
+	var cap_asc: float = UiTheme.bold().get_ascent(InterestBoard.CAPTION_SIZE)
+	var cap_desc: float = UiTheme.bold().get_descent(InterestBoard.CAPTION_SIZE)
+	var cap_base: float = caption_rect.position.y \
+		+ (caption_rect.size.y - cap_asc - cap_desc) * 0.5 + cap_asc
+	assert_almost_eq(_label_baseline(caption), cap_base, 0.01,
 		"a caption left its band baseline")
-	assert_almost_eq(_label_baseline(note), note_rect.position.y
-		+ ChromeRhythm.row_baseline(note_rect.size.y, UiTheme.medium(),
-			InterestBoard.NOTE_SIZE), 0.01,
+	var note_asc: float = UiTheme.medium().get_ascent(InterestBoard.NOTE_SIZE)
+	var note_desc: float = UiTheme.medium().get_descent(InterestBoard.NOTE_SIZE)
+	var note_base: float = note_rect.position.y \
+		+ (note_rect.size.y - note_asc - note_desc) * 0.5 + note_asc
+	assert_almost_eq(_label_baseline(note), note_base, 0.01,
 		"a note left its band baseline")
 	var cap_box := _band_box(caption, UiTheme.bold(), InterestBoard.CAPTION_SIZE, caption_rect)
 	var note_box := _band_box(note, UiTheme.medium(), InterestBoard.NOTE_SIZE, note_rect)

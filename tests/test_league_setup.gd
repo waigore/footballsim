@@ -713,6 +713,10 @@ func test_setup_columns_and_picker_clear_the_bar_at_every_viewport() -> void:
 	screen.queue_free()
 
 
+func _tap_h(base: float, touch: bool) -> float:
+	return maxf(base, 44.0) if touch else base
+
+
 func _next_below(items: Array, rect: Rect2) -> Rect2:
 	var best := Rect2()
 	for raw in items:
@@ -745,9 +749,11 @@ func _assert_bands(items: Array, tag: String) -> Vector2i:
 		var size := InterestBoard.CAPTION_SIZE if caption else InterestBoard.NOTE_SIZE
 		assert_almost_eq(rect.size.y, InterestBoard.band_h(design, font, size), 0.01,
 			"a %s band did not use its helper at %s" % [kind, tag])
-		var baseline: float = rect.position.y + ChromeRhythm.row_baseline(rect.size.y, font, size)
-		var glyph_bottom: float = ChromeRhythm.bottom(font, size, baseline)
-		assert_gte(baseline - ChromeRhythm.ascent(font, size) - rect.position.y, 4.0 - 0.01,
+		var asc: float = font.get_ascent(size)
+		var desc: float = font.get_descent(size)
+		var glyph_top: float = rect.position.y + (rect.size.y - asc - desc) * 0.5
+		var glyph_bottom: float = glyph_top + asc + desc
+		assert_gte(glyph_top - rect.position.y, 4.0 - 0.01,
 			"a %s band clipped its top at %s" % [kind, tag])
 		assert_lte(glyph_bottom, rect.end.y - 4.0 + 0.01,
 			"a %s band clipped its bottom at %s" % [kind, tag])
@@ -812,7 +818,7 @@ func test_setup_club_rows_use_the_stack_pitch_and_reserve_controls() -> void:
 				"setup drew no club row at %s touch=%s" % [vp, touch])
 			var min_h: float = 48.0 if touch else LeagueExtra.ROW_H + 6.0
 			assert_almost_eq((row["rect"] as Rect2).size.y,
-				UiChrome.tap_h(InterestRows.club_height(min_h), touch), 0.01,
+				_tap_h(InterestRows.club_height(min_h), touch), 0.01,
 				"a setup club row left its two-line stack at %s touch=%s" % [vp, touch])
 			assert_eq(float(row.get("right_reserve", 0.0)), LeagueSetupSheet.ROW_RESERVE,
 				"a setup club row dropped its right-hand reserve at %s touch=%s" % [vp, touch])
@@ -842,10 +848,9 @@ func test_a_long_setup_club_list_still_scrolls_clear_of_the_bottom_band() -> voi
 	var bottom := 0.0
 	for raw in body.content:
 		bottom = maxf(bottom, ((raw as Dictionary)["rect"] as Rect2).end.y)
-	assert_lte(bottom - body.scroll,
-		ChromeRhythm.usable_bottom(vp) - ChromeRhythm.SCROLL_END_PAD + 0.01,
+	var usable: float = vp.y - 56.0
+	assert_lte(bottom - body.scroll, usable - 24.0 + 0.01,
 		"the last setup club scrolled into the reserved bottom band")
-	assert_gte(bottom - body.scroll,
-		ChromeRhythm.usable_bottom(vp) - ChromeRhythm.SCROLL_END_PAD - 0.01,
+	assert_gte(bottom - body.scroll, usable - 24.0 - 0.01,
 		"the setup list kept less than the scroll end pad")
 	body.free()

@@ -31,6 +31,10 @@ func _baseline(label: Label, font: Font, size: int) -> float:
 	return label.position.y + ChromeRhythm.ascent(font, size)
 
 
+func _tap_h(base: float, touch: bool) -> float:
+	return maxf(base, 44.0) if touch else base
+
+
 func _label_baseline(label: Label) -> float:
 	var px: int = label.get_theme_font_size("font_size")
 	var font: Font = label.get_theme_font("font")
@@ -506,7 +510,7 @@ func test_teams_of_interest_rows_and_remove_doors_centre_their_labels() -> void:
 			"the REMOVE label ignored display density at %s" % tag)
 
 		var player_sizes := InterestRows.player_sizes()
-		var player_h: float = UiChrome.tap_h(InterestRows.player_height(62.0), touch)
+		var player_h: float = _tap_h(InterestRows.player_height(62.0), touch)
 		var player_rect := Rect2(10.0, 130.0, 520.0, player_h)
 		rows.player_at(focus, 0, player_rect,
 			{"name": "Bukayo Saka Alexander Henry", "pos": "RW", "ovr": 88,
@@ -581,7 +585,7 @@ func test_long_interest_text_shortens_before_its_right_hand_reserve() -> void:
 		assert_true((club_panel.get_node("Abbr") as Label).text.ends_with("…"),
 			"a long interest club abbreviation was not shortened at %s" % tag)
 		var player_rect := Rect2(0.0, 0.0, 260.0,
-			UiChrome.tap_h(InterestRows.player_height(62.0), touch))
+			_tap_h(InterestRows.player_height(62.0), touch))
 		rows.player_at(focus, 0, player_rect, {
 			"name": "Bukayo Saka Alexander Henry Junior Okafor", "pos": "RW", "ovr": 88,
 			"status": "IN STAR",

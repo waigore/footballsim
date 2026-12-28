@@ -147,6 +147,10 @@ func test_the_player_search_field_owns_its_focus_kind_and_text() -> void:
 		"the player search field lost its text")
 
 
+func _tap_h(base: float, touch: bool) -> float:
+	return maxf(base, 44.0) if touch else base
+
+
 func _next_below(items: Array, rect: Rect2) -> Rect2:
 	var best := Rect2()
 	for raw in items:
@@ -179,9 +183,11 @@ func _assert_bands(items: Array, tag: String) -> Vector2i:
 		var size := InterestBoard.CAPTION_SIZE if caption else InterestBoard.NOTE_SIZE
 		assert_gte(rect.size.y, InterestBoard.band_h(design, font, size) - 0.01,
 			"a %s band fell under its helper at %s" % [kind, tag])
-		var baseline: float = rect.position.y + ChromeRhythm.row_baseline(rect.size.y, font, size)
-		var glyph_bottom: float = ChromeRhythm.bottom(font, size, baseline)
-		assert_gte(baseline - ChromeRhythm.ascent(font, size) - rect.position.y, 4.0 - 0.01,
+		var asc: float = font.get_ascent(size)
+		var desc: float = font.get_descent(size)
+		var glyph_top: float = rect.position.y + (rect.size.y - asc - desc) * 0.5
+		var glyph_bottom: float = glyph_top + asc + desc
+		assert_gte(glyph_top - rect.position.y, 4.0 - 0.01,
 			"a %s band clipped its top at %s" % [kind, tag])
 		assert_lte(glyph_bottom, rect.end.y - 4.0 + 0.01,
 			"a %s band clipped its bottom at %s" % [kind, tag])
@@ -201,7 +207,7 @@ func test_player_rows_use_the_two_line_stack_and_touch_floor() -> void:
 		var touch: bool = vp == PHONE
 		var items := _open(vp, _view({"touch": touch}))
 		var rows := _of_kind(items, "player")
-		var want: float = UiChrome.tap_h(
+		var want: float = _tap_h(
 			InterestRows.player_height(LeaguePlayerInterestSheet.ROW_H_PLAYER), touch)
 		assert_almost_eq((rows[0]["rect"] as Rect2).size.y, want, 0.01,
 			"a player row left its two-line stack at %s" % vp)
@@ -222,7 +228,7 @@ func test_player_captions_and_notes_use_the_band_helpers() -> void:
 				assert_almost_eq((item["rect"] as Rect2).size.y, InterestBoard.caption_h(),
 					0.01, "the YOUR PLAYERS caption left its band at %s" % vp)
 			if str(item.get("label", "")).begins_with("PAGE"):
-				var want: float = maxf(UiChrome.tap_h(LeaguePlayerInterestSheet.PAGE_H, touch),
+				var want: float = maxf(_tap_h(LeaguePlayerInterestSheet.PAGE_H, touch),
 					InterestBoard.caption_h())
 				assert_gte((item["rect"] as Rect2).size.y, want - 0.01,
 					"the pager band fell under the caption floor at %s" % vp)
@@ -249,11 +255,10 @@ func test_a_long_player_list_still_scrolls_clear_of_the_bottom_band() -> void:
 	var bottom := 0.0
 	for raw in body.content:
 		bottom = maxf(bottom, ((raw as Dictionary)["rect"] as Rect2).end.y)
-	assert_lte(bottom - body.scroll,
-		ChromeRhythm.usable_bottom(vp) - ChromeRhythm.SCROLL_END_PAD + 0.01,
+	var usable: float = vp.y - 56.0
+	assert_lte(bottom - body.scroll, usable - 24.0 + 0.01,
 		"the last player row scrolled into the reserved bottom band")
-	assert_gte(bottom - body.scroll,
-		ChromeRhythm.usable_bottom(vp) - ChromeRhythm.SCROLL_END_PAD - 0.01,
+	assert_gte(bottom - body.scroll, usable - 24.0 - 0.01,
 		"the player list kept less than the scroll end pad")
 	body.free()
 
