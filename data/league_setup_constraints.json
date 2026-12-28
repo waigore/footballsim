@@ -170,6 +170,16 @@
       ],
       "scope": "season_start",
       "owner": "league-setup"
+    },
+    {
+      "id": "C-SETUP-18",
+      "text": "After New League creation, every fixture of a mid-season competition with kickoff < save_meta.opening_date is status = 'played' with summary_only = 1 and has zero match_event rows and zero goal_highlight rows; no unplayed fixture in any competition has kickoff < save_meta.opening_date; every league table row equals the results of its played fixtures; every played cup/continental tie with a round date before opening_date is settled and every next round drawn before opening_date has its ties; league_player_stat.goals equals the attributed goals including summary_goals; every player has at most five player_form rows; and results are identical under different frame slice budgets.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "catchup",
+      "owner": "league-setup"
     }
   ]
 }

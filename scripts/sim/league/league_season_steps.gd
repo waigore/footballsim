@@ -9,6 +9,7 @@ static func begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	if seed == 0:
 		seed = int(Time.get_unix_time_from_system()) % 1000000
 	ctx["seed"] = seed
+	ctx["align"] = {}
 
 
 	if LeagueSeasonCore.active != null:
@@ -38,6 +39,7 @@ static func begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 		var index := i
 		var cid := str(wanted[i])
 		job.push(func() -> Dictionary: return _build(ctx, cid, index))
+	job.push(func() -> Dictionary: return SeasonMidseasonSeedScores.collect(ctx))
 	job.push(func() -> Dictionary: return _open_save(ctx, job))
 	return {"ok": true}
 
@@ -64,10 +66,11 @@ static func _build(ctx: Dictionary, cid: String, index: int) -> Dictionary:
 				comp_rules = CustomCompetitionInstall.build_league_rules(
 					(raw as Dictionary)["doc"], str(ctx["saved_mode"]), cid)
 				break
-	var info := {"years": 0}
+	var info := {"mode": "opening", "years": 0}
 	var start := str(ctx.get("season_start", ""))
 	if SeasonStart.valid(start):
 		info = SeasonStart.apply_epoch(comp_rules, cid, start)
+	(ctx["align"] as Dictionary)[cid] = info
 	var fixtures := build_fixtures(str(ctx["saved_mode"]), comp_rules,
 		int(ctx["seed"]) + index * 97, cid, int(info.get("years", 0)))
 	if fixtures.is_empty():
@@ -132,6 +135,7 @@ static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	for kind in ["cups", "uefa", "conmebol", "afc"]:
 		var step_kind := str(kind)
 		job.push(func() -> Dictionary: return _restart_state(ctx, step_kind))
+	job.push(func() -> Dictionary: return _catchup(ctx, job))
 	job.push(func() -> Dictionary: return _friendlies(ctx))
 	job.push(func() -> Dictionary: return _squads(ctx))
 	job.push(func() -> Dictionary: return _finish(ctx))
@@ -247,6 +251,58 @@ static func _restart_state(ctx: Dictionary, kind: String) -> Dictionary:
 		LeagueUefaState.start(season)
 	_reload(season)
 	return {"ok": true}
+
+
+static func _catchup(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
+	var state: Dictionary = ctx.get("catchup", {})
+	if state.is_empty():
+		var q0 := PLDatabase.query_count
+		var t0 := Time.get_ticks_usec()
+		state = SeasonMidseasonCatchup.begin(ctx["season"], ctx.get("seed_scores", {}))
+		ctx["catchup"] = state
+		var first_queries := PLDatabase.query_count - q0
+		var first_ms := maxi(1, int((Time.get_ticks_usec() - t0) / 1000))
+		state["queries"] = first_queries
+		state["wall_ms"] = first_ms
+		state["worst_slice_ms"] = first_ms
+		SeasonMidseasonCatchup.last_summary["queries"] = first_queries
+		SeasonMidseasonCatchup.last_summary["wall_ms"] = first_ms
+		SeasonMidseasonCatchup.last_summary["worst_slice_ms"] = first_ms
+		if not bool(state.get("ok", true)):
+			LeagueInterest.quiet_installs = false
+			return _fail(ctx, "the mid-season catch-up could not start")
+		if not bool(state.get("pending", false)):
+			state["summary"] = SeasonMidseasonCatchup.last_summary.duplicate(true)
+			ctx["seed_scores"] = {}
+			ctx["catchup"] = {}
+			job.label = ""
+			return {"ok": true, "result": state.get("summary", {})}
+		job.label = SeasonMidseasonCatchup.LABEL
+		return {"ok": true, "again": true}
+	var q1 := PLDatabase.query_count
+	var t1 := Time.get_ticks_usec()
+	job.label = SeasonMidseasonCatchup.LABEL
+	SeasonMidseasonCatchup.slice(state, LeagueBusyJob.BUDGET_USEC)
+	var slice_ms := maxi(1, int((Time.get_ticks_usec() - t1) / 1000))
+	var total_queries := int(state.get("queries", 0)) + (PLDatabase.query_count - q1)
+	var total_wall := int(state.get("wall_ms", 0)) + slice_ms
+	var worst := maxi(int(state.get("worst_slice_ms", 0)), slice_ms)
+	state["queries"] = total_queries
+	state["wall_ms"] = total_wall
+	state["worst_slice_ms"] = worst
+	SeasonMidseasonCatchup.last_summary["queries"] = total_queries
+	SeasonMidseasonCatchup.last_summary["wall_ms"] = total_wall
+	SeasonMidseasonCatchup.last_summary["worst_slice_ms"] = worst
+	if state.get("summary") is Dictionary:
+		(state["summary"] as Dictionary)["queries"] = total_queries
+		(state["summary"] as Dictionary)["wall_ms"] = total_wall
+		(state["summary"] as Dictionary)["worst_slice_ms"] = worst
+	if bool(state.get("pending", false)):
+		return {"ok": true, "again": true}
+	job.label = ""
+	ctx["seed_scores"] = {}
+	ctx["catchup"] = {}
+	return {"ok": true, "result": state.get("summary", {})}
 
 
 static func _friendlies(ctx: Dictionary) -> Dictionary:

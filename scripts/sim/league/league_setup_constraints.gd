@@ -3,7 +3,7 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["league_setup", "season_start", "continental", "custom_club",
+const SCOPES := ["league_setup", "season_start", "catchup", "continental", "custom_club",
 	"custom_competition", "save_isolation"]
 const DOMAIN := "league_setup"
 
@@ -24,6 +24,7 @@ const ID_COMPETITION_LOAD := "C-SETUP-14"
 const ID_PLAYER_GEN := "C-SETUP-15"
 const ID_START_ALIGN := "C-SETUP-16"
 const ID_NOTE := "C-SETUP-17"
+const ID_CATCHUP := "C-SETUP-18"
 
 static var assert_on_breach := false
 
@@ -38,6 +39,7 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 	found.append_array(LeagueSetupPayloadScopes.season_start(ctx))
 	found.append_array(LeagueSetupPayloadScopes.season_alignment(ctx))
 	found.append_array(LeagueSetupPayloadScopes.midseason_notes(ctx))
+	found.append_array(LeagueSetupPayloadScopes.catchup(ctx))
 	found.append_array(LeagueSetupPayloadScopes.continental(ctx))
 	found.append_array(LeagueSetupCustomScopes.custom_clubs(ctx.get("custom_clubs", [])))
 	found.append_array(LeagueSetupCustomScopes.statures(ctx))
@@ -63,7 +65,7 @@ static func registry_counts() -> Dictionary:
 static func checked_ids() -> Array:
 	return [ID_REGION, ID_FLOOR, ID_CUPS, ID_START, ID_CONTINENTAL, ID_CUSTOM,
 		ID_STATURE, ID_PLACEMENT, ID_EXCISION, ID_LOAD, ID_COMPETITION, ID_ISOLATION, ID_DYNAMIC,
-		ID_COMPETITION_LOAD, ID_PLAYER_GEN, ID_START_ALIGN, ID_NOTE]
+		ID_COMPETITION_LOAD, ID_PLAYER_GEN, ID_START_ALIGN, ID_NOTE, ID_CATCHUP]
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:

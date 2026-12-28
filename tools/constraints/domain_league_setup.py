@@ -400,6 +400,66 @@ def note_problems(cases: list) -> list[str]:
     return problems
 
 
+def catchup_problems(cases: list) -> list[str]:
+    tag = "C-SETUP-18"
+    problems: list[str] = []
+    for case in cases:
+        if not isinstance(case, dict):
+            continue
+        opening = str(case.get("opening_date", ""))
+        for fx in case.get("fixtures", []) or []:
+            if not isinstance(fx, dict):
+                continue
+            kickoff = str(fx.get("kickoff", ""))
+            played = str(fx.get("status", "")) == "played"
+            summary = bool(fx.get("summary_only", False))
+            if not played and opening and kickoff and kickoff < opening:
+                problems.append(f"{tag}: an unplayed fixture {fx.get('id', '')} starts before opening date")
+            if bool(fx.get("midseason", False)) and opening and kickoff < opening and not (played and summary):
+                problems.append(f"{tag}: a mid-season fixture {fx.get('id', '')} before opening date is not played summary-only")
+            if played and summary:
+                if not opening or kickoff >= opening:
+                    problems.append(f"{tag}: a summary-only fixture {fx.get('id', '')} is not before opening date")
+                if int(fx.get("events", 0)) > 0:
+                    problems.append(f"{tag}: a summary-only fixture {fx.get('id', '')} carries match events")
+                if int(fx.get("clips", 0)) > 0:
+                    problems.append(f"{tag}: a summary-only fixture {fx.get('id', '')} carries goal highlights")
+        for table in case.get("tables", []) or []:
+            if not isinstance(table, dict):
+                continue
+            for key in ("played", "won", "drawn", "lost", "gf", "ga", "points"):
+                if f"expected_{key}" not in table:
+                    continue
+                if int(table.get(key, 0)) != int(table.get(f"expected_{key}", 0)):
+                    problems.append(f"{tag}: league table row {table.get('club_id', '')}/{table.get('competition_id', '')} has {key} {table.get(key, 0)} not {table.get(f'expected_{key}', 0)}")
+        for tie in case.get("ties", []) or []:
+            if not isinstance(tie, dict):
+                continue
+            round_date = str(tie.get("round_date", ""))
+            if not opening or not round_date or round_date >= opening:
+                continue
+            if str(tie.get("winner_club_id", "")) == "":
+                problems.append(f"{tag}: cup tie {tie.get('competition_id', '')} {tie.get('round_id', '')} is unsettled before opening date")
+            if bool(tie.get("drawn", True)) and int(tie.get("ties", 1)) <= 0:
+                problems.append(f"{tag}: drawn round {tie.get('competition_id', '')} {tie.get('round_id', '')} before opening date has no ties")
+        for stat in case.get("stats", []) or []:
+            if not isinstance(stat, dict):
+                continue
+            goals = int(stat.get("goals", 0))
+            summary_goals = int(stat.get("summary_goals", 0))
+            if "expected_goals" in stat and goals != int(stat.get("expected_goals", 0)):
+                problems.append(f"{tag}: player stat {stat.get('player_id', '')} goals drifted")
+            if "expected_summary" in stat and summary_goals != int(stat.get("expected_summary", 0)):
+                problems.append(f"{tag}: player stat {stat.get('player_id', '')} summary goals drifted")
+            if summary_goals > goals:
+                problems.append(f"{tag}: player stat {stat.get('player_id', '')} summary goals exceed goals")
+        if "forms_max" in case and int(case.get("forms_max", 0)) > 5:
+            problems.append(f"{tag}: a player holds too many form rows")
+        if "deterministic" in case and not bool(case.get("deterministic")):
+            problems.append(f"{tag}: catch-up results changed under another frame slice budget")
+    return problems
+
+
 def canonical_roles() -> list[str]:
     found = ROLES_RE.search(FORMATIONS_PATH.read_text(encoding="utf-8"))
     return re.findall(r'"([A-Z]+)"', found.group(1)) if found else []
@@ -1340,6 +1400,7 @@ def prove(path: Path = PLANTS_PATH) -> int:
             found.extend(season_start_problems(overrides["season_start_case"]))
         found.extend(alignment_problems(overrides.get("alignment_cases", [])))
         found.extend(note_problems(overrides.get("note_cases", [])))
+        found.extend(catchup_problems(overrides.get("catchup_cases", [])))
 
         if "custom_competition" in overrides:
             found.extend(custom_competition_proof.plant_problems(
