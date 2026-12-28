@@ -25,7 +25,7 @@ func after_all() -> void:
 func _create(name: String, comps: Array, epoch: String, seed: int, cups: bool = true):
 	FriendliesWindowFixture.reset_database()
 	var countries := FriendliesWindowFixture.cup_countries() if cups else []
-	var job := FriendliesWindowFixture.begin_epoch(name, "generated", comps, cups,
+	var job = FriendliesWindowFixture.begin_epoch(name, "generated", comps, cups,
 		countries, true, true, false, epoch, seed)
 	while not job.finished():
 		job.step(LeagueBusyJob.BUDGET_USEC)
