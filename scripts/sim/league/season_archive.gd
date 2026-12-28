@@ -13,17 +13,23 @@ static func write(season: LeagueSeason, season_index: int) -> Dictionary:
 	if season == null or season.save == null or season.record == null:
 		return {"clubs": 0, "players": 0}
 	var clubs := 0
-	for row in season.record.standings.table():
-		var ok := PLDatabase.execute(
-			"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
-			+ "club_name, position, played, won, drawn, lost, gf, ga, points) "
-			+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
-			[season_index, str(row.get("competition_id", "")), str(row.get("club_id", "")),
-			 str(row.get("club_name", "")), int(row.get("position", 0)),
-			 int(row.get("played", 0)), int(row.get("won", 0)), int(row.get("drawn", 0)),
-			 int(row.get("lost", 0)), int(row.get("gf", 0)), int(row.get("ga", 0)),
-			 int(row.get("points", 0))])
-		clubs += 1 if ok else 0
+	var comps: Array = []
+	for row in PLDatabase.rows(
+			"SELECT DISTINCT competition_id FROM league_table ORDER BY competition_id;"):
+		comps.append(str(row["competition_id"]))
+	for cid in comps:
+		for raw in season.record.standings.table(str(cid)):
+			var row: Dictionary = raw
+			var ok := PLDatabase.execute(
+				"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
+				+ "club_name, position, played, won, drawn, lost, gf, ga, points, group_id) "
+				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
+				[season_index, str(cid), str(row.get("club_id", "")),
+				 str(row.get("club_name", "")), int(row.get("position", 0)),
+				 int(row.get("played", 0)), int(row.get("won", 0)), int(row.get("drawn", 0)),
+				 int(row.get("lost", 0)), int(row.get("gf", 0)), int(row.get("ga", 0)),
+				 int(row.get("points", 0)), str(row.get("group", ""))])
+			clubs += 1 if ok else 0
 	var players := 0
 	for row in PLDatabase.rows(
 			"SELECT s.*, p.name AS player_name FROM league_player_stat s "
@@ -68,4 +74,4 @@ static func table(season_index: int, competition_id: String) -> Array:
 		sql += " AND competition_id = ?"
 		bindings.append(competition_id)
 	return PLDatabase.rows(
-		sql + " ORDER BY competition_id, position ASC;", bindings)
+		sql + " ORDER BY competition_id, group_id, position ASC;", bindings)

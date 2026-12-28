@@ -2,8 +2,62 @@ class_name LeagueGroups
 extends RefCounted
 
 
+const ITALY_REGIONS := ["ITA-NW", "ITA-LOM", "ITA-NE", "ITA-EMI", "ITA-CEN",
+	"ITA-LAZ", "ITA-SUD", "ITA-CAL", "ITA-ISL"]
+
+
 static func grouped(rules: Dictionary) -> bool:
 	return int(rules.get("groups", 1)) > 1
+
+
+static func regional(competition_id: String) -> bool:
+	return competition_id == "SC3" or competition_id == "SD"
+
+
+static func regional_order(competition_id: String) -> Array:
+	var rows := PLDatabase.rows(
+		"SELECT id, region FROM club WHERE competition_id = ? AND stub = 0 ORDER BY id;",
+		[competition_id])
+	var rank := {}
+	for i in range(ITALY_REGIONS.size()):
+		rank[str(ITALY_REGIONS[i])] = i
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ra := int(rank.get(str(a.get("region", "")), ITALY_REGIONS.size()))
+		var rb := int(rank.get(str(b.get("region", "")), ITALY_REGIONS.size()))
+		if ra != rb:
+			return ra < rb
+		return str(a["id"]) < str(b["id"])
+	)
+	var out: Array = []
+	for row in rows:
+		out.append(str(row["id"]))
+	return out
+
+
+static func regional_groups(competition_id: String, rules: Dictionary) -> Array:
+	var clubs := regional_order(competition_id)
+	var count := maxi(int(rules.get("groups", 1)), 1)
+	var per := maxi(int(rules.get("clubs", 0)), 1)
+	var groups: Array = []
+	for g in range(count):
+		var start := g * per
+		groups.append(clubs.slice(start, mini(start + per, clubs.size())))
+	return groups
+
+
+static func write_groups(competition_id: String, groups: Array) -> void:
+	PLDatabase.execute("DELETE FROM group_member WHERE competition_id = ?;", [competition_id])
+	var rows: Array = []
+	for g in range(groups.size()):
+		var letter := letter(g)
+		for club in (groups[g] as Array):
+			rows.append([competition_id, letter, str(club)])
+	PLDatabase.insert_many("group_member", ["competition_id", "group_id", "club_id"],
+		rows, "REPLACE")
+
+
+static func write_regional(competition_id: String, rules: Dictionary) -> void:
+	write_groups(competition_id, regional_groups(competition_id, rules))
 
 
 static func letter(index: int) -> String:
@@ -60,9 +114,12 @@ static func installed(competition_id: String) -> bool:
 
 
 static func build(competition_id: String, rules: Dictionary, seed: int) -> Dictionary:
-	var clubs := TeamData.team_ids(competition_id)
 	var count := maxi(int(rules.get("groups", 1)), 1)
-	var split := split(clubs, count)
+	var split_groups: Array
+	if regional(competition_id):
+		split_groups = regional_groups(competition_id, rules)
+	else:
+		split_groups = split(TeamData.team_ids(competition_id), count)
 	var letter_of := letters(count)
 	var fixtures: Array = []
 	var rng := RandomNumberGenerator.new()
@@ -71,7 +128,7 @@ static func build(competition_id: String, rules: Dictionary, seed: int) -> Dicti
 	var end := str(rules.get("season_end", "2027-05-30"))
 	var midweek := int(rules.get("midweek_matchdays", 6))
 	for g in range(count):
-		var ids: Array = (split[g] as Array).duplicate()
+		var ids: Array = (split_groups[g] as Array).duplicate()
 		FixtureCalendar.shuffle(ids, rng)
 		var pairs := FixtureCalendar.pairings(ids)
 		var rounds: Array = pairs.duplicate(true)
@@ -97,7 +154,7 @@ static func build(competition_id: String, rules: Dictionary, seed: int) -> Dicti
 		if str(a["kickoff"]) != str(b["kickoff"]):
 			return str(a["kickoff"]) < str(b["kickoff"])
 		return str(a["id"]) < str(b["id"]))
-	return {"groups": split, "fixtures": fixtures}
+	return {"groups": split_groups, "fixtures": fixtures}
 
 
 static func table(competition_id: String, group_id: String) -> Array:

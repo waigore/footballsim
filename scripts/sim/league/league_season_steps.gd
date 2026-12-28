@@ -168,25 +168,21 @@ static func _install(ctx: Dictionary, index: int) -> Dictionary:
 		return _fail(ctx, "the fixtures could not be installed")
 	var rules: Dictionary = (ctx["rules_map"] as Dictionary).get(competition_id, {})
 	if LeagueGroups.grouped(rules):
-		var groups: Array
-		if CustomCompetitionSchema.custom_id(competition_id) != "":
-			groups = CustomCompetitionFixtures.group_split(competition_id, rules)
+		if LeagueGroups.regional(competition_id):
+			LeagueGroups.write_regional(competition_id, rules)
 		else:
-			groups = LeagueGroups.build(competition_id, rules,
-				int(ctx["seed"]) + index * 97)["groups"]
-		_write_groups(competition_id, groups)
+			var groups: Array
+			if CustomCompetitionSchema.custom_id(competition_id) != "":
+				groups = CustomCompetitionFixtures.group_split(competition_id, rules)
+			else:
+				groups = LeagueGroups.build(competition_id, rules,
+					int(ctx["seed"]) + index * 97)["groups"]
+			LeagueGroups.write_groups(competition_id, groups)
 	return {"ok": true}
 
 
 static func _write_groups(competition_id: String, groups: Array) -> void:
-	PLDatabase.execute("DELETE FROM group_member WHERE competition_id = ?;", [competition_id])
-	var rows: Array = []
-	for g in range(groups.size()):
-		var letter := LeagueGroups.letter(g)
-		for club in (groups[g] as Array):
-			rows.append([competition_id, letter, str(club)])
-	PLDatabase.insert_many("group_member", ["competition_id", "group_id", "club_id"],
-		rows, "REPLACE")
+	LeagueGroups.write_groups(competition_id, groups)
 
 
 static func _reload(season: LeagueSeason) -> void:

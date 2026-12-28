@@ -13,7 +13,7 @@ static func skips(season: LeagueSeason, competition_id: String, rules: Dictionar
 	var gap := int(rules.get("promotion_skip_gap", 0))
 	if gap <= 0 or season == null or season.record == null:
 		return false
-	var table: Array = season.record.standings.table(competition_id)
+	var table: Array = _eligible_table(season, competition_id)
 	var up := int(rules.get("promotion_places", 0))
 	if table.size() < up + 2:
 		return false
@@ -22,10 +22,33 @@ static func skips(season: LeagueSeason, competition_id: String, rules: Dictionar
 	return third - fourth > gap
 
 
-static func build(season: LeagueSeason, competition_id: String, rules: Dictionary) -> Dictionary:
+static func _eligible_table(season: LeagueSeason, competition_id: String) -> Array:
+	var out: Array = []
+	var table: Array = season.record.standings.table(competition_id)
+	for raw in table:
+		var row: Dictionary = raw
+		if ReserveBTeams.is_filial(str(row["club_id"])):
+			continue
+		out.append(row)
+	return out
+
+
+static func seeds(season: LeagueSeason, competition_id: String, rules: Dictionary) -> Array:
+	var out: Array = []
+	var table := _eligible_table(season, competition_id)
 	var up := int(rules.get("promotion_places", 0))
-	var seeds := LeagueTie.seeds(season, competition_id, up,
-		int(rules.get("promotion_playoff_places", 0)))
+	var places := int(rules.get("promotion_playoff_places", 0))
+	for i in range(up, mini(up + places, table.size())):
+		var row: Dictionary = table[i]
+		out.append({
+			"club_id": str(row["club_id"]), "name": str(row.get("club_name", "")),
+			"position": int(row.get("position", i + 1)), "points": int(row.get("points", 0)),
+		})
+	return out
+
+
+static func build(season: LeagueSeason, competition_id: String, rules: Dictionary) -> Dictionary:
+	var seeds := seeds(season, competition_id, rules)
 	if seeds.size() < 6:
 		return {}
 	if skips(season, competition_id, rules):
@@ -54,6 +77,8 @@ static func build(season: LeagueSeason, competition_id: String, rules: Dictionar
 
 
 static func playout(season: LeagueSeason, competition_id: String, rules: Dictionary) -> Dictionary:
+	if not format(rules):
+		return {}
 	if season == null or season.record == null or season.save == null:
 		return {}
 	if season.save.actives.is_empty() or not season.save.actives.has(competition_id):
@@ -122,7 +147,10 @@ static func playouts(season: LeagueSeason) -> Dictionary:
 	if season == null or season.save == null:
 		return out
 	for cid in season.save.actives:
-		var tie := playout(season, str(cid), season.save.rules_for(str(cid)))
+		var rules := season.save.rules_for(str(cid))
+		if not format(rules):
+			continue
+		var tie := playout(season, str(cid), rules)
 		if not tie.is_empty():
 			out[str(cid)] = tie
 	return out

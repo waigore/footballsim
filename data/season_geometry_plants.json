@@ -796,6 +796,22 @@
    "alloy": {
     "broken": "israel_split_band"
    }
+  },
+  {
+   "name": "italy_cascade_unbalanced",
+   "expected": [
+    "C-GEOM-04",
+    "C-GEOM-29"
+   ],
+   "scope": "pyramid",
+   "sql": [
+    {
+     "sql": "UPDATE league_rules SET relegation_places = relegation_places + 1 WHERE competition_id = 'SC3';"
+    }
+   ],
+   "alloy": {
+    "broken": "italy_unbalanced"
+   }
   }
  ]
 }

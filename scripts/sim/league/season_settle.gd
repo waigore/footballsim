@@ -42,6 +42,9 @@ static func _apply_drops(season: LeagueSeason, payload: Dictionary) -> void:
 	var dropped := LeagueSpainPyramid.auto_drop(season)
 	if not dropped.is_empty():
 		payload["auto_drop"] = dropped
+	var ita_dropped := LeagueItalyPyramid.resolve_filials(season)
+	if not ita_dropped.is_empty():
+		payload["ita_drop"] = ita_dropped
 	var por_drop := PortugalBTeams.resolve(season)
 	if not por_drop.is_empty():
 		payload["por_b_drop"] = por_drop
@@ -132,13 +135,13 @@ static func build(season: LeagueSeason) -> Dictionary:
 			payload["pyramid"] = pyramid
 	var spain := LeagueSpainPyramid.links(season, season.save.actives)
 	if not spain.is_empty():
-		var merged: Variant = payload.get("pyramid", {})
-		var links: Array = []
-		if merged is Dictionary and not (merged as Dictionary).is_empty():
-			links = ((merged as Dictionary).get("links", []) as Array).duplicate()
-		links.append_array(spain)
-		payload["pyramid"] = {"links": links, "applied": false}
-		payload["pyramid"]["spain"] = true
+		_merge_links(payload, spain)
+	var sc3_playouts := LeagueItalyLadder.playouts(season)
+	if not sc3_playouts.is_empty():
+		payload["serie_c_playouts"] = sc3_playouts
+	var italy := LeagueItalyPyramid.links(season, season.save.actives, sc3_playouts)
+	if not italy.is_empty():
+		_merge_links(payload, italy)
 	var permanence := {}
 	if season.save.actives.has("LL4"):
 		permanence = LeagueSpainLadder.permanence_build(season, "LL4",
@@ -167,6 +170,15 @@ static func build(season: LeagueSeason) -> Dictionary:
 		if not movers.is_empty():
 			payload["promotion"] = movers
 	return payload
+
+
+static func _merge_links(payload: Dictionary, links: Array) -> void:
+	var merged: Variant = payload.get("pyramid", {})
+	var out: Array = []
+	if merged is Dictionary and not (merged as Dictionary).is_empty():
+		out = ((merged as Dictionary).get("links", []) as Array).duplicate()
+	out.append_array(links)
+	payload["pyramid"] = {"links": out, "applied": false}
 
 
 static func _dutch_europe_playoff(season: LeagueSeason) -> Dictionary:

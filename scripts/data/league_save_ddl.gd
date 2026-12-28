@@ -109,7 +109,7 @@ const COMPETITION_TABLES := [
 	+ "played INTEGER NOT NULL DEFAULT 0, won INTEGER NOT NULL DEFAULT 0, "
 	+ "drawn INTEGER NOT NULL DEFAULT 0, lost INTEGER NOT NULL DEFAULT 0, "
 	+ "gf INTEGER NOT NULL DEFAULT 0, ga INTEGER NOT NULL DEFAULT 0, "
-	+ "points INTEGER NOT NULL DEFAULT 0, "
+	+ "points INTEGER NOT NULL DEFAULT 0, group_id TEXT NOT NULL DEFAULT '', "
 	+ "PRIMARY KEY (season_index, competition_id, club_id));",
 	"CREATE TABLE IF NOT EXISTS player_season_archive (season_index INTEGER NOT NULL, "
 	+ "player_id TEXT NOT NULL, player_name TEXT NOT NULL DEFAULT '', "

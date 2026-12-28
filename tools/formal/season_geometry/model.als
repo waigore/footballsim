@@ -59,6 +59,8 @@ sig SourcedCup extends Cup { named: set League, invited: set Club, slot: lone Cl
 
 sig SpainLink extends Link { perGroup: lone Int }
 
+sig ItalyLink extends Link {}
+
 sig SplitLeague extends League { topHalf: set Club, midBand: set Club, bottomHalf: set Club }
 
 sig IsraeliCup extends Cup { stubs: set Club, league: set Club, r1: set Club }
@@ -137,6 +139,11 @@ fact ge04 { all k: Link | #k.promotes = #k.relegates }
 // C-GEOM-09
 fact ge09 {
   all k: SpainLink | #k.promotes = #k.relegates
+}
+
+// C-GEOM-29
+fact ge29 {
+  all k: ItalyLink | #k.promotes = #k.relegates
 }
 
 // C-GEOM-05
@@ -248,6 +255,9 @@ assert C_GEOM_04 { all k: Link | #k.promotes = #k.relegates }
 // C-GEOM-09
 assert C_GEOM_09 { all k: SpainLink | #k.promotes = #k.relegates }
 
+// C-GEOM-29
+assert C_GEOM_29 { all k: ItalyLink | #k.promotes = #k.relegates }
+
 // C-GEOM-05
 assert C_GEOM_05 {
   (all cup: Cup |
@@ -355,6 +365,7 @@ check C_GEOM_03 for 3 Club, 3 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 T
 check C_GEOM_04 for 4 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 2 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
 check C_GEOM_05 for 3 Club, 1 League, 2 Cup, 1 Continental, 2 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
 check C_GEOM_09 for 4 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 3 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
+check C_GEOM_29 for 4 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 3 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
 check C_GEOM_12 for 16 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
 check C_GEOM_17 for 4 Club, 1 League, 2 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
 check C_GEOM_18 for 6 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 5 Tie, 2 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef

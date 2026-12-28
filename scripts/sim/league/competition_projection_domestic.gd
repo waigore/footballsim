@@ -7,6 +7,7 @@ const PLAYOFF_ENTRY := {
 	"primera_fed_eight": "QUARTER-FINALS",
 	"segunda_fed_twenty": "QUARTER-FINALS",
 	"serie_b_six": "PRELIMINARY ROUND",
+	"serie_c_twelve": "ROUND 1",
 	"six_two_leg": "SEMI-FINALS",
 	"six_one_leg": "SEMI-FINALS",
 	"four_two_leg": "SEMI-FINALS",
@@ -32,8 +33,10 @@ const LADDER_NOTE := "POINTS GAP / PERIOD TITLES / PROMEDIO HELD AS LIVE"
 
 static func outcomes(season: LeagueSeason, competition_id: String, rules: Dictionary,
 		rows: Array) -> Array:
-	var plan := promotion_plan(rules, rows)
-	var context := _outcome_context(season, competition_id, rules, rows.size(), plan)
+	var plan := promotion_plan(rules, rows, competition_id)
+	var size := int(rules.get("clubs", rows.size())) if LeagueGroups.grouped(rules) \
+		else rows.size()
+	var context := _outcome_context(season, competition_id, rules, size, plan)
 	var out: Array = []
 	for index in range(rows.size()):
 		out.append(_banded_row(rows[index], index, context))
@@ -134,7 +137,8 @@ static func _classify(entry: Dictionary, row: Dictionary, index: int,
 		if not linked and lower != "":
 			entry["provisional"] = true
 			entry["reason"] = "%d-PLACE BARRAGE · LINKED TIER INACTIVE" % barrage
-	var drop := cohabitation(row, str(context["above"]), context["above_table"], down)
+	var drop := cohabitation(row, str(context["above"]), context["above_table"], down,
+		playout)
 	if drop != "":
 		fill(entry, "cohabitation", "COHABITATION DROP",
 			"SENIOR CLUB %s IS IN THE RELEGATION ZONE ABOVE" % drop)
@@ -146,7 +150,10 @@ static func fill(entry: Dictionary, band: String, label: String, reason: String)
 	entry["reason"] = reason
 
 
-static func promotion_plan(rules: Dictionary, rows: Array) -> Dictionary:
+static func promotion_plan(rules: Dictionary, rows: Array,
+		competition_id: String = "") -> Dictionary:
+	if LeagueGroups.grouped(rules):
+		return _grouped_plan(rules, rows, competition_id)
 	var up := int(rules.get("promotion_places", 0))
 	var up_playoff := int(rules.get("promotion_playoff_places", 0))
 	var eligible: Array = []
@@ -165,6 +172,46 @@ static func promotion_plan(rules: Dictionary, rows: Array) -> Dictionary:
 		last = int(automatic_indexes[automatic_indexes.size() - 1])
 	if not playoff_indexes.is_empty():
 		last = maxi(last, int(playoff_indexes[playoff_indexes.size() - 1]))
+	return {"automatic": automatic, "playoff": playoff, "last": last,
+		"window": up + up_playoff}
+
+
+static func _grouped_plan(rules: Dictionary, rows: Array,
+		competition_id: String) -> Dictionary:
+	var up := int(rules.get("promotion_places", 0))
+	var up_playoff := int(rules.get("promotion_playoff_places", 0))
+	var italy := LeagueTiers.country_of(competition_id) == "Italy"
+	var target := LeagueTiers.above(competition_id)
+	var groups: Array = []
+	for raw in rows:
+		var group := str((raw as Dictionary).get("group", ""))
+		if not groups.has(group):
+			groups.append(group)
+	var automatic: Array = []
+	var playoff: Array = []
+	var last := -1
+	for group in groups:
+		var eligible: Array = []
+		for index in range(rows.size()):
+			var row: Dictionary = rows[index]
+			if str(row.get("group", "")) != str(group):
+				continue
+			var club := str(row.get("club_id", ""))
+			if italy and not LeagueItalyPyramid.eligible(club, target):
+				continue
+			if not italy and is_filial(row):
+				continue
+			eligible.append(index)
+		var auto_indexes: Array = eligible.slice(0, up)
+		var playoff_indexes: Array = []
+		if playoff_open(rules, rows):
+			playoff_indexes = eligible.slice(up, up + up_playoff)
+		automatic.append_array(club_ids(rows, auto_indexes))
+		playoff.append_array(club_ids(rows, playoff_indexes))
+		if not auto_indexes.is_empty():
+			last = maxi(last, int(auto_indexes[auto_indexes.size() - 1]))
+		if not playoff_indexes.is_empty():
+			last = maxi(last, int(playoff_indexes[playoff_indexes.size() - 1]))
 	return {"automatic": automatic, "playoff": playoff, "last": last,
 		"window": up + up_playoff}
 
@@ -210,13 +257,30 @@ static func entry_label(rules: Dictionary) -> String:
 	return str(PLAYOFF_ENTRY.get(format, "BRACKET"))
 
 
-static func cohabitation(row: Dictionary, above: String, table: Array, down: int) -> String:
+static func cohabitation(row: Dictionary, above: String, table: Array, down: int,
+		playout: int = 0) -> String:
 	var senior := str(row.get("club_reserve_of", ""))
-	if senior == "" or above == "" or down <= 0 or table.is_empty():
+	if senior == "" or above == "" or down + playout <= 0 or table.is_empty():
 		return ""
-	for index in range(maxi(0, table.size() - down), table.size()):
-		if str((table[index] as Dictionary).get("club_id", "")) == senior:
+	var zone := down + playout
+	for raw in table:
+		var entry: Dictionary = raw
+		if str(entry.get("club_id", "")) != senior:
+			continue
+		var position := int(entry.get("position", 0))
+		if position <= 0:
+			return ""
+		var size := table.size()
+		var group := str(entry.get("group", ""))
+		if group != "":
+			size = 0
+			for other in table:
+				var other_row: Dictionary = other
+				if str(other_row.get("group", "")) == group:
+					size = maxi(size, int(other_row.get("position", 0)))
+		if position > size - zone:
 			return LeagueUefa.club_name(senior)
+		return ""
 	return ""
 
 
