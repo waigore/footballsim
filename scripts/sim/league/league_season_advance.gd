@@ -240,10 +240,8 @@ static func _preseason_stop(season: LeagueSeason, date: String, target: String) 
 
 
 static func _modern_friendlies(season: LeagueSeason) -> bool:
-	if PLDatabase.get_db() == null or not PLDatabase.table_exists("save_meta"):
-		return false
-	return not PLDatabase.row(
-		"SELECT value FROM save_meta WHERE key = 'friendly_windows' LIMIT 1;").is_empty()
+	return season != null and season.save != null \
+		and season.save.meta.has(FriendliesWindows.META_WINDOWS)
 
 
 static func _followed(season: LeagueSeason, row: Dictionary) -> bool:
