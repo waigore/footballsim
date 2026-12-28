@@ -92,7 +92,7 @@ static func step(screen: Object, direction: String) -> bool:
 	if rank <= 0:
 		rank = _position(screen, str(state.get("club_id", "")))
 	var span: Vector2i = LeagueRulesSheet.rank_limits(rows, str(state.get("club_id", "")))
-	var next := rank + (-1 if direction == "down" else 1)
+	var next: int = rank + (-1 if direction == "down" else 1)
 	if next < span.x or next > span.y:
 		return true
 	state["rank"] = next
