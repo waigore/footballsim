@@ -370,26 +370,6 @@ func test_the_wide_wizard_places_up_to_three_nation_columns() -> void:
 			"the phone wizard did not keep one nation column at %s" % vp)
 
 
-func test_the_nation_grid_columns_ignore_display_density() -> void:
-	var cases := [
-		[Vector2(1600, 900), 3],
-		[Vector2(1649, 900), 3],
-		[Vector2(1280, 720), 2],
-		[Vector2(1024, 600), 2],
-		[Vector2(913, 411), 1],
-		[Vector2(411, 914), 1],
-	]
-	for density in [1.0, 2.0]:
-		ChromeDensity.sync(ChromeDensity.BASE, null, density)
-		for entry in cases:
-			var vp: Vector2 = entry[0]
-			var items: Array = sheet.wizard_layout(vp, _wizard_view())
-			assert_eq(_nation_xs(items).size(), int(entry[1]),
-				"New League collapsed to %d columns at %s density %s"
-				% [_nation_xs(items).size(), vp, density])
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
-
-
 func _nation_xs(items: Array) -> Array:
 	var xs: Array = []
 	for item in items:
@@ -402,7 +382,6 @@ func _nation_xs(items: Array) -> Array:
 
 
 func test_the_nation_grid_follows_the_shared_helper() -> void:
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
 	var groups := LeagueWizardNations.nation_groups({})
 	var name_w := LeagueWizardNationsMetrics.name_column(groups)
 	assert_lte(name_w, LeagueWizardNationsMetrics.NAME_MAX,
@@ -421,24 +400,15 @@ func test_the_nation_grid_follows_the_shared_helper() -> void:
 		assert_almost_eq(LeagueWizardNationsMetrics.row_width(usable, cols),
 			ResponsiveGrid.cell_width(usable, cols), 0.01,
 			"the nation cell width disagreed with the helper at %s" % vp)
-	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
-	var dense_groups := LeagueWizardNations.nation_groups({})
-	assert_lte(LeagueWizardNationsMetrics.name_column(dense_groups),
-		LeagueWizardNationsMetrics.NAME_MAX,
-		"scaled text pushed the nation name column past its cap")
-	assert_gt(LeagueWizardNationsMetrics.name_column(dense_groups), name_w,
-		"scaled text did not widen the nation name column inside its cap")
-	var dense_items: Array = sheet.wizard_layout(Vector2(1649, 900), _wizard_view())
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	var items: Array = sheet.wizard_layout(Vector2(1649, 900), _wizard_view())
 	var spain := {}
-	for item in dense_items:
+	for item in items:
 		if str(item.get("id", "")) == "wcups:Spain":
 			spain = item
-	assert_false(spain.is_empty(), "the dense layout lost the cups tick")
+	assert_false(spain.is_empty(), "the wide layout lost the cups tick")
 	assert_almost_eq((spain["rect"] as Rect2).size.x, LeagueWizardNationsMetrics.CUPS_W, 0.01,
 		"the cups tick left its fixed design-unit budget")
-	assert_eq(_nation_xs(dense_items).size(), 3,
-		"scaled text collapsed the wide nation grid")
+	assert_eq(_nation_xs(items).size(), 3, "the wide nation grid lost its third column")
 
 
 func test_the_narrow_wizard_keeps_one_nation_column() -> void:

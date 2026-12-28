@@ -364,6 +364,38 @@ func test_wide_places_several_nations_side_by_side_and_narrow_stays_one_column()
 			assert_lte(rect.end.x, edge, "%s runs off the sheet" % str(item["id"]))
 
 
+func test_the_new_league_columns_ignore_display_density() -> void:
+	var sheet := LeagueStartSheet.new()
+	var cases := [
+		[Vector2(1600, 900), 3],
+		[Vector2(1649, 900), 3],
+		[Vector2(1280, 720), 2],
+		[Vector2(1024, 600), 2],
+		[Vector2(913, 411), 1],
+		[Vector2(411, 914), 1],
+	]
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		for entry in cases:
+			var vp: Vector2 = entry[0]
+			var usable := LeagueStartSheet.form_width(vp)
+			var cols: int = int(entry[1])
+			assert_eq(ResponsiveGrid.columns(usable), cols,
+				"the shared helper changed columns at %s density %s" % [vp, density])
+			assert_eq(_columns(sheet.wizard_layout(vp, _wizard_view())), cols,
+				"New League collapsed at %s density %s" % [vp, density])
+			assert_almost_eq(float(ResponsiveGrid.layout(vp)["cell_w"]),
+				ResponsiveGrid.cell_width(usable, cols), 0.01,
+				"the cell width drifted at %s density %s" % [vp, density])
+		var dense: Array = sheet.wizard_layout(Vector2(1649, 900), _wizard_view())
+		assert_eq(_columns(dense), 3,
+			"scaled text collapsed the wide nation grid at density %s" % density)
+		var spain := _body_item(dense, "wcups:Spain")
+		assert_almost_eq((spain["rect"] as Rect2).size.x, LeagueWizardNationsMetrics.CUPS_W, 0.01,
+			"the cups tick left its fixed budget at density %s" % density)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
 func test_the_open_list_is_an_overlay_and_never_moves_a_row() -> void:
 	var sheet := LeagueStartSheet.new()
 	var closed: Array = sheet.wizard_layout(Vector2(1280, 720), _wizard_view())

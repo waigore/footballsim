@@ -78,27 +78,5 @@ func test_cell_width_and_x_clamp_their_bounds() -> void:
 		"a second cell lost its gutter")
 	assert_eq(ResponsiveGrid.cell_x(2, 0, 100.0), 24.0,
 		"a zero column count wrapped wrong")
-
-
-func test_the_column_decision_ignores_display_density() -> void:
-	var viewports := [Vector2(1600, 900), Vector2(1649, 900), Vector2(1280, 720),
-		Vector2(1024, 600), Vector2(913, 411), Vector2(411, 914)]
-	for density in [1.0, 2.0]:
-		ChromeDensity.sync(ChromeDensity.BASE, null, density)
-		for vp in viewports:
-			var grid := ResponsiveGrid.layout(vp)
-			var plain := ResponsiveGrid.columns(ResponsiveGrid.usable_width(vp))
-			assert_eq(int(grid["cols"]), plain,
-				"layout() and columns() disagreed at %s density %s" % [vp, density])
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
-	var baseline := {}
-	for vp in viewports:
-		baseline[vp] = ResponsiveGrid.columns(ResponsiveGrid.usable_width(vp))
-	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
-	for vp in viewports:
-		assert_eq(ResponsiveGrid.columns(ResponsiveGrid.usable_width(vp)), int(baseline[vp]),
-			"display density changed the column count at %s" % vp)
-		assert_almost_eq(float(ResponsiveGrid.layout(vp)["cell_w"]),
-			ResponsiveGrid.cell_width(ResponsiveGrid.usable_width(vp), int(baseline[vp])), 0.01,
-			"display density changed the cell width at %s" % vp)
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	assert_eq(ResponsiveGrid.layout(Vector2(1600, 900))["x0"], 24.0,
+		"the layout lost its left margin")
