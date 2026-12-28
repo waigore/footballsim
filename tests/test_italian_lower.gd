@@ -231,6 +231,32 @@ func test_the_italian_rules_and_u23_eligibility() -> void:
 	current.close()
 
 
+func test_the_nation_scope_owns_the_italian_pyramid_breaches() -> void:
+	for pair in [["SA", "SB"], ["SB", "SC3"], ["SC3", "SD"]]:
+		assert_true(GeometryItalyScopes.is_pair(str(pair[0]), str(pair[1])),
+			"%s and %s are not an Italian pair" % [str(pair[0]), str(pair[1])])
+	for pair in [["SA", "SC3"], ["SA", "SD"], ["SB", "SD"], ["LL2", "LL3"]]:
+		assert_false(GeometryItalyScopes.is_pair(str(pair[0]), str(pair[1])),
+			"%s and %s were read as an Italian pair" % [str(pair[0]), str(pair[1])])
+	assert_eq(GeometryItalyScopes.pyramid_breaches(["SB"]), [],
+		"a lone Italian tier reported pyramid breaches")
+	var current = _fresh()
+	assert_eq(GeometryItalyScopes.pyramid_breaches(current.save.actives), [],
+		"the clean four-tier Italian pyramid reported breaches")
+	PLDatabase.execute(
+		"UPDATE league_rules SET relegation_places = 4 WHERE competition_id = 'SA';")
+	var found := GeometryItalyScopes.pyramid_breaches(current.save.actives)
+	var ids: Array = []
+	for raw in found:
+		var row: Dictionary = raw
+		ids.append(str(row.get("id", "")))
+	assert_true(ids.has(SeasonGeometryConstraints.ID_BALANCE),
+		"an unbalanced Serie A drop was not reported under balance: %s" % JSON.stringify(found))
+	assert_true(ids.has(SeasonGeometryConstraints.ID_ITALY),
+		"an unbalanced Serie A drop was not reported under Italy: %s" % JSON.stringify(found))
+	current.close()
+
+
 func test_the_sc3_playouts_settle_six_ties() -> void:
 	var fresh = _fresh()
 	var playouts := LeagueItalyLadder.playouts(fresh)
