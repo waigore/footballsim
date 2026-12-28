@@ -181,6 +181,9 @@ static func _apply(screen: Object, floors: Dictionary) -> void:
 	if not bool(screen.state.wizard.get("season_start_override", false)):
 		screen.state.wizard["season_start"] = default_start(floors,
 			screen.state.wizard.get("competitions", []))
+	screen.state.wizard["kickoff_note"] = kickoff_note(
+		screen.state.wizard.get("competitions", []),
+		str(screen.state.wizard.get("season_start", "europe")))
 	screen.refresh()
 
 
@@ -207,6 +210,10 @@ static func default_start(floors: Dictionary, competitions: Array = []) -> Strin
 	return SeasonStart.default_start(calendar, split)
 
 
+static func kickoff_note(competitions: Array, start: String) -> String:
+	return SeasonStart.midseason_note(start, competitions)
+
+
 static func cycle_of(competition_id: String) -> String:
 	if competition_id == "":
 		return ""
@@ -230,4 +237,6 @@ static func set_season_start(screen: Object, start: String) -> void:
 		return
 	screen.state.wizard["season_start"] = start
 	screen.state.wizard["season_start_override"] = true
+	screen.state.wizard["kickoff_note"] = kickoff_note(
+		screen.state.wizard.get("competitions", []), start)
 	screen.refresh()
