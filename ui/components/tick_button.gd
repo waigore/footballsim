@@ -48,7 +48,6 @@ func _build() -> void:
 	_text = Label.new()
 	_text.name = "Text"
 	_text.clip_text = true
-	_text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_text.add_theme_font_override("font", UiTheme.bold())
 	_text.add_theme_font_size_override("font_size", ChromeDensity.read_size(LABEL_SIZE))
@@ -56,7 +55,6 @@ func _build() -> void:
 	_hint = Label.new()
 	_hint.name = "Reason"
 	_hint.clip_text = true
-	_hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.add_theme_font_override("font", UiTheme.bold())
 	_hint.add_theme_font_size_override("font_size", ChromeDensity.read_size(REASON_SIZE))
