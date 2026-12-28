@@ -28,6 +28,7 @@ var _countries: Array = []
 var _country_rules: Array = []
 var _region_heads: Array = []
 var _captions: Array = []
+var _notes: Array = []
 var _fields: Array = []
 var _choices: Array = []
 var _floors: Array = []
@@ -59,6 +60,7 @@ func _publish() -> void:
 	_country_rules = _pool("country_rule")
 	_region_heads = _pool("region_head")
 	_captions = _pool("caption")
+	_notes = _pool("note")
 	_fields = _pool("field")
 	_choices = _pool("choice")
 	_floors = _pool("floor")
@@ -70,7 +72,7 @@ func _publish() -> void:
 
 func settle(items: Array, live: bool) -> void:
 	hints.clear()
-	var used := {"country": 0, "caption": 0, "field": 0, "choice": 0, "button": 0,
+	var used := {"country": 0, "caption": 0, "note": 0, "field": 0, "choice": 0, "button": 0,
 		"switch": 0, "nation": 0, "floor": 0, "tick": 0, "region": 0, "region_head": 0,
 		"continental": 0, "cue": 0}
 	var rows: Array = []
@@ -89,6 +91,8 @@ func settle(items: Array, live: bool) -> void:
 				_country_at(used["country"], rect, item)
 			"caption":
 				_caption_at(used["caption"], rect, item)
+			"note":
+				_note_at(used["note"], rect, item)
 			"field":
 				_field_at(used["field"], rect, item, live)
 			"choice":
@@ -139,6 +143,13 @@ func _label_at(label: Label, rect: Rect2, text: String) -> void:
 func _caption_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var label := BoardPool.leaf(_pool("caption"), self, index, "Caption",
 		ChromeDensity.read_size(CAPTION_SIZE), true, &"dim")
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CAPTION_SIZE))
+	_label_at(label, rect, str(item.get("label", "")))
+
+
+func _note_at(index: int, rect: Rect2, item: Dictionary) -> void:
+	var label := BoardPool.leaf(_pool("note"), self, index, "Note",
+		ChromeDensity.read_size(CAPTION_SIZE), false, &"dim")
 	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CAPTION_SIZE))
 	_label_at(label, rect, str(item.get("label", "")))
 

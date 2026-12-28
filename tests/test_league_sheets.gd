@@ -1086,11 +1086,159 @@ func test_the_published_order_wins_over_the_wizard_pick_order() -> void:
 		"the save kept the wizard's pick order instead of the fixture order")
 
 
+func test_season_start_buttons_name_their_covered_regions_and_compact_on_phones() -> void:
+	var sheet := LeagueStartSheet.new()
+	var world := ["PL", "LL", "BL", "SA", "ER", "ED", "BSA", "APD", "KL1", "ELS",
+		"ASV", "J1L", "ALM"]
+	var desktop_view := _wizard_view({"competitions": world, "season_start": "europe",
+		"kickoff_note": SeasonStart.midseason_note("europe", world)})
+	for vp in [Vector2(1600, 900), Vector2(1280, 720)]:
+		var items: Array = sheet.wizard_layout(vp, desktop_view)
+		var left := ""
+		var right := ""
+		for item in items:
+			if str(item.get("id", "")) == "start:europe":
+				left = str(item.get("label", ""))
+			if str(item.get("id", "")) == "start:south_america":
+				right = str(item.get("label", ""))
+		assert_eq(left, "JUL 2026 · EUROPE / AUS / JPN", "the wide July label changed")
+		assert_eq(right, "JAN 2026 · SOUTH AMERICA / KOR / NORDICS",
+			"the wide January label changed")
+	for vp in [Vector2(913, 411), Vector2(640, 360)]:
+		var phone: Array = sheet.wizard_layout(vp, desktop_view)
+		var left := ""
+		var right := ""
+		for item in phone:
+			if str(item.get("id", "")) == "start:europe":
+				left = str(item.get("label", ""))
+			if str(item.get("id", "")) == "start:south_america":
+				right = str(item.get("label", ""))
+		assert_eq(left, "JUL 2026 · EU / AUS / JPN", "the compact July label changed")
+		assert_eq(right, "JAN 2026 · SA / KOR / NORDICS", "the compact January label changed")
+	assert_eq(LeagueStartSheet.start_label(0, true, 90.0),
+		"JUL 2026 · EU / AUS / JPN", "a wide label that did not fit did not fall back")
+	assert_eq(LeagueStartSheet.start_label(1, true, 2000.0),
+		"JAN 2026 · SOUTH AMERICA / KOR / NORDICS", "a fitting wide label fell back")
+	var font: Font = UiTheme.bold()
+	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(913, 411), Vector2(640, 360)]:
+		var items: Array = sheet.wizard_layout(vp, desktop_view)
+		for item in items:
+			if not str(item.get("id", "")).begins_with("start:"):
+				continue
+			var rect: Rect2 = item["rect"]
+			var width := font.get_string_size(str(item["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1,
+				ChromeDensity.read_size(LeagueStartSheet.CHOICE_SIZE)).x
+			assert_lte(width, rect.size.x - LeagueStartSheet.CHOICE_PAD * 2.0 + 0.01,
+				"a Season Start label overflowed its button at %s" % vp)
+
+
+func test_the_kickoff_note_is_live_and_fitted_between_the_buttons_and_fixtures() -> void:
+	var sheet := LeagueStartSheet.new()
+	var world := ["PL", "LL", "BL", "SA", "ER", "ED", "BSA", "APD", "KL1", "ELS",
+		"ASV", "J1L", "ALM"]
+	var july := SeasonStart.midseason_note("europe", world)
+	var january := SeasonStart.midseason_note("south_america", world)
+	assert_eq(july, "SOUTH AMERICA / KOR / NORDICS LAND MID-SEASON (2026)",
+		"the July world note changed")
+	assert_eq(january, "EUROPE / AUS / JPN LAND MID-SEASON (2025–26)",
+		"the January world note changed")
+	var view := _wizard_view({"competitions": world, "season_start": "europe",
+		"kickoff_note": july})
+	var items: Array = sheet.wizard_layout(Vector2(1280, 720), view)
+	var note := {}
+	var fixtures := {}
+	var start_bottom := 0.0
+	for item in items:
+		if str(item.get("id", "")) == "kickoff_note":
+			note = item
+		if str(item.get("id", "")) == "start:south_america":
+			start_bottom = (item["rect"] as Rect2).end.y
+	for item in sheet.wizard_board.extras:
+		if str(item.get("label", "")) == "FIXTURES":
+			fixtures = item
+	assert_false(note.is_empty(), "the live kickoff note row went missing")
+	assert_eq(str(note["label"]), july, "the kickoff note did not show the helper string")
+	assert_gte((note["rect"] as Rect2).position.y, start_bottom,
+		"the kickoff note did not sit below the Season Start buttons")
+	assert_lte((note["rect"] as Rect2).end.y, (fixtures["rect"] as Rect2).position.y,
+		"the kickoff note overlapped the FIXTURES caption")
+	var no_note := _wizard_view({"competitions": ["PL"], "season_start": "europe",
+		"kickoff_note": ""})
+	var bare: Array = sheet.wizard_layout(Vector2(1280, 720), no_note)
+	var has_note := false
+	var bare_fixtures_y := 0.0
+	for item in bare:
+		if str(item.get("id", "")) == "kickoff_note":
+			has_note = true
+	for item in sheet.wizard_board.extras:
+		if str(item.get("label", "")) == "FIXTURES":
+			bare_fixtures_y = (item["rect"] as Rect2).position.y
+	assert_false(has_note, "an empty kickoff note kept its row")
+	assert_almost_eq((fixtures["rect"] as Rect2).position.y - bare_fixtures_y,
+		LeagueStartSheet.NOTE_GAP + LeagueStartSheet.NOTE_H, 0.01,
+		"the collapsed note did not move FIXTURES up by its height and gap")
+	var screen := FakeWizard.new()
+	screen.state.open_wizard(true, true)
+	var default_items: Array = sheet.wizard_layout(Vector2(1280, 720), screen.state.wizard)
+	var default_note := ""
+	for item in default_items:
+		if str(item.get("id", "")) == "kickoff_note":
+			default_note = str(item.get("label", ""))
+	assert_eq(default_note, "", "a one-nation wizard showed a mid-season note")
+	assert_true(LeagueWizardActions.press(screen, "wfloor:Brazil"),
+		"the Brazil floor did not open")
+	LeagueWizardActions.set_floor(screen, "Brazil", "BSA")
+	assert_eq(str(screen.state.wizard.get("kickoff_note", "")),
+		"SOUTH AMERICA LANDS MID-SEASON (2026)", "changing a floor did not update the note")
+	LeagueWizardActions.set_season_start(screen, "south_america")
+	assert_eq(str(screen.state.wizard.get("kickoff_note", "")),
+		"EUROPE LANDS MID-SEASON (2025–26)", "changing the start did not update the note")
+	var before := PLDatabase.query_count
+	for i in range(3):
+		sheet.wizard_layout(Vector2(1280, 720), screen.state.wizard)
+	assert_eq(PLDatabase.query_count, before, "a wizard refresh queried the database")
+	assert_eq(LeagueStartSheet.new().wizard_status({"busy": "create", "busy_step":
+		"Catching up mid-season competitions..."}), "Catching up mid-season competitions...",
+		"the catch-up progress copy changed")
+	assert_eq(LeagueStartSheet.new().wizard_status({"busy": "create", "busy_step":
+		"Catching up mid-season competitions...", "error": "Bad pick"}),
+		"Bad pick", "the busy step hid a wizard error")
+
+
+func test_a_summary_only_report_renders_header_only_without_clips_or_story() -> void:
+	var fx := _fixture(1)
+	fx["status"] = "played"
+	fx["summary_only"] = 1
+	fx["competition_id"] = "PL"
+	var screen := FakeReportScreen.new()
+	screen.state["report"] = {"fixture": fx, "events": [],
+		"highlights": [{"goal_index": 0, "fixture_id": str(fx["id"])}]}
+	var view := LeagueReportView._card(screen, screen.state)
+	assert_eq((view.get("events", []) as Array).size(), 0, "a summary report grew events")
+	assert_eq((view.get("highlights", []) as Array).size(), 0,
+		"a summary report kept goal clips")
+	assert_true((view.get("match_story", {}) as Dictionary).is_empty(),
+		"a summary report grew a story block")
+	var items: Array = LeagueReportSheet.new().layout(Vector2(1280, 720), view)
+	for item in items:
+		var kind := str((item as Dictionary).get("kind", ""))
+		assert_ne(kind, "event", "a summary report laid out an event row")
+		assert_ne(kind, "play", "a summary report laid out a clip button")
+		assert_ne(kind, "note", "a summary report laid out a warning row")
+
+
 class FakeWizard extends RefCounted:
 	var state := LeagueUiState.new()
 	var focus := LeagueFieldFocus.new()
 	func refresh() -> void:
 		pass
+
+
+class FakeReportScreen extends RefCounted:
+	var state := {"report": {}, "report_filter": {}, "interests": [],
+		"player_interests": [], "roundup": []}
+	var touch := false
+	var clip_loading := false
 
 func test_the_load_list_lays_out_zero_and_many_saves() -> void:
 	var sheet := LeagueLoadSheet.new()
