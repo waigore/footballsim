@@ -1929,10 +1929,20 @@ func test_parse_reads_the_seed_and_hud() -> void:
 	assert_eq(runner.seed_value, 4242, "the seed override was dropped")
 	assert_true(runner.perf_hud, "the perf hud flag was dropped")
 
+func test_parse_reads_the_profile_epoch() -> void:
+	var runner := ProfileScenario.new()
+	runner.parse(["--profile-scenario=all-leagues-create", "--profile-epoch=south_america"])
+	assert_eq(runner.profile_epoch, "south_america", "the epoch flag was dropped")
+	var def := ProfileScenario.new()
+	def.parse(["--profile-scenario=all-leagues-create"])
+	assert_eq(def.profile_epoch, "europe", "the default epoch moved")
+
+
 func test_an_unknown_scenario_stays_disabled() -> void:
 	var runner := ProfileScenario.new()
 	runner.parse(["--profile-scenario=not-a-scenario"])
 	assert_false(runner.is_enabled(), "an unknown scenario turned the runner on")
+
 
 func test_every_named_scenario_is_known() -> void:
 	var runner := ProfileScenario.new()
