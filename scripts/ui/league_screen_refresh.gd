@@ -105,7 +105,7 @@ func refresh() -> void:
 		screen.interest.close()
 	LeagueExtra.caption_seen = ""
 	view["bar_shown"] = true
-	paint(vp, view)
+	paint(vp, view, false)
 	var bar: Dictionary = _bar_context()
 	var header_shows := _header_shows(bar)
 	view["bar_shown"] = _sync_bar(bar, vp, header_shows)
@@ -189,7 +189,7 @@ static func _add_layer_doors(screen: LeagueScreen, layer: Control) -> void:
 	screen.body.add_doors(doors)
 
 
-func paint(vp: Vector2, view: Dictionary) -> void:
+func paint(vp: Vector2, view: Dictionary, settle_search: bool = true) -> void:
 	var chrome: LeagueChromeView = screen.chrome_view
 	if chrome == null or vp.x <= 1.0 or vp.y <= 1.0:
 		return
@@ -206,7 +206,8 @@ func paint(vp: Vector2, view: Dictionary) -> void:
 	pose.paint_chrome(chrome, vp, fonts, view, screen.hints)
 	LeagueExtra.release()
 	chrome.end()
-	screen.search.settle()
+	if settle_search:
+		screen.search.settle()
 
 
 static func _reserve_search(screen: LeagueScreen) -> void:
