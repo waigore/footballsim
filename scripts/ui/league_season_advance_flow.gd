@@ -21,6 +21,7 @@ static func advance_to_date(screen: Object) -> void:
 static func finish_advance(screen: Object, job: LeagueBusyJob, from: String = "") -> void:
 	var target := str(screen.state.advance_target)
 	screen.state.advance_target = ""
+	LeagueMarketNotice.clear(screen)
 	var result: Dictionary = job.result if job.result is Dictionary else {}
 	if bool(result.get("complete", false)):
 		LeagueDoors.go(screen, screen.MODE_PODIUM)
@@ -107,6 +108,7 @@ static func _watched_today(season: LeagueSeason) -> Array:
 
 
 static func finish_auto(screen: Object, job: LeagueBusyJob) -> void:
+	LeagueMarketNotice.clear(screen)
 	var result: Dictionary = job.result if job.result is Dictionary else {}
 	screen.set_meta("busy_stop_ok", false)
 	var stop := str(result.get("stop", ""))
@@ -134,6 +136,7 @@ static func finish_auto(screen: Object, job: LeagueBusyJob) -> void:
 
 
 static func finish_continue(screen: Object, job: LeagueBusyJob) -> void:
+	LeagueMarketNotice.clear(screen)
 	var result: Dictionary = job.result if job.result is Dictionary else {}
 	var played: Array = result.get("played", [])
 	if str(result.get("status", "")) == "complete" or bool(result.get("complete", false)):

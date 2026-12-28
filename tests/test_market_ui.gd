@@ -318,7 +318,11 @@ func test_the_inspector_names_the_state_the_reason_and_the_god_doors() -> void:
 			"the inspector lost a failed state")
 		assert_true(str(fail_view.get("reason", "")) != "",
 			"the inspector lost the reason code a deal failed with")
-		assert_false(bool(fail_view.get("can_act", true)), "a failed deal still offers god actions")
+		var failed_window := bool((fail_view.get("window", {}) as Dictionary).get(
+			"open", false))
+		var failed_free := bool(fail_view.get("free_agent", false))
+		assert_eq(bool(fail_view.get("can_act", true)), failed_window or failed_free,
+			"a failed deal lost its rewrite strip rule")
 
 
 func test_a_signed_deal_view_reads_the_recorded_seal_verdict() -> void:
@@ -766,7 +770,7 @@ func test_the_war_sheet_lays_out_empty_and_live() -> void:
 			if str(item["kind"]) == "note":
 				assert_false(str(item.get("label", "")).contains("TAP A BID"),
 					"the sheet still paints the old helper line")
-				if str(item.get("label", "")).begins_with("SELECT A BID"):
+				if str(item.get("label", "")).begins_with("SELECT A LIVE BID"):
 					hint = str(item["label"])
 			if str(item["kind"]) == "seller":
 				seller = item
@@ -788,7 +792,7 @@ func test_the_war_sheet_lays_out_empty_and_live() -> void:
 		assert_true(bool(force_war.get("disabled", false)), "FORCE WINNER is live with no bid picked")
 		assert_eq(str(force_war.get("label", "")), "FORCE WINNER", "FORCE WINNER lost its label")
 		assert_false(bool(block_war.get("disabled", true)), "BLOCK WINDOW is off while the war is open")
-		assert_eq(hint, "SELECT A BID TO FORCE THE WINNER", "the sheet lost its selection hint")
+		assert_eq(hint, "SELECT A LIVE BID TO FORCE A WINNER", "the sheet lost its selection hint")
 		assert_eq(leader_has_pick(items, "war:pick:bid:b"), false, "a dead bid is still pickable")
 		assert_ne(leader_has_pick(items, "war:pick:bid:a"), false, "the picked bid is unpickable")
 		assert_eq(more, "", "two bids do not need a More control")
@@ -801,7 +805,7 @@ func test_the_war_sheet_lays_out_empty_and_live() -> void:
 		if str(item.get("id", "")).begins_with(MarketMenu.ACT):
 			closed_buttons += 1
 		if str(item.get("kind", "")) == "note" \
-				and str(item.get("label", "")).begins_with("SELECT A BID"):
+				and str(item.get("label", "")).begins_with("SELECT A LIVE BID"):
 			closed_hints += 1
 	assert_eq(closed_buttons, 0, "a closed outcome war still offers god buttons")
 	assert_eq(closed_hints, 0, "a closed outcome war still shows the selection hint")
@@ -1699,20 +1703,21 @@ func test_the_hub_carries_the_on_loan_band_and_the_recall_door() -> void:
 	var loan_id := str(sealed.get("loan", ""))
 	var pick_door := ""
 	var kinds := {}
-	var strip: Dictionary = {}
-	var exercise: Dictionary = {}
+	var idle_strip := 0
+	var prompt := false
 	for item in LeagueTransferSheet.new().layout(Vector2(1600, 900), hub):
 		kinds[str(item["kind"])] = true
 		if str(item.get("id", "")) == "loan:pick:" + loan_id:
 			pick_door = str(item["id"])
-		if str(item.get("id", "")) == MarketMenu.ACT + "recall":
-			strip = item
-		if str(item.get("id", "")) == MarketMenu.ACT + "exercise":
-			exercise = item
+		if str(item.get("id", "")).begins_with(MarketMenu.ACT):
+			idle_strip += 1
+		if str(item.get("kind", "")) == "note" \
+				and str(item.get("label", "")) == "SELECT A LOAN TO RECALL OR EXERCISE":
+			prompt = true
 	assert_true(kinds.has("loan"), "the hub layout lost its loan row")
 	assert_eq(pick_door, "loan:pick:" + loan_id, "the loan row does not select its loan")
-	assert_true(bool(strip.get("disabled", false)), "RECALL LOAN is live with no loan selected")
-	assert_true(bool(exercise.get("disabled", false)), "EXERCISE OPTION is live with no loan selected")
+	assert_eq(idle_strip, 0, "the hub showed its strip with no loan selected")
+	assert_true(prompt, "the hub lost its ON LOAN prompt")
 	LeagueMarketDoors.ask(fake, "recall")
 	assert_false(fake.market_confirm.is_open(), "a disabled RECALL LOAN opened a confirm")
 	LeagueMarketDoors.press(fake, pick_door)
@@ -1720,28 +1725,41 @@ func test_the_hub_carries_the_on_loan_band_and_the_recall_door() -> void:
 	var picked_view := LeagueMarketView.hub(fake)
 	var picked_strip: Dictionary = {}
 	var picked_exercise: Dictionary = {}
-	var hint := ""
+	var line := ""
 	for item in LeagueTransferSheet.new().layout(Vector2(1600, 900), picked_view):
 		var id := str(item.get("id", ""))
 		if id == MarketMenu.ACT + "recall":
 			picked_strip = item
 		if id == MarketMenu.ACT + "exercise":
 			picked_exercise = item
-		if str(item.get("kind", "")) == "note":
-			var label := str(item.get("label", ""))
-			if label in ["SELECT A LOAN TO RECALL OR EXERCISE",
-					"THIS LOAN HAS A COMPULSORY BUY", "NO OPTION ON THIS LOAN"]:
-				hint = label
+		if str(item.get("kind", "")) == "note" \
+				and str(item.get("label", "")) == "RECALL ONLY · NO OPTION TO BUY":
+			line = str(item.get("label", ""))
 	assert_false(bool(picked_strip.get("disabled", true)), "RECALL LOAN is off for a plain loan")
 	assert_true(bool(picked_exercise.get("disabled", false)),
 		"EXERCISE OPTION is live on a plain loan")
-	assert_eq(hint, "NO OPTION ON THIS LOAN", "a plain loan lost its option hint")
+	assert_eq(line, "RECALL ONLY · NO OPTION TO BUY", "a plain loan lost its selection line")
 	LeagueMarketDoors.press(fake, MarketMenu.ACT + "recall")
 	assert_true(fake.market_confirm.is_open(), "RECALL ran without a confirm")
 	fake.market_confirm.answer(fake)
 	assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;", [player]).get(
 		"club_id", "")), parent, "the hub recall did not bring him home")
 	assert_eq(str(fake.state.loan_pick), "", "a successful recall kept the loan picked")
+	var day := LeagueMarketView.date(fake)
+	var done := "DONE · %s IS BACK AT %s" % [LeagueMarketView.player_name(player).to_upper(),
+		LeagueMarketView.club_name(parent).to_upper()]
+	assert_eq(str(fake.state.market_notice_for(day)), done,
+		"a successful recall lost its done line")
+	var recalled_view := LeagueMarketView.hub(fake)
+	assert_eq(str(recalled_view.get("notice", "")), done,
+		"the hub view lost the recall done line")
+	var heading_seen := false
+	for item in LeagueTransferSheet.new().layout(Vector2(1600, 900), recalled_view):
+		if str(item.get("kind", "")) == "note" and str(item.get("label", "")) == done:
+			heading_seen = true
+	assert_true(heading_seen, "the ON LOAN heading did not show the recall done line")
+	assert_eq(str(LeagueMarketNotice.current(fake, "2099-01-01")), "",
+		"the recall message survived a day change")
 
 
 func test_a_compulsory_loan_shows_no_recall_door() -> void:
@@ -1762,20 +1780,19 @@ func test_a_compulsory_loan_shows_no_recall_door() -> void:
 	fake.state.loan_pick = loan_id
 	var recall: Dictionary = {}
 	var exercise: Dictionary = {}
-	var hint := ""
+	var line := ""
 	for item in LeagueTransferSheet.new().layout(Vector2(1600, 900), hub):
 		if str(item.get("id", "")) == MarketMenu.ACT + "recall":
 			recall = item
 		if str(item.get("id", "")) == MarketMenu.ACT + "exercise":
 			exercise = item
-		if str(item.get("kind", "")) == "note":
-			var label := str(item.get("label", ""))
-			if label in ["SELECT A LOAN TO RECALL OR EXERCISE",
-					"THIS LOAN HAS A COMPULSORY BUY", "NO OPTION ON THIS LOAN"]:
-				hint = label
+		if str(item.get("kind", "")) == "note" \
+				and str(item.get("label", "")) == "COMPULSORY BUY · CANNOT BE RECALLED":
+			line = str(item.get("label", ""))
 	assert_true(bool(recall.get("disabled", false)), "a compulsory loan still offers a recall")
 	assert_true(bool(exercise.get("disabled", true)), "a compulsory loan offers no exercise")
-	assert_eq(hint, "THIS LOAN HAS A COMPULSORY BUY", "a compulsory loan lost its hint")
+	assert_eq(line, "COMPULSORY BUY · CANNOT BE RECALLED",
+		"a compulsory loan lost its selection line")
 	LeagueMarketDoors.ask(fake, "recall")
 	assert_false(fake.market_confirm.is_open(), "a disabled RECALL LOAN opened a confirm")
 	LeagueMarketDoors.ask(fake, "exercise")
@@ -1802,19 +1819,22 @@ func test_an_option_loan_shows_an_exercise_door() -> void:
 	var hub := LeagueMarketView.hub(fake)
 	hub["loan_pick"] = str(sealed.get("loan", ""))
 	var exercise: Dictionary = {}
-	var hint := ""
+	var recall: Dictionary = {}
+	var option_line := "%s → %s" % [LeagueMarketView.player_name(player).to_upper(),
+		LeagueMarketView.club_name(loanee).to_upper()]
+	var line := ""
 	for item in LeagueTransferSheet.new().layout(Vector2(1600, 900), hub):
 		if str(item.get("id", "")) == MarketMenu.ACT + "exercise":
 			exercise = item
-		if str(item.get("kind", "")) == "note":
-			var label := str(item.get("label", ""))
-			if label in ["SELECT A LOAN TO RECALL OR EXERCISE",
-					"THIS LOAN HAS A COMPULSORY BUY", "NO OPTION ON THIS LOAN"]:
-				hint = label
+		if str(item.get("id", "")) == MarketMenu.ACT + "recall":
+			recall = item
+		if str(item.get("kind", "")) == "note" and str(item.get("label", "")) == option_line:
+			line = str(item.get("label", ""))
 	assert_eq(str(exercise.get("id", "")), MarketMenu.ACT + "exercise",
 		"the exercise verb lost its door")
 	assert_false(bool(exercise.get("disabled", true)), "an option loan disabled EXERCISE")
-	assert_eq(hint, "", "an option loan showed a disabled-action hint")
+	assert_false(bool(recall.get("disabled", true)), "an option loan disabled RECALL LOAN")
+	assert_eq(line, option_line, "an option loan lost its player line")
 	var cash := MarketFinance.cash(loanee)
 	fake.state.loan_pick = str(sealed.get("loan", ""))
 	LeagueMarketDoors.god(fake, "exercise:" + str(sealed.get("loan", "")))
@@ -1823,6 +1843,8 @@ func test_an_option_loan_shows_an_exercise_door() -> void:
 	assert_eq(str(fake.state.loan_pick), "", "a successful exercise kept the loan picked")
 	assert_eq(MarketFinance.cash(loanee), cash - 2_000_000,
 		"the exercise door did not pay the fee")
+	assert_eq(str(fake.state.market_notice_for(LeagueMarketView.date(fake))), "",
+		"a successful exercise left a strip message")
 
 
 class DoorTarget extends RefCounted:
@@ -2731,6 +2753,27 @@ func _deal_live_probe(touch: bool = false, state: String = MarketDealRecords.PRO
 	return view
 
 
+func _deal_verb_states(items: Array) -> Dictionary:
+	var out := {}
+	for item in items:
+		var id := str((item as Dictionary).get("id", ""))
+		if id.begins_with(MarketMenu.ACT):
+			out[id.substr(MarketMenu.ACT.length())] = not bool(
+				(item as Dictionary).get("disabled", false))
+	return out
+
+
+func _deal_strip_line(items: Array) -> String:
+	for item in items:
+		if str((item as Dictionary).get("kind", "")) != "note":
+			continue
+		var label := str((item as Dictionary).get("label", ""))
+		if label in ["STEP IN ON THIS DEAL", "REWRITE TERMS TO RE-OPEN THIS DEAL",
+				"WINDOW SHUT · TERMS CANNOT CHANGE", "LOAN BACK NEEDS A PERMANENT SALE"]:
+			return label
+	return ""
+
+
 func test_the_deal_inspector_inline_strip_layout_and_visibility() -> void:
 	for entry in [[Vector2(1600, 900), false], [Vector2(411, 914), true],
 			[Vector2(360, 640), true]]:
@@ -2739,6 +2782,7 @@ func test_the_deal_inspector_inline_strip_layout_and_visibility() -> void:
 		var tag := "at %s" % str(vp)
 		var items: Array = LeagueDealSheet.new().layout(vp, _deal_live_probe(touch))
 		var strip: Array = []
+		var line: Dictionary = {}
 		var route: Dictionary = {}
 		var package: Dictionary = {}
 		var compliance: Dictionary = {}
@@ -2746,6 +2790,9 @@ func test_the_deal_inspector_inline_strip_layout_and_visibility() -> void:
 			var id := str(item.get("id", ""))
 			if id.begins_with(MarketMenu.ACT):
 				strip.append(item)
+			if str(item.get("kind", "")) == "note" \
+					and str(item.get("label", "")) == "STEP IN ON THIS DEAL":
+				line = item
 			if str(item.get("kind", "")) == "outcome":
 				route = item
 			if str(item.get("kind", "")) == "package":
@@ -2776,9 +2823,12 @@ func test_the_deal_inspector_inline_strip_layout_and_visibility() -> void:
 				assert_true(bool(found.get("primary", false)), "FORCE THE DEAL is not gold %s" % tag)
 		var card_end := maxf((route.get("rect", Rect2()) as Rect2).end.y,
 			(package.get("rect", Rect2()) as Rect2).end.y)
+		assert_false(line.is_empty(), "the deal lost its strip text line %s" % tag)
+		assert_almost_eq((line["rect"] as Rect2).position.y, card_end + ChromeRhythm.CLEAR,
+			0.01, "the text line does not sit 8 under the deal cards %s" % tag)
 		var first: Rect2 = strip[0]["rect"]
-		assert_almost_eq(first.position.y, card_end + ChromeRhythm.CLEAR, 0.01,
-			"the strip does not sit 8 under the deal cards %s" % tag)
+		assert_almost_eq(first.position.y, (line["rect"] as Rect2).end.y + MarketMenu.LINE_AFTER,
+			0.01, "the buttons do not sit under the text line %s" % tag)
 		var strip_end := 0.0
 		var row_ys := {}
 		for item in strip:
@@ -2796,46 +2846,136 @@ func test_the_deal_inspector_inline_strip_layout_and_visibility() -> void:
 			assert_eq(row_ys.size(), 1, "the wide strip did not keep four columns %s" % tag)
 			assert_eq(int(row_ys.values()[0]), 4, "the wide strip lost a column %s" % tag)
 		else:
-			var cols: int = MarketMenu.columns(LeagueDealSheet.new()._verbs({}), vp.x - 48.0, 4)
+			var cols: int = MarketMenu.columns(LeagueDealSheet.new()._verbs(_deal_live_probe(touch)),
+				vp.x - 48.0, 4)
 			assert_eq(row_ys.size(), ceili(4.0 / float(cols)),
 				"the phone strip wrapped on the wrong column count %s" % tag)
 			if cols == 2:
 				assert_eq(int(row_ys.values()[0]), 2, "the phone strip lost a column %s" % tag)
 
 
-func test_the_deal_inspector_hides_the_strip_when_it_cannot_act() -> void:
-	for raw_state in [MarketDealRecords.BLOCKED, MarketDealRecords.FAILED,
-			MarketDealRecords.SIGNED]:
-		var state := str(raw_state)
-		var view := _deal_live_probe(false, state)
-		if state == MarketDealRecords.SIGNED:
-			view["can_act"] = false
-		var buttons := 0
-		for item in LeagueDealSheet.new().layout(Vector2(1600, 900), view):
-			if str((item as Dictionary).get("id", "")).begins_with(MarketMenu.ACT):
-				buttons += 1
-		assert_eq(buttons, 0, "a %s deal still offered god buttons" % state)
+func test_the_deal_inspector_verbs_follow_the_state_matrix() -> void:
+	var vp := Vector2(1600, 900)
+	for state in [MarketDealRecords.PROPOSED, MarketDealRecords.NEGOTIATING,
+			MarketDealRecords.AGREED]:
+		var open_view := _deal_live_probe(false, str(state))
+		var open_items: Array = LeagueDealSheet.new().layout(vp, open_view)
+		assert_eq(_deal_verb_states(open_items),
+			{"force": true, "forceback": true, "block": true, "rewrite": true},
+			"a %s deal lost a verb" % str(state))
+		assert_eq(_deal_strip_line(open_items), "STEP IN ON THIS DEAL",
+			"a %s deal lost its prompt" % str(state))
+		var loan_view := _deal_live_probe(false, str(state))
+		loan_view["kind"] = MarketDeals.LOAN
+		var loan_items: Array = LeagueDealSheet.new().layout(vp, loan_view)
+		assert_eq(_deal_verb_states(loan_items),
+			{"force": true, "forceback": false, "block": true, "rewrite": true},
+			"a loan deal kept FORCE BUY + LOAN BACK")
+		assert_eq(_deal_strip_line(loan_items), "LOAN BACK NEEDS A PERMANENT SALE",
+			"a loan deal lost its loan-back note")
+	for state in [MarketDealRecords.FAILED, MarketDealRecords.WITHDRAWN]:
+		var stopped := _deal_live_probe(false, str(state))
+		var stopped_items: Array = LeagueDealSheet.new().layout(vp, stopped)
+		assert_eq(_deal_verb_states(stopped_items),
+			{"force": false, "forceback": false, "block": true, "rewrite": true},
+			"a %s deal enabled the wrong verbs" % str(state))
+		assert_eq(_deal_strip_line(stopped_items), "REWRITE TERMS TO RE-OPEN THIS DEAL",
+			"a %s deal lost its rewrite note" % str(state))
+	var blocked := _deal_live_probe(false, MarketDealRecords.BLOCKED)
+	var blocked_items: Array = LeagueDealSheet.new().layout(vp, blocked)
+	assert_eq(_deal_verb_states(blocked_items),
+		{"force": false, "forceback": false, "block": false, "rewrite": true},
+		"a blocked deal enabled the wrong verbs")
+	assert_eq(_deal_strip_line(blocked_items), "REWRITE TERMS TO RE-OPEN THIS DEAL",
+		"a blocked deal lost its rewrite note")
+	var signed := _deal_live_probe(false, MarketDealRecords.SIGNED)
+	var signed_items: Array = LeagueDealSheet.new().layout(vp, signed)
+	assert_eq(_deal_verb_states(signed_items), {}, "a signed deal offered god buttons")
+	assert_eq(_deal_strip_line(signed_items), "", "a signed deal showed a strip line")
+	var clearance := _deal_live_probe(false, MarketDealRecords.CLEARANCE_PENDING)
+	clearance["clears_on"] = "2026-08-25"
+	var clearance_items: Array = LeagueDealSheet.new().layout(vp, clearance)
+	assert_eq(_deal_verb_states(clearance_items),
+		{"force": true, "forceback": true, "block": true, "rewrite": true},
+		"an open-window clearance deal enabled the wrong verbs")
+	assert_eq(_deal_strip_line(clearance_items), "STEP IN ON THIS DEAL",
+		"an open-window clearance deal lost its prompt")
+	var shut_clearance := _deal_live_probe(false, MarketDealRecords.CLEARANCE_PENDING)
+	shut_clearance["window"] = {"open": false, "opens_on": "2027-01-01"}
+	shut_clearance["free_agent"] = false
+	var shut_items: Array = LeagueDealSheet.new().layout(vp, shut_clearance)
+	assert_eq(_deal_verb_states(shut_items),
+		{"force": true, "forceback": true, "block": true, "rewrite": false},
+		"a shut-window clearance deal enabled the wrong verbs")
+	assert_eq(_deal_strip_line(shut_items), "WINDOW SHUT · TERMS CANNOT CHANGE",
+		"a shut-window clearance deal lost its note")
 	var closed := _deal_live_probe(false, MarketDealRecords.PROPOSED)
-	closed["can_act"] = false
 	closed["window"] = {"open": false, "opens_on": "2027-01-01"}
 	closed["free_agent"] = false
-	var closed_buttons := 0
+	var closed_items: Array = LeagueDealSheet.new().layout(vp, closed)
+	assert_eq(_deal_verb_states(closed_items), {}, "a closed-window deal offered god buttons")
 	var reason := ""
-	for item in LeagueDealSheet.new().layout(Vector2(1600, 900), closed):
-		if str((item as Dictionary).get("id", "")).begins_with(MarketMenu.ACT):
-			closed_buttons += 1
+	for item in closed_items:
 		if str((item as Dictionary).get("kind", "")) == "note":
-			reason = str(item.get("label", ""))
-	assert_eq(closed_buttons, 0, "a closed-window deal offered god buttons")
+			var label := str((item as Dictionary).get("label", ""))
+			if label.contains("WINDOW IS CLOSED"):
+				reason = label
 	assert_true(reason.contains("WINDOW IS CLOSED"), "the closed-window deal lost its reason line")
 	var free_view := _deal_live_probe(false, MarketDealRecords.PROPOSED)
 	free_view["free_agent"] = true
+	free_view["from_id"] = ""
+	free_view["deal"] = {"from_club_id": "", "kind": MarketDeals.PERMANENT}
 	free_view["window"] = {"open": false, "opens_on": "2027-01-01"}
-	var free_buttons := 0
-	for item in LeagueDealSheet.new().layout(Vector2(1600, 900), free_view):
-		if str((item as Dictionary).get("id", "")).begins_with(MarketMenu.ACT):
-			free_buttons += 1
-	assert_eq(free_buttons, 4, "a free-agent deal lost its inline strip")
+	var free_items: Array = LeagueDealSheet.new().layout(vp, free_view)
+	assert_eq(_deal_verb_states(free_items),
+		{"force": true, "forceback": false, "block": true, "rewrite": true},
+		"a free-agent deal lost its inline strip")
+	assert_eq(_deal_strip_line(free_items), "LOAN BACK NEEDS A PERMANENT SALE",
+		"a free-agent deal kept FORCE BUY + LOAN BACK")
+	assert_false(bool(LeagueDealSheet.verb_enabled(closed, "block")),
+		"a closed-window deal enabled BLOCK THE DEAL")
+	assert_false(bool(LeagueDealSheet.verb_enabled(blocked, "force")),
+		"a blocked deal enabled FORCE THE DEAL")
+	assert_true(bool(LeagueDealSheet.verb_enabled(blocked, "rewrite")),
+		"a blocked deal disabled REWRITE TERMS")
+	assert_true(bool(LeagueDealSheet.verb_enabled(shut_clearance, "force")),
+		"a shut-window clearance deal disabled FORCE THE DEAL")
+	assert_true(bool(LeagueDealSheet.verb_enabled(shut_clearance, "block")),
+		"a shut-window clearance deal disabled BLOCK THE DEAL")
+	assert_false(bool(LeagueDealSheet.verb_enabled(shut_clearance, "rewrite")),
+		"a shut-window clearance deal enabled REWRITE TERMS")
+	var base_items: Array = LeagueDealSheet.new().layout(vp, _deal_live_probe(false))
+	var toggled := _deal_live_probe(false)
+	toggled["details"] = true
+	toggled["trail"] = true
+	var toggled_items: Array = LeagueDealSheet.new().layout(vp, toggled)
+	for item in base_items:
+		var id := str((item as Dictionary).get("id", ""))
+		if not id.begins_with(MarketMenu.ACT):
+			continue
+		for other in toggled_items:
+			if str((other as Dictionary).get("id", "")) != id:
+				continue
+			assert_eq((item as Dictionary)["rect"], (other as Dictionary)["rect"],
+				"opening DETAILS or PAPER TRAIL moved %s" % id)
+	for pair in [["war_closed", "THE NEGOTIATION HAS CLOSED"],
+			["no_bid", "THAT BID IS NO LONGER LIVE"],
+			["outbid", "THAT BID IS NO LONGER LIVE"],
+			["recall_obligation", "HE CANNOT BE RECALLED"],
+			["not_an_option", "NO OPTION TO BUY"],
+			["loan_back", "THE LOAN BACK WAS REFUSED"],
+			["registration", "HE CANNOT BE REGISTERED"],
+			["something_new", "THE GAME REFUSED IT"]]:
+		assert_eq(MarketDealCopy.refusal(str(pair[0])), str(pair[1]),
+			"the refusal wording for %s is wrong" % str(pair[0]))
+
+
+func _war_strip_line(items: Array) -> Dictionary:
+	for item in items:
+		if str((item as Dictionary).get("kind", "")) == "note" \
+				and str((item as Dictionary).get("label", "")).begins_with("SELECT "):
+			return item as Dictionary
+	return {}
 
 
 func test_the_war_strip_placement_hint_and_selection() -> void:
@@ -2855,7 +2995,8 @@ func test_the_war_strip_placement_hint_and_selection() -> void:
 			seller = item
 		if str(item.get("kind", "")) == "bubble":
 			bubbles.append(item)
-		if str(item.get("kind", "")) == "note" and str(item.get("label", "")).begins_with("SELECT A BID"):
+		if str(item.get("kind", "")) == "note" \
+				and str(item.get("label", "")) == "SELECT A LIVE BID TO FORCE A WINNER":
 			hint = item
 		if str(item.get("kind", "")) == "caption" and str(item.get("label", "")) == "TIMELINE":
 			timeline = item
@@ -2863,64 +3004,108 @@ func test_the_war_strip_placement_hint_and_selection() -> void:
 	var region_end := (seller["rect"] as Rect2).end.y
 	for bubble in bubbles:
 		region_end = maxf(region_end, (bubble["rect"] as Rect2).end.y + 4.0)
+	assert_false(hint.is_empty(), "the open war lost its selection hint")
+	assert_eq(str(hint.get("label", "")), "SELECT A LIVE BID TO FORCE A WINNER",
+		"the open war lost its selection prompt")
+	assert_almost_eq((hint["rect"] as Rect2).position.y, region_end + ChromeRhythm.CLEAR, 0.01,
+		"the war text line does not sit 8 under the top bids")
 	var strip_top := 999999.0
 	var strip_end := 0.0
+	var strip_x := 999999.0
 	for item in strip:
 		var rect: Rect2 = (item as Dictionary)["rect"]
 		strip_top = minf(strip_top, rect.position.y)
 		strip_end = maxf(strip_end, rect.end.y)
+		strip_x = minf(strip_x, rect.position.x)
 		assert_gte(rect.size.y, 44.0, "a war strip button is too short")
 		assert_false(bool(item.get("pinned", false)), "the war strip is pinned")
-	assert_almost_eq(strip_top, region_end + ChromeRhythm.CLEAR, 0.01,
-		"the war strip does not sit 8 under the bid region")
-	assert_false(hint.is_empty(), "the open war lost its selection hint")
-	assert_almost_eq((hint["rect"] as Rect2).position.y, strip_end + ChromeRhythm.CLEAR, 0.01,
-		"the hint does not sit 8 under the strip")
-	assert_gte((timeline["rect"] as Rect2).position.y,
-		(hint["rect"] as Rect2).end.y - 0.01, "the timeline overlaps the hint")
+	assert_almost_eq(strip_x, (hint["rect"] as Rect2).position.x, 0.01,
+		"the war strip does not line up with its text line")
+	assert_almost_eq(strip_top, (hint["rect"] as Rect2).end.y + MarketMenu.LINE_AFTER, 0.01,
+		"the buttons do not sit under the war text line")
+	assert_almost_eq((timeline["rect"] as Rect2).position.y,
+		maxf(region_end, strip_end) + 12.0, 0.01,
+		"the timeline does not clear the bid region by 12")
 	var selected := _war_open_view(3)
 	selected["pick"] = "bid:0"
 	var selected_items: Array = LeagueWarSheet.new().layout(vp, selected)
 	var force_enabled := false
-	var hint_shown := false
+	var selected_line := ""
 	var lead: Dictionary = {}
 	for item in selected_items:
 		var id := str(item.get("id", ""))
 		if id == MarketMenu.ACT + "forcewar" and not bool(item.get("disabled", false)):
 			force_enabled = true
-		if str(item.get("kind", "")) == "note" and str(item.get("label", "")).begins_with("SELECT A BID"):
-			hint_shown = true
+		if str(item.get("kind", "")) == "note" \
+				and str(item.get("label", "")).begins_with("SELECTED · "):
+			selected_line = str(item.get("label", ""))
 		if str(item.get("kind", "")) == "bubble" and bool(item.get("lead", false)):
 			lead = item
 	assert_true(force_enabled, "a selected bid did not enable FORCE WINNER")
-	assert_false(hint_shown, "the hint stayed after selecting a bid")
+	assert_eq(selected_line, "SELECTED · BUYER 0 · %s" % MarketCurrency.format(8_000_000),
+		"the selected bid lost its selected line")
 	assert_true(str(lead.get("note", "")).ends_with("SELECTED"),
 		"the selected bid note lost SELECTED")
+	for item in selected_items:
+		if str(item.get("id", "")).begins_with(MarketMenu.ACT):
+			for base in strip:
+				if str((base as Dictionary).get("id", "")) == str(item.get("id", "")):
+					assert_eq((item as Dictionary)["rect"], (base as Dictionary)["rect"],
+						"selecting a bid moved a strip button")
+	var folded := _war_open_view(6)
+	folded["pick"] = "bid:5"
+	var folded_line := ""
+	for item in LeagueWarSheet.new().layout(vp, folded):
+		if str(item.get("kind", "")) == "note" \
+				and str(item.get("label", "")).begins_with("SELECTED · "):
+			folded_line = str(item.get("label", ""))
+	assert_eq(folded_line, "SELECTED · BUYER 5 · %s" % MarketCurrency.format(7_500_000),
+		"a selected bid inside the folded list lost its selected line")
+	var collapsed := _war_open_view(6)
+	var expanded := _war_open_view(6)
+	expanded["more"] = true
+	var collapsed_items: Array = LeagueWarSheet.new().layout(vp, collapsed)
+	var expanded_items: Array = LeagueWarSheet.new().layout(vp, expanded)
+	for item in collapsed_items:
+		var id := str((item as Dictionary).get("id", ""))
+		if id.begins_with(MarketMenu.ACT):
+			for other in expanded_items:
+				if str((other as Dictionary).get("id", "")) != id:
+					continue
+				assert_eq((item as Dictionary)["rect"], (other as Dictionary)["rect"],
+					"opening ALL BIDS moved the action buttons")
+	var collapsed_line := _war_strip_line(collapsed_items)
+	var expanded_line := _war_strip_line(expanded_items)
+	if not collapsed_line.is_empty() and not expanded_line.is_empty():
+		assert_eq(collapsed_line["rect"], expanded_line["rect"],
+			"opening ALL BIDS moved the status line")
 	var empty := _war_open_view(0)
-	var empty_hint := false
+	var empty_hint := ""
 	var empty_force_disabled := false
 	var empty_block_disabled := true
 	for item in LeagueWarSheet.new().layout(vp, empty):
-		if str(item.get("kind", "")) == "note" and str(item.get("label", "")).begins_with("SELECT A BID"):
-			empty_hint = true
+		if str(item.get("kind", "")) == "note":
+			empty_hint = str(item.get("label", ""))
 		if str(item.get("id", "")) == MarketMenu.ACT + "forcewar":
 			empty_force_disabled = bool(item.get("disabled", false))
 		if str(item.get("id", "")) == MarketMenu.ACT + "blockwar":
 			empty_block_disabled = bool(item.get("disabled", false))
-	assert_false(empty_hint, "an empty war showed a selection hint")
+	assert_eq(empty_hint, "NO LIVE BIDS TO FORCE", "an empty war lost its no-bids line")
 	assert_true(empty_force_disabled, "an empty war left FORCE WINNER live")
 	assert_false(empty_block_disabled, "an empty war disabled BLOCK WINDOW")
 	var idle := _war_open_view(3)
 	idle["can_act"] = false
 	var idle_buttons := 0
-	var idle_hints := 0
+	var idle_lines := 0
 	for item in LeagueWarSheet.new().layout(vp, idle):
 		if str(item.get("id", "")).begins_with(MarketMenu.ACT):
 			idle_buttons += 1
-		if str(item.get("kind", "")) == "note" and str(item.get("label", "")).begins_with("SELECT A BID"):
-			idle_hints += 1
+		if str(item.get("kind", "")) == "note" \
+				and str(item.get("label", "")) in [
+					"SELECT A LIVE BID TO FORCE A WINNER", "NO LIVE BIDS TO FORCE"]:
+			idle_lines += 1
 	assert_eq(idle_buttons, 0, "an open war that cannot be acted on offers god buttons")
-	assert_eq(idle_hints, 0, "an open war that cannot be acted on shows the hint")
+	assert_eq(idle_lines, 0, "an open war that cannot be acted on shows the strip line")
 
 
 func _hub_strip_view(loan: Dictionary, page: Dictionary = {}) -> Dictionary:
@@ -2929,6 +3114,22 @@ func _hub_strip_view(loan: Dictionary, page: Dictionary = {}) -> Dictionary:
 		"free_agents": [], "movers": [], "pipelines": [], "corridors": [],
 		"loans": [loan], "loans_page": page, "loan_pick": "", "touch": true, "date": DATE,
 	}
+
+
+func _hub_notes(items: Array) -> Array:
+	var out: Array = []
+	for item in items:
+		if str((item as Dictionary).get("kind", "")) == "note":
+			out.append(str((item as Dictionary).get("label", "")))
+	return out
+
+
+func _hub_strip(items: Array) -> Array:
+	var out: Array = []
+	for item in items:
+		if str((item as Dictionary).get("id", "")).begins_with(MarketMenu.ACT):
+			out.append(item)
+	return out
 
 
 func test_the_hub_strip_placement_hints_and_row_styles() -> void:
@@ -2940,26 +3141,37 @@ func test_the_hub_strip_placement_hints_and_row_styles() -> void:
 	var view := _hub_strip_view(loan, {"pages": 2, "page": 0, "key": "loans"})
 	var items: Array = LeagueTransferSheet.new().layout(vp, view)
 	var row: Dictionary = {}
-	var strip: Array = []
-	var hint: Dictionary = {}
 	var news: Dictionary = {}
-	var pager_end := 0.0
+	var heading: Dictionary = {}
 	for item in items:
 		var id := str(item.get("id", ""))
 		if id == "loan:pick:loan:probe":
 			row = item
-		if id.begins_with(MarketMenu.ACT):
-			strip.append(item)
-		if str(item.get("kind", "")) == "note" and str(item.get("label", "")) in [
-				"SELECT A LOAN TO RECALL OR EXERCISE", "THIS LOAN HAS A COMPULSORY BUY",
-				"NO OPTION ON THIS LOAN"]:
-			hint = item
+		if str(item.get("kind", "")) == "note" \
+				and str(item.get("label", "")) == "SELECT A LOAN TO RECALL OR EXERCISE":
+			heading = item
 		if str(item.get("kind", "")) == "caption" and str(item.get("label", "")) == "NEWS":
 			news = item
-		if id.begins_with("tpage:loans:"):
-			pager_end = maxf(pager_end, (item["rect"] as Rect2).end.y)
 	assert_false(row.is_empty(), "the hub lost its loan row")
+	assert_false(heading.is_empty(), "the hub lost its ON LOAN prompt line")
+	assert_true((heading["rect"] as Rect2).position.y < (row["rect"] as Rect2).position.y,
+		"the ON LOAN prompt does not sit under the heading")
+	assert_eq(_hub_strip(items).size(), 0, "the hub showed a strip with no loan picked")
+	view["loan_pick"] = "loan:probe"
+	var selected_items: Array = LeagueTransferSheet.new().layout(vp, view)
+	var strip: Array = _hub_strip(selected_items)
 	assert_eq(strip.size(), 2, "the hub strip lost a verb")
+	var line: Dictionary = {}
+	for item in selected_items:
+		if str(item.get("kind", "")) == "note" \
+				and str(item.get("label", "")) == "RECALL ONLY · NO OPTION TO BUY":
+			line = item
+		if str(item.get("kind", "")) == "caption" and str(item.get("label", "")) == "NEWS":
+			news = item
+	assert_false(line.is_empty(), "a plain loan lost its selection line")
+	assert_almost_eq((line["rect"] as Rect2).position.y,
+		(row["rect"] as Rect2).end.y + ChromeRhythm.CLEAR, 0.01,
+		"the hub strip line does not sit 8 under the chosen row")
 	var strip_top := 999999.0
 	var strip_end := 0.0
 	for item in strip:
@@ -2967,39 +3179,44 @@ func test_the_hub_strip_placement_hints_and_row_styles() -> void:
 		strip_top = minf(strip_top, rect.position.y)
 		strip_end = maxf(strip_end, rect.end.y)
 		assert_gte(rect.size.y, 44.0, "a touch hub button is short")
-		assert_true(bool(item.get("disabled", false)), "a hub verb is live with no loan picked")
 		assert_false(bool(item.get("pinned", false)), "the hub strip is pinned")
-	assert_gte(strip_top, pager_end + ChromeRhythm.CLEAR - 0.01,
-		"the hub strip does not clear the ON LOAN pager by 8")
-	assert_false(hint.is_empty(), "the hub lost its selection hint")
-	assert_eq(str(hint.get("label", "")), "SELECT A LOAN TO RECALL OR EXERCISE",
-		"the hub pick hint is wrong")
-	assert_gte((hint["rect"] as Rect2).position.y, strip_end + ChromeRhythm.CLEAR - 0.01,
-		"the hub hint does not clear the strip by 8")
+	assert_almost_eq(strip_top, (line["rect"] as Rect2).end.y + MarketMenu.LINE_AFTER, 0.01,
+		"the hub buttons do not sit under their text line")
+	assert_false(bool(strip[0].get("disabled", true)), "a plain loan disabled RECALL LOAN")
+	assert_true(bool(strip[1].get("disabled", false)), "a plain loan left EXERCISE live")
 	assert_false(news.is_empty(), "the hub lost its NEWS caption")
-	assert_gt((news["rect"] as Rect2).position.y, strip_end + ChromeRhythm.CLEAR,
+	assert_gte((news["rect"] as Rect2).position.y, strip_end + ChromeRhythm.CLEAR - 0.01,
 		"the NEWS section overlaps the strip")
-	view["loan_pick"] = "loan:probe"
-	var selected_items: Array = LeagueTransferSheet.new().layout(vp, view)
-	var selected_hint := ""
-	var recall_enabled := false
-	var exercise_enabled := true
-	for item in selected_items:
-		if str(item.get("id", "")) == MarketMenu.ACT + "recall":
-			recall_enabled = not bool(item.get("disabled", true))
-		if str(item.get("id", "")) == MarketMenu.ACT + "exercise":
-			exercise_enabled = not bool(item.get("disabled", false))
-		if str(item.get("kind", "")) == "note":
-			var label := str(item.get("label", ""))
-			if label in ["NO OPTION ON THIS LOAN", "THIS LOAN HAS A COMPULSORY BUY",
-					"SELECT A LOAN TO RECALL OR EXERCISE"]:
-				selected_hint = label
-	assert_true(recall_enabled, "a plain loan lost RECALL LOAN")
-	assert_false(exercise_enabled, "a plain loan left EXERCISE OPTION live")
-	assert_eq(selected_hint, "NO OPTION ON THIS LOAN", "a plain loan lost its hint")
+	var selected_row: Dictionary = {}
 	for item in selected_items:
 		if str(item.get("id", "")) == "loan:pick:loan:probe":
+			selected_row = item
 			assert_true(bool(item.get("selected", false)), "the picked loan row is not selected")
+	var above := {"id": "L0", "player_id": "p0", "player_name": "First",
+		"loanee_name": "Chelsea", "loanee_club_id": "ENG-CHE1", "loanee_country": "ENG",
+		"end_date": "2027-05-31", "exercise_deal": "", "can_recall": true,
+		"can_exercise": false}
+	var two := _hub_strip_view(above)
+	two["loans"].append(loan)
+	var two_idle: Array = LeagueTransferSheet.new().layout(vp, two)
+	two["loan_pick"] = "loan:probe"
+	var two_picked: Array = LeagueTransferSheet.new().layout(vp, two)
+	var first_idle := Rect2()
+	var first_picked := Rect2()
+	var second_idle := Rect2()
+	var second_picked := Rect2()
+	for item in two_idle:
+		if str(item.get("id", "")) == "loan:pick:L0":
+			first_idle = item["rect"]
+		if str(item.get("id", "")) == "loan:pick:loan:probe":
+			second_idle = item["rect"]
+	for item in two_picked:
+		if str(item.get("id", "")) == "loan:pick:L0":
+			first_picked = item["rect"]
+		if str(item.get("id", "")) == "loan:pick:loan:probe":
+			second_picked = item["rect"]
+	assert_eq(first_picked, first_idle, "selecting a loan moved a row above it")
+	assert_eq(second_picked, second_idle, "selecting a loan moved the chosen row")
 	var sheet_row := SheetRow.new()
 	add_child(sheet_row)
 	MarketBoardRows.paint(sheet_row, Rect2(0.0, 0.0, 312.0, 44.0), "loan",
@@ -3016,41 +3233,26 @@ func test_the_hub_strip_placement_hints_and_row_styles() -> void:
 	compulsory["can_recall"] = false
 	var compulsory_view := _hub_strip_view(compulsory)
 	compulsory_view["loan_pick"] = "loan:probe"
-	var compulsory_hint := ""
-	var compulsory_recall := false
-	var compulsory_exercise := false
-	for item in LeagueTransferSheet.new().layout(vp, compulsory_view):
-		if str(item.get("id", "")) == MarketMenu.ACT + "recall":
-			compulsory_recall = bool(item.get("disabled", false))
-		if str(item.get("id", "")) == MarketMenu.ACT + "exercise":
-			compulsory_exercise = bool(item.get("disabled", false))
-		var label := str(item.get("label", ""))
-		if str(item.get("kind", "")) == "note" \
-				and label == "THIS LOAN HAS A COMPULSORY BUY":
-			compulsory_hint = label
-	assert_true(compulsory_recall, "a compulsory loan left RECALL LOAN live")
-	assert_true(compulsory_exercise, "a compulsory loan left EXERCISE OPTION live")
-	assert_eq(compulsory_hint, "THIS LOAN HAS A COMPULSORY BUY",
-		"a compulsory loan lost its hint")
+	var compulsory_items: Array = LeagueTransferSheet.new().layout(vp, compulsory_view)
+	var compulsory_strip: Array = _hub_strip(compulsory_items)
+	assert_eq(_hub_notes(compulsory_items).has("COMPULSORY BUY · CANNOT BE RECALLED"), true,
+		"a compulsory loan lost its selection line")
+	assert_true(bool(compulsory_strip[0].get("disabled", false)),
+		"a compulsory loan left RECALL LOAN live")
+	assert_true(bool(compulsory_strip[1].get("disabled", false)),
+		"a compulsory loan left EXERCISE OPTION live")
 	var option_loan := loan.duplicate(true)
 	option_loan["can_exercise"] = true
 	var option_view := _hub_strip_view(option_loan)
 	option_view["loan_pick"] = "loan:probe"
-	var option_hint := ""
-	var option_recall := false
-	var option_exercise := false
-	for item in LeagueTransferSheet.new().layout(vp, option_view):
-		if str(item.get("id", "")) == MarketMenu.ACT + "recall":
-			option_recall = not bool(item.get("disabled", true))
-		if str(item.get("id", "")) == MarketMenu.ACT + "exercise":
-			option_exercise = not bool(item.get("disabled", true))
-		if str(item.get("kind", "")) == "note" and str(item.get("label", "")) in [
-				"SELECT A LOAN TO RECALL OR EXERCISE", "THIS LOAN HAS A COMPULSORY BUY",
-				"NO OPTION ON THIS LOAN"]:
-			option_hint = str(item.get("label", ""))
-	assert_true(option_recall, "an option loan disabled RECALL LOAN")
-	assert_true(option_exercise, "an option loan disabled EXERCISE OPTION")
-	assert_eq(option_hint, "", "an option loan showed a disabled-action hint")
+	var option_items: Array = LeagueTransferSheet.new().layout(vp, option_view)
+	var option_strip: Array = _hub_strip(option_items)
+	assert_eq(_hub_notes(option_items).has("PLAYER → ARSENAL"), true,
+		"an option loan lost its player line")
+	assert_false(bool(option_strip[0].get("disabled", true)),
+		"an option loan disabled RECALL LOAN")
+	assert_false(bool(option_strip[1].get("disabled", true)),
+		"an option loan disabled EXERCISE OPTION")
 
 
 func test_no_market_sheet_emits_the_retired_menu_or_old_hint() -> void:
@@ -3122,3 +3324,319 @@ func test_a_touch_market_body_reserves_the_bottom_band_for_the_strip() -> void:
 				or str((item as Dictionary).get("label", "")) == MarketCardSplit.CLUB_LABEL:
 			assert_gte(((item as Dictionary)["rect"] as Rect2).size.y, 44.0,
 				"a touch loan row, button or CLUB chip is under 44 units")
+
+
+class DateSave extends RefCounted:
+	var day := ""
+	func _init(day_in: String) -> void:
+		day = day_in
+	func current_date() -> String:
+		return day
+
+
+class DateSeason extends RefCounted:
+	var save: DateSave = null
+	func _init(day_in: String) -> void:
+		save = DateSave.new(day_in)
+
+
+class DateScreen extends RefCounted:
+	var season: DateSeason = null
+	var deal_id := ""
+	var touch := false
+	var state := LeagueUiState.new()
+	var market_confirm := MarketGodConfirm.new()
+	var market_view := ""
+	var refreshes := 0
+	func _init(day_in: String) -> void:
+		season = DateSeason.new(day_in)
+	func refresh() -> void:
+		refreshes += 1
+
+
+class ScrollScreen extends RefCounted:
+	var state := LeagueUiState.new()
+	var body: LeagueBody = null
+	var view := {}
+	var vp := Vector2(360, 640)
+	func _init() -> void:
+		body = LeagueBody.new()
+	func refresh() -> void:
+		var next: Dictionary = view.duplicate(true)
+		next["loan_pick"] = str(state.loan_pick)
+		next["touch"] = true
+		body.set_sheet(LeagueTransferSheet.new().layout(vp, next), vp, false, 0.0)
+
+
+func _open_player_at(club_id: String) -> String:
+	for row in PLDatabase.rows(
+			"SELECT id FROM player WHERE club_id = ? AND COALESCE(roster, 'senior') = 'senior' "
+			+ "ORDER BY ovr DESC, id LIMIT 12;", [club_id]):
+		var id := str((row as Dictionary).get("id", ""))
+		if MarketLoanRecords.active_for(id).is_empty():
+			return id
+	return ""
+
+
+func _fresh_deal(season: LeagueSeasonClock) -> Dictionary:
+	for raw_seller in _clubs():
+		var seller := str(raw_seller)
+		var player := _open_player_at(seller)
+		if player == "" or not MarketDealRecords.live_for(player).is_empty() \
+				or not MarketWars.live_for(player).is_empty():
+			continue
+		for raw_buyer in _clubs():
+			var buyer := str(raw_buyer)
+			if buyer == seller:
+				continue
+			var deal := _propose(season, seller, buyer, player, _terms(player))
+			if deal != "":
+				return {"deal": deal, "from": seller, "to": buyer, "player": player}
+	return {}
+
+
+func _fresh_loan(season: LeagueSeasonClock, overrides: Dictionary = {}) -> Dictionary:
+	MarketSandbox.fund_wage_room()
+	var clubs := _clubs()
+	for raw_parent in clubs:
+		var parent := str(raw_parent)
+		var player := _open_player_at(parent)
+		if player == "" or not MarketDealRecords.live_for(player).is_empty() \
+				or not MarketWars.live_for(player).is_empty():
+			continue
+		for raw_loanee in clubs:
+			var loanee := str(raw_loanee)
+			if loanee == parent:
+				continue
+			var proposed := MarketLoans.propose(season.save, parent, loanee, player,
+				_loan_terms(player, overrides), DATE)
+			var sealed := MarketLoans.seal(str(proposed.get("loan", "")), DATE)
+			if bool(sealed.get("ok", false)):
+				return {"loan": str(sealed.get("loan", "")), "parent": parent,
+					"loanee": loanee, "player": player}
+	return {}
+
+
+func test_the_deal_door_respects_the_verb_matrix_and_closed_window() -> void:
+	var season := _open()
+	MarketSandbox.fund_wage_room()
+	var probe := _fresh_deal(season)
+	assert_false(probe.is_empty(), "no fresh deal could be proposed")
+	var deal_id := str(probe["deal"])
+	var fake := _fake(season)
+	fake.mode = LeagueModes.MODE_DEAL
+	fake.deal_id = deal_id
+	assert_true(LeagueMarketDoors.enabled(fake, "force"), "a proposed deal disabled FORCE")
+	assert_true(LeagueMarketDoors.enabled(fake, "forceback"), "a proposed deal disabled LOAN BACK")
+	MarketDealRecords.set_state(deal_id, MarketDealRecords.FAILED, DATE, MarketDealRules.CONSENT)
+	assert_false(LeagueMarketDoors.enabled(fake, "force"), "a failed deal enabled FORCE")
+	assert_false(LeagueMarketDoors.enabled(fake, "forceback"), "a failed deal enabled LOAN BACK")
+	assert_true(LeagueMarketDoors.enabled(fake, "block"), "a failed deal disabled BLOCK")
+	assert_true(LeagueMarketDoors.enabled(fake, "rewrite"), "a failed deal disabled REWRITE")
+	LeagueMarketDoors.ask(fake, "force")
+	assert_false(fake.market_confirm.is_open(), "a failed deal opened FORCE confirm")
+	LeagueMarketNotice.record(fake, "NOT DONE · THE BUYER CANNOT PAY", DATE)
+	LeagueMarketDoors.ask(fake, "rewrite")
+	assert_true(fake.market_confirm.is_open(), "a failed deal refused REWRITE confirm")
+	assert_eq(LeagueMarketNotice.current(fake, DATE), "", "using an action kept the notice")
+	fake.market_confirm.cancel(fake)
+	MarketDealRecords.set_state(deal_id, MarketDealRecords.BLOCKED, DATE, MarketDealRules.BLOCKED)
+	assert_false(LeagueMarketDoors.enabled(fake, "block"), "a blocked deal enabled BLOCK")
+	assert_true(LeagueMarketDoors.enabled(fake, "rewrite"), "a blocked deal disabled REWRITE")
+	var clearance := _fresh_deal(season)
+	assert_false(clearance.is_empty(), "no clearance deal could be proposed")
+	var clearance_id := str(clearance["deal"])
+	MarketDealRecords.set_state(clearance_id, MarketDealRecords.CLEARANCE_PENDING, DATE, "")
+	MarketDealRecords.update(clearance_id, {"clears_on": "2026-08-25"})
+	var shut := DateScreen.new(CLOSED)
+	shut.deal_id = clearance_id
+	var shut_view := LeagueMarketDealView.deal(shut)
+	assert_false(bool((shut_view.get("window", {}) as Dictionary).get("open", true)),
+		"the shut-window probe window is open")
+	assert_eq(str(shut_view.get("state", "")), MarketDealRecords.CLEARANCE_PENDING,
+		"the clearance deal lost its state")
+	assert_true(LeagueMarketDoors.enabled(shut, "force"),
+		"a shut-window clearance deal disabled FORCE")
+	assert_true(LeagueMarketDoors.enabled(shut, "block"),
+		"a shut-window clearance deal disabled BLOCK")
+	assert_false(LeagueMarketDoors.enabled(shut, "rewrite"),
+		"a shut-window clearance deal enabled REWRITE")
+	LeagueMarketDoors.ask(shut, "force")
+	assert_true(shut.market_confirm.is_open(), "a shut-window clearance deal refused FORCE confirm")
+	assert_eq(shut.market_confirm.verb, "force", "the clearance confirm lost its verb")
+	shut.market_confirm.cancel(shut)
+	LeagueMarketDoors.god(shut, "force:" + clearance_id)
+	assert_eq(str(MarketDealRecords.load(clearance_id).get("state", "")),
+		MarketDealRecords.SIGNED, "FORCE did not sign a shut-window clearance deal")
+	var blockable := _fresh_deal(season)
+	assert_false(blockable.is_empty(), "no blockable deal could be proposed")
+	var block_id := str(blockable["deal"])
+	MarketDealRecords.set_state(block_id, MarketDealRecords.CLEARANCE_PENDING, DATE, "")
+	var block_shut := DateScreen.new(CLOSED)
+	block_shut.deal_id = block_id
+	LeagueMarketDoors.god(block_shut, "block:" + block_id)
+	assert_eq(str(MarketDealRecords.load(block_id).get("state", "")),
+		MarketDealRecords.BLOCKED, "BLOCK did not stop a shut-window clearance deal")
+
+
+func test_a_refused_force_winner_reports_the_reason_and_clears_the_pick() -> void:
+	var season := _open()
+	MarketSandbox.fund_wage_room()
+	var probe := _open_probe_war(season)
+	var war_id := str(probe.get("war", ""))
+	var buyer := str(probe.get("buyer", ""))
+	var seller := str(probe.get("seller", ""))
+	var player := str(probe.get("player", ""))
+	var bid_id := str(MarketWarRecords.active_bid(war_id, buyer).get("id", ""))
+	assert_ne(war_id, "", "the probe war did not open")
+	assert_ne(bid_id, "", "the probe war has no live bid")
+	assert_ne(_join_probe_bid(war_id, player, [buyer, seller]), "",
+		"no second bidder joined the refusal probe")
+	var fake := _fake(season)
+	fake.mode = LeagueModes.MODE_WAR
+	fake.war_id = war_id
+	LeagueMarketDoors.press(fake, "war:pick:" + bid_id)
+	assert_eq(str(fake.state.war_pick), bid_id, "the probe bid did not pick")
+	MarketWars.withdraw(war_id, buyer, DATE)
+	LeagueMarketDoors.god(fake, "forcewar:%s:%s" % [war_id, bid_id])
+	var day := LeagueMarketView.date(fake)
+	assert_eq(str(fake.state.war_pick), "", "a refused FORCE WINNER kept the bid picked")
+	assert_eq(str(fake.state.market_notice_for(day)),
+		"NOT DONE · THAT BID IS NO LONGER LIVE", "a refused FORCE WINNER lost its reason")
+	var failed := LeagueMarketWarView.war(fake)
+	assert_eq(str(failed.get("layout", "")), "open", "a refused FORCE WINNER closed the war")
+	assert_eq(str(failed.get("notice", "")), "NOT DONE · THAT BID IS NO LONGER LIVE",
+		"the war view lost the refusal notice")
+	var line := ""
+	for item in LeagueWarSheet.new().layout(Vector2(1600, 900), failed):
+		if str(item.get("kind", "")) == "note" \
+				and str(item.get("label", "")).begins_with("NOT DONE · "):
+			line = str(item.get("label", ""))
+	assert_eq(line, "NOT DONE · THAT BID IS NO LONGER LIVE",
+		"the war strip did not show the refusal")
+	LeagueMarketDoors.ask(fake, "blockwar")
+	assert_true(fake.market_confirm.is_open(), "a refused FORCE WINNER blocked BLOCK WINDOW")
+	assert_eq(str(fake.state.market_notice_for(day)), "", "using an action kept the refusal")
+	fake.market_confirm.cancel(fake)
+	assert_eq(MarketDealCopy.refusal("some_unknown_code"), "THE GAME REFUSED IT",
+		"an unknown reason leaked its raw code")
+
+
+func test_a_refused_exercise_reports_the_pay_reason() -> void:
+	var season := _open()
+	var probe := _fresh_loan(season, {"option_kind": "option", "buy_fee": 2_000_000,
+		"trigger_kind": ""})
+	assert_false(probe.is_empty(), "no option loan could be sealed")
+	var loanee := str(probe["loanee"])
+	var loan_id := str(probe["loan"])
+	var old_cash := MarketFinance.cash(loanee)
+	PLDatabase.execute("UPDATE club_finance SET cash = 0 WHERE club_id = ?;", [loanee])
+	var fake := _fake(season)
+	fake.state.loan_pick = loan_id
+	LeagueMarketDoors.god(fake, "exercise:" + loan_id)
+	var day := LeagueMarketView.date(fake)
+	assert_eq(str(MarketLoanRecords.load(loan_id).get("status", "")),
+		MarketLoanRecords.ACTIVE, "a refused exercise converted the loan")
+	assert_eq(str(fake.state.loan_pick), loan_id, "a refused exercise dropped the selection")
+	assert_eq(str(fake.state.market_notice_for(day)), "NOT DONE · THE BUYER CANNOT PAY",
+		"a refused exercise lost its pay reason")
+	assert_false(str(fake.state.market_notice_for(day)).contains("no_cash"),
+		"a refused exercise leaked its raw reason code")
+	var hub := LeagueMarketView.hub(fake)
+	var heading := false
+	for item in LeagueTransferSheet.new().layout(Vector2(1600, 900), hub):
+		if str(item.get("kind", "")) == "note" \
+				and str(item.get("label", "")) == "NOT DONE · THE BUYER CANNOT PAY":
+			heading = true
+	assert_true(heading, "the ON LOAN heading did not show the refusal")
+	PLDatabase.execute("UPDATE club_finance SET cash = ? WHERE club_id = ?;", [old_cash, loanee])
+
+
+func test_the_market_notice_clears_on_pick_page_and_screen() -> void:
+	var season := _open()
+	var fake := _fake(season)
+	var text := "NOT DONE · THE BUYER CANNOT PAY"
+	LeagueMarketNotice.record(fake, text, DATE)
+	assert_eq(LeagueMarketNotice.current(fake, DATE), text, "the notice did not record")
+	LeagueMarketDoors.pick_loan(fake, "loan:notice")
+	assert_eq(LeagueMarketNotice.current(fake, DATE), "", "picking a loan kept the notice")
+	LeagueMarketNotice.record(fake, text, DATE)
+	fake.state.market_pages = {"loans": 0}
+	fake.state.loan_pick = "loan:notice"
+	assert_true(LeagueMarketDoors.turn_page(fake, "loans:next"), "the loans page did not turn")
+	assert_eq(str(fake.state.loan_pick), "", "turning the loans page kept the loan picked")
+	assert_eq(LeagueMarketNotice.current(fake, DATE), "", "turning a page kept the notice")
+	LeagueMarketNotice.record(fake, text, DATE)
+	LeagueDoors.go(fake, LeagueModes.MODE_NEWS)
+	assert_eq(LeagueMarketNotice.current(fake, DATE), "", "changing screen kept the notice")
+	LeagueMarketNotice.record(fake, text, DATE)
+	fake.state.clear_market()
+	assert_eq(LeagueMarketNotice.current(fake, DATE), "", "clear_market kept the notice")
+
+
+func _twelve_loan_view() -> Dictionary:
+	var loans: Array = []
+	for i in range(12):
+		loans.append({"id": "L%d" % i, "player_id": "P-%d" % i,
+			"player_name": "Player %d" % i, "loanee_name": "Club %d" % i,
+			"loanee_club_id": "ENG-C%d" % i, "loanee_country": "ENG",
+			"end_date": "2027-05-31", "exercise_deal": "", "can_recall": true,
+			"can_exercise": false})
+	return {"windows": [], "any_open": true, "wars": [], "recent_wars": [], "news": [],
+		"free_agents": [], "movers": [], "pipelines": [], "corridors": [],
+		"loans": loans, "loans_page": {"pages": 2, "page": 0, "key": "loans"},
+		"loan_pick": "", "touch": true, "date": DATE}
+
+
+func test_picking_the_last_loan_scrolls_the_whole_strip_into_view() -> void:
+	var screen := ScrollScreen.new()
+	screen.view = _twelve_loan_view()
+	screen.refresh()
+	assert_gt(screen.body.max_scroll(), 0.0, "a full loan page does not scroll on a phone")
+	LeagueMarketDoors.pick_loan(screen, "L11")
+	assert_eq(str(screen.state.loan_pick), "L11", "the last loan did not pick")
+	var row := Rect2()
+	var strip := Rect2()
+	var found_row := false
+	var found_strip := false
+	for item in screen.body.content:
+		var entry: Dictionary = item
+		var id := str(entry.get("id", ""))
+		var rect: Rect2 = entry.get("rect", Rect2())
+		if id == "loan:pick:L11":
+			row = rect
+			found_row = true
+		elif id.begins_with(MarketMenu.ACT):
+			strip = strip.merge(rect) if found_strip else rect
+			found_strip = true
+	assert_true(found_row, "the last loan row is missing")
+	assert_true(found_strip, "the picked loan lost its strip")
+	var reserve := float((screen.body.scroll_metrics["axes"]["v"] as Dictionary)["reserve"])
+	var usable := screen.body.size.y - reserve
+	var top := LeagueBody.TOP + screen.body.scroll
+	assert_gte(row.position.y, top - 0.01, "the picked loan row scrolled off the top")
+	assert_gte(strip.position.y, top - 0.01, "the strip scrolled off the top")
+	assert_lte(strip.end.y, top + usable + 0.01,
+		"the strip enters the reserved 56-unit bottom band")
+	var expected: float = clampf(LeagueMarketScroll.target(0.0, LeagueBody.TOP, usable, row, strip),
+		0.0, screen.body.max_scroll())
+	assert_almost_eq(screen.body.scroll, expected, 0.01,
+		"selecting the last loan did not scroll by the smallest amount")
+	screen.body.free()
+
+
+func test_the_market_scroll_target_keeps_the_strip_visible() -> void:
+	assert_eq(LeagueMarketScroll.target(100.0, 58.0, 500.0, Rect2(0.0, 300.0, 100.0, 44.0),
+		Rect2(0.0, 352.0, 300.0, 68.0)), 100.0, "an already visible selection scrolled")
+	var below: float = LeagueMarketScroll.target(0.0, 58.0, 500.0,
+		Rect2(0.0, 900.0, 100.0, 44.0), Rect2(0.0, 952.0, 300.0, 68.0))
+	assert_almost_eq(below, 1020.0 - 500.0 - 58.0, 0.01,
+		"a selection below the fold did not scroll by the smallest amount")
+	var above: float = LeagueMarketScroll.target(400.0, 58.0, 500.0,
+		Rect2(0.0, 100.0, 100.0, 44.0), Rect2(0.0, 152.0, 300.0, 68.0))
+	assert_almost_eq(above, 42.0, 0.01, "a selection above the fold did not scroll up")
+	var small: float = LeagueMarketScroll.target(0.0, 58.0, 100.0,
+		Rect2(0.0, 900.0, 100.0, 44.0), Rect2(0.0, 952.0, 300.0, 68.0))
+	assert_gte(952.0, 58.0 + small - 0.01, "the strip scrolled off the top")
+	assert_lte(1020.0, 58.0 + 100.0 + small + 0.01,
+		"the strip did not fully show when both could not fit")

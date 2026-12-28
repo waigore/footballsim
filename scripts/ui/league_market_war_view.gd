@@ -50,8 +50,8 @@ static func war(screen: Object) -> Dictionary:
 	var events := MarketWars.events(war_id)
 	var closed_at := MarketWarView.closed_date(events, war)
 	var winner := MarketWarView.winner_of(war, rows, events)
-	var fee := int(winner.get("fee", 0)) if state == MarketWars.SETTLED else 0
-	var deal_id := str(war.get("winner_deal_id", "")) if state == MarketWars.SETTLED else ""
+	var fee: int = int(winner.get("fee", 0)) if state == MarketWars.SETTLED else 0
+	var deal_id: String = str(war.get("winner_deal_id", "")) if state == MarketWars.SETTLED else ""
 	var kind := MarketWarView.outcome_kind(state)
 	var seller := str(war.get("from_club_id", ""))
 	var player := str(war.get("player_id", ""))
@@ -83,6 +83,7 @@ static func war(screen: Object) -> Dictionary:
 		"touch": bool(screen.touch),
 		"pick": picked,
 		"more": bool(screen.state.war_more),
+		"notice": LeagueMarketNotice.current(screen, LeagueMarketView.date(screen)),
 	}
 
 

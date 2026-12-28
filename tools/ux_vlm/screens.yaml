@@ -665,6 +665,8 @@ screens:
   - scripts/ui/league_war_sheet.gd
   - scripts/ui/entity_label.gd
   - scripts/ui/market_menu.gd
+  - scripts/ui/league_market_notice.gd
+  - scripts/ui/league_market_scroll.gd
   - scripts/ui/market_god_confirm.gd
   - scripts/ui/confirm_flow.gd
   - scripts/ui/board_pool.gd

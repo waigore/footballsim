@@ -42,6 +42,8 @@ var market_pages := {}
 var war_pick := ""
 var war_more := false
 var loan_pick := ""
+var market_notice := ""
+var market_notice_day := ""
 
 
 func clear_market() -> void:
@@ -49,6 +51,19 @@ func clear_market() -> void:
 	war_pick = ""
 	war_more = false
 	loan_pick = ""
+	market_notice = ""
+	market_notice_day = ""
+
+
+func set_market_notice(text: String, day: String) -> void:
+	market_notice = text
+	market_notice_day = day
+
+
+func market_notice_for(day: String) -> String:
+	if market_notice == "" or market_notice_day != day:
+		return ""
+	return market_notice
 
 
 func set_mode(next: String) -> void:
