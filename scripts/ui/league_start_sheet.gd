@@ -17,13 +17,12 @@ const CHOICE_GAP := 4.0
 const CAP_AFTER := 9.0
 const CAP_LIP := 4.0
 
+const COMPACT_W := 560.0
 const WIDE_AT := 1000.0
-const GUTTER := 12.0
 const SEC_GAP := 12.0
 
 const CREATE_W := 140.0
 const PLACE_W := 190.0
-const COMPACT_W := 560.0
 const REASON_Y := 64.0
 const CUE_PAD := 8.0
 const CUE_INSET := 12.0
@@ -46,15 +45,7 @@ var wizard_board := StartBoard.new()
 var board: StartBoard = wizard_board
 
 static func form_width(vp: Vector2) -> float:
-	return maxf(vp.x - 48.0, 1.0)
-
-
-static func row_cols(room: float) -> int:
-	return LeagueWizardNationsMetrics.row_cols(room)
-
-
-static func row_width(room: float, cols: int) -> float:
-	return LeagueWizardNationsMetrics.row_width(room, cols)
+	return ResponsiveGrid.usable_width(vp)
 
 
 static func head_h() -> float:
@@ -68,14 +59,6 @@ static func head_item(label: String, x: float, y: float, room: float, kind: Stri
 
 static func nation_row_h(touch: bool) -> float:
 	return LeagueWizardNationsMetrics.nation_row_h(touch)
-
-
-static func nation_groups(view: Dictionary) -> Array:
-	return LeagueWizardNations.nation_groups(view)
-
-
-static func name_column(groups: Array) -> float:
-	return LeagueWizardNationsMetrics.name_column(groups)
 
 
 func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
@@ -98,7 +81,7 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 
 	items.append(head_item("COMPETITIONS", 24.0, y, w, "caption"))
 	y += head_h() + SEC_GAP
-	var laid := LeagueWizardNations.layout(view, 24.0, y, w, touch, vp.x)
+	var laid := LeagueWizardNations.layout(view, 24.0, y, w, touch)
 	items.append_array(laid["items"])
 	y = float(laid["y"])
 	var cap_h := head_h()
@@ -147,8 +130,9 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 
 static func _choice_rects(x: float, y: float, w: float, h: float, wide: bool) -> Array:
 	if wide:
-		var half := (w - GUTTER) * 0.5
-		return [Rect2(x, y, half, h), Rect2(x + half + GUTTER, y, half, h)]
+		var half := ResponsiveGrid.cell_width(w, 2)
+		var second_x := ResponsiveGrid.cell_x(1, 2, half, ResponsiveGrid.GUTTER, x)
+		return [Rect2(x, y, half, h), Rect2(second_x, y, half, h)]
 	return [Rect2(x, y, w, h), Rect2(x, y + h + CHOICE_GAP, w, h)]
 
 

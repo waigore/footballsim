@@ -71,6 +71,10 @@ func test_every_cups_tick_lands_as_a_control() -> void:
 		var tick := node as TickButton
 		assert_true(tick.has_node("Box"), "the tick lost its box")
 		assert_eq((tick.get_node("Text") as Label).text, "CUPS", "the tick lost its label")
+		assert_eq((tick.get_node("Text") as Label).text_overrun_behavior,
+			TextServer.OVERRUN_TRIM_ELLIPSIS, "the tick label stopped ellipsizing")
+		assert_eq((tick.get_node("Reason") as Label).text_overrun_behavior,
+			TextServer.OVERRUN_TRIM_ELLIPSIS, "the tick reason stopped ellipsizing")
 
 
 func test_a_nations_floor_lands_as_a_select_control() -> void:
@@ -346,14 +350,18 @@ func _ink(label: Label) -> Rect2:
 
 
 func test_the_wide_wizard_places_two_nation_rows_per_line() -> void:
-	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(1649, 900)]:
+	for vp in [Vector2(1600, 900), Vector2(1649, 900), Vector2(1280, 720)]:
 		var items: Array = sheet.wizard_layout(vp, _wizard_view())
 		var xs := _nation_xs(items)
 		assert_eq(xs.size(), 2, "the wide wizard did not keep two nation columns at %s" % vp)
 		var row_w: float = LeagueWizardNationsMetrics.row_width(
 			LeagueStartSheet.form_width(vp), xs.size())
-		assert_almost_eq(row_w, (LeagueStartSheet.form_width(vp) - 12.0) * 0.5, 0.01,
-			"a wide nation cell left its width formula at %s" % vp)
+		assert_almost_eq(row_w, ResponsiveGrid.cell_width(
+			LeagueStartSheet.form_width(vp), xs.size()), 0.01,
+			"a wide nation cell left the shared helper at %s" % vp)
+		var last_x: float = float(xs[xs.size() - 1])
+		assert_almost_eq(last_x + row_w, vp.x - 24.0, 0.01,
+			"the wide nation grid stopped short of the right margin at %s" % vp)
 		for item in items:
 			if str(item.get("kind", "")) in ["nation", "floor", "tick"]:
 				var rect: Rect2 = (item as Dictionary)["rect"]
@@ -377,30 +385,34 @@ func _nation_xs(items: Array) -> Array:
 
 
 func test_the_nation_grid_columns_follow_the_viewport_breakpoint() -> void:
-	assert_eq(LeagueWizardNationsMetrics.columns(Vector2(1600, 900)), 2,
-		"the wide form did not keep two columns")
-	assert_eq(LeagueWizardNationsMetrics.columns(Vector2(1280, 720)), 2,
-		"the desktop form did not keep two columns")
-	assert_eq(LeagueWizardNationsMetrics.columns(Vector2(1649, 900)), 2,
-		"the widest desktop form grew past two columns")
-	assert_eq(LeagueWizardNationsMetrics.columns(Vector2(1000, 900)), 2,
-		"a 1000-unit viewport dropped below two columns")
-	assert_eq(LeagueWizardNationsMetrics.columns(Vector2(999, 900)), 1,
-		"a 999-unit viewport grew a second column")
-	assert_eq(LeagueWizardNationsMetrics.columns(Vector2(913, 411)), 1,
-		"the phone form did not stay one column")
-	assert_eq(LeagueWizardNationsMetrics.columns(Vector2(640, 360)), 1,
-		"the short phone form did not stay one column")
-	assert_eq(LeagueWizardNationsMetrics.columns(Vector2(411, 914)), 1,
-		"the portrait phone form did not stay one column")
-	for country in LeagueTiers.countries():
-		var select_w: float = LeagueWizardNationsMetrics.select_need(str(country))
-		assert_lte(select_w, LeagueWizardNationsMetrics.SELECT_MAX,
-			"%s pushed the grid past the select cap" % str(country))
-		assert_gte(select_w, LeagueWizardNationsMetrics.SELECT_MIN,
-			"%s fell under the select floor" % str(country))
-	assert_eq(LeagueWizardNationsMetrics.select_need("England"), LeagueWizardNationsMetrics.SELECT_MAX,
-		"the long English label did not hit the select cap")
+	var groups := LeagueWizardNations.nation_groups({})
+	var name_w := LeagueWizardNationsMetrics.name_column(groups)
+	assert_lte(name_w, LeagueWizardNationsMetrics.NAME_MAX,
+		"the nation name column outgrew its design-unit cap")
+	assert_gte(name_w, LeagueWizardNationsMetrics.NAME_MIN,
+		"the nation name column fell under its floor")
+	for entry in [[Vector2(1600, 900), 2], [Vector2(1649, 900), 2],
+			[Vector2(1280, 720), 2], [Vector2(1024, 600), 2],
+			[Vector2(1000, 600), 2], [Vector2(999, 600), 1],
+			[Vector2(913, 411), 1], [Vector2(640, 360), 1], [Vector2(411, 914), 1]]:
+		var vp: Vector2 = entry[0]
+		var usable := LeagueStartSheet.form_width(vp)
+		var expected: int = int(entry[1])
+		var cols: int = LeagueWizardNationsMetrics.columns(usable)
+		assert_eq(cols, expected, "New League chose the wrong columns at %s" % vp)
+		assert_eq(ResponsiveGrid.columns(usable, LeagueWizardNationsMetrics.NATION_COL_MIN,
+			LeagueWizardNationsMetrics.ROW_MAX_COLS), expected,
+			"the shared helper disagreed with New League at %s" % vp)
+		assert_eq(LeagueWizardNationsMetrics.row_cols(usable), cols,
+			"the nation metrics disagreed with the helper at %s" % vp)
+		assert_almost_eq(LeagueWizardNationsMetrics.row_width(usable, cols),
+			ResponsiveGrid.cell_width(usable, cols), 0.01,
+			"the nation cell width disagreed with the helper at %s" % vp)
+	var items: Array = sheet.wizard_layout(Vector2(1649, 900), _wizard_view())
+	var spain := _item_rect(items, "wcups:Spain")
+	assert_almost_eq(spain.size.x, LeagueWizardNationsMetrics.CUPS_W, 0.01,
+		"the cups tick left its fixed design-unit budget")
+	assert_eq(_nation_xs(items).size(), 2, "the wide nation grid lost its second column")
 
 
 func test_nation_and_floor_labels_ellipsize_instead_of_clipping() -> void:
@@ -524,7 +536,7 @@ func test_the_fixtures_caption_clears_its_chips() -> void:
 				"FIXTURES ran into %s at %s" % [str(item.get("id", "")), vp])
 
 
-func test_the_load_list_and_new_league_span_every_viewport() -> void:
+func test_the_load_grid_spans_every_viewport_and_new_league_uses_the_usable_width() -> void:
 	var saves := [{"slug": "a", "name": "First", "status": "in_progress",
 		"current_date": "2026-09-05", "competitions": "PL", "uefa": "off"}]
 	for spec in [[DESKTOP, false], [Vector2(1280, 720), false], [PHONE, true],
@@ -532,24 +544,26 @@ func test_the_load_list_and_new_league_span_every_viewport() -> void:
 		var vp: Vector2 = spec[0]
 		var touch: bool = spec[1]
 		load_sheet.load_layout(vp, {"saves": saves, "touch": touch})
+		var grid := ResponsiveGrid.layout(vp)
 		var row: Rect2 = (load_sheet.board.controls("save_row")[0] as Control).get_rect()
 		assert_almost_eq(row.position.x, 24.0, 0.01, "a load row left its left margin at %s" % vp)
-		assert_almost_eq(row.size.x, vp.x - 48.0, 0.01, "a load row stopped short at %s" % vp)
+		assert_almost_eq(row.size.x, float(grid["cell_w"]), 0.01,
+			"a load row left its grid cell at %s" % vp)
 		assert_almost_eq(LeagueLoadSheet.load_width(vp), maxf(vp.x - 48.0, 1.0), 0.01,
 			"the load width left the usable width at %s" % vp)
 		var delete := load_sheet.board.controls("delete")[0] as Control
 		assert_lte(delete.get_rect().end.x, row.end.x, "the delete door ran past its save row at %s" % vp)
 		assert_gte(delete.position.x, row.end.x - 100.0, "the delete door left its save row at %s" % vp)
-	for vp in [DESKTOP, Vector2(1280, 720), Vector2(1649, 900), PHONE, Vector2(411, 914),
-			Vector2(400, 820)]:
-		assert_eq(LeagueStartSheet.form_width(vp), maxf(vp.x - 48.0, 1.0),
-			"New League left the full usable width at %s" % vp)
 	assert_eq(LeagueStartSheet.form_width(DESKTOP), 1552.0,
 		"New League did not span the desktop width")
 	assert_eq(LeagueStartSheet.form_width(Vector2(1280, 720)), 1232.0,
 		"New League did not span the tablet width")
 	assert_eq(LeagueStartSheet.form_width(PHONE), 865.0,
 		"New League did not span the phone width")
+	assert_eq(LeagueStartSheet.form_width(Vector2(1649, 900)), 1601.0,
+		"New League did not span the widest desktop width")
+	assert_eq(LeagueStartSheet.form_width(Vector2(411, 914)), 363.0,
+		"New League did not span the portrait phone width")
 	assert_eq(LeagueStartSheet.form_width(Vector2(400, 820)), 352.0,
 		"New League's narrow form width moved")
 
