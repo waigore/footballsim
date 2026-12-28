@@ -36,6 +36,6 @@ static func layout(vp: Vector2, view: Dictionary, prefix: String, empty_label: S
 		items.append({"id": "", "kind": "note", "label": quiet_label,
 			"rect": Rect2(24.0, y, width, 18.0)})
 	items.append(LeagueExtra.back_item(touch))
-	items.append({"id": "continue", "kind": "button", "label": "CONTINUE", "primary": true,
+	items.append({"id": "continue", "kind": "button", "label": "CONTINUE",
 		"pinned": true, "rect": LeagueExtra.primary_rect(vp, 140.0, touch)})
 	return items

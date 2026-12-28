@@ -594,7 +594,6 @@ func test_the_zero_cap_block_names_its_words() -> void:
 
 
 class FakeDealState extends RefCounted:
-	var market_menu := ""
 	var war_pick := ""
 	var war_more := false
 	var loan_pick := ""

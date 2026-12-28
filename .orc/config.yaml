@@ -75,16 +75,19 @@ providers:
       - --yolo
       - --in
       - "{workdir}"
-  # Docs: https://opencode.ai/docs/cli/ — `opencode run`; --auto for unattended.
-  # Local v2.x has no --dir on run; orchestrator sets process cwd to the worktree.
-  # Cheaper Inference DeepSeek V4.1 Flash (not OpenCode Go).
-  opencode-cheaperinference-deepseek-v41-flash:
+  # Docs: https://commandcode.ai/docs/headless — -p/--print; --yolo for unattended writes.
+  # Do not pass Command Code -w/--worktree; agent-orc owns worktrees.
+  # Orchestrator sets process cwd to the worktree.
+  commandcode:
     command:
-      - opencode
-      - run
-      - --auto
-      - --model
-      - cheaper-inference/deepseek-v4.1-flash-1017
+      - commandcode
+      - --yolo
+      - --trust
+      - --skip-onboarding
+      - --no-auto-update
+      - -m
+      - deepseek/deepseek-v4.1-flash
+      - -p
       - "{prompt}"
 
 agents:
@@ -120,7 +123,7 @@ agents:
 
   refactor-code-agent:
     skill: refactor-code-agent
-    provider: opencode-cheaperinference-deepseek-v41-flash
+    provider: commandcode
     enabled: true
     prompt: |
       Run the refactor-code-agent skill unattended.
@@ -129,7 +132,7 @@ agents:
 
   optimize-tests-agent:
     skill: optimize-tests-agent
-    provider: opencode-cheaperinference-deepseek-v41-flash
+    provider: commandcode
     enabled: true
     prompt: |
       Run the optimize-tests-agent skill unattended.
@@ -153,8 +156,28 @@ agents:
     prompt: |
       Run the elucidate-design-agent skill unattended.
       Parallel id: {parallel_id}. Assigned issue: {issue}.
-      One design-elucidation pass; file a question issue if a gap remains; do not
-      edit the wiki, write code, or open a PR; then exit.
+      One design-elucidation pass. If any open help wanted issue exists, elucidate
+      one of those and flip it to todo; otherwise hunt wiki gaps and land a todo
+      work item. Do not file question issues, edit the wiki, write code, or open
+      a PR; then exit.
+
+  # Continuous Grok: open help wanted issues (gated). Separate from the 3h wiki-gap schedule.
+  elucidate-help-wanted-agent:
+    skill: elucidate-design-agent
+    provider: grok
+    enabled: true
+    cooldown_seconds: 30
+    gate:
+      command:
+        - sh
+        - .agents/skills/elucidate-design-agent/scripts/gate.sh
+    prompt: |
+      Run the elucidate-design-agent skill unattended.
+      Parallel id: {parallel_id}. Assigned issue: {issue}.
+      If Assigned issue is a non-empty issue number, that GitHub issue #N wins;
+      otherwise pick one open help wanted by judgement.
+      Elucidate that intake issue, flip it to todo, then exit. Do not hunt wiki
+      gaps, file question issues, edit the wiki, write code, or open a PR.
 
   # Continuous Grok: open resolved issues (gated). Separate from resolve-issue-agent.
   review-issue-agent:

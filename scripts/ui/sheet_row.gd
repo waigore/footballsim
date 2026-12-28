@@ -28,27 +28,32 @@ func show_row(rect: Rect2, left: String, right: String, style: Dictionary) -> vo
 		_paint_body(style)
 	else:
 		remove_theme_stylebox_override("panel")
-	_left.add_theme_font_override("font", UiTheme.bold() if bool(style.get("left_bold", true))
-		else UiTheme.medium())
-	_left.add_theme_font_size_override("font_size",
-		ChromeDensity.read_size(int(style.get("left_size", 11))))
+	var left_bold := bool(style.get("left_bold", true))
+	_left.add_theme_font_override("font", UiTheme.bold() if left_bold else UiTheme.medium())
+	var left_size := int(style.get("left_size", 11))
+	_left.add_theme_font_size_override("font_size", ChromeDensity.read_size(left_size))
 	_left.add_theme_color_override("font_color", style.get("left_ink", UiTheme.color(&"text")))
 	var left_inset := float(style.get("left_inset", ChromeRhythm.INSET_X if body else 0.0))
-	var base: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(),
-		int(style.get("left_size", 11)))
+	var base: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), left_size)
 	var lead := _lead_in(style, rect, left_inset)
-	WikiText.fill(_left, left, Vector2(lead, base),
-		maxf(rect.size.x - lead - ChromeRhythm.INSET_X, 0.0))
-	_left.visible = left != ""
 	_right.add_theme_font_override("font", UiTheme.bold() if bool(style.get("right_bold", false))
 		else UiTheme.medium())
-	_right.add_theme_font_size_override("font_size",
-		ChromeDensity.read_size(int(style.get("right_size", 9))))
+	var right_size := int(style.get("right_size", 9))
+	_right.add_theme_font_size_override("font_size", ChromeDensity.read_size(right_size))
 	_right.add_theme_color_override("font_color", style.get("right_ink", UiTheme.color(&"dim")))
 	var right_x: float = rect.size.x - float(style.get("right_inset",
 		ChromeRhythm.INSET_X if body else 0.0))
 	WikiText.right(_right, right, right_x, base)
 	_right.visible = right != ""
+	var room := maxf(rect.size.x - lead - ChromeRhythm.INSET_X, 0.0)
+	var shown := left
+	if right != "":
+		var right_w: float = ChromeRhythm.width(
+			_right.get_theme_font("font"), right, right_size)
+		room = maxf(right_x - right_w - ChromeRhythm.CLEAR - lead, 0.0)
+		shown = ChromeRhythm.fit(left, _left.get_theme_font("font"), left_size, room)
+	WikiText.fill(_left, shown, Vector2(lead, base), room)
+	_left.visible = left != ""
 
 
 func _lead_in(style: Dictionary, rect: Rect2, inset: float) -> float:

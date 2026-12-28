@@ -2,8 +2,7 @@ class_name LeagueLoadSheet
 extends RefCounted
 
 
-const LOAD_W := 620.0
-const LOAD_WIDE := 1120.0
+const DELETE_ALL_W := 160.0
 const BANNER_LINE := 20.0
 
 
@@ -13,7 +12,25 @@ var board := StartBoard.new()
 
 
 static func load_width(vp: Vector2) -> float:
-	return LeagueStartSheet.capped_width(vp, LOAD_W, LOAD_WIDE)
+	return maxf(vp.x - 48.0, 1.0)
+
+
+static func delete_all_label(vp: Vector2, touch: bool) -> String:
+	if touch and vp.x < LeagueExtra.TOUCH_TIGHT_W:
+		return "DELETE ALL"
+	return "DELETE ALL SAVES"
+
+
+static func header_right(vp: Vector2, touch: bool, has_saves: bool) -> float:
+	if not has_saves:
+		return 0.0
+	return LeagueExtra.primary_right(vp, DELETE_ALL_W, touch)
+
+
+static func delete_all_item(vp: Vector2, touch: bool) -> Dictionary:
+	return {"id": "delete:all", "kind": "button", "label": delete_all_label(vp, touch),
+		"pinned": true, "danger": true,
+		"rect": LeagueExtra.primary_rect(vp, DELETE_ALL_W, touch)}
 
 
 static func status_label(status: String) -> String:
@@ -95,23 +112,22 @@ func load_layout(vp: Vector2, view: Dictionary) -> Array:
 		y += BANNER_LINE
 	if not banner.is_empty():
 		y += 18.0
-	var row_h: float = UiChrome.tap_h(40.0, touch)
-	var del_h: float = UiChrome.tap_h(32.0, touch)
-	var del_w: float = UiChrome.tap_h(40.0, touch)
-	var del_x: float = w - 16.0 - del_w if touch else w - 84.0
+	var row_h: float = StartSaveRows.row_height(touch)
 
 	for i in range(saves.size()):
 		var save: Dictionary = saves[i]
 		var row := Rect2(24.0, y, w, row_h)
+		var delete := StartSaveRows.delete_rect(row, touch)
 		items.append({"id": "open:" + str(save["slug"]), "kind": "save_row",
-			"rect": row, "save": save,
+			"rect": row, "save": save, "delete_rect": delete,
 			"played": ago_label(stamp_epoch(str(save.get("saved_at", "")),
 				int(save.get("modified", 0))), now),
 			"current": str(save["slug"]) == current})
 		items.append({"id": "delete:" + str(save["slug"]), "kind": "delete",
-			"rect": Rect2(24.0 + del_x, row.position.y + (row_h - del_h) * 0.5, del_w, del_h),
-			"slug": str(save["slug"])})
-		y += row_h + 6.0
+			"rect": delete, "slug": str(save["slug"])})
+		y += row_h + StartSaveRows.ROW_GAP
+	if not saves.is_empty():
+		items.append(delete_all_item(vp, touch))
 	items.append(LeagueExtra.back_item(touch))
 	board.view = view
 	board.hints = hints
@@ -119,7 +135,7 @@ func load_layout(vp: Vector2, view: Dictionary) -> Array:
 		extras.append({"label": "No saves yet — start a New League from the menu.",
 			"rect": Rect2(24.0, y, w, 18.0)})
 	board.extras = extras
-	board.settle(items, false)
+	board.settle(LeagueWizardNations.scrolling(items), false)
 	return items
 
 
@@ -135,7 +151,9 @@ func draw_load_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dicti
 			if child is ColorRect and (child as ColorRect).size.is_equal_approx(vp):
 				(child as ColorRect).color = Color(0.008, 0.014, 0.018, 1.0)
 				break
-	LeagueExtra.header(c, vp, fonts, "LOAD LEAGUE", "NAMED SEASONS", 0.0, true,
-		bool(view.get("touch", false)), false)
+	var touch := bool(view.get("touch", false))
+	var saves: Array = view.get("saves", [])
+	var right := header_right(vp, touch, not saves.is_empty())
+	LeagueExtra.header(c, vp, fonts, "LOAD LEAGUE", "NAMED SEASONS", right, true, touch, false)
 
 # gd-tools: no cover end

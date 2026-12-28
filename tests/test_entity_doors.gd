@@ -6,10 +6,35 @@ const PHONE := Vector2(391, 844)
 
 
 func test_every_seeded_country_ships_a_flag() -> void:
+	var parsed: Variant = JSON.parse_string(
+		FileAccess.get_file_as_string("res://data/nationalities.json"))
+	assert_true(parsed is Dictionary, "the nationality table is missing")
+	var rows: Array = (parsed as Dictionary).get("rows", [])
+	var coded := 0
+	var seen := {}
+	for raw in rows:
+		var row: Dictionary = raw
+		var code := str(row.get("code", ""))
+		if code == "":
+			assert_eq(EntityLabel.slug(code), "", "an uncoded row invented a slug")
+			assert_eq(EntityLabel.flag(code), null, "an uncoded row invented a flag")
+			continue
+		coded += 1
+		seen[code] = true
+		var slug := EntityLabel.slug(code)
+		assert_ne(slug, "", "no flag slug for %s" % code)
+		assert_true(FileAccess.file_exists("res://assets/icons/flags/%s.svg" % slug),
+			"no SVG flag for %s (%s)" % [code, slug])
+		var tex: Texture2D = EntityLabel.flag(code)
+		assert_not_null(tex, "the flag set has no icon for %s" % code)
+		if tex != null:
+			assert_almost_eq(float(tex.get_width()) / float(tex.get_height()), 4.0 / 3.0, 0.01,
+				"%s is not a 4:3 flag" % code)
+	assert_eq(coded, 169, "the coded nation count changed")
+	assert_eq(EntityLabel.COUNTRY_FLAGS.size(), coded,
+		"the flag map has missing or extra codes")
 	for country in EntityLabel.COUNTRY_FLAGS.keys():
-		var tex: Texture2D = EntityLabel.flag(str(country))
-		assert_not_null(tex, "the flag set has no icon for %s" % country)
-		assert_gt(tex.get_width(), tex.get_height(), "%s is not a 4:3 flag" % country)
+		assert_true(seen.has(str(country)), "the flag map has an extra code %s" % country)
 
 
 func test_the_flag_helper_is_case_insensitive_and_closed() -> void:
@@ -89,31 +114,41 @@ func test_the_doors_read_their_kind_and_close_on_empty() -> void:
 	assert_eq(str(doors[0]["id"]), "club:ENG-ARS1", "the zone door lost its id")
 
 
-func test_the_overflow_menu_drops_from_the_header_corner() -> void:
+func test_the_inline_action_strip_places_buttons_in_a_grid() -> void:
 	var verbs := [
-		{"verb": "forcewar", "label": "FORCE WINNER", "disabled": true},
+		{"verb": "forcewar", "label": "FORCE WINNER", "primary": true, "disabled": true},
 		{"verb": "blockwar", "label": "BLOCK WINDOW", "disabled": false},
 	]
 	for vp in [DESKTOP, PHONE]:
-		var closed: Array = MarketMenu.items(vp, true, verbs, false)
-		assert_eq(closed.size(), 1, "a closed menu paints more than its door")
-		var door: Rect2 = closed[0]["rect"]
-		assert_eq(str(closed[0]["id"]), MarketMenu.TOGGLE, "the door lost its id")
-		assert_lte(door.end.x, vp.x, "the overflow door runs off the viewport")
-		assert_lte(door.end.y, LeagueExtra.HEADER, "the door left the header lane")
-		var open: Array = MarketMenu.items(vp, true, verbs, true)
-		assert_eq(open.size(), 4, "an open menu lost its plate, rows or door")
-		assert_true(str(open[0]["kind"]) == "band", "the menu lost its plate")
-		assert_eq(str(open[1]["id"]), MarketMenu.ACT + "forcewar", "the first verb lost its door")
-		assert_true(bool(open[1].get("disabled", false)), "a disabled verb reads as live")
-		assert_false(bool(open[2].get("disabled", true)), "a live verb reads as disabled")
-		for item in open:
-			var rect: Rect2 = item["rect"]
-			assert_gte(rect.position.x, 0.0, "the menu starts left of the viewport")
-			assert_lte(rect.end.x, vp.x, "the menu runs past the viewport")
-		assert_eq(str(open[3]["id"]), MarketMenu.TOGGLE, "the toggle is not on top")
-	assert_false(MarketMenu.is_menu("war:pick:bid:a"), "a bid pick reads as a menu door")
-	assert_eq(MarketMenu.verb_of(MarketMenu.ACT + "recall"), "recall", "the verb parser broke")
+		var lane_w: float = vp.x - 48.0
+		var items: Array = []
+		var bottom: float = MarketMenu.place(items, 24.0, 100.0, lane_w, true, verbs, 2)
+		assert_eq(items.size(), 2, "the strip lost a verb")
+		var first: Rect2 = items[0]["rect"]
+		var second: Rect2 = items[1]["rect"]
+		assert_eq(str(items[0]["id"]), MarketMenu.ACT + "forcewar", "the first verb lost its door")
+		assert_eq(str(items[1]["id"]), MarketMenu.ACT + "blockwar", "the second verb lost its door")
+		assert_eq(str(items[0]["label"]), "FORCE WINNER", "a verb lost its label")
+		assert_true(bool(items[0].get("primary", false)), "FORCE WINNER lost its gold style")
+		assert_true(bool(items[0].get("disabled", false)), "a disabled verb reads as live")
+		assert_false(bool(items[1].get("disabled", true)), "a live verb reads as disabled")
+		assert_false(bool(items[0].get("pinned", false)), "the inline strip is pinned")
+		assert_almost_eq(first.size.y, 44.0, 0.01, "a touch strip button is short")
+		assert_almost_eq(second.size.y, first.size.y, 0.01, "buttons differ in height")
+		assert_almost_eq(second.size.x, first.size.x, 0.01, "buttons differ in width")
+		assert_gte(first.size.x, MarketMenu.MIN_W, "a button is narrower than the floor")
+		assert_almost_eq(second.position.x, first.end.x + MarketMenu.GAP, 0.01,
+			"buttons do not keep the 8-unit gap")
+		assert_gte(first.position.x, 0.0, "the strip starts left of the viewport")
+		assert_lte(second.end.x, vp.x, "the strip runs past the viewport")
+		assert_almost_eq(bottom, first.end.y, 0.01, "the strip returned the wrong height")
+	var one_col: Array = []
+	var rows_bottom: float = MarketMenu.place(one_col, 24.0, 100.0, 200.0, false, verbs, 2)
+	assert_eq(one_col.size(), 2, "the narrow strip lost a verb")
+	assert_gt((one_col[1]["rect"] as Rect2).position.y, (one_col[0]["rect"] as Rect2).end.y,
+		"a narrow strip did not fall back to one column")
+	assert_almost_eq(rows_bottom, 100.0 + MarketMenu.height(verbs, 200.0, false, 2), 0.01,
+		"the narrow strip height is wrong")
 
 
 func test_a_god_confirm_names_its_doors_and_cancels_cleanly() -> void:
@@ -145,11 +180,11 @@ func test_every_registered_surface_uses_the_helper() -> void:
 		assert_true(FileAccess.file_exists("res://" + str(rel)),
 			"the registry names a missing surface: %s" % rel)
 
-func test_the_overflow_door_reads_its_own_ids() -> void:
-	assert_true(MarketMenu.is_menu(MarketMenu.TOGGLE), "the toggle is not a menu door")
-	assert_true(MarketMenu.is_menu(MarketMenu.CLOSE), "the close door is not a menu door")
-	assert_true(MarketMenu.is_menu(MarketMenu.ACT + "force"), "a verb is not a menu door")
-	assert_false(MarketMenu.is_menu("war:pick:bid:a"), "a bid pick reads as a menu door")
+func test_the_inline_strip_reads_its_own_ids() -> void:
+	assert_true(MarketMenu.is_menu(MarketMenu.ACT + "force"), "a verb is not an action door")
+	assert_false(MarketMenu.is_menu("market:menu"), "the retired toggle reads as an action door")
+	assert_false(MarketMenu.is_menu("market:close"), "the retired close reads as an action door")
+	assert_false(MarketMenu.is_menu("war:pick:bid:a"), "a bid pick reads as an action door")
 	assert_eq(MarketMenu.verb_of(MarketMenu.ACT + "recall"), "recall", "the verb parser broke")
 	assert_eq(MarketMenu.verb_of("war:more"), "", "a plain door named a verb")
 
@@ -239,3 +274,26 @@ func test_the_ffp_clear_answers_its_own_sheet() -> void:
 	assert_false(clear.is_open(), "confirming left the FFP clear open")
 	assert_eq(host.refreshes, 2, "the clear did not refresh its host twice")
 	host.queue_free()
+
+
+func test_a_selectable_card_puts_its_club_door_beside_it() -> void:
+	var lane := MarketCardSplit.card_club(24.0, 360.0 - 24.0, 0.0, 56.0, "ENG-ARS1")
+	var card: Rect2 = lane["card"]
+	var club: Rect2 = lane["club"]
+	assert_true(bool(lane["button"]), "a known club lost its door")
+	assert_eq(club.position.x - card.end.x, 4.0, "the CLUB button is not 4 units from the card")
+	assert_gte(club.size.x, 44.0, "the CLUB button is narrower than 44")
+	assert_almost_eq(club.end.x, 360.0 - 24.0, 0.01, "the card and button do not fill the lane")
+	assert_almost_eq(club.size.y, card.size.y, 0.01, "the CLUB button is not the card height")
+	var item := MarketCardSplit.club_item("ENG-ARS1", club)
+	assert_eq(str(item["id"]), "club:ENG-ARS1", "the CLUB button lost its club door")
+	assert_eq(str(item["label"]), "CLUB", "the CLUB button lost its label")
+	var plain := MarketCardSplit.card_club(24.0, 360.0 - 24.0, 0.0, 56.0, "")
+	assert_false(bool(plain["button"]), "an unknown club grew a CLUB button")
+	assert_almost_eq((plain["card"] as Rect2).size.x, 360.0 - 48.0, 0.01,
+		"a card with no club did not take the full lane")
+	var wide := MarketCardSplit.card_club(24.0, 1600.0 - 24.0, 0.0, 56.0, "ENG-ARS1", 460.0)
+	assert_almost_eq((wide["card"] as Rect2).size.x, 460.0, 0.01,
+		"a wide bid card lost its fee width")
+	assert_almost_eq((wide["club"] as Rect2).position.x, 24.0 + 460.0 + 4.0, 0.01,
+		"the CLUB button did not follow the wide card")

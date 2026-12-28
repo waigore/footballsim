@@ -9,9 +9,9 @@ Shared checker for PR and tier-2 visual QA. Rubrics SoT:
 |------|------|
 | `rubrics.yaml` | Pass/fail criteria (mirrors wiki) |
 | `screens.yaml` | Screen id → kind, CTA, scripts, `baseline_url`; `support_paths` |
-| `catalogue.py` | Load/validate; completeness; path map; Evidence SHA-256 |
+| `catalogue.py` | Load/validate; completeness; path map |
 | `check_screens.py` | Grade images (URL or live PNG); CTA enforce |
-| `pr_gate.py` | PR: completeness → Evidence hash → VLM |
+| `pr_gate.py` | PR: completeness → live PNG fail-closed → VLM |
 | `../shots/run.gd --theme=ux_catalogue_shots` | Godot/xvfb poses → `shots/ux_vlm/<id>.png` |
 
 ## Fail-closed completeness
@@ -21,13 +21,14 @@ Every `scripts/ui/**/*.gd` must appear under a screen’s `scripts:` or
 and tier-2 `ux-vlm-catalogue` both fail if any path is missing. An unmapped
 changed UI path fails the PR gate even when siblings map.
 
-## Evidence freshness (PR)
+## Live self-grading (PR)
 
-1. Wiki raw URL under `evidence/images/` containing the `screen_id`.
-2. Must not equal any catalogue `baseline_url`.
-3. **SHA-256** of the URL body must equal `shots/ux_vlm/<screen_id>.png` from
-   this job (CI verifies). Upload the live capture PNG (e.g. from the
-   `ux-vlm-shots` artifact) before the gate can pass.
+The PR `ux-vlm` gate captures affected screens from the PR commit and grades
+those live PNGs directly. No `## UX screenshots` table or wiki upload is
+required. The cap is the catalogue size (`MAX_PR_IMAGES`, 37 today). The gate
+fails closed on unmapped `scripts/ui/**`, over-cap screens, missing or empty
+PNGs, geometry-audit failure, or a VLM rubric failure. The `ux-vlm-shots`
+artifact stays downloadable.
 
 ## Live capture
 
@@ -37,7 +38,7 @@ xvfb-run -a --server-args="-screen 0 1920x1080x24" \
     --script res://tools/shots/run.gd -- --theme=ux_catalogue_shots --screens=new-league
 ```
 
-Tier-2 grades `--mode live`. PR grades affected live PNGs after hash verify.
+Tier-2 grades `--mode live`. PR grades affected live PNGs from the same capture.
 
 ## Primary CTA
 
@@ -58,8 +59,8 @@ Tier-2 grades `--mode live`. PR grades affected live PNGs after hash verify.
 ```bash
 pip install -r tools/ux_vlm/requirements.txt
 python tools/ux_vlm/test_catalogue.py
-python tools/ux_vlm/pr_gate.py --base origin/main --pr-body @body.md
+python tools/ux_vlm/pr_gate.py --base origin/main --shots-dir shots/ux_vlm
 python tools/ux_vlm/check_screens.py --mode live --shots-dir shots/ux_vlm
 ```
 
-PR image cap = catalogue size (≤30). Tier-2 live catalogue ≤15 min.
+PR image cap = catalogue size (37 today). Tier-2 live catalogue ≤15 min.

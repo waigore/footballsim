@@ -4,8 +4,6 @@ extends LeagueBoardSheet
 
 const WIDE_AT := 1000.0
 const GAP_X := 14.0
-const CARD_H := 92.0
-const ROUTE_H := 34.0
 const TOGGLE_H := 44.0
 
 
@@ -21,19 +19,28 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 		return
 	var pid := str(view.get("player_id", ""))
 	var player := ViewCopy.player(view)
+	var title_h := SheetLane.line_h(24.0, lane.gap, UiTheme.bold(), SheetLane.TITLE_SIZE)
 	var title := lane.row(items, {"id": "player:" + pid if pid != "" else "", "kind": "title",
-		"label": player}, 24.0)
+		"label": player}, title_h)
 	name_lead(title, player, pid, 16)
 	_verdict(items, lane, view)
 	if str(view.get("loan_back_text", "")) != "":
 		lane.note(items, str(view["loan_back_text"]), 22.0, 4.0)
 	_briefing(items, lane, view)
 	_route_package(items, lane, view, vp, touch)
+	if can_show_strip(view):
+		var bottom: float = MarketMenu.place(items, SheetLane.MARGIN, lane.y, lane.width(),
+			touch, _verbs(view), 4)
+		lane.y = bottom + ChromeRhythm.CLEAR
 	_compliance(items, lane, view, touch)
-	if not bool(view.get("can_act", false)) \
-			and str(view.get("state", "")) != MarketDealRecords.SIGNED:
+	var state := str(view.get("state", ""))
+	var window_open := bool((view.get("window", {}) as Dictionary).get("open", false))
+	var escape_free := bool(view.get("free_agent", false))
+	var terminal := state == MarketDealRecords.BLOCKED or state == MarketDealRecords.FAILED
+	if not bool(view.get("can_act", false)) and state != MarketDealRecords.SIGNED \
+			and (not window_open or (escape_free and not terminal)):
 		lane.note(items, _window_line(view), 22.0, 6.0)
-	items.append_array(MarketMenu.items(vp, touch, _verbs(view), _menu_open(view)))
+
 
 
 func _verdict(items: Array, lane: SheetLane, view: Dictionary) -> void:
@@ -61,6 +68,7 @@ func _route_package(items: Array, lane: SheetLane, view: Dictionary, vp: Vector2
 		touch: bool) -> void:
 	var wide := vp.x >= WIDE_AT
 	var w := lane.width()
+	var card_h: float = MarketBoardLayout.deal_card_height(touch)
 	if wide:
 		w = (lane.width() - GAP_X) * 0.5
 		var left := SheetLane.MARGIN
@@ -70,27 +78,28 @@ func _route_package(items: Array, lane: SheetLane, view: Dictionary, vp: Vector2
 		items.append({"id": "", "kind": "caption", "label": "PACKAGE",
 			"rect": Rect2(right, lane.y, w, 16.0)})
 		lane.skip(20.0)
-		_route_card(items, Rect2(left, lane.y, w, CARD_H), view, touch)
-		_package_card(items, Rect2(right, lane.y, w, CARD_H), view)
-		lane.skip(CARD_H + 10.0)
+		_route_card(items, Rect2(left, lane.y, w, card_h), view, touch)
+		_package_card(items, Rect2(right, lane.y, w, card_h), view)
+		lane.skip(card_h + ChromeRhythm.CLEAR)
 		return
 	items.append({"id": "", "kind": "caption", "label": "ROUTE",
 		"rect": Rect2(SheetLane.MARGIN, lane.y, w, 16.0)})
 	lane.skip(20.0)
-	_route_card(items, Rect2(SheetLane.MARGIN, lane.y, w, CARD_H), view, touch)
-	lane.skip(CARD_H + 10.0)
+	_route_card(items, Rect2(SheetLane.MARGIN, lane.y, w, card_h), view, touch)
+	lane.skip(card_h + ChromeRhythm.CLEAR)
 	items.append({"id": "", "kind": "caption", "label": "PACKAGE",
 		"rect": Rect2(SheetLane.MARGIN, lane.y, w, 16.0)})
 	lane.skip(20.0)
-	_package_card(items, Rect2(SheetLane.MARGIN, lane.y, w, CARD_H), view)
-	lane.skip(CARD_H + 10.0)
+	_package_card(items, Rect2(SheetLane.MARGIN, lane.y, w, card_h), view)
+	lane.skip(card_h + ChromeRhythm.CLEAR)
 
 
 func _route_card(items: Array, card: Rect2, view: Dictionary, touch: bool) -> void:
-	var route_h: float = UiChrome.tap_h(ROUTE_H, touch)
-	var route := Rect2(card.position.x + 14.0,
+	var route_h: float = MarketBoardLayout.outcome_route_h(touch)
+	var pad: float = MarketBoardLayout.PAD_X
+	var route := Rect2(card.position.x + pad,
 		card.position.y + (card.size.y - route_h) * 0.5,
-		card.size.x - 28.0, route_h)
+		card.size.x - pad * 2.0, route_h)
 	items.append({"id": "", "kind": "outcome", "sold": true,
 		"seller_name": str(view.get("from_name", ViewCopy.club(view, "FROM"))),
 		"buyer_name": str(view.get("to_name", ViewCopy.club(view, "TO"))),
@@ -172,18 +181,21 @@ func _window_line(view: Dictionary) -> String:
 	return line
 
 
-func _verbs(view: Dictionary) -> Array:
-	var act := bool(view.get("can_act", false))
+static func can_show_strip(view: Dictionary) -> bool:
+	if not bool(view.get("can_act", false)):
+		return false
+	var state := str(view.get("state", ""))
+	return state != MarketDealRecords.SIGNED and state != MarketDealRecords.BLOCKED \
+		and state != MarketDealRecords.FAILED
+
+
+func _verbs(_view: Dictionary) -> Array:
 	return [
-		{"verb": "force", "label": "FORCE THE DEAL", "disabled": not act},
-		{"verb": "forceback", "label": "FORCE BUY + LOAN BACK", "disabled": not act},
-		{"verb": "block", "label": "BLOCK THE DEAL", "disabled": not act},
-		{"verb": "rewrite", "label": "REWRITE TERMS", "disabled": not act},
+		{"verb": "force", "label": "FORCE THE DEAL", "primary": true},
+		{"verb": "forceback", "label": "FORCE BUY + LOAN BACK"},
+		{"verb": "block", "label": "BLOCK THE DEAL"},
+		{"verb": "rewrite", "label": "REWRITE TERMS"},
 	]
-
-
-func _menu_open(view: Dictionary) -> bool:
-	return str(view.get("menu", "")) == "force"
 
 
 class ViewCopy:

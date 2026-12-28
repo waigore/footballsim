@@ -30,6 +30,7 @@ support_paths:
 - scripts/ui/ui_chrome.gd
 - scripts/ui/ui_tokens.gd
 - scripts/ui/chrome_rhythm.gd
+- scripts/ui/status_bar_layout.gd
 - scripts/ui/date_overlay.gd
 - scripts/ui/sheet_pointer.gd
 - scripts/ui/sheet_row.gd
@@ -66,6 +67,7 @@ screens:
   - scripts/ui/app_shell_paint.gd
   - scripts/ui/app_shell_nav.gd
   - scripts/ui/app_shell_backdrop.gd
+  - scripts/ui/status_context.gd
   - ui/components/menu_door.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-menu-1600.jpg
   primary_cta:
@@ -78,6 +80,7 @@ screens:
   - scripts/ui/settings_screen.gd
   - scripts/ui/settings_card.gd
   - scripts/ui/settings_prefs_card.gd
+  - scripts/ui/settings_prefs_layout.gd
   - scripts/ui/app_shell.gd
   - scripts/ui/app_shell_input.gd
   - scripts/ui/app_shell_paint.gd
@@ -89,6 +92,7 @@ screens:
   kind: browse
   scripts:
   - scripts/ui/custom_clubs_screen.gd
+  - scripts/ui/custom_clubs_screen_layout.gd
   - scripts/ui/custom_clubs_flow.gd
   - scripts/ui/custom_club_crest.gd
   - scripts/ui/app_shell.gd
@@ -101,6 +105,7 @@ screens:
   - scripts/ui/custom_competitions_screen.gd
   - scripts/ui/custom_competitions_flow.gd
   - scripts/ui/custom_clubs_screen.gd
+  - scripts/ui/custom_clubs_screen_layout.gd
   - scripts/ui/custom_clubs_flow.gd
   - scripts/ui/app_shell.gd
   - scripts/ui/app_shell_input.gd
@@ -115,19 +120,35 @@ screens:
     side: right
   scripts:
   - scripts/ui/custom_club_wizard.gd
+  - scripts/ui/custom_club_wizard_layout.gd
   - scripts/ui/custom_club_preview_pane.gd
   - scripts/ui/custom_club_wizard_flow.gd
+  - scripts/ui/custom_club_wizard_keys.gd
+  - scripts/ui/custom_club_wizard_pointer.gd
   - scripts/ui/custom_club_form.gd
+  - scripts/ui/custom_club_form_layout.gd
   - scripts/ui/custom_club_form_parts.gd
+  - scripts/ui/custom_club_form_rows.gd
   - scripts/ui/colour_picker_panel.gd
+  - scripts/ui/colour_picker_layout.gd
+  - scripts/ui/colour_picker_actions.gd
   - scripts/ui/custom_club_date_picker.gd
+  - scripts/ui/custom_club_date_picker_layout.gd
+  - scripts/ui/custom_club_date_picker_actions.gd
   - scripts/ui/compact_door_button.gd
   - scripts/ui/custom_club_steps.gd
+  - scripts/ui/custom_club_step_pages.gd
+  - scripts/ui/custom_wizard_rows.gd
   - scripts/ui/manager_profile_copy.gd
+  - scripts/ui/style_profile_copy.gd
+  - scripts/ui/style_profile_live.gd
   - scripts/ui/custom_club_squad_rows.gd
   - scripts/ui/custom_club_squad_table.gd
   - scripts/ui/custom_club_squad_row.gd
   - scripts/ui/custom_club_player_inspector.gd
+  - scripts/ui/custom_club_player_ops.gd
+  - scripts/ui/custom_club_lock_toggle.gd
+  - scripts/ui/custom_club_lock_parts.gd
   - scripts/ui/custom_club_actions.gd
   - scripts/ui/custom_club_draft.gd
   - scripts/ui/custom_club_kit.gd
@@ -158,12 +179,21 @@ screens:
   - scripts/ui/custom_competition_cup_edits.gd
   - scripts/ui/custom_competition_formats.gd
   - scripts/ui/custom_club_wizard.gd
+  - scripts/ui/custom_club_wizard_layout.gd
   - scripts/ui/custom_club_wizard_flow.gd
+  - scripts/ui/custom_club_wizard_keys.gd
+  - scripts/ui/custom_club_wizard_pointer.gd
   - scripts/ui/custom_club_form.gd
+  - scripts/ui/custom_club_form_layout.gd
   - scripts/ui/custom_club_form_parts.gd
+  - scripts/ui/custom_club_form_rows.gd
   - scripts/ui/colour_picker_panel.gd
+  - scripts/ui/colour_picker_layout.gd
+  - scripts/ui/colour_picker_actions.gd
   - scripts/ui/compact_door_button.gd
   - scripts/ui/custom_club_steps.gd
+  - scripts/ui/custom_club_step_pages.gd
+  - scripts/ui/custom_wizard_rows.gd
   - scripts/ui/custom_club_actions.gd
   - scripts/ui/custom_club_draft.gd
   - scripts/ui/app_shell.gd
@@ -178,6 +208,7 @@ screens:
   - scripts/ui/picker_view_layout.gd
   - scripts/ui/leaf_text.gd
   - scripts/ui/fixture_sheet.gd
+  - scripts/ui/status_context.gd
   - ui/components/picker_door.gd
   - ui/components/picker_card.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-picker-1600.jpg
@@ -189,6 +220,7 @@ screens:
   kind: flow
   scripts:
   - scripts/ui/pre_match.gd
+  - scripts/ui/pre_match_geometry.gd
   - scripts/ui/pre_match_view.gd
   - scripts/ui/pre_match_side.gd
   - scripts/ui/pre_match_subplots.gd
@@ -221,6 +253,7 @@ screens:
   - scripts/ui/hud_commentary.gd
   - scripts/ui/hud_managers.gd
   - scripts/ui/hud_dugout.gd
+  - scripts/ui/style_profile_copy.gd
   - scripts/ui/hud_player_card.gd
   - scripts/ui/hud_player_card_column.gd
   - scripts/ui/hud_player_card_geometry.gd
@@ -251,6 +284,7 @@ screens:
   - scripts/ui/hud_banners_band.gd
   - scripts/ui/hud_managers.gd
   - scripts/ui/hud_dugout.gd
+  - scripts/ui/style_profile_copy.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261127-l-hud-hidden-1600.png
 - id: league-hub
   title: League hub
@@ -258,8 +292,11 @@ screens:
   scripts:
   - scripts/ui/league_screen.gd
   - scripts/ui/league_screen_pages.gd
+  - scripts/ui/league_screen_refresh.gd
   - scripts/ui/league_sheets.gd
   - scripts/ui/league_screen_input.gd
+  - scripts/ui/league_screen_modals.gd
+  - scripts/ui/league_screen_keys.gd
   - scripts/ui/league_screen_boot.gd
   - scripts/ui/league_host.gd
   - scripts/ui/state/ui_bus.gd
@@ -279,6 +316,7 @@ screens:
   - scripts/ui/league_chrome.gd
   - scripts/ui/league_chrome_view.gd
   - scripts/ui/league_chrome_picker.gd
+  - scripts/ui/league_competition_labels.gd
   - scripts/ui/league_panel.gd
   - scripts/ui/league_panel_doors.gd
   - scripts/ui/league_panel_view.gd
@@ -287,8 +325,11 @@ screens:
   - scripts/ui/league_plan_sheet.gd
   - scripts/ui/league_comp_doors.gd
   - scripts/ui/league_doors.gd
+  - scripts/ui/door_routes.gd
   - scripts/ui/league_season_doors.gd
+  - scripts/ui/league_season_advance_flow.gd
   - scripts/ui/league_watch_confirm.gd
+  - scripts/ui/league_watch_confirm_layout.gd
   - scripts/ui/league_watch_confirm_view.gd
   - scripts/ui/league_extra.gd
   - scripts/ui/league_field_focus.gd
@@ -333,6 +374,8 @@ screens:
   - scripts/ui/league_wizard_nations.gd
   - scripts/ui/league_wizard_custom.gd
   - scripts/ui/league_wizard_custom_ui.gd
+  - scripts/ui/league_wizard_custom_selection.gd
+  - scripts/ui/league_wizard_custom_warnings.gd
   - scripts/ui/league_region_tick.gd
   - scripts/ui/start_board.gd
   - scripts/ui/start_switches.gd
@@ -352,6 +395,7 @@ screens:
   - scripts/ui/league_place_sheet.gd
   - scripts/ui/league_place_view.gd
   - scripts/ui/league_place_doors.gd
+  - scripts/ui/league_picker.gd
   - scripts/ui/league_extra.gd
   - scripts/ui/chrome_density.gd
   primary_cta:
@@ -365,6 +409,7 @@ screens:
   - scripts/ui/league_setup_sheet.gd
   - scripts/ui/league_setup_view.gd
   - scripts/ui/league_setup_confirm.gd
+  - scripts/ui/league_picker.gd
   - scripts/ui/interest_board.gd
   - scripts/ui/interest_rows.gd
   - scripts/ui/interest_names.gd
@@ -541,6 +586,7 @@ screens:
   - scripts/ui/league_conmebol_sheet.gd
   - scripts/ui/league_conmebol_view.gd
   - scripts/ui/league_conmebol_actions.gd
+  - scripts/ui/league_continental_hub.gd
   - scripts/ui/league_europe_body.gd
   - scripts/ui/europe_stage_board.gd
   - scripts/ui/sticky_band.gd
@@ -603,7 +649,9 @@ screens:
   - scripts/ui/league_market_pager.gd
   - scripts/ui/market_board.gd
   - scripts/ui/market_board_chrome.gd
+  - scripts/ui/market_board_layout.gd
   - scripts/ui/market_board_rows.gd
+  - scripts/ui/market_card_split.gd
   - scripts/ui/league_deal_sheet.gd
   - scripts/ui/league_war_sheet.gd
   - scripts/ui/entity_label.gd
@@ -624,6 +672,7 @@ screens:
   - scripts/ui/league_job_doors.gd
   - scripts/ui/market_board.gd
   - scripts/ui/market_board_chrome.gd
+  - scripts/ui/market_board_layout.gd
   - scripts/ui/market_board_rows.gd
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
@@ -637,6 +686,7 @@ screens:
   - scripts/ui/league_board_sheet.gd
   - scripts/ui/market_board.gd
   - scripts/ui/market_board_chrome.gd
+  - scripts/ui/market_board_layout.gd
   - scripts/ui/market_board_rows.gd
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
@@ -754,6 +804,13 @@ screens:
   - scripts/ui/wiki_node_pool.gd
   - scripts/ui/wiki_page_strip.gd
   - scripts/ui/wiki_registration.gd
+  - scripts/ui/wiki_squad.gd
+  - scripts/ui/wiki_squad_columns.gd
+  - scripts/ui/wiki_squad_picker.gd
+  - scripts/ui/wiki_table_layout.gd
+  - scripts/ui/wiki_tabs.gd
+  - scripts/ui/wiki_jump.gd
+  - scripts/ui/wiki_nav_band.gd
   - scripts/ui/wiki_finals_honours.gd
   - scripts/ui/wiki_strip_row.gd
   - scripts/ui/state/wiki_ui_state.gd

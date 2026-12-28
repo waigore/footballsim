@@ -11,11 +11,12 @@ Canonical skill bodies live here (one folder per skill). Native facades and auth
 | [`babysit-pr-agent`](babysit-pr-agent/SKILL.md) | Unblock one same-repo PR for squash auto-merge |
 | [`calibrate-poisson-model`](calibrate-poisson-model/SKILL.md) | Audit λ + Monte Carlo vs the last-10 PL scoring envelope; dual gate (bands + 1X2); land constants + tests |
 | [`capture-requirements`](capture-requirements/SKILL.md) | Interactive multi-dimension feature capture; confirm; container + sub-issues via file-github-issue |
-| [`clarify-github-issue`](clarify-github-issue/SKILL.md) | Chat: accept/revise/reject one residual open `question` issue → `todo`+`bug`/`enhancement` or close |
-| [`elucidate-design-agent`](elucidate-design-agent/SKILL.md) | Find unclear wiki rules (P5-first); land precise design on a `todo` work item; ASCII UX layouts when UI impacted |
+| [`clarify-github-issue`](clarify-github-issue/SKILL.md) | Chat: accept/revise/reject one residual open `question` issue → `help wanted`+`bug`/`enhancement` or close as not planned |
+| [`create-custom-club`](create-custom-club/SKILL.md) | Guided wizard to create, edit, or clone custom clubs with game-computed impacts, tailored suggestions, and mandatory post-save verification |
+| [`elucidate-design-agent`](elucidate-design-agent/SKILL.md) | Elucidate open `help wanted` (or wiki gaps); land precise design on a `todo` work item; ASCII UX layouts when UI impacted |
 | [`export-android-debug`](export-android-debug/SKILL.md) | Publish debug APK via Actions + `android-debug/` release; report download URL |
 | [`export-ios-debug`](export-ios-debug/SKILL.md) | Publish debug IPA via Actions + `ios-debug/` release; report download URL |
-| [`file-github-issue`](file-github-issue/SKILL.md) | Interview bug/feature reports; duplicate check; analyze; file GitHub issue (`todo` + `bug`/`enhancement`) |
+| [`file-github-issue`](file-github-issue/SKILL.md) | Interview bug/feature reports; duplicate check; analyze; file GitHub issue (`help wanted` + `bug`/`enhancement`) |
 | [`fix-tests-agent`](fix-tests-agent/SKILL.md) | Hourly (gated on open `ci-tier2`); fix full-suite failure; PR; babysit; close issue |
 | [`launch-game`](launch-game/SKILL.md) | Desktop launch via `tools/e2e/launch_game.sh` (LaunchServices detach; optional clear-cache/restart) |
 | [`implement-feature-agent`](implement-feature-agent/SKILL.md) | Implement next (or cited) feature vs REQ/wiki/RUB; largest playable change; self-score; PR; stop |

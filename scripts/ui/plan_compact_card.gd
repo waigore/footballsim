@@ -57,6 +57,8 @@ func show_result(fx: Dictionary, lead: float = 0.0, trail: float = 0.0,
 	var home_w := float(home_place["w"])
 	var home_lead: float = EntityLabel.flag_at(self, 0, Vector2(home_x,
 		base - float(name_px) * 0.8), flag_h.y, home_place.get("flag", null) as Texture2D)
+	if home_lead > 0.0:
+		home_lead += 4.0
 	home_x += home_lead
 	home_w = maxf(home_w - home_lead, 24.0)
 	_home.text = LeagueColumns.fit_name(str(home_place["text"]), UiTheme.bold(), name_px,

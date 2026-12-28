@@ -209,6 +209,21 @@ static func player_events(player_id: String, club_id: String, limit: int = 10) -
 	return out
 
 
+static func club_stats(club_id: String, season_index: int) -> Dictionary:
+	if club_id == "" or not PLDatabase.table_exists("league_player_stat"):
+		return {}
+	var out := {}
+	for raw in PLDatabase.rows(
+			"SELECT player_id, COALESCE(SUM(apps), 0) AS apps, "
+			+ "COALESCE(SUM(goals), 0) AS goals, COALESCE(SUM(assists), 0) AS assists, "
+			+ "COALESCE(SUM(yellow), 0) AS yellow, COALESCE(SUM(red), 0) AS red "
+			+ "FROM league_player_stat WHERE club_id = ? AND season_index = ? "
+			+ "GROUP BY player_id;", [club_id, season_index]):
+		var row: Dictionary = raw
+		out[str(row.get("player_id", ""))] = row
+	return out
+
+
 static func _placeholders(count: int) -> PackedStringArray:
 	var out := PackedStringArray()
 	for i in range(count):

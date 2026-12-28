@@ -143,6 +143,7 @@ func _paint(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 
 func _paint_button(panel: Panel, rect: Rect2, item: Dictionary, label: Label) -> void:
 	var primary := bool(item.get("primary", false))
+	var danger := bool(item.get("danger", false))
 	var enabled := not bool(item.get("disabled", false))
 	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(BUTTON_SIZE))
 	if not enabled:
@@ -150,6 +151,10 @@ func _paint_button(panel: Panel, rect: Rect2, item: Dictionary, label: Label) ->
 			UiTheme.color(&"border"), 1))
 		label.add_theme_color_override("font_color",
 			Color(UiTheme.color(&"dim"), 0.55))
+	elif danger:
+		panel.add_theme_stylebox_override("panel", BoardPool.plate(
+			UiTheme.color(&"danger").darkened(0.35), 7, UiTheme.color(&"danger"), 1))
+		label.add_theme_color_override("font_color", UiTheme.color(&"text"))
 	else:
 		panel.add_theme_stylebox_override("panel", BoardPool.plate(
 			UiTheme.color(&"gold") if primary else UiTheme.color(&"panel_light"), 7,

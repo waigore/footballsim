@@ -50,3 +50,24 @@ func test_season_state_name_reuses_the_cached_name_owner() -> void:
 	assert_eq(PLDatabase.query_count, 0, "a warm club name was re-queried")
 	assert_eq(LeagueSeasonState._club_name("NO_SUCH_CLUB"), "NO_SUCH_CLUB",
 		"LeagueSeasonState lost the id fallback")
+
+
+func test_projection_afc_reads_reuse_the_cached_club_owners() -> void:
+	var stub := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'CDR' AND stub = 1 LIMIT 1;").get("id", ""))
+	assert_true(stub != "", "no CDR stub exists")
+	var aus := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'ALM' AND country = 'AUS' "
+		+ "AND stub = 0 LIMIT 1;").get("id", ""))
+	assert_true(aus != "", "no Australian A-League club exists")
+	CompetitionProjectionAfc._is_eligible(aus)
+	CompetitionProjectionAfc._is_stub(stub)
+	PLDatabase.query_count = 0
+	assert_true(CompetitionProjectionAfc._is_eligible(aus),
+		"an Australian club was ineligible")
+	assert_true(CompetitionProjectionAfc._is_stub(stub), "a CDR stub was not a stub")
+	assert_eq(PLDatabase.query_count, 0, "a warm projection club read was re-queried")
+	assert_false(CompetitionProjectionAfc._is_eligible("NO_SUCH_CLUB"),
+		"an unknown club was AFC eligible")
+	assert_false(CompetitionProjectionAfc._is_stub("NO_SUCH_CLUB"),
+		"an unknown club was a stub")

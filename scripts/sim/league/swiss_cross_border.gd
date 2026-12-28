@@ -50,8 +50,8 @@ static func cup_lines(save: LeagueSave) -> Array:
 static func market_note(season: LeagueSeason) -> String:
 	if season == null or season.save == null:
 		return ""
-	if not season.save.actives.has(SwissSplit.SSL) \
-			and not season.save.actives.has(SwissSplit.SCL):
+	if not season.save.actives.has("SSL") \
+			and not season.save.actives.has("SCL"):
 		return ""
 	return "FC VADUZ (LIE) USES SWITZERLAND'S WINDOWS WHILE IN THE SWISS PYRAMID"
 

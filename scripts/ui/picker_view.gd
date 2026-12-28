@@ -5,6 +5,8 @@ const CHROME: Array = ["back", "league", "confirm", "random", "chips_prev", "chi
 
 var sheet = null
 var layout: PickerViewLayout = null
+var status_bar: StatusBar = null
+var context: Dictionary = {}
 
 var _word: Label = null
 var _word_tail: Label = null
@@ -19,7 +21,6 @@ var _arrows: Dictionary = {}
 var _chrome: Dictionary = {}
 var _chips: Array = []
 var _win: Array = []
-var _hints: Array = []
 
 
 func _init(host: Control) -> void:
@@ -61,6 +62,8 @@ func _build() -> void:
 	_empty.text = "NO SQUAD DATA"
 	_empty.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_empty)
+	status_bar = StatusBar.new()
+	add_child(status_bar)
 
 	for side in [0, 1]:
 		var card := PickerCard.new()
@@ -74,9 +77,6 @@ func _build() -> void:
 		_arrows[id] = _door(id)
 	for i in range(2):
 		_win.append(_door("win:%d" % i))
-	for i in range(3):
-		_hints.append(LeafText.label("Hint%d" % i, 10, HORIZONTAL_ALIGNMENT_CENTER, true))
-		_hints[i].add_theme_color_override("font_color", UiTheme.color(&"dim"))
 
 
 func _door(id: String) -> PickerDoor:
@@ -106,7 +106,7 @@ func all_buttons() -> Array:
 		var door: PickerDoor = _chrome[sign]
 		if door.visible:
 			out.append({"id": sign, "rect": _rect_of(door)})
-	var rows: Array = LeagueChromePicker.competition_rows()
+	var rows: Array = LeagueCompetitionLabels.competition_rows()
 	for i in range(_chips.size()):
 		var chip: PickerDoor = _chips[i]
 		if chip.visible and i < rows.size():
@@ -145,6 +145,6 @@ func set_mouse(p: Vector2) -> void:
 	for door in _win:
 		door.set_hover(hit_id == _win_id(door))
 	for i in range(_chips.size()):
-		var rows: Array = LeagueChromePicker.competition_rows()
+		var rows: Array = LeagueCompetitionLabels.competition_rows()
 		var chip_id: String = "league:" + str(rows[i]["id"]) if i < rows.size() else ""
 		(_chips[i] as PickerDoor).set_hover(hit_id == chip_id)

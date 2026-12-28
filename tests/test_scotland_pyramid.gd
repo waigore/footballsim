@@ -221,9 +221,10 @@ func test_the_split_installs_from_the_locked_table() -> void:
 			+ "WHERE id = ?;", [str(row["id"])])
 	PLDatabase.transaction("COMMIT;")
 	season.record.standings.recompute()
-	assert_true(ScottishSplit.pre_split_complete(season), "the pre-split field is not complete")
-	assert_true(ScottishSplit.maybe_apply(season), "the split did not install")
-	var lock := ScottishSplit.locked(season.save, "SPL")
+	assert_true(SplitLock.pre_split_complete(season, "SPL", 33, 198),
+		"the pre-split field is not complete")
+	assert_true(TwoBandSplit.maybe_apply(season, "SPL"), "the split did not install")
+	var lock := TwoBandSplit.locked(season.save, "SPL")
 	assert_eq((lock["top"] as Array).size(), 6, "the top half is not six")
 	assert_eq((lock["bottom"] as Array).size(), 6, "the bottom half is not six")
 	var post := PLDatabase.rows(
@@ -249,7 +250,7 @@ func test_the_split_installs_from_the_locked_table() -> void:
 		assert_false((lock["top"] as Array).has(str(key).split("|")[0]) \
 			!= (lock["top"] as Array).has(str(key).split("|")[1]), "a cross-half fixture exists")
 		assert_eq(int(cell["total"]), 1, "%s does not meet once after the split" % key)
-	ScottishSplit.settle(season)
+	TwoBandSplit.settle(season, "SPL")
 	season.record.standings.recompute()
 	var table = season.record.standings.table("SPL")
 	for i in range(6):
@@ -279,7 +280,7 @@ func test_the_split_installs_from_the_locked_table() -> void:
 
 
 func test_a_simulated_result_can_install_the_split() -> void:
-	ScottishSplit.clear(season)
+	TwoBandSplit.clear(season, "SPL")
 	PLDatabase.execute(
 		"DELETE FROM league_fixture WHERE competition_id = 'SPL' AND matchday > 33;")
 	var rows := PLDatabase.rows(
@@ -296,12 +297,12 @@ func test_a_simulated_result_can_install_the_split() -> void:
 	PLDatabase.transaction("COMMIT;")
 	season.record.standings.recompute()
 	LeagueSeasonSim.fixture(season, last)
-	assert_true(ScottishSplit.post_installed(season),
+	assert_true(SplitLock.post_installed(season, "SPL", 33),
 		"the last simulated fixture did not install the split")
 
 
 func test_archive_clear_drops_the_split_lock() -> void:
-	ScottishSplit.clear(season)
+	TwoBandSplit.clear(season, "SPL")
 	PLDatabase.execute(
 		"DELETE FROM league_fixture WHERE competition_id = 'SPL' AND matchday > 33;")
 	PLDatabase.transaction("BEGIN TRANSACTION;")
@@ -312,16 +313,16 @@ func test_archive_clear_drops_the_split_lock() -> void:
 			+ "WHERE id = ?;", [str(row["id"])])
 	PLDatabase.transaction("COMMIT;")
 	season.record.standings.recompute()
-	assert_true(ScottishSplit.maybe_apply(season), "the split did not lock")
-	assert_false(ScottishSplit.locked(season.save, "SPL").is_empty(), "the lock is missing")
+	assert_true(TwoBandSplit.maybe_apply(season, "SPL"), "the split did not lock")
+	assert_false(TwoBandSplit.locked(season.save, "SPL").is_empty(), "the lock is missing")
 	SeasonArchive.clear_live(season)
-	assert_true(ScottishSplit.locked(season.save, "SPL").is_empty(),
+	assert_true(TwoBandSplit.locked(season.save, "SPL").is_empty(),
 		"the archive kept the split lock")
 
 
 func test_the_split_geometry_catches_a_cross_half_fixture() -> void:
 	_install_schedule()
-	ScottishSplit.clear(season)
+	TwoBandSplit.clear(season, "SPL")
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for row in PLDatabase.rows(
 			"SELECT id FROM league_fixture WHERE competition_id = 'SPL' AND matchday <= 33;"):
@@ -330,8 +331,8 @@ func test_the_split_geometry_catches_a_cross_half_fixture() -> void:
 			+ "WHERE id = ?;", [str(row["id"])])
 	PLDatabase.transaction("COMMIT;")
 	season.record.standings.recompute()
-	assert_true(ScottishSplit.maybe_apply(season), "the split did not install")
-	var lock := ScottishSplit.locked(season.save, "SPL")
+	assert_true(TwoBandSplit.maybe_apply(season, "SPL"), "the split did not install")
+	var lock := TwoBandSplit.locked(season.save, "SPL")
 	assert_false(lock.is_empty(), "the split did not lock")
 	var clean := SeasonGeometryConstraints.scan("split")
 	assert_true(bool(clean.get("ok", false)), "the locked split scanned red")
@@ -561,7 +562,7 @@ func _lower_setup() -> void:
 		lower_season.save.rules_for("SL1")).is_empty()
 	TestSeasonMint.mark_finished(lower_season)
 	lower_season.record.standings.recompute()
-	assert_true(ScottishSplit.maybe_apply(lower_season), "the Scottish split did not install")
+	assert_true(TwoBandSplit.maybe_apply(lower_season, "SPL"), "the Scottish split did not install")
 	TestSeasonMint.mark_finished(lower_season)
 	lower_season.record.standings.recompute()
 	state["lower_season"] = lower_season

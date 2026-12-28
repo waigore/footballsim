@@ -17,7 +17,7 @@ static func applies(competition_id: String, club_id: String = "") -> bool:
 		return false
 	if club_id == "":
 		return true
-	var row := PLDatabase.row("SELECT country, stub FROM club WHERE id = ?;", [club_id])
+	var row := PLRepository.shared().club_row(club_id)
 	return not row.is_empty() and int(row.get("stub", 0)) == 0 \
 		and str(row.get("country", "")) == ASSOCIATION
 

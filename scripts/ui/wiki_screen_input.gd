@@ -20,7 +20,64 @@ func _promote_open() -> bool:
 	return flow != null and flow.is_open()
 
 
+func _picker():
+	if screen == null:
+		return null
+	return screen.get("picker")
+
+
+func _picker_open() -> bool:
+	var picker = _picker()
+	return picker != null and picker.is_open()
+
+
+func _jump():
+	if screen == null:
+		return null
+	return screen.get("jump")
+
+
+func _jump_open() -> bool:
+	var jump = _jump()
+	return jump != null and jump.is_open()
+
+
+func _tab_key(code: int) -> bool:
+	if not WikiTabs.desktop(screen.design_vp()):
+		return false
+	var tabs := WikiTabs.tabs_for(screen.page_data)
+	if tabs.size() < 2:
+		return false
+	if code == KEY_TAB:
+		if screen.tab_focus < 0:
+			screen.tab_focus = 0
+		else:
+			screen.tab_focus = (screen.tab_focus + 1) % tabs.size()
+		screen.queue_redraw()
+		return true
+	if screen.tab_focus < 0:
+		return false
+	if code == KEY_LEFT or code == KEY_RIGHT:
+		var step: int = 1 if code == KEY_RIGHT else -1
+		screen.tab_focus = (screen.tab_focus + step + tabs.size()) % tabs.size()
+		screen.queue_redraw()
+		return true
+	if code == KEY_ENTER or code == KEY_KP_ENTER or code == KEY_SPACE:
+		var index := clampi(screen.tab_focus, 0, tabs.size() - 1)
+		screen.sync.set_tab(str((tabs[index] as Dictionary).get("id", "")))
+		return true
+	if code == KEY_ESCAPE or code == KEY_BACKSPACE:
+		screen.tab_focus = -1
+		screen.queue_redraw()
+		return true
+	return false
+
+
 func button_at(p: Vector2) -> String:
+	if _picker_open():
+		return _picker().button_at(p)
+	if _jump_open():
+		return _jump().button_at(p)
 	if _promote_open():
 		return screen.promote.hit(p)
 	if screen.ffp_clear != null and screen.ffp_clear.is_open():
@@ -56,6 +113,14 @@ func search_open() -> bool:
 
 
 func scroll_by(delta: float, dx: float = 0.0) -> void:
+	if _picker_open():
+		_picker().scroll_by(delta)
+		screen.queue_redraw()
+		return
+	if _jump_open():
+		_jump().scroll_by(delta)
+		screen.queue_redraw()
+		return
 	if _flow_open():
 		return
 	var band: Rect2 = WikiHeader.strip_band(screen.design_vp(), screen.touch)
@@ -65,6 +130,9 @@ func scroll_by(delta: float, dx: float = 0.0) -> void:
 			screen.queue_redraw()
 		return
 	if screen.body != null:
+		if not is_zero_approx(dx) and absf(dx) > absf(delta) and screen.body.scroll_x_max() > 0.01:
+			screen.body.scroll_x_by(dx)
+			return
 		screen.body.scroll_by(delta)
 
 
@@ -76,6 +144,23 @@ func scroll_page(direction: float) -> void:
 func scroll_to(at: float) -> void:
 	if screen.body != null:
 		screen.body.scroll_to(at)
+
+
+func wheel(event: InputEventMouseButton) -> bool:
+	if not event.pressed or _picker_open() or _jump_open():
+		return false
+	var horizontal := event.button_index == MOUSE_BUTTON_WHEEL_LEFT \
+		or event.button_index == MOUSE_BUTTON_WHEEL_RIGHT
+	if not horizontal and not event.shift_pressed:
+		return false
+	if screen.body == null or screen.body.scroll_x_max() <= 0.01:
+		return false
+	var direction := 1.0
+	if event.button_index == MOUSE_BUTTON_WHEEL_UP \
+			or event.button_index == MOUSE_BUTTON_WHEEL_LEFT:
+		direction = -1.0
+	screen.body.scroll_x_by(direction * 110.0)
+	return true
 
 
 func click(id: String) -> void:
@@ -91,7 +176,7 @@ func click(id: String) -> void:
 
 
 func tap(p: Vector2) -> bool:
-	if _flow_open():
+	if _flow_open() or _picker_open() or _jump_open():
 		return false
 	if screen.body == null:
 		return false
@@ -107,6 +192,16 @@ func tap(p: Vector2) -> bool:
 
 
 func key(code: int) -> bool:
+	if _picker_open():
+		if code == KEY_ESCAPE or code == KEY_BACKSPACE:
+			_picker().close()
+			screen.queue_redraw()
+		return true
+	if _jump_open():
+		if code == KEY_ESCAPE or code == KEY_BACKSPACE:
+			_jump().close(screen)
+			screen.queue_redraw()
+		return true
 	if _promote_open():
 		match code:
 			KEY_ENTER, KEY_KP_ENTER:
@@ -126,6 +221,8 @@ func key(code: int) -> bool:
 		screen.queue_redraw()
 		return true
 	if edge(code):
+		return true
+	if _tab_key(code):
 		return true
 	if code == KEY_ESCAPE or code == KEY_BACKSPACE or code == KEY_LEFT:
 		screen.back()
@@ -147,7 +244,7 @@ func key(code: int) -> bool:
 
 
 func shortcut(event: InputEventKey) -> bool:
-	if _flow_open():
+	if _flow_open() or _picker_open() or _jump_open():
 		return false
 	var own := field()
 	if own == null or not own.available():
@@ -169,7 +266,7 @@ static func modifiers(event: InputEventKey) -> int:
 
 
 func text_key(code: int, unicode: int) -> bool:
-	if _flow_open():
+	if _flow_open() or _picker_open() or _jump_open():
 		return false
 	var own := field()
 	if own == null or not own.focused or not own.field_shown():

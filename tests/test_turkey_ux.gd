@@ -200,7 +200,7 @@ func test_turkey_squad_list_reads_the_28_slot_ceiling_and_hides_the_homegrown_fl
 	assert_eq(int(reading.get("headroom", -1)),
 		28 - int(reading.get("used", 0)), "the squad list headroom used the default ceiling")
 	var roster := {"blocks": []}
-	WikiTeamRoster.append_squad_list(roster, tsl)
+	WikiTeamRoster.append_registration(roster, tsl)
 	var kv := _kv_of(roster)
 	assert_true(str(kv.get("SLOTS", "")).ends_with("/ 28"),
 		"the squad list view hid the 28-slot ceiling: %s" % str(kv.get("SLOTS", "")))
@@ -238,10 +238,10 @@ func test_turkey_is_in_the_wizard_floor_and_cup_choices() -> void:
 		ids.append(str((row as Dictionary).get("id", "")))
 	assert_eq(ids, ["", "TSL", "TL1"],
 		"Turkey's floor options are not off, Super Lig and 1. Lig")
-	assert_true(LeagueFloors.floor_label("Turkey", "TSL").contains("SÜPER LIG"),
+	assert_eq(LeagueFloors.floor_label("Turkey", "TSL"), "1 LEAGUE · SÜPER LIG",
 		"the Super Lig floor label lost its name")
-	assert_true(LeagueFloors.floor_label("Turkey", "TL1").contains("1. LIG"),
-		"the 1. Lig floor label lost its name")
+	assert_eq(LeagueFloors.floor_label("Turkey", "TL1"),
+		"2 LEAGUES · SÜPER LIG, 1. LIG", "the 1. Lig floor label lost its name")
 	assert_true(LeagueRegions.countries_in("europe").has("Turkey"),
 		"Turkey left the European region")
 	assert_true(LeagueFloors.cups_eligible("Turkey", {"Turkey": "TSL"}),

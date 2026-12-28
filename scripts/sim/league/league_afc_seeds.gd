@@ -163,8 +163,4 @@ static func rng_for(save: LeagueSave, key: String) -> RandomNumberGenerator:
 
 
 static func shuffle(ids: Array, rng: RandomNumberGenerator) -> void:
-	for i in range(ids.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var swap: Variant = ids[i]
-		ids[i] = ids[j]
-		ids[j] = swap
+	FixtureCalendar.shuffle(ids, rng)

@@ -18,7 +18,6 @@ const CURVE_COMPACT_H := WikiBodyLayout.CURVE_COMPACT_H
 const MINI_CURVE_H := WikiBodyLayout.MINI_CURVE_H
 const MINI_CURVE_COMPACT_H := WikiBodyLayout.MINI_CURVE_COMPACT_H
 const CHIP_H := WikiBodyLayout.CHIP_H
-const HEADER_ROW := WikiBodyLayout.HEADER_ROW
 const GRID_HEAD := WikiBodyLayout.GRID_HEAD
 const GRID_ROW := WikiBodyLayout.GRID_ROW
 const GRID_COMPACT_ROW := WikiBodyLayout.GRID_COMPACT_ROW
@@ -30,9 +29,11 @@ var f_med: FontFile
 var f_body: FontFile
 var touch := false
 var scroll := 0.0
+var scroll_x := 0.0
 
 var _rows: Array = []
 var _raw_height := 0.0
+var _hscroll_max := 0.0
 var _focus := -1
 var mouse := Vector2(-1000, -1000)
 
@@ -85,18 +86,33 @@ static func layout(blocks: Array, width: float, compact: bool = false,
 		touch: bool = false) -> Dictionary:
 	return WikiBodyLayout.build(blocks, width, compact, touch)
 
-func set_page(page: Dictionary, compact: bool = false) -> void:
+func set_page(page: Dictionary, compact: bool = false, keep_scroll: bool = false) -> void:
 	var built := layout(page.get("blocks", []), size.x, compact, touch)
 	_rows = built["rows"]
 	_raw_height = float(built["height"])
+	_hscroll_max = float(built.get("hscroll_max", 0.0))
 	_palette = page.get("palette", WikiClubPalette.neutral())
-	scroll = 0.0
+	if keep_scroll:
+		scroll = clampf(scroll, 0.0, max_scroll())
+		scroll_x = clampf(scroll_x, 0.0, _hscroll_max)
+	else:
+		scroll = 0.0
+		scroll_x = 0.0
 	_focus = -1
 	_epoch += 1
 	_sync()
 
 func max_scroll() -> float:
 	return maxf(0.0, content_height() - size.y)
+
+
+func scroll_x_max() -> float:
+	return _hscroll_max
+
+
+func scroll_x_by(delta: float) -> void:
+	scroll_x = clampf(scroll_x + delta, 0.0, _hscroll_max)
+	_sync()
 
 func scroll_by(delta: float) -> void:
 	scroll_to(scroll + delta)
@@ -230,6 +246,7 @@ func _ensure_layer() -> void:
 func _sync() -> void:
 	_ensure_layer()
 	clamp_scroll()
+	scroll_x = clampf(scroll_x, 0.0, _hscroll_max)
 	if _rows.is_empty():
 		_pool.hide_from(0)
 		_sticky_pool.hide_from(0)
@@ -245,6 +262,8 @@ func _sync() -> void:
 	var used := 0
 	for i in range(_rows.size()):
 		var row: Dictionary = _rows[i]
+		if bool(row.get("abs", false)) or str(row.get("k", "")) == "hscroll":
+			row["scroll_x"] = scroll_x
 		if bool(row.get("sticky", false)):
 			heads.append(row)
 			continue
@@ -258,7 +277,7 @@ func _sync() -> void:
 		_place(node, row, shifted, i == focus_row)
 		for zone in WikiBodyLayout.name_zones(row, shifted):
 			names.add_entity(zone["rect"], str(zone["id"]), str(zone.get("kind", InterestNames.CLUB)))
-		for zone in WikiBodyLayout.date_zones(row, top):
+		for zone in WikiTableLayout.date_zones(row, top):
 			hints.add(zone["rect"], zone["date"])
 	_pool.hide_from(used)
 	var head_used := 0
@@ -282,9 +301,10 @@ func _sync() -> void:
 
 func _place(node: WikiRow, row: Dictionary, rect: Rect2, hovered: bool) -> void:
 	node.followed = followed
+	var rx := float(row.get("scroll_x", 0.0))
 	var same: bool = is_same(node.row, row) and node.content_epoch == _epoch \
 		and node.hovered == hovered and node.size == rect.size \
-		and node.palette == _palette
+		and node.palette == _palette and is_equal_approx(node.scroll_x, rx)
 	node.position = rect.position
 	node.visible = true
 	if same:
@@ -294,6 +314,7 @@ func _place(node: WikiRow, row: Dictionary, rect: Rect2, hovered: bool) -> void:
 	node.content_epoch = _epoch
 	node.hovered = hovered
 	node.palette = _palette
+	node.scroll_x = rx
 	node.show_row(row, hovered, _palette)
 
 

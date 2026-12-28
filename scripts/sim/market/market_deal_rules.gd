@@ -17,6 +17,7 @@ const LIST := "list_refused"
 const CLEARANCE := "no_clearance"
 const BLOCKED := "god_blocked"
 const ACADEMY := "academy_player"
+const NAME_CLASH := "name_clash"
 const ORDER := [
 	"window", "club", "terms", "consent", "cash", "wage_budget", "ffp", "list",
 ]
@@ -97,7 +98,7 @@ static func window(deal: Dictionary, date: String) -> Dictionary:
 
 
 static func club(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
-	var player := PLDatabase.row("SELECT id, club_id, roster FROM player WHERE id = ?;",
+	var player := PLDatabase.row("SELECT id, club_id, roster, name FROM player WHERE id = ?;",
 		[str(deal.get("player_id", ""))])
 	if player.is_empty():
 		return fail(NOT_AT_CLUB, "no such player")
@@ -120,6 +121,9 @@ static func club(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
 	var war := MarketWars.live_for(str(deal.get("player_id", "")))
 	if not war.is_empty() and str(war.get("id", "")) != str(deal.get("war_id", "")):
 		return fail(LIVE_WAR, str(war.get("id", "")))
+	if JobPeople.clashes(str(player.get("name", "")),
+			JobPeople.club_names(str(deal.get("to_club_id", "")), true)):
+		return fail(NAME_CLASH, "shares the manager's name")
 	return pass_with("")
 
 
@@ -262,8 +266,7 @@ static func is_free_agent(deal: Dictionary) -> bool:
 static func club_row(club_id: String) -> Dictionary:
 	if club_id == "":
 		return {}
-	return PLDatabase.row("SELECT id, competition_id, country, stub FROM club WHERE id = ?;",
-		[club_id])
+	return PLRepository.shared().club_row(club_id)
 
 
 static func pass_with(note: String) -> Dictionary:

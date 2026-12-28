@@ -5,9 +5,13 @@ static var _names_shared: PLRepositoryNames = null
 
 var _player_names := {}
 var _club_names := {}
+var _club_abbrs := {}
+var _club_shorts := {}
 var _manager_names := {}
 var _club_competitions := {}
 var _club_countries := {}
+var _club_reserve_of := {}
+var _club_stubs := {}
 var _epoch := -1
 
 
@@ -26,9 +30,17 @@ func _sync_epoch() -> void:
 func invalidate() -> void:
 	_player_names.clear()
 	_club_names.clear()
+	_club_abbrs.clear()
+	_club_shorts.clear()
 	_manager_names.clear()
 	_club_competitions.clear()
 	_club_countries.clear()
+	_club_reserve_of.clear()
+	_club_stubs.clear()
+
+
+func _cached_club_row(_club_id: String) -> Dictionary:
+	return {}
 
 
 func player_name(player_id: String) -> String:
@@ -50,10 +62,35 @@ func club_name(club_id: String) -> String:
 	_sync_epoch()
 	if _club_names.has(club_id):
 		return str(_club_names[club_id])
+	var cached := _cached_club_row(club_id)
+	if not cached.is_empty():
+		var warm := str(cached.get("name", ""))
+		if warm != "":
+			_club_names[club_id] = warm
+		return warm
 	var found := str(PLDatabase.row(
 		"SELECT name FROM club WHERE id = ?;", [club_id]).get("name", ""))
 	if found != "":
 		_club_names[club_id] = found
+	return found
+
+
+func club_abbr(club_id: String) -> String:
+	if club_id == "":
+		return ""
+	_sync_epoch()
+	if _club_abbrs.has(club_id):
+		return str(_club_abbrs[club_id])
+	var cached := _cached_club_row(club_id)
+	if not cached.is_empty():
+		var warm := str(cached.get("abbr", ""))
+		if warm != "":
+			_club_abbrs[club_id] = warm
+		return warm
+	var found := str(PLDatabase.row(
+		"SELECT abbr FROM club WHERE id = ?;", [club_id]).get("abbr", ""))
+	if found != "":
+		_club_abbrs[club_id] = found
 	return found
 
 
@@ -77,10 +114,67 @@ func club_country(club_id: String) -> String:
 	_sync_epoch()
 	if _club_countries.has(club_id):
 		return str(_club_countries[club_id])
+	var cached := _cached_club_row(club_id)
+	if not cached.is_empty():
+		var warm := str(cached.get("country", ""))
+		if warm != "":
+			_club_countries[club_id] = warm
+		return warm
 	var row := PLDatabase.row("SELECT country FROM club WHERE id = ?;", [club_id])
 	var found := str(row.get("country", ""))
 	if not row.is_empty() and found != "":
 		_club_countries[club_id] = found
+	return found
+
+
+func club_short(club_id: String) -> String:
+	if club_id == "":
+		return ""
+	_sync_epoch()
+	if _club_shorts.has(club_id):
+		return str(_club_shorts[club_id])
+	var cached := _cached_club_row(club_id)
+	if not cached.is_empty():
+		var warm := str(cached.get("short", ""))
+		if warm != "":
+			_club_shorts[club_id] = warm
+		return warm
+	var found := str(PLDatabase.row(
+		"SELECT short FROM club WHERE id = ?;", [club_id]).get("short", ""))
+	if found != "":
+		_club_shorts[club_id] = found
+	return found
+
+
+func club_reserve_of(club_id: String) -> String:
+	if club_id == "":
+		return ""
+	_sync_epoch()
+	if _club_reserve_of.has(club_id):
+		return str(_club_reserve_of[club_id])
+	var row := PLDatabase.row("SELECT reserve_of FROM club WHERE id = ?;", [club_id])
+	var found := str(row.get("reserve_of", ""))
+	if not row.is_empty():
+		_club_reserve_of[club_id] = found
+	return found
+
+
+func club_stub(club_id: String) -> bool:
+	if club_id == "":
+		return false
+	_sync_epoch()
+	if _club_stubs.has(club_id):
+		return bool(_club_stubs[club_id])
+	var cached := _cached_club_row(club_id)
+	if not cached.is_empty():
+		var warm := int(cached.get("stub", 0)) == 1
+		_club_stubs[club_id] = warm
+		return warm
+	var row := PLDatabase.row("SELECT stub FROM club WHERE id = ?;", [club_id])
+	if row.is_empty():
+		return false
+	var found := int(row.get("stub", 0)) == 1
+	_club_stubs[club_id] = found
 	return found
 
 

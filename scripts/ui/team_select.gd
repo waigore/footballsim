@@ -38,14 +38,16 @@ var view: PickerView = null
 
 var _last_vp := Vector2(-1, -1)
 var _dirty := true
+var _catalog_ids: Array = []
+var _competition_of := {}
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	view = PickerView.new(self)
 	add_child(view)
-	ids = TeamData.team_ids()
-	ids.sort()
+	_load_catalog()
+	ids = _active_ids(_catalog_ids)
 	interest.club_at = func(p: Vector2) -> String:
 		var id := button_at(p)
 		if id == "team_home":
@@ -62,7 +64,11 @@ func _ready() -> void:
 
 
 func setup(home_id: String, away_id: String) -> void:
-	if ids.is_empty():
+	if league_filter == "":
+		if _catalog_ids.is_empty():
+			_load_catalog()
+		ids = _active_ids(_catalog_ids)
+	elif ids.is_empty():
 		ids = TeamData.team_ids(league_filter)
 		ids.sort()
 	home_idx = maxi(0, ids.find(home_id))
@@ -80,8 +86,13 @@ func set_league(competition_id: String) -> void:
 	var away := away_id()
 	league_filter = competition_id
 	_follow_chip()
-	ids = TeamData.team_ids(league_filter)
-	ids.sort()
+	if league_filter == "":
+		if _catalog_ids.is_empty():
+			_load_catalog()
+		ids = _active_ids(_catalog_ids)
+	else:
+		ids = TeamData.team_ids(league_filter)
+		ids.sort()
 	if ids.is_empty():
 		return
 	home_idx = maxi(0, ids.find(home))
@@ -91,10 +102,30 @@ func set_league(competition_id: String) -> void:
 	_dirty = true
 
 
+func _load_catalog() -> void:
+	_catalog_ids = TeamData.team_ids()
+	_catalog_ids.sort()
+	_competition_of = PLRepository.shared().competitions_of_clubs(_catalog_ids)
+
+
+func _active_ids(base: Array) -> Array:
+	var season = LeagueSeason.active
+	if season == null or season.save == null:
+		return base.duplicate()
+	var allowed: Array = season.save.competition_ids()
+	if allowed.is_empty() or _competition_of.is_empty():
+		return base.duplicate()
+	var out: Array = []
+	for id in base:
+		if allowed.has(str(_competition_of.get(id, ""))):
+			out.append(id)
+	return out if not out.is_empty() else base.duplicate()
+
+
 func step_chips(dir: int) -> void:
 	if not is_inside_tree():
 		return
-	var count: int = LeagueChromePicker.competition_rows().size()
+	var count: int = LeagueCompetitionLabels.competition_rows().size()
 	var page := LeagueChromePicker.picker_chip_page(design_vp(), count)
 	chip_first = LeagueChromePicker.picker_chip_first(chip_first + dir * page, page, count)
 	_dirty = true
@@ -103,7 +134,7 @@ func step_chips(dir: int) -> void:
 func _follow_chip() -> void:
 	if not is_inside_tree():
 		return
-	var rows: Array = LeagueChromePicker.competition_rows()
+	var rows: Array = LeagueCompetitionLabels.competition_rows()
 	var index := -1
 	for i in range(rows.size()):
 		if str(rows[i]["id"]) == league_filter:
@@ -199,7 +230,7 @@ func key(code: int, shift := false) -> bool:
 	elif code == KEY_L:
 		browse.emit(WikiModel.LEAGUE, "")
 	elif code >= KEY_1 and code <= KEY_9:
-		var row := LeagueChromePicker.league_key_row(code, LeagueChromePicker.competition_rows(), shift)
+		var row := LeagueCompetitionLabels.league_key_row(code, LeagueCompetitionLabels.competition_rows(), shift)
 		if row.is_empty():
 			return false
 		set_league(str(row["id"]))
@@ -233,6 +264,10 @@ func _sync_view() -> void:
 	_last_vp = vp
 	_dirty = false
 	season_interests()
+	var ctx := StatusContext.season_context(LeagueSeason.active)
+	if ctx.is_empty():
+		ctx = StatusContext.snapshot_context()
+	view.context = ctx
 	view.settle(vp)
 	buttons = view.all_buttons()
 
@@ -243,10 +278,25 @@ func season_interests() -> void:
 		if season != null else {}
 
 
+func header_line() -> String:
+	if league_filter != "":
+		return clubs_line(ids.size(),
+			PLRepository.shared().competition_name(league_filter))
+	var rows: Array = LeagueCompetitionLabels.competition_rows()
+	return all_line(ids.size(), maxi(rows.size() - 1, 0))
+
+
+static func all_line(club_count: int, competition_count: int) -> String:
+	var clubs := "CLUB" if club_count == 1 else "CLUBS"
+	var comps := "COMPETITION" if competition_count == 1 else "COMPETITIONS"
+	return "%d %s · %d %s" % [club_count, clubs, competition_count, comps]
+
+
 static func clubs_line(count: int, competition_name: String) -> String:
+	var clubs := "CLUB" if count == 1 else "CLUBS"
 	if competition_name == "":
-		return "%d CLUBS" % count
-	return "%d CLUBS · %s" % [count, competition_name.to_upper()]
+		return "%d %s" % [count, clubs]
+	return "%d %s · %s" % [count, clubs, competition_name.to_upper()]
 
 
 func design_vp() -> Vector2:

@@ -20,6 +20,7 @@ import json
 import os
 import subprocess
 import sys
+from bisect import insort
 from pathlib import Path
 
 try:
@@ -32,9 +33,16 @@ sys.path.insert(0, str(ROOT / "tools" / "ci"))
 import dep_graph  # noqa: E402
 
 HUBS_PATH = ROOT / "tools" / "arch" / "arch_test_hubs.toml"
+SUITE_DURATIONS_PATH = ROOT / "tools" / "ci" / "suite_durations.json"
 MAX_FILE_SUITES = 15
-TIER1_MAX_PER_SHARD = 9
-TIER1_MAX_SHARDS = 6
+TIER1_MAX_SHARDS = 8
+TIER2_SHARD_COUNT = 12
+MAX_SHARD_COUNT = max(TIER1_MAX_SHARDS, TIER2_SHARD_COUNT)
+TIER1_TARGET_EXEC_SECONDS = 240
+TIER1_SUITE_MAX_SECONDS = 150
+TIER1_WORKERS = 4
+TIER1_SETUP_SECONDS = 100
+MIN_FALLBACK_SECONDS = 30
 
 IN_SCOPE_PREFIXES = (
     "scenes/",
@@ -53,6 +61,7 @@ IN_SCOPE_FILES = {
     "tools/lint/lint_arch.py",
     "tools/arch/arch_test_hubs.toml",
     "tools/arch/arch_layer_debt.toml",
+    "tools/ci/suite_durations.json",
 }
 CI_PREFIX = "tools/ci/"
 
@@ -68,6 +77,7 @@ STATIC_FILES = {
     "tools/lint/lint_arch.py": MISC_SUITES,
     "tools/arch/arch_layer_debt.toml": MISC_SUITES,
     "tools/arch/arch_test_hubs.toml": IMPACT_SUITES,
+    "tools/ci/suite_durations.json": IMPACT_SUITES,
     "tests/check_poisson_agreement.gd": POISSON_SUITES,
     "tests/impact_map.toml": IMPACT_SUITES,
     "tests/check_poisson_agreement.gd.uid": POISSON_SUITES,
@@ -286,20 +296,295 @@ def check_complete(graph: dict, hubs: dict[str, set[str]]) -> list[str]:
     return errors
 
 
-def plan_shard_count(
-    suite_count: int,
-    max_per_shard: int = TIER1_MAX_PER_SHARD,
+def load_suite_durations(
+    path: Path = SUITE_DURATIONS_PATH,
+) -> tuple[dict[str, float], float]:
+    if not path.is_file():
+        raise SystemExit(f"{path}: missing suite duration baseline")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise SystemExit(f"{path}: unreadable suite durations ({error})")
+    if not isinstance(data, dict):
+        raise SystemExit(f"{path}: expected a JSON object")
+    raw = data.get("suites")
+    fallback_raw = data.get("fallback_seconds")
+    if not isinstance(raw, dict) or not raw:
+        raise SystemExit(f"{path}: suites must be a non-empty object")
+    if (
+        isinstance(fallback_raw, bool)
+        or not isinstance(fallback_raw, (int, float))
+        or fallback_raw < MIN_FALLBACK_SECONDS
+    ):
+        raise SystemExit(
+            f"{path}: fallback_seconds must be a number >= {MIN_FALLBACK_SECONDS}"
+        )
+    durations: dict[str, float] = {}
+    for suite, seconds in raw.items():
+        if (
+            isinstance(seconds, bool)
+            or not isinstance(seconds, (int, float))
+            or seconds <= 0
+        ):
+            raise SystemExit(f"{path}: {suite}: duration must be a positive number")
+        durations[str(suite)] = float(seconds)
+    return durations, float(fallback_raw)
+
+
+def duration_for(suite: str, durations: dict[str, float], fallback: float) -> float:
+    return durations.get(suite, fallback)
+
+
+def _wall_for_order(
+    ordered: list[str],
+    dmap: dict[str, float],
+    workers: int = TIER1_WORKERS,
+) -> float:
+    if not ordered:
+        return 0.0
+    loads = [0.0] * workers
+    for suite in ordered:
+        slot = min(range(workers), key=lambda index: (loads[index], index))
+        loads[slot] += dmap[suite]
+    return max(loads)
+
+
+def simulated_wall(
+    suites: list[str],
+    durations: dict[str, float],
+    fallback: float,
+    workers: int = TIER1_WORKERS,
+    overhead: float = 0.0,
+) -> float:
+    """Simulate gd-tools --parallel 4 alphabetical dispatch for one shard."""
+    dmap = {
+        suite: duration_for(suite, durations, fallback) + overhead
+        for suite in suites
+    }
+    return _wall_for_order(sorted(suites), dmap, workers)
+
+
+def pack_suites(
+    suites: list[str],
+    shard_count: int,
+    durations: dict[str, float],
+    fallback: float,
+    workers: int = TIER1_WORKERS,
+    overhead: float = 0.0,
+) -> list[list[str]]:
+    if shard_count < 1:
+        raise ValueError(f"invalid shard count {shard_count}")
+    dmap = {
+        suite: duration_for(suite, durations, fallback) + overhead
+        for suite in suites
+    }
+    order = sorted(suites, key=lambda suite: (-dmap[suite], suite))
+    buckets: list[list[str]] = [[] for _ in range(shard_count)]
+    for suite in order:
+        best_key: tuple[float, float, int, int] | None = None
+        best_index = 0
+        for index in range(shard_count):
+            trial = list(buckets[index])
+            insort(trial, suite)
+            wall = _wall_for_order(trial, dmap, workers)
+            worker_seconds = sum(dmap[item] for item in trial)
+            key = (round(wall, 6), round(worker_seconds, 6), len(trial), index)
+            if best_key is None or key < best_key:
+                best_key = key
+                best_index = index
+        insort(buckets[best_index], suite)
+    return buckets
+
+
+def plan_shards(
+    suites: list[str],
+    durations: dict[str, float],
+    fallback: float,
+    target: float = TIER1_TARGET_EXEC_SECONDS,
     max_shards: int = TIER1_MAX_SHARDS,
-) -> int:
-    if suite_count <= 0:
-        return 0
-    return min(max_shards, max(1, (suite_count + max_per_shard - 1) // max_per_shard))
+    workers: int = TIER1_WORKERS,
+    overhead: float = 0.0,
+) -> dict:
+    if not suites:
+        return {
+            "shard_count": 0,
+            "shards": [],
+            "max_test_wall": 0.0,
+            "target_met": True,
+        }
+    upper = min(len(suites), max_shards)
+    best: dict | None = None
+    for count in range(1, upper + 1):
+        shards = pack_suites(suites, count, durations, fallback, workers, overhead)
+        wall = max(
+            simulated_wall(part, durations, fallback, workers, overhead)
+            for part in shards
+        )
+        candidate = {
+            "shard_count": count,
+            "shards": shards,
+            "max_test_wall": wall,
+            "target_met": wall <= target + 1e-6,
+        }
+        if candidate["target_met"]:
+            return candidate
+        if best is None or (wall, count) < (best["max_test_wall"], best["shard_count"]):
+            best = candidate
+    assert best is not None
+    return best
 
 
-def slice_shard(suites: list[str], index: int, total: int) -> list[str]:
-    if total < 1 or index < 1 or index > total:
-        raise ValueError(f"invalid shard {index}/{total}")
-    return suites[index - 1 :: total]
+CAPTURED_TIER1_RUNS = {
+    "52050418222": (
+        "tests/test_afc_access_constraints.gd", "tests/test_afc_entries.gd",
+        "tests/test_afc_hub_ui.gd", "tests/test_austria_europe.gd",
+        "tests/test_availability_constraints.gd", "tests/test_competition_projection_rollover.gd",
+        "tests/test_continental_drops.gd", "tests/test_cup_season.gd",
+        "tests/test_czech_cups.gd", "tests/test_denmark_cups.gd",
+        "tests/test_denmark_europe.gd", "tests/test_denmark_seed.gd",
+        "tests/test_greece_europe.gd", "tests/test_interest_constraints.gd",
+        "tests/test_knockout_constraints.gd", "tests/test_league_cups.gd",
+        "tests/test_league_europe.gd", "tests/test_league_europe_ui.gd",
+        "tests/test_league_membership.gd", "tests/test_league_season.gd",
+        "tests/test_league_sheets.gd", "tests/test_market_prize.gd",
+        "tests/test_multi_league.gd", "tests/test_norway_cycle.gd",
+        "tests/test_poland_europe.gd", "tests/test_pre_match.gd",
+        "tests/test_scotland_europe_picks.gd", "tests/test_season_rollover_shapes.gd",
+        "tests/test_sourced_cup_geometry.gd", "tests/test_squad_list.gd",
+        "tests/test_switzerland_europe.gd", "tests/test_switzerland_ux.gd",
+        "tests/test_turkey_europe.gd", "tests/test_uefa_coefficients.gd",
+        "tests/test_uefa_live_access.gd", "tests/test_uefa_season.gd",
+    ),
+    "52053851691": (
+        "tests/test_academy_promotion.gd", "tests/test_afc_projection.gd",
+        "tests/test_afc_registration.gd", "tests/test_australia_cup.gd",
+        "tests/test_australia_season.gd", "tests/test_australia_seed.gd",
+        "tests/test_availability_constraints.gd", "tests/test_belgium_cups.gd",
+        "tests/test_belgium_pyramid.gd", "tests/test_club_identity_continental.gd",
+        "tests/test_club_identity_reads.gd", "tests/test_competition_projection_rollover.gd",
+        "tests/test_cup_entrant_sources.gd", "tests/test_cup_pool_field.gd",
+        "tests/test_cup_season.gd", "tests/test_czech_barrage.gd",
+        "tests/test_czech_cups.gd", "tests/test_czech_lineup.gd",
+        "tests/test_dutch_pyramid.gd", "tests/test_fixture_scheduler.gd",
+        "tests/test_french_cups.gd", "tests/test_french_pyramid.gd",
+        "tests/test_friendlies_ui.gd", "tests/test_greece_non_eu.gd",
+        "tests/test_greece_registration_ui.gd", "tests/test_interest_constraints.gd",
+        "tests/test_japan_cups.gd", "tests/test_jobs.gd",
+        "tests/test_jobs_ui.gd", "tests/test_knockout_constraints.gd",
+        "tests/test_korea_cup.gd", "tests/test_korea_market.gd",
+        "tests/test_korea_pyramid.gd", "tests/test_league_cup_ui.gd",
+        "tests/test_league_cups.gd", "tests/test_league_europe.gd",
+        "tests/test_league_europe_ui.gd", "tests/test_lineup_constraints.gd",
+        "tests/test_market_clearance.gd", "tests/test_market_deals.gd",
+        "tests/test_market_prize.gd", "tests/test_market_registration.gd",
+        "tests/test_market_sandbox.gd", "tests/test_market_ui.gd",
+        "tests/test_market_windows.gd", "tests/test_match_engine_fuzz.gd",
+        "tests/test_norway_ladder.gd", "tests/test_norway_rules.gd",
+        "tests/test_poland_cups.gd", "tests/test_poland_pyramid.gd",
+        "tests/test_portugal_cups.gd", "tests/test_portugal_pyramid.gd",
+        "tests/test_pre_match.gd", "tests/test_repository_doors.gd",
+        "tests/test_reserve_teams.gd", "tests/test_scotland_cup_refill.gd",
+        "tests/test_scotland_pyramid.gd", "tests/test_season_geometry_constraints.gd",
+        "tests/test_season_rollover.gd", "tests/test_season_rollover_cups.gd",
+        "tests/test_switzerland_split.gd", "tests/test_turkey_cup_pools.gd",
+        "tests/test_turkey_cup_ux.gd", "tests/test_turkey_pyramid.gd",
+        "tests/test_turkey_registration.gd", "tests/test_turkey_ux.gd",
+        "tests/test_wiki_season.gd", "tests/test_world_pulse.gd",
+    ),
+    "52059809309": (
+        "tests/test_afc_hub_ui.gd", "tests/test_afc_projection.gd",
+        "tests/test_australia_season.gd", "tests/test_austria_split.gd",
+        "tests/test_austria_ux_labels.gd", "tests/test_belgium_pyramid.gd",
+        "tests/test_club_identity_continental.gd", "tests/test_cup_season.gd",
+        "tests/test_czech_barrage.gd", "tests/test_czech_split.gd",
+        "tests/test_denmark_europe.gd", "tests/test_denmark_split.gd",
+        "tests/test_denmark_ux.gd", "tests/test_dutch_pyramid.gd",
+        "tests/test_english_pyramid.gd", "tests/test_form_guide.gd",
+        "tests/test_greece_pyramid.gd", "tests/test_impact_map.gd",
+        "tests/test_italian_pyramid.gd", "tests/test_japan_table_ux.gd",
+        "tests/test_japan_ux.gd", "tests/test_korea_cup.gd",
+        "tests/test_korea_geometry.gd", "tests/test_korea_podium_ux.gd",
+        "tests/test_korea_pyramid.gd", "tests/test_korea_season.gd",
+        "tests/test_korea_ux.gd", "tests/test_league_interest.gd",
+        "tests/test_league_save.gd", "tests/test_league_season.gd",
+        "tests/test_league_sheets.gd", "tests/test_league_surface.gd",
+        "tests/test_league_ui_table.gd", "tests/test_market_prize.gd",
+        "tests/test_multi_league.gd", "tests/test_portugal_pyramid.gd",
+        "tests/test_projection_country_notes.gd", "tests/test_rules_split.gd",
+        "tests/test_scotland_pyramid.gd", "tests/test_scotland_ux.gd",
+        "tests/test_season_rollover.gd", "tests/test_spanish_pyramid.gd",
+        "tests/test_sweden_ux.gd", "tests/test_switzerland_europe.gd",
+        "tests/test_switzerland_split.gd", "tests/test_switzerland_ux.gd",
+        "tests/test_turkey_ux.gd", "tests/test_ui_podium_body.gd",
+        "tests/test_ui_state.gd", "tests/test_ui_table_board.gd",
+    ),
+    "52063625667": (
+        "tests/test_academy_promotion.gd", "tests/test_afc_projection.gd",
+        "tests/test_afc_registration.gd", "tests/test_australia_season.gd",
+        "tests/test_australia_seed.gd", "tests/test_availability_constraints.gd",
+        "tests/test_belgium_cups.gd", "tests/test_belgium_pyramid.gd",
+        "tests/test_club_identity_market.gd", "tests/test_competition_projection_rollover.gd",
+        "tests/test_cup_season.gd", "tests/test_custom_club_placement.gd",
+        "tests/test_czech_barrage.gd", "tests/test_czech_lineup.gd",
+        "tests/test_dutch_pyramid.gd", "tests/test_fixture_scheduler.gd",
+        "tests/test_french_cups.gd", "tests/test_french_pyramid.gd",
+        "tests/test_friendlies_ui.gd", "tests/test_greece_non_eu.gd",
+        "tests/test_interest_constraints.gd", "tests/test_interest_long_press.gd",
+        "tests/test_jobs.gd", "tests/test_jobs_ui.gd",
+        "tests/test_knockout_constraints.gd", "tests/test_korea_market.gd",
+        "tests/test_korea_podium_ux.gd", "tests/test_korea_pyramid.gd",
+        "tests/test_league_cup_ui.gd", "tests/test_league_cups.gd",
+        "tests/test_league_europe.gd", "tests/test_league_europe_ui.gd",
+        "tests/test_league_interest_news.gd", "tests/test_league_place.gd",
+        "tests/test_league_player_interest.gd", "tests/test_lineup_constraints.gd",
+        "tests/test_managers.gd", "tests/test_market_deals.gd",
+        "tests/test_market_loans.gd", "tests/test_market_prize.gd",
+        "tests/test_marking_constraints.gd", "tests/test_match_engine_fuzz.gd",
+        "tests/test_norway_ladder.gd", "tests/test_poland_pyramid.gd",
+        "tests/test_portugal_cups.gd", "tests/test_portugal_pyramid.gd",
+        "tests/test_pre_match.gd", "tests/test_repository_doors.gd",
+        "tests/test_reserve_teams.gd", "tests/test_scotland_pyramid.gd",
+        "tests/test_scotland_ux.gd", "tests/test_season_geometry_constraints.gd",
+        "tests/test_season_rollover_cups.gd", "tests/test_spanish_lower.gd",
+        "tests/test_sweden_rules.gd", "tests/test_sweden_ux.gd",
+        "tests/test_switzerland_split.gd", "tests/test_switzerland_ux.gd",
+        "tests/test_tactics.gd", "tests/test_turkey_pyramid.gd",
+        "tests/test_turkey_registration.gd", "tests/test_ui_podium_body.gd",
+        "tests/test_ui_wiki_player_interest.gd", "tests/test_wiki_screen.gd",
+        "tests/test_world_pulse.gd",
+    ),
+    "52070957178": (
+        "tests/test_academy_promotion.gd", "tests/test_afc_projection.gd",
+        "tests/test_afc_registration.gd", "tests/test_australia_cup.gd",
+        "tests/test_australia_season.gd", "tests/test_australia_seed.gd",
+        "tests/test_availability_constraints.gd", "tests/test_belgium_cups.gd",
+        "tests/test_belgium_pyramid.gd", "tests/test_club_identity_continental.gd",
+        "tests/test_club_identity_reads.gd", "tests/test_competition_projection_rollover.gd",
+        "tests/test_cup_entrant_sources.gd", "tests/test_cup_pool_field.gd",
+        "tests/test_cup_season.gd", "tests/test_czech_barrage.gd",
+        "tests/test_czech_cups.gd", "tests/test_czech_lineup.gd",
+        "tests/test_dutch_pyramid.gd", "tests/test_fixture_scheduler.gd",
+        "tests/test_french_cups.gd", "tests/test_french_pyramid.gd",
+        "tests/test_friendlies_ui.gd", "tests/test_greece_non_eu.gd",
+        "tests/test_interest_constraints.gd", "tests/test_japan_cups.gd",
+        "tests/test_jobs.gd", "tests/test_jobs_ui.gd",
+        "tests/test_knockout_constraints.gd", "tests/test_korea_cup.gd",
+        "tests/test_korea_market.gd", "tests/test_korea_pyramid.gd",
+        "tests/test_league_cup_ui.gd", "tests/test_league_cups.gd",
+        "tests/test_league_europe.gd", "tests/test_league_europe_ui.gd",
+        "tests/test_lineup_constraints.gd", "tests/test_market_prize.gd",
+        "tests/test_match_engine_fuzz.gd", "tests/test_norway_ladder.gd",
+        "tests/test_norway_rules.gd", "tests/test_poland_cups.gd",
+        "tests/test_poland_pyramid.gd", "tests/test_portugal_cups.gd",
+        "tests/test_portugal_pyramid.gd", "tests/test_pre_match.gd",
+        "tests/test_repository_doors.gd", "tests/test_reserve_teams.gd",
+        "tests/test_scotland_cup_refill.gd", "tests/test_scotland_pyramid.gd",
+        "tests/test_season_geometry_constraints.gd", "tests/test_season_rollover_cups.gd",
+        "tests/test_switzerland_split.gd", "tests/test_turkey_pyramid.gd",
+        "tests/test_turkey_registration.gd", "tests/test_wiki_season.gd",
+        "tests/test_world_pulse.gd",
+    ),
+}
 
 
 def self_test() -> int:
@@ -334,46 +619,112 @@ def self_test() -> int:
     static, found = _static_suites("project.godot")
     if not static or found != set(MISC_SUITES):
         failures.append("project.godot must use the static misc rule")
-    expected_counts = {
-        0: 0,
-        1: 1,
-        9: 1,
-        10: 2,
-        18: 2,
-        19: 3,
-        27: 3,
-        28: 4,
-        36: 4,
-        37: 5,
-        45: 5,
-        46: 6,
-        80: 6,
-    }
-    for count, expected in expected_counts.items():
-        got = plan_shard_count(count)
-        if got != expected:
-            failures.append(f"plan_shard_count({count}) gave {got}, expected {expected}")
-    sample = ["a", "b", "c", "d", "e"]
-    slices = [slice_shard(sample, idx, 3) for idx in (1, 2, 3)]
-    if slices != [["a", "d"], ["b", "e"], ["c"]]:
-        failures.append(f"slice_shard round-robin mismatch: {slices}")
-    flattened = [item for part in slices for item in part]
-    if len(flattened) != len(set(flattened)) or set(flattened) != set(sample):
-        failures.append(f"slice_shard must partition input disjointly: {slices}")
+
+    equal_100 = {name: 100.0 for name in ("a", "b", "c", "d", "e")}
+    if simulated_wall(list(equal_100), equal_100, 30.0) != 200.0:
+        failures.append("five 100s suites on four workers must simulate a 200s wall")
+    late_heavy = {"a": 1.0, "b": 1.0, "c": 1.0, "d": 100.0, "e": 100.0}
+    if simulated_wall(list(late_heavy), late_heavy, 30.0) != 101.0:
+        failures.append("alphabetical dispatch must start the last heavy suite at t=1")
+    if simulated_wall(["unknown", "other"], {}, 42.0) != 42.0:
+        failures.append("unknown suites must use the fallback duration")
+    tie = pack_suites(["b", "a"], 2, {"a": 10.0, "b": 10.0}, 30.0)
+    if tie != [["a"], ["b"]]:
+        failures.append(f"equal-duration packing tie-break mismatch: {tie}")
+    packed = pack_suites(["z", "y", "x"], 2, {"x": 10.0, "y": 5.0, "z": 4.0}, 30.0)
+    if sorted(item for part in packed for item in part) != ["x", "y", "z"]:
+        failures.append(f"packing must partition suites disjointly: {packed}")
+    flat_small = plan_shards(["a", "b", "c"], {"a": 30.0, "b": 40.0, "c": 50.0}, 30.0)
+    if flat_small["shard_count"] != 1:
+        failures.append("a single 240s-or-less wall must stay inline as one shard")
+    heavy = {f"s{i:02d}.gd": 100.0 for i in range(12)}
+    spread = plan_shards(list(heavy), heavy, 30.0)
+    if spread["shard_count"] != 2 or spread["max_test_wall"] > 240.0 + 1e-6:
+        failures.append(f"twelve 100s suites must pack into two shards: {spread['max_test_wall']}")
+    first_outlier = {"a": 400.0, "b": 10.0, "c": 10.0, "d": 10.0, "e": 10.0}
+    if plan_shards(list(first_outlier), first_outlier, 30.0)["shard_count"] != 1:
+        failures.append("an early outlier that already fits 4 workers must not add shards")
+    late_outlier = {"a": 10.0, "b": 10.0, "c": 10.0, "d": 10.0, "e": 400.0}
+    late_plan = plan_shards(list(late_outlier), late_outlier, 30.0)
+    if late_plan["shard_count"] != 2 or late_plan["max_test_wall"] != 400.0:
+        failures.append("a late outlier must isolate to the fewest shards hitting its wall")
+    mixed = {"h": 60.0, "l1": 1.0, "l2": 1.0, "l3": 1.0, "l4": 1.0, "l5": 1.0}
+    flat_counts = sorted(len(part) for part in pack_suites(list(mixed), 2, mixed, 30.0))
+    over_counts = sorted(
+        len(part) for part in pack_suites(list(mixed), 2, mixed, 30.0, overhead=60.0)
+    )
+    if flat_counts != [1, 5] or over_counts != [2, 4]:
+        failures.append(
+            f"per-suite overhead must balance suite counts: {flat_counts} {over_counts}"
+        )
+    if sorted(item for part in pack_suites(list(mixed), 2, mixed, 30.0, overhead=60.0)
+              for item in part) != sorted(mixed):
+        failures.append("overhead packing must partition suites disjointly")
+
+    try:
+        durations, fallback = load_suite_durations()
+    except SystemExit as error:
+        failures.append(f"checked-in suite durations failed to load ({error})")
+        durations, fallback = {}, float(MIN_FALLBACK_SECONDS)
+    over = sorted(
+        suite
+        for suite, seconds in durations.items()
+        if seconds > TIER1_SUITE_MAX_SECONDS
+    )
+    if over:
+        failures.append(
+            f"{len(over)} suite(s) exceed {TIER1_SUITE_MAX_SECONDS}s: {over[:3]}"
+        )
+    if fallback < MIN_FALLBACK_SECONDS:
+        failures.append(f"fallback {fallback:g}s is below {MIN_FALLBACK_SECONDS}s")
+    full = sorted(suite_files())
+    full_parts = pack_suites(full, TIER2_SHARD_COUNT, durations, fallback, overhead=60.0)
+    if sorted(item for part in full_parts for item in part) != full:
+        failures.append("tier-2 full-suite shard packing must cover every suite once")
+    if len(full_parts) != TIER2_SHARD_COUNT or any(not part for part in full_parts):
+        failures.append("tier-2 full-suite shard packing must fill every shard")
+    many = {f"tests/test_tiny_{index:02d}.gd": 5.0 for index in range(28)}
+    many_plan = plan_shards(list(many), many, 30.0, overhead=60.0)
+    if many_plan["shard_count"] != 3 or not many_plan["target_met"]:
+        failures.append(
+            "per-suite overhead must split 28 five-second suites into 3 shards: "
+            f"{many_plan['shard_count']} {many_plan['max_test_wall']:.1f}"
+        )
+    replay_max = 0.0
+    for run, captured in sorted(CAPTURED_TIER1_RUNS.items()):
+        plan = plan_shards(list(captured), durations, fallback, overhead=60.0)
+        projected = plan["max_test_wall"] + TIER1_SETUP_SECONDS
+        replay_max = max(replay_max, plan["max_test_wall"])
+        if not plan["target_met"]:
+            failures.append(
+                f"captured run {run}: max shard test wall {plan['max_test_wall']:.1f}s "
+                f"exceeds {TIER1_TARGET_EXEC_SECONDS}s"
+            )
+        if projected >= 8 * 60:
+            failures.append(
+                f"captured run {run}: projected wall {projected:.1f}s hits the 8-minute limit"
+            )
+        if any(not part for part in plan["shards"]):
+            failures.append(f"captured run {run}: packing left an empty shard")
     if failures:
         print("impact selector self-test failed:", file=sys.stderr)
         for line in failures:
             print(f"  {line}", file=sys.stderr)
         return 1
-    print("impact selector self-test OK (BFS, hub inheritance, fail closed, static).")
+    print(
+        "impact selector self-test OK (BFS, hub inheritance, fail closed, static, "
+        f"duration sharding; 5 captured runs max wall {replay_max:.1f}s)."
+    )
     return 0
 
 
-def write_github_output(suites: list[str]) -> None:
+def write_github_output(suites: list[str], overhead: float = 0.0) -> None:
     gh_out = os.environ.get("GITHUB_OUTPUT")
     if not gh_out:
         return
-    shard_count = plan_shard_count(len(suites))
+    durations, fallback = load_suite_durations()
+    plan = plan_shards(suites, durations, fallback, overhead=overhead)
+    shard_count = plan["shard_count"]
     shards_json = json.dumps(list(range(1, shard_count + 1)))
     with open(gh_out, "a", encoding="utf-8") as handle:
         handle.write("full=false\n")
@@ -402,15 +753,30 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--print-command", action="store_true")
     parser.add_argument("--explain", action="store_true")
     parser.add_argument(
+        "--all-suites",
+        action="store_true",
+        help="Plan every discovered suite (tier-2 full suite), ignoring the diff",
+    )
+    parser.add_argument(
         "--shard",
         default="",
-        help="Optional K/N round-robin slice over the sorted impacted suites",
+        help="Optional K/N duration-packed slice over the selected suites",
+    )
+    parser.add_argument(
+        "--shard-overhead",
+        type=float,
+        default=0.0,
+        help="Per-suite startup seconds folded into --shard packing",
     )
     parser.add_argument("paths", nargs="*", help="Optional explicit paths")
     args = parser.parse_args(argv)
 
     if args.self_test:
         return self_test()
+
+    if args.shard_overhead < 0.0:
+        print("--shard-overhead must be non-negative", file=sys.stderr)
+        return 2
 
     hubs = load_hubs()
     graph = dep_graph.build_graph()
@@ -433,8 +799,11 @@ def main(argv: list[str] | None = None) -> int:
         env_base = os.environ.get("GITHUB_BASE_REF", "").strip()
         base = f"origin/{env_base}" if env_base else "origin/main"
 
-    paths = list(args.paths) if args.paths else _git_diff_names(base)
-    suites, errors = select(paths, graph, hubs)
+    if args.all_suites:
+        suites, errors = sorted(suite_files()), []
+    else:
+        paths = list(args.paths) if args.paths else _git_diff_names(base)
+        suites, errors = select(paths, graph, hubs)
     if errors:
         print("Strict graph impact: selection failed:", file=sys.stderr)
         for line in errors:
@@ -447,14 +816,26 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Invalid --shard {args.shard!r}; expected K/N.", file=sys.stderr)
             return 2
         shard_index, shard_total = int(parts[0]), int(parts[1])
-        try:
-            suites = slice_shard(suites, shard_index, shard_total)
-        except ValueError as error:
-            print(f"Invalid --shard {args.shard!r}: {error}", file=sys.stderr)
+        if shard_total < 1 or shard_total > MAX_SHARD_COUNT:
+            print(
+                f"Invalid --shard {args.shard!r}: total must be 1..{MAX_SHARD_COUNT}",
+                file=sys.stderr,
+            )
             return 2
+        if shard_index < 1 or shard_index > shard_total:
+            print(
+                f"Invalid --shard {args.shard!r}: index must be 1..{shard_total}",
+                file=sys.stderr,
+            )
+            return 2
+        durations, fallback = load_suite_durations()
+        packed = pack_suites(
+            suites, shard_total, durations, fallback, overhead=args.shard_overhead
+        )
+        suites = packed[shard_index - 1]
 
     if args.github_output:
-        write_github_output(suites)
+        write_github_output(suites, args.shard_overhead)
         out_dir = ROOT / ".gd-tools"
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "impact-suites.txt").write_text(

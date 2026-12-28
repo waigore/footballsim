@@ -41,6 +41,30 @@ class FakePicker:
 	func clubs_line(count: int, competition_name: String) -> String:
 		return "%d CLUBS · %s" % [count, competition_name.to_upper()]
 
+	func header_line() -> String:
+		return "1162 CLUBS · 62 COMPETITIONS"
+
+
+class FakeWikiOverlayBody:
+	var scroll := 0.0
+
+	func rows() -> Array:
+		var out: Array = []
+		for i in range(6):
+			out.append({"k": "section", "text": "SECTION %d" % (i + 1),
+				"rect": Rect2(0.0, float(i) * 160.0, 600.0, 24.0)})
+		return out
+
+
+class FakeWikiOverlayScreen:
+	var vp := Vector2.ZERO
+	var touch := false
+	var page_data := {}
+	var body := FakeWikiOverlayBody.new()
+
+	func design_vp() -> Vector2:
+		return vp
+
 
 static func setup() -> void:
 	_cache_dir = TestScratch.dir("cache_test_bottom_band")
@@ -186,6 +210,12 @@ static func surface_rects(sid: String, vp: Vector2, touch: bool) -> Array:
 			return _main_menu_screen_rects(vp, touch)
 		"wiki_header":
 			return _wiki_rects(vp, touch)
+		"wiki_squad_picker":
+			return _wiki_squad_picker_rects(vp, touch)
+		"wiki_jump":
+			return _wiki_jump_rects(vp, touch)
+		"status_bar":
+			return _status_bar_rects(vp)
 		"custom_club_editor":
 			return _custom_editor_rects(vp, touch)
 		"custom_clubs_list":
@@ -202,8 +232,6 @@ static func surface_rects(sid: String, vp: Vector2, touch: bool) -> Array:
 			return _date_tooltip_rects(vp)
 		"fixture_picker_doors":
 			return _picker_rects(vp, touch)
-		"fixture_picker_hints":
-			return _picker_hint_rects(vp, touch)
 		"league_wizard_nations_list":
 			return _league_wizard_nations_rects(vp, touch)
 		"pinned_strip":
@@ -212,13 +240,26 @@ static func surface_rects(sid: String, vp: Vector2, touch: bool) -> Array:
 			return _search_rects(vp, touch)
 		"cup_draw_board":
 			return _cup_draw_rects(vp)
+		"nation_picker_overlay":
+			return _nation_picker_rects(vp, touch)
 	return []
+
+
+static func _nation_picker_rects(vp: Vector2, touch: bool) -> Array:
+	var anchor := Rect2(minf(24.0, vp.x * 0.1), maxf(160.0, vp.y * 0.55),
+		minf(320.0, vp.x - 48.0), 44.0)
+	var placement := NationPickerModel.place(anchor, vp, NationPickerModel.fold(vp, touch),
+		169, touch)
+	return [_rect("overlay", placement["rect"] as Rect2),
+		_rect("search_band", placement["band"] as Rect2),
+		_rect("list", placement["list"] as Rect2)]
 
 
 static func _hud_layout_rects(vp: Vector2, touch: bool) -> Array:
 	var out: Array = []
 	out.append(_rect("commentary", HudLayout.commentary_rect(vp)))
 	out.append(_rect("hud_toggle", HudLayout.hud_toggle_rect(vp, touch)))
+	out.append(_rect("camera_pill", HudLayout.camera_pill_rect(vp, touch)))
 	out.append(_rect("sim_chip", HudLayout.sim_chip_rect(vp, touch)))
 	var intro: Dictionary = HudBannersBand.intro_layout(vp, touch, 1.0, "", false, 0.0,
 		false, "play")
@@ -390,6 +431,18 @@ static func _main_menu_screen_rects(vp: Vector2, touch: bool) -> Array:
 	return out
 
 
+static func _status_bar_rects(vp: Vector2) -> Array:
+	var margins := DisplayCaps.safe_area_margins(vp)
+	var out: Dictionary = StatusBarLayout.layout(UiTheme.medium(), vp, margins, false, true,
+		"My Save", "2026-27", "2026-07-12", "HOLD A CLUB NAME TO FOLLOW IT",
+		"HOLD A NAME TO FOLLOW")
+	var rects: Array = [_rect("bar", out["rect"] as Rect2)]
+	var zone: Rect2 = out["date_rect"] as Rect2
+	if zone.size.x > 0.0:
+		rects.append(_rect("date_hint", zone))
+	return rects
+
+
 static func _wiki_rects(vp: Vector2, touch: bool) -> Array:
 	var sv := SubViewport.new()
 	sv.size = Vector2i(int(vp.x), int(vp.y))
@@ -409,6 +462,43 @@ static func _wiki_rects(vp: Vector2, touch: bool) -> Array:
 	for zone in wiki.hints.zones:
 		out.append(_rect("date_hint", zone["rect"] as Rect2))
 	_scratch_drop(root, sv)
+	return out
+
+
+static func _wiki_squad_picker_rects(vp: Vector2, touch: bool) -> Array:
+	var screen := FakeWikiOverlayScreen.new()
+	screen.vp = vp
+	screen.touch = touch
+	var picker := WikiSquadPicker.new()
+	picker.open(screen, WikiSquadColumns.default_state())
+	var built: Dictionary = picker.layout(vp)
+	var out: Array = [_rect("panel", built["panel"] as Rect2),
+		_rect("close", built["close"] as Rect2)]
+	for raw in built["presets"]:
+		var preset: Dictionary = raw
+		out.append(_rect("preset:" + str(preset["name"]), preset["rect"] as Rect2))
+	for raw in built["items"]:
+		var item: Dictionary = raw
+		out.append(_rect(str(item.get("kind", "")) + ":" + str(item.get("id", "")),
+			item["rect"] as Rect2))
+	picker.close()
+	return out
+
+
+static func _wiki_jump_rects(vp: Vector2, touch: bool) -> Array:
+	var screen := FakeWikiOverlayScreen.new()
+	screen.vp = vp
+	screen.touch = touch
+	var jump := WikiJump.new()
+	jump.open(screen)
+	var built: Dictionary = jump.layout(vp)
+	var out: Array = [_rect("panel", built["panel"] as Rect2),
+		_rect("list", built["list"] as Rect2)]
+	for raw in built["items"]:
+		var item: Dictionary = raw
+		out.append(_rect("item:%d" % int(item.get("index", 0)),
+			item["rect"] as Rect2))
+	jump.close()
 	return out
 
 
@@ -524,21 +614,23 @@ static func _date_tooltip_rects(vp: Vector2) -> Array:
 
 
 static func _picker_rects(vp: Vector2, touch: bool) -> Array:
-	var out: Array = []
-	var card_bottom: float = vp.y * 0.42
-	for spec in LeagueChromePicker.winner_rects(vp, card_bottom, touch):
-		out.append(_rect("win:" + str(spec["id"]), spec["rect"]))
-	for spec in LeagueChromePicker.picker_doors(vp, card_bottom, touch):
-		out.append(_rect(str(spec["id"]), spec["rect"]))
-	return out
-
-
-static func _picker_hint_rects(vp: Vector2, touch: bool) -> Array:
-	var out: Array = []
 	var picker := FakePicker.new()
-	for spec in LeagueChromePicker.picker_hints(picker, touch, false):
-		out.append(_rect("hint", Rect2(0.0,
-			PickerViewLayout.hints_floor(vp) + float(spec[0]), vp.x, 16.0)))
+	var plan := LeagueChromePicker.picker_plan(vp, touch, picker.header_line(), true, true)
+	var out: Array = []
+	var count: Rect2 = (plan["count"] as Dictionary)["rect"]
+	out.append(_rect("count", count))
+	var cards: Array = plan["cards"]
+	for i in range(cards.size()):
+		out.append(_rect("card:%d" % i, cards[i] as Rect2))
+	for spec in plan["arrow_specs"]:
+		out.append(_rect(str(spec["id"]), spec["rect"] as Rect2))
+	for spec in plan["winner_specs"]:
+		out.append(_rect("win:" + str(spec["id"]), spec["rect"] as Rect2))
+	for spec in plan["door_specs"]:
+		out.append(_rect(str(spec["id"]), spec["rect"] as Rect2))
+	if bool(plan["bar_shown"]):
+		out.append(_rect("bar", StatusBarLayout.bar_rect(vp, DisplayCaps.safe_bottom(vp),
+			UiTheme.medium())))
 	return out
 
 

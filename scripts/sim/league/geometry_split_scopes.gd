@@ -32,7 +32,7 @@ static func _scotland() -> Array:
 		+ "FROM league_fixture WHERE competition_id = ? AND matchday <= ?;", [SPL, AFTER])
 	var total := int(row.get("total", 0))
 	var done := int(row.get("done", 0))
-	var lock := ScottishSplit.locked(save, SPL)
+	var lock := TwoBandSplit.locked(save, SPL)
 	if total == 198 and done == total and lock.is_empty():
 		found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_SPLIT,
 			"the pre-split field is complete but no half-table lock was written"))
@@ -231,10 +231,10 @@ static func _austria() -> Array:
 
 
 static func _korea() -> Array:
-	return _two_bands({"cid": KoreanSplit.KL1, "after": int(KoreanSplit.SPEC["after"]),
-		"pre": int(KoreanSplit.SPEC["pre"]), "band": int(KoreanSplit.HALVES["top"]),
-		"rounds": int(KoreanSplit.HALVES["top"]) - 1, "legs": 1, "name": "K League 1",
-		"labels": ["Final A", "Final B"], "lock": KoreanSplit.locked})
+	return _two_bands({"cid": "KL1", "after": TwoBandSplit.AFTER,
+		"pre": TwoBandSplit.PRE, "band": TwoBandSplit.HALF,
+		"rounds": TwoBandSplit.HALF - 1, "legs": 1, "name": "K League 1",
+		"labels": ["Final A", "Final B"], "lock": TwoBandSplit.locked})
 
 
 static func _denmark() -> Array:
@@ -249,11 +249,11 @@ static func _denmark() -> Array:
 
 
 static func _switzerland() -> Array:
-	return _two_bands({"cid": SwissSplit.SSL, "after": SwissSplit.AFTER,
-		"pre": SwissSplit.PRE, "band": SwissSplit.HALF, "rounds": SwissSplit.ROUNDS,
+	return _two_bands({"cid": "SSL", "after": TwoBandSplit.AFTER,
+		"pre": TwoBandSplit.PRE, "band": TwoBandSplit.HALF, "rounds": TwoBandSplit.ROUNDS,
 		"legs": 1, "name": "Swiss Super League",
 		"labels": ["Championship Group", "Relegation Group"],
-		"lock": SwissSplit.locked})
+		"lock": TwoBandSplit.locked})
 
 
 static func _two_bands(spec: Dictionary) -> Array:

@@ -18,7 +18,6 @@ const CURVE_COMPACT_H := 136.0
 const MINI_CURVE_H := 116.0
 const MINI_CURVE_COMPACT_H := 112.0
 const CHIP_H := 34.0
-const HEADER_ROW := 22.0
 const GRID_HEAD := 20.0
 const GRID_ROW := 26.0
 const GRID_COMPACT_ROW := 22.0
@@ -66,10 +65,12 @@ static func build(blocks: Array, width: float, compact: bool = false,
 		y += COMPACT_GAP if compact else GAP
 		index += 1
 	var bottom := 0.0
+	var hmax := 0.0
 	for row in rows:
 		var rect: Rect2 = row["rect"]
 		bottom = maxf(bottom, rect.end.y)
-	return {"rows": rows, "height": bottom}
+		hmax = maxf(hmax, float((row as Dictionary).get("hscroll_max", 0.0)))
+	return {"rows": rows, "height": bottom, "hscroll_max": hmax}
 
 
 static func _append_block(rows: Array, block: Dictionary, width: float,
@@ -96,7 +97,7 @@ static func _append_block(rows: Array, block: Dictionary, width: float,
 		"chips":
 			return _append_chips(rows, block, width, compact, y)
 		"table":
-			return _append_table(rows, block, width, row_h, y)
+			return WikiTableLayout.append_table(rows, block, width, row_h, y)
 	return y
 
 
@@ -285,34 +286,6 @@ static func _append_chips(rows: Array, block: Dictionary, width: float,
 	return y + CHIP_H * float(ceil(float(chips.size()) / float(per)))
 
 
-static func _append_table(rows: Array, block: Dictionary, width: float,
-		row_h: float, y: float) -> float:
-	var cols: Array = block.get("cols", [])
-	var widths := _widths(block, cols.size())
-	var head_index := rows.size()
-	rows.append({
-		"k": "thead", "rect": Rect2(0.0, y, width, HEADER_ROW), "cols": cols,
-		"widths": widths, "text_cols": block.get("text_cols", [1]), "index": -1,
-		"sticky": true,
-	})
-	y += HEADER_ROW
-	var table_rows: Array = block.get("rows", [])
-	for i in range(table_rows.size()):
-		var tr: Dictionary = table_rows[i]
-		rows.append({
-			"k": "trow", "rect": Rect2(0.0, y, width, row_h), "cells": tr.get("cells", []),
-			"widths": widths, "cols": cols, "target": tr.get("target", {}),
-			"accent": str(tr.get("accent", "")), "index": i,
-			"club_cell": int(block.get("club_cell", -1)),
-			"text_cols": block.get("text_cols", [1]),
-			"dates": tr.get("dates", {}),
-			"action": tr.get("action", {}),
-		})
-		y += row_h
-	rows[head_index]["table_end"] = y
-	return y + 6.0
-
-
 static func name_zones(row: Dictionary, rect: Rect2) -> Array:
 	var target: Dictionary = row.get("target", {})
 	var page := str(target.get("page", ""))
@@ -327,44 +300,10 @@ static func name_zones(row: Dictionary, rect: Rect2) -> Array:
 	var cells: Array = row.get("cells", [])
 	if idx < 0 or idx >= cells.size():
 		return []
-	var widths: Array = row["widths"]
-	var inner: float = rect.size.x - 6.0
-	var x: float = rect.position.x + 6.0
-	for i in range(idx):
-		x += inner * float(widths[i])
+	var x := WikiTableLayout.cell_start(row, idx, rect)
 	return [{
-		"rect": Rect2(x, rect.position.y, inner * float(widths[idx]), rect.size.y),
+		"rect": Rect2(x, rect.position.y,
+			WikiTableLayout.cell_width(row, idx, rect), rect.size.y),
 		"id": str(target["id"]),
 		"kind": kind,
 	}]
-
-
-static func date_zones(row: Dictionary, top: float) -> Array:
-	if str(row.get("k", "")) != "trow":
-		return []
-	var dates: Dictionary = row.get("dates", {})
-	if dates.is_empty():
-		return []
-	var widths: Array = row["widths"]
-	var cells: Array = row.get("cells", [])
-	var rect: Rect2 = row["rect"]
-	var x := rect.position.x + 6.0
-	var out: Array = []
-	for i in range(cells.size()):
-		var cw: float = (rect.size.x - 6.0) * float(widths[i])
-		if dates.has(i):
-			out.append({"rect": Rect2(x, top + 2.0, cw, rect.size.y - 4.0), "date": str(dates[i])})
-		x += cw
-	return out
-
-
-static func _widths(block: Dictionary, count: int) -> Array:
-	if block.has("widths"):
-		var given: Array = block["widths"]
-		if given.size() == count:
-			return given
-	var out: Array = []
-	var width := 1.0 / float(maxi(count, 1))
-	for i in range(count):
-		out.append(width)
-	return out

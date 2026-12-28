@@ -26,6 +26,14 @@
       ]
     },
     {
+      "name": "generated_name_clash",
+      "expected": ["C-JOB-10"],
+      "scope": "seated",
+      "sql": [
+        "UPDATE manager SET name = (SELECT name FROM player WHERE club_id = (SELECT club_id FROM club_seat WHERE state = 'seated' ORDER BY club_id LIMIT 1) ORDER BY id LIMIT 1), generated = 1 WHERE manager_id = (SELECT manager_id FROM club_seat WHERE state = 'seated' ORDER BY club_id LIMIT 1);"
+      ]
+    },
+    {
       "name": "control_noop",
       "expected": ["C-JOB-01"],
       "scope": "seated",

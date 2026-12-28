@@ -945,12 +945,12 @@ class market_value_shots extends "res://tools/shots/scenario.gd":
 
 class negotiation_shots extends "res://tools/shots/scenario.gd":
 
-	## Evidence capture for #1309-#1313: the TRANSFER NEGOTIATIONS sheet, its header
-	## `···` menu with a confirm, the deal inspector's menu, the transfer hub's loan
-	## verbs and the same negotiation sheet at handset width.
+	## Evidence capture for #2768: the TRANSFER NEGOTIATIONS sheet, its inline action
+	## strip with a confirm, the deal inspector's inline verbs, the transfer hub's loan
+	## verb strip and the same negotiation sheet at handset width.
 	##
 	## Writes `res://shots/negotiation_*.png` and prints each pose's door ids plus the
-	## bubble and menu rects, so the evidence page carries numbers as well as pixels.
+	## bubble and action strip rects, so the evidence page carries numbers as well as pixels.
 	##
 	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=negotiation_shots
 
@@ -984,16 +984,20 @@ class negotiation_shots extends "res://tools/shots/scenario.gd":
 			day).get("war", ""))
 		for i in range(2, 5):
 			MarketWars.join(war_id, str(clubs[i]), _terms(player, 6_000_000 + i * 2_000_000), day)
+		var loan_id := _loan(str(clubs[7]), str(clubs[8]), day)
 		LeagueDoors.go(league.screen, LeagueScreen.MODE_TRANSFERS)
 		await _shot_with("negotiation_hub", func() -> void: _report("hub"), 6)
+		if loan_id != "":
+			LeagueMarketDoors.press(league.screen, "loan:pick:" + loan_id)
+			_scroll_to("ON LOAN", 150.0)
+			await _shot_with("negotiation_hub_loan", func() -> void: _report("hub_loan"), 6)
+			league.screen.body.scroll_to(0.0)
 		LeagueMarketDoors.open_war(league.screen, war_id)
 		await _shot_with("negotiation_desktop", func() -> void: _report("desktop"), 6)
-		LeagueMarketDoors.press(league.screen, MarketMenu.TOGGLE)
-		await _shot_with("negotiation_menu", func() -> void: _report("menu"), 6)
 		var leads := _bubbles()
 		if not leads.is_empty():
 			LeagueMarketDoors.press(league.screen, "war:pick:" + str(leads[0]))
-			LeagueMarketDoors.press(league.screen, MarketMenu.TOGGLE)
+			await _shot_with("negotiation_selected", func() -> void: _report("selected"), 6)
 			LeagueMarketDoors.press(league.screen, MarketMenu.ACT + "forcewar")
 			await _shot_with("negotiation_confirm", func() -> void: _report("confirm"), 6)
 			league.screen.market_confirm.cancel(league.screen)
@@ -1001,9 +1005,14 @@ class negotiation_shots extends "res://tools/shots/scenario.gd":
 		var deal := _deal(str(clubs[5]), str(clubs[6]))
 		if deal != "":
 			LeagueMarketDoors.open_deal(league.screen, deal)
-			LeagueMarketDoors.press(league.screen, MarketMenu.TOGGLE)
-			await _shot_with("negotiation_deal_menu", func() -> void: _report("deal"), 6)
-			LeagueMarketDoors.press(league.screen, MarketMenu.CLOSE)
+			await _shot_with("negotiation_deal", func() -> void: _report("deal"), 6)
+			scene.dev.ui_scale = scene.get_viewport_rect().size.y / 411.0
+			scene._sync_overlay_scale()
+			league.screen.refresh()
+			_scroll_to_action()
+			await _shot_with("negotiation_deal_phone", func() -> void: _report("deal_phone"), 6)
+			scene.dev.ui_scale = 0.0
+			scene._sync_overlay_scale()
 		LeagueMarketDoors.open_war(league.screen, war_id)
 		scene.dev.ui_scale = scene.get_viewport_rect().size.y / 411.0
 		scene._sync_overlay_scale()
@@ -1047,6 +1056,42 @@ class negotiation_shots extends "res://tools/shots/scenario.gd":
 		return str(proposed.get("deal", ""))
 
 
+	func _loan(parent: String, loanee: String, day: String) -> String:
+		var player := _top_player(parent)
+		if player == "":
+			return ""
+		var wage := int(MarketDealRecords.active_contract(player).get("wage", 5000))
+		var terms := {"wage": wage, "wage_loanee": wage / 2, "start_date": day,
+			"end_date": "2027-05-31", "fee": 0, "option_kind": "option",
+			"buy_fee": 2_000_000, "trigger_kind": "", "trigger_value": ""}
+		var proposed := MarketLoans.propose(season.save, parent, loanee, player, terms, day)
+		var sealed := MarketLoans.seal(str(proposed.get("loan", "")), day)
+		if not bool(sealed.get("ok", false)):
+			print("LOAN failed reason=", str(sealed.get("reason", "")))
+			return ""
+		return str(sealed.get("loan", ""))
+
+
+	func _scroll_to(label: String, margin: float) -> void:
+		var sheet := LeagueTransferSheet.new()
+		for item in sheet.layout(league.screen.design_vp(), LeagueView.build(league.screen)):
+			if str((item as Dictionary).get("kind", "")) == "caption" \
+					and str((item as Dictionary).get("label", "")) == label:
+				var rect: Rect2 = item["rect"]
+				league.screen.body.scroll_to(maxf(rect.position.y - margin, 0.0))
+				return
+
+
+	func _scroll_to_action() -> void:
+		var lowest := 999999.0
+		for item in LeagueDealSheet.new().layout(league.screen.design_vp(),
+				LeagueView.build(league.screen)):
+			if str((item as Dictionary).get("id", "")).begins_with(MarketMenu.ACT):
+				lowest = minf(lowest, (item["rect"] as Rect2).position.y)
+		if lowest < 999999.0:
+			league.screen.body.scroll_to(maxf(lowest - 220.0, 0.0))
+
+
 	func _bubbles() -> Array:
 		var out: Array = []
 		for item in league.screen.sheets.war.layout(league.screen.design_vp(),
@@ -1061,14 +1106,18 @@ class negotiation_shots extends "res://tools/shots/scenario.gd":
 		var vp: Vector2 = screen.design_vp()
 		var items: Array = LeagueWarSheet.new().layout(vp, LeagueView.build(screen))
 		var bubbles := 0
-		var door := Rect2()
+		var force := Rect2()
+		var block := Rect2()
 		for item in items:
 			if str(item.get("kind", "")) == "bubble":
 				bubbles += 1
-			if str(item.get("id", "")) == MarketMenu.TOGGLE:
-				door = item["rect"]
-		print("POSE %s vp=%dx%d mode=%s bubbles=%d menu=%s title=%s" % [pose, int(vp.x), int(vp.y),
-			str(screen.mode), bubbles, str(door), "TRANSFER NEGOTIATIONS"])
+			if str(item.get("id", "")) == MarketMenu.ACT + "forcewar":
+				force = item["rect"]
+			if str(item.get("id", "")) == MarketMenu.ACT + "blockwar":
+				block = item["rect"]
+		print("POSE %s vp=%dx%d mode=%s bubbles=%d force=%s block=%s title=%s" % [pose,
+			int(vp.x), int(vp.y), str(screen.mode), bubbles, str(force), str(block),
+			"TRANSFER NEGOTIATIONS"])
 		print("CONFIRM open=%s verb=%s rest=%s" % [str(screen.market_confirm.is_open()),
 			screen.market_confirm.verb, screen.market_confirm.rest])
 

@@ -12,6 +12,7 @@ const REASON_SIZE := 8
 var checked := false
 var disabled := false
 var hover := false
+var focused := false
 var label := ""
 var reason := ""
 var sub := ""
@@ -106,6 +107,13 @@ func set_hover(value: bool) -> void:
 	_paint()
 
 
+func set_focused(value: bool) -> void:
+	if focused == value:
+		return
+	focused = value
+	_paint()
+
+
 func settle(rect: Rect2) -> void:
 	position = rect.position
 	size = rect.size
@@ -158,13 +166,17 @@ func _paint_sub() -> void:
 func _paint() -> void:
 	var fill := UiTheme.color(&"panel")
 	var edge := UiTheme.color(&"border")
+	var width := 1
 	var ink := UiTheme.color(&"text")
 	if disabled:
 		ink = Color(UiTheme.color(&"dim"), 0.55)
+	elif focused:
+		edge = UiTheme.color(&"gold")
+		width = 2
 	elif hover:
 		fill = UiTheme.color(&"panel_light")
 		edge = Color(UiTheme.color(&"gold"), 0.45)
-	add_theme_stylebox_override("panel", BoardPool.plate(fill, RADIUS, edge, 1))
+	add_theme_stylebox_override("panel", BoardPool.plate(fill, RADIUS, edge, width))
 	var gold := UiTheme.color(&"gold")
 	var box_fill := Color(0, 0, 0, 0)
 	var box_edge := Color(UiTheme.color(&"dim"), 0.65)

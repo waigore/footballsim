@@ -124,7 +124,7 @@ func _lines(engine) -> Array:
 			_reason_label(str(card.get("reason", "")))])
 	else:
 		var team: int = int(card.get("team", 0))
-		var changes: int = int(engine.teams[team].get("sub_limit", MatchEngine.SUB_LIMIT))
+		var sub_limit: int = int(engine.teams[team].get("sub_limit", MatchEngine.SUB_LIMIT))
 		var windows: int = int(engine.teams[team].get("window_limit", MatchEngine.SUB_WINDOWS))
 		var where := ""
 		if bool(card.get("at_half_time", false)):
@@ -135,8 +135,8 @@ func _lines(engine) -> Array:
 				out.append(str(row))
 		else:
 			out.append(str(card.get("text", "")))
-		out.append("%d/%d changes · window %d/%d%s" % [
-			int(engine.teams[team]["subs_made"]), changes,
+		out.append("%d/%d subs · window %d/%d%s" % [
+			int(engine.teams[team]["subs_made"]), sub_limit,
 			int(card.get("window", 0)), windows, where])
 	return out
 
@@ -236,7 +236,16 @@ static func compact_slot(vp: Vector2) -> Rect2:
 	var beside := Rect2(right_x, right_y,
 		minf(WIDTH, maxf(0.0, vp.x - HudLayout.PANEL_MARGIN - right_x)),
 		maxf(0.0, bottom - right_y))
+	var pill: Rect2 = HudLayout.camera_pill_rect(vp, true)
+	beside = _clear_pill(beside, pill)
+	below = _clear_pill(below, pill)
 	return beside if _slot_rows(beside) > _slot_rows(below) else below
+
+static func _clear_pill(slot: Rect2, pill: Rect2) -> Rect2:
+	if not slot.intersects(pill):
+		return slot
+	slot.size.x = maxf(0.0, pill.position.x - PILL_GAP - slot.position.x)
+	return slot
 
 static func compact_height(rows: int) -> float:
 	if rows <= 0:

@@ -35,7 +35,7 @@ static func build(season: LeagueSeason) -> Dictionary:
 	var summary: Dictionary = season.summary() if complete else {}
 	if complete:
 		_attach_swiss_uefa(season, summary)
-	var season_label := _season_label(save, primary, summary)
+	var season_label := _season_label(season, primary, summary)
 
 
 	var can_suggest := bool(MatchStorylines.day(date).get("has_suggestions", false))
@@ -87,16 +87,19 @@ static func build(season: LeagueSeason) -> Dictionary:
 	}
 
 
-static func _season_label(save: LeagueSave, primary: String, summary: Dictionary) -> String:
+static func _season_label(season: LeagueSeason, primary: String,
+		summary: Dictionary) -> String:
+	var save: LeagueSave = season.save
 	var cycle := ""
 	var sections: Array = summary.get("competitions", [])
 	if not sections.is_empty():
 		cycle = SeasonHemisphere.of(str((sections[0] as Dictionary).get("id", "")))
 	if cycle == "":
 		cycle = SeasonHemisphere.of(primary)
-	if cycle == SeasonHemisphere.EUROPE:
-		return save.season_label()
-	return SeasonHemisphere.label(save, cycle)
+	var label: String = save.season_label() if cycle == SeasonHemisphere.EUROPE \
+		else SeasonHemisphere.label(save, cycle)
+	season.published_season_label = label
+	return label
 
 
 static func _attach_swiss_uefa(season: LeagueSeason, summary: Dictionary) -> void:
@@ -105,7 +108,7 @@ static func _attach_swiss_uefa(season: LeagueSeason, summary: Dictionary) -> voi
 		return
 	for raw in summary.get("competitions", []):
 		var section: Dictionary = raw
-		if str(section.get("id", "")) == SwissSplit.SSL:
+		if str(section.get("id", "")) == "SSL":
 			section["swiss_uefa"] = rows
 
 

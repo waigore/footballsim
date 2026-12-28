@@ -57,6 +57,7 @@ static func label(game: Node, rect: Rect2) -> String:
 static func regions(vp: Vector2, touch: bool) -> Dictionary:
 	return {"scoreboard": HudLayout.scoreboard_rect(vp), "commentary": HudLayout.commentary_rect(vp),
 		"sim_chip": HudLayout.sim_chip_rect(vp, touch), "hud_toggle": HudLayout.hud_toggle_rect(vp, touch),
+		"camera_pill": HudLayout.camera_pill_rect(vp, touch),
 		"controls": HudControlsPage.rect(vp, touch)}
 
 

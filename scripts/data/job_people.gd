@@ -14,6 +14,65 @@ static func available() -> bool:
 	return PLDatabase.table_exists("manager")
 
 
+static func normalise_name(value: String) -> String:
+	return value.strip_edges().to_lower()
+
+
+static func clashes(name: String, names: Array) -> bool:
+	var key := normalise_name(name)
+	if key == "":
+		return false
+	for raw in names:
+		if normalise_name(str(raw)) == key:
+			return true
+	return false
+
+
+static func player_names(club_id: String) -> Array:
+	var out: Array = []
+	if club_id == "" or not PLDatabase.table_exists("player"):
+		return out
+	var seen := {}
+	for row in PLDatabase.rows("SELECT name FROM player WHERE club_id = ?;", [club_id]):
+		var key := normalise_name(str(row.get("name", "")))
+		if seen.has(key):
+			continue
+		seen[key] = true
+		out.append(key)
+	if PLDatabase.table_exists("player_loan"):
+		for row in PLDatabase.rows(
+				"SELECT p.name FROM player_loan l JOIN player p ON p.id = l.player_id "
+				+ "WHERE l.parent_club_id = ? AND l.status = 'active';", [club_id]):
+			var key := normalise_name(str(row.get("name", "")))
+			if seen.has(key):
+				continue
+			seen[key] = true
+			out.append(key)
+	return out
+
+
+static func club_names(club_id: String, generated_only: bool = false) -> Array:
+	var out: Array = []
+	if club_id == "" or not JobSeat.available():
+		return out
+	var seat := JobSeat.row(club_id)
+	if seat.is_empty():
+		return out
+	for column in ["manager_id", "caretaker_id"]:
+		var manager_id := str(seat.get(column, ""))
+		if manager_id == "":
+			continue
+		var manager := manager(manager_id)
+		if manager.is_empty():
+			continue
+		if generated_only and int(manager.get("generated", 0)) != 1:
+			continue
+		var key := normalise_name(str(manager.get("name", "")))
+		if key != "" and not out.has(key):
+			out.append(key)
+	return out
+
+
 static func manager(manager_id: String) -> Dictionary:
 	if manager_id == "" or not available():
 		return {}

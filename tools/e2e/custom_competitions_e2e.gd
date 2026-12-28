@@ -163,7 +163,8 @@ func _create(sunday: Dictionary, city: Dictionary) -> bool:
 	for raw in options:
 		if str((raw as Dictionary).get("id", "")) == sunday_ref:
 			found = true
-			_expect(str((raw as Dictionary).get("label", "")) == "SUNDAY PREMIER · 6 LEAGUES",
+			_expect(str((raw as Dictionary).get("label", ""))
+				== "6 LEAGUES · PREMIER LEAGUE, CHAMPIONSHIP, LEAGUE ONE, LEAGUE TWO, NATIONAL LEAGUE, SUNDAY PREMIER",
 				"the attached floor label is %s" % str((raw as Dictionary).get("label", "")))
 	_expect(found, "the attached Sunday Premier did not extend England's floor selector")
 	screen.click("wpick:England:" + sunday_ref)
@@ -188,9 +189,11 @@ func _create(sunday: Dictionary, city: Dictionary) -> bool:
 	_expect(str(view.get("hidden_note", "")).contains("1 CLUB HIDDEN"),
 		"the hidden count note is missing: %s" % str(view.get("hidden_note", "")))
 	var labels := PackedStringArray()
+	var ids := PackedStringArray()
 	for raw in view.get("leagues", []):
 		labels.append(str((raw as Dictionary).get("label", "")))
-	_expect(labels.has("SUN") and labels.has("CTY"),
+		ids.append(str((raw as Dictionary).get("id", "")))
+	_expect(ids.has(sunday_ref) and ids.has(city_ref),
 		"the custom league slots are missing from placement: %s" % str(labels))
 	screen.click("place:skip")
 	LeagueBusy.run_to_end(screen)

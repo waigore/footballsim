@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Unit checks for catalogue mapping, completeness, CTA map, and Evidence freshness."""
+"""Unit checks for catalogue mapping, completeness, CTA map, and live PNG fail-closed."""
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import re
 import sys
@@ -16,16 +18,14 @@ if str(_HERE) not in sys.path:
 from catalogue import (  # noqa: E402
     assert_catalogue_complete,
     cta_requirement,
-    evidence_url_ok,
     is_ui_path,
     load_catalogue,
-    parse_ux_screenshot_table,
     screens_for_paths,
-    sha256_bytes,
     unmapped_changed_paths,
     unmapped_ui_scripts,
-    verify_evidence_hashes,
 )
+import pr_gate  # noqa: E402
+from pr_gate import live_png_errors  # noqa: E402
 from check_screens import MAX_PR_IMAGES, build_prompt, enforce_cta  # noqa: E402
 
 
@@ -622,53 +622,42 @@ def _check_completeness(screens: list[dict], support: list[str]) -> None:
         )
 
 
-def _check_evidence_freshness(screens: list[dict]) -> None:
-    baseline = str(_screen(screens, "new-league")["baseline_url"])
-    err = evidence_url_ok("new-league", baseline, screens)
-    _assert(err is not None and "baseline" in err.lower(), err)
-
-    bad_host = evidence_url_ok(
-        "new-league", "https://example.com/new-league.png", screens
-    )
-    _assert(bad_host is not None and "Evidence" in bad_host, bad_host)
-
-    no_id = evidence_url_ok(
-        "new-league",
-        "https://raw.githubusercontent.com/wiki/waigore/footballsim/"
-        "evidence/images/ux-pr1-hub.png",
-        screens,
-    )
-    _assert(no_id is not None and "screen id" in no_id, no_id)
-
-    good = (
-        "https://raw.githubusercontent.com/wiki/waigore/footballsim/"
-        "evidence/images/ux-pr99-new-league.png"
-    )
-    _assert(evidence_url_ok("new-league", good, screens) is None, "shape ok")
-
+def _check_live_pngs() -> None:
     shots = Path(tempfile.mkdtemp())
-    png = shots / "new-league.png"
-    payload = b"live-capture-bytes-v1"
-    png.write_bytes(payload)
-    items = [{"screen_id": "new-league", "image_url": good}]
+    missing = live_png_errors(["new-league"], shots)
+    _assert(len(missing) == 1 and "missing" in missing[0], missing)
 
-    import catalogue as cat
+    empty = shots / "new-league.png"
+    empty.write_bytes(b"")
+    empty_errs = live_png_errors(["new-league"], shots)
+    _assert(len(empty_errs) == 1 and "empty" in empty_errs[0], empty_errs)
 
-    original = cat.download_bytes
+    empty.write_bytes(b"live-capture-bytes-v1")
+    _assert(live_png_errors(["new-league"], shots) == [], "non-empty PNG passes")
 
-    def fake_download(url: str, timeout: float = 30.0) -> bytes:
-        _assert(url == good, url)
-        return payload
 
-    cat.download_bytes = fake_download
+def _gate_stdout(changed: list[str], *flags: str) -> str:
+    """Run the gate over a fixed diff and return what CI would capture."""
+    real_changed, real_argv = pr_gate._changed_files, sys.argv
+    out = io.StringIO()
+    pr_gate._changed_files = lambda _base: changed
+    sys.argv = ["pr_gate.py", *flags]
     try:
-        _assert(verify_evidence_hashes(items, shots) == [], "matching hash passes")
-        cat.download_bytes = lambda url, timeout=30.0: b"stale-other-bytes"
-        errs = verify_evidence_hashes(items, shots)
-        _assert(len(errs) == 1 and "mismatch" in errs[0], errs)
-        _assert(sha256_bytes(payload) != sha256_bytes(b"stale-other-bytes"), "digests differ")
+        with contextlib.redirect_stdout(out):
+            code = pr_gate.main()
     finally:
-        cat.download_bytes = original
+        pr_gate._changed_files, sys.argv = real_changed, real_argv
+    _assert(code == 0, f"gate exited {code} for {changed} {flags}")
+    return out.getvalue()
+
+
+def _check_list_affected_output() -> None:
+    no_ui = ["scripts/sim/league/league_splits.gd"]
+    listed = _gate_stdout(no_ui, "--list-affected")
+    _assert(listed == "", f"ci.yml reads stdout as screen ids, got {listed!r}")
+    _assert("no-op" in _gate_stdout(no_ui), "the plain gate still says why it skips")
+    listed = _gate_stdout(["scripts/ui/report_board.gd"], "--list-affected")
+    _assert(listed.strip() == "match-report", f"affected ids only, got {listed!r}")
 
 
 def _flat(text: str) -> str:
@@ -769,7 +758,8 @@ def main() -> int:
     _check_malformed_verdict_salvage(screens)
     _check_validation()
     _check_completeness(screens, support)
-    _check_evidence_freshness(screens)
+    _check_live_pngs()
+    _check_list_affected_output()
 
     _assert(is_ui_path("scripts/ui/menu_screen.gd"), "menu script is UI")
     _assert(is_ui_path("fonts/Inter-Regular.ttf"), "font is UI")
@@ -825,24 +815,6 @@ def main() -> int:
         == ["scripts/ui/no_such_board.gd.uid"],
         "an unmapped script's .uid must still fail closed",
     )
-
-    body = """
-## Summary
-hello
-
-## UX screenshots
-| screen | url |
-|--------|-----|
-| main-menu | https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/a.jpg |
-| settings | https://example.com/settings.png |
-
-## Test plan
-- [ ] x
-"""
-    table = parse_ux_screenshot_table(body)
-    _assert(table["main-menu"].endswith("a.jpg"), table)
-    _assert(table["settings"] == "https://example.com/settings.png", table)
-    _assert(parse_ux_screenshot_table("no section") == {}, "empty parse")
 
     from check_screens import _parse_verdict
 

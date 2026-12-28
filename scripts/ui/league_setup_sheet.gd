@@ -12,9 +12,6 @@ const CHIP_H := 28.0
 const CHIP_GAP := 6.0
 const TICK_H := 34.0
 const AUTO_H := 42.0
-const PICKER_CAP := 10
-const PICKER_CAP_TOUCH := 7
-const PICKER_GAP := 2.0
 const MODE := "setup"
 
 
@@ -164,7 +161,7 @@ func _right(items: Array, box: Rect2, view: Dictionary, touch: bool, vp: Vector2
 		"placeholder": "QUICK SEARCH", "rect": Rect2(x, y, w, UiChrome.tap_h(FIELD_H, touch))})
 	y += UiChrome.tap_h(FIELD_H, touch) + 10.0
 	if str(view.get("query", "")) == "":
-		y = _picker(items, view, x, y, w, touch, vp)
+		y = LeaguePicker.picker_panel(items, view, x, y, w, touch, vp, "setup:")
 	items.append({"id": "", "kind": "caption", "label": "CLUBS", "rect": Rect2(x, y, w, 20.0)})
 	y += 24.0
 	var row_h: float = 48.0 if touch else ROW_H + 4.0
@@ -178,58 +175,6 @@ func _right(items: Array, box: Rect2, view: Dictionary, touch: bool, vp: Vector2
 			items.append({"id": "", "kind": "chip", "label": "FOLLOWING",
 				"rect": Rect2(x + w - 96.0, y + (row_h - mark_h) * 0.5, 88.0, mark_h)})
 		y += row_h + GAP
-
-
-func _picker(items: Array, view: Dictionary, x: float, y: float, w: float,
-		touch: bool, vp: Vector2) -> float:
-	var leagues: Array = view.get("leagues", [])
-	if leagues.is_empty():
-		return y
-	var selected := str(view.get("league", ""))
-	var entry: Dictionary = {}
-	for raw in leagues:
-		var row: Dictionary = raw
-		if str(row.get("id", "")) == selected:
-			entry = row
-			break
-	if entry.is_empty():
-		entry = leagues[0] as Dictionary
-	var label := "%s · %s" % [str(entry.get("nation", "")), str(entry.get("label", ""))]
-	var picker_h: float = UiChrome.tap_h(FloorSelect.HEIGHT, touch)
-	var anchor := Rect2(x, y, w, picker_h)
-	var open := bool(view.get("picker_open", false)) and leagues.size() > 1
-	items.append({"id": "setup:picker", "kind": "floor", "label": label,
-		"flag": entry.get("flag", null), "disabled": leagues.size() <= 1,
-		"open": open, "rect": anchor})
-	if not open:
-		return y + picker_h + PICKER_GAP
-	var entries: Array = []
-	var chosen := -1
-	var marked := -1
-	var mark_id := str(view.get("picker_mark", ""))
-	for raw in view.get("nations", []):
-		var group: Dictionary = raw
-		entries.append({"label": str(group.get("nation", "")), "heading": true,
-			"flag": group.get("flag", null)})
-		for lg_raw in group.get("leagues", []):
-			var lg: Dictionary = lg_raw
-			var lid := str(lg.get("id", ""))
-			entries.append({"label": str(lg.get("label", "")), "id": lid, "indent": 14.0})
-			if lid == selected:
-				chosen = entries.size() - 1
-			if mark_id != "" and lid == mark_id:
-				marked = entries.size() - 1
-	if chosen < 0:
-		chosen = 0
-	if marked < 0:
-		marked = chosen
-	var cap := PICKER_CAP_TOUCH if touch else PICKER_CAP
-	var rows := FloorListMetrics.cap_below(anchor, vp, vp.y, entries.size(), touch, cap)
-	var rect := FloorListMetrics.place_below(anchor, vp, vp.y, entries.size(), touch, cap, rows)
-	items.append({"id": "setup:list", "kind": "floor_list", "entries": entries,
-		"chosen": chosen, "marked": marked, "visible_cap": rows, "touch": touch,
-		"rect": rect})
-	return y + picker_h + PICKER_GAP
 
 
 func settle(items: Array, vp: Vector2) -> void:

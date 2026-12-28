@@ -173,6 +173,36 @@ func test_closing_returns_to_the_single_match_cache() -> void:
 	assert_eq(PLRepositorySeason.shared().table("PL").size(), 20, "the seed table did not come back")
 
 
+func test_remove_all_deletes_every_save_and_keeps_other_files() -> void:
+	LeagueSave.close()
+	PLDatabase.close()
+	var folder := TestScratch.dir("saves_remove_all")
+	var previous := LeagueSave.dir
+	LeagueSave.dir = folder
+	var bytes := FileAccess.get_file_as_bytes(SAVE_DIR.path_join(PRISTINE))
+	for name in ["one", "two"]:
+		var out := FileAccess.open(folder.path_join(name + LeagueSave.EXT), FileAccess.WRITE)
+		assert_true(out != null and not bytes.is_empty(), "the scratch save could not be written")
+		out.store_buffer(bytes)
+		out.close()
+	var notes := FileAccess.open(folder.path_join("notes.txt"), FileAccess.WRITE)
+	notes.store_string("not a save")
+	notes.close()
+	var open := LeagueSave.open("one")
+	assert_not_null(open, "the open scratch save did not load: %s" % LeagueSave.last_error)
+	assert_eq(PLDatabase.current_path().get_base_dir(), folder, "the scratch save did not bind")
+	var removed := LeagueSaveCatalog.remove_all()
+	assert_eq(removed, 2, "remove_all did not count the save files it removed")
+	assert_eq(PLDatabase.current_path(), "", "remove_all left the save bound")
+	assert_null(LeagueSave.current, "remove_all kept the open save")
+	assert_true(FileAccess.file_exists(folder.path_join("notes.txt")),
+		"remove_all deleted a non-save file")
+	assert_eq(LeagueSaveCatalog.list(), [], "remove_all left a save listed")
+	TestScratch.clear(folder)
+	LeagueSave.dir = previous
+	PLDatabase.reset()
+
+
 func test_quick_save_stamps_the_live_save() -> void:
 	var save := _fresh("Quick Save")
 	assert_not_null(save, "the save was not created: %s" % LeagueSave.last_error)

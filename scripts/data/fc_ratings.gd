@@ -54,12 +54,22 @@ static func position_for(role: String) -> String:
 	return str(table.get(role, "CM"))
 
 
-static func overall(sub: Dictionary, role: String, intl_rep: int = 1) -> int:
+static func position_spec(role: String) -> Dictionary:
 	var book := model()
 	var position := position_for(role)
 	var spec: Dictionary = (book.get("positions", {}) as Dictionary).get(position, {})
 	if spec.is_empty():
 		spec = (book.get("positions", {}) as Dictionary).get("CM", {})
+	return spec
+
+
+static func position_weights(role: String) -> Dictionary:
+	return position_spec(role).get("weights", {})
+
+
+static func overall(sub: Dictionary, role: String, intl_rep: int = 1) -> int:
+	var book := model()
+	var spec := position_spec(role)
 	var value := float(weighted(sub, spec.get("weights", {}))) + float(spec.get("slot_bias", 0.0))
 	var rule: Dictionary = book.get("intl_rep", {})
 	if intl_rep >= int(rule.get("from", 4)):

@@ -14,9 +14,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sqlite3
 import sys
+from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -33,6 +35,17 @@ COMPETITION_PATH = ROOT / "data" / "custom_competition_example.json"
 FORMATIONS_PATH = ROOT / "scripts" / "data" / "formations.gd"
 RATINGS_PATH = ROOT / "data" / "fc_ratings.json"
 STATURES_PATH = ROOT / "data" / "custom_club_statures.json"
+NAMES_PATH = ROOT / "data" / "youth_names.json"
+NATIONS_PATH = ROOT / "data" / "nationalities.json"
+CORE_FIELDS = ("name", "number", "role", "age", "nationality", "height", "ovr")
+FACE_COLUMNS = {"pace": "pac", "shooting": "sho", "passing": "pas",
+                "dribbling": "dri", "defending": "def", "physic": "phy"}
+KEEPER_COLUMNS = {"div": "gk_div", "han": "gk_han", "kic": "gk_kic", "ref": "gk_ref",
+                  "spd": "gk_spd"}
+LOCK_KEYS = {"lock", "locks", "locked", "lock_state"}
+POOL_ALIASES = {"TUR": "Turkey"}
+REFERENCE_DATE = (2026, 7, 1)
+_MIRROR_CACHE: dict = {}
 CLUB_FORMAT = "footballsim.custom_club"
 CLUB_VERSION = 2
 FINANCE_KEYS = ("cash", "revenue_base", "wage_budget", "reputation")
@@ -570,6 +583,450 @@ def dynamic_install_problems(case: dict) -> list[str]:
     return problems
 
 
+def mirror_ratings() -> dict:
+    if "ratings" not in _MIRROR_CACHE:
+        _MIRROR_CACHE["ratings"] = json.loads(RATINGS_PATH.read_text(encoding="utf-8"))
+    return _MIRROR_CACHE["ratings"]
+
+
+def mirror_youth() -> dict:
+    if "youth" not in _MIRROR_CACHE:
+        _MIRROR_CACHE["youth"] = json.loads(NAMES_PATH.read_text(encoding="utf-8"))
+    return _MIRROR_CACHE["youth"]
+
+
+def mirror_nationalities() -> tuple[dict, dict]:
+    if "nations" not in _MIRROR_CACHE:
+        rows = json.loads(NATIONS_PATH.read_text(encoding="utf-8")).get("rows", [])
+        by_name = {str(row.get("name", "")).lower(): row for row in rows if isinstance(row, dict)}
+        by_code = {str(row.get("code", "")).lower(): row for row in rows
+                   if isinstance(row, dict) and row.get("code")}
+        _MIRROR_CACHE["nations"] = (by_name, by_code)
+    return _MIRROR_CACHE["nations"]
+
+
+def mirror_nation_row(nationality: object) -> dict:
+    by_name, by_code = mirror_nationalities()
+    key = str(nationality or "").strip().lower()
+    if not key:
+        return {}
+    return by_name.get(key) or by_code.get(key) or {}
+
+
+def mirror_known_nation(nationality: object) -> bool:
+    return bool(str(nationality or "").strip()) and bool(mirror_nation_row(nationality))
+
+
+def mirror_name_pool(nationality: str) -> dict:
+    youth = mirror_youth()
+    if nationality in youth:
+        return youth[nationality]
+    code = str(mirror_nation_row(nationality).get("code", ""))
+    alias = POOL_ALIASES.get(code, "")
+    if alias and alias in youth:
+        return youth[alias]
+    return youth.get("Default", {})
+
+
+def mirror_half_up(value: float) -> int:
+    return int(math.floor(value + 0.5))
+
+
+def mirror_weighted(sub: dict, weights: dict) -> int:
+    total = sum(int(sub.get(str(key), 0)) * int(weight) for key, weight in weights.items())
+    return mirror_half_up(float(total) / 100.0)
+
+
+def mirror_position_for(role: str) -> str:
+    return str(mirror_ratings().get("role_position", {}).get(role, "CM"))
+
+
+def mirror_position_spec(role: str) -> dict:
+    positions = mirror_ratings().get("positions", {})
+    spec = positions.get(mirror_position_for(role), {})
+    return spec if spec else positions.get("CM", {})
+
+
+def mirror_position_weights(role: str) -> dict:
+    return mirror_position_spec(role).get("weights", {})
+
+
+def mirror_overall(sub: dict, role: str, rep: int = 1) -> int:
+    spec = mirror_position_spec(role)
+    value = float(mirror_weighted(sub, spec.get("weights", {}))) \
+        + float(spec.get("slot_bias", 0.0))
+    rule = mirror_ratings().get("intl_rep", {})
+    if rep >= int(rule.get("from", 4)):
+        value += float(rule.get("bonus", 0))
+    return max(1, min(99, mirror_half_up(value)))
+
+
+def mirror_card(sub: dict, role: str, rep: int = 1) -> dict:
+    ratings = mirror_ratings()
+    face = {str(name): mirror_weighted(sub, weights)
+            for name, weights in ratings.get("face", {}).items()}
+    gk = {str(pair[0]): int(sub.get(str(pair[1]), 30))
+          for pair in ratings.get("keeper_face", [])}
+    speed = str(ratings.get("keeper_speed", "pace"))
+    gk["spd"] = mirror_weighted(sub, ratings.get("face", {}).get(speed, {}))
+    return {"ovr": mirror_overall(sub, role, rep), "face": face, "gk": gk}
+
+
+def mirror_feasible_interval(subs: dict, role: str, rep: int, locks: dict) -> list[int]:
+    low = dict(subs)
+    high = dict(subs)
+    for key in mirror_ratings().get("sub_stats", []):
+        name = str(key)
+        if bool((locks or {}).get(name, False)):
+            continue
+        low[name] = 1
+        high[name] = 99
+    return [mirror_overall(low, role, rep), mirror_overall(high, role, rep)]
+
+
+def mirror_lock(value: dict, key: str) -> bool:
+    return bool((value or {}).get(key, False))
+
+
+def mirror_age_from_dob(dob: str) -> int:
+    parts = dob.split("-")
+    year, month, day = int(parts[0]), int(parts[1]), int(parts[2])
+    age = REFERENCE_DATE[0] - year
+    if (month, day) > (REFERENCE_DATE[1], REFERENCE_DATE[2]):
+        age -= 1
+    return age
+
+
+def mirror_has_lock_keys(value: object) -> bool:
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if str(key) in LOCK_KEYS or mirror_has_lock_keys(item):
+                return True
+    elif isinstance(value, list):
+        return any(mirror_has_lock_keys(item) for item in value)
+    return False
+
+
+def mirror_pool_name(text: str, initials: set, lasts: set) -> bool:
+    if len(text) < 4 or text[1:3] != ". ":
+        return False
+    return text[0] in initials and text[3:] in lasts
+
+
+def mirror_name_problems(name: str, nationality: str, taken: dict, avoid: str) -> list[str]:
+    pool = mirror_name_pool(nationality)
+    initials = {str(first)[:1] for first in pool.get("first", ["Alex"])}
+    lasts = {str(last) for last in pool.get("last", ["Novak"])}
+    if not mirror_pool_name(name, initials, lasts):
+        return ["name is not from the effective nation's pool"]
+    total = len(initials) * len(lasts)
+    used = {str(other) for other in taken if mirror_pool_name(str(other), initials, lasts)}
+    if len(used) < total and taken.get(name):
+        return ["name duplicates another squad player while a free pool name exists"]
+    if avoid and name == avoid and len(used) < total:
+        free = total - len(used)
+        if mirror_pool_name(avoid, initials, lasts) and not taken.get(avoid):
+            free -= 1
+        if free > 0:
+            return ["name kept the current name while a free different name exists"]
+    return []
+
+
+def mirror_height_band(role: str) -> tuple[int, int]:
+    if role == "GK":
+        return (185, 198)
+    if role in ("RCB", "LCB", "CB"):
+        return (181, 195)
+    return (168, 188)
+
+
+def mirror_player_detail(player: dict) -> list[str]:
+    problems: list[str] = []
+    if not str(player.get("id", "")).strip():
+        problems.append("player id is empty")
+    if not whole_in(player.get("number"), 1, 99):
+        problems.append("shirt number is not 1 to 99")
+    if player.get("role") not in canonical_roles():
+        problems.append("role is not canonical")
+    if not whole_in(player.get("age"), 16, 42):
+        problems.append("age is outside 16 to 42")
+    dob = str(player.get("date_of_birth", ""))
+    try:
+        date.fromisoformat(dob)
+        real = True
+    except ValueError:
+        real = False
+    if not real:
+        problems.append("date of birth is not a real date")
+    elif mirror_age_from_dob(dob) != int(player.get("age", -1)):
+        problems.append("date of birth is not synced to age on the reference date")
+    if not mirror_known_nation(player.get("nationality", "")):
+        problems.append("nationality is not known")
+    height = player.get("height")
+    if not whole_in(height, 160, 210):
+        problems.append("height is outside 160 to 210")
+    subs = player.get("subs")
+    if not isinstance(subs, dict):
+        problems.append("sub-stats are missing")
+    else:
+        for key in mirror_ratings().get("sub_stats", []):
+            if not whole_in(subs.get(str(key)), 1, 99):
+                problems.append(f"sub-stat {key} is outside 1 to 99")
+    return problems
+
+
+def mirror_squad_problems(squad: list) -> list[str]:
+    problems: list[str] = []
+    if not 18 <= len(squad) <= 35:
+        problems.append(f"squad: need 18 to 35 players (found {len(squad)})")
+    ids: set = set()
+    numbers: set = set()
+    keepers = 0
+    for index, raw in enumerate(squad):
+        if not isinstance(raw, dict):
+            problems.append(f"squad: players[{index}] is not an object")
+            continue
+        player_id = str(raw.get("id", ""))
+        if player_id in ids:
+            problems.append(f"squad: id {player_id} is used twice")
+        ids.add(player_id)
+        number = raw.get("number")
+        if whole_in(number, 1, 99):
+            if int(number) in numbers:
+                problems.append(f"squad: shirt number {number} is used twice")
+            numbers.add(int(number))
+        if raw.get("role") == "GK":
+            keepers += 1
+    if keepers < 2:
+        problems.append(f"squad: need at least 2 goalkeepers (found {keepers})")
+    return problems
+
+
+def mirror_sub_only_problems(before: dict, after: dict) -> list[str]:
+    problems: list[str] = []
+    for field in ("id", "name", "role", "nationality", "date_of_birth", "pos"):
+        if str(before.get(field, "")) != str(after.get(field, "")):
+            problems.append(f"sub-stats-only mode changed {field}")
+    for field in ("number", "age", "height"):
+        if int(before.get(field, -1)) != int(after.get(field, -2)):
+            problems.append(f"sub-stats-only mode changed {field}")
+    before_extras = before.get("extras") if isinstance(before.get("extras"), dict) else {}
+    after_extras = after.get("extras") if isinstance(after.get("extras"), dict) else {}
+    for key, value in before_extras.items():
+        if str(key) == "potential":
+            continue
+        if key not in after_extras or after_extras[key] != value:
+            problems.append(f"sub-stats-only mode changed extra {key}")
+    for key in after_extras:
+        if str(key) != "potential" and key not in before_extras:
+            problems.append(f"sub-stats-only mode added extra {key}")
+    return problems
+
+
+def mirror_lock_problems(before: dict, after: dict, locks: dict, kind: str) -> list[str]:
+    problems: list[str] = []
+    if kind == "sub_stats":
+        sub_keys = [str(key) for key in mirror_ratings().get("sub_stats", [])]
+        if all(mirror_lock(locks, key) for key in sub_keys) and before != after:
+            problems.append("all sub-stats locked but the player changed")
+    else:
+        sub_keys = [str(key) for key in mirror_ratings().get("sub_stats", [])]
+        if all(mirror_lock(locks, key) for key in CORE_FIELDS + tuple(sub_keys)) \
+                and before != after:
+            problems.append("every field locked but the player changed")
+    for field in ("name", "role", "nationality"):
+        if mirror_lock(locks, field) and str(before.get(field, "")) != str(after.get(field, "")):
+            problems.append(f"locked {field} changed")
+    for field in ("number", "age", "height"):
+        if mirror_lock(locks, field) and int(before.get(field, -1)) != int(after.get(field, -2)):
+            problems.append(f"locked {field} changed")
+    if mirror_lock(locks, "age") and str(before.get("date_of_birth", "")) \
+            != str(after.get("date_of_birth", "")):
+        problems.append("locked age changed the date of birth")
+    if mirror_lock(locks, "role") and str(before.get("pos", "")) != str(after.get("pos", "")):
+        problems.append("locked role changed the position")
+    before_subs = before.get("subs") if isinstance(before.get("subs"), dict) else {}
+    after_subs = after.get("subs") if isinstance(after.get("subs"), dict) else {}
+    for key in mirror_ratings().get("sub_stats", []):
+        name = str(key)
+        if mirror_lock(locks, name) \
+                and int(before_subs.get(name, -1)) != int(after_subs.get(name, -2)):
+            problems.append(f"locked sub-stat {name} changed")
+    return problems
+
+
+def mirror_card_problems(kind: str, before: dict, after: dict) -> list[str]:
+    problems: list[str] = []
+    subs = after.get("subs") if isinstance(after.get("subs"), dict) else {}
+    extras = after.get("extras") if isinstance(after.get("extras"), dict) else {}
+    rep = int(extras.get("international_reputation", 1))
+    card = mirror_card(subs, str(after.get("role", "")), rep)
+    if int(after.get("ovr", -1)) != int(card["ovr"]):
+        problems.append("derived overall does not match the card")
+    for face, column in FACE_COLUMNS.items():
+        if int(after.get(column, -1)) != int(card["face"].get(face, 0)):
+            problems.append(f"derived {column} does not match the card")
+    for key, column in KEEPER_COLUMNS.items():
+        if int(after.get(column, -1)) != int(card["gk"].get(key, 0)):
+            problems.append(f"derived {column} does not match the card")
+    before_extras = before.get("extras") if isinstance(before.get("extras"), dict) else {}
+    if kind == "sub_stats":
+        if "potential" in extras and "potential" not in before_extras:
+            problems.append("sub-stats-only mode added a potential")
+        elif "potential" in before_extras:
+            floor = max(int(card["ovr"]), min(94, int(before_extras["potential"])))
+            if int(extras.get("potential", -1)) != floor:
+                problems.append("potential is not clamped to the final overall and 94")
+    else:
+        expected = max(int(card["ovr"]), min(94, int(card["ovr"]) + max(
+            0, (24 - int(after.get("age", 18))) * 2)))
+        if int(extras.get("potential", -1)) != expected:
+            problems.append("potential does not follow the overall and age formula")
+    return problems
+
+
+def mirror_coupling_problems(kind: str, club: dict, before: dict, after: dict,
+                             locks: dict, index: int) -> list[str]:
+    problems: list[str] = []
+    players = club.get("players") if isinstance(club.get("players"), list) else []
+    others = [row for i, row in enumerate(players) if i != index and isinstance(row, dict)]
+    role = str(after.get("role", ""))
+    role_unlocked = kind == "randomize" and not mirror_lock(locks, "role")
+    name_unlocked = kind == "generate" or (
+        kind == "randomize" and not mirror_lock(locks, "name"))
+    height_unlocked = kind == "generate" or (
+        kind == "randomize" and not mirror_lock(locks, "height"))
+    shirt_unlocked = kind == "randomize" and not mirror_lock(locks, "number")
+    if kind == "generate":
+        keepers = sum(1 for row in others if str(row.get("role", "")) == "GK")
+        if keepers < 2 and role != "GK":
+            problems.append("generated role is not GK while the squad needs goalkeepers")
+    elif role_unlocked:
+        keepers = sum(1 for row in players
+                      if isinstance(row, dict) and str(row.get("role", "")) == "GK")
+        if keepers == 2 and str(before.get("role", "")) == "GK" and role != "GK":
+            problems.append("unlocked role dropped the spare goalkeeper")
+    if kind == "generate" or role_unlocked:
+        if str(after.get("pos", "")) != mirror_position_for(role):
+            problems.append("position does not follow the role")
+    if kind == "randomize" and not role_unlocked:
+        if str(after.get("pos", "")) != str(before.get("pos", "")):
+            problems.append("locked role changed the position")
+    if height_unlocked:
+        low, high = mirror_height_band(role)
+        if not low <= int(after.get("height", 0)) <= high:
+            problems.append("height is outside the role band")
+    if shirt_unlocked and int(after.get("number", 0)) == int(before.get("number", -1)):
+        problems.append("unlocked shirt number did not change")
+    if name_unlocked:
+        taken = {str(row.get("name", "")): True for row in others}
+        avoid = "" if kind == "generate" else str(before.get("name", ""))
+        problems.extend(mirror_name_problems(str(after.get("name", "")),
+                                             str(after.get("nationality", "")), taken, avoid))
+    if kind != "generate" and str(after.get("id", "")) != str(before.get("id", "")):
+        problems.append("the player id changed")
+    return problems
+
+
+def mirror_calibration_problems(kind: str, club: dict, before: dict, after: dict,
+                                locks: dict) -> list[str]:
+    problems: list[str] = []
+    subs = after.get("subs") if isinstance(after.get("subs"), dict) else {}
+    role = str(after.get("role", ""))
+    extras = after.get("extras") if isinstance(after.get("extras"), dict) else {}
+    rep = int(extras.get("international_reputation", 1))
+    mask = {} if kind == "generate" else (locks or {})
+    low, high = mirror_feasible_interval(subs, role, rep, mask)
+    ovr = int(after.get("ovr", -1))
+    if kind == "sub_stats":
+        before_subs = before.get("subs") if isinstance(before.get("subs"), dict) else {}
+        before_extras = before.get("extras") if isinstance(before.get("extras"), dict) else {}
+        target = mirror_overall(before_subs, str(before.get("role", "")),
+                                int(before_extras.get("international_reputation", 1)))
+        goal = max(low, min(high, target))
+        if ovr != goal:
+            problems.append(f"sub-stats-only overall {ovr} missed {goal}")
+        return problems
+    if kind == "randomize" and mirror_lock(locks, "ovr"):
+        target = int(before.get("ovr", 0))
+        goal = max(low, min(high, target))
+        if ovr != goal:
+            problems.append(f"locked Target OVR {target} landed on {ovr} instead of {goal}")
+        return problems
+    strength = 70
+    stature = str(club.get("stature", ""))
+    levels = json.loads(STATURES_PATH.read_text(encoding="utf-8")).get("levels", [])
+    for level in levels:
+        if str(level.get("id", "")) == stature:
+            strength = int(level.get("strength", 70))
+            break
+    want_low = max(40, min(94, strength - 4))
+    want_high = max(40, min(94, strength + 4))
+    goal_low = max(low, min(high, want_low))
+    goal_high = max(low, min(high, want_high))
+    if not goal_low <= ovr <= goal_high:
+        problems.append(f"overall {ovr} is outside the feasible target range "
+                        f"{goal_low} to {goal_high}")
+    return problems
+
+
+def single_player_gen_case_problems(case: object) -> list[str]:
+    tag = "C-SETUP-15"
+    if not isinstance(case, dict):
+        return [f"{tag}: a case is not an object"]
+    kind = str(case.get("kind", ""))
+    if kind not in ("generate", "randomize", "sub_stats"):
+        return [f"{tag}: unknown case kind"]
+    club = case.get("club") if isinstance(case.get("club"), dict) else {}
+    locks = case.get("locks") if isinstance(case.get("locks"), dict) else {}
+    after = case.get("after") if isinstance(case.get("after"), dict) else {}
+    if not after:
+        return [f"{tag}: the case holds no result player"]
+    players = club.get("players") if isinstance(club.get("players"), list) else []
+    index = -1
+    before: dict = {}
+    if kind != "generate":
+        index = int(case.get("index", -1))
+        if index < 0 or index >= len(players):
+            return [f"{tag}: the case index is outside the squad"]
+        before = case.get("before") if isinstance(case.get("before"), dict) else {}
+        if not before:
+            return [f"{tag}: the case holds no starting player"]
+    problems: list[str] = []
+    if mirror_has_lock_keys(after):
+        problems.append("lock state leaked into the player")
+    if "club_after" in case and mirror_has_lock_keys(case["club_after"]):
+        problems.append("lock state leaked into the club")
+    if "again" in case and case["again"] != after:
+        problems.append("the same seed did not reproduce the player")
+    squad = [dict(row) if isinstance(row, dict) else row for row in players]
+    if kind == "generate":
+        squad.append(json.loads(json.dumps(after)))
+    else:
+        squad[index] = json.loads(json.dumps(after))
+    detail = mirror_player_detail(after)
+    if detail:
+        return [f"{tag}: {line}" for line in problems + detail]
+    if kind == "sub_stats":
+        problems.extend(mirror_sub_only_problems(before, after))
+    if kind != "generate":
+        problems.extend(mirror_lock_problems(before, after, locks, kind))
+    problems.extend(mirror_squad_problems(squad))
+    problems.extend(mirror_card_problems(kind, before, after))
+    problems.extend(mirror_coupling_problems(kind, club, before, after, locks, index))
+    problems.extend(mirror_calibration_problems(kind, club, before, after, locks))
+    return [f"{tag}: {line}" for line in problems]
+
+
+def single_player_gen_problems(cases: object) -> list[str]:
+    if not isinstance(cases, list):
+        return []
+    problems: list[str] = []
+    for case in cases:
+        problems.extend(single_player_gen_case_problems(case))
+    return problems
+
+
 def club_plant_problems(spec: dict, example: dict) -> list[str]:
     doc = patched(example, spec.get("patch", []))
     return custom_club_problems(doc, str(spec.get("file", example.get("id", ""))))
@@ -627,6 +1084,8 @@ def prove(path: Path = PLANTS_PATH) -> int:
             found.extend(save_isolation_problems(overrides["save_isolation"]))
         for case in overrides.get("valuation_cases", []):
             found.extend(valuation_case_problems(case))
+        if "single_player_gen" in overrides:
+            found.extend(single_player_gen_problems(overrides["single_player_gen"]))
 
         if "custom_competition" in overrides:
             found.extend(custom_competition_proof.plant_problems(

@@ -54,7 +54,7 @@ static func club_lines(player_id: String) -> Array:
 	var repo := PLRepository.shared()
 	for row in rows:
 		var club_id := str(row.get("club_id", ""))
-		var club := repo.club(club_id)
-		row["club_name"] = str(club.get("name", club_id))
-		row["club_abbr"] = str(club.get("abbr", ""))
+		var name := repo.club_name(club_id)
+		row["club_name"] = name if name != "" else club_id
+		row["club_abbr"] = repo.club_abbr(club_id)
 	return rows

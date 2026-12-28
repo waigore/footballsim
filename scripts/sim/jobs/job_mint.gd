@@ -11,7 +11,7 @@ const COUNTRY_KEYS := {
 	"CZE": "Czechia", "NOR": "Norway", "AUT": "Austria",
 	"POL": "Poland", "DEN": "Denmark", "COL": "Colombia", "URU": "Uruguay", "ECU": "Ecuador",
 	"CHI": "Chile", "JPN": "Japan", "KOR": "South Korea", "SUI": "Switzerland",
-	"SWE": "Sweden",
+	"SWE": "Sweden", "ISR": "Israel",
 }
 
 const FORMATIONS := [
@@ -42,14 +42,50 @@ static func names() -> Dictionary:
 	return _names
 
 
+static func normalise_name(value: String) -> String:
+	return JobPeople.normalise_name(value)
+
+
+static func clashes(name: String, names: Array) -> bool:
+	return JobPeople.clashes(name, names)
+
+
+static func player_names(club_id: String) -> Array:
+	return JobPeople.player_names(club_id)
+
+
+static func club_names(club_id: String, generated_only: bool = false) -> Array:
+	return JobPeople.club_names(club_id, generated_only)
+
+
 static func name_for_club(club: Dictionary) -> String:
 	var shipped := str(club.get("manager", ""))
 	if shipped != "" and shipped != "The Manager":
 		return shipped
-	return name_for(str(club.get("country", "")), str(club.get("id", "")))
+	var club_id := str(club.get("id", ""))
+	return name_for(str(club.get("country", "")), club_id, player_names(club_id))
 
 
-static func name_for(country: String, key: String) -> String:
+static func name_for(country: String, key: String, taken: Array = []) -> String:
+	var first_name := _pick_name(country, key)
+	if taken.is_empty() or not clashes(first_name, taken):
+		return first_name
+	for n in range(1, pool_size(country)):
+		var candidate := _pick_name(country, "%s|alt%d" % [key, n])
+		if not clashes(candidate, taken):
+			return candidate
+	return first_name
+
+
+static func pool_size(country: String) -> int:
+	var named := str(COUNTRY_KEYS.get(country, "Default"))
+	var pool: Dictionary = names().get(named, names().get("Default", {}))
+	var firsts: Array = pool.get("first", ["Alex"])
+	var lasts: Array = pool.get("last", ["Novak"])
+	return maxi(firsts.size() * lasts.size(), 1)
+
+
+static func _pick_name(country: String, key: String) -> String:
 	var named := str(COUNTRY_KEYS.get(country, "Default"))
 	var pool: Dictionary = names().get(named, names().get("Default", {}))
 	var firsts: Array = pool.get("first", ["Alex"])

@@ -26,7 +26,6 @@ class StubSheets extends RefCounted:
 class StubState extends RefCounted:
 	var rules := {}
 	var market_pages := {}
-	var market_menu := ""
 	var loan_pick := ""
 
 
@@ -171,14 +170,15 @@ func test_the_swiss_labels_and_setup_ship() -> void:
 			"%s has no encyclopedia short label" % cid)
 	var narrow := {"SSL": "SUI", "SCL": "SUI2", "SC": "SC"}
 	for cid in narrow.keys():
-		assert_eq(str(LeagueChromePicker.NARROW_LABELS.get(cid, "")), str(narrow[cid]),
+		assert_eq(str(LeagueCompetitionLabels.NARROW_LABELS.get(cid, "")), str(narrow[cid]),
 			"%s has no narrow picker label" % cid)
 	var choices := LeagueFloors.floor_choices("Switzerland")
 	assert_eq(choices.size(), 3, "Switzerland does not ship its two floors and OFF")
 	assert_eq(str((choices[1] as Dictionary).get("label", "")),
-		"SWISS SUPER LEAGUE · 1 LEAGUE", "the Swiss top floor label is wrong")
+		"1 LEAGUE · SWISS SUPER LEAGUE", "the Swiss top floor label is wrong")
 	assert_eq(str((choices[2] as Dictionary).get("label", "")),
-		"SWISS CHALLENGE LEAGUE · 2 LEAGUES", "the Swiss second floor label is wrong")
+		"2 LEAGUES · SWISS SUPER LEAGUE, SWISS CHALLENGE LEAGUE",
+		"the Swiss second floor label is wrong")
 	assert_true(LeagueFloors.cups_eligible("Switzerland", {"Switzerland": "SCL"}),
 		"the Swiss floor cannot turn its cups on")
 	var index: Array = WikiCompetitions.index("SSL").get("items", [])

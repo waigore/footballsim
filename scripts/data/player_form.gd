@@ -200,6 +200,30 @@ static func average(player_id: String) -> float:
 	return clampf(float(row["avg"]), FLOOR, CEILING)
 
 
+static func club_averages(club_id: String, limit: int = LIMIT) -> Dictionary:
+	if club_id == "" or not PLDatabase.table_exists("player_form"):
+		return {}
+	var sums := {}
+	for raw in PLDatabase.rows(
+			"SELECT f.player_id AS player_id, f.rating AS rating FROM player_form f "
+			+ "JOIN player p ON p.id = f.player_id WHERE p.club_id = ? "
+			+ "ORDER BY f.player_id, f.kickoff DESC, f.fixture_id DESC;", [club_id]):
+		var row: Dictionary = raw
+		var player_id := str(row.get("player_id", ""))
+		if not sums.has(player_id):
+			sums[player_id] = [0.0, 0]
+		var pair: Array = sums[player_id]
+		if int(pair[1]) < maxi(limit, 1):
+			pair[0] = float(pair[0]) + float(row.get("rating", 0.0))
+			pair[1] = int(pair[1]) + 1
+	var out := {}
+	for player_id in sums:
+		var pair: Array = sums[player_id]
+		if int(pair[1]) > 0:
+			out[str(player_id)] = clampf(float(pair[0]) / float(pair[1]), FLOOR, CEILING)
+	return out
+
+
 static func delete_player(player_id: String) -> void:
 	if player_id == "":
 		return

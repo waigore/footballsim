@@ -278,7 +278,7 @@ func test_a_legal_26_player_turkish_list_reads_under_the_ceiling() -> void:
 		assert_false(str((block as Dictionary).get("text", "")).contains("OVER"),
 			"the player repair prompt flagged a legal 26-player list as over the ceiling")
 	var roster := {"blocks": []}
-	WikiTeamRoster.append_squad_list(roster, club)
+	WikiTeamRoster.append_registration(roster, club)
 	var labels: Array = []
 	var slots_label := ""
 	for block in roster["blocks"]:
