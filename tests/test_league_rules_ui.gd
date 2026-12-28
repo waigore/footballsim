@@ -364,6 +364,39 @@ func _chips(items: Array) -> Dictionary:
 	return out
 
 
+func test_the_rank_stepper_dims_at_the_projection_limits_before_a_change_is_active() -> void:
+	var sheet := LeagueRulesSheet.new()
+	var view := _view(false)
+	view["active"] = false
+	view["focus"] = "C0"
+	view["rank"] = 1
+	var first := _chips(sheet.layout(Vector2(1280, 760), view))
+	assert_true(bool((first["rules:rank:down"] as Dictionary).get("disabled", false)),
+		"the minus stepper stayed lit at the first place before a change")
+	assert_false(bool((first["rules:rank:up"] as Dictionary).get("disabled", false)),
+		"the plus stepper dimmed at the first place before a change")
+	view["rank"] = 20
+	var last := _chips(sheet.layout(Vector2(1280, 760), view))
+	assert_true(bool((last["rules:rank:up"] as Dictionary).get("disabled", false)),
+		"the plus stepper stayed lit at the last place before a change")
+	assert_false(bool((last["rules:rank:down"] as Dictionary).get("disabled", false)),
+		"the minus stepper dimmed at the last place before a change")
+	var grouped: Array = []
+	for i in range(6):
+		grouped.append({"club_id": "A%d" % i, "position": i + 1, "group": "A"})
+	for i in range(6):
+		grouped.append({"club_id": "B%d" % i, "position": i + 1, "group": "B"})
+	view["focus"] = "B0"
+	view["rank"] = 6
+	(view["projected"] as Dictionary)["rows"] = grouped
+	var edge := _chips(sheet.layout(Vector2(1280, 760), view))
+	assert_true(bool((edge["rules:rank:up"] as Dictionary).get("disabled", false)),
+		"the plus stepper stayed lit at the edge of a split group before a change")
+	assert_false(bool((edge["rules:rank:down"] as Dictionary).get("disabled", false)),
+		"the minus stepper dimmed inside the split group before a change")
+	sheet.board.free()
+
+
 func test_the_rank_stepper_dims_at_the_projection_limits() -> void:
 	var plain: Array = _rows()
 	assert_eq(LeagueRulesSheet.rank_limits(plain, "C0"), Vector2i(1, 20),

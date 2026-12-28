@@ -28,12 +28,13 @@ static func height(touch: bool) -> float:
 	return maxf(CAPTION_H, line_h(TableBoard.HEAD_SIZE))
 
 
-static func top(full: bool, offset: float = 0.0) -> float:
-	return LeagueChrome.HEADER + offset + 6.0 + (groups_h() if full else 0.0)
+static func top(full: bool, offset: float = 0.0, base: float = LeagueChrome.HEADER) -> float:
+	return base + offset + 6.0 + (groups_h() if full else 0.0)
 
 
-static func rows_top(full: bool, touch: bool, offset: float = 0.0, extra: float = 0.0) -> float:
-	return top(full, offset) + height(touch) + extra + GAP
+static func rows_top(full: bool, touch: bool, offset: float = 0.0, extra: float = 0.0,
+		base: float = LeagueChrome.HEADER) -> float:
+	return top(full, offset, base) + height(touch) + extra + GAP
 
 
 static func arrow_glyph(dir: int) -> String:
@@ -51,9 +52,10 @@ static func arrow_extra(places: Dictionary, full: bool, sort: String, dir: int,
 
 
 static func cells(places: Dictionary, full: bool, sort: String, touch: bool,
-		offset: float = 0.0, dir: int = -1, extra: float = 0.0) -> Array:
+		offset: float = 0.0, dir: int = -1, extra: float = 0.0,
+		base: float = LeagueChrome.HEADER) -> Array:
 	var items: Array = []
-	var y := top(full, offset)
+	var y := top(full, offset, base)
 	var band := height(touch) + extra
 	if full:
 		items.append_array(captions(places, y - groups_h()))

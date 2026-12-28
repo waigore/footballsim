@@ -24,11 +24,10 @@ static func append_table(rows: Array, block: Dictionary, width: float,
 	var fixed := bool(block.get("fixed", false))
 	var table_rows: Array = block.get("rows", [])
 	var open_pad := false
-	if not fixed:
-		for raw in table_rows:
-			if not ((raw as Dictionary).get("target", {}) as Dictionary).is_empty():
-				open_pad = true
-				break
+	for raw in table_rows:
+		if not ((raw as Dictionary).get("target", {}) as Dictionary).is_empty():
+			open_pad = true
+			break
 	var pad: float = OPEN_PAD if open_pad else 0.0
 	var widths: Array = []
 	var total_w := width

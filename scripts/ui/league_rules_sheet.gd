@@ -188,8 +188,8 @@ func _what_if(items: Array, view_data: Dictionary, width: float, y: float,
 	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
 	var rows: Array = (view_data.get("projected", {}) as Dictionary).get("rows", [])
 	var span := rank_limits(rows, focus)
-	var at_down: bool = active and rank <= span.x
-	var at_up: bool = active and rank >= span.y
+	var at_down: bool = rank <= span.x
+	var at_up: bool = rank >= span.y
 	var x := 24.0
 	items.append({"id": "rules:rank:down", "kind": "chip", "label": "−",
 		"disabled": at_down, "rect": Rect2(x, y, STEP_W, chip_h)})

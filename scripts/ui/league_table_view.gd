@@ -72,7 +72,9 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var group_h: float = TAB_H if grouped else 0.0
 	var extra: float = LeagueTableHead.arrow_extra(places, reading == FULL, order.key,
 		order.dir, touch)
-	var top: float = LeagueTableHead.rows_top(reading == FULL, touch, tab_h + group_h, extra)
+	var base := LeagueTableChrome.header_h(vp)
+	var top: float = LeagueTableHead.rows_top(reading == FULL, touch, tab_h + group_h, extra,
+		base)
 	var items: Array = []
 	var current := LeagueTableLayout.current_tab(comps, league_tab)
 	var strip: Dictionary = {}
@@ -90,7 +92,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	if grouped:
 		items.append_array(group_tabs(groups, vp, tab_h, group_tab))
 	items.append_array(LeagueTableHead.cells(places, reading == FULL, order.key, touch,
-		tab_h + group_h, order.dir, extra))
+		tab_h + group_h, order.dir, extra, base))
 	if reading == FORM:
 		items.append(LeagueTableLayout.form_caption(places, row_w, top))
 		top += LeagueFormColumns.CAPTION_H
@@ -238,7 +240,7 @@ static func group_tabs(groups: Array, vp: Vector2, offset: float, current: Strin
 		items.append({"id": "tbl:group:" + str(group), "kind": "choice",
 			"label": "GROUP " + str(group).replace("Group ", "").to_upper(),
 			"selected": str(group) == current, "pinned": true,
-			"rect": Rect2(x, LeagueChrome.HEADER + 2.0 + offset, w, 24.0)})
+			"rect": Rect2(x, LeagueTableChrome.header_h(vp) + 2.0 + offset, w, 24.0)})
 		x += w + gap
 	return items
 
