@@ -21,6 +21,15 @@ static func row_width(room: float, cols: int) -> float:
 	return ResponsiveGrid.cell_width(room, cols)
 
 
+static func cups_need() -> float:
+	var widest := maxf(UiChrome.text_width(UiTheme.bold(), CUPS_REASON, REASON_SIZE),
+		UiChrome.text_width(UiTheme.bold(), "CUPS", LABEL_SIZE))
+	for country in LeagueTiers.countries():
+		widest = maxf(widest, UiChrome.text_width(UiTheme.bold(),
+			LeagueFloors.cups_label(str(country)), LABEL_SIZE))
+	return widest + TickButton.BOX + TickButton.PAD * 2.0 + 10.0
+
+
 static func head_h() -> float:
 	return float(ChromeDensity.read_size(HEAD_SIZE)) * 1.4
 

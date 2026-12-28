@@ -251,6 +251,9 @@ func _tick_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	tick.setup(str(item.get("label", "")), bool(item.get("selected", false)),
 		bool(item.get("disabled", false)), str(item.get("reason", "")))
 	tick.settle(rect)
+	var hint := str(item.get("hint", ""))
+	if hint != "" and hints != null:
+		hints.add_text(rect, hint, true)
 
 
 func _region_at(index: int, rect: Rect2, item: Dictionary) -> void:

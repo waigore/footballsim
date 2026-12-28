@@ -157,7 +157,9 @@ static func _row(view: Dictionary, nation: String, floors: Dictionary, x: float,
 		"options": LeagueWizardCustom.floor_choices(nation)})
 	var ready := LeagueFloors.cups_eligible(nation, floors)
 	var cups_off: Array = view.get("cups_off", [])
-	items.append({"id": "wcups:" + nation, "kind": "tick", "label": "CUPS",
+	items.append({"id": "wcups:" + nation, "kind": "tick",
+		"label": LeagueFloors.cups_label(nation),
+		"hint": LeagueFloors.SEP.join(PackedStringArray(LeagueFloors.cup_names(nation))),
 		"rect": Rect2(control_x + select_w, y, cups_w, toggle_h),
 		"selected": ready and not cups_off.has(nation), "disabled": not ready,
 		"reason": "" if ready else "CUPS NEED A LEAGUE"})
