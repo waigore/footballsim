@@ -87,11 +87,17 @@ static func _links_table(links: Array, club_id: String, names: Dictionary) -> Di
 	var rows: Array = []
 	for link in links:
 		var other := partner_of(link, club_id)
-		rows.append({"cells": [role(link, club_id),
-			str((names.get(other, {}) as Dictionary).get("name", other)).to_upper(),
-			ClubLinkFlows.kind_label(str(link.get("kind", ""))), terms(link)],
+		var role_text := role(link, club_id)
+		var club_text := str((names.get(other, {}) as Dictionary).get("name", other)).to_upper()
+		var kind_text := ClubLinkFlows.kind_label(str(link.get("kind", "")))
+		var terms_text := terms(link)
+		rows.append({"cells": [role_text, club_text, kind_text, terms_text],
+			"sort_keys": [role_text, club_text, kind_text, terms_text],
 			"target": {"page": WikiModel.TEAM, "id": other}})
-	return {"k": "table", "cols": ["ROLE", "CLUB", "KIND", "TERMS"],
+	return {"k": "table", "table_id": "team.network",
+		"cols": ["ROLE", "CLUB", "KIND", "TERMS"],
+		"col_ids": ["role", "club", "kind", "terms"],
+		"sortable": [true, true, true, true],
 		"widths": [0.13, 0.27, 0.18, 0.42], "text_cols": [0, 1, 2, 3], "rows": rows}
 
 
@@ -104,12 +110,23 @@ static func _flow_blocks(club_id: String, links: Array) -> Array:
 		return []
 	var rows: Array = []
 	for move in moves:
-		rows.append({"cells": [str(move.get("player_name", "")).to_upper(),
-			flow_line(move, club_id), flow_fee(move)],
+		var player_text := str(move.get("player_name", "")).to_upper()
+		var move_text := flow_line(move, club_id)
+		var fee_text := flow_fee(move)
+		var partner := str(move.get("to_name", "")) \
+			if str(move.get("from_club_id", "")) == club_id \
+			else str(move.get("from_name", ""))
+		var fee_key: Variant = null
+		if str(move.get("kind", "")) != MarketDeals.LOAN and move.get("fee") != null:
+			fee_key = int(move.get("fee", 0))
+		rows.append({"cells": [player_text, move_text, fee_text],
+			"sort_keys": [player_text, partner, fee_key],
 			"target": {"page": WikiModel.PLAYER, "id": str(move.get("player_id", ""))}})
 	return [
 		{"k": "section", "text": "PIPELINE FLOW  ·  LAST %d SEASONS" % FLOW_SEASONS},
-		{"k": "table", "cols": ["PLAYER", "MOVE", "FEE"], "widths": [0.34, 0.40, 0.26],
+		{"k": "table", "table_id": "team.pipeline",
+			"cols": ["PLAYER", "MOVE", "FEE"], "col_ids": ["player", "move", "fee"],
+			"sortable": [true, true, true], "widths": [0.34, 0.40, 0.26],
 			"text_cols": [0, 1, 2], "rows": rows},
 	]
 

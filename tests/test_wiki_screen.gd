@@ -1898,6 +1898,126 @@ func test_sort_picker_hiding_the_sorted_column_falls_back_and_restores_without_s
 	Prefs.save_table_sorts({})
 
 
+func _page_block(table_id: String) -> Dictionary:
+	for raw in wiki.page_data.get("blocks", []):
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "table" \
+				and str(block.get("table_id", "")) == table_id:
+			return block
+	return {}
+
+
+func _head_of(table_id: String) -> Dictionary:
+	return _table_row(wiki.body.rows(), table_id)
+
+
+func test_sort_league_header_toggles_persists_and_keeps_queries() -> void:
+	Prefs.save_table_sorts({})
+	wiki.ui_scale = 1.0
+	wiki.touch = false
+	wiki.open(WikiModel.LEAGUE, "")
+	await get_tree().process_frame
+	var block := _page_block("league.table")
+	assert_false(block.is_empty(), "the league table block is missing")
+	var baseline := QueryMeter.measured("wiki:league")
+	var head := _head_of("league.table")
+	var content_top := float((head["rect"] as Rect2).position.y)
+	wiki.body.scroll_to(content_top + 10.0)
+	await get_tree().process_frame
+	head = _head_of("league.table")
+	var point := _col_point(head, "pts")
+	assert_eq(wiki.body.button_id(point), "wikisort:league.table:pts",
+		"the PTS header did not answer")
+	PLDatabase.query_count = 0
+	assert_true(wiki.tap(point), "the PTS header tap was not consumed")
+	assert_eq(PLDatabase.query_count, 0, "sorting the league table ran SQL")
+	assert_eq(QueryMeter.measured("wiki:league"), baseline,
+		"re-sorting the league table changed the cold-open query count")
+	assert_eq(str(block.get("sort_col", "")), "pts", "the league table did not sort by PTS")
+	assert_eq(str(block.get("sort_dir", "")), "desc",
+		"the first PTS press was not high-to-low")
+	assert_true(_descending(_keys_of(block, "pts")), "the league table is not PTS descending")
+	assert_eq(Prefs.load_table_sorts().get("league.table", {}), {"col": "pts", "dir": "desc"},
+		"the league sort was not saved")
+	var point2 := _col_point(_head_of("league.table"), "pts")
+	assert_true(wiki.tap(point2), "the second PTS header tap was not consumed")
+	assert_eq(str(block.get("sort_dir", "")), "asc", "the second PTS press did not flip direction")
+	assert_true(_ascending(_keys_of(block, "pts")), "the league table is not PTS ascending")
+	wiki.close()
+	wiki.open(WikiModel.LEAGUE, "")
+	await get_tree().process_frame
+	block = _page_block("league.table")
+	assert_eq(str(block.get("sort_col", "")), "pts", "the saved league sort did not reapply")
+	assert_eq(str(block.get("sort_dir", "")), "asc", "the saved league direction was lost")
+	assert_true(_ascending(_keys_of(block, "pts")), "the reopened league table is not PTS ascending")
+	wiki.close()
+	Prefs.save_table_sorts({})
+
+
+func test_sort_blank_header_press_is_consumed_without_side_effects() -> void:
+	Prefs.save_table_sorts({})
+	wiki.ui_scale = 1.0
+	wiki.touch = false
+	wiki.open(WikiModel.LEAGUE, "")
+	await get_tree().process_frame
+	if WikiTabs.desktop(wiki.design_vp()):
+		wiki.click("tab:RESULTS")
+		await get_tree().process_frame
+	var block := _page_block("league.results")
+	assert_false(block.is_empty(), "the league results block is missing")
+	var before: Array = []
+	for raw in block.get("rows", []):
+		before.append(str(((raw as Dictionary)["cells"] as Array)[1]))
+	var head := _head_of("league.results")
+	var content_top := float((head["rect"] as Rect2).position.y)
+	wiki.body.scroll_to(content_top)
+	await get_tree().process_frame
+	head = _head_of("league.results")
+	var rect: Rect2 = wiki.body.head_rect(head)
+	var widths: Array = head["widths"]
+	var base_w := float((head["rect"] as Rect2).size.x) - WikiTableLayout.open_space(head)
+	var x := (float(widths[0]) + float(widths[1]) + float(widths[2]) * 0.5) * base_w
+	var point: Vector2 = wiki.body.position + Vector2(x, rect.position.y + rect.size.y * 0.5)
+	assert_eq(wiki.body.button_id(point), "wikisort:league.results:",
+		"the blank score header did not name its door")
+	var stack_before: int = wiki.stack.size()
+	assert_true(wiki.tap(point), "the blank header press was not consumed")
+	assert_eq(wiki.stack.size(), stack_before, "the blank header opened a row")
+	assert_eq(Prefs.load_table_sorts(), {}, "the blank header wrote a sort preference")
+	var after: Array = []
+	for raw in block.get("rows", []):
+		after.append(str(((raw as Dictionary)["cells"] as Array)[1]))
+	assert_eq(after, before, "the blank header reordered the results")
+	assert_eq((head.get("col_ids", []) as Array)[2], "", "the blank column id was not empty")
+	assert_false(bool((head.get("sortable", []) as Array)[2]),
+		"the blank column is sortable in the header")
+	wiki.close()
+
+
+func test_sort_flow_table_headers_hit_by_painted_widths() -> void:
+	var body := WikiBody.new()
+	add_child(body)
+	body.size = Vector2(500.0, 200.0)
+	var block := {
+		"k": "table", "table_id": "test.flow", "cols": ["A", "B", "C"],
+		"col_ids": ["a", "b", "c"], "sortable": [true, true, true],
+		"widths": [0.25, 0.25, 0.5], "text_cols": [0, 1, 2],
+		"rows": [{"cells": ["1", "2", "3"], "sort_keys": [1, 2, 3]}],
+	}
+	body.set_page({"blocks": [block], "palette": WikiClubPalette.neutral()}, false)
+	var head := _table_row(body.rows(), "test.flow")
+	var rect: Rect2 = body.head_rect(head)
+	var base_w := float((head["rect"] as Rect2).size.x) - WikiTableLayout.open_space(head)
+	var y := rect.position.y + rect.size.y * 0.5
+	assert_eq(body.button_id(Vector2(0.1 * base_w, y)), "wikisort:test.flow:a",
+		"the first flow header did not answer")
+	assert_eq(body.button_id(Vector2(0.3 * base_w, y)), "wikisort:test.flow:b",
+		"the second flow header did not follow painted widths")
+	assert_eq(body.button_id(Vector2(0.9 * base_w, y)), "wikisort:test.flow:c",
+		"the last flow header did not follow painted widths")
+	body.queue_free()
+
+
 class _SortTapScreen:
 	extends Control
 	var body: WikiBody = null

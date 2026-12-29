@@ -7,9 +7,12 @@ static func league_blocks(competition_id: String) -> Array:
 	for record in _records(competition_id):
 		var premiers := str((record as Dictionary).get("premiers", ""))
 		var champions := str((record as Dictionary).get("champions", ""))
+		var season_index := int((record as Dictionary)["season_index"])
+		var premiers_name := LeagueTie.club_name(premiers)
+		var champions_name := LeagueTie.club_name(champions)
 		rows.append({
-			"cells": ["SEASON %d" % (int((record as Dictionary)["season_index"]) + 1),
-				LeagueTie.club_name(premiers), LeagueTie.club_name(champions)],
+			"cells": ["SEASON %d" % (season_index + 1), premiers_name, champions_name],
+			"sort_keys": [season_index, premiers_name, champions_name],
 			"target": {"page": WikiModel.TEAM, "id": champions},
 			"club_cell": 2,
 		})
@@ -17,7 +20,10 @@ static func league_blocks(competition_id: String) -> Array:
 		return []
 	rows.reverse()
 	return [{"k": "section", "text": "PREMIERS AND CHAMPIONS"},
-		{"k": "table", "cols": ["SEASON", "PREMIERS · LADDER 1ST", "CHAMPIONS · GRAND FINAL"],
+		{"k": "table", "table_id": "league.honours",
+			"cols": ["SEASON", "PREMIERS · LADDER 1ST", "CHAMPIONS · GRAND FINAL"],
+			"col_ids": ["season", "premiers", "champions"],
+			"sortable": [true, true, true],
 			"widths": [0.20, 0.40, 0.40], "text_cols": [0, 1, 2], "rows": rows}]
 
 
