@@ -261,8 +261,10 @@ func test_the_svff_matchday_homegrown_cue_reads_on_the_briefing_and_squad() -> v
 	var roster := {"blocks": []}
 	WikiTeamRoster.append_registration(roster, club)
 	var kv := _kv_of(roster)
-	assert_eq(str(kv.get("MATCHDAY", "")), "MIN 50% HOMEGROWN · MAX 9 NON-HOMEGROWN",
-		"the Allsvenskan roster hid the SvFF matchday rule")
+	assert_false(kv.has("MATCHDAY"),
+		"the Allsvenskan roster still printed the static SvFF matchday rule")
+	assert_true(kv.is_empty(),
+		"a comfortable Allsvenskan roster printed a summary: %s" % str(kv))
 	var other_row: Dictionary = PLDatabase.row(
 		"SELECT id, name FROM club WHERE competition_id = 'ASV' AND stub = 0 "
 		+ "AND id <> ? ORDER BY id LIMIT 1;", [club])

@@ -239,7 +239,7 @@ func test_the_club_page_shows_the_state_the_ceiling_and_the_projection() -> void
 	LeagueSave.current.set_date(OPEN_DATE)
 	var page := WikiTeam.page(club)
 	var found := false
-	var labels: Array = []
+	var values := {}
 	var kv_seen := false
 	var projection := ""
 	for block in page.get("blocks", []):
@@ -255,12 +255,19 @@ func test_the_club_page_shows_the_state_the_ceiling_and_the_projection() -> void
 		if str(row.get("k", "")) == "kv" and not kv_seen:
 			kv_seen = true
 			for item in row.get("items", []):
-				labels.append(str((item as Array)[0]))
+				var pair: Array = item
+				values[str(pair[0])] = str(pair[1])
 		if str(row.get("k", "")) == "note":
 			projection = str(row.get("text", ""))
 	assert_true(found, "the club page carries no SQUAD section")
-	for want in ["STATE", "SLOTS", "HOMEGROWN"]:
-		assert_in(want, labels, "the squad summary lost the %s line" % want)
+	assert_false(values.has("STATE"), "the old STATE row survived")
+	assert_false(values.has("LIST STATUS"), "a registered club printed a list status")
+	assert_eq(str(values.get("SLOTS", "")), "24 / 25 · 1 LEFT",
+		"the tight slots row is wrong")
+	assert_false(values.has("ASSOCIATION"), "the domestic summary kept the UEFA association row")
+	if values.has("HOMEGROWN"):
+		assert_true(str(values["HOMEGROWN"]).ends_with("/ MIN 8"),
+			"the homegrown row lost its MIN format")
 	assert_true(projection.contains("EXEMPT TURN 21"),
 		"the club page carries no projection line: %s" % projection)
 

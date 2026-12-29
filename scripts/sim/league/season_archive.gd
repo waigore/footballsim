@@ -46,6 +46,49 @@ static func write(season: LeagueSeason, season_index: int) -> Dictionary:
 	return {"clubs": clubs, "players": players}
 
 
+static func archive_cycle(season: LeagueSeason, comps: Array, played_index: int) -> int:
+	if season == null or comps.is_empty():
+		return 0
+	var written := 0
+	var rows: Array = []
+	for cid in comps:
+		for raw in season.record.standings.table(str(cid)):
+			var row: Dictionary = raw
+			rows.append([played_index, str(cid), str(row.get("club_id", "")),
+				str(row.get("club_name", "")), int(row.get("position", 0)),
+				int(row.get("played", 0)), int(row.get("won", 0)), int(row.get("drawn", 0)),
+				int(row.get("lost", 0)), int(row.get("gf", 0)), int(row.get("ga", 0)),
+				int(row.get("points", 0)), str(row.get("group", ""))])
+			written += 1
+	PLDatabase.insert_many("season_archive", ["season_index", "competition_id", "club_id",
+		"club_name", "position", "played", "won", "drawn", "lost", "gf", "ga", "points",
+		"group_id"], rows, "REPLACE")
+	return written
+
+
+static func archive_players(season: LeagueSeason, comps: Array, played_index: int) -> int:
+	if season == null or season.save == null or comps.is_empty():
+		return 0
+	var rows := PLDatabase.select_in(
+		"SELECT s.player_id, COALESCE(p.name, '') AS player_name, s.competition_id, "
+		+ "s.club_id, s.apps, s.goals, s.assists, s.yellow, s.red "
+		+ "FROM league_player_stat s LEFT JOIN player p ON p.id = s.player_id WHERE",
+		"s.competition_id", comps)
+	var binds: Array = []
+	for raw in rows:
+		var row: Dictionary = raw
+		binds.append([played_index, str(row.get("player_id", "")),
+			str(row.get("player_name", "")), str(row.get("competition_id", "")),
+			str(row.get("club_id", "")), int(row.get("apps", 0)), int(row.get("goals", 0)),
+			int(row.get("assists", 0)), int(row.get("yellow", 0)), int(row.get("red", 0))])
+	if binds.is_empty():
+		return 0
+	PLDatabase.insert_many("player_season_archive", ["season_index", "player_id",
+		"player_name", "competition_id", "club_id", "apps", "goals", "assists",
+		"yellow", "red"], binds, "REPLACE")
+	return binds.size()
+
+
 static func clear_live(season: LeagueSeason) -> bool:
 	if season == null or season.save == null or not season.save.ensure_open():
 		return false

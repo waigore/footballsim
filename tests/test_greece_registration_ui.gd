@@ -49,5 +49,6 @@ func test_greek_registration_summary_exposes_senior_and_matchday_caps() -> void:
 				non_eu = str(pair[1])
 			if str(pair[0]) == "MATCHDAY":
 				matchday = str(pair[1])
-	assert_true(non_eu.contains("SENIOR"), "the roster hid the senior non-EU cue: %s" % non_eu)
-	assert_eq(matchday, "MAX 5 NON-EU", "the roster hid the matchday cue: %s" % matchday)
+	assert_eq(non_eu, "7 / MAX 8 · SENIOR 5 / MAX 5",
+		"the roster lost the senior non-EU cue: %s" % non_eu)
+	assert_eq(matchday, "", "the roster still printed the static matchday cue")

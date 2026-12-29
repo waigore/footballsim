@@ -107,6 +107,8 @@ func test_the_korea_cup_pool_and_the_split_read_clean_and_catch_drift() -> void:
 	_fresh("pool")
 	assert_eq(GeometryKoreaScopes.cup_breaches(), [], "the Korea Cup pool breaches its geometry")
 	assert_eq(GeometrySplitScopes.split_breaches(), [], "Final A and B breach the split")
+	assert_eq(GeometryKoreaScopes.split_breaches(), [],
+		"the Korean split owner breaches Final A and B")
 	var row := PLDatabase.row("SELECT home_club_id, away_club_id FROM league_fixture "
 		+ "WHERE competition_id = 'KL1' AND matchday > 33 ORDER BY id LIMIT 1;")
 	var other := PLDatabase.row("SELECT home_club_id FROM league_fixture WHERE competition_id "
@@ -121,6 +123,8 @@ func test_the_korea_cup_pool_and_the_split_read_clean_and_catch_drift() -> void:
 		[str(other["home_club_id"])])
 	assert_true(_ids(GeometrySplitScopes.split_breaches()).has(SPLIT_ID),
 		"a fixture across Final A and B was not caught")
+	assert_true(_ids(GeometryKoreaScopes.split_breaches()).has(SPLIT_ID),
+		"the Korean split owner missed a fixture across Final A and B")
 	for step in _plant("korea_cup_outsider")["sql"]:
 		PLDatabase.execute(str((step as Dictionary)["sql"]))
 	assert_true(_ids(GeometryKoreaScopes.cup_breaches()).has(CUP_ID),

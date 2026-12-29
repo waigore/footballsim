@@ -159,3 +159,34 @@ func test_the_pipeline_flow_line_points_at_the_other_club() -> void:
 		"from_club_id": "ESP-GIR1", "to_club_id": "ENG-MCI1", "to_name": "Manchester City"}
 	assert_eq(WikiTeamNetwork.flow_line(sale, "ESP-GIR1"), "→ MANCHESTER CITY", "the arrow is wrong")
 	assert_true(WikiTeamNetwork.flow_fee(sale).ends_with("+ 20%"), "the sell-on fell off the fee")
+
+
+func _deal(id: String, from_club: String, to_club: String, fee: int, season_index: int,
+		kind: String = "permanent") -> void:
+	var player := str(PLDatabase.row("SELECT id FROM player WHERE club_id = ? ORDER BY id LIMIT 1;",
+		[from_club]).get("id", ""))
+	PLDatabase.execute(
+		"INSERT INTO deal (id, kind, season_index, state, from_club_id, to_club_id, player_id, "
+		+ "fee, sell_on, signed_on) VALUES (?, ?, ?, 'signed', ?, ?, ?, ?, 0.2, ?);",
+		[id, kind, season_index, from_club, to_club, player, fee, DATE])
+
+
+func test_the_pipeline_table_sorts_by_partner_and_fee_numeric() -> void:
+	var season = _network("pipeline sort")
+	var index: int = season.save.season_index()
+	_deal("deal:sort:1", "ESP-GIR1", "ENG-MCI1", 30000000, index)
+	_deal("deal:sort:2", "ENG-MCI1", "ESP-GIR1", 0, index, "loan")
+	var page := WikiTeam.page("ESP-GIR1")
+	var tables := WikiTableChecks.tables(self, "team", page)
+	assert_true(tables.has("team.pipeline"), "the pipeline table lost its team.pipeline id")
+	var block: Dictionary = tables["team.pipeline"]
+	var fee_keys := WikiTableChecks.sorted_keys(self, block, "fee", "desc")
+	assert_eq(fee_keys.size(), 2, "the pipeline table lost a move")
+	assert_eq(int(fee_keys[0]), 30000000, "a paid move did not rank above a loan")
+	assert_null(fee_keys[1], "a loan fee was not an empty key")
+	WikiTableChecks.sorted_keys(self, block, "move", "asc")
+	var idx := (block.get("col_ids", []) as Array).find("move")
+	for raw in block.get("rows", []):
+		var key := str(((raw as Dictionary)["sort_keys"] as Array)[idx])
+		assert_eq(key, "Manchester City", "the move key did not use the partner club name")
+	WikiTableChecks.sorted_keys(self, block, "player", "asc")

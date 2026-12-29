@@ -205,6 +205,8 @@ func test_the_super_league_split_locks_and_rebuilds() -> void:
 				"%s and %s do not meet three times across the split" % [home, away])
 	assert_eq(GeometrySplitScopes.split_breaches().size(), 0,
 		"the installed Super League split breached C-GEOM-12")
+	assert_eq(GeometrySwissScopes.split_breaches().size(), 0,
+		"the Swiss split owner breached C-GEOM-12")
 	var sixth := str((lock["top"] as Array)[5])
 	var seventh := str((lock["bottom"] as Array)[0])
 	PLDatabase.execute(
@@ -256,6 +258,8 @@ func test_the_split_oracle_catches_a_cross_band_fixture() -> void:
 		[outsider, str(row["id"])])
 	assert_true(GeometrySplitScopes.split_breaches().size() > 0,
 		"a fixture across the Swiss groups passed the oracle")
+	assert_true(GeometrySwissScopes.split_breaches().size() > 0,
+		"the Swiss split owner missed a fixture across the groups")
 
 
 func test_the_tiebreak_counts_away_games_in_direct_encounters() -> void:

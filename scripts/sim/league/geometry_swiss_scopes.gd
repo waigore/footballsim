@@ -11,6 +11,13 @@ static func breaches() -> Array:
 	return found
 
 
+static func split_breaches() -> Array:
+	return GeometrySplitBandScopes.two_band_breaches({"cid": "SSL", "after": TwoBandSplit.AFTER,
+		"pre": TwoBandSplit.PRE, "band": TwoBandSplit.HALF, "rounds": TwoBandSplit.ROUNDS,
+		"legs": 1, "name": "Swiss Super League",
+		"labels": ["Championship Group", "Relegation Group"], "lock": TwoBandSplit.locked})
+
+
 static func _club_breaches() -> Array:
 	var found: Array = []
 	var lie := PLDatabase.rows(

@@ -166,7 +166,10 @@ static func window(club_id: String, competition_id: String, date: String = "") -
 
 
 static func line(club_id: String, competition_id: String, date: String = "") -> String:
-	var state := window(club_id, competition_id, date)
+	return window_line(window(club_id, competition_id, date))
+
+
+static func window_line(state: Dictionary) -> String:
 	var closes := str(state.get("closes_on", ""))
 	if bool(state.get("open", false)):
 		return "SUBSEQUENT · OPENS %s · %d / %d USED" % [

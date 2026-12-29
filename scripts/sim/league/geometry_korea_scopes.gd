@@ -124,6 +124,13 @@ static func cup_breaches() -> Array:
 		LeagueCupPools.reading(LeagueSave.current, KOREA_CUP))
 
 
+static func split_breaches() -> Array:
+	return GeometrySplitBandScopes.two_band_breaches({"cid": "KL1",
+		"after": TwoBandSplit.AFTER, "pre": TwoBandSplit.PRE, "band": TwoBandSplit.HALF,
+		"rounds": TwoBandSplit.HALF - 1, "legs": 1, "name": "K League 1",
+		"labels": ["Final A", "Final B"], "lock": TwoBandSplit.locked})
+
+
 static func pool_breaches(rounds: Dictionary, sources: Dictionary) -> Array:
 	if rounds.is_empty():
 		return []

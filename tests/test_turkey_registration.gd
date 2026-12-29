@@ -290,7 +290,7 @@ func test_a_legal_26_player_turkish_list_reads_under_the_ceiling() -> void:
 			labels.append(str(pair[0]))
 			if str(pair[0]) == "SLOTS":
 				slots_label = str(pair[1])
-	assert_eq(slots_label, "26 / 28", "the squad list view read another ceiling")
+	assert_eq(slots_label, "26 / 28 · 2 LEFT", "the squad list view read another ceiling")
 	assert_false(labels.has("HOMEGROWN"), "the squad list view kept the homegrown row")
 	_make_list(club, "TSL", 18, 10, 0)
 	var full := MarketLists.registrable(outsider, club, "TSL")

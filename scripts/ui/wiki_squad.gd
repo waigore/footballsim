@@ -23,11 +23,15 @@ static func door_text(state: Dictionary) -> String:
 static func _table_block(cache: Dictionary, state: Dictionary) -> Dictionary:
 	WikiSquadCache.ensure_batches(cache, state.get("columns", []))
 	var columns := WikiSquadCache.visible_columns(cache, state)
+	var col_ids: Array = []
+	var sortable: Array = []
 	var heads: Array = []
 	var widths: Array = []
 	var text_cols: Array = []
 	var flag_col := -1
 	for id in columns:
+		col_ids.append(str(id))
+		sortable.append(true)
 		var spec := WikiSquadColumns.spec(str(id))
 		heads.append(str(spec.get("head", "")))
 		widths.append(float(spec.get("width", 44.0)))
@@ -42,11 +46,14 @@ static func _table_block(cache: Dictionary, state: Dictionary) -> Dictionary:
 		var built := WikiSquadCells.cells(player, cache, columns)
 		rows.append({
 			"cells": built["cells"],
+			"sort_keys": WikiSquadCells.sort_keys(player, cache, columns),
 			"target": {"page": WikiModel.PLAYER, "id": str(player.get("id", ""))},
 			"club_cell": 1, "flag": built["flag"],
 		})
 	return {
-		"k": "table", "squad_table": true, "fixed": true,
+		"k": "table", "squad_table": true, "fixed": true, "table_id": "team.squad",
+		"col_ids": col_ids, "sortable": sortable,
+		"sort_dirs": {"num": "asc", "pos": "asc", "expires": "asc"},
 		"pinned": WikiSquadColumns.PINNED.size(), "cols": heads, "min_widths": widths,
 		"text_cols": text_cols, "flag_col": flag_col, "rows": rows,
 	}
@@ -66,5 +73,7 @@ static func refresh(page: Dictionary, state: Dictionary) -> void:
 			continue
 		if not bool(block.get("squad_table", false)):
 			continue
-		for key in ["cols", "min_widths", "text_cols", "flag_col", "rows"]:
+		for key in ["table_id", "cols", "col_ids", "sortable", "sort_dirs", "min_widths",
+				"text_cols", "flag_col", "rows"]:
 			block[key] = table[key]
+		block.erase("_builder_rows")

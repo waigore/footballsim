@@ -65,6 +65,53 @@ func _notes_of(out: Dictionary) -> Array:
 	return notes
 
 
+func _make_list(club_id: String, competition_id: String, turks: int,
+		senior_foreign: int, young_foreign: int) -> void:
+	PLDatabase.execute(
+		"DELETE FROM player_registration WHERE club_id = ? AND competition_id = ?;",
+		[club_id, competition_id])
+	var total := turks + senior_foreign + young_foreign
+	var ids: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM player WHERE club_id <> '' AND id NOT IN "
+			+ "(SELECT player_id FROM player_registration WHERE competition_id = ?) "
+			+ "ORDER BY id LIMIT ?;", [competition_id, total]):
+		ids.append(str(row["id"]))
+	assert_eq(ids.size(), total, "the seed ran out of players for the Turkish list")
+	var rows: Array = []
+	var index := 0
+	for i in range(turks):
+		var pid := str(ids[index])
+		index += 1
+		PLDatabase.execute(
+			"UPDATE player SET nationality = 'Türkiye', age = 25, "
+			+ "date_of_birth = '1995-01-01', pos = ? WHERE id = ?;",
+			["GK" if i < 2 else "CB", pid])
+		rows.append([pid, competition_id, club_id, "permanent", "registered", "", "", 0, 0,
+			club_id, "TUR", "ok", ""])
+	for i in range(senior_foreign):
+		var pid := str(ids[index])
+		index += 1
+		PLDatabase.execute(
+			"UPDATE player SET nationality = 'Brazil', age = 26, "
+			+ "date_of_birth = '1994-01-01', pos = 'CB' WHERE id = ?;", [pid])
+		rows.append([pid, competition_id, club_id, "permanent", "registered", "", "", 0, 0,
+			"", "TUR", "ok", ""])
+	for i in range(young_foreign):
+		var pid := str(ids[index])
+		index += 1
+		PLDatabase.execute(
+			"UPDATE player SET nationality = 'Brazil', age = 19, "
+			+ "date_of_birth = '2007-01-01', pos = 'ST' WHERE id = ?;", [pid])
+		rows.append([pid, competition_id, club_id, "permanent", "registered", "", "", 0, 1,
+			"", "TUR", "ok", ""])
+	PLDatabase.insert_many("player_registration",
+		["player_id", "competition_id", "club_id", "kind", "state", "reason", "deal_id",
+		"season_index", "u21_exempt", "homegrown_club_id", "association", "permit_state",
+		"permit_reason"], rows, "REPLACE")
+	PLDatabase.invalidate_caches()
+
+
 func test_turkey_rules_and_bands_read_the_tff_chain_and_ladder() -> void:
 	var current = _fresh()
 	var tsl := CompetitionProjectionRules.domestic(current, "TSL")
@@ -151,23 +198,28 @@ func test_turkey_registration_summary_exposes_foreign_quota_and_cup_exemption() 
 	var tsl_roster := {"blocks": []}
 	WikiTeamRoster.append_registration(tsl_roster, tsl)
 	var tsl_kv := _kv_of(tsl_roster)
-	assert_true(str(tsl_kv.get("FOREIGN", "")).contains("14 (10+4)"),
-		"the Super Lig roster hid the foreign quota: %s" % str(tsl_kv.get("FOREIGN", "")))
-	assert_true(str(tsl_kv.get("DOMESTIC", "")).contains("/ 14"),
-		"the Super Lig roster hid the Turkish floor: %s" % str(tsl_kv.get("DOMESTIC", "")))
-	assert_false(tsl_kv.has("HOMEGROWN"), "the Super Lig roster drew a homegrown floor")
-	assert_false(tsl_kv.has("MATCHDAY"), "the Super Lig roster drew a matchday cap")
-	assert_true(" ".join(PackedStringArray(_notes_of(tsl_roster))).contains("CUP EXEMPTION"),
-		"the Season 1 Super Lig roster hid the cup exemption cue")
+	assert_true(tsl_kv.is_empty(),
+		"a comfortable Super Lig roster printed a summary: %s" % str(tsl_kv))
+	assert_false(" ".join(PackedStringArray(_notes_of(tsl_roster))).contains("CUP EXEMPTION"),
+		"a healthy Season 1 Super Lig roster printed the cup exemption cue")
+	_make_list(tsl, "TSL", 13, 15, 0)
+	var short_roster := {"blocks": []}
+	WikiTeamRoster.append_registration(short_roster, tsl)
+	var short_kv := _kv_of(short_roster)
+	assert_eq(str(short_kv.get("LIST STATUS", "")), "PROVISIONAL",
+		"the short Super Lig roster lost its list status")
+	assert_eq(str(short_kv.get("DOMESTIC", "")), "13 / MIN 14",
+		"the Super Lig roster hid the Turkish floor: %s" % str(short_kv.get("DOMESTIC", "")))
+	assert_eq(str(short_kv.get("FOREIGN", "")),
+		"15 / MAX 14 · SENIOR 15 / MAX 10 · OVER LIMIT",
+		"the Super Lig roster hid the foreign quota: %s" % str(short_kv.get("FOREIGN", "")))
+	assert_true(" ".join(PackedStringArray(_notes_of(short_roster))).contains("CUP EXEMPTION"),
+		"a non-registered Season 1 Super Lig roster hid the cup exemption cue")
 	var tl1_roster := {"blocks": []}
 	WikiTeamRoster.append_registration(tl1_roster, tl1)
 	var tl1_kv := _kv_of(tl1_roster)
-	assert_true(str(tl1_kv.get("FOREIGN", "")).contains("8 (6+2)"),
-		"the 1. Lig roster hid the foreign quota: %s" % str(tl1_kv.get("FOREIGN", "")))
-	assert_true(str(tl1_kv.get("DOMESTIC", "")).contains("/ 18"),
-		"the 1. Lig roster hid the Turkish floor: %s" % str(tl1_kv.get("DOMESTIC", "")))
-	assert_eq(str(tl1_kv.get("MATCHDAY", "")), "MAX 6 FOREIGNERS ON PITCH",
-		"the 1. Lig roster hid the on-pitch foreign cap")
+	assert_eq(tl1_kv, {"DOMESTIC": "18 / MIN 18"},
+		"the 1. Lig roster lost its at-floor Turkish cue: %s" % str(tl1_kv))
 	assert_eq(MarketDealCopy.reason("foreign_cap"), "OVER THE FOREIGN CAP",
 		"the foreign cap has no copy")
 	assert_eq(MarketDealCopy.reason("senior_foreign_cap"), "OVER THE SENIOR FOREIGN CAP",
@@ -202,9 +254,15 @@ func test_turkey_squad_list_reads_the_28_slot_ceiling_and_hides_the_homegrown_fl
 	var roster := {"blocks": []}
 	WikiTeamRoster.append_registration(roster, tsl)
 	var kv := _kv_of(roster)
-	assert_true(str(kv.get("SLOTS", "")).ends_with("/ 28"),
-		"the squad list view hid the 28-slot ceiling: %s" % str(kv.get("SLOTS", "")))
+	assert_true(kv.is_empty(), "a comfortable 16-slot list printed a summary: %s" % str(kv))
 	assert_false(kv.has("HOMEGROWN"), "the squad list view kept the 8-homegrown row")
+	_make_list(tsl, "TSL", 18, 10, 0)
+	var full := {"blocks": []}
+	WikiTeamRoster.append_registration(full, tsl)
+	var full_kv := _kv_of(full)
+	assert_eq(str(full_kv.get("SLOTS", "")), "28 / 28",
+		"the squad list view did not read the 28-slot ceiling: %s" % str(full_kv.get("SLOTS", "")))
+	assert_false(full_kv.has("HOMEGROWN"), "the squad list view kept the 8-homegrown row")
 	var tl1 := _club_of("TL1")
 	assert_eq(int(MarketLists.list_reading(tl1, "TL1").get("slots", 0)), 28,
 		"the 1. Lig squad list reading lost the 28-slot ceiling")

@@ -1219,6 +1219,204 @@ func test_the_manager_page_refreshes_palette_on_a_data_change() -> void:
 		"the live manager refresh jumped the scroll position")
 
 
+func _first_sortable(page_data: Dictionary) -> Dictionary:
+	for raw in page_data.get("blocks", []):
+		var block: Dictionary = raw
+		if str(block.get("k", "")) != "table":
+			continue
+		var col_ids: Array = block.get("col_ids", [])
+		var sortable: Array = block.get("sortable", [])
+		for i in range(col_ids.size()):
+			if bool(sortable[i]) and str(col_ids[i]) != "":
+				return {"table_id": str(block.get("table_id", "")),
+					"col": str(col_ids[i])}
+	return {}
+
+
+func _sort_table(page_data: Dictionary, table_id: String) -> Dictionary:
+	for raw in page_data.get("blocks", []):
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "table" \
+				and str(block.get("table_id", "")) == table_id:
+			return block
+	return {}
+
+
+func test_bound_encyclopedia_tables_carry_ids_and_typed_keys() -> void:
+	var current := _fresh("sort_bound_pages", DAY1)
+	var scorer_id := str(current.record.report.top_scorers(5)[0]["player_id"])
+	var scorer_club := str(WikiModel.repo().player(scorer_id).get("club_id", ""))
+	assert_ne(scorer_club, "", "the top scorer has no club")
+	var league := WikiTableChecks.tables(self, "league", WikiModel.page(WikiModel.LEAGUE, ""))
+	for table_id in ["league.table", "league.scorers", "league.results"]:
+		assert_true(league.has(table_id), "the bound league page lost %s" % table_id)
+	var results: Dictionary = league["league.results"]
+	for key in WikiTableChecks.sorted_keys(self, results, "date", "desc"):
+		if not WikiTableSort.is_empty(key):
+			assert_true(WikiTableSort.is_iso_date(str(key)),
+				"a bound result key is formatted: %s" % str(key))
+	WikiTableChecks.sorted_keys(self, results, "home", "asc")
+	WikiTableChecks.sorted_keys(self, results, "away", "asc")
+	var scorers: Dictionary = league["league.scorers"]
+	WikiTableChecks.sorted_keys(self, scorers, "player", "asc")
+	WikiTableChecks.sorted_keys(self, scorers, "club", "asc")
+	WikiTableChecks.sorted_keys(self, scorers, "apps", "desc")
+	WikiTableChecks.sorted_keys(self, scorers, "goals", "desc")
+	WikiTableChecks.sorted_keys(self, league["league.table"], "pos", "asc")
+	WikiTableChecks.sorted_keys(self, league["league.table"], "pts", "desc")
+	var team := WikiTableChecks.tables(self, "team", WikiModel.page(WikiModel.TEAM, scorer_club))
+	for table_id in ["team.squad", "team.results", "team.fixtures", "team.scorers"]:
+		assert_true(team.has(table_id), "the bound club page lost %s" % table_id)
+	var fixtures: Dictionary = team["team.fixtures"]
+	assert_eq(fixtures.get("col_ids", []), ["date", "gw", "fixture"],
+		"the bound fixtures lost their gameweek column")
+	for key in WikiTableChecks.sorted_keys(self, fixtures, "gw", "asc"):
+		if not WikiTableSort.is_empty(key):
+			assert_eq(typeof(key), TYPE_INT, "a gameweek key was not numeric")
+	WikiTableChecks.sorted_keys(self, fixtures, "date", "asc")
+	WikiTableChecks.sorted_keys(self, fixtures, "fixture", "asc")
+	WikiTableChecks.sorted_keys(self, team["team.results"], "date", "desc")
+	WikiTableChecks.sorted_keys(self, team["team.results"], "fixture", "asc")
+	WikiTableChecks.sorted_keys(self, team["team.scorers"], "apps", "desc")
+	WikiTableChecks.sorted_keys(self, team["team.scorers"], "goals", "desc")
+	if team.has("team.lists"):
+		var lists: Dictionary = team["team.lists"]
+		for key in WikiTableChecks.sorted_keys(self, lists, "pos", "asc"):
+			if not WikiTableSort.is_empty(key):
+				assert_eq(typeof(key), TYPE_INT, "a list position key was not an integer rank")
+		WikiTableChecks.sorted_keys(self, lists, "player", "asc")
+		WikiTableChecks.sorted_keys(self, lists, "trained", "asc")
+		WikiTableChecks.sorted_keys(self, lists, "state", "asc")
+	if team.has("team.academy"):
+		var academy: Dictionary = team["team.academy"]
+		assert_false(bool((academy.get("sortable", []) as Array)[6]),
+			"the academy action column became sortable")
+		WikiTableChecks.sorted_keys(self, academy, "player", "asc")
+		WikiTableChecks.sorted_keys(self, academy, "role", "asc")
+		WikiTableChecks.sorted_keys(self, academy, "age", "desc")
+		WikiTableChecks.sorted_keys(self, academy, "phase", "asc")
+	var player := WikiTableChecks.tables(self, "player", WikiModel.page(WikiModel.PLAYER, scorer_id))
+	assert_true(player.has("player.log"), "the bound player page lost its match log")
+	var log: Dictionary = player["player.log"]
+	for key in WikiTableChecks.sorted_keys(self, log, "date", "desc"):
+		if not WikiTableSort.is_empty(key):
+			assert_true(WikiTableSort.is_iso_date(str(key)), "a match log date key is formatted")
+	for key in WikiTableChecks.sorted_keys(self, log, "gw", "desc"):
+		if not WikiTableSort.is_empty(key):
+			assert_eq(typeof(key), TYPE_INT, "a match log gameweek key was not numeric")
+	for key in WikiTableChecks.sorted_keys(self, log, "opponent", "asc"):
+		if not WikiTableSort.is_empty(key):
+			assert_false(str(key).contains("("), "the opponent key kept its H/A marker")
+	WikiTableChecks.sorted_keys(self, log, "score", "desc")
+	WikiTableChecks.sorted_keys(self, log, "his_part", "asc")
+	assert_true(player.has("player.career"), "the bound player page lost its career table")
+	var career: Dictionary = player["player.career"]
+	for key in WikiTableChecks.sorted_keys(self, career, "season", "desc"):
+		if not WikiTableSort.is_empty(key):
+			assert_eq(typeof(key), TYPE_INT, "a career season key was not numeric")
+	WikiTableChecks.sorted_keys(self, career, "club", "asc")
+	WikiTableChecks.sorted_keys(self, career, "comp", "asc")
+	WikiTableChecks.sorted_keys(self, career, "apps", "desc")
+	WikiTableChecks.sorted_keys(self, career, "goals", "desc")
+	WikiTableChecks.sorted_keys(self, career, "assists", "desc")
+	if player.has("player.transfers"):
+		var transfers: Dictionary = player["player.transfers"]
+		WikiTableChecks.sorted_keys(self, transfers, "club", "asc")
+		WikiTableChecks.sorted_keys(self, transfers, "from", "desc")
+		WikiTableChecks.sorted_keys(self, transfers, "to", "desc")
+		WikiTableChecks.sorted_keys(self, transfers, "fee", "desc")
+	var manager_id := str(JobSeat.row(CLUB).get("manager_id", ""))
+	if manager_id != "":
+		var manager := WikiTableChecks.tables(self, "manager",
+			WikiModel.page(WikiModel.MANAGER, manager_id))
+		if manager.has("manager.spells"):
+			var spells: Dictionary = manager["manager.spells"]
+			for key in WikiTableChecks.sorted_keys(self, spells, "dates", "desc"):
+				if not WikiTableSort.is_empty(key):
+					assert_true(WikiTableSort.is_iso_date(str(key)),
+						"a spell date key is formatted: %s" % str(key))
+			WikiTableChecks.sorted_keys(self, spells, "club", "asc")
+			WikiTableChecks.sorted_keys(self, spells, "role", "asc")
+			WikiTableChecks.sorted_keys(self, spells, "points", "desc")
+			WikiTableChecks.sorted_keys(self, spells, "trophies", "desc")
+	var cup := WikiTableChecks.tables(self, "cup", WikiModel.page(WikiModel.CUP, "FAC"))
+	for table_id in cup:
+		var block: Dictionary = cup[table_id]
+		if table_id == "cup.bracket":
+			assert_eq((block.get("col_ids", []) as Array)[1], "",
+				"the bracket separator lost its blank id")
+			assert_false(bool((block.get("sortable", []) as Array)[1]),
+				"the bracket separator is sortable")
+			WikiTableChecks.sorted_keys(self, block, "home", "asc")
+			WikiTableChecks.sorted_keys(self, block, "away", "asc")
+			WikiTableChecks.sorted_keys(self, block, "score", "desc")
+		elif table_id == "cup.fixtures":
+			WikiTableChecks.sorted_keys(self, block, "date", "asc")
+			WikiTableChecks.sorted_keys(self, block, "home", "asc")
+			WikiTableChecks.sorted_keys(self, block, "away", "asc")
+		elif table_id == "cup.results":
+			WikiTableChecks.sorted_keys(self, block, "date", "desc")
+			WikiTableChecks.sorted_keys(self, block, "home", "asc")
+			WikiTableChecks.sorted_keys(self, block, "away", "asc")
+
+
+func test_saved_sorts_reapply_on_every_bound_page_and_absent_columns_fall_back() -> void:
+	var current := _fresh("sort_reapply_bound", DAY1)
+	var scorer_id := str(current.record.report.top_scorers(5)[0]["player_id"])
+	var manager_id := str(JobSeat.row(CLUB).get("manager_id", ""))
+	var pages := [[WikiModel.LEAGUE, ""], [WikiModel.TEAM, CLUB],
+		[WikiModel.PLAYER, scorer_id], [WikiModel.CUP, "FAC"]]
+	if manager_id != "":
+		pages.append([WikiModel.MANAGER, manager_id])
+	var backup := Prefs.load_table_sorts()
+	wiki.ui_scale = 1.0
+	for entry in pages:
+		var kind := str(entry[0])
+		var page_id := str(entry[1])
+		if wiki.is_open():
+			wiki.close()
+		wiki.open(kind, page_id)
+		await get_tree().process_frame
+		var target := _first_sortable(wiki.page_data)
+		if target.is_empty():
+			assert_ne(kind, WikiModel.LEAGUE, "the bound league page has no sortable table")
+			continue
+		var table_id := str(target["table_id"])
+		var col_id := str(target["col"])
+		wiki.sync.refresh()
+		var baseline := QueryMeter.measured("wiki:%s" % kind)
+		Prefs.save_table_sorts({table_id: {"col": col_id, "dir": "asc"}})
+		wiki.sync.refresh()
+		assert_eq(QueryMeter.measured("wiki:%s" % kind), baseline,
+			"a saved sort added page queries on %s" % kind)
+		var block := _sort_table(wiki.page_data, table_id)
+		assert_false(block.is_empty(), "the %s page lost %s after refresh" % [kind, table_id])
+		assert_eq(str(block.get("sort_col", "")), col_id,
+			"a saved sort did not reapply on %s" % kind)
+		assert_eq(str(block.get("sort_dir", "")), "asc",
+			"the saved sort direction was lost on %s" % kind)
+		var absent := {table_id: {"col": "missing_column", "dir": "asc"}}
+		Prefs.save_table_sorts(absent)
+		wiki.sync.refresh()
+		block = _sort_table(wiki.page_data, table_id)
+		assert_eq(str(block.get("sort_col", "x")), "",
+			"an absent saved column drew an active header on %s" % kind)
+		assert_eq(Prefs.load_table_sorts(), absent,
+			"an absent saved column erased the preference on %s" % kind)
+		PLDatabase.query_count = 0
+		assert_true(wiki.sync.set_table_sort("%s:%s" % [table_id, col_id]),
+			"re-sorting %s was refused" % kind)
+		assert_eq(PLDatabase.query_count, 0, "re-sorting %s ran SQL" % kind)
+		assert_eq(QueryMeter.measured("wiki:%s" % kind), baseline,
+			"re-sorting %s changed the cold-open query count" % kind)
+		block = _sort_table(wiki.page_data, table_id)
+		assert_eq(str(block.get("sort_col", "")), col_id,
+			"the live sort was not applied on %s" % kind)
+	if wiki.is_open():
+		wiki.close()
+	Prefs.save_table_sorts(backup)
+
+
 class _PromoteHost:
 	extends Control
 	var promote: WikiPromote = null

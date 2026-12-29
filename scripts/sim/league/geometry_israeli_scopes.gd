@@ -280,7 +280,7 @@ static func _split_league(cid: String) -> Array:
 		want += size * (size - 1) / 2 * band_legs
 		var label := "%s %s" % [cid,
 			"Championship Group" if band == "top" else "Relegation Group"]
-		found.append_array(GeometrySplitScopes._band_faults(label, members, post,
+		found.append_array(GeometrySplitBandScopes.band_faults(label, members, post,
 			(size - 1) * band_legs, band_legs))
 	if found.is_empty() and post.size() != want:
 		found.append(_breach(SeasonGeometryConstraints.ID_SPLIT,

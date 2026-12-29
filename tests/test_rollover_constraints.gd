@@ -14,11 +14,16 @@ const DEV_DATE := "2026-10-01"
 const DEV_MONTH := "2026-10"
 const DEV_FUZZ_SEED := 7362
 const MIXED_SNAP := "_roll_mixed.sqlite"
+const FAST_SNAP := "_fast_rollover.sqlite"
+const FAST_SEED := 4426
+var FAST_SAVE_DIR := TestScratch.dir("saves_fast_rollover_2884")
+var FAST_CACHE_DIR := TestScratch.dir("cache_fast_rollover_2884")
 
 var opened: Array = []
 var pristine_ready := false
 var mixed_ready := false
 var dev_ready := false
+var fast_ready := false
 
 
 func before_all() -> void:
@@ -52,6 +57,19 @@ func before_all() -> void:
 	TestSeasonMint.snapshot(dev, DEV_SAVE_DIR)
 	dev.close()
 	dev_ready = true
+	PLDatabase.cache_dir = FAST_CACHE_DIR
+	TestScratch.save_dir = FAST_SAVE_DIR
+	TestScratch.clear(FAST_SAVE_DIR)
+	TestScratch.clear(FAST_CACHE_DIR)
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+	var fast_base = TestRolloverFixtures.create("Fast Rollover Base", "generated", "",
+		FAST_SEED, ["PL", "BSA"])
+	assert_not_null(fast_base, "the fast rollover base was not created")
+	_fast_mark(fast_base, ["BSA"])
+	TestSeasonMint.snapshot(fast_base, FAST_SAVE_DIR, FAST_SNAP)
+	fast_base.close()
+	fast_ready = true
 
 
 func after_all() -> void:
@@ -73,6 +91,8 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 	TestScratch.clear(DEV_SAVE_DIR)
 	TestScratch.clear(DEV_CACHE_DIR)
+	TestScratch.clear(FAST_SAVE_DIR)
+	TestScratch.clear(FAST_CACHE_DIR)
 
 
 func _dev_fresh(name: String):
@@ -589,3 +609,251 @@ func test_the_month_tick_is_deterministic_and_idempotent() -> void:
 	DevelopmentTick.month(twin.save, DEV_DATE)
 	assert_eq(str(PLDatabase.row("SELECT subs FROM player WHERE id = ?;",
 		[twin_target]).get("subs", "")), first, "a twin save diverged on the same month")
+
+func _fast_mark(season, ids: Array) -> void:
+	for raw in ids:
+		PLDatabase.execute(
+			"UPDATE save_competition SET detail = 'fast' WHERE competition_id = ?;", [str(raw)])
+	season.save.reload()
+	season.rules_by = season.save.rules_by
+	season.rules = season.save.rules
+
+
+func _fast_fresh(name: String):
+	assert_true(fast_ready, "the fast rollover base was never snapped")
+	TestScratch.save_dir = FAST_SAVE_DIR
+	PLDatabase.cache_dir = FAST_CACHE_DIR
+	var season = TestSeasonMint.restore(FAST_SAVE_DIR, name, FAST_SNAP)
+	assert_not_null(season, "%s was not restored" % name)
+	opened.append(season)
+	return season
+
+
+func _fast_finish(season, competition_id: String) -> void:
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for row in PLDatabase.rows(
+			"SELECT id, home_club_id, away_club_id FROM league_fixture "
+			+ "WHERE status <> 'played' AND competition_id = ?;", [competition_id]):
+		var home := str(row["home_club_id"])
+		var away := str(row["away_club_id"])
+		PLDatabase.execute(
+			"UPDATE league_fixture SET status = 'played', home_goals = ?, away_goals = ? "
+			+ "WHERE id = ?;", [3 if home < away else 1, 1 if home < away else 3,
+				str(row["id"])])
+	PLDatabase.transaction("COMMIT;")
+	season.record.standings.recompute()
+
+
+func _fast_finish_cycle(season, cycle: String) -> void:
+	for cid in SeasonHemisphere.competitions(season, cycle):
+		_fast_finish(season, str(cid))
+
+
+func _fast_trace(save, cycle: String) -> Array:
+	var parsed: Variant = JSON.parse_string(str(save.meta.get(
+		SeasonHemisphere.trace_key(cycle), "[]")))
+	return parsed if parsed is Array else []
+
+
+func _fast_snap(rows: Array) -> String:
+	return JSON.stringify(rows)
+
+
+func _fast_pl_fixtures() -> String:
+	return _fast_snap(PLDatabase.rows(
+		"SELECT id, competition_id, kickoff, status, home_goals, away_goals "
+		+ "FROM league_fixture WHERE competition_id = 'PL' ORDER BY id;"))
+
+
+func _fast_count(sql: String, binds: Array = []) -> int:
+	return int(PLDatabase.row(sql, binds).get("n", 0))
+
+
+func test_fast_cycles_classify_by_detail_and_finish_order() -> void:
+	var season = _fast_fresh("classify")
+	assert_true(SeasonHemisphere.multi_cycle(season), "PL + BSA is not multi-cycle")
+	assert_true(SeasonHemisphere.fast_only(season, SeasonHemisphere.SOUTH_AMERICA),
+		"the fast South America cycle was not fast-only")
+	assert_false(SeasonHemisphere.fast_only(season, SeasonHemisphere.EUROPE),
+		"the full Europe cycle was marked fast-only")
+	assert_eq(SeasonHemisphere.finished_cycle(season, true), "", "an open cycle finished")
+	_fast_finish_cycle(season, SeasonHemisphere.SOUTH_AMERICA)
+	assert_eq(SeasonHemisphere.finished_cycle(season, true), SeasonHemisphere.SOUTH_AMERICA,
+		"the finished fast cycle was not detected")
+	assert_eq(SeasonHemisphere.finished_cycle(season), "",
+		"a fast cycle counted as a full cycle")
+	_fast_finish_cycle(season, SeasonHemisphere.EUROPE)
+	assert_eq(SeasonHemisphere.finished_cycle(season), SeasonHemisphere.EUROPE,
+		"the full cycle was not preferred once both finished")
+	assert_eq(SeasonHemisphere.finished_cycle(season), SeasonHemisphere.EUROPE,
+		"finished_cycle did not prefer the full cycle")
+
+
+func test_the_fast_rollover_runs_the_declared_steps_and_scopes_to_its_cycle() -> void:
+	var season = _fast_fresh("roll")
+	_fast_finish_cycle(season, SeasonHemisphere.SOUTH_AMERICA)
+	var save = season.save
+	var scorer := str(PLDatabase.row(
+		"SELECT p.id, p.club_id FROM player p JOIN club c ON c.id = p.club_id "
+		+ "WHERE c.competition_id = 'BSA' ORDER BY p.id LIMIT 1;").get("id", ""))
+	assert_ne(scorer, "", "the save carries no Brazilian player")
+	var scorer_club := str(PLDatabase.row(
+		"SELECT club_id FROM player WHERE id = ?;", [scorer]).get("club_id", ""))
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_player_stat (player_id, competition_id, club_id, "
+		+ "season_index, apps, goals, assists, yellow, red, summary_goals) "
+		+ "VALUES (?, 'BSA', ?, 0, 24, 7, 3, 1, 0, 7);", [scorer, scorer_club])
+	var clock := str(save.current_date())
+	var europe_fixtures := _fast_pl_fixtures()
+	var europe_rules: Dictionary = save.rules_for("PL").duplicate(true)
+	var europe_index := SeasonHemisphereRollover.index_of(save, SeasonHemisphere.EUROPE)
+	var bsa_start := str(save.rules_for("BSA").get("season_start", ""))
+	ConstraintOracles.clear()
+	var result := SeasonFastRollover.run(season, SeasonHemisphere.SOUTH_AMERICA)
+	assert_true(bool(result.get("ok", false)), "the fast rollover refused a finished fast cycle")
+	assert_true(bool(result.get("fast", false)), "the rollover result did not mark itself fast")
+	assert_eq(str(result.get("hemisphere", "")), SeasonHemisphere.SOUTH_AMERICA,
+		"the fast rollover named another cycle")
+	assert_eq(SeasonHemisphereRollover.index_of(save, SeasonHemisphere.SOUTH_AMERICA), 1,
+		"the fast cycle season index did not advance")
+	assert_eq(SeasonHemisphereRollover.index_of(save, SeasonHemisphere.EUROPE), europe_index,
+		"the fast rollover moved Europe's season index")
+	assert_eq(_fast_pl_fixtures(), europe_fixtures, "the fast rollover touched Europe's fixtures")
+	assert_eq(save.rules_for("PL"), europe_rules, "the fast rollover shifted Europe's rules")
+	assert_true(str(save.current_date()) >= clock, "the fast rollover moved the clock backward")
+	var trace := _fast_trace(save, SeasonHemisphere.SOUTH_AMERICA)
+	assert_eq(JSON.stringify(trace), JSON.stringify(RolloverConstraints.fast_steps()),
+		"the fast trace does not hold the declared fast steps")
+	assert_eq(SeasonHemisphere.trace_key(SeasonHemisphere.SOUTH_AMERICA),
+		"rollover_trace_south_america", "the cycle trace key drifted")
+	assert_eq(JSON.stringify(RolloverConstraints.trace(season)), JSON.stringify(trace),
+		"the rollover trace key lost the fast trace")
+	var report := RolloverConstraints.scan("rollover", {
+		"played_index": 0, "index": 1, "played_label": "2026-27", "label": "2027",
+		"expected_label": "2027",
+		"others_before": {"europe": "0|2026-27"},
+		"others_after": {"europe": "%d|%s" % [europe_index, "2026-27"]},
+		"trace": trace, "fast": true,
+	})
+	assert_true(bool(report.get("ok", false)),
+		"a clean fast rollover reported %s" % JSON.stringify(report.get("breaches")))
+	assert_true(ConstraintOracles.breaches_for("rollover").is_empty(),
+		"the fast rollover recorded a rollover breach")
+	assert_gt(_fast_count("SELECT COUNT(*) AS n FROM season_archive "
+		+ "WHERE season_index = 0 AND competition_id = 'BSA';"), 0,
+		"the fast rollover archived no league table")
+	assert_gt(_fast_count("SELECT COUNT(*) AS n FROM player_season_archive "
+		+ "WHERE season_index = 0 AND competition_id = 'BSA';"), 0,
+		"the fast rollover archived no player season rows")
+	assert_gt(season.record.fixtures.unplayed("BSA"), 0,
+		"the fast rollover installed no next-season fixtures")
+	assert_eq(_fast_count("SELECT COUNT(*) AS n FROM league_fixture "
+		+ "WHERE competition_id = 'BSA' AND status <> 'played';"),
+		season.record.fixtures.unplayed("BSA"),
+		"the fast rollover left played fixtures in the new season")
+	var shifted := FixtureCalendar.add_years(bsa_start, 1)
+	assert_eq(str(save.rules_for("BSA").get("season_start", "")), shifted,
+		"the fast cycle's league rules did not shift a year")
+
+
+func test_the_fast_rollover_reviews_only_its_cycle_contracts() -> void:
+	var season = _fast_fresh("contracts")
+	_fast_finish_cycle(season, SeasonHemisphere.SOUTH_AMERICA)
+	var save = season.save
+	var euro := str(PLDatabase.row(
+		"SELECT p.id, p.club_id FROM player p JOIN club c ON c.id = p.club_id "
+		+ "WHERE c.competition_id = 'PL' ORDER BY p.id LIMIT 1;").get("id", ""))
+	var south := str(PLDatabase.row(
+		"SELECT p.id, p.club_id FROM player p JOIN club c ON c.id = p.club_id "
+		+ "WHERE c.competition_id = 'BSA' ORDER BY p.id LIMIT 1;").get("id", ""))
+	assert_ne(euro, "", "the save carries no Premier League player")
+	assert_ne(south, "", "the save carries no Brazilian player")
+	var euro_club := str(PLDatabase.row(
+		"SELECT club_id FROM player WHERE id = ?;", [euro]).get("club_id", ""))
+	var south_club := str(PLDatabase.row(
+		"SELECT club_id FROM player WHERE id = ?;", [south]).get("club_id", ""))
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_contract (player_id, club_id, season_index, start_date, "
+		+ "end_date, wage, signing_bonus, agent_fee, release_clause, option_years, status, "
+		+ "deal_id, declined) VALUES (?, ?, 0, '1999-06-01', '2000-01-01', 1000, 0, 0, "
+		+ "26000, 0, 'active', '', 1);", [euro, euro_club])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_contract (player_id, club_id, season_index, start_date, "
+		+ "end_date, wage, signing_bonus, agent_fee, release_clause, option_years, status, "
+		+ "deal_id, declined) VALUES (?, ?, 0, '1999-06-01', '2000-01-01', 1000, 0, 0, "
+		+ "26000, 0, 'active', '', 1);", [south, south_club])
+	var result := SeasonFastRollover.run(season, SeasonHemisphere.SOUTH_AMERICA)
+	assert_true(bool(result.get("ok", false)), "the scoped contract rollover refused")
+	var euro_status := str(PLDatabase.row(
+		"SELECT status FROM player_contract WHERE player_id = ? AND start_date = '1999-06-01';",
+		[euro]).get("status", ""))
+	var south_status := str(PLDatabase.row(
+		"SELECT status FROM player_contract WHERE player_id = ? AND start_date = '1999-06-01';",
+		[south]).get("status", ""))
+	assert_eq(euro_status, "active", "the fast rollover touched a full-league contract")
+	assert_eq(south_status, "expired", "the fast rollover skipped its own expired contract")
+	assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;",
+		[euro]).get("club_id", "")), euro_club,
+		"the fast rollover released a full-league player")
+	assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;",
+		[south]).get("club_id", "")), "",
+		"the fast rollover kept an expired fast player")
+
+
+func test_continue_rolls_a_finished_fast_cycle_silently_without_a_podium() -> void:
+	var season = _fast_fresh("silent")
+	_fast_finish_cycle(season, SeasonHemisphere.SOUTH_AMERICA)
+	var europe_unplayed := SeasonHemisphere.unplayed(season, SeasonHemisphere.EUROPE)
+	var result: Dictionary = LeagueSeasonAdvance.begin(season).run_to_end()
+	assert_false(bool(result.get("complete", false)),
+		"a finished fast cycle halted Continue")
+	assert_ne(str(result.get("stop", "")), "podium",
+		"a finished fast cycle stopped on the podium")
+	assert_ne(season.save.status(), "complete", "a fast cycle closed the save")
+	assert_eq(SeasonHemisphereRollover.index_of(season.save, SeasonHemisphere.SOUTH_AMERICA), 1,
+		"Continue did not roll the fast cycle silently")
+	assert_eq(SeasonHemisphereRollover.index_of(season.save, SeasonHemisphere.EUROPE), 0,
+		"Continue moved the full cycle's season index")
+	assert_gte(SeasonHemisphere.unplayed(season, SeasonHemisphere.EUROPE), europe_unplayed,
+		"Continue wiped Europe's fixture list")
+	assert_gt(SeasonHemisphere.unplayed(season, SeasonHemisphere.SOUTH_AMERICA), 0,
+		"the silent rollover installed no South America fixtures")
+	assert_eq(SeasonHemisphere.finished_cycle(season, true), "",
+		"the rolled fast cycle stayed finished")
+
+
+func test_a_full_cycle_podium_waits_for_the_silent_fast_rollover() -> void:
+	var season = _fast_fresh("podium")
+	_fast_finish_cycle(season, SeasonHemisphere.SOUTH_AMERICA)
+	_fast_finish_cycle(season, SeasonHemisphere.EUROPE)
+	var result: Dictionary = LeagueSeasonAdvance.begin(season).run_to_end()
+	assert_true(bool(result.get("complete", false)), "a finished full cycle did not halt")
+	assert_eq(str(result.get("stop", "")), "podium", "a finished full cycle missed its podium")
+	assert_eq(SeasonHemisphereRollover.index_of(season.save, SeasonHemisphere.SOUTH_AMERICA), 1,
+		"the full-cycle podium skipped the fast rollover")
+	assert_eq(SeasonHemisphereRollover.index_of(season.save, SeasonHemisphere.EUROPE), 0,
+		"the full-cycle podium rolled Europe before the player started the season")
+	assert_eq(SeasonHemisphere.finished_cycle(season), SeasonHemisphere.EUROPE,
+		"the pending full cycle was not named")
+	assert_eq(SeasonHemisphere.finished_cycle(season, true), "",
+		"the fast cycle stayed finished beside the podium")
+	assert_eq(season.save.status(), "complete", "the pause did not close the season")
+
+
+func test_the_fast_rollover_guards_its_entry_points() -> void:
+	assert_false(bool(SeasonFastRollover.run(null, SeasonHemisphere.SOUTH_AMERICA).get("ok", true)),
+		"the fast rollover accepted a null season")
+	var season = _fast_fresh("guards")
+	assert_false(bool(SeasonFastRollover.run(season, "moon").get("ok", true)),
+		"the fast rollover accepted an unknown cycle")
+	assert_eq(str(SeasonFastRollover.run(season, SeasonHemisphere.SOUTH_AMERICA).get("reason", "")),
+		"cycle_open", "the fast rollover accepted an open fast cycle")
+	assert_eq(str(SeasonFastRollover.run(season, SeasonHemisphere.EUROPE).get("reason", "")),
+		"full_cycle", "the fast rollover accepted a full cycle")
+	assert_eq(SeasonFastRollover.drain(season), [], "drain rolled an open cycle")
+	_fast_finish_cycle(season, SeasonHemisphere.SOUTH_AMERICA)
+	season.save.set_status("complete")
+	assert_eq(SeasonFastRollover.drain(season), [], "drain rolled a completed save")
+	season.save.set_status("in_progress")
+	assert_eq(SeasonFastRollover.drain(season), [SeasonHemisphere.SOUTH_AMERICA],
+		"drain skipped a finished fast cycle")

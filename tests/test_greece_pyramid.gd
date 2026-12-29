@@ -203,6 +203,8 @@ func test_the_split_installs_three_bands() -> void:
 	assert_false(GreekSplit.maybe_apply(season), "the split installed twice")
 	assert_eq(GeometrySplitScopes.split_breaches().size(), 0,
 		"the locked Super League still breaches the band oracle")
+	assert_eq(GeometryGreeceScopes.breaches().size(), 0,
+		"the Greek split owner breaches the locked Super League")
 	var lock := GreekSplit.locked(season.save, "GSL")
 	var before = season.record.standings.table("GSL")
 	assert_eq((lock["championship"] as Array).size(), 4, "the championship band is not four")

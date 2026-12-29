@@ -134,6 +134,8 @@ func test_both_danish_leagues_install_six_six_splits() -> void:
 			assert_eq(int(homes.get(str(club_id), 0)), 5, "%s %s does not host five" % [cid, club_id])
 		assert_eq(GeometrySplitScopes.split_breaches().size(), 0,
 			"%s breaches the band oracle" % cid)
+		assert_eq(GeometryDanishScopes.breaches().size(), 0,
+			"the Danish split owner breaches %s" % cid)
 
 
 func test_every_pair_meets_home_and_away_after_the_split() -> void:
@@ -222,6 +224,8 @@ func test_the_oracle_flags_a_missing_lock_and_a_cross_group_fixture() -> void:
 	DanishSplit.clear(season)
 	assert_true(GeometrySplitScopes.split_breaches().size() > 0,
 		"a complete field without a lock passed the oracle")
+	assert_true(GeometryDanishScopes.breaches().size() > 0,
+		"the Danish split owner passed a complete field without a lock")
 	assert_true(DanishSplit.maybe_apply(season, "DSL"), "the Superliga split did not lock")
 	assert_true(DanishSplit.maybe_apply(season, "DSL2"), "the Betinia Liga split did not lock")
 	var lock := DanishSplit.locked(season.save, "DSL")

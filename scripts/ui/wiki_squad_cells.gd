@@ -12,6 +12,100 @@ static func cells(player: Dictionary, cache: Dictionary, columns: Array) -> Dict
 	return {"cells": out, "flag": _nat_code(player)}
 
 
+static func sort_keys(player: Dictionary, cache: Dictionary, columns: Array) -> Array:
+	var out: Array = []
+	for id in columns:
+		out.append(sort_key(str(id), player, cache))
+	return out
+
+
+static func sort_key(id: String, raw: Variant, cache: Dictionary) -> Variant:
+	var player: Dictionary = raw
+	var pid := str(player.get("id", ""))
+	match id:
+		"num":
+			return int(player.get("number", 0))
+		"player":
+			return str(player.get("name", ""))
+		"pos":
+			var role := "GK" if pid == str(cache.get("stand_in", "")) \
+				else str(player.get("pos", ""))
+			return WikiTableSort.pos_rank(role)
+		"nat":
+			var code := _nat_code(player)
+			return null if code == "" else code
+		"age":
+			return int(player.get("age", 0))
+		"ovr":
+			return int(player.get("ovr", 0))
+		"cond":
+			if not bool(cache.get("show_condition", false)):
+				return null
+			var conditions: Dictionary = cache["batches"].get("cond", {})
+			return SeasonCondition.read_in(conditions, pid)
+		"avg5":
+			var averages: Dictionary = cache["batches"].get("avg5", {})
+			return float(averages[pid]) if averages.has(pid) else null
+		"reg":
+			return _state_raw(cache, pid)
+		"note":
+			var note := _note_text(player, cache)
+			return null if note == "" else note
+		"status":
+			var status := _status_text(cache, pid)
+			return null if status == "" else status
+		"wage", "expires":
+			return _contract_key(id, cache, pid)
+		"apps", "gls", "ast", "yc", "rc":
+			return _season_key(id, cache, pid)
+		"pot", "wf", "sm", "rep":
+			var extras: Dictionary = player.get("extras", {})
+			var value := int(extras.get(str(WikiSquadColumns.EXTRA_FIELDS[id]), 0))
+			return null if value <= 0 else value
+	return _attribute_key(id, player)
+
+
+static func _attribute_key(id: String, player: Dictionary) -> Variant:
+	var spec := WikiSquadColumns.spec(id)
+	var role := str(spec.get("role", "both"))
+	var keeper := str(player.get("role", "")) == "GK"
+	if role == "out" and keeper:
+		return null
+	if role == "gk" and not keeper:
+		return null
+	match str(spec.get("source", "")):
+		"face":
+			return int(player.get(id, 0))
+		"glove":
+			return int((player.get("gk", {}) as Dictionary).get(id, 0))
+		"sub":
+			return int((player.get("subs", {}) as Dictionary).get(id, 0))
+	return null
+
+
+static func _season_key(id: String, cache: Dictionary, pid: String) -> Variant:
+	if not bool(cache.get("save", false)):
+		return null
+	var stats: Dictionary = cache["batches"].get("stats", {})
+	if not stats.has(pid):
+		return 0
+	var line: Dictionary = stats[pid]
+	return int(line.get(str(WikiSquadColumns.SEASON_FIELDS[id]), 0))
+
+
+static func _contract_key(id: String, cache: Dictionary, pid: String) -> Variant:
+	if not bool(cache.get("save", false)):
+		return null
+	var contracts: Dictionary = cache["batches"].get("contract", {})
+	if not contracts.has(pid):
+		return null
+	var contract: Dictionary = contracts[pid]
+	if id == "wage":
+		return int(contract.get("wage", 0))
+	var end := str(contract.get("end_date", ""))
+	return null if end == "" else end
+
+
 static func cell_text(id: String, raw: Variant, cache: Dictionary) -> String:
 	var player: Dictionary = raw
 	var pid := str(player.get("id", ""))

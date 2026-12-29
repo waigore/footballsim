@@ -39,6 +39,22 @@ func _markers(page: Dictionary, tab: String) -> Array:
 	return out
 
 
+func test_tab_filtering_keeps_table_sort_metadata() -> void:
+	var table := {
+		"k": "table", "table_id": "league.table", "col_ids": ["pts"],
+		"sortable": [true], "sort_col": "pts", "sort_dir": "desc",
+		"rows": [{"cells": ["1"], "sort_keys": [90]}],
+	}
+	var page := _page("league", [_sec("LEAGUE TABLE"), table, _block("table", "LATEST RESULTS")])
+	var found := {}
+	for raw in WikiTabs.blocks_for(page, "TABLE"):
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "table":
+			found = block
+			break
+	assert_eq(found, table, "tab filtering stripped a table's sort metadata")
+
+
 func test_the_breakpoint_and_orders_match_the_accepted_design() -> void:
 	assert_true(WikiTabs.desktop(Vector2(720.0, 620.0)), "720x620 did not count as desktop")
 	assert_false(WikiTabs.desktop(Vector2(719.0, 900.0)), "a narrow window counted as desktop")
