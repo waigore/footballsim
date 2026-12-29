@@ -18,7 +18,7 @@ const TOP_MIN := 44.0
 const BAND_CLEAR := 8.0
 const TITLE_SWATCH_BOTTOM := 4.0
 const HEAD_BOTTOM_PAD := 14.0
-const CRUMB_BAND_H := 24.0
+const CRUMB_PILL_H := 24.0
 const CRUMB_TITLE_SIZE := 10
 const CRUMB_TITLE_MIN := 40.0
 const SNAP_GAP := 8.0
@@ -58,7 +58,7 @@ static func metrics(vp: Vector2, compact: bool, touch: bool, has_strip: bool,
 		var sub_y: float = sub_top + ChromeRhythm.ascent(med_font, 10)
 		var sub_bottom: float = sub_y + ChromeRhythm.descent(med_font, 10)
 		var crumb_top: float = sub_bottom + BAND_CLEAR
-		var crumb_h: float = WikiHeaderCrumbs.pill_height(CRUMB_BAND_H, touch)
+		var crumb_h: float = WikiHeaderCrumbs.pill_height(CRUMB_PILL_H, touch)
 		var content_bottom: float = crumb_top + crumb_h if has_crumbs else sub_bottom
 		return {
 			"compact": false, "head": maxf(HEADER, ceilf(content_bottom + HEAD_BOTTOM_PAD)),
