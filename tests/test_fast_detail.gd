@@ -213,3 +213,27 @@ func test_full_only_bootstrap_and_tick_readers_skip_fast_leagues() -> void:
 		assert_ne(str(comp), "CH", "DevelopmentTick ticked fast-league players")
 	assert_true((report["openings"] as Array).has("PL"), "opening friendlies dropped the full league")
 	assert_false((report["openings"] as Array).has("CH"), "opening friendlies kept the fast league")
+
+
+func test_fast_leagues_do_not_activate_cups_or_continental_competitions() -> void:
+	var season = fx.restore("activation")
+	assert_not_null(season, "the activation save did not restore")
+	var full: Dictionary = fx.activation(season)
+	assert_true((full["cups"] as Array).has("FAC"),
+		"England's cup was inactive while a full English league existed")
+	assert_eq(full["uefa"], ["UCL", "UEL", "UECL"],
+		"UEFA did not activate for a full European league")
+	assert_eq(full["conmebol"], [], "CONMEBOL activated without a full South American league")
+	assert_eq(full["afc"], [], "AFC activated without a full Asia-Oceania league")
+	fx.mark_fast(season, ["PL", "CH"])
+	var fast: Dictionary = fx.activation(season)
+	assert_eq(fast["cups"], [], "England's cups stayed active with no full English league")
+	assert_eq(fast["league_cups"], [], "LeagueCup kept fast-only cups active")
+	assert_eq(fast["uefa"], [], "UEFA stayed active with no full European league")
+	var south: Dictionary = fx.synthetic_activation(["BSA"])
+	assert_true((south["conmebol"] as Array).has("LIB"),
+		"CONMEBOL missed a full Brazilian league")
+	assert_eq(south["uefa"], [], "UEFA activated for a South American-only save")
+	var asia: Dictionary = fx.synthetic_activation(["J1L"])
+	assert_true((asia["afc"] as Array).has("ACLE"), "AFC missed a full Japanese league")
+	assert_eq(asia["conmebol"], [], "CONMEBOL activated for an Asia-only save")
