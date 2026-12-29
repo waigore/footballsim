@@ -122,19 +122,29 @@ func _club_values(metric_id: String, eff: String, scope_id: String) -> Dictionar
 				out[cid] = float((finance[cid] as Dictionary).get(field, 0.0))
 		return out
 	if metric_id == "club.wage_bill":
-		if not PLDatabase.table_exists("player_contract"):
+		if not PLDatabase.table_exists("club_finance") \
+				or not PLDatabase.table_exists("player_contract"):
 			return out
+		var finance := _base_dict("finance", func() -> Dictionary:
+			return StatCohortReads.club_finance())
 		var bills := _base_dict("wage_bill", func() -> Dictionary:
 			return StatCohortReads.club_wage_bill())
 		for cid in allowed.keys():
-			out[cid] = float(bills.get(cid, 0.0))
+			if finance.has(cid):
+				out[cid] = float(bills.get(cid, 0.0))
 		return out
 	if metric_id == "club.ffp_headroom":
-		if not PLDatabase.table_exists("club_ledger"):
+		if not PLDatabase.table_exists("club_finance") \
+				or not PLDatabase.table_exists("club_ledger"):
 			return out
+		var finance := _base_dict("finance", func() -> Dictionary:
+			return StatCohortReads.club_finance())
 		var headroom := _base_dict("ffp_headroom", func() -> Dictionary:
 			return StatCohortReads.club_ffp_headroom(_clubs()))
-		return _restrict(headroom, allowed)
+		for cid in allowed.keys():
+			if finance.has(cid) and headroom.has(cid):
+				out[cid] = float(headroom[cid])
+		return out
 	if metric_id == "club.capacity":
 		for cid in allowed.keys():
 			var value: Variant = (clubs[cid] as Dictionary).get("capacity", null)
