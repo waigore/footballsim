@@ -214,3 +214,51 @@ func test_the_search_lane_reserves_the_star_toggle() -> void:
 
 class _StarSeason:
 	var record = {}
+
+
+func test_the_market_grid_hold_zones_stay_inside_their_cells() -> void:
+	var view := {"date": "2026-08-20", "touch": false, "windows": [], "any_open": true,
+		"wars": [], "recent_wars": [], "loans": [], "news": [], "free_agents": [],
+		"movers": [], "pipelines": [], "corridors": []}
+	for i in range(4):
+		view["movers"].append({"id": "D%d" % i, "player_id": "P-M%d" % i,
+			"player_name": "A Very Long Mover Name %d" % i, "from_name": "Arsenal",
+			"to_name": "Chelsea", "fee": 1_000_000, "to_country": "ENG"})
+		view["news"].append({"id": "N%d" % i, "deal_id": "D%d" % i,
+			"headline": "A Very Long Headline %d" % i, "player_id": "P-N%d" % i,
+			"player_name": "A Very Long News Player Name %d" % i, "kind": "signing"})
+	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(411, 914)]:
+		for density in [1.0, 2.0]:
+			TestUiGridProbe.sync(density)
+			var tag := "at %s density %s" % [str(vp), str(density)]
+			var sheet := LeagueTransferSheet.new()
+			var items := sheet.layout(vp, view)
+			var grid := TestUiGridProbe.layout(vp)
+			var cell_w := float(grid["cell_w"])
+			var cells: Array = []
+			for raw in items:
+				var item: Dictionary = raw
+				if str(item.get("kind", "")) in ["mover", "market_row"]:
+					cells.append(item)
+			assert_eq(cells.size(), 8, "the mover/news grid lost rows %s" % tag)
+			for raw in cells:
+				var rect: Rect2 = (raw as Dictionary)["rect"]
+				assert_almost_eq(rect.size.x, cell_w, 0.01,
+					"a mover/news cell lost its width %s" % tag)
+			for zone in sheet.names.zones:
+				if str(zone.get("kind", "")) != InterestNames.PLAYER:
+					continue
+				var zr: Rect2 = zone["rect"]
+				var host := false
+				for raw in cells:
+					if ((raw as Dictionary)["rect"] as Rect2).encloses(zr):
+						host = true
+						break
+				assert_true(host, "a player hold zone left its cell %s" % tag)
+			var trail := InterestNames.trail(Rect2(100.0, 0.0, 120.0, 20.0),
+				UiTheme.bold(), "A Very Very Long Player Name ".repeat(4), 9, 8.0)
+			assert_almost_eq(trail.size.x, 112.0, 0.01,
+				"the trail hold zone was not clamped to its cell %s" % tag)
+			assert_gte(trail.position.x, 100.0 - 0.01,
+				"the trail hold zone slipped left of its cell %s" % tag)
+	TestUiGridProbe.sync(1.0)

@@ -858,3 +858,199 @@ func test_manager_palette_follows_seat_caretaker_and_unseated_states() -> void:
 		"a retired manager should use the neutral palette")
 	assert_false(bool((retired.get("palette", {}) as Dictionary).get("themed", true)),
 		"a retired manager should not be themed")
+
+
+func _jobs_grid_view(touch: bool) -> Dictionary:
+	var clubs := _clubs()
+	var vacancies: Array = []
+	var pressure: Array = []
+	var shortlists: Array = []
+	var rumours: Array = []
+	var moves: Array = []
+	var contracts: Array = []
+	var unemployed: Array = []
+	var feed: Array = []
+	for i in range(4):
+		var club_id := str(clubs[i])
+		vacancies.append({"club_id": club_id, "club_name": "Club %d" % i, "days": i + 1,
+			"caretaker": "Caretaker", "episode": "ep%d" % i})
+		pressure.append({"club_id": club_id, "club_name": "Club %d" % i,
+			"manager_id": "M%d" % i, "manager_name": "Manager %d" % i,
+			"position": 18, "target": 8, "band_label": "BRINK", "band_tone": "alert"})
+		shortlists.append({"club_id": club_id, "club_name": "Club %d" % i,
+			"manager_id": "SM%d" % i, "manager_name": "Candidate %d" % i,
+			"fit": 0.8, "episode": "ep%d" % i})
+		rumours.append({"id": "r%d" % i, "headline": "Rumour %d" % i,
+			"kind": JobNews.SACK, "vacant": true, "club_id": club_id,
+			"manager_id": "RM%d" % i})
+		moves.append({"id": "mv%d" % i, "headline": "Move %d" % i, "kind": JobNews.APPOINT})
+		contracts.append({"club_id": club_id, "club_name": "Club %d" % i,
+			"manager_id": "CM%d" % i, "manager_name": "Manager %d" % i,
+			"expires_on": "2028-06-30"})
+		unemployed.append({"manager_id": "U%d" % i, "name": "Free %d" % i, "line": "REP 50"})
+		feed.append({"id": "f%d" % i, "headline": "Feed %d" % i, "kind": JobNews.APPOINT})
+	return {"date": "2026-08-20", "season_index": 0, "touch": touch,
+		"vacancies": vacancies, "pressure": pressure, "shortlists": shortlists,
+		"rumours": rumours, "moves": moves, "contracts": contracts,
+		"unemployed": unemployed, "feed": feed, "count": 4}
+
+
+func _inline_buttons(items: Array) -> Array:
+	var out: Array = []
+	for raw in items:
+		var item: Dictionary = raw
+		var id := str(item.get("id", ""))
+		if str(item.get("kind", "")) == "button" \
+				and (id.begins_with("jpick:") or id.begins_with("jappoint:")):
+			out.append(item)
+	return out
+
+
+func test_the_jobs_grids_follow_the_responsive_grid_and_contain_their_controls() -> void:
+	var season := _fresh("jobs_grid")
+	assert_not_null(season, "the jobs grid fixture did not restore")
+	var viewports := [Vector2(1600, 900), Vector2(1280, 720), Vector2(913, 411)]
+	var expected := [3, 2, 1]
+	var captions := ["VACANCIES", "UNDER PRESSURE", "SHORTLISTS", "RUMOURS", "MOVES",
+		"CONTRACTS", "UNEMPLOYED", "OPEN FEED"]
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestUiGridProbe.sync(density)
+		var per_density: Array = []
+		for v in range(viewports.size()):
+			var vp: Vector2 = viewports[v]
+			var touch := vp.x < 980.0
+			var tag := "at %s density %s" % [str(vp), str(density)]
+			var grid := TestUiGridProbe.layout(vp)
+			var cols := int(grid["cols"])
+			var cell_w := float(grid["cell_w"])
+			var gutter := float(grid["gutter"])
+			assert_eq(cols, expected[v], "the jobs grid chose wrong columns %s" % tag)
+			var items := LeagueJobsSheet.new().layout(vp, _jobs_grid_view(touch))
+			var buttons := _inline_buttons(items)
+			var other: Array = []
+			for item in items:
+				if str(item.get("id", "")).begins_with("club:") \
+						or str(item.get("id", "")).begins_with("manager:"):
+					other.append(item)
+			var signature: Array = []
+			for caption in captions:
+				var band := _band_items(items, caption)
+				assert_eq(band.size(), 4, "the %s band lost rows %s" % [caption, tag])
+				for i in range(band.size()):
+					var rect: Rect2 = (band[i] as Dictionary)["rect"]
+					assert_almost_eq(rect.size.x, cell_w, 0.01,
+						"a %s cell width drifted %s" % [caption, tag])
+					assert_almost_eq(rect.position.x,
+						TestUiGridProbe.cell_x(i % cols, cols, cell_w), 0.01,
+						"a %s cell left its column %s" % [caption, tag])
+					assert_lte(rect.end.x, vp.x - 24.0 + 0.01,
+						"a %s cell ran past the margin %s" % [caption, tag])
+					if touch:
+						assert_gte(rect.size.y, 44.0,
+							"a %s touch row is under 44 %s" % [caption, tag])
+				for a in range(band.size()):
+					for b in range(a + 1, band.size()):
+						assert_false(((band[a] as Dictionary)["rect"] as Rect2).intersects(
+							(band[b] as Dictionary)["rect"] as Rect2),
+							"two %s cells overlap %s" % [caption, tag])
+				signature.append(cols)
+				signature.append(cell_w)
+				signature.append(((band[0] as Dictionary)["rect"] as Rect2).position.x)
+			for b in buttons:
+				var br: Rect2 = (b as Dictionary)["rect"]
+				var host: Dictionary = {}
+				for raw in items:
+					var item: Dictionary = raw
+					if str(item.get("kind", "")) != "market_row":
+						continue
+					var rr: Rect2 = item["rect"]
+					if rr.encloses(br):
+						host = item
+						break
+				assert_false(host.is_empty(), "an inline button left its cell %s" % tag)
+				if not host.is_empty():
+					var hr: Rect2 = host["rect"]
+					assert_almost_eq(br.position.y + br.size.y * 0.5,
+						hr.position.y + hr.size.y * 0.5, 0.01,
+						"an inline button is not vertically centred %s" % tag)
+					if touch:
+						assert_gte(br.size.y, 44.0, "a touch button is under 44 %s" % tag)
+			for item in other:
+				var er: Rect2 = (item as Dictionary)["rect"]
+				var host: Dictionary = {}
+				for raw in items:
+					var row: Dictionary = raw
+					if str(row.get("kind", "")) != "market_row":
+						continue
+					if (row["rect"] as Rect2).encloses(er):
+						host = row
+						break
+				assert_false(host.is_empty(), "an entity overlay left its cell %s" % tag)
+				if host.is_empty():
+					continue
+				var hr: Rect2 = host["rect"]
+				assert_gte(er.position.x, hr.position.x - 0.01,
+					"an entity overlay slipped left of its cell %s" % tag)
+				for b in buttons:
+					assert_lte(er.intersection((b as Dictionary)["rect"] as Rect2).get_area(),
+						0.01, "an entity overlay %s %s overlaps inline button %s %s %s" % [
+							str(item.get("id", "")), str(er), str(b.get("id", "")),
+							str(b.get("rect")), tag])
+			signature.append(buttons.size())
+			per_density.append(signature)
+		seen.append(per_density)
+	TestUiGridProbe.sync(1.0)
+	assert_eq(seen[0], seen[1], "the jobs grid moved with display density")
+
+
+func test_the_appoint_picker_grids_rows_and_lifts_the_filter_on_touch() -> void:
+	var season := _fresh("picker_grid")
+	assert_not_null(season, "the picker grid fixture did not restore")
+	var clubs := _clubs()
+	var club_id := str(clubs[0])
+	var make_rows := func(tag: String) -> Array:
+		var rows: Array = []
+		for i in range(4):
+			rows.append({"manager_id": "%s%d" % [tag, i], "name": "Manager %d" % i,
+				"club_name": "Club %d" % i, "fit": 0.8})
+		return rows
+	var view := {"date": "2026-08-20", "touch": true, "club_id": club_id,
+		"club_name": "Club Zero", "query": "",
+		"shortlist": make_rows.call("S"), "unemployed": make_rows.call("U"),
+		"employed": make_rows.call("E")}
+	for entry in [[Vector2(1600, 900), false, 3], [Vector2(1280, 720), false, 2],
+			[Vector2(913, 411), true, 1]]:
+		var vp: Vector2 = entry[0]
+		var touch := bool(entry[1])
+		var tag := "at %s touch %s" % [str(vp), str(touch)]
+		var grid := TestUiGridProbe.layout(vp)
+		var cols := int(entry[2])
+		var cell_w := float(grid["cell_w"])
+		var v := view.duplicate(true)
+		v["touch"] = touch
+		var items := LeagueJobPickSheet.new().layout(vp, v)
+		var field: Dictionary = {}
+		var bands: Array = []
+		for raw in items:
+			var item: Dictionary = raw
+			if str(item.get("id", "")) == "jobpick:filter":
+				field = item
+			if str(item.get("kind", "")) == "market_row":
+				bands.append(item)
+		assert_false(field.is_empty(), "the picker lost its filter %s" % tag)
+		var fr: Rect2 = field["rect"]
+		assert_almost_eq(fr.position.x, 24.0, 0.01, "the filter left the margin %s" % tag)
+		assert_almost_eq(fr.size.x, vp.x - 48.0, 0.01, "the filter is not full width %s" % tag)
+		if touch:
+			assert_gte(fr.size.y, 44.0, "the touch filter is under 44 %s" % tag)
+		assert_eq(bands.size(), 12, "the picker lost a row %s" % tag)
+		for i in range(bands.size()):
+			var rect: Rect2 = (bands[i] as Dictionary)["rect"]
+			assert_almost_eq(rect.size.x, cell_w, 0.01,
+				"a picker cell width drifted %s" % tag)
+			assert_almost_eq(rect.position.x,
+				TestUiGridProbe.cell_x(i % 4 % cols, cols, cell_w), 0.01,
+				"a picker cell left its column %s" % tag)
+			assert_lte(rect.end.x, vp.x - 24.0 + 0.01,
+				"a picker cell ran past the margin %s" % tag)

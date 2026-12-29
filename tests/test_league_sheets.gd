@@ -4123,3 +4123,118 @@ func test_settings_field_cards_ignore_display_density() -> void:
 		sheet.queue_free()
 	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
 	assert_eq(boxes[0], boxes[1], "the settings card boxes moved with display density")
+
+
+func test_the_board_sheets_flow_on_the_responsive_grid() -> void:
+	var viewports := [Vector2(1600, 900), Vector2(1280, 720), Vector2(913, 411),
+		Vector2(411, 914)]
+	var expected := [3, 2, 1, 1]
+	for i in range(viewports.size()):
+		var vp: Vector2 = viewports[i]
+		var touch := vp.x < 980.0
+		var tag := "at %s" % str(vp)
+		var grid := ResponsiveGrid.layout(vp)
+		var cols := int(grid["cols"])
+		var cell_w := float(grid["cell_w"])
+		var usable := float(grid["usable_w"])
+		assert_eq(cols, expected[i], "the board grid chose wrong columns %s" % tag)
+		var windows: Array = []
+		for k in range(3):
+			windows.append({"country": "C%d" % k, "name": "LAND %d" % k, "open": true,
+				"closes_on": "2026-09-01"})
+		var tview := {"date": "2026-08-20", "touch": touch, "any_open": true,
+			"windows": windows, "wars": [], "recent_wars": [], "loans": [], "news": [],
+			"free_agents": [], "movers": [], "pipelines": [], "corridors": []}
+		var window_rows: Array = []
+		for raw in LeagueTransferSheet.new().layout(vp, tview):
+			if str(raw["kind"]) == "window":
+				window_rows.append(raw)
+		assert_eq(window_rows.size(), 3, "the transfer sheet lost windows %s" % tag)
+		for k in range(window_rows.size()):
+			var rect: Rect2 = (window_rows[k] as Dictionary)["rect"]
+			assert_almost_eq(rect.size.x, cell_w, 0.01,
+				"a transfer window lost its cell width %s" % tag)
+			assert_almost_eq(rect.position.x,
+				ResponsiveGrid.cell_x(k % cols, cols, cell_w), 0.01,
+				"a transfer window left its column %s" % tag)
+			assert_lte(rect.end.x, vp.x - 24.0 + 0.01,
+				"a transfer window ran past the margin %s" % tag)
+		var feed: Array = []
+		for k in range(3):
+			feed.append({"id": "N%d" % k, "deal_id": "D%d" % k, "headline": "H %d" % k,
+				"kind": "signing"})
+		var news_rows: Array = []
+		for raw in LeagueNewsSheet.new().layout(vp, {"count": 3, "touch": touch,
+				"feed": feed}):
+			if str(raw["kind"]) == "market_row":
+				news_rows.append(raw)
+		assert_eq(news_rows.size(), 3, "the news sheet lost its rows %s" % tag)
+		for k in range(news_rows.size()):
+			var rect: Rect2 = (news_rows[k] as Dictionary)["rect"]
+			assert_almost_eq(rect.size.x, cell_w, 0.01,
+				"a news row lost its cell width %s" % tag)
+			assert_almost_eq(rect.position.x,
+				ResponsiveGrid.cell_x(k % cols, cols, cell_w), 0.01,
+				"a news row left its column %s" % tag)
+		var candidates: Array = []
+		for k in range(3):
+			candidates.append({"manager_id": "M%d" % k, "name": "Manager %d" % k,
+				"club_name": "Club %d" % k, "fit": 0.8})
+		var pick_view := {"date": "2026-08-20", "touch": touch, "club_id": "ENG-ARS1",
+			"club_name": "Arsenal", "query": "", "shortlist": candidates,
+			"unemployed": candidates, "employed": candidates}
+		var field: Dictionary = {}
+		var pick_rows: Array = []
+		for raw in LeagueJobPickSheet.new().layout(vp, pick_view):
+			if str(raw.get("id", "")) == "jobpick:filter":
+				field = raw
+			if str(raw.get("kind", "")) == "market_row":
+				pick_rows.append(raw)
+		assert_false(field.is_empty(), "the picker lost its filter %s" % tag)
+		var fr: Rect2 = field["rect"]
+		assert_almost_eq(fr.position.x, 24.0, 0.01, "the picker filter lost its margin %s" % tag)
+		assert_almost_eq(fr.size.x, usable, 0.01,
+			"the picker filter is not full width %s" % tag)
+		if touch:
+			assert_gte(fr.size.y, 44.0, "the touch picker filter is under 44 %s" % tag)
+		assert_eq(pick_rows.size(), 9, "the picker lost rows %s" % tag)
+		for k in range(pick_rows.size()):
+			var rect: Rect2 = (pick_rows[k] as Dictionary)["rect"]
+			assert_almost_eq(rect.size.x, cell_w, 0.01,
+				"a picker row lost its cell width %s" % tag)
+			assert_almost_eq(rect.position.x,
+				ResponsiveGrid.cell_x(k % 3 % cols, cols, cell_w), 0.01,
+				"a picker row left its column %s" % tag)
+		var vacancies: Array = []
+		for k in range(3):
+			vacancies.append({"club_id": "ENG-ARS1", "club_name": "Arsenal %d" % k,
+				"days": k + 1, "caretaker": "Caretaker", "episode": "ep%d" % k})
+		var jobs_items := LeagueJobsSheet.new().layout(vp, {"touch": touch,
+			"vacancies": vacancies, "pressure": [], "shortlists": [], "rumours": [],
+			"moves": [], "contracts": [], "unemployed": [], "feed": []})
+		var vacancy_rows: Array = []
+		var vacancy_buttons: Array = []
+		for raw in jobs_items:
+			var item: Dictionary = raw
+			if str(item.get("kind", "")) == "market_row":
+				vacancy_rows.append(item)
+			if str(item.get("id", "")).begins_with("jpick:"):
+				vacancy_buttons.append(item)
+		assert_eq(vacancy_rows.size(), 3, "the jobs sheet lost vacancies %s" % tag)
+		assert_eq(vacancy_buttons.size(), 3, "the jobs sheet lost APPOINT doors %s" % tag)
+		for k in range(vacancy_rows.size()):
+			var rect: Rect2 = (vacancy_rows[k] as Dictionary)["rect"]
+			assert_almost_eq(rect.size.x, cell_w, 0.01,
+				"a vacancy row lost its cell width %s" % tag)
+			assert_almost_eq(rect.position.x,
+				ResponsiveGrid.cell_x(k % cols, cols, cell_w), 0.01,
+				"a vacancy row left its column %s" % tag)
+			var br: Rect2 = (vacancy_buttons[k] as Dictionary)["rect"]
+			assert_true(rect.encloses(br), "a vacancy button left its cell %s" % tag)
+			assert_almost_eq(br.position.y + br.size.y * 0.5,
+				rect.position.y + rect.size.y * 0.5, 0.01,
+				"a vacancy button is not centred %s" % tag)
+			assert_eq(int(vacancy_rows[k].get("right_inset", 0)), 112,
+				"a vacancy row lost its right inset %s" % tag)
+			if touch:
+				assert_gte(br.size.y, 44.0, "a touch vacancy button is under 44 %s" % tag)
