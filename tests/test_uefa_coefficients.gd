@@ -224,9 +224,7 @@ func test_a_zero_prior_club_falls_back_to_the_association_floor() -> void:
 	var order := LeagueUefaPots.ranked(season.save, "UCL", 0, [missing_id, low_id])
 	assert_eq(str(order[0]), missing_id,
 		"a zero-prior club did not sort by its association floor in the pots")
-	var league := LeagueSeason.new()
-	league.save = season.save
-	var pairs := LeagueEuropeDraws._seeded_pairs(league, [missing_id, low_id])
+	var pairs := LeagueEuropeDraws._seeded_pairs(season, [missing_id, low_id])
 	assert_eq(str((pairs[0] as Dictionary).get("away", "")), missing_id,
 		"a zero-prior club did not seed by its association floor in the draw")
 
