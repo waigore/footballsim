@@ -154,6 +154,18 @@ static func finished(season: LeagueSeason, hemisphere: String) -> bool:
 	return cups_done(season, hemisphere)
 
 
+static func fast_only(season: LeagueSeason, hemisphere: String) -> bool:
+	if season == null or season.save == null or hemisphere == "":
+		return false
+	var comps := competitions(season, hemisphere)
+	if comps.is_empty():
+		return false
+	for raw in comps:
+		if season.save.is_full(str(raw)):
+			return false
+	return true
+
+
 static func cups_done(season: LeagueSeason, hemisphere: String) -> bool:
 	for cid in cups(season, hemisphere):
 		var rounds := LeagueCup.rounds(str(cid))
@@ -166,10 +178,12 @@ static func cups_done(season: LeagueSeason, hemisphere: String) -> bool:
 	return true
 
 
-static func finished_cycle(season: LeagueSeason) -> String:
+static func finished_cycle(season: LeagueSeason, only_fast: bool = false) -> String:
 	if not multi_cycle(season):
 		return ""
 	for cycle in cycles(season):
+		if fast_only(season, str(cycle)) != only_fast:
+			continue
 		if finished(season, str(cycle)):
 			return str(cycle)
 	return ""
