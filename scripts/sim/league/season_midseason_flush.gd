@@ -20,6 +20,7 @@ var existing_prizes := {}
 var prizes_checked := false
 var prizes_invalidated := false
 var locks_applied := false
+var additive := false
 
 
 func _init(owner: LeagueSave) -> void:
@@ -208,7 +209,10 @@ func flush_tables(cid: String = "", limit: int = 0) -> int:
 		rows.append(tables[key])
 		if limit > 0:
 			tables.erase(key)
-	SeasonMidseasonWrite.tables(rows, TABLE_FIELDS)
+	if additive:
+		SeasonMidseasonWrite.tables_additive(rows, TABLE_FIELDS)
+	else:
+		SeasonMidseasonWrite.tables(rows, TABLE_FIELDS)
 	return rows.size()
 
 
@@ -217,6 +221,8 @@ func flush_stats(limit: int = 0, cid: String = "") -> int:
 
 
 func flush_forms(limit: int = 0) -> int:
+	if form_store == null:
+		return 0
 	return form_store.flush(limit)
 
 
@@ -339,7 +345,8 @@ func clear() -> void:
 	ties.clear()
 	tables.clear()
 	stat_store.clear()
-	form_store.clear()
+	if form_store != null:
+		form_store.clear()
 	prizes.clear()
 	rounds.clear()
 	existing_prizes.clear()

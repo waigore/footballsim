@@ -33,13 +33,19 @@ func advance() -> Dictionary:
 
 	var due := record.fixtures.pending_upto(date)
 	var playable := FixtureScheduler.playable(save, due)
+	var fast: Array = []
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for fx in playable:
+		if not LeagueSeasonAdvance._full_path(save, fx):
+			fast.append(fx)
+			continue
 		if int(fx["watched"]) == 1:
 			pending.append(fx)
 		else:
 			played.append(LeagueSeasonSim.fixture(self, fx))
 	PLDatabase.transaction("COMMIT;")
+	if not fast.is_empty():
+		played.append_array(LeagueSeasonSim.fast_day_settle_all(self, fast))
 	var held := FixtureScheduler.deferred(save, due)
 	if not held.is_empty():
 		FixtureScheduler.reschedule(save, held, date)
