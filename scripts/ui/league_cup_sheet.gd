@@ -6,7 +6,7 @@ const HEADER := LeagueChrome.HEADER
 
 const ROUND_H := 22.0
 const TIE_H := 44.0
-const TIE_GAP := 3.0
+const TIE_GAP := 6.0
 const SECTION_GAP := 12.0
 const BAND_NOTE := 6.0
 
@@ -105,11 +105,21 @@ func cup_layout(vp: Vector2, view: Dictionary) -> Array:
 			items.append({"id": "", "kind": "note", "label": "Awaiting the draw.",
 				"rect": Rect2(24.0, y, w, 20.0)})
 			y += 24.0
-		for tie in ties:
-			var tie_data: Dictionary = tie
-			var rect := Rect2(24.0, y, w, row_h)
-			items.append({"id": fixture_door(tie_data), "kind": "tie", "tie": tie_data, "rect": rect})
-			y += row_h + TIE_GAP
+		var grid := ResponsiveGrid.layout(vp)
+		var cols := int(grid["cols"])
+		var xs: Array = grid["xs"]
+		var cell_w := float(grid["cell_w"])
+		for start in range(0, ties.size(), cols):
+			var top := y
+			for offset in range(cols):
+				var index := start + offset
+				if index >= ties.size():
+					break
+				var tie_data: Dictionary = ties[index]
+				var rect := Rect2(float(xs[offset]), top, cell_w, row_h)
+				items.append({"id": fixture_door(tie_data), "kind": "tie", "tie": tie_data,
+					"rect": rect})
+			y = top + row_h + TIE_GAP
 		items.append({"id": "", "kind": "extent", "rect": Rect2(24.0, y, w, SECTION_GAP)})
 		y += SECTION_GAP
 	items.append(LeagueExtra.back_item(touch))

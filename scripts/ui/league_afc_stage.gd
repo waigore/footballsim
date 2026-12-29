@@ -5,9 +5,6 @@ extends RefCounted
 const CHIP_H := 24.0
 const CAPTION_H := 22.0
 const HEAD_H := 20.0
-const COL_W := 300.0
-const COL_MIN := 256.0
-const COL_GAP := 10.0
 const TIE_H := 62.0
 const TIE_TOUCH_H := 68.0
 
@@ -89,7 +86,9 @@ static func _block(out: Array, block: Dictionary, y: float, w: float, step: floa
 
 static func bracket(sections: Array, y: float, width: float, touch: bool) -> Array:
 	var out: Array = []
-	var per_row: int = maxi(1, int(floor((width + COL_GAP) / (COL_MIN + COL_GAP))))
+	var cols: int = ResponsiveGrid.columns(width)
+	var cell_w: float = ResponsiveGrid.cell_width(width, cols)
+	var gutter: float = ResponsiveGrid.GUTTER
 	var tie_h: float = TIE_TOUCH_H if touch else TIE_H
 	for section in sections:
 		out.append({"id": "", "kind": "eu_group", "label": str(section.get("label", "")),
@@ -101,18 +100,16 @@ static func bracket(sections: Array, y: float, width: float, touch: bool) -> Arr
 				"rect": Rect2(24.0, y, width, 18.0)})
 			y += 28.0
 			continue
-		var cols: int = mini(per_row, rounds.size())
-		var col_w: float = minf(COL_W, (width - COL_GAP * float(cols - 1)) / float(cols))
 		var start := 0
 		while start < rounds.size():
 			var tallest := 0.0
 			for j in range(mini(cols, rounds.size() - start)):
 				var round: Dictionary = rounds[start + j]
-				var x: float = 24.0 + float(j) * (col_w + COL_GAP)
-				out.append_array(_column(x, y, col_w, round, tie_h, touch))
+				var x: float = ResponsiveGrid.cell_x(j, cols, cell_w, gutter)
+				out.append_array(_column(x, y, cell_w, round, tie_h, touch))
 				tallest = maxf(tallest, 24.0 + float((round.get("ties", []) as Array).size())
 					* (tie_h + 6.0))
-			y += tallest + 8.0
+			y += tallest + gutter
 			start += cols
 	return out
 

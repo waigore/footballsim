@@ -119,7 +119,9 @@ static func _append_note(rows: Array, block: Dictionary, width: float, y: float)
 static func _append_kv(rows: Array, block: Dictionary, width: float,
 		compact: bool, y: float) -> float:
 	var stack := compact and bool(block.get("stack_compact", false))
-	var cols := 1 if stack else (2 if compact else 3)
+	var cols: int = 1 if stack else ResponsiveGrid.columns(width)
+	var gutter := ResponsiveGrid.GUTTER
+	var cell_w: float = ResponsiveGrid.cell_width(width, cols, gutter)
 	var wrap := bool(block.get("wrap", false))
 	var items: Array = block.get("items", [])
 	var lines := int(ceil(float(items.size()) / float(cols)))
@@ -128,11 +130,10 @@ static func _append_kv(rows: Array, block: Dictionary, width: float,
 		var slice: Array = items.slice(line * cols, mini((line + 1) * cols, items.size()))
 		var h := KV_H
 		if wrap:
-			var col_w := width / float(cols)
 			for raw in slice:
-				h = maxf(h, _kv_item_height(raw, col_w, stack))
+				h = maxf(h, _kv_item_height(raw, cell_w, stack))
 		rows.append({"k": "kv", "rect": Rect2(0.0, y, width, h), "items": slice,
-			"cols": cols, "wrap": wrap, "stack": stack, "card": card,
+			"cols": cols, "gutter": gutter, "wrap": wrap, "stack": stack, "card": card,
 			"card_first": card and line == 0, "card_last": card and line == lines - 1})
 		y += h
 	return y
@@ -189,7 +190,8 @@ static func _append_bars(rows: Array, block: Dictionary, width: float, y: float)
 
 static func _append_grid(rows: Array, block: Dictionary, width: float,
 		compact: bool, y: float) -> float:
-	var grid_cols := 2 if compact else int(block.get("cols", 3))
+	var max_cols: int = maxi(int(block.get("cols", ResponsiveGrid.MAX_COLS)), 1)
+	var grid_cols: int = ResponsiveGrid.columns(width, ResponsiveGrid.MIN_COL_W, max_cols)
 	var grid_row_h: float = GRID_COMPACT_ROW if compact else GRID_ROW
 	var groups: Array = block.get("groups", [])
 	var lines := int(ceil(float(groups.size()) / float(maxi(grid_cols, 1))))
@@ -250,17 +252,17 @@ static func _append_curve(rows: Array, block: Dictionary, width: float,
 
 static func _append_curve_group(rows: Array, blocks: Array, width: float,
 		compact: bool, y: float) -> float:
-	var cols: int = 1 if compact else 2
-	var gap := 6.0
+	var cols: int = ResponsiveGrid.columns(width)
+	var gap := ResponsiveGrid.GUTTER
 	var cell_h: float = MINI_CURVE_COMPACT_H if compact else MINI_CURVE_H
-	var cell_w: float = maxf((width - gap * float(cols - 1)) / float(cols), 20.0)
+	var cell_w: float = maxf(ResponsiveGrid.cell_width(width, cols, gap), 20.0)
 	for i in range(blocks.size()):
 		var col: int = i % cols
 		var line := int(i / cols)
 		var block: Dictionary = (blocks[i] as Dictionary).duplicate(true)
 		block["k"] = "curve"
 		block["mini"] = true
-		block["rect"] = Rect2(float(col) * (cell_w + gap),
+		block["rect"] = Rect2(ResponsiveGrid.cell_x(col, cols, cell_w, gap, 0.0),
 			y + float(line) * (cell_h + gap), cell_w, cell_h)
 		rows.append(block)
 	if blocks.is_empty():

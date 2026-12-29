@@ -91,6 +91,10 @@ func draw_layout(vp: Vector2, view: Dictionary) -> Array:
 	var items: Array = []
 	var w := vp.x - 48.0
 	var row_h: float = UiChrome.tap_h(ROW_H, touch)
+	var grid := ResponsiveGrid.layout(vp)
+	var cols := int(grid["cols"])
+	var xs: Array = grid["xs"]
+	var cell_w := float(grid["cell_w"])
 	var pairs: Array = view.get("pairs", [])
 	_pairs = pairs.size()
 	var pot_row: Array = pots(view, shown)
@@ -100,26 +104,34 @@ func draw_layout(vp: Vector2, view: Dictionary) -> Array:
 	if pairs.is_empty():
 		items.append({"id": "", "kind": "note", "label": "This round has no draw.",
 			"rect": Rect2(24.0, y, w, 24.0)})
-	for i in range(pairs.size()):
+	var shown_count := mini(shown, pairs.size())
+	for i in range(shown_count):
 		var pair: Dictionary = pairs[i]
-		if i >= shown:
-			continue
+		var pair_rect := _pair_rect(i, cols, xs, cell_w, y, row_h)
 		items.append({"id": "cupdraw:row:%d" % i, "kind": "pair", "pair": pair, "revealed": i,
-			"rect": Rect2(24.0, y + float(i) * (row_h + ROW_GAP), w, row_h)})
+			"rect": pair_rect})
 	_settled = ""
 	if not pairs.is_empty() and shown >= pairs.size():
 		_settled = "THE DRAW IS SETTLED  ·  BACK RETURNS TO THE CUP"
-	var bottom: float = y + float(mini(shown, pairs.size())) * (row_h + ROW_GAP) + 10.0
+	var rows := int(ceil(float(shown_count) / float(maxi(cols, 1))))
+	var bottom: float = y + float(rows) * (row_h + ROW_GAP) + 10.0
 	items.append({"id": "", "kind": "extent", "rect": Rect2(24.0, bottom, w, 1.0)})
 	var pot_w := CupDrawBoard._pot_column(items)
-	for i in range(mini(shown, pairs.size())):
-		var pair_rect := Rect2(24.0, y + float(i) * (row_h + ROW_GAP), w, row_h)
+	for i in range(shown_count):
+		var pair_rect := _pair_rect(i, cols, xs, cell_w, y, row_h)
 		items.append_array(EntityLabel.club_doors(CupDrawBoard.zones(pair_rect,
 			pairs[i] as Dictionary, pot_w)))
 	items.append(LeagueExtra.back_item(touch))
 	items.append({"id": "skiptodraw", "kind": "button", "label": "SKIP", "primary": false,
 		"pinned": true, "rect": Rect2(vp.x - 24.0 - SKIP_W, 12.0, SKIP_W, 32.0)})
 	return items
+
+
+static func _pair_rect(index: int, cols: int, xs: Array, cell_w: float, y: float,
+		row_h: float) -> Rect2:
+	var col: int = index % maxi(cols, 1)
+	var line: int = int(floor(float(index) / float(maxi(cols, 1))))
+	return Rect2(float(xs[col]), y + float(line) * (row_h + ROW_GAP), cell_w, row_h)
 
 # gd-tools: no cover start
 
