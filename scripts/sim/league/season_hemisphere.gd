@@ -18,6 +18,7 @@ const COUNTRY_CYCLES := {"Norway": NORWAY, "Sweden": SWEDEN}
 const YEAR_LEAGUES := {NORWAY: ["ELS", "OBO"], SWEDEN: ["ASV", "SUP"],
 	KOREA: ["KL1", "KL2"]}
 const KEY_LABEL := "season_label_%s"
+const KEY_INDEX := "season_index_%s"
 
 
 static func of(competition_id: String) -> String:
@@ -212,6 +213,13 @@ static func scoped(season: LeagueSeason, comps: Array, fn: Callable) -> Variant:
 	season.save.actives = actives
 	season.record.fixtures.scope = []
 	return out
+
+
+static func index_of(save: LeagueSave, hemisphere: String) -> int:
+	var key := KEY_INDEX % hemisphere
+	if save.meta.has(key):
+		return int(str(save.meta[key]))
+	return save.season_index()
 
 
 static func label(save: LeagueSave, hemisphere: String) -> String:

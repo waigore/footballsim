@@ -35,7 +35,7 @@ static func run(season: LeagueSeason, cycle: String = "") -> Dictionary:
 	save.reload()
 	var season_index := save.season_index()
 	if cycle != "":
-		season_index = SeasonHemisphereRollover.index_of(save, cycle)
+		season_index = SeasonHemisphere.index_of(save, cycle)
 	if _already_minted(save, season_index, cycle):
 		return {"ok": true, "skipped": true}
 	var epoch := SeasonStart.epoch(SeasonStart.normalize_start(

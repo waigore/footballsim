@@ -120,10 +120,10 @@ func test_january_world_clips_windows_at_the_epoch() -> void:
 
 
 func test_windowed_minting_is_deterministic() -> void:
-	var first = _create("fw_det_a", ["PL", "LL"], "europe", 888)
+	var first = _create_plain("fw_det_a", ["PL", "LL"], "europe", 888)
 	var rows_first := JSON.stringify(_friendly_rows())
 	var windows_first := JSON.stringify(FriendliesWindowFixture.windows(first))
-	var second = _create("fw_det_b", ["PL", "LL"], "europe", 888)
+	var second = _create_plain("fw_det_b", ["PL", "LL"], "europe", 888)
 	var rows_second := JSON.stringify(_friendly_rows())
 	var windows_second := JSON.stringify(FriendliesWindowFixture.windows(second))
 	assert_eq(rows_first, rows_second, "the same seed minted two different friendly calendars")
@@ -185,7 +185,7 @@ func test_advance_to_date_stops_on_the_followed_friendly_day() -> void:
 
 
 func test_scoped_rollover_uses_the_cycle_season_index() -> void:
-	var season = _create("fw_cycle_index", ["PL", "BSA"], "europe", 1003)
+	var season = _create_plain("fw_cycle_index", ["PL", "BSA"], "europe", 1003)
 	var bsa_before := JSON.stringify(PLDatabase.rows(
 		"SELECT id, kickoff, status FROM league_fixture WHERE competition_id = 'BSA' "
 		+ "ORDER BY id;"))
@@ -214,7 +214,7 @@ func test_scoped_rollover_uses_the_cycle_season_index() -> void:
 
 
 func test_tour_cups_use_the_earliest_opening_cycle_without_europe() -> void:
-	var season = _create("fw_tour_sa", ["ALM", "BSA", "APD"], "south_america", 1005)
+	var season = _create_plain("fw_tour_sa", ["ALM", "BSA", "APD"], "south_america", 1005)
 	var windows := FriendliesWindowFixture.windows(season)
 	assert_false(windows.has("ALM"), "the mid-season A-League received a window")
 	for tour in [Friendlies.TOUR_AUDI, Friendlies.TOUR_EMIRATES, Friendlies.TOUR_ICC]:
@@ -233,7 +233,7 @@ func test_tour_cups_use_the_earliest_opening_cycle_without_europe() -> void:
 
 
 func test_scoped_cycle_remint_keeps_other_cycle_fixtures() -> void:
-	var season = _create("fw_scope", ["PL", "BSA"], "europe", 999)
+	var season = _create_plain("fw_scope", ["PL", "BSA"], "europe", 999)
 	var bsa_before := JSON.stringify(PLDatabase.rows(
 		"SELECT id, kickoff, status FROM league_fixture WHERE competition_id = 'BSA' "
 		+ "ORDER BY id;"))
