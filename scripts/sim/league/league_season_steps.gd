@@ -28,51 +28,11 @@ static func begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	for i in range(wanted.size()):
 		var index := i
 		var cid := str(wanted[i])
-		job.push(func() -> Dictionary: return _build(ctx, cid, index))
+		job.push(func() -> Dictionary: return LeagueSeasonFixtureSteps.build_for_context(
+			ctx, cid, index))
 	job.push(func() -> Dictionary: return SeasonMidseasonSeedScores.collect(ctx))
 	job.push(func() -> Dictionary: return _open_save(ctx, job))
 	return {"ok": true}
-
-
-static func _build(ctx: Dictionary, cid: String, index: int) -> Dictionary:
-	var comp_rules := LeagueSeasonCustom.rules_for(ctx, cid, str(ctx["saved_mode"]))
-	var info := {"mode": "opening", "years": 0}
-	var start := str(ctx.get("season_start", ""))
-	if SeasonStart.valid(start):
-		info = SeasonStart.apply_epoch(comp_rules, cid, start)
-	(ctx["align"] as Dictionary)[cid] = info
-	var fixtures := build_fixtures(str(ctx["saved_mode"]), comp_rules,
-		int(ctx["seed"]) + index * 97, cid, int(info.get("years", 0)))
-	if fixtures.is_empty():
-		return {"ok": false, "error": "the fixtures could not be built for %s" % cid}
-	comp_rules["season_start"] = str(fixtures[0]["kickoff"])
-	comp_rules["season_end"] = str(fixtures[fixtures.size() - 1]["kickoff"])
-	var first := str(ctx["first"])
-	if first == "" or str(fixtures[0]["kickoff"]) < first:
-		first = str(fixtures[0]["kickoff"])
-	ctx["first"] = first
-	(ctx["built"] as Array).append({"competition_id": cid, "fixtures": fixtures})
-	(ctx["rules_map"] as Dictionary)[cid] = comp_rules
-	return {"ok": true}
-
-
-static func build_fixtures(mode: String, rules: Dictionary, seed: int,
-		competition_id: String, align_years: int = 0) -> Array:
-	if CustomCompetitionSchema.custom_id(competition_id) != "":
-		return CustomCompetitionFixtures.custom_fixtures(mode, rules, seed, competition_id)
-	if ScottishSchedule.handles(competition_id):
-		return ScottishSchedule.build(mode, rules, seed, competition_id, align_years)
-	if KoreaSchedule.handles(competition_id):
-		return KoreaSchedule.build(mode, rules, seed, competition_id, align_years)
-	if SwissSchedule.handles(competition_id):
-		return SwissSchedule.build(mode, rules, seed, competition_id, align_years)
-	if RulesSplit.handles(competition_id, rules):
-		return RulesSplit.pre_split(mode, rules, seed, competition_id, align_years)
-	if ArgentinaSchedule.is_zoned(competition_id, rules) and mode != "real":
-		return ArgentinaSchedule.build(competition_id, rules, seed)
-	if LeagueGroups.grouped(rules) and mode != "real":
-		return LeagueGroups.build(competition_id, rules, seed)["fixtures"]
-	return FixtureCalendar.build(mode, rules, seed, competition_id, align_years)
 
 
 static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
@@ -88,7 +48,7 @@ static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 		ctx["alignment"] = SeasonAlignment.align_stored(save, start,
 			(ctx["rules_map"] as Dictionary).keys())
 		save.reload()
-	var built_custom := LeagueSeasonCustom.fixtures(ctx, save)
+	var built_custom := LeagueSeasonFixtureSteps.custom_fixtures(ctx, save)
 	if not bool(built_custom.get("ok", true)):
 		return _fail(ctx, str(built_custom.get("error", "the custom fixtures could not be built")))
 	var season := LeagueSeason.new()
@@ -117,10 +77,6 @@ static func _install(ctx: Dictionary, index: int) -> Dictionary:
 	if not bool(out.get("ok", true)):
 		return _fail(ctx, str(out.get("error", "the fixtures could not be installed")))
 	return out
-
-
-static func _write_groups(competition_id: String, groups: Array) -> void:
-	LeagueGroups.write_groups(competition_id, groups)
 
 
 static func _reload(season: LeagueSeason) -> void:
