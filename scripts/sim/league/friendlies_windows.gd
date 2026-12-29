@@ -34,6 +34,8 @@ static func run(season: LeagueSeason, cycle: String = "") -> Dictionary:
 		return {"ok": false, "reason": "no_save"}
 	save.reload()
 	var season_index := save.season_index()
+	if cycle != "":
+		season_index = SeasonHemisphereRollover.index_of(save, cycle)
 	if _already_minted(save, season_index, cycle):
 		return {"ok": true, "skipped": true}
 	var epoch := SeasonStart.epoch(SeasonStart.normalize_start(
@@ -48,7 +50,7 @@ static func run(season: LeagueSeason, cycle: String = "") -> Dictionary:
 	var top_cycles := {}
 	for top in tops:
 		top_cycles[top] = SeasonHemisphere.of(str(top))
-	var t_cycle := tour_cycle(save)
+	var t_cycle := tour_cycle(save, leagues)
 	var anchor := tour_anchor(leagues, windows, t_cycle)
 	var tours_on := not anchor.is_empty()
 	var clubs := clubs_with_windows(save, leagues, windows)
@@ -70,7 +72,8 @@ static func run(season: LeagueSeason, cycle: String = "") -> Dictionary:
 	PLDatabase.transaction("COMMIT;")
 	PLRepository.shared().invalidate()
 	LeagueInterest.note_install()
-	save.put_meta(Friendlies.META_KEY, str(season_index))
+	if cycle == "":
+		save.put_meta(Friendlies.META_KEY, str(season_index))
 	_write_windows(save, windows, cycle)
 	return {"ok": true, "windows": windows, "oneoffs": pairs.size(),
 		"cycles": cycle}
@@ -160,21 +163,24 @@ static func opening_tops(league_ids: Array, windows: Dictionary) -> Array:
 	return out
 
 
-static func tour_cycle(save: LeagueSave) -> String:
+static func tour_cycle(save: LeagueSave, league_ids: Array = []) -> String:
 	for raw in save.actives:
 		var cid := str(raw)
 		if CompetitionRules.kind(cid) != "league":
 			continue
 		if SeasonHemisphere.of(cid) == SeasonHemisphere.EUROPE:
 			return SeasonHemisphere.EUROPE
-	for raw in save.actives:
+	var best := ""
+	var best_mw1 := ""
+	for raw in league_ids:
 		var cid := str(raw)
-		if CompetitionRules.kind(cid) != "league":
-			continue
 		var mw1 := mw1_of(cid)
-		if mw1 != "":
-			return SeasonHemisphere.of(cid)
-	return ""
+		if mw1 == "":
+			continue
+		if best == "" or mw1 < best_mw1:
+			best = SeasonHemisphere.of(cid)
+			best_mw1 = mw1
+	return best
 
 
 static func tour_anchor(league_ids: Array, windows: Dictionary, t_cycle: String) -> String:

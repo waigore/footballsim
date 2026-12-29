@@ -229,10 +229,9 @@ static func _preseason_stop(season: LeagueSeason, date: String, target: String) 
 			if _followed(season, row):
 				return row
 		return {}
-	for fx in season.record.fixtures.pending_upto(target):
+	for fx in season.record.fixtures.pending_upto(date):
 		var row: Dictionary = fx
-		var kickoff := str(row.get("kickoff", ""))
-		if kickoff <= date or not Friendlies.fixture_is_friendly(row):
+		if not Friendlies.fixture_is_friendly(row):
 			continue
 		if _followed(season, row):
 			return row
