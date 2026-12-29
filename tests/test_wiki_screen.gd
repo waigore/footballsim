@@ -2747,10 +2747,11 @@ func _drawer_rows() -> Array:
 	return out
 
 
-func _drawer_for(slot: String) -> Dictionary:
-	for raw in _drawer_rows():
+func _drawer_for(slot: String, screen: WikiScreen = null) -> Dictionary:
+	var target: WikiScreen = screen if screen != null else wiki
+	for raw in target.body.rows():
 		var row: Dictionary = raw
-		if str(row.get("slot_key", "")) == slot:
+		if str(row.get("k", "")) == "drawer" and str(row.get("slot_key", "")) == slot:
 			return row
 	return {}
 
@@ -2863,23 +2864,45 @@ func test_switching_tabs_and_pages_collapses_the_drawer() -> void:
 	wiki.open(WikiModel.LEAGUE, "")
 
 
-func test_opening_a_drawer_below_the_viewport_nudges_scroll_just_enough() -> void:
-	wiki.open(WikiModel.TEAM, "ENG-MUN1")
-	var bar := _bar_row("club:style_press")
-	assert_false(bar.is_empty(), "the club page lost its press bar")
-	var rect: Rect2 = bar["rect"]
-	var bottom_scroll: float = rect.position.y + rect.size.y - wiki.body.size.y + 6.0
-	if bottom_scroll <= 0.0 or bottom_scroll > wiki.body.max_scroll():
-		wiki.open(WikiModel.LEAGUE, "")
+func _bottom_edge_bar(screen: WikiScreen) -> Dictionary:
+	for raw in screen.body.rows():
+		var row: Dictionary = raw
+		if str(row.get("k", "")) != "bar" or str(row.get("slot_key", "")) == "":
+			continue
+		var rect: Rect2 = row["rect"]
+		if rect.end.y > screen.body.size.y and rect.end.y <= screen.body.content_height():
+			return row
+	return {}
+
+
+func _assert_bottom_edge_bar_nudges(screen: WikiScreen) -> void:
+	screen.open(WikiModel.TEAM, "ENG-MUN1")
+	var bar := _bottom_edge_bar(screen)
+	assert_false(bar.is_empty(),
+		"no club bar reaches the viewport bottom on %s" % screen.design_vp())
+	if bar.is_empty():
 		return
-	wiki.body.scroll_to(bottom_scroll)
-	var before: float = wiki.body.scroll
-	wiki.click("bar:toggle:club:style_press")
-	var drawer := _drawer_for("club:style_press")
-	assert_false(drawer.is_empty(), "the pressed bar laid out no drawer")
-	assert_gt(wiki.body.scroll, before,
-		"a drawer below the viewport left the scroll unmoved")
-	assert_true((drawer["rect"] as Rect2).end.y
-		<= wiki.body.scroll + wiki.body.size.y + 0.5,
-		"the nudge left the drawer below the viewport")
+	var slot := str(bar["slot_key"])
+	var rect: Rect2 = bar["rect"]
+	screen.body.scroll_to(rect.end.y - screen.body.size.y)
+	var before: float = screen.body.scroll
+	assert_almost_eq(rect.end.y, before + screen.body.size.y, 0.5,
+		"the bar did not sit on the viewport bottom edge")
+	screen.click("bar:toggle:%s" % slot)
+	var drawer := _drawer_for(slot, screen)
+	assert_false(drawer.is_empty(), "the bottom-edge bar laid out no drawer")
+	if drawer.is_empty():
+		return
+	assert_gt(screen.body.scroll, before,
+		"a bottom-edge bar's drawer left the scroll unmoved")
+	assert_lte((drawer["rect"] as Rect2).end.y,
+		screen.body.scroll + screen.body.size.y + 0.5,
+		"the nudge left the bottom-edge drawer below the viewport")
+
+
+func test_opening_a_drawer_below_the_viewport_nudges_scroll_just_enough() -> void:
+	for test in [[Vector2(1280.0, 720.0), false], [Vector2(913.0, 411.0), true]]:
+		var holder := _painted_screen(test[0], test[1])
+		_assert_bottom_edge_bar_nudges(holder["screen"])
+		_drop_painted(holder)
 	wiki.open(WikiModel.LEAGUE, "")

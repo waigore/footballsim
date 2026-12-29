@@ -346,7 +346,7 @@ func set_bar(action: String) -> bool:
 				continue
 			var rect: Rect2 = row["rect"]
 			var bottom: float = screen.body.scroll + screen.body.size.y
-			if rect.end.y > bottom and rect.position.y < bottom:
+			if rect.end.y > bottom:
 				screen.body.scroll_to(screen.body.scroll + rect.end.y - bottom)
 			break
 	screen.queue_redraw()
