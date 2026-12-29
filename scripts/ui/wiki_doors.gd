@@ -44,8 +44,6 @@ static var ROUTES := {
 		return true,
 	"page:": func(screen: Object, rest: String) -> bool:
 		return push_page(screen, rest),
-	"link:": func(screen: Object, rest: String) -> bool:
-		return WikiLinkDoors.press(screen, rest),
 	"squadpick:": func(screen: Object, rest: String) -> bool:
 		return picker(screen, rest),
 	"squadcols:": func(screen: Object, rest: String) -> bool:
@@ -60,7 +58,7 @@ static var ROUTES := {
 
 
 static func press(screen: Object, id: String) -> bool:
-	if id == "":
+	if id == "" or screen == null:
 		return false
 	if _intercept(screen, id):
 		return true

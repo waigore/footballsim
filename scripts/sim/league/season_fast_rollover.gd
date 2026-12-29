@@ -50,6 +50,8 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 
 	outcome["settled"] = SeasonSettle.apply_hemisphere(season, comps)
 	trace.append("settle")
+	if hemisphere == SeasonHemisphere.EUROPE:
+		outcome["links"] = ClubLinkSeason.rollover(season.save, index, from_date)
 
 
 	outcome["archived"] = SeasonArchive.archive_cycle(season, comps, played_index)

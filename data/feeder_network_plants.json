@@ -169,6 +169,62 @@
         "INSERT INTO player_loan (id, player_id, parent_club_id, loanee_club_id, season_index, status) VALUES ('plant-lb-loan', 'plant-p', 'ENG-ARS1', 'ENG-EVE1', 0, 'returned');",
         "INSERT INTO deal_loan_back (deal_id, loan_id, player_id, buyer_club_id, seller_club_id, until, created_on) VALUES ('plant-lb-1', 'plant-lb-loan', 'plant-p', 'ENG-ARS1', 'ENG-EVE1', '2027-05-30', '2026-08-01');"
       ]
+    },
+    {
+      "name": "ai_same_division",
+      "expected": ["C-FEED-07"],
+      "scope": "network",
+      "sql": [
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, origin, status, created_on) VALUES ('plant-ai-same', 'ENG-ARS1', 'ENG-CHE1', 'scouting_pact', 'ai', 'active', '2026-08-20');"
+      ],
+      "alloy": {"broken": "ai_same_division"}
+    },
+    {
+      "name": "ai_parent_cap_over",
+      "expected": ["C-FEED-07"],
+      "scope": "network",
+      "sql": [
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, origin, status, created_on) VALUES ('plant-ai-cap-seed-a', 'ENG-ARS1', 'ENG-CHE1', 'scouting_pact', 'seed', 'active', '2026-08-20');",
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, origin, status, created_on) VALUES ('plant-ai-cap-seed-b', 'ENG-ARS1', 'ENG-LIV1', 'scouting_pact', 'seed', 'active', '2026-08-20');",
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, origin, status, created_on) VALUES ('plant-ai-cap-ai', 'ENG-ARS1', 'ENG-EVE1', 'scouting_pact', 'ai', 'active', '2026-08-20');"
+      ]
+    },
+    {
+      "name": "ai_feeder_cap_over",
+      "expected": ["C-FEED-07"],
+      "scope": "network",
+      "sql": [
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, origin, status, created_on) VALUES ('plant-ai-feed-seed', 'ENG-LIV1', 'ENG-CHE1', 'scouting_pact', 'seed', 'active', '2026-08-20');",
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, origin, status, created_on) VALUES ('plant-ai-feed-ai', 'ENG-ARS1', 'ENG-CHE1', 'scouting_pact', 'ai', 'active', '2026-08-20');"
+      ]
+    },
+    {
+      "name": "ai_reputation_gap",
+      "expected": ["C-FEED-07"],
+      "scope": "network",
+      "sql": [
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, origin, status, created_on) VALUES ('plant-ai-gap', 'ENG-LIV1', 'ENG-MCI1', 'scouting_pact', 'ai', 'active', '2026-08-20');"
+      ]
+    },
+    {
+      "name": "ai_cooldown_rejoin",
+      "expected": ["C-FEED-07"],
+      "scope": "network",
+      "sql": [
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, origin, status, ended_on) VALUES ('plant-ai-old', 'ENG-MCI1', 'ESP-GIR1', 'scouting_pact', 'ai', 'ended', '2026-08-01');",
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, origin, status, created_on) VALUES ('plant-ai-new', 'ENG-MCI1', 'ESP-GIR1', 'scouting_pact', 'ai', 'active', '2026-08-20');"
+      ]
+    },
+    {
+      "name": "control_seeded_cap_over",
+      "expected": ["C-FEED-07"],
+      "scope": "network",
+      "miss": true,
+      "sql": [
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, origin, status, created_on) VALUES ('plant-seed-cap-a', 'ENG-ARS1', 'ENG-CHE1', 'scouting_pact', 'seed', 'active', '2026-08-20');",
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, origin, status, created_on) VALUES ('plant-seed-cap-b', 'ENG-ARS1', 'ENG-LIV1', 'scouting_pact', 'seed', 'active', '2026-08-20');",
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, origin, status, created_on) VALUES ('plant-seed-cap-c', 'ENG-ARS1', 'ENG-EVE1', 'scouting_pact', 'seed', 'active', '2026-08-20');"
+      ]
     }
   ]
 }

@@ -576,6 +576,11 @@ func _run_league_loop() -> bool:
 				if await _click_door_by_id("transfer:news") or await _click_door_by_id("", "transfer:news"):
 					await _audit_current_surface()
 					await _click_door_by_id("back")
+				_scroll_league_door_into_view(ls, "transfer:networks")
+				await driver.frames(2)
+				if await _click_door_by_id("transfer:networks") or await _click_door_by_id("", "transfer:networks"):
+					await _audit_current_surface()
+					await _click_door_by_id("back")
 	return true
 
 

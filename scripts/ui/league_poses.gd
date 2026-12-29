@@ -53,6 +53,8 @@ func _init(screen: LeagueScreen) -> void:
 	_bind(screen.sheets.deal, LeagueScreen.MODE_DEAL, "layout", "draw_chrome", "body_board")
 	_bind(screen.sheets.war, LeagueScreen.MODE_WAR, "layout", "draw_chrome", "body_board")
 	_bind(screen.sheets.news, LeagueScreen.MODE_NEWS, "layout", "draw_chrome", "body_board")
+	_bind(screen.sheets.networks, LeagueScreen.MODE_NETWORKS, "layout", "draw_chrome",
+		"body_board")
 	_bind(screen.sheets.jobs, LeagueScreen.MODE_JOBS, "layout", "draw_chrome", "body_board")
 	_bind(screen.sheets.job, LeagueScreen.MODE_JOB, "layout", "draw_chrome", "body_board")
 	_bind(screen.sheets.job_pick, LeagueScreen.MODE_JOB_PICK, "layout", "draw_chrome",

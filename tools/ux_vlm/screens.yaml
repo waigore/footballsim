@@ -677,6 +677,21 @@ screens:
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261215-league-transfers-1600.png
+- id: league-networks
+  title: Club Networks
+  kind: browse
+  scripts:
+  - scripts/ui/league_networks_sheet.gd
+  - scripts/ui/league_networks_view.gd
+  - scripts/ui/league_board_sheet.gd
+  - scripts/ui/league_market_pager.gd
+  - scripts/ui/market_board.gd
+  - scripts/ui/market_board_chrome.gd
+  - scripts/ui/market_board_outcome.gd
+  - scripts/ui/market_board_layout.gd
+  - scripts/ui/market_board_rows.gd
+  - scripts/ui/chrome_density.gd
+  - scripts/ui/leaf_text.gd
 - id: league-jobs
   title: Jobs hub
   kind: browse
@@ -798,7 +813,6 @@ screens:
   - scripts/ui/wiki_team_academy.gd
   - scripts/ui/wiki_team_wars.gd
   - scripts/ui/wiki_team_network.gd
-  - scripts/ui/wiki_link_doors.gd
   - scripts/ui/wiki_history.gd
   - scripts/ui/wiki_player.gd
   - scripts/ui/wiki_player_contract.gd
