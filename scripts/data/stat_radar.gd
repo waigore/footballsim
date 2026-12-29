@@ -194,8 +194,11 @@ func _cohort(kind: String, scope_id: String) -> Array:
 	var key := "%s|%s" % [kind, scope_id]
 	if _cache.has(key):
 		return _cache[key]
-	var sql := COLUMNS + ("WHERE club_id = ? ORDER BY id;" if kind == "club" \
-		else "WHERE club_id IN (SELECT id FROM club WHERE competition_id = ?) ORDER BY id;")
+	var sql := COLUMNS
+	if kind == "club":
+		sql += "WHERE club_id = ? ORDER BY id;"
+	else:
+		sql += "WHERE club_id IN (SELECT id FROM club WHERE competition_id = ?) ORDER BY id;"
 	var parsed := _parse(PLDatabase.rows(sql, [scope_id]))
 	_cache[key] = parsed
 	return parsed
