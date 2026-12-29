@@ -31,8 +31,8 @@ static func average(ctx: Dictionary) -> Array:
 			"a planted radar average disagreed with the cohort"))
 	if not PLDatabase.table_exists("player"):
 		return found
-	var competition := _first_id("SELECT id FROM competition WHERE "
-		+ "json_extract(rules, '$.kind') = 'league' ORDER BY id LIMIT 1;")
+	var competition := _first_id("SELECT id FROM competition WHERE COALESCE(json_extract(rules, '$.kind'), "
+		+ "'league') = 'league' ORDER BY id LIMIT 1;")
 	if competition == "":
 		return found
 	var club := _first_club(competition)
@@ -67,9 +67,11 @@ static func _first_club(competition: String) -> String:
 
 static func _profiles() -> Array:
 	var found: Array = []
-	for raw in [
-			PLDatabase.row("SELECT " + COLUMNS + " FROM player WHERE role <> 'GK' ORDER BY id LIMIT 1;"),
-			PLDatabase.row("SELECT " + COLUMNS + " FROM player WHERE role = 'GK' ORDER BY id LIMIT 1;")]:
+	var outfield := PLDatabase.row("SELECT " + COLUMNS + " FROM player "
+		+ "WHERE role <> 'GK' ORDER BY id LIMIT 1;")
+	var keeper := PLDatabase.row("SELECT " + COLUMNS + " FROM player "
+		+ "WHERE role = 'GK' ORDER BY id LIMIT 1;")
+	for raw in [outfield, keeper]:
 		var row: Dictionary = raw
 		if row.is_empty():
 			continue
