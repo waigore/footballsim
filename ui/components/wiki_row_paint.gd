@@ -7,6 +7,16 @@ static func accent(row: Dictionary, fallback: Color) -> Color:
 	return Color(raw) if raw != "" else fallback
 
 
+static func muted() -> Color:
+	return Color(0.62, 0.72, 0.78)
+
+
+static func base_bg(palette: Dictionary) -> Color:
+	if bool(palette.get("themed", false)):
+		return palette.get("wash", UiChrome.C_BG)
+	return UiChrome.C_BG
+
+
 static func fill() -> Color:
 	return UiTheme.color(&"uecl")
 

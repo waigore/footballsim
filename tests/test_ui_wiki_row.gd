@@ -2,9 +2,13 @@ extends GdToolsTest
 
 
 const VIEWS := [
+	"res://ui/components/wiki_row_cells.gd",
 	"res://ui/components/wiki_row_chart.gd",
 	"res://ui/components/wiki_row_chrome.gd",
+	"res://ui/components/wiki_row_grid.gd",
+	"res://ui/components/wiki_row_head.gd",
 	"res://ui/components/wiki_row_paint.gd",
+	"res://ui/components/wiki_row_scroll.gd",
 	"res://ui/components/wiki_row_table.gd",
 ]
 
