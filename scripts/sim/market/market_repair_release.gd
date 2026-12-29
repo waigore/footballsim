@@ -37,6 +37,9 @@ static func release(club_id: String, player_id: String, competition_id: String,
 			str(contract.get("start_date", "")), date])
 	MarketRepairMarks.unmark_available(player_id)
 	PLDatabase.transaction("COMMIT;")
+	PLDatabase.execute(
+		"INSERT INTO save_meta (key, value) VALUES ('fast_roster_gen', '1') "
+		+ "ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT);")
 	MarketFinance.invalidate()
 	MarketNews.listing(MarketNews.RELEASED, club_id, player_id, history_competition, date,
 		MarketWages.money(payoff))

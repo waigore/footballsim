@@ -66,7 +66,7 @@ static func award_trophies(save: LeagueSave, played_index: int, date: String) ->
 			continue
 		if int(row.get("position", 0)) == 1:
 			champions[key] = club_id
-	for competition_id in save.actives:
+	for competition_id in save.full_actives():
 		var cid := str(competition_id)
 		var club_id := str(champions.get(cid, ""))
 		if club_id != "":

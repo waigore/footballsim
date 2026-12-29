@@ -353,3 +353,22 @@ func stage_tie(season) -> Dictionary:
 		"SELECT status, summary_only FROM league_fixture WHERE id = ?;", [fid])
 	return {"reports": reports.size(), "winner": str(tie.get("winner_club_id", "")),
 		"status": str(row.get("status", "")), "summary": int(row.get("summary_only", -1))}
+
+
+func scoping(season) -> Dictionary:
+	var save = season.save
+	var job: Array = []
+	for row in JobBootstrap.active_clubs(save):
+		job.append(str(row.get("competition_id", "")))
+	var lineup: Array = []
+	for club_id in LineupSelection.begin_state()["ids"]:
+		lineup.append(PLRepository.competition_of(str(club_id)))
+	var dev: Array = []
+	for row in DevelopmentTick._players(save):
+		var club_id := str(row.get("club_id", ""))
+		if club_id != "":
+			dev.append(PLRepository.competition_of(club_id))
+	var openings: Array = []
+	for raw in FriendliesWindows.opening_leagues(save):
+		openings.append(str(raw))
+	return {"job": job, "lineup": lineup, "dev": dev, "openings": openings}

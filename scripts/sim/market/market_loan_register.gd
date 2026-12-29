@@ -11,9 +11,14 @@ static func apply(loan: Dictionary) -> bool:
 	MarketRegistrationGate.close(player_id, parent, str(loan.get("id", "")))
 	var verdict := MarketRegistrationGate.register(player_id, loanee, competition_id, "loan",
 		str(loan.get("id", "")), index)
-	return bool(verdict.get("ok", false)) \
+	var moved := bool(verdict.get("ok", false)) \
 		and PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [loanee, player_id]) \
 		and MarketContracts.rehome(player_id, loanee) >= 0
+	if moved:
+		PLDatabase.execute(
+			"INSERT INTO save_meta (key, value) VALUES ('fast_roster_gen', '1') "
+			+ "ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT);")
+	return moved
 
 
 static func close(player_id: String, club_id: String) -> void:

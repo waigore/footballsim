@@ -89,7 +89,7 @@ static func _opening_leagues(save: LeagueSave, cycle: String,
 		season_index: int) -> Array:
 	if cycle == "" and season_index > 0:
 		var out: Array = []
-		for raw in save.actives:
+		for raw in save.full_actives():
 			var cid := str(raw)
 			if CompetitionRules.kind(cid) == "league":
 				out.append(cid)

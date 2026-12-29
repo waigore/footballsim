@@ -73,7 +73,7 @@ static func _players(save: LeagueSave) -> Array:
 			+ "JOIN club c ON c.id = p.club_id "
 			+ "JOIN player_development d ON d.player_id = p.id ORDER BY p.id;"):
 		var cid := str(row.get("competition_id", ""))
-		if cid != "" and not save.actives.has(cid):
+		if cid != "" and not save.full_actives().has(cid):
 			continue
 		out.append(row)
 	for row in PLDatabase.rows(
@@ -184,7 +184,7 @@ static func _club_grades(save: LeagueSave, seed: int) -> Dictionary:
 			+ "f.reputation FROM club_academy a JOIN club c ON c.id = a.club_id "
 			+ "JOIN club_finance f ON f.club_id = a.club_id WHERE c.stub = 0;"):
 		var cid := str(row.get("club_id", ""))
-		if not save.actives.has(str(row.get("competition_id", ""))):
+		if not save.full_actives().has(str(row.get("competition_id", ""))):
 			continue
 		if int(row.get("facilities", 0)) <= 0:
 			out[cid] = DevelopmentBootstrap.grades_for(cid, int(row.get("reputation", 0)), seed)
