@@ -3,8 +3,7 @@ extends RefCounted
 
 
 static func hide_tail(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false
+	WikiNodePool.hide_tail(pool, used)
 
 
 const MARK_SIZE := 10.0

@@ -113,10 +113,17 @@ func load_layout(vp: Vector2, view: Dictionary) -> Array:
 	if not banner.is_empty():
 		y += 18.0
 	var row_h: float = StartSaveRows.row_height(touch)
-
+	var grid := ResponsiveGrid.layout(vp)
+	var cols: int = int(grid["cols"])
+	var cell_w: float = float(grid["cell_w"])
+	var gutter: float = float(grid["gutter"])
+	var x0: float = float(grid["x0"])
+	var base_y := y
 	for i in range(saves.size()):
 		var save: Dictionary = saves[i]
-		var row := Rect2(24.0, y, w, row_h)
+		var ax: float = ResponsiveGrid.cell_x(i, cols, cell_w, gutter, x0)
+		var ay: float = base_y + float(int(i / float(cols))) * (row_h + StartSaveRows.ROW_GAP)
+		var row := Rect2(ax, ay, cell_w, row_h)
 		var delete := StartSaveRows.delete_rect(row, touch)
 		items.append({"id": "open:" + str(save["slug"]), "kind": "save_row",
 			"rect": row, "save": save, "delete_rect": delete,
@@ -125,7 +132,11 @@ func load_layout(vp: Vector2, view: Dictionary) -> Array:
 			"current": str(save["slug"]) == current})
 		items.append({"id": "delete:" + str(save["slug"]), "kind": "delete",
 			"rect": delete, "slug": str(save["slug"])})
-		y += row_h + StartSaveRows.ROW_GAP
+	var lines := int(ceil(float(saves.size()) / float(maxi(cols, 1))))
+	if lines == 0:
+		y = base_y
+	else:
+		y = base_y + float(lines) * (row_h + StartSaveRows.ROW_GAP)
 	if not saves.is_empty():
 		items.append(delete_all_item(vp, touch))
 	items.append(LeagueExtra.back_item(touch))

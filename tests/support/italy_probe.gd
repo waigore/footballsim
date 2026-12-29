@@ -11,6 +11,11 @@ static func create_season(name: String, mode: String, advance: String, seed: int
 	return TestPristineSeasons.create(name, mode, advance, seed, chain)
 
 
+static func create_cups(name: String, mode: String, advance: String, seed: int,
+		chain: Array):
+	return TestPristineSeasons.create(name, mode, advance, seed, chain, true, ["Italy"])
+
+
 static func settle_apply(season) -> Dictionary:
 	return SeasonSettle.apply(season)
 

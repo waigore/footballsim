@@ -26,11 +26,13 @@ func take(index: int) -> Control:
 
 
 static func borrow(pool: Array, parent: Node, prefix: String, index: int,
-		make: Callable) -> Control:
+		make: Callable, front: bool = false) -> Control:
 	while pool.size() <= index:
 		var node := make.call() as Control
 		node.name = "%s%d" % [prefix, pool.size()]
 		parent.add_child(node)
+		if front:
+			parent.move_child(node, 0)
 		pool.append(node)
 	return pool[index] as Control
 

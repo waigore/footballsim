@@ -11,12 +11,13 @@ static func pre_split(rows: Array) -> Array:
 
 
 static func build_league(mode: String, rules: Dictionary, seed: int,
-		competition_id: String, handled: Array, split: Array) -> Array:
+		competition_id: String, handled: Array, split: Array,
+		align_years: int = 0) -> Array:
 	if not handled.has(competition_id):
 		return []
 	var rows: Array = []
 	if mode == "real":
-		rows = FixtureCalendar.real_rows(competition_id)
+		rows = FixtureCalendar.real_rows(competition_id, align_years)
 		if split.has(competition_id):
 			rows = pre_split(rows)
 	if rows.is_empty():

@@ -414,6 +414,134 @@ func test_layouts_split_wide_and_tab_on_phones() -> void:
 	assert_eq(LeaguePlaceView.colour({"colours": {"primary": "zz"}}), LeaguePlaceView.colour({}))
 
 
+func _tap_h(base: float, touch: bool) -> float:
+	return maxf(base, 44.0) if touch else base
+
+
+func _next_below(items: Array, rect: Rect2) -> Rect2:
+	var best := Rect2()
+	for raw in items:
+		var other: Rect2 = (raw as Dictionary)["rect"]
+		if is_equal_approx(other.position.x, rect.position.x) \
+				and is_equal_approx(other.position.y, rect.position.y) \
+				and is_equal_approx(other.size.x, rect.size.x) \
+				and is_equal_approx(other.size.y, rect.size.y):
+			continue
+		if other.position.x >= rect.end.x - 0.01 or other.end.x <= rect.position.x + 0.01:
+			continue
+		if other.position.y < rect.end.y - 0.01:
+			continue
+		if best == Rect2() or other.position.y < best.position.y:
+			best = other
+	return best
+
+
+func _assert_bands(items: Array, tag: String) -> Vector2i:
+	var counts := Vector2i.ZERO
+	for raw in items:
+		var item: Dictionary = raw
+		var kind := str(item.get("kind", ""))
+		if kind != "caption" and kind != "note":
+			continue
+		var rect: Rect2 = item["rect"]
+		var caption := kind == "caption"
+		var design := InterestBoard.CAPTION_H if caption else InterestBoard.NOTE_H
+		var font: Font = UiTheme.bold() if caption else UiTheme.medium()
+		var size := InterestBoard.CAPTION_SIZE if caption else InterestBoard.NOTE_SIZE
+		assert_almost_eq(rect.size.y, InterestBoard.band_h(design, font, size), 0.01,
+			"a %s band did not use its helper at %s" % [kind, tag])
+		var asc: float = font.get_ascent(size)
+		var desc: float = font.get_descent(size)
+		var glyph_top: float = rect.position.y + (rect.size.y - asc - desc) * 0.5
+		var glyph_bottom: float = glyph_top + asc + desc
+		assert_gte(glyph_top - rect.position.y, 4.0 - 0.01,
+			"a %s band clipped its top at %s" % [kind, tag])
+		assert_lte(glyph_bottom, rect.end.y - 4.0 + 0.01,
+			"a %s band clipped its bottom at %s" % [kind, tag])
+		var next := _next_below(items, rect)
+		if next != Rect2():
+			assert_gte(next.position.y - glyph_bottom, 8.0 - 0.01,
+				"a %s band crowded the next control at %s" % [kind, tag])
+		if caption:
+			counts.x += 1
+		else:
+			counts.y += 1
+	return counts
+
+
+func test_the_place_caption_and_note_bands_grow_with_the_text() -> void:
+	var screen: Control = _wizard()
+	assert_true(LeaguePlaceDoors.divert(screen))
+	screen.click("place:pick:" + str(club_a["id"]))
+	screen.click("place:swap:" + SLOT)
+	screen.click("place:fin:" + SLOT)
+	var view: Dictionary = screen.current_view()
+	var sheet := LeaguePlaceSheet.new()
+	for vp in [DESKTOP, PHONE]:
+		for touch in [false, true]:
+			var tab_view: Dictionary = view.duplicate(true)
+			tab_view["touch"] = touch
+			tab_view["tab"] = "customs"
+			var customs: Array = sheet.layout(vp, tab_view)
+			var counts := _assert_bands(customs, "place customs %s touch=%s" % [vp, touch])
+			assert_gte(counts.x, 3, "the customs tab lost a caption at %s touch=%s" % [vp, touch])
+			assert_gte(counts.y, 2, "the customs tab lost a note at %s touch=%s" % [vp, touch])
+			tab_view["tab"] = "league"
+			var league: Array = sheet.layout(vp, tab_view)
+			var league_counts := _assert_bands(league, "place league %s touch=%s" % [vp, touch])
+			assert_gte(league_counts.x, 2, "the league tab lost a caption at %s touch=%s" % [vp, touch])
+
+
+func test_place_club_rows_use_the_stack_pitch_and_reserve_their_controls() -> void:
+	var screen: Control = _wizard()
+	assert_true(LeaguePlaceDoors.divert(screen))
+	screen.click("place:pick:" + str(club_a["id"]))
+	screen.click("place:swap:" + SLOT)
+	var sheet := LeaguePlaceSheet.new()
+	for vp in [DESKTOP, PHONE]:
+		var view: Dictionary = screen.current_view().duplicate(true)
+		view["touch"] = vp == PHONE
+		view["tab"] = "customs"
+		var items: Array = sheet.layout(vp, view)
+		var seen := 0
+		for raw in items:
+			var item: Dictionary = raw
+			if str(item.get("kind", "")) != "club":
+				continue
+			seen += 1
+			assert_eq(float(item.get("right_reserve", 0.0)), LeaguePlaceSheet.ROW_RESERVE,
+				"a place club row dropped its right-hand reserve at %s" % vp)
+			var min_h: float = 52.0 if bool(view["touch"]) else LeagueExtra.ROW_H + 10.0
+			assert_almost_eq((item["rect"] as Rect2).size.y,
+				_tap_h(InterestRows.club_height(min_h), bool(view["touch"])), 0.01,
+				"a place club row left its two-line stack at %s" % vp)
+		assert_gte(seen, 1, "the place layout drew no club row at %s" % vp)
+
+
+func test_a_long_place_list_still_scrolls_clear_of_the_bottom_band() -> void:
+	var screen: Control = _wizard()
+	assert_true(LeaguePlaceDoors.divert(screen))
+	var view: Dictionary = screen.current_view().duplicate(true)
+	var vp := Vector2(400.0, 820.0)
+	view["touch"] = true
+	view["tab"] = "league"
+	view["query"] = ""
+	var items: Array = LeaguePlaceSheet.new().layout(vp, view)
+	var body := LeagueBody.new()
+	body.set_sheet(items, vp, true, 0.0)
+	assert_gt(body.max_scroll(), 0.0, "a full league club list did not overflow a phone sheet")
+	body.scroll_to(body.max_scroll())
+	var bottom := 0.0
+	for raw in body.content:
+		bottom = maxf(bottom, ((raw as Dictionary)["rect"] as Rect2).end.y)
+	var usable: float = vp.y - 56.0
+	assert_lte(bottom - body.scroll, usable - 24.0 + 0.01,
+		"the last place row scrolled into the reserved bottom band")
+	assert_gte(bottom - body.scroll, usable - 24.0 - 0.01,
+		"the place list kept less than the scroll end pad")
+	body.free()
+
+
 func test_placed_save_blocks_and_drifts_on_load() -> void:
 	var screen: Control = _wizard("Placed League")
 	assert_true(LeaguePlaceDoors.divert(screen))

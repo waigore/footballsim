@@ -9,6 +9,7 @@ static func begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	if seed == 0:
 		seed = int(Time.get_unix_time_from_system()) % 1000000
 	ctx["seed"] = seed
+	ctx["align"] = {}
 
 
 	if LeagueSeasonCore.active != null:
@@ -38,6 +39,7 @@ static func begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 		var index := i
 		var cid := str(wanted[i])
 		job.push(func() -> Dictionary: return _build(ctx, cid, index))
+	job.push(func() -> Dictionary: return SeasonMidseasonSeedScores.collect(ctx))
 	job.push(func() -> Dictionary: return _open_save(ctx, job))
 	return {"ok": true}
 
@@ -64,9 +66,13 @@ static func _build(ctx: Dictionary, cid: String, index: int) -> Dictionary:
 				comp_rules = CustomCompetitionInstall.build_league_rules(
 					(raw as Dictionary)["doc"], str(ctx["saved_mode"]), cid)
 				break
-	SeasonStart.apply_epoch(comp_rules, cid, str(ctx.get("season_start", "")))
+	var info := {"mode": "opening", "years": 0}
+	var start := str(ctx.get("season_start", ""))
+	if SeasonStart.valid(start):
+		info = SeasonStart.apply_epoch(comp_rules, cid, start)
+	(ctx["align"] as Dictionary)[cid] = info
 	var fixtures := build_fixtures(str(ctx["saved_mode"]), comp_rules,
-		int(ctx["seed"]) + index * 97, cid)
+		int(ctx["seed"]) + index * 97, cid, int(info.get("years", 0)))
 	if fixtures.is_empty():
 		return {"ok": false, "error": "the fixtures could not be built for %s" % cid}
 	comp_rules["season_start"] = str(fixtures[0]["kickoff"])
@@ -81,22 +87,22 @@ static func _build(ctx: Dictionary, cid: String, index: int) -> Dictionary:
 
 
 static func build_fixtures(mode: String, rules: Dictionary, seed: int,
-		competition_id: String) -> Array:
+		competition_id: String, align_years: int = 0) -> Array:
 	if CustomCompetitionSchema.custom_id(competition_id) != "":
 		return CustomCompetitionFixtures.custom_fixtures(mode, rules, seed, competition_id)
 	if ScottishSchedule.handles(competition_id):
-		return ScottishSchedule.build(mode, rules, seed, competition_id)
+		return ScottishSchedule.build(mode, rules, seed, competition_id, align_years)
 	if KoreaSchedule.handles(competition_id):
-		return KoreaSchedule.build(mode, rules, seed, competition_id)
+		return KoreaSchedule.build(mode, rules, seed, competition_id, align_years)
 	if SwissSchedule.handles(competition_id):
-		return SwissSchedule.build(mode, rules, seed, competition_id)
+		return SwissSchedule.build(mode, rules, seed, competition_id, align_years)
 	if RulesSplit.handles(competition_id, rules):
-		return RulesSplit.pre_split(mode, rules, seed, competition_id)
+		return RulesSplit.pre_split(mode, rules, seed, competition_id, align_years)
 	if ArgentinaSchedule.is_zoned(competition_id, rules) and mode != "real":
 		return ArgentinaSchedule.build(competition_id, rules, seed)
 	if LeagueGroups.grouped(rules) and mode != "real":
 		return LeagueGroups.build(competition_id, rules, seed)["fixtures"]
-	return FixtureCalendar.build(mode, rules, seed, competition_id)
+	return FixtureCalendar.build(mode, rules, seed, competition_id, align_years)
 
 
 static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
@@ -107,6 +113,11 @@ static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 			else "The season could not be created.")
 	ctx["slug"] = save.slug
 	PLDatabase.defer_schedule = true
+	var start := str(ctx.get("season_start", ""))
+	if SeasonStart.valid(start):
+		ctx["alignment"] = SeasonAlignment.align_stored(save, start,
+			(ctx["rules_map"] as Dictionary).keys())
+		save.reload()
 	var built_custom := _custom_fixtures(ctx, save)
 	if not bool(built_custom.get("ok", true)):
 		return _fail(ctx, str(built_custom.get("error", "the custom fixtures could not be built")))
@@ -124,6 +135,7 @@ static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	for kind in ["cups", "uefa", "conmebol", "afc"]:
 		var step_kind := str(kind)
 		job.push(func() -> Dictionary: return _restart_state(ctx, step_kind))
+	job.push(func() -> Dictionary: return _catchup(ctx, job))
 	job.push(func() -> Dictionary: return _friendlies(ctx))
 	job.push(func() -> Dictionary: return _squads(ctx))
 	job.push(func() -> Dictionary: return _finish(ctx))
@@ -218,8 +230,10 @@ static func _meta(ctx: Dictionary) -> Dictionary:
 	save.put_meta("conmebol", "on" if bool(ctx.get("conmebol", false)) else "off")
 	save.put_meta("afc", "on" if bool(ctx.get("afc", false)) else "off")
 	var start := str(ctx.get("season_start", ""))
-	if SeasonStart.valid(start):
-		save.put_meta("season_start_epoch", start)
+	var epoch_start := SeasonStart.normalize_start(start)
+	save.put_meta("season_start_epoch", epoch_start)
+	save.put_meta("opening_date", SeasonStart.epoch(epoch_start))
+	save.put_meta("season_alignment", JSON.stringify(ctx.get("alignment", {})))
 	if SeasonHemisphere.cycles(season) == [SeasonHemisphere.KOREA]:
 		save.set_season(0, SeasonHemisphere.year_label(save, SeasonHemisphere.KOREA))
 	return {"ok": true}
@@ -237,6 +251,58 @@ static func _restart_state(ctx: Dictionary, kind: String) -> Dictionary:
 		LeagueUefaState.start(season)
 	_reload(season)
 	return {"ok": true}
+
+
+static func _catchup(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
+	var state: Dictionary = ctx.get("catchup", {})
+	if state.is_empty():
+		var q0 := PLDatabase.query_count
+		var t0 := Time.get_ticks_usec()
+		state = SeasonMidseasonCatchup.begin(ctx["season"], ctx.get("seed_scores", {}))
+		ctx["catchup"] = state
+		var first_queries := PLDatabase.query_count - q0
+		var first_ms := maxi(1, int((Time.get_ticks_usec() - t0) / 1000))
+		state["queries"] = first_queries
+		state["wall_ms"] = first_ms
+		state["worst_slice_ms"] = first_ms
+		SeasonMidseasonCatchup.last_summary["queries"] = first_queries
+		SeasonMidseasonCatchup.last_summary["wall_ms"] = first_ms
+		SeasonMidseasonCatchup.last_summary["worst_slice_ms"] = first_ms
+		if not bool(state.get("ok", true)):
+			LeagueInterest.quiet_installs = false
+			return _fail(ctx, "the mid-season catch-up could not start")
+		if not bool(state.get("pending", false)):
+			state["summary"] = SeasonMidseasonCatchup.last_summary.duplicate(true)
+			ctx["seed_scores"] = {}
+			ctx["catchup"] = {}
+			job.label = ""
+			return {"ok": true, "result": state.get("summary", {})}
+		job.label = SeasonMidseasonCatchup.LABEL
+		return {"ok": true, "again": true}
+	var q1 := PLDatabase.query_count
+	var t1 := Time.get_ticks_usec()
+	job.label = SeasonMidseasonCatchup.LABEL
+	SeasonMidseasonCatchup.slice(state, LeagueBusyJob.BUDGET_USEC)
+	var slice_ms := maxi(1, int((Time.get_ticks_usec() - t1) / 1000))
+	var total_queries := int(state.get("queries", 0)) + (PLDatabase.query_count - q1)
+	var total_wall := int(state.get("wall_ms", 0)) + slice_ms
+	var worst := maxi(int(state.get("worst_slice_ms", 0)), slice_ms)
+	state["queries"] = total_queries
+	state["wall_ms"] = total_wall
+	state["worst_slice_ms"] = worst
+	SeasonMidseasonCatchup.last_summary["queries"] = total_queries
+	SeasonMidseasonCatchup.last_summary["wall_ms"] = total_wall
+	SeasonMidseasonCatchup.last_summary["worst_slice_ms"] = worst
+	if state.get("summary") is Dictionary:
+		(state["summary"] as Dictionary)["queries"] = total_queries
+		(state["summary"] as Dictionary)["wall_ms"] = total_wall
+		(state["summary"] as Dictionary)["worst_slice_ms"] = worst
+	if bool(state.get("pending", false)):
+		return {"ok": true, "again": true}
+	job.label = ""
+	ctx["seed_scores"] = {}
+	ctx["catchup"] = {}
+	return {"ok": true, "result": state.get("summary", {})}
 
 
 static func _friendlies(ctx: Dictionary) -> Dictionary:
@@ -265,7 +331,17 @@ static func _finish(ctx: Dictionary) -> Dictionary:
 	InterestConstraints.scan("interest")
 	if not (fixed.get("conflicts", []) as Array).is_empty():
 		ctx["schedule_conflict"] = fixed.get("conflicts", [])
-	if bool(ctx["uefa"]) or bool(ctx.get("afc", false)):
+	var align: Variant = ctx.get("alignment", {})
+	if SeasonStart.valid(str(ctx.get("season_start", ""))) and align is Dictionary and not (align as Dictionary).is_empty():
+		var epoch := SeasonStart.epoch(str(ctx["season_start"]))
+		var earliest := PLDatabase.row(
+			"SELECT MIN(kickoff) AS d FROM league_fixture WHERE status <> 'played';")
+		var when := epoch
+		if earliest.get("d", null) != null and str(earliest["d"]) > epoch:
+			when = str(earliest["d"])
+		save.set_date(when)
+		save.set_matchday(season.matchday_of(when))
+	elif bool(ctx["uefa"]) or bool(ctx.get("afc", false)):
 		var earliest := PLDatabase.row(
 			"SELECT MIN(kickoff) AS d FROM league_fixture WHERE status <> 'played';")
 		if earliest.get("d", null) != null and str(earliest["d"]) < save.current_date():

@@ -68,28 +68,18 @@ func settle(items: Array) -> void:
 
 
 func _pill(pool: Array, index: int, prefix: String) -> PulsePill:
-	while pool.size() <= index:
-		var pill := PulsePill.new()
-		pill.name = "%s%d" % [prefix, pool.size()]
-		add_child(pill)
-		pool.append(pill)
-	return pool[index] as PulsePill
+	return WikiNodePool.borrow(pool, self, prefix, index,
+		func() -> Control: return PulsePill.new()) as PulsePill
 
 
 func _note(index: int) -> Label:
-	while _notes.size() <= index:
-		var label := WikiText.label(self, "Note%d" % _notes.size(), 10, false,
-			UiTheme.color(&"soft"))
+	return WikiNodePool.borrow(_notes, self, "Note", index, func() -> Control:
+		var label := WikiText.new_label(10, false, UiTheme.color(&"soft"))
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_notes.append(label)
-	return _notes[index] as Label
+		return label) as Label
 
 
 func _card(index: int) -> PulseArcCard:
-	while _cards.size() <= index:
-		var card := PulseArcCard.new()
-		card.name = "Card%d" % _cards.size()
-		_card_layer.add_child(card)
-		_cards.append(card)
-	return _cards[index] as PulseArcCard
+	return WikiNodePool.borrow(_cards, _card_layer, "Card", index,
+		func() -> Control: return PulseArcCard.new()) as PulseArcCard

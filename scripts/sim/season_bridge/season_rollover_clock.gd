@@ -39,6 +39,20 @@ static func advance(season: LeagueSeason, hemisphere: String, from_date: String)
 		season.save.set_matchday(season.matchday_of(clock))
 		SeasonAvailability.day_tick(from_date, clock)
 		_reload(season)
+	elif FriendliesWindows.is_modern(season.save):
+		FriendliesMint.run(season, hemisphere)
+		_reload(season)
+		var row := PLDatabase.row(
+			"SELECT MIN(kickoff) AS d FROM league_fixture WHERE status <> 'played' "
+			+ "AND kickoff >= ?;", [from_date])
+		if row.get("d", null) == null:
+			clock = maxi_date(clock, from_date)
+		else:
+			clock = maxi_date(str(row["d"]), from_date)
+		season.save.set_date(clock)
+		season.save.set_matchday(season.matchday_of(clock))
+		SeasonAvailability.day_tick(from_date, clock)
+		_reload(season)
 	season.record.interest.force_watch()
 	steps.append("interest")
 	_reset_market(season, hemisphere != "")

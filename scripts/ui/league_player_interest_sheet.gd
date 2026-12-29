@@ -27,19 +27,21 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			"player": player})
 	if not results.is_empty():
 		lane.skip(8.0)
-	lane.caption(items, "YOUR PLAYERS")
+	lane.row(items, {"id": "", "kind": "caption", "label": "YOUR PLAYERS"},
+		InterestBoard.caption_h(), InterestBoard.BAND_GAP)
 	var players: Array = view.get("players", [])
 	if players.is_empty():
-		items.append({"id": "", "kind": "note", "label": empty_note(touch),
-			"rect": lane.rect(24.0)})
-	var player_h: float = UiChrome.tap_h(ROW_H_PLAYER, touch)
+		lane.row(items, {"id": "", "kind": "note", "label": empty_note(touch)},
+			InterestBoard.note_h(), InterestBoard.BAND_GAP)
+	var player_h: float = UiChrome.tap_h(InterestRows.player_height(ROW_H_PLAYER), touch)
+	var name_size: int = InterestRows.player_sizes().x
 	for player in players:
 		var box := lane.row(items, {"id": EntityLabel.player_door(str(player["id"])),
 			"kind": "player", "player": player}, player_h)
 		var head := "%s · %s · %s" % [str(player.get("name", "")),
 			str(player.get("pos", "")), str(player.get("ovr", ""))]
 		names.add_player(InterestNames.lead(box, UiTheme.bold(), head,
-			InterestRows.PLAYER_NAME_SIZE, InterestRows.NAME_INSET), str(player["id"]))
+			name_size, InterestRows.NAME_INSET), str(player["id"]))
 		items.append({"id": "pint:remove:" + str(player["id"]), "kind": "remove",
 			"rect": remove_rect(box, player_h, touch)})
 	items.append_array(_pager(items, lane, view, touch))
@@ -51,7 +53,7 @@ func _pager(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -> Arr
 	if pages <= 1:
 		return []
 	var page := int(view.get("page", 0))
-	var band_h: float = UiChrome.tap_h(PAGE_H, touch)
+	var band_h: float = maxf(UiChrome.tap_h(PAGE_H, touch), InterestBoard.caption_h())
 	var band := lane.rect(band_h)
 	lane.skip(band_h + GAP)
 	var door_w: float = UiChrome.tap_h(88.0, touch)

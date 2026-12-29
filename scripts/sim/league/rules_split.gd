@@ -97,13 +97,14 @@ static func clear(season: LeagueSeason) -> void:
 		SplitLock.clear(season, LeagueStandingsLocks.meta_of(str(cid)))
 
 
-static func pre_split(mode: String, rules: Dictionary, seed: int, competition_id: String) -> Array:
+static func pre_split(mode: String, rules: Dictionary, seed: int, competition_id: String,
+		align_years: int = 0) -> Array:
 	var after := int(rules.get("split_after", 0))
 	var capped := rules.duplicate()
 	capped["fill_to_matchdays"] = true
 	capped["matchdays"] = after
 	var out: Array = []
-	for row in FixtureCalendar.build(mode, capped, seed, competition_id):
+	for row in FixtureCalendar.build(mode, capped, seed, competition_id, align_years):
 		if int((row as Dictionary).get("matchday", 0)) <= after:
 			out.append(row)
 	return out

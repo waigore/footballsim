@@ -75,53 +75,197 @@ func _fresh(name: String, snap: String = MIXED_SNAP):
 	return season
 
 
-func test_the_default_start_is_more_tiers_with_europe_on_a_tie() -> void:
-	assert_eq(SeasonStart.default_start(2, 0), "europe", "Europe should win when it has more")
-	assert_eq(SeasonStart.default_start(0, 2), "south_america",
-		"South America should win when it has more")
-	assert_eq(SeasonStart.default_start(2, 2), "europe", "Europe should win a tie")
-	assert_eq(SeasonStart.default_start(0, 0), "europe", "a tie of zero should be Europe")
+func test_the_default_start_counts_calendar_year_against_split_year_tiers() -> void:
+	assert_eq(SeasonStart.default_start(2, 0), "south_america",
+		"a calendar-year majority should choose South America")
+	assert_eq(SeasonStart.default_start(0, 2), "europe",
+		"a split-year majority should choose Europe")
+	assert_eq(SeasonStart.default_start(2, 2), "europe", "a tie should choose Europe")
+	assert_eq(SeasonStart.default_start(0, 0), "europe", "a tie of zero should choose Europe")
 
 
-func test_a_later_start_epoch_shifts_the_window_forward() -> void:
-	var rules := LeagueRulesTemplates.defaults("generated", "fixture_days", "BSA")
-	var original := str(rules["season_start"])
-	SeasonStart.apply_epoch(rules, "BSA", "europe")
-	assert_true(str(rules["season_start"]) >= SeasonStart.EUROPE_EPOCH,
-		"a South American league under a European start did not move forward")
-	assert_true(str(rules["season_start"]) > original,
-		"the South American start should not have been pulled forward")
+func test_classification_keeps_midseason_competitions_on_their_base_dates() -> void:
+	PLDatabase.reset()
+	var bsa := SeasonStart.classify("europe", "BSA")
+	assert_eq(str(bsa["mode"]), "midseason", "a January-December league is not mid-season in July")
+	assert_eq(int(bsa["years"]), 0, "a straddling league should keep its base year")
+	assert_eq(str(bsa["start"]), "2026-01-28", "the Brazilian start moved")
+	assert_eq(str(bsa["end"]), "2026-12-06", "the Brazilian end moved")
+	var pl := SeasonStart.classify("europe", "PL")
+	assert_eq(str(pl["mode"]), "opening", "a European league is not opening in July")
+	assert_eq(int(pl["years"]), 0, "an opening European league should not shift")
+	assert_eq(str(pl["start"]), "2026-08-15", "the Premier League start moved")
+	var car := SeasonStart.classify("europe", "CAR")
+	assert_eq(str(car["mode"]), "midseason", "Copa Argentina should land mid-season in July")
+	assert_eq(str(car["start"]), "2026-01-21", "Copa Argentina kept another start")
 
 
-func test_a_south_american_start_leaves_its_window_alone() -> void:
-	var rules := LeagueRulesTemplates.defaults("generated", "fixture_days", "BSA")
-	var original := str(rules["season_start"])
-	SeasonStart.apply_epoch(rules, "BSA", "south_america")
-	assert_eq(str(rules["season_start"]), original,
-		"a South American start should not move its own league")
+func test_classification_shifts_a_split_season_back_for_january_start() -> void:
+	PLDatabase.reset()
+	var pl := SeasonStart.classify("south_america", "PL")
+	assert_eq(str(pl["mode"]), "midseason", "a European league is not mid-season in January")
+	assert_eq(int(pl["years"]), -1, "a European league should shift back a year")
+	assert_eq(str(pl["start"]), "2025-08-15", "the Premier League start did not shift back")
+	assert_eq(str(pl["end"]), "2026-05-23", "the Premier League end did not shift back")
+	var ucl := SeasonStart.classify("south_america", "UCL")
+	assert_eq(str(ucl["mode"]), "midseason", "the Champions League is not mid-season in January")
+	assert_eq(int(ucl["years"]), -1, "the Champions League should shift back a year")
+	assert_eq(str(ucl["start"]), "2025-07-07", "the Champions League start did not shift")
+	var sce := SeasonStart.classify("south_america", "SCE")
+	assert_eq(str(sce["mode"]), "opening", "the February supercup should stay opening")
+	assert_eq(int(sce["years"]), 0, "the February supercup should not shift")
+	assert_eq(str(sce["start"]), "2027-02-02", "the February supercup moved")
+	var bsa := SeasonStart.classify("south_america", "BSA")
+	assert_eq(str(bsa["mode"]), "opening", "a January league is opening in January")
+	assert_eq(int(bsa["years"]), 0, "a January league should stay in 2026")
+	assert_eq(str(bsa["start"]), "2026-01-28", "a January league start moved")
+	var apd := SeasonStart.classify("south_america", "APD")
+	assert_eq(str(apd["start"]), "2026-01-25", "the Argentine start moved")
+	var els := SeasonStart.classify("south_america", "ELS")
+	assert_eq(str(els["start"]), "2026-03-14", "the Norwegian start moved")
+	var asv := SeasonStart.classify("south_america", "ASV")
+	assert_eq(str(asv["start"]), "2026-04-04", "the Swedish start moved")
 
 
-func test_the_kickoff_note_names_the_opened_season() -> void:
-	var note := SeasonStart.kickoff_note("europe", "BSA")
-	assert_true(note.contains("SOUTH AMERICA"), "the note should name South America")
-	assert_true(note.contains("2027"), "the note should name the season that opens")
-	assert_eq(SeasonStart.kickoff_note("europe", "PL"), "",
-		"a European league under a European start needs no note")
+func test_a_rules_block_that_ends_before_the_epoch_shifts_forward_to_open() -> void:
+	var rules := {"season_start": "2025-01-25", "season_end": "2025-06-01"}
+	var info := SeasonStart.classify_rules(rules, "europe")
+	assert_eq(str(info["mode"]), "opening", "an old season should open")
+	assert_eq(int(info["years"]), 2, "the smallest forward shift should reach the epoch")
+	assert_eq(str(info["start"]), "2027-01-25", "the shifted start should be in 2027")
+	assert_eq(str(info["end"]), "2027-06-01", "the shifted end should be in 2027")
 
 
-func test_setup_constraints_guard_the_default_start_and_continental_toggle() -> void:
+func test_shift_rules_moves_every_date_bearing_field_without_touching_the_source() -> void:
+	var rules := {
+		"kind": "cup",
+		"season_start": "2026-08-15", "season_end": "2027-05-23",
+		"rounds": [{"id": "R1", "date": "2026-08-15", "second_leg": "2026-08-22",
+			"zone_dates": {"east": "2026-08-16", "west": "2026-08-17"}}],
+		"finals": {"rounds": [{"dates": ["2027-05-15", "2027-05-29"]}]},
+		"playoff": {"dates": ["2027-05-30"],
+			"ladder": {"dates": ["2027-05-25", "2027-05-28"]},
+			"cross_tier": {"dates": ["2027-06-02", "2027-06-05"]}},
+		"winter_break": {"from": "2026-12-20", "to": "2027-02-12"},
+		"league_stage": {"matchdays": {"east": ["2027-09-15"], "west": ["2027-09-14"]}},
+		"group_stage": {"matchdays": ["2027-09-15"]},
+		"clubs": 20,
+	}
+	var shifted := SeasonStart.shift_rules(rules, -1)
+	assert_eq(str(shifted["season_start"]), "2025-08-15", "the season start did not shift")
+	assert_eq(str(shifted["season_end"]), "2026-05-23", "the season end did not shift")
+	assert_eq(str(shifted["rounds"][0]["date"]), "2025-08-15", "the round date did not shift")
+	assert_eq(str(shifted["rounds"][0]["second_leg"]), "2025-08-22",
+		"the second leg did not shift")
+	assert_eq(str(shifted["rounds"][0]["zone_dates"]["east"]), "2025-08-16",
+		"the zone date did not shift")
+	assert_eq(str(shifted["finals"]["rounds"][0]["dates"][1]), "2026-05-29",
+		"the finals date did not shift")
+	assert_eq(str(shifted["playoff"]["dates"][0]), "2026-05-30",
+		"the play-off date did not shift")
+	assert_eq(str(shifted["playoff"]["ladder"]["dates"][0]), "2026-05-25",
+		"the ladder date did not shift")
+	assert_eq(str(shifted["playoff"]["cross_tier"]["dates"][0]), "2026-06-02",
+		"the cross-tier date did not shift")
+	assert_eq(str(shifted["winter_break"]["from"]), "2025-12-20",
+		"the winter break start did not shift")
+	assert_eq(str(shifted["winter_break"]["to"]), "2026-02-12",
+		"the winter break end did not shift")
+	assert_eq(str(shifted["league_stage"]["matchdays"]["east"][0]), "2026-09-15",
+		"the AFC league-stage date did not shift")
+	assert_eq(str(shifted["group_stage"]["matchdays"][0]), "2026-09-15",
+		"the AFC group-stage date did not shift")
+	assert_eq(int(shifted["clubs"]), 20, "a non-date field changed")
+	assert_eq(str(rules["season_start"]), "2026-08-15", "shift_rules mutated its input")
+
+
+func test_apply_epoch_uses_the_classification_offset() -> void:
+	var rules := LeagueRulesTemplates.defaults("generated", "fixture_days", "PL")
+	var info := SeasonStart.apply_epoch(rules, "PL", "south_america")
+	assert_eq(str(info["mode"]), "midseason", "apply_epoch lost the classification")
+	assert_eq(int(info["years"]), -1, "apply_epoch lost the offset")
+	assert_eq(str(rules["season_start"]), "2025-08-15", "the Premier League start did not shift")
+	assert_eq(str(rules["season_end"]), "2026-05-23", "the Premier League end did not shift")
+	var bsa := LeagueRulesTemplates.defaults("generated", "fixture_days", "BSA")
+	var original := str(bsa["season_start"])
+	var bsa_info := SeasonStart.apply_epoch(bsa, "BSA", "europe")
+	assert_eq(int(bsa_info["years"]), 0, "a mid-season league must not shift")
+	assert_eq(str(bsa["season_start"]), original, "a mid-season league moved")
+
+
+func test_the_midseason_note_matches_the_full_world_and_small_saves() -> void:
+	PLDatabase.reset()
+	var full: Array = ["PL", "LL", "BL", "SA", "ER", "BSA", "APD", "CAR", "CDB", "LIB", "SUD",
+		"UCL", "UEL", "KL1", "KL2", "ELS", "OBO", "ASV", "SUP", "J1L", "J2L", "ALM", "AUC",
+		"NMC", "SVC", "ACLE", "ACL2"]
+	assert_eq(SeasonStart.midseason_note("europe", full),
+		"SOUTH AMERICA / KOR / NORDICS LAND MID-SEASON (2026)", "the July full-world note drifted")
+	assert_eq(SeasonStart.midseason_note("south_america", full),
+		"EUROPE / AUS / JPN LAND MID-SEASON (2025–26)",
+		"the January full-world note drifted")
+	assert_eq(SeasonStart.midseason_note("europe", ["PL"]), "",
+		"an England-only July save needs no note")
+	assert_eq(SeasonStart.midseason_note("south_america", ["BSA"]), "",
+		"a Brazil-only January save needs no note")
+	assert_eq(SeasonStart.midseason_note("europe", ["ELS", "OBO"]),
+		"NORDICS LANDS MID-SEASON (2026)", "the singular Norway note drifted")
+	assert_eq(SeasonStart.midseason_note("europe", ["KL1"]), "KOR LANDS MID-SEASON (2026)",
+		"the singular Korean note drifted")
+	assert_eq(SeasonStart.midseason_note("south_america", ["J1L"]),
+		"JPN LANDS MID-SEASON (2025–26)", "the singular Japanese note drifted")
+	assert_eq(SeasonStart.midseason_note("south_america", ["ALM"]),
+		"AUS LANDS MID-SEASON (2025–26)", "the singular Australian note drifted")
+	var before := PLDatabase.query_count
+	for _i in range(4):
+		assert_eq(SeasonStart.midseason_note("europe", full),
+			"SOUTH AMERICA / KOR / NORDICS LAND MID-SEASON (2026)",
+			"the repeated note drifted")
+	assert_eq(PLDatabase.query_count, before, "a warm note re-queried the database")
+
+
+func test_setup_constraints_guard_the_default_start_alignment_and_note() -> void:
 	var ok := LeagueSetupConstraints.scan("season_start", {
-		"europe_tiers": 0, "south_tiers": 2, "start": "south_america"})
-	assert_true(bool(ok.get("ok", false)), "a South-heavy default should pass")
+		"calendar_year_tiers": 2, "split_year_tiers": 0, "start": "south_america"})
+	assert_true(bool(ok.get("ok", false)), "a calendar-heavy default should pass")
 	var bad := LeagueSetupConstraints.scan("season_start", {
-		"europe_tiers": 0, "south_tiers": 2, "start": "europe"})
+		"calendar_year_tiers": 0, "split_year_tiers": 2, "start": "south_america"})
 	var ids: Array = []
 	for breach in (bad.get("breaches", []) as Array):
 		ids.append(str((breach as Dictionary).get("id", "")))
 	assert_true(ids.has("C-SETUP-04"), "a wrong default start should breach")
 	var override_ok := LeagueSetupConstraints.scan("season_start", {
-		"europe_tiers": 0, "south_tiers": 2, "start": "europe", "override": true})
+		"calendar_year_tiers": 0, "split_year_tiers": 2, "start": "south_america",
+		"override": true})
 	assert_true(bool(override_ok.get("ok", false)), "an override should silence the default")
+	var tie_ok := LeagueSetupConstraints.scan("season_start", {
+		"calendar_year_tiers": 3, "split_year_tiers": 3, "start": "europe"})
+	assert_true(bool(tie_ok.get("ok", false)), "a tie should accept Europe")
+	var aligned := LeagueSetupConstraints.scan("season_start", {
+		"alignment_cases": [{"start": "south_america",
+			"rules": {"season_start": "2026-08-15", "season_end": "2027-05-23"},
+			"expect": {"mode": "midseason", "years": -1, "start": "2025-08-15",
+				"end": "2026-05-23"}}]})
+	assert_true(bool(aligned.get("ok", false)), "a clean alignment case should pass")
+	var wrong := LeagueSetupConstraints.scan("season_start", {
+		"alignment_cases": [{"start": "south_america",
+			"rules": {"season_start": "2026-08-15", "season_end": "2027-05-23"},
+			"expect": {"mode": "opening", "years": 0, "start": "2026-08-15",
+				"end": "2027-05-23"}}]})
+	var wrong_ids: Array = []
+	for breach in (wrong.get("breaches", []) as Array):
+		wrong_ids.append(str((breach as Dictionary).get("id", "")))
+	assert_true(wrong_ids.has("C-SETUP-16"), "a wrong classification should breach")
+	var note_ok := LeagueSetupConstraints.scan("season_start", {
+		"note_cases": [{"start": "europe", "competitions": ["ELS", "OBO"],
+			"expect": "NORDICS LANDS MID-SEASON (2026)"}]})
+	assert_true(bool(note_ok.get("ok", false)), "a clean note case should pass")
+	var note_bad := LeagueSetupConstraints.scan("season_start", {
+		"note_cases": [{"start": "europe", "competitions": ["PL"],
+			"expect": "EUROPE LANDS MID-SEASON (2026)"}]})
+	var note_ids: Array = []
+	for breach in (note_bad.get("breaches", []) as Array):
+		note_ids.append(str((breach as Dictionary).get("id", "")))
+	assert_true(note_ids.has("C-SETUP-17"), "a wrong kickoff note should breach")
 	var continental := LeagueSetupConstraints.scan("continental", {
 		"floors": {"Brazil": "BSA"}, "competitions": ["BSA"],
 		"toggles": {"south_america": true}})
@@ -136,6 +280,73 @@ func test_setup_constraints_guard_the_default_start_and_continental_toggle() -> 
 		dead_ids.append(str((breach as Dictionary).get("id", "")))
 	assert_true(dead_ids.has("C-SETUP-05"),
 		"a CONMEBOL toggle with no South America floor should breach")
+
+
+func test_a_january_save_aligns_leagues_cups_supercups_and_continentals() -> void:
+	PLDatabase.reset()
+	var season := TestRolloverFixtures.create("Align January", "generated", "fixture_days", 404,
+		["PL"], true, ["England"], true, false, "south_america")
+	assert_not_null(season, "the January save was not created")
+	opened.append(season)
+	assert_eq(str(season.save.meta.get("season_start_epoch", "")), "south_america",
+		"the epoch key was not written")
+	assert_eq(str(season.save.meta.get("opening_date", "")), "2026-01-01",
+		"the opening date was not written")
+	var alignment: Dictionary = JSON.parse_string(
+		str(season.save.meta.get("season_alignment", "{}")))
+	assert_eq(str((alignment.get("PL", {}) as Dictionary).get("mode", "")), "midseason",
+		"the Premier League was not recorded mid-season")
+	assert_eq(int((alignment.get("PL", {}) as Dictionary).get("years", 0)), -1,
+		"the Premier League offset was not recorded")
+	var first_pl := PLDatabase.row(
+		"SELECT MIN(kickoff) AS d FROM league_fixture WHERE competition_id = 'PL';")
+	assert_eq(str(season.save.rules_for("PL").get("season_start", "")),
+		str(first_pl.get("d", "")), "the league start does not match its first fixture")
+	assert_true(str(first_pl.get("d", "")).begins_with("2025-08-"),
+		"the league window did not shift back")
+	var fac := CompetitionRules.rules("FAC")
+	assert_eq(str((fac.get("rounds", []) as Array)[0]["date"]), "2025-11-07",
+		"the FA Cup first round did not shift back")
+	var ucl := CompetitionRules.rules("UCL")
+	assert_eq(str((ucl.get("rounds", []) as Array)[0]["date"]), "2025-07-07",
+		"the Champions League first qualifying round did not shift back")
+	var sci := CompetitionRules.rules("SCI")
+	assert_eq(str((sci.get("rounds", []) as Array)[0]["date"]), "2027-01-06",
+		"the Italian supercup moved off its accepted 2027 date")
+	var early := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = 'PL' "
+		+ "AND kickoff < ?;", ["2025-08-15"])
+	assert_eq(int(early.get("n", -1)), 0, "a league fixture sits before the aligned start")
+	var opening_cup := PLDatabase.row(
+		"SELECT MIN(kickoff) AS d FROM league_fixture WHERE competition_id = 'CS';")
+	assert_true(str(opening_cup.get("d", "")) >= "2026-01-01",
+		"an opening competition sits before the epoch")
+	season.close()
+
+
+func test_a_july_save_aligns_the_continental_rules_and_writes_its_epoch() -> void:
+	PLDatabase.reset()
+	var season := TestRolloverFixtures.create("Align July", "generated", "fixture_days", 405,
+		["PL"], true, ["England"], true, false, "europe")
+	assert_not_null(season, "the July save was not created")
+	opened.append(season)
+	assert_eq(str(season.save.meta.get("season_start_epoch", "")), "europe",
+		"the July epoch key was not written")
+	assert_eq(str(season.save.meta.get("opening_date", "")), "2026-07-01",
+		"the July opening date was not written")
+	var alignment: Dictionary = JSON.parse_string(
+		str(season.save.meta.get("season_alignment", "{}")))
+	assert_eq(str((alignment.get("PL", {}) as Dictionary).get("mode", "")), "opening",
+		"the Premier League was not recorded opening")
+	assert_eq(str(season.save.rules_for("PL").get("season_start", "")), "2026-08-15",
+		"the Premier League start moved in July")
+	var fac := CompetitionRules.rules("FAC")
+	assert_eq(str((fac.get("rounds", []) as Array)[0]["date"]), "2026-11-07",
+		"the FA Cup first round moved in July")
+	var ucl := CompetitionRules.rules("UCL")
+	assert_eq(str((ucl.get("rounds", []) as Array)[0]["date"]), "2026-07-07",
+		"the Champions League moved in July")
+	season.close()
 
 
 func test_a_mixed_save_is_two_continent() -> void:

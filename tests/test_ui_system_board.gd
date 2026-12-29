@@ -60,8 +60,10 @@ func test_every_row_lands_on_its_layout_rect() -> void:
 		for i in range(rows.size()):
 			var rect: Rect2 = (rows[i] as Dictionary)["rect"]
 			var node := shown[i] as Control
-			assert_eq(node.position, rect.position, "row %d left its rect at %s" % [i, vp])
-			assert_eq(node.size, rect.size, "row %d lost its size at %s" % [i, vp])
+			assert_true(node.position.is_equal_approx(rect.position),
+				"row %d left its rect at %s" % [i, vp])
+			assert_true(node.size.is_equal_approx(rect.size),
+				"row %d lost its size at %s" % [i, vp])
 
 
 func test_a_row_reads_its_action_and_hint() -> void:
@@ -216,6 +218,72 @@ func test_a_repaint_reuses_the_same_pooled_nodes() -> void:
 	var before := _visible().size()
 	_paint({"name": "Alpha", "date": "2026-08-15", "touch": false})
 	assert_eq(_visible().size(), before, "a repeat repaint grew the control pool")
+
+
+func test_the_action_rows_follow_the_shared_grid() -> void:
+	var cases := [
+		[Vector2(1600, 900), 3],
+		[Vector2(1649, 900), 3],
+		[Vector2(1280, 720), 2],
+		[Vector2(1024, 600), 2],
+		[Vector2(913, 411), 1],
+		[Vector2(411, 914), 1],
+	]
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		for entry in cases:
+			var vp: Vector2 = entry[0]
+			var usable := ResponsiveGrid.usable_width(vp)
+			var cols: int = ResponsiveGrid.columns(usable)
+			var cell_w: float = ResponsiveGrid.cell_width(usable, cols)
+			assert_eq(cols, int(entry[1]),
+				"System chose the wrong column count at %s density %s" % [vp, density])
+			var items := _open(vp, _view())
+			var rows := _of_kind(items, "row")
+			assert_eq(rows.size(), LeagueSystemSheet.ACTIONS.size(),
+				"the grid lost an action at %s" % vp)
+			for i in range(rows.size()):
+				var rect: Rect2 = (rows[i] as Dictionary)["rect"]
+				assert_almost_eq(rect.position.x,
+					ResponsiveGrid.cell_x(i, cols, cell_w, ResponsiveGrid.GUTTER, 24.0), 0.01,
+					"row %d left its grid column at %s density %s" % [i, vp, density])
+				assert_almost_eq(rect.size.x, cell_w, 0.01,
+					"row %d left its grid cell at %s density %s" % [i, vp, density])
+				assert_lte(rect.end.x, vp.x - 24.0 + 0.01,
+					"row %d crossed the right margin at %s density %s" % [i, vp, density])
+				if i % cols == 0:
+					continue
+				var prior: Rect2 = (rows[i - 1] as Dictionary)["rect"]
+				assert_eq(rect.position.y, prior.position.y,
+					"row %d wrapped early at %s density %s" % [i, vp, density])
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func test_naming_mode_fills_the_width_and_splits_its_doors() -> void:
+	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(411, 914)]:
+		var items := _open(vp, _view({"naming": true, "save_name": "Copy"}))
+		var field: Rect2 = (_of_kind(items, "field")[0] as Dictionary)["rect"]
+		var usable := ResponsiveGrid.usable_width(vp)
+		assert_almost_eq(field.position.x, 24.0, 0.01, "SAVE NAME left the margin at %s" % vp)
+		assert_almost_eq(field.size.x, usable, 0.01, "SAVE NAME left the usable width at %s" % vp)
+		var save: Dictionary = {}
+		var cancel: Dictionary = {}
+		for item in _of_kind(items, "button"):
+			if str(item["id"]) == "sys:commit":
+				save = item
+			elif str(item["id"]) == "sys:cancel":
+				cancel = item
+		var half := ResponsiveGrid.cell_width(usable, 2)
+		assert_eq((save["rect"] as Rect2).position.x, 24.0, "SAVE left the left margin at %s" % vp)
+		assert_almost_eq((save["rect"] as Rect2).size.x, half, 0.01,
+			"SAVE did not take its half cell at %s" % vp)
+		assert_almost_eq((cancel["rect"] as Rect2).position.x,
+			ResponsiveGrid.cell_x(1, 2, half, ResponsiveGrid.GUTTER, 24.0), 0.01,
+			"CANCEL did not start in the second cell at %s" % vp)
+		assert_almost_eq((cancel["rect"] as Rect2).size.x, half, 0.01,
+			"CANCEL did not take its half cell at %s" % vp)
+		assert_almost_eq((cancel["rect"] as Rect2).end.x, vp.x - 24.0, 0.01,
+			"CANCEL left the right margin at %s" % vp)
 
 
 func test_rows_and_naming_controls_stay_contained_across_densities() -> void:

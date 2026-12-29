@@ -23,6 +23,21 @@ static func eligible(club_id: String, target: String, parent_tier: String = "") 
 	return _rank(parent_tier) >= 0 and _rank(parent_tier) < _rank(target)
 
 
+static func promotion_block_reason(club_id: String, parent_tier: String = "") -> String:
+	var senior := ReserveBTeams.senior_of(club_id)
+	var tier := parent_tier
+	if tier == "" and senior != "":
+		tier = _current_tier(senior)
+	var label := tier
+	if tier != "":
+		var row := PLRepository.shared().competition(tier)
+		label = str(row.get("short_name", row.get("name", tier))).to_upper()
+	return ("U23 · %s CANNOT PROMOTE WHILE ITS PARENT %s IS IN %s "
+		+ "· THE PLACE PASSES TO THE NEXT ELIGIBLE CLUB") % [
+		LeagueUefa.club_name(club_id).to_upper(), LeagueUefa.club_name(senior).to_upper(),
+		label]
+
+
 static func _rank(tier: String) -> int:
 	if tier == "" or LeagueTiers.country_of(tier) != "Italy":
 		return -1
@@ -269,25 +284,22 @@ static func resolve_filials(season: LeagueSeason) -> Array:
 			continue
 		var below := LeagueTiers.below(tier)
 		var entry := {"club": filial, "senior": senior, "from": tier, "reason": ITA_LABEL}
-		if tier == SD:
+		if below == "" or not actives.has(below):
 			LeagueMembership.clear_club(filial)
-			var stub := _activate_stub(str(row.get("region", "")))
+			var stub := _activate_stub(str(row.get("region", "")), tier)
 			expelled.append([filial])
-			entry["to"] = SD
+			entry["to"] = tier
 			entry["activated"] = stub
-			found.append(entry)
-			changed = true
-		elif below != "" and actives.has(below):
+		else:
 			var replacement := _best_replacement(season, below, tier)
 			LeagueMembership.move_club(filial, below)
 			if replacement != "":
-				LeagueMembership.move_club(replacement, tier)
+				LeagueMembership.move_club(replacement, tier, true)
 			entry["to"] = below
 			entry["replacement"] = replacement
-			found.append(entry)
-			changed = true
-		else:
-			continue
+		PLRepository.shared().invalidate()
+		found.append(entry)
+		changed = true
 		if not meta_names.has(filial):
 			meta_names.append(filial)
 	if not expelled.is_empty():
@@ -343,7 +355,7 @@ static func _candidate_rows(season: LeagueSeason, competition_id: String) -> Arr
 	return out
 
 
-static func _activate_stub(region: String) -> String:
+static func _activate_stub(region: String, target: String = SD) -> String:
 	var rows: Array = PLDatabase.rows(
 		"SELECT id, region FROM club WHERE competition_id = 'SD' AND stub = 1 "
 		+ "AND reserve_of = '' ORDER BY id;", [])
@@ -358,7 +370,7 @@ static func _activate_stub(region: String) -> String:
 	if pick == "":
 		return ""
 	PLDatabase.execute("UPDATE club SET stub = 0, tier = 0 WHERE id = ?;", [pick])
-	LeagueMembership.add_roles([[SD, pick, "member"]], false)
+	LeagueMembership.move_club(pick, target, true)
 	return pick
 
 

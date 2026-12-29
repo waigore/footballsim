@@ -11,6 +11,7 @@ var done := 0
 var total := 0
 var failed := false
 var error := ""
+var label := ""
 var result: Variant = null
 var stop_requested := false
 
@@ -40,8 +41,8 @@ func step(budget_usec: int = BUDGET_USEC) -> bool:
 	while done < total:
 		var started := Time.get_ticks_usec()
 		var out: Variant = steps[done].call()
-		done += 1
 		spent += Time.get_ticks_usec() - started
+		var again := false
 		if out is Dictionary:
 			var row := out as Dictionary
 			if row.has("result"):
@@ -50,6 +51,9 @@ func step(budget_usec: int = BUDGET_USEC) -> bool:
 				failed = true
 				error = str(row.get("error", "the step failed"))
 				return true
+			again = bool(row.get("again", false))
+		if not again:
+			done += 1
 		if budget_usec >= 0 and spent >= budget_usec and done < total:
 			return false
 	return true

@@ -30,6 +30,7 @@ support_paths:
 - scripts/ui/ui_chrome.gd
 - scripts/ui/ui_tokens.gd
 - scripts/ui/chrome_rhythm.gd
+- scripts/ui/responsive_grid.gd
 - scripts/ui/status_bar_layout.gd
 - scripts/ui/follow_tip.gd
 - scripts/ui/league_edge_cues.gd
@@ -385,6 +386,7 @@ screens:
   - scripts/ui/league_wizard_custom_selection.gd
   - scripts/ui/league_wizard_custom_warnings.gd
   - scripts/ui/league_region_tick.gd
+  - scripts/ui/league_region_head.gd
   - scripts/ui/start_board.gd
   - scripts/ui/start_switches.gd
   - scripts/ui/pinned_strip.gd
@@ -756,6 +758,7 @@ screens:
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
   - scripts/ui/league_table_layout.gd
+  - scripts/ui/league_table_groups.gd
   - scripts/ui/league_table_view_builder.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-table-1600.jpg
 - id: league-calendar
@@ -821,6 +824,8 @@ screens:
   - scripts/ui/wiki_page_strip.gd
   - scripts/ui/wiki_registration.gd
   - scripts/ui/wiki_squad.gd
+  - scripts/ui/wiki_squad_cache.gd
+  - scripts/ui/wiki_squad_cells.gd
   - scripts/ui/wiki_squad_columns.gd
   - scripts/ui/wiki_squad_picker.gd
   - scripts/ui/wiki_table_layout.gd

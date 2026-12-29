@@ -31,6 +31,7 @@ static func claim(screen: Object, id: String) -> bool:
 	screen.set("busy_painted", -1)
 	screen.set("busy_clock", 0.0)
 	screen.set("busy_stop", false)
+	screen.set("busy_step", "")
 	if id == CONTINUE and screen.get("season") != null:
 		var season = screen.get("season")
 		if season.get("save") != null and LeagueInterest.active(season.get("save")):
@@ -51,6 +52,7 @@ static func release(screen: Object) -> void:
 	screen.set("busy_total", 0)
 	screen.set("busy_painted", 0)
 	screen.set("busy_stop", false)
+	screen.set("busy_step", "")
 	screen.set_meta("busy_stop_ok", false)
 	clear_wizard(screen)
 	if was != "":
@@ -256,6 +258,9 @@ static func _pump(screen: Object, job: LeagueBusyJob, delta: float) -> void:
 	if job.finished():
 		_finish(screen, job)
 		return
+	if job.label != str(screen.get("busy_step")):
+		screen.set("busy_step", job.label)
+		screen.set("busy_painted", -1)
 	_progress(screen, delta)
 
 

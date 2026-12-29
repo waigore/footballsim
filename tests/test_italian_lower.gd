@@ -235,6 +235,32 @@ func test_the_italian_rules_and_u23_eligibility() -> void:
 	current.close()
 
 
+func test_the_nation_scope_owns_the_italian_pyramid_breaches() -> void:
+	for pair in [["SA", "SB"], ["SB", "SC3"], ["SC3", "SD"]]:
+		assert_true(GeometryItalyScopes.is_pair(str(pair[0]), str(pair[1])),
+			"%s and %s are not an Italian pair" % [str(pair[0]), str(pair[1])])
+	for pair in [["SA", "SC3"], ["SA", "SD"], ["SB", "SD"], ["LL2", "LL3"]]:
+		assert_false(GeometryItalyScopes.is_pair(str(pair[0]), str(pair[1])),
+			"%s and %s were read as an Italian pair" % [str(pair[0]), str(pair[1])])
+	assert_eq(GeometryItalyScopes.pyramid_breaches(["SB"]), [],
+		"a lone Italian tier reported pyramid breaches")
+	var current = _fresh()
+	assert_eq(GeometryItalyScopes.pyramid_breaches(current.save.actives), [],
+		"the clean four-tier Italian pyramid reported breaches")
+	PLDatabase.execute(
+		"UPDATE league_rules SET relegation_places = 4 WHERE competition_id = 'SA';")
+	var found := GeometryItalyScopes.pyramid_breaches(current.save.actives)
+	var ids: Array = []
+	for raw in found:
+		var row: Dictionary = raw
+		ids.append(str(row.get("id", "")))
+	assert_true(ids.has("C-GEOM-04"),
+		"an unbalanced Serie A drop was not reported under balance: %s" % JSON.stringify(found))
+	assert_true(ids.has("C-GEOM-29"),
+		"an unbalanced Serie A drop was not reported under Italy: %s" % JSON.stringify(found))
+	current.close()
+
+
 func test_the_sc3_playouts_settle_six_ties() -> void:
 	var fresh = _fresh()
 	var playouts := LeagueItalyLadder.playouts(fresh)
@@ -423,6 +449,114 @@ func test_u23_cohabitation_auto_drops_with_replacement() -> void:
 	assert_eq(ReserveBTeams.reason_any(second.save, "ITA-ATU1"), "SENIOR ENTERED THE TIER",
 		"the Serie D expulsion lost its reason")
 	second.close()
+
+
+func test_two_u23_cohabitations_pick_distinct_replacements() -> void:
+	var current = _fresh()
+	var pairs := [["ITA-ATA1", "ITA-ATU1"], ["ITA-JUV1", "ITA-JNG1"]]
+	for raw in pairs:
+		var pair: Array = raw
+		PLDatabase.execute("UPDATE club SET competition_id = 'SC3' WHERE id = ?;",
+			[str(pair[0])])
+		var displaced := str(PLDatabase.row(
+			"SELECT id FROM club WHERE competition_id = 'SC3' AND stub = 0 "
+			+ "AND reserve_of = '' AND id <> ? ORDER BY id LIMIT 1;", [str(pair[1])]
+			).get("id", ""))
+		PLDatabase.execute("UPDATE club SET competition_id = 'SA' WHERE id = ?;",
+			[displaced])
+	PLDatabase.invalidate_caches()
+	var dropped := LeagueItalyPyramid.resolve_filials(current)
+	assert_eq(dropped.size(), 2, "two cohabitations did not both auto-drop")
+	var replacements: Array = []
+	for raw in dropped:
+		var entry: Dictionary = raw
+		assert_eq(str(entry.get("from", "")), "SC3", "a drop started in the wrong tier")
+		assert_eq(str(entry.get("to", "")), "SD", "a Serie C U23 did not drop to Serie D")
+		replacements.append(str(entry.get("replacement", "")))
+	assert_true(replacements[0] != "" and replacements[1] != "",
+		"a cohabitation promotion was missing")
+	assert_true(replacements[0] != replacements[1],
+		"two U23 drops promoted the same replacement twice")
+	for raw in replacements:
+		assert_eq(TestItalyProbe.competition_of(str(raw)), "SC3",
+			"a replacement did not fill Serie C")
+	for raw in pairs:
+		assert_eq(TestItalyProbe.competition_of(str((raw as Array)[1])), "SD",
+			"a cohabiting U23 stayed in Serie C")
+	assert_eq(_active("SC3"), 60, "Serie C lost its exact size on two auto-drops")
+	assert_eq(_active("SD"), 162, "Serie D lost its exact size on two auto-drops")
+	var clashes := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM club c JOIN club p ON p.id = c.reserve_of "
+		+ "WHERE c.stub = 0 AND c.reserve_of <> '' AND c.competition_id = p.competition_id;"
+		+ "").get("n", 0))
+	assert_eq(clashes, 0, "an U23 still shares its parent's tier after two auto-drops")
+	current.close()
+
+
+func test_a_cohabitation_replacement_keeps_its_cup_entries() -> void:
+	var current = _fresh()
+	for filial in ["ITA-JNG1", "ITA-MIF1", "ITA-INU1"]:
+		PLDatabase.execute("UPDATE club SET competition_id = 'SD' WHERE id = ?;",
+			[str(filial)])
+	PLDatabase.execute("UPDATE club SET competition_id = 'SB' WHERE id = 'ITA-ATU1';")
+	PLDatabase.execute("UPDATE club SET competition_id = 'SB' WHERE id = 'ITA-ATA1';")
+	PLDatabase.invalidate_caches()
+	var entries: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE competition_id = 'SC3' AND stub = 0 ORDER BY id;"):
+		entries.append(["CI", str((row as Dictionary)["id"]), "PR"])
+	LeagueMembership.add_roles(entries)
+	var dropped := LeagueItalyPyramid.resolve_filials(current)
+	assert_eq(dropped.size(), 1, "the Serie B cohabitation did not auto-drop the U23")
+	var entry: Dictionary = dropped[0]
+	assert_eq(str(entry.get("club", "")), "ITA-ATU1", "the wrong U23 was auto-dropped")
+	var replacement := str(entry.get("replacement", ""))
+	assert_true(replacement != "", "no Serie C replacement was promoted")
+	assert_eq(TestItalyProbe.competition_of("ITA-ATU1"), "SC3",
+		"the U23 did not drop into Serie C")
+	assert_eq(TestItalyProbe.competition_of(replacement), "SB",
+		"the replacement did not fill Serie B")
+	var kept := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM competition_member WHERE competition_id = 'CI' "
+		+ "AND member_kind = 'club' AND member_id = ?;", [replacement])
+	assert_eq(int(kept.get("n", 0)), 1,
+		"the promoted replacement lost its Coppa Italia entry")
+	current.close()
+
+
+func test_u23_cohabitation_in_the_deepest_active_tier_expels_the_u23() -> void:
+	var current = _fresh()
+	current.save.actives = ["SA", "SB", "SC3"]
+	PLDatabase.execute("UPDATE club SET competition_id = 'SC3' WHERE id = 'ITA-ATA1';")
+	var displaced := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'SC3' AND stub = 0 "
+		+ "AND reserve_of = '' AND id <> 'ITA-ATU1' ORDER BY id LIMIT 1;").get("id", ""))
+	PLDatabase.execute("UPDATE club SET competition_id = 'SA' WHERE id = ?;", [displaced])
+	PLDatabase.invalidate_caches()
+	var dropped := LeagueItalyPyramid.resolve_filials(current)
+	assert_eq(dropped.size(), 1, "the three-tier cohabitation did not resolve")
+	var entry: Dictionary = dropped[0]
+	assert_eq(str(entry.get("club", "")), "ITA-ATU1", "the wrong U23 was expelled")
+	assert_eq(str(entry.get("to", "")), "SC3", "the expulsion landed in the wrong tier")
+	var stub := str(entry.get("activated", ""))
+	assert_true(stub != "", "the deepest active tier activated no reserve stub")
+	var stub_row := PLDatabase.row(
+		"SELECT competition_id, stub, reserve_of FROM club WHERE id = ?;", [stub])
+	assert_eq(str(stub_row.get("competition_id", "")), "SC3",
+		"the reserve stub did not fill Serie C")
+	assert_eq(int(stub_row.get("stub", 1)), 0, "the reserve stub stayed inactive")
+	assert_eq(str(stub_row.get("reserve_of", "")), "", "the reserve stub is a reserve side")
+	var u23_row := PLDatabase.row("SELECT stub FROM club WHERE id = 'ITA-ATU1';")
+	assert_eq(int(u23_row.get("stub", 0)), 1, "the expelled U23 stayed active")
+	assert_eq(_active("SC3"), 60, "Serie C lost its exact size in the three-tier save")
+	assert_eq(ReserveBTeams.reason_any(current.save, "ITA-ATU1"), "SENIOR ENTERED THE TIER",
+		"the three-tier expulsion lost its reason")
+	var clashes := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM club c JOIN club p ON p.id = c.reserve_of "
+		+ "WHERE c.stub = 0 AND c.reserve_of <> '' AND c.competition_id = p.competition_id;"
+		+ "").get("n", 0))
+	assert_eq(clashes, 0, "an U23 still shares its parent's tier in the three-tier save")
+	current.close()
 
 
 func test_live_coppa_pool_selects_four_sc3_clubs() -> void:

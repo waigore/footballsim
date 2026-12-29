@@ -139,11 +139,8 @@ func _note_at(label: Label, rect: Rect2, px: int) -> void:
 
 
 func _note(index: int) -> Label:
-	while _notes.size() <= index:
-		var label := WikiText.label(self, "Note%d" % _notes.size(), NOTE_SIZE, false,
-			UiTheme.color(&"soft"))
-		_notes.append(label)
-	return _notes[index] as Label
+	return WikiNodePool.borrow(_notes, self, "Note", index, func() -> Control:
+		return WikiText.new_label(NOTE_SIZE, false, UiTheme.color(&"soft"))) as Label
 
 
 func _band(index: int) -> Label:
@@ -170,18 +167,10 @@ func _head(index: int) -> Label:
 
 
 func _tie(index: int) -> CupTieCard:
-	while _ties.size() <= index:
-		var card := CupTieCard.new()
-		card.name = "Tie%d" % _ties.size()
-		add_child(card)
-		_ties.append(card)
-	return _ties[index] as CupTieCard
+	return WikiNodePool.borrow(_ties, self, "Tie", index,
+		func() -> Control: return CupTieCard.new()) as CupTieCard
 
 
 func _chip(index: int) -> ChipPill:
-	while _chips.size() <= index:
-		var chip := ChipPill.new()
-		chip.name = "Chip%d" % _chips.size()
-		add_child(chip)
-		_chips.append(chip)
-	return _chips[index] as ChipPill
+	return WikiNodePool.borrow(_chips, self, "Chip", index,
+		func() -> Control: return ChipPill.new()) as ChipPill

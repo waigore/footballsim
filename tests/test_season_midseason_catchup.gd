@@ -1,0 +1,307 @@
+extends GdToolsTest
+
+
+var SAVE_DIR := TestScratch.dir("saves_midseason_catchup")
+var CACHE_DIR := TestScratch.dir("cache_midseason_catchup")
+var opened: Array = []
+
+
+func before_all() -> void:
+	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
+	TestScratch.save_dir = SAVE_DIR
+	PLDatabase.cache_dir = CACHE_DIR
+	PLDatabase.reset()
+
+
+func after_all() -> void:
+	for season in opened:
+		season.close()
+	opened.clear()
+	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
+	TestScratch.save_dir = ""
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+
+
+func _begin(name: String, mode: String, wanted: Array, cups: bool, countries: Array,
+		uefa: bool, conmebol: bool, afc: bool, epoch: String, seed: int,
+		budget_usec: int = LeagueBusyJob.BUDGET_USEC) -> Dictionary:
+	var job = MidseasonTestFixture.begin_epoch(name, mode, wanted, cups, countries, uefa,
+		conmebol, afc, epoch, seed)
+	var worst := 0
+	while not job.finished():
+		var t0 := Time.get_ticks_usec()
+		job.step(budget_usec)
+		worst = maxi(worst, int(Time.get_ticks_usec() - t0) / 1000)
+	if job.failed:
+		return {"failed": true, "error": job.error, "worst": worst}
+	var season = job.result
+	opened.append(season)
+	return {"failed": false, "season": season, "worst": worst,
+		"summary": SeasonMidseasonCatchup.last_summary.duplicate(true)}
+
+
+func _count(sql: String, binds: Array = []) -> int:
+	var row := PLDatabase.row(sql, binds)
+	for value in row.values():
+		return int(value)
+	return 0
+
+
+func _fixture_case(season, opening: String) -> Dictionary:
+	var alignment: Variant = JSON.parse_string(str(season.save.meta.get("season_alignment", "{}")))
+	var midseason := {}
+	if alignment is Dictionary:
+		for cid in (alignment as Dictionary).keys():
+			var info: Variant = (alignment as Dictionary)[cid]
+			if info is Dictionary and str((info as Dictionary).get("mode", "")) == "midseason":
+				midseason[str(cid)] = true
+	var fixtures: Array = []
+	for row in PLDatabase.rows(
+			"SELECT f.id, f.competition_id, f.kickoff, f.status, f.summary_only, "
+			+ "(SELECT COUNT(*) FROM match_event e WHERE e.fixture_id = f.id) AS events, "
+			+ "(SELECT COUNT(*) FROM goal_highlight g WHERE g.fixture_id = f.id) AS clips "
+			+ "FROM league_fixture f ORDER BY f.id;"):
+		var fx: Dictionary = row
+		fx["midseason"] = midseason.has(str(fx.get("competition_id", "")))
+		fixtures.append(fx)
+	var form_max := _count(
+		"SELECT COALESCE(MAX(n), 0) AS n FROM (SELECT COUNT(*) AS n FROM player_form GROUP BY player_id);")
+	var stats: Array = []
+	for row in PLDatabase.rows(
+			"SELECT player_id, goals, summary_goals FROM league_player_stat ORDER BY player_id "
+			+ "LIMIT 50;"):
+		var stat: Dictionary = row
+		stat["expected_goals"] = int(stat.get("goals", 0))
+		stat["expected_summary"] = int(stat.get("summary_goals", 0))
+		stats.append(stat)
+	return {"opening_date": opening, "fixtures": fixtures, "forms_max": form_max,
+		"stats": stats, "deterministic": true}
+
+
+func _assert_catchup_green(season, opening: String) -> void:
+	var unplayed := _count(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE status <> 'played' AND kickoff < ?;",
+		[opening])
+	assert_eq(unplayed, 0, "an unplayed fixture sits before the opening date")
+	var clock := str(season.save.current_date())
+	var expected_clock := opening
+	var earliest := PLDatabase.row(
+		"SELECT MIN(kickoff) AS d FROM league_fixture WHERE status <> 'played';")
+	if earliest.get("d", null) != null and str(earliest["d"]) > opening:
+		expected_clock = str(earliest["d"])
+	assert_eq(clock, expected_clock,
+		"the opening clock does not sit on the earliest remaining unplayed fixture")
+	var before_clock := _count(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE status <> 'played' AND kickoff < ?;",
+		[clock])
+	assert_eq(before_clock, 0, "an unplayed fixture sits before the opening clock")
+	var summary := _count(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE status = 'played' AND summary_only = 1 "
+		+ "AND kickoff < ?;", [opening])
+	assert_true(summary > 0, "no pre-epoch fixtures were settled")
+	var bad_mid := _count(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE status = 'played' AND summary_only = 0 "
+		+ "AND kickoff < ?;", [opening])
+	assert_eq(bad_mid, 0, "a pre-epoch played fixture was not marked summary-only")
+	var events := _count(
+		"SELECT COUNT(*) AS n FROM match_event e JOIN league_fixture f ON f.id = e.fixture_id "
+		+ "WHERE f.summary_only = 1;")
+	assert_eq(events, 0, "a summary-only fixture carries match events")
+	var clips := _count(
+		"SELECT COUNT(*) AS n FROM goal_highlight g JOIN league_fixture f "
+		+ "ON f.id = g.fixture_id WHERE f.summary_only = 1;")
+	assert_eq(clips, 0, "a summary-only fixture carries goal highlights")
+	var bad_stats := _count(
+		"SELECT COUNT(*) AS n FROM league_player_stat WHERE summary_goals <> goals;")
+	assert_eq(bad_stats, 0, "a player stat total does not equal its attributed summary goals")
+	var form_max := _count(
+		"SELECT COALESCE(MAX(n), 0) AS n FROM (SELECT COUNT(*) AS n FROM player_form "
+		+ "GROUP BY player_id);")
+	assert_true(form_max <= PlayerForm.LIMIT, "a player kept more than five form rows")
+	var case := _fixture_case(season, opening)
+	var report := LeagueSetupConstraints.scan("catchup", {"catchup_cases": [case]})
+	assert_true(bool(report.get("ok", false)),
+		"the catch-up payload scope reported %s" % JSON.stringify(report.get("breaches")))
+	var match_report := MatchReportConstraints.scan("report")
+	assert_true(bool(match_report.get("ok", false)),
+		"the match report scope reported %s" % JSON.stringify(match_report.get("breaches")))
+
+
+func test_a_july_league_catch_up_settles_fixtures_tables_form_and_stats() -> void:
+	var built := _begin("Catch BSA July", "generated", ["BSA"], false, [], false, false, false,
+		"europe", 6101)
+	assert_false(bool(built.get("failed", false)), str(built.get("error", "")))
+	var season = built["season"]
+	var summary: Dictionary = built["summary"]
+	assert_true(int(summary.get("settled", 0)) > 0, "the catch-up settled no fixture")
+	assert_eq(int(summary.get("real_scores", 0)), 0,
+		"a generated save claimed seeded real scores")
+	assert_true(int(summary.get("fast_sim", 0)) > 0, "the catch-up ran no fast simulation")
+	_assert_catchup_green(season, SeasonStart.epoch("europe"))
+	var table_sql := (
+		"SELECT club_id, played, won, drawn, lost, gf, ga, points, home_played, home_won, "
+		+ "home_drawn, home_lost, home_gf, home_ga, away_played, away_won, away_drawn, "
+		+ "away_lost, away_gf, away_ga FROM league_table WHERE competition_id = 'BSA' "
+		+ "ORDER BY club_id;")
+	var before := JSON.stringify(PLDatabase.rows(table_sql))
+	season.record.standings.recompute()
+	var after := JSON.stringify(PLDatabase.rows(table_sql))
+	assert_eq(after, before, "the league table does not match the played fixtures")
+
+
+func test_cup_and_continental_progression_stays_before_the_opening_clock() -> void:
+	var countries: Array = MidseasonTestFixture.cup_countries()
+	var built := _begin("Catch Mix July", "generated", ["PL", "BSA", "KL1"], true, countries,
+		true, true, true, "europe", 6202)
+	assert_false(bool(built.get("failed", false)), str(built.get("error", "")))
+	var season = built["season"]
+	var opening := SeasonStart.epoch("europe")
+	_assert_catchup_green(season, opening)
+	var alignment: Variant = JSON.parse_string(str(season.save.meta.get("season_alignment", "{}")))
+	var midseason := {}
+	if alignment is Dictionary:
+		for cid in (alignment as Dictionary).keys():
+			var info: Variant = (alignment as Dictionary)[cid]
+			if info is Dictionary and str((info as Dictionary).get("mode", "")) == "midseason":
+				midseason[str(cid)] = true
+	for cid in midseason.keys():
+		var kind := CompetitionRules.kind(str(cid))
+		if kind == "league" or not LeagueCupActive.ids(season.save).has(cid):
+			continue
+		for raw_round in MidseasonTestFixture.cup_rounds(str(cid)):
+			var rule: Dictionary = raw_round
+			var date := str(rule.get("date", ""))
+			if date == "" or date >= opening:
+				continue
+			var rid := str(rule.get("id", ""))
+			var rounds := _count(
+				"SELECT COUNT(*) AS n FROM cup_round WHERE competition_id = ? AND round_id = ?;",
+				[str(cid), rid])
+			assert_true(rounds > 0, "%s %s was not drawn before opening" % [str(cid), rid])
+			var ties := _count(
+				"SELECT COUNT(*) AS n FROM cup_tie WHERE competition_id = ? AND round_id = ?;",
+				[str(cid), rid])
+			assert_true(ties > 0, "%s %s has no ties before opening" % [str(cid), rid])
+			var open_ties := _count(
+				"SELECT COUNT(*) AS n FROM cup_tie WHERE competition_id = ? AND round_id = ? "
+				+ "AND winner_club_id = '';", [str(cid), rid])
+			assert_eq(open_ties, 0, "%s %s left a tie unsettled" % [str(cid), rid])
+	assert_true(season.save.meta.has("season_start_epoch"), "the opening epoch was not stored")
+
+
+func _dump(season) -> String:
+	var parts: Array = []
+	parts.append(JSON.stringify(PLDatabase.rows(
+		"SELECT id, competition_id, kickoff, home_club_id, away_club_id, home_goals, "
+		+ "away_goals, pens_home, pens_away, extra_time, tie_winner, status, summary_only "
+		+ "FROM league_fixture ORDER BY id;")))
+	parts.append(JSON.stringify(PLDatabase.rows(
+		"SELECT competition_id, round_id, tie_index, home_club_id, away_club_id, "
+		+ "winner_club_id, home_goals, away_goals, pens_home, pens_away, extra_time "
+		+ "FROM cup_tie ORDER BY competition_id, round_id, tie_index;")))
+	parts.append(JSON.stringify(PLDatabase.rows(
+		"SELECT competition_id, round_id, position, status FROM cup_round "
+		+ "ORDER BY competition_id, round_id;")))
+	parts.append(JSON.stringify(PLDatabase.rows(
+		"SELECT * FROM league_table ORDER BY competition_id, club_id;")))
+	parts.append(JSON.stringify(PLDatabase.rows(
+		"SELECT * FROM league_player_stat ORDER BY player_id, competition_id, club_id;")))
+	parts.append(JSON.stringify(PLDatabase.rows(
+		"SELECT * FROM player_form ORDER BY player_id, fixture_id;")))
+	parts.append(str(season.save.current_date()))
+	parts.append(str(season.save.meta.get("season_alignment", "")))
+	return "\n".join(PackedStringArray(parts))
+
+
+func test_different_slice_budgets_give_the_same_catch_up() -> void:
+	var countries: Array = MidseasonTestFixture.cup_countries()
+	var first := _begin("Budget Tiny", "generated", ["PL", "BSA", "KL1"], true, countries, true,
+		true, true, "europe", 6303, 500)
+	assert_false(bool(first.get("failed", false)), str(first.get("error", "")))
+	var first_season = first["season"]
+	var first_dump := _dump(first_season)
+	var first_summary: Dictionary = first["summary"]
+	first_season.close()
+	opened.erase(first_season)
+	var second := _begin("Budget Wide", "generated", ["PL", "BSA", "KL1"], true, countries, true,
+		true, true, "europe", 6303, 40000)
+	assert_false(bool(second.get("failed", false)), str(second.get("error", "")))
+	var second_season = second["season"]
+	var second_dump := _dump(second_season)
+	var second_summary: Dictionary = second["summary"]
+	assert_eq(second_dump, first_dump, "the catch-up changed with the frame slice budget")
+	for key in ["settled", "real_scores", "fast_sim", "queries"]:
+		assert_eq(int(second_summary.get(key, -1)), int(first_summary.get(key, -2)),
+			"the catch-up summary %s changed with the frame slice budget" % key)
+	second_season.close()
+	opened.erase(second_season)
+	var job = MidseasonTestFixture.begin_epoch("Budget End", "generated", ["PL", "BSA", "KL1"],
+		true, countries, true, true, true, "europe", 6303)
+	var whole_season = job.run_to_end()
+	assert_false(job.failed, str(job.error))
+	opened.append(whole_season)
+	var whole_summary: Dictionary = SeasonMidseasonCatchup.last_summary
+	assert_eq(_dump(whole_season), first_dump, "run_to_end changed the catch-up result")
+	for key in ["settled", "real_scores", "fast_sim", "queries"]:
+		assert_eq(int(whole_summary.get(key, -1)), int(first_summary.get(key, -2)),
+			"the catch-up summary %s changed under run_to_end" % key)
+
+
+func test_real_scores_are_used_only_for_aligned_seasons() -> void:
+	var built := _begin("Catch Real BSA", "real", ["BSA"], false, [], false, false, false,
+		"europe", 6404)
+	assert_false(bool(built.get("failed", false)), str(built.get("error", "")))
+	var season = built["season"]
+	var summary: Dictionary = built["summary"]
+	assert_true(int(summary.get("settled", 0)) > 0, "the real catch-up settled no fixture")
+	assert_true(int(summary.get("real_scores", 0)) > 0,
+		"an aligned real save used no seeded score")
+	assert_true(int(summary.get("fast_sim", 0)) > 0,
+		"an aligned real save did not fast-sim its unplayed seed rows")
+	assert_eq(int(summary.get("real_scores", 0)) + int(summary.get("fast_sim", 0)),
+		int(summary.get("settled", 0)), "the real catch-up summary does not add up")
+	season.close()
+	opened.erase(season)
+	var shifted := _begin("Catch Real PL Jan", "real", ["PL"], false, [], false, false, false,
+		"south_america", 6405)
+	assert_false(bool(shifted.get("failed", false)), str(shifted.get("error", "")))
+	var shifted_summary: Dictionary = shifted["summary"]
+	assert_true(int(shifted_summary.get("settled", 0)) > 0,
+		"the shifted real catch-up settled no fixture")
+	assert_eq(int(shifted_summary.get("real_scores", 0)), 0,
+		"a shifted-back season used a seed score")
+	assert_true(int(shifted_summary.get("fast_sim", 0)) > 0,
+		"a shifted-back season ran no fast simulation")
+
+
+func test_player_form_keeps_the_latest_five_by_kickoff() -> void:
+	var flush = SeasonMidseasonFlush.new(null)
+	var player := "player-form-date"
+	var rows := [
+		["fx_z", "2026-01-01"], ["fx_b", "2026-01-02"], ["fx_c", "2026-01-03"],
+		["fx_d", "2026-01-04"], ["fx_e", "2026-01-04"], ["fx_f", "2026-01-05"],
+		["fx_a", "2026-01-06"],
+	]
+	for raw in rows:
+		flush.add_form_line(player, str(raw[0]), str(raw[1]), 6.0, 0, 0,
+			PlayerForm.RESULT_DRAW)
+	var kept: Array = []
+	for row in flush.forms.get(player, []):
+		kept.append(str(row[1]))
+	kept.sort()
+	assert_eq(kept, ["fx_a", "fx_c", "fx_d", "fx_e", "fx_f"],
+		"player form kept the wrong five matches by kickoff")
+	var tied := "player-form-tie"
+	for raw in [["fx_a", "2026-01-05"], ["fx_b", "2026-01-05"], ["fx_c", "2026-01-05"],
+			["fx_d", "2026-01-05"], ["fx_e", "2026-01-05"], ["fx_f", "2026-01-05"]]:
+		flush.add_form_line(tied, str(raw[0]), str(raw[1]), 6.0, 0, 0,
+			PlayerForm.RESULT_DRAW)
+	var tied_kept: Array = []
+	for row in flush.forms.get(tied, []):
+		tied_kept.append(str(row[1]))
+	tied_kept.sort()
+	assert_eq(tied_kept, ["fx_b", "fx_c", "fx_d", "fx_e", "fx_f"],
+		"player form tie-break must use the fixture id")

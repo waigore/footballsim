@@ -35,6 +35,7 @@ static func draw(season: LeagueSeason, competition_id: String) -> bool:
 	var pots_of := _pots(ranked, pots(competition_id))
 	var groups := _assign(pots_of, group_count, group_size, competition_id)
 	_install(season, competition_id, groups)
+	LeagueTieQuietCache.note_stage(competition_id, STAGE)
 	return true
 
 

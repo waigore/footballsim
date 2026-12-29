@@ -28,29 +28,52 @@ func dispatch() -> void:
 			await live()
 
 
-func season(wanted: Array) -> LeagueSeason:
-	var job := LeagueSeasonBoot.begin_create("Profile", "generated", "", host.seed_value, wanted)
+func season(wanted: Array, epoch: String = "") -> LeagueSeason:
+	var job := LeagueSeasonBoot.begin_create("Profile", "generated", "", host.seed_value, wanted,
+		false, [], false, false, epoch)
 	var started := Time.get_ticks_msec()
 	var worst := 0
+	var catch_peak := 0
+	var catch_base := -1
 	while not job.finished():
+		var mem_before := OS.get_static_memory_usage()
 		var t0 := Time.get_ticks_usec()
 		job.step(LeagueBusyJob.BUDGET_USEC)
-		worst = maxi(worst, int(Time.get_ticks_usec() - t0) / 1000)
+		var spent := int(Time.get_ticks_usec() - t0) / 1000
+		worst = maxi(worst, spent)
+		if job.label == SeasonMidseasonCatchup.LABEL:
+			if catch_base < 0:
+				catch_base = mem_before
+			catch_peak = maxi(catch_peak, OS.get_static_memory_usage())
 	if job.failed:
 		printerr("PROFILE create failed: %s" % job.error)
 		return null
-	host.marker("create", "end", Time.get_ticks_msec() - started, {"worst_slice_ms": worst,
-		"steps": job.total})
+	var extra := {"worst_slice_ms": worst, "steps": job.total}
+	if epoch != "":
+		var summary := SeasonMidseasonCatchup.last_summary
+		extra["catchup_fixtures"] = int(summary.get("settled", 0))
+		extra["catchup_worst_slice_ms"] = int(summary.get("worst_slice_ms", 0))
+		extra["catchup_queries"] = int(summary.get("queries", 0))
+		extra["catchup_memory_mb"] = snappedf(
+			float(maxi(catch_peak - maxi(catch_base, 0), 0)) / 1048576.0, 0.1)
+	host.marker("create", "end", Time.get_ticks_msec() - started, extra)
 	return job.result as LeagueSeason
 
 
 func all_leagues_create() -> void:
 	var wanted: Array = ActiveCompetitions.active_ids()
-	host.marker("active_ids", "begin", 0, {"competitions": wanted.size()})
+	host.marker("active_ids", "begin", 0, {"competitions": wanted.size(),
+		"epoch": host.profile_epoch})
 	var started := Time.get_ticks_msec()
-	var built := season(wanted)
+	var built := season(wanted, host.profile_epoch)
 	if built == null:
 		return
+	var summary := SeasonMidseasonCatchup.last_summary
+	host.marker("midseason_catchup", "end", int(summary.get("wall_ms", 0)), {
+		"fixtures": int(summary.get("settled", 0)),
+		"real_scores": int(summary.get("real_scores", 0)),
+		"worst_slice_ms": int(summary.get("worst_slice_ms", 0)),
+		"queries": int(summary.get("queries", 0)), "sql_cap": 500})
 	host.marker("install", "end", Time.get_ticks_msec() - started, {
 		"fixtures": built.record.fixtures.unplayed()})
 	built.close()

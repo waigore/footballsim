@@ -32,12 +32,14 @@ static func bands_for(rules: Dictionary, competition_id: String = "") -> Array:
 	return out
 
 
-static func zone_for(row: Dictionary, rules: Dictionary) -> String:
+static func zone_for(row: Dictionary, rules: Dictionary, competition_id: String = "") -> String:
 	var band := LeagueRules.zone(int(row.get("position", 0)), rules)
 	if band == "playoff" and str(rules.get("playoff_format", "")) == SwissBarrage.FORMAT:
 		band = "barrage"
 	if bool(row.get("filial", false)) and (band == "promotion" or band == "playoff"):
-		return ""
+		if LeagueTiers.country_of(competition_id) != "Italy" \
+				or bool(row.get("u23_blocked", false)):
+			return ""
 	if band == "" and str(row.get("competition_id", "")) == "DSL" \
 			and DanishEuropePlayoff.band_positions().has(int(row.get("position", 0))):
 		return "europe_playoff"
