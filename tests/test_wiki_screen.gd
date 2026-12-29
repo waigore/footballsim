@@ -2262,6 +2262,40 @@ func test_compare_picker_blocks_body_and_meets_touch_targets() -> void:
 	sheet.free()
 
 
+func test_compare_picker_blocks_horizontal_and_shift_wheel_scrolling() -> void:
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var sheet = await _radar_screen_open(outfield)
+	sheet.click("radar:COMPARE")
+	var picker: WikiRadarPicker = sheet.radar_picker
+	assert_true(picker.is_open(), "the compare door did not open the picker")
+	var body: WikiBody = sheet.body
+	body._hscroll_max = 360.0
+	body.scroll_x = 60.0
+	var before_y: float = body.scroll
+	var left := InputEventMouseButton.new()
+	left.button_index = MOUSE_BUTTON_WHEEL_LEFT
+	left.pressed = true
+	assert_false(sheet.wheel(left),
+		"a horizontal wheel was handled while the compare picker was open")
+	assert_almost_eq(body.scroll_x, 60.0, 0.01,
+		"a horizontal wheel scrolled the body while the compare picker was open")
+	var shift := InputEventMouseButton.new()
+	shift.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	shift.pressed = true
+	shift.shift_pressed = true
+	assert_false(sheet.wheel(shift),
+		"a Shift wheel was handled while the compare picker was open")
+	assert_almost_eq(body.scroll_x, 60.0, 0.01,
+		"a Shift wheel scrolled the body horizontally while the compare picker was open")
+	assert_almost_eq(body.scroll, before_y, 0.01,
+		"a Shift wheel scrolled the body vertically while the compare picker was open")
+	picker.close()
+	var moved: bool = bool(sheet.wheel(left))
+	assert_true(moved, "closing the picker broke horizontal wheel scrolling")
+	assert_lt(body.scroll_x, 60.0, "a horizontal wheel no longer scrolled the body")
+	sheet.free()
+
+
 func _painted_screen(vp: Vector2, touch: bool) -> Dictionary:
 	var sv := SubViewport.new()
 	sv.size = Vector2i(int(vp.x), int(vp.y))

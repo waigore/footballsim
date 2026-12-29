@@ -167,7 +167,7 @@ func scroll_to(at: float) -> void:
 
 
 func wheel(event: InputEventMouseButton) -> bool:
-	if not event.pressed or _picker_open() or _jump_open():
+	if not event.pressed or _picker_open() or _jump_open() or _radar_picker_open():
 		return false
 	var horizontal := event.button_index == MOUSE_BUTTON_WHEEL_LEFT \
 		or event.button_index == MOUSE_BUTTON_WHEEL_RIGHT
