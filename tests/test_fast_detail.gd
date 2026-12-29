@@ -199,3 +199,17 @@ func test_a_fast_stage_tie_settles_through_the_fast_batch() -> void:
 	assert_ne(str(out["winner"]), "", "the stage tie stayed unsettled")
 	assert_eq(str(out["status"]), "played", "the stage fixture stayed pending")
 	assert_eq(int(out["summary"]), 1, "the stage fixture lost its summary-only marker")
+
+
+func test_full_only_bootstrap_and_tick_readers_skip_fast_leagues() -> void:
+	var season = fx.restore("scoping")
+	assert_not_null(season, "the scoping save did not restore")
+	var report: Dictionary = fx.scoping(season)
+	for comp in report["job"]:
+		assert_ne(str(comp), "CH", "JobBootstrap seeded fast-league clubs")
+	for comp in report["lineup"]:
+		assert_ne(str(comp), "CH", "LineupSelection picked a fast-league club")
+	for comp in report["dev"]:
+		assert_ne(str(comp), "CH", "DevelopmentTick ticked fast-league players")
+	assert_true((report["openings"] as Array).has("PL"), "opening friendlies dropped the full league")
+	assert_false((report["openings"] as Array).has("CH"), "opening friendlies kept the fast league")

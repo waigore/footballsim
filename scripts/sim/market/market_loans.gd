@@ -96,6 +96,9 @@ static func return_loan(loan_id: String, date: String) -> Dictionary:
 	MarketContracts.rehome(player_id, parent)
 	MarketLoanRecords.update(loan_id, {"status": MarketLoanRecords.RETURNED, "returned_on": date})
 	PLDatabase.transaction("COMMIT;")
+	PLDatabase.execute(
+		"INSERT INTO save_meta (key, value) VALUES ('fast_roster_gen', '1') "
+		+ "ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT);")
 	return answer(loan_id)
 
 

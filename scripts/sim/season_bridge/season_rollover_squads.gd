@@ -50,6 +50,9 @@ static func review(season: LeagueSeason, hemisphere: String, competitions: Array
 	steps.append("player_form")
 	_reset_wars()
 	steps.append("reset_wars")
+	PLDatabase.execute(
+		"INSERT INTO save_meta (key, value) VALUES ('fast_roster_gen', '1') "
+		+ "ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT);")
 	result["aged"] = ageing
 	result["loans"] = loans
 	result["contracts"] = contracts

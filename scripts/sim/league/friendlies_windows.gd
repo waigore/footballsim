@@ -59,7 +59,7 @@ static func _alignment_map(save: LeagueSave) -> Dictionary:
 static func opening_leagues(save: LeagueSave, cycle: String = "") -> Array:
 	var align := _alignment_map(save)
 	var out: Array = []
-	for raw in save.actives:
+	for raw in save.full_actives():
 		var cid := str(raw)
 		if CompetitionRules.kind(cid) != "league":
 			continue
@@ -115,7 +115,7 @@ static func opening_tops(league_ids: Array, windows: Dictionary) -> Array:
 
 
 static func tour_cycle(save: LeagueSave, league_ids: Array = []) -> String:
-	for raw in save.actives:
+	for raw in save.full_actives():
 		var cid := str(raw)
 		if CompetitionRules.kind(cid) != "league":
 			continue

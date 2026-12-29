@@ -46,6 +46,9 @@ static func run(deal: Dictionary, date: String, mode: Dictionary = {}) -> Dictio
 			and not bool(MarketLoanBack.attach(deal, date).get("ok", false)):
 		return _rolled_back(deal_id, date, MarketLoanBack.REASON, false)
 	PLDatabase.transaction("COMMIT;")
+	PLDatabase.execute(
+		"INSERT INTO save_meta (key, value) VALUES ('fast_roster_gen', '1') "
+		+ "ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT);")
 	MarketNews.on_state(deal_id, MarketDealRecords.SIGNED, date)
 	if cleared_war:
 		MarketNews.cleared(deal, date)

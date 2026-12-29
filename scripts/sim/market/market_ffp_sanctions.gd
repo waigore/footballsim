@@ -139,9 +139,9 @@ static func settle(save: LeagueSave, date: String) -> Dictionary:
 	var points := MarketFFPMeasure.deduction_points()
 	var booked := 0
 	var voided := 0
-	var by_competition := _club_ids_by_competition(save.actives)
+	var by_competition := _club_ids_by_competition(save.full_actives())
 	PLDatabase.transaction("BEGIN TRANSACTION;")
-	for competition_id in save.actives:
+	for competition_id in save.full_actives():
 		if not MarketEligibility.is_domestic(str(competition_id)):
 			continue
 		for club_id in (by_competition.get(str(competition_id), []) as Array):
@@ -191,8 +191,8 @@ static func tick(save: LeagueSave, date: String) -> Dictionary:
 	if MarketFFPMeasure.monitored(index):
 		return {"embargoed": 0, "announced": 0, "monitored": true}
 	var embargoed := 0
-	var by_competition := _club_ids_by_competition(save.actives)
-	for competition_id in save.actives:
+	var by_competition := _club_ids_by_competition(save.full_actives())
+	for competition_id in save.full_actives():
 		if not MarketEligibility.is_domestic(str(competition_id)):
 			continue
 		for club_id in (by_competition.get(str(competition_id), []) as Array):
@@ -206,10 +206,10 @@ static func sync_state(save: LeagueSave, season: int, date: String) -> int:
 	if save == null:
 		return 0
 	var announced := 0
-	var by_competition := _state_rows_by_competition(save.actives)
+	var by_competition := _state_rows_by_competition(save.full_actives())
 	var binds: Array = []
 	PLDatabase.transaction("BEGIN TRANSACTION;")
-	for competition_id in save.actives:
+	for competition_id in save.full_actives():
 		if not MarketEligibility.is_domestic(str(competition_id)):
 			continue
 		for row in (by_competition.get(str(competition_id), []) as Array):

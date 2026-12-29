@@ -124,7 +124,7 @@ static func run_ai_month(save: LeagueSave, date: String) -> Dictionary:
 			"SELECT id, competition_id FROM club WHERE stub = 0 AND competition_id <> '' "
 			+ "ORDER BY id;"):
 		var club_id := str(row.get("id", ""))
-		if not save.actives.has(str(row.get("competition_id", ""))):
+		if not save.full_actives().has(str(row.get("competition_id", ""))):
 			continue
 		var done := _promote_club(club_id, date, AI_MONTH_CAP)
 		promoted += int(done.size())
@@ -144,7 +144,8 @@ static func run_ai_rollover(save: LeagueSave, date: String,
 		var club_id := str(row.get("id", ""))
 		if not competitions.is_empty() and not competitions.has(str(row.get("competition_id", ""))):
 			continue
-		if competitions.is_empty() and not save.actives.has(str(row.get("competition_id", ""))):
+		if competitions.is_empty() and not save.full_actives().has(
+				str(row.get("competition_id", ""))):
 			continue
 		var done := _promote_club(club_id, date, -1)
 		promoted += int(done.size())
