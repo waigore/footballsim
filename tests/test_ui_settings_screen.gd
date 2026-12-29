@@ -248,12 +248,24 @@ func test_the_three_field_cards_follow_the_shared_grid() -> void:
 			for raw in panels:
 				assert_false((raw as Panel).visible,
 					"a field card showed in the single stacked pose at %s" % vp)
+			for card_id in ["audio", "match", "display"]:
+				assert_eq(sheet.rect_for("card:%s" % card_id), Rect2(),
+					"card:%s returned a rect in the single pose at %s" % [card_id, vp])
 			continue
 		for i in range(panels.size()):
 			var panel := panels[i] as Panel
 			assert_true(panel.visible, "field card %d hid at %s" % [i, vp])
 			var col: int = i % cols
 			var rect := panel.get_global_rect()
+			var named: Rect2 = sheet.rect_for("card:%s" % ["audio", "match", "display"][i])
+			assert_almost_eq(named.position.x, rect.position.x, 0.01,
+				"card:%d rect x at %s" % [i, vp])
+			assert_almost_eq(named.position.y, rect.position.y, 0.01,
+				"card:%d rect y at %s" % [i, vp])
+			assert_almost_eq(named.size.x, rect.size.x, 0.01,
+				"card:%d rect width at %s" % [i, vp])
+			assert_almost_eq(named.size.y, rect.size.y, 0.01,
+				"card:%d rect height at %s" % [i, vp])
 			assert_almost_eq(rect.position.x,
 				24.0 + float(col) * (cell_w + gutter), 0.5,
 				"card %d left its column at %s" % [i, vp])

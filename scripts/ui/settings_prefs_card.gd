@@ -194,6 +194,10 @@ func set_hover(id: String) -> void:
 
 
 func rect_for(id: String) -> Rect2:
+	if id.begins_with("card:"):
+		var cards := {"audio": _audio_card, "match": _match_card, "display": _display_card}
+		var node: Control = cards.get(id.substr(5), null)
+		return node.get_global_rect() if node != null and node.visible else Rect2()
 	if id == "minus":
 		return minus.get_global_rect()
 	if id == "plus":

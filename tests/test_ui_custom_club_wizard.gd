@@ -1534,6 +1534,19 @@ func test_the_editor_panels_follow_the_shared_grid() -> void:
 				"pane gutter at %s" % vp)
 			assert_almost_eq(wizard._pane.get_global_rect().end.x, vp.x - 24.0, 0.5,
 				"preview right margin at %s" % vp)
+			var pane: CustomClubPreviewPane = wizard._pane
+			var pair_left: float = pane.home.position.x
+			var pair_right: float = pane.keeper.position.x + pane.keeper.size.x
+			assert_almost_eq(pair_left, pane_w - pair_right, 0.5,
+				"kit pair off-centre at %s" % vp)
+			assert_almost_eq(pair_left + pair_right, pane_w, 0.5,
+				"kit pair drifted from the pane middle at %s" % vp)
+			assert_almost_eq(pane.keeper.position.x - pair_left, 112.0, 0.5,
+				"kit pair gap at %s" % vp)
+			assert_almost_eq((pane.get_node("HomeCap") as Control).position.x, pair_left, 0.5,
+				"home kit caption left the kit at %s" % vp)
+			assert_almost_eq((pane.get_node("KeeperCap") as Control).position.x,
+				pane.keeper.position.x, 0.5, "keeper caption left the kit at %s" % vp)
 		else:
 			assert_almost_eq(wizard._sheet.position.x, 24.0, 0.5,
 				"narrow sheet left margin at %s" % vp)
