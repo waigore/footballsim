@@ -24,7 +24,8 @@ static func build(screen: Object, state: Dictionary, scroll_in: float,
 	if screen != null and screen.get("strip") != null:
 		has_strip = not (screen.strip as WikiPageStrip).chips.is_empty()
 	var nav_h: float = WikiNavBand.height_at(screen, vp) if screen != null else 0.0
-	var body := WikiHeader.body_rect(vp, compact, touch, has_strip, nav_h)
+	var body := WikiHeader.body_rect(vp, compact, touch, has_strip, nav_h, true,
+		WikiHeader.crumbs_present(screen))
 	var panel_w: float = minf(body.size.x, MAX_PANEL_W)
 	var top: float = body.position.y
 	if touch and _search_field_shown(screen):
