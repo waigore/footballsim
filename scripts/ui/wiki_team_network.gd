@@ -3,28 +3,22 @@ extends RefCounted
 
 
 const FLOW_SEASONS := 3
-const FORGE_KINDS := [["affiliation", "AFFILIATE TO %s"], ["scouting_pact", "PACT WITH %s"],
-	["multi_club", "SISTER OF %s"]]
+const EMPTY_NOTE := "This club has no active club links yet. Clubs form affiliations and scouting pacts on their own at season rollover."
 
 
 static func blocks(club_id: String) -> Array:
 	if club_id == "" or not ClubLinks.available():
 		return []
 	var links := ClubLinks.for_club(club_id)
-	var others: Array = [club_id, WikiLinkDoors.picked]
+	var others: Array = [club_id]
 	for link in links:
 		others.append(partner_of(link, club_id))
 	var names := ClubLinkFlows.clubs(others)
 	var out: Array = [{"k": "section", "text": "NETWORK  ·  ACTIVE LINKS (%d)" % links.size()}]
 	if links.is_empty():
-		out.append({"k": "kv", "items": [["LINKS", "NO ACTIVE LINKS", false]]})
+		out.append({"k": "note", "text": EMPTY_NOTE})
 	else:
 		out.append(_links_table(links, club_id, names))
-		for link in links:
-			out.append({"k": "door", "items": link_doors(link, club_id, names)})
-	out.append({"k": "door", "items": forge_doors(club_id, names)})
-	if WikiLinkDoors.notice != "":
-		out.append({"k": "kv", "items": [["FORGE", WikiLinkDoors.notice, true]]})
 	out.append_array(_flow_blocks(club_id, links))
 	return out
 
@@ -35,52 +29,11 @@ static func partner_of(link: Dictionary, club_id: String) -> String:
 
 
 static func role(link: Dictionary, club_id: String) -> String:
-	match str(link.get("kind", "")):
-		ClubLinks.MULTI:
-			return "SISTER"
-		ClubLinks.PACT:
-			return "PARTNER"
-	return "PARENT" if str(link.get("feeder_club_id", "")) == club_id else "FEEDER"
+	return ClubLinkFlows.role_label(link, club_id)
 
 
 static func terms(link: Dictionary) -> String:
-	var parts := PackedStringArray()
-	var fee := int(link.get("annual_fee", 0))
-	if fee > 0:
-		parts.append("%s/YR" % MarketCurrency.format(fee))
-	var sell_on := float(link.get("sell_on_rate", 0.0))
-	if sell_on > 0.0:
-		parts.append("SELL-ON %d%%" % int(round(sell_on * 100.0)))
-	parts.append("FIRST OPTION %s" % ("ON" if int(link.get("first_option", 0)) != 0 else "OFF"))
-	var loans := int(link.get("max_pair_loans", 0))
-	parts.append("LOANS %s" % (str(loans) if loans > 0 else "DEFAULT"))
-	return " · ".join(parts)
-
-
-static func link_doors(link: Dictionary, club_id: String, names: Dictionary) -> Array:
-	var link_id := str(link.get("id", ""))
-	var abbr := _abbr(names, partner_of(link, club_id))
-	var loans := int(link.get("max_pair_loans", 0))
-	return [
-		{"text": "%s FIRST OPTION" % abbr, "id": "link:fo:" + link_id,
-			"on": int(link.get("first_option", 0)) != 0},
-		{"text": "%s LOANS %s" % [abbr, str(loans) if loans > 0 else "—"],
-			"id": "link:loans:" + link_id, "on": loans > 0},
-		{"text": "END %s" % abbr, "id": "link:end:" + link_id, "on": false},
-	]
-
-
-static func forge_doors(club_id: String, names: Dictionary) -> Array:
-	var picked := WikiLinkDoors.picked
-	if picked == "" or picked == club_id:
-		return [{"text": "PICKED AS PARENT" if picked == club_id else "PICK AS PARENT",
-			"id": "link:pick:" + club_id, "on": picked == club_id}]
-	var doors: Array = []
-	for pair in FORGE_KINDS:
-		doors.append({"text": str(pair[1]) % _abbr(names, picked),
-			"id": "link:forge:%s:%s" % [str(pair[0]), club_id], "on": false})
-	doors.append({"text": "CANCEL", "id": "link:pick:", "on": false})
-	return doors
+	return ClubLinkFlows.terms_text(link)
 
 
 static func _links_table(links: Array, club_id: String, names: Dictionary) -> Dictionary:
@@ -128,7 +81,3 @@ static func flow_fee(move: Dictionary) -> String:
 	if sell_on > 0.0:
 		text += " + %d%%" % int(round(sell_on * 100.0))
 	return text
-
-
-static func _abbr(names: Dictionary, club_id: String) -> String:
-	return str((names.get(club_id, {}) as Dictionary).get("abbr", club_id))

@@ -18,6 +18,10 @@ static func market_news(screen: Object) -> Dictionary:
 	return LeagueMarketView.news(screen)
 
 
+static func market_networks(screen: Object) -> Dictionary:
+	return LeagueNetworksView.build(screen)
+
+
 static func jobs(screen: Object) -> Dictionary:
 	return JobView.hub(screen)
 

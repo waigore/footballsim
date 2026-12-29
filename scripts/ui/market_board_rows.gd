@@ -45,7 +45,27 @@ static func _row_spec(kind: String, item: Dictionary) -> Dictionary:
 			return _check_spec(item)
 		"step":
 			return _step_spec(item)
+		"link_row":
+			return _link_row_spec(item)
 	return {"left": "", "right": "", "style": {"body": true}}
+
+
+static func _link_row_spec(item: Dictionary) -> Dictionary:
+	var link: Dictionary = item.get("row", {})
+	var left := "%s → %s" % [str(link.get("parent_name", "")).to_upper(),
+		str(link.get("feeder_name", "")).to_upper()]
+	var kind_label := str(link.get("kind_label", ""))
+	var terms := str(link.get("terms", ""))
+	var style := {"body": true, "left_size": 12, "left_bold": true, "sub_size": 9,
+		"sub_bold": true, "sub_left_ink": UiTheme.color(&"gold"),
+		"sub_right_ink": UiTheme.color(&"dim")}
+	if bool(item.get("narrow", false)):
+		style["sub_left"] = "%s · %s" % [kind_label, terms]
+		style["sub_wrap"] = true
+	else:
+		style["sub_left"] = kind_label
+		style["sub_right"] = terms
+	return {"left": left, "right": "", "style": style}
 
 
 static func _window_spec(item: Dictionary) -> Dictionary:

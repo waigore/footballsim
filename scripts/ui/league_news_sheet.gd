@@ -34,7 +34,7 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 		var box := Rect2(float(xs[col]), y, cell_w, lane.row_h)
 		items.append({"id": LeagueMarketView.news_door(row),
 			"kind": "market_row", "row": row,
-			"right": str(row.get("kind", "")).to_upper(),
+			"right": MarketNews.kind_label(str(row.get("kind", ""))),
 			"pinned": starred.has(str(row.get("player_id", ""))), "rect": box})
 		name_lead(box, str(row.get("player_name", "")), str(row.get("player_id", "")))
 		col += 1

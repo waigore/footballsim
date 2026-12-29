@@ -2,14 +2,11 @@ class_name ClubLinkSeason
 extends RefCounted
 
 
-const SOUTH_AMERICA := ["ARG", "BOL", "BRA", "CHI", "COL", "ECU", "PAR", "PER", "URU", "VEN"]
-
-
 static func rollover(save: LeagueSave, season_index: int, date: String) -> Dictionary:
 	if save == null or not ClubLinks.available() or date == "":
 		return {"ok": false, "ended": 0, "formed": 0, "paid": 0}
 	var ended := renew(date)
-	var formed := form(save, date)
+	var formed := form(save, season_index, date)
 	var paid := pay_retainers(season_index, date)
 	return {"ok": true, "ended": ended, "formed": formed, "paid": paid}
 
@@ -44,55 +41,58 @@ static func pay_retainers(season_index: int, date: String) -> int:
 
 
 static func renew(date: String) -> int:
-	var ended := 0
+	if date == "" or not ClubLinks.available():
+		return 0
+	var config := ClubLinkPool.cfg()
+	var ai_links: Array = []
+	var ids: Array = []
 	for row in ClubLinks.active():
 		var link: Dictionary = row
-		if str(link.get("kind", "")) != ClubLinks.AFFILIATION or str(link.get("origin", "")) == "god":
+		if str(link.get("origin", "")) != "ai":
 			continue
-		var parent := str(link.get("parent_club_id", ""))
-		if MarketFinance.club(parent).is_empty():
+		ai_links.append(link)
+		ids.append(str(link.get("parent_club_id", "")))
+		ids.append(str(link.get("feeder_club_id", "")))
+	if ai_links.is_empty():
+		return 0
+	var found := ClubLinkPool.contexts(ids, LeagueSave.current)
+	var ended := 0
+	for raw in ai_links:
+		var link: Dictionary = raw
+		var parent_id := str(link.get("parent_club_id", ""))
+		var feeder_id := str(link.get("feeder_club_id", ""))
+		var parent: Dictionary = found.get(parent_id, {})
+		var feeder: Dictionary = found.get(feeder_id, {})
+		if not _lapsed(link, parent, feeder, config):
 			continue
-		if MarketFinance.cash(parent) >= int(link.get("annual_fee", 0)):
+		if not bool(ClubLinks.end(str(link.get("id", "")), date).get("ok", false)):
 			continue
-		if bool(ClubLinks.end(str(link.get("id", "")), date).get("ok", false)):
-			ended += 1
+		MarketNewsWrite.club_link(ClubLinkPool.news_kind(str(link.get("kind", "")), false),
+			parent_id, feeder_id, date)
+		ended += 1
 	return ended
 
 
-static func form(save: LeagueSave, date: String) -> int:
-	var quota := MarketRules.count("feeder", "ai_new_per_season", 0)
-	if quota <= 0:
-		return 0
-	var parents := _candidates(save, false)
-	var feeders := _candidates(save, true)
-	var formed := 0
-	for parent in parents:
-		if formed >= quota or feeders.is_empty():
-			break
-		var feeder := str(feeders.pop_front())
-		var out := ClubLinks.forge(str(parent), feeder, ClubLinks.PACT, {}, date, "ai")
-		if bool(out.get("ok", false)):
-			formed += 1
-	return formed
+static func _lapsed(link: Dictionary, parent: Dictionary, feeder: Dictionary,
+		config: Dictionary) -> bool:
+	if parent.is_empty() or feeder.is_empty():
+		return true
+	if str(parent.get("competition_id", "")) == str(feeder.get("competition_id", "")):
+		return true
+	var parent_tier := int(parent.get("tier", -1))
+	var feeder_tier := int(feeder.get("tier", -1))
+	if str(parent.get("country", "")) == str(feeder.get("country", "")) \
+			and parent_tier >= 0 and feeder_tier >= 0 and parent_tier >= feeder_tier:
+		return true
+	var gap := int(parent.get("reputation", 0)) - int(feeder.get("reputation", 0))
+	if gap < int(config.get("min_gap", 12)):
+		return true
+	if str(link.get("kind", "")) == ClubLinks.AFFILIATION \
+			and int(link.get("annual_fee", 0)) > 0 \
+			and int(parent.get("cash", 0)) < int(link.get("annual_fee", 0)):
+		return true
+	return false
 
 
-static func _candidates(save: LeagueSave, south: bool) -> Array:
-	var minimum := MarketRules.count("feeder", "ai_min_reputation", 60)
-	var linked := {}
-	for row in ClubLinks.active():
-		linked[str(row.get("parent_club_id", ""))] = true
-		linked[str(row.get("feeder_club_id", ""))] = true
-	var out: Array = []
-	for row in PLDatabase.rows(
-			"SELECT c.id, c.country, c.competition_id, f.reputation FROM club c "
-			+ "JOIN club_finance f ON f.club_id = c.id WHERE c.stub = 0 "
-			+ "ORDER BY f.reputation DESC, c.id;"):
-		var club_id := str(row.get("id", ""))
-		if linked.has(club_id) or not save.actives.has(str(row.get("competition_id", ""))):
-			continue
-		if SOUTH_AMERICA.has(str(row.get("country", ""))) != south:
-			continue
-		if not south and int(row.get("reputation", 0)) < minimum:
-			continue
-		out.append(club_id)
-	return out
+static func form(save: LeagueSave, season_index: int, date: String) -> int:
+	return ClubLinkAi.form(save, season_index, date)
