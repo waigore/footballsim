@@ -105,13 +105,17 @@ static func _fit(vp: Vector2, has_match_now: bool, has_season_now: bool, font: F
 	var usable: float = ResponsiveGrid.usable_width(vp)
 	var grid := ResponsiveGrid.layout(vp, MIN_COL_W, MAX_COLS)
 	var cols: int = int(grid["cols"])
+	var max_cols: int = MAX_COLS
+	if floor_y - bottom_pad < DOOR_MIN * float(ids.size()) and usable >= 412.0:
+		max_cols = 2
+	cols = mini(cols, max_cols)
 	var w: float = float(grid["cell_w"])
 	var n := 1.0
 	var top := 8.0
 	var gap := 0.0
 	var h := DOOR_MIN
 	var squeezed := false
-	for try_cols in range(cols, MAX_COLS + 1):
+	for try_cols in range(cols, max_cols + 1):
 		var count := float(try_cols)
 		w = (usable - ResponsiveGrid.GUTTER * (count - 1.0)) / count
 		n = ceilf(float(ids.size()) / count)
@@ -130,7 +134,7 @@ static func _fit(vp: Vector2, has_match_now: bool, has_season_now: bool, font: F
 				h = clampf(avail / n, DOOR_FLOOR, DOOR_MAX)
 				squeezed = true
 		cols = try_cols
-		if h >= DOOR_MIN or try_cols >= MAX_COLS:
+		if h >= DOOR_MIN or try_cols >= max_cols:
 			break
 	gap = maxf(gap, DOOR_SLACK)
 	var span_h: float = h * n + gap * maxf(n - 1.0, 0.0)

@@ -116,6 +116,7 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	var wide: float = float(grid["usable_w"])
 	var cols: int = int(grid["cols"])
 	card.set_grid_mode(cols > 1)
+	_card_accent.visible = cols <= 1
 	if cols > 1:
 		card.settle_grid(vp.y, grid)
 	else:

@@ -11,6 +11,9 @@ const EDGE := 24.0
 const CARD_PAD := 14.0
 const CARD_HEAD_H := 22.0
 const CARD_HEAD_GAP := 6.0
+const STACK_TITLE_H := 22.0
+const STACK_GAP := 4.0
+const STACK_ROW_H := STACK_TITLE_H + STACK_GAP + ROW_H
 
 var view = null
 
@@ -27,12 +30,12 @@ static func audio_group_h(compact: bool) -> float:
 
 static func match_group_h(compact: bool) -> float:
 	if compact:
-		return CARD_HEAD_H + CARD_HEAD_GAP + ROW_H + 4.0 + 1.0 + 4.0 + ROW_H
-	return CARD_HEAD_H + CARD_HEAD_GAP + ROW_H + 8.0 + 8.0 + 1.0 + 8.0 + ROW_H + 8.0
+		return CARD_HEAD_H + CARD_HEAD_GAP + ROW_H + 4.0 + 1.0 + 4.0 + STACK_ROW_H
+	return CARD_HEAD_H + CARD_HEAD_GAP + ROW_H + 8.0 + 8.0 + 1.0 + 8.0 + STACK_ROW_H
 
 
-static func display_group_h(compact: bool, inner: float) -> float:
-	return CARD_HEAD_H + CARD_HEAD_GAP + currency_row_h(inner) + (0.0 if compact else 8.0)
+static func display_group_h(compact: bool) -> float:
+	return CARD_HEAD_H + CARD_HEAD_GAP + STACK_ROW_H + (0.0 if compact else 8.0)
 
 
 static func grid_cards(viewport_h: float, grid: Dictionary) -> Array:
@@ -40,23 +43,21 @@ static func grid_cards(viewport_h: float, grid: Dictionary) -> Array:
 	var cols: int = maxi(int(grid["cols"]), 1)
 	var cell_w: float = float(grid["cell_w"])
 	var gutter: float = float(grid["gutter"])
-	var inner: float = cell_w - 2.0 * CARD_PAD
 	var heights := [audio_group_h(compact), match_group_h(compact),
-		display_group_h(compact, inner)]
+		display_group_h(compact)]
 	var out: Array = []
 	var y := 0.0
 	var idx := 0
 	while idx < heights.size():
+		var end: int = mini(idx + cols, heights.size())
 		var row_h := 0.0
-		for c in range(cols):
-			if idx >= heights.size():
-				break
-			var card_h: float = float(heights[idx]) + 2.0 * CARD_PAD
-			out.append({"index": idx, "x": float(c) * (cell_w + gutter), "y": y,
-				"w": cell_w, "h": card_h})
-			row_h = maxf(row_h, card_h)
-			idx += 1
+		for j in range(idx, end):
+			row_h = maxf(row_h, float(heights[j]) + 2.0 * CARD_PAD)
+		for j in range(idx, end):
+			out.append({"index": j, "x": float(j - idx) * (cell_w + gutter), "y": y,
+				"w": cell_w, "h": row_h})
 		y += row_h + gutter
+		idx = end
 	return out
 
 
@@ -212,6 +213,18 @@ func _place_mode(left: float, y: float, inner: float, row_h: float, offset_y: fl
 		seg.size = Vector2(each, ROW_H)
 
 
+func _place_mode_stacked(left: float, y: float, inner: float) -> void:
+	view._mode_row.position = Vector2(left, y)
+	view._mode_row.size = Vector2(inner, STACK_ROW_H)
+	view.mode_title.position = Vector2.ZERO
+	view.mode_title.size = Vector2(inner, STACK_TITLE_H)
+	var each: float = (inner - SegmentButton.GAP * 2.0) / 3.0
+	for i in range(view.segments.size()):
+		var seg: SegmentButton = view.segments[i]
+		seg.position = Vector2(float(i) * (each + SegmentButton.GAP), STACK_TITLE_H + STACK_GAP)
+		seg.size = Vector2(each, ROW_H)
+
+
 func _place_currency(left: float, y: float, inner: float, row_h: float, offset_y: float) -> void:
 	view._currency_row.position = Vector2(left, y)
 	view._currency_row.size = Vector2(inner, row_h)
@@ -233,6 +246,18 @@ func _place_currency(left: float, y: float, inner: float, row_h: float, offset_y
 		seg.size = Vector2(each, ROW_H)
 
 
+func _place_currency_stacked(left: float, y: float, inner: float) -> void:
+	view._currency_row.position = Vector2(left, y)
+	view._currency_row.size = Vector2(inner, STACK_ROW_H)
+	view.currency_title.position = Vector2.ZERO
+	view.currency_title.size = Vector2(inner, STACK_TITLE_H)
+	var each: float = (inner - SegmentButton.GAP * 3.0) / 4.0
+	for i in range(view.currency_segments.size()):
+		var seg: SegmentButton = view.currency_segments[i]
+		seg.position = Vector2(float(i) * (each + SegmentButton.GAP), STACK_TITLE_H + STACK_GAP)
+		seg.size = Vector2(each, ROW_H)
+
+
 func lay_grid(viewport_h: float, grid: Dictionary) -> void:
 	var compact := viewport_h < COMPACT_H
 	var cards := grid_cards(viewport_h, grid)
@@ -241,6 +266,14 @@ func lay_grid(viewport_h: float, grid: Dictionary) -> void:
 	_lay_audio_card(cards[0] as Dictionary, compact)
 	_lay_match_card(cards[1] as Dictionary, compact)
 	_lay_display_card(cards[2] as Dictionary, compact)
+	_place_accent(view._audio_accent, cards[0] as Dictionary)
+	_place_accent(view._match_accent, cards[1] as Dictionary)
+	_place_accent(view._display_accent, cards[2] as Dictionary)
+
+
+static func _place_accent(node: ColorRect, card: Dictionary) -> void:
+	node.position = Vector2(float(card["x"]) + 1.0, float(card["y"]) + 12.0)
+	node.size = Vector2(3.0, 34.0)
 
 
 func _lay_audio_card(card: Dictionary, compact: bool) -> void:
@@ -290,7 +323,7 @@ func _lay_match_card(card: Dictionary, compact: bool) -> void:
 	y += row_h + gap
 	_place_divider(view._mid_divider, left, y, inner)
 	y += 1.0 + gap
-	_place_mode(left, y, inner, row_h, 0.0 if compact else 4.0)
+	_place_mode_stacked(left, y, inner)
 	view._top_divider.visible = false
 	view._currency_divider.visible = false
 
@@ -306,5 +339,4 @@ func _lay_display_card(card: Dictionary, compact: bool) -> void:
 	view._display_head.position = Vector2(left, cy + CARD_PAD)
 	view._display_head.size = Vector2(inner, CARD_HEAD_H)
 	var y := cy + CARD_PAD + CARD_HEAD_H + CARD_HEAD_GAP
-	var row_h: float = currency_row_h(inner) + (0.0 if compact else 8.0)
-	_place_currency(left, y, inner, row_h, 0.0 if compact else 4.0)
+	_place_currency_stacked(left, y, inner)

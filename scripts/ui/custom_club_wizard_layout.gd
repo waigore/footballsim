@@ -6,6 +6,8 @@ const ROW_H := 44.0
 const GAP := 8.0
 const RAIL_MIN := 104.0
 const NARROW_H := 560.0
+const PANE_MIN_H := 312.0
+const PANE_KITS_MIN_H := 354.0
 const PANE_STATUS_H := 48.0
 const SHEET_MIN_H := 82.0
 const PREVIEW_SHARE := 0.38
@@ -68,6 +70,18 @@ func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
 	var usable: float = float(grid["usable_w"])
 	var gutter: float = float(grid["gutter"])
 	var h := maxf(bottom - top, 1.0)
+	var kits: Array = CustomClubAwayKits.list(view.draft.club.get("colours", {})) \
+		if view.draft != null else []
+	var pane_min: float = PANE_KITS_MIN_H if not kits.is_empty() else PANE_MIN_H
+	if wide and not squad and bottom - top < pane_min:
+		view._pane.visible = false
+		place(view._sheet, Vector2(EDGE, top), Vector2(usable, h))
+		place(view.form, Vector2(EDGE + pad, top + pad),
+			Vector2(maxf(usable - 2.0 * pad, 1.0), maxf(h - 2.0 * pad, 1.0)))
+		view.form.visible = true
+		view.inspector_form.visible = false
+		view.form.settle()
+		return
 	if wide:
 		var pane_w: float = clampf(usable * PREVIEW_SHARE, PANE_MIN_W, PANE_MAX_W)
 		var form_w: float = maxf(usable - gutter - pane_w, 1.0)

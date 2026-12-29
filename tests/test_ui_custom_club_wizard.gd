@@ -2100,12 +2100,13 @@ func test_style_step_shows_tags_notes_ends_and_fits_layouts() -> void:
 			assert_eq(value_label.text_overrun_behavior, TextServer.OVERRUN_NO_TRIMMING,
 				"style tag trims")
 			assert_false(value_label.clip_text, "style tag clips")
+			var lane_w: float = holder.size.x
 			var want_h: float = CustomClubForm.CAPTION_H + CustomClubForm.ROW_H \
 				+ CustomClubFormRows.END_H if form.narrow() else CustomClubForm.ROW_H \
 				+ CustomClubFormRows.END_H
 			assert_almost_eq(holder.size.y, want_h, 0.5,
 				"style slider row height at %s" % item[0])
-			assert_almost_eq(value_label.position.x, form.size.x - CustomClubForm.TAG_W,
+			assert_almost_eq(value_label.position.x, lane_w - CustomClubForm.TAG_W,
 				0.5, "style tag x at %s" % item[0])
 			assert_almost_eq(value_label.size.x, CustomClubForm.TAG_W, 0.5,
 				"style tag width at %s" % item[0])
@@ -2113,9 +2114,9 @@ func test_style_step_shows_tags_notes_ends_and_fits_layouts() -> void:
 				assert_almost_eq(value_label.position.y, 0.0, 0.5, "wide tag y")
 				assert_almost_eq(value_label.size.y, CustomClubForm.ROW_H, 0.5, "wide tag h")
 				assert_almost_eq(bar.position.x,
-					form.size.x * CustomClubForm.LABEL_SHARE, 0.5, "wide track x")
+					lane_w * CustomClubForm.LABEL_SHARE, 0.5, "wide track x")
 				assert_almost_eq(bar.position.x + bar.size.x,
-					form.size.x - CustomClubForm.TAG_W - CustomClubForm.GAP, 0.5,
+					lane_w - CustomClubForm.TAG_W - CustomClubForm.GAP, 0.5,
 					"wide track end")
 				assert_almost_eq(low.position.y, CustomClubForm.ROW_H, 0.5, "wide ends y")
 				assert_almost_eq(low.size.x, bar.size.x, 0.5, "wide low end span")
@@ -2127,13 +2128,13 @@ func test_style_step_shows_tags_notes_ends_and_fits_layouts() -> void:
 				assert_almost_eq(bar.position.x, 0.0, 0.5, "narrow track x")
 				assert_almost_eq(bar.position.y, CustomClubForm.CAPTION_H, 0.5,
 					"narrow track y")
-				assert_almost_eq(bar.size.x, form.size.x, 0.5, "narrow track width")
+				assert_almost_eq(bar.size.x, lane_w, 0.5, "narrow track width")
 				assert_almost_eq(bar.size.y, CustomClubForm.ROW_H, 0.5, "narrow track h")
 				assert_almost_eq(low.position.y,
 					CustomClubForm.CAPTION_H + CustomClubForm.ROW_H, 0.5,
 					"narrow ends y")
-				assert_almost_eq(low.size.x, form.size.x, 0.5, "narrow low end span")
-				assert_almost_eq(high.size.x, form.size.x, 0.5, "narrow high end span")
+				assert_almost_eq(low.size.x, lane_w, 0.5, "narrow low end span")
+				assert_almost_eq(high.size.x, lane_w, 0.5, "narrow high end span")
 		shell.wizard_flow.discard()
 
 
@@ -2248,6 +2249,52 @@ func _assert_wizard_layout(wizard: CustomClubWizard, design: Vector2, wide: bool
 		else:
 			assert_almost_eq(sheet.position.y - rail.end.y, 12.0, 0.5, "rail to sheet gap")
 		assert_almost_eq(foot_top - sheet.end.y, 12.0, 0.5, "sheet to footer gap")
+
+
+func test_odd_trailing_and_pinned_simple_rows_keep_their_cell_width() -> void:
+	var form := CustomClubForm.new()
+	form.size = Vector2(1056.0, 300.0)
+	add_child(form)
+	form.show_rows([
+		{"kind": "head", "label": "ONE"},
+		{"kind": "text", "path": "a/one", "label": "One", "value": "1"},
+		{"kind": "text", "path": "a/two", "label": "Two", "value": "2"},
+		{"kind": "text", "path": "a/three", "label": "Three", "value": "3"},
+		{"kind": "text", "path": "a/pinned", "label": "Pinned", "value": "4", "pin": true},
+		{"kind": "text", "path": "a/four", "label": "Four", "value": "5"},
+	])
+	var cell_w := ResponsiveGrid.cell_width(form.size.x, 2, ResponsiveGrid.GUTTER)
+	var one := form._holders[1] as Control
+	var two := form._holders[2] as Control
+	var three := form._holders[3] as Control
+	var pinned := form._holders[4] as Control
+	var four := form._holders[5] as Control
+	assert_almost_eq(one.size.x, cell_w, 0.5, "the paired first row lost its cell width")
+	assert_almost_eq(two.size.x, cell_w, 0.5, "the paired second row lost its cell width")
+	assert_almost_eq(three.size.x, cell_w, 0.5,
+		"the odd trailing simple row stretched to the lane")
+	assert_almost_eq(pinned.size.x, form.size.x, 0.5,
+		"the pinned simple row joined the pair grid")
+	assert_almost_eq(four.size.x, cell_w, 0.5,
+		"the trailing simple row after a pin stretched to the lane")
+	assert_gt(four.position.y, pinned.position.y, "the pinned row paired with its neighbour")
+	form.free()
+
+
+func test_a_short_wide_editor_hides_the_preview_and_spans_the_sheet() -> void:
+	shell.touch = false
+	shell.size = Vector2(1600, 500)
+	_edit()
+	var wizard := shell.wizard
+	var usable := ResponsiveGrid.usable_width(Vector2(1600, 500))
+	assert_true(wizard.wide_layout(), "the short wide window lost the two-pane threshold")
+	assert_false(wizard._pane.visible, "the short wide window kept the preview pane")
+	assert_almost_eq(wizard._sheet.position.x, 24.0, 0.5, "the sheet lost the left margin")
+	assert_almost_eq(wizard._sheet.size.x, usable, 0.5,
+		"the short wide sheet did not span the usable width")
+	assert_almost_eq(wizard.form.size.x, usable - 24.0, 0.5,
+		"the short wide form did not fill the sheet")
+	shell.wizard_flow.discard()
 
 
 func test_the_editor_form_leaves_one_exact_gap_below_its_last_row() -> void:

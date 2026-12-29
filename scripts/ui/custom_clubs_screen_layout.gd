@@ -91,7 +91,9 @@ func _lay_body(vp: Vector2) -> void:
 		node.set_meta("rest_y", y)
 		node.position = Vector2(x0, y)
 		if node is DoorButton:
-			node.size = Vector2(usable, ROW_H)
+			var cta_w: float = minf(usable, 360.0)
+			node.position = Vector2(x0 + (usable - cta_w) * 0.5, y)
+			node.size = Vector2(cta_w, ROW_H)
 			y += ROW_H + GAP * 2.0
 		else:
 			node.size = Vector2(usable, 32.0)

@@ -200,14 +200,16 @@ func test_the_card_fits_below_the_title_on_every_viewport() -> void:
 		var ctitle: Rect2 = prefs.currency_title.get_global_rect()
 		assert_true(card.encloses(ctitle), "the CURRENCY title left the card at %s" % vp)
 		var first: Rect2 = sheet.rect_for(str(_currency_ids()[0]))
-		if vp == PORTRAIT:
+		var cols: int = int(ResponsiveGrid.layout(vp, ResponsiveGrid.MIN_COL_W,
+			ResponsiveGrid.MAX_COLS)["cols"])
+		if cols >= 2 or vp == PORTRAIT:
 			assert_gte(first.position.y, ctitle.end.y - 0.01,
-				"the narrow card did not stack the CURRENCY title at %s" % vp)
+				"the card did not stack the CURRENCY title at %s" % vp)
 		else:
 			assert_gte(first.position.x, ctitle.end.x - 0.01,
 				"the first currency button overlapped the CURRENCY title at %s" % vp)
 			assert_lt(first.position.y, ctitle.end.y,
-				"the wide card stacked the CURRENCY title at %s" % vp)
+				"the wide single card stacked the CURRENCY title at %s" % vp)
 		for lbl in [prefs.music_title, prefs.hud_title, prefs.mode_title, prefs.currency_title]:
 			var label: Label = lbl
 			if not label.visible or label.text == "":
@@ -289,6 +291,75 @@ func test_the_three_field_cards_follow_the_shared_grid() -> void:
 		assert_true(prefs._display_card.get_global_rect().encloses(
 			prefs._currency_row.get_global_rect()),
 			"DISPLAY card lost the currency row at %s" % vp)
+
+
+func test_the_field_cards_share_row_height_and_stack_their_segments() -> void:
+	for entry in [[Vector2(1600, 900), 3], [Vector2(1280, 720), 2],
+			[Vector2(1024, 600), 2]]:
+		var vp: Vector2 = entry[0]
+		var cols: int = int(entry[1])
+		_open(vp, vp.y < 620.0)
+		var prefs: SettingsPrefsCard = sheet.card.prefs
+		var cards: Array = [prefs._audio_card, prefs._match_card, prefs._display_card]
+		var accents: Array = [prefs._audio_accent, prefs._match_accent, prefs._display_accent]
+		for i in range(cards.size()):
+			var panel := cards[i] as Panel
+			var accent := accents[i] as ColorRect
+			assert_true(accent.visible, "card %d lost its gold accent at %s" % [i, vp])
+			assert_almost_eq(accent.position.x, panel.position.x + 1.0, 0.5,
+				"card %d accent left its left edge at %s" % [i, vp])
+			assert_almost_eq(accent.size.x, 3.0, 0.5,
+				"card %d accent width at %s" % [i, vp])
+		for row_start in range(0, cards.size(), cols):
+			var row: Array = cards.slice(row_start, mini(row_start + cols, cards.size()))
+			var first := row[0] as Panel
+			for raw in row:
+				var panel := raw as Panel
+				assert_almost_eq(panel.get_global_rect().position.y,
+					first.get_global_rect().position.y, 0.5,
+					"row cards did not share a top at %s" % vp)
+				assert_almost_eq(panel.size.y, first.size.y, 0.5,
+					"row cards did not share height at %s" % vp)
+		var mode_title: Rect2 = prefs.mode_title.get_global_rect()
+		var mode_seg: Rect2 = (prefs.segments[0] as SegmentButton).get_global_rect()
+		assert_gte(mode_seg.position.y, mode_title.end.y - 0.01,
+			"MATCH VIEW did not stack above its strip at %s" % vp)
+		assert_almost_eq(mode_seg.position.x, mode_title.position.x, 0.5,
+			"MATCH VIEW strip left the title edge at %s" % vp)
+		var ctitle: Rect2 = prefs.currency_title.get_global_rect()
+		for raw in prefs.currency_segments:
+			var seg := raw as SegmentButton
+			var rect := seg.get_global_rect()
+			assert_gte(rect.position.y, ctitle.end.y - 0.01,
+				"CURRENCY did not stack above its strip at %s" % vp)
+			assert_gte(rect.size.x, 102.0,
+				"currency segment clipped under 102 units at %s" % vp)
+		assert_true(prefs._match_card.get_global_rect().encloses(mode_seg),
+			"MATCH VIEW strip left the MATCH card at %s" % vp)
+		assert_true(prefs._display_card.get_global_rect().encloses(
+			(prefs.currency_segments[0] as SegmentButton).get_global_rect()),
+			"CURRENCY strip left the DISPLAY card at %s" % vp)
+
+
+func test_the_field_cards_ignore_display_density() -> void:
+	var boxes: Array = []
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		_open(Vector2(1600, 900))
+		var prefs: SettingsPrefsCard = sheet.card.prefs
+		var row: Array = []
+		for node in [prefs._audio_card, prefs._match_card, prefs._display_card]:
+			var rect := (node as Panel).get_global_rect()
+			row.append([rect.position, rect.size])
+		for mode in Prefs.MODES:
+			assert_gte(sheet.rect_for("mode:" + mode).size.y, 44.0,
+				"mode segment fell under the tap floor at density %s" % density)
+		for code in _currency_ids():
+			assert_gte(sheet.rect_for(str(code)).size.y, 44.0,
+				"currency segment fell under the tap floor at density %s" % density)
+		boxes.append(row)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	assert_eq(boxes[0], boxes[1], "the settings card boxes moved with display density")
 
 
 func test_saving_a_currency_changes_only_the_currency_pref() -> void:
