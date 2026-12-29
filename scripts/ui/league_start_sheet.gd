@@ -106,7 +106,7 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	var note := str(view.get("kickoff_note", ""))
 	if note != "":
 		var fitted := LeagueColumns.fit_name(note, UiTheme.medium(), NOTE_SIZE, w)
-		items.append({"id": "kickoff_note", "kind": "note", "label": fitted,
+		items.append({"id": "", "kind": "note", "label": fitted,
 			"rect": Rect2(24.0, start_bottom + NOTE_GAP, w, NOTE_H)})
 	var mode_cap_y: float = start_bottom + CAP_AFTER
 	if note != "":
