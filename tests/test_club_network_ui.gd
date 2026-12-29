@@ -176,7 +176,7 @@ func test_the_pipeline_table_sorts_by_partner_and_fee_numeric() -> void:
 	var index: int = season.save.season_index()
 	_deal("deal:sort:1", "ESP-GIR1", "ENG-MCI1", 30000000, index)
 	_deal("deal:sort:2", "ENG-MCI1", "ESP-GIR1", 0, index, "loan")
-	var page := WikiModel.page(WikiModel.TEAM, "ESP-GIR1")
+	var page := WikiTeam.page("ESP-GIR1")
 	var tables := WikiTableChecks.tables(self, "team", page)
 	assert_true(tables.has("team.pipeline"), "the pipeline table lost its team.pipeline id")
 	var block: Dictionary = tables["team.pipeline"]

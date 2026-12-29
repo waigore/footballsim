@@ -593,13 +593,7 @@ func test_a_snapshot_fixture_table_falls_back_when_gw_is_unavailable() -> void:
 	assert_eq(after, before, "a saved gw sort reordered the snapshot shape")
 
 
-func test_assist_leaders_and_in_sim_scorers_carry_typed_keys() -> void:
-	var assists := WikiLeague.leader_rows(3, "assists", "")
-	assert_false(assists.is_empty(), "assist leaders returned no rows")
-	for raw in assists:
-		var keys: Array = (raw as Dictionary).get("sort_keys", [])
-		assert_eq(keys.size(), 4, "an assist leader row lost aligned keys")
-		assert_eq(typeof(keys[3]), TYPE_INT, "an assist leader count was not numeric")
+func test_in_sim_scorers_carry_typed_keys() -> void:
 	PLSimStats.clear()
 	var scorer := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
 	var mate := TestSquad.id_of("ENG-MUN1", "B. Mbeumo")

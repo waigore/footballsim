@@ -165,7 +165,7 @@ static func leader_rows(limit: int, stat: String, competition_id: String = "") -
 	var rows: Array = []
 	for row in WikiModel.repo().leaders(limit, stat, competition_id):
 		var matches := int(row["matches"])
-		var value := int(row["goals"] if stat == "goals" else row["assists"])
+		var value := int(row.get(stat, 0))
 		rows.append({
 			"cells": [str(row["name"]), str(row["club_name"]), str(matches), str(value)],
 			"sort_keys": [str(row["name"]), str(row["club_name"]), matches, value],
