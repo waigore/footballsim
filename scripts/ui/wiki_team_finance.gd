@@ -33,9 +33,14 @@ static func append_blocks(out: Dictionary, club_id: String) -> void:
 		return
 	var rows: Array = []
 	for line in tail:
-		rows.append({"cells": [str(line.get("date", "")), str(line.get("kind", "")).to_upper(),
-			MarketCurrency.format_units(int(line.get("amount", 0)))]})
-	out["blocks"].append({"k": "table", "cols": ["DATE", "KIND", "AMOUNT"],
+		var date_text := str(line.get("date", ""))
+		var kind_text := str(line.get("kind", "")).to_upper()
+		var amount := int(line.get("amount", 0))
+		rows.append({"cells": [date_text, kind_text, MarketCurrency.format_units(amount)],
+			"sort_keys": [date_text, kind_text, amount]})
+	out["blocks"].append({"k": "table", "table_id": "team.finance",
+		"cols": ["DATE", "KIND", "AMOUNT"],
+		"col_ids": ["date", "kind", "amount"], "sortable": [true, true, true],
 		"widths": [0.34, 0.30, 0.36], "text_cols": [0, 1, 2], "rows": rows})
 
 

@@ -110,14 +110,27 @@ static func _families(row: Dictionary, role: String, peak: float, age: float) ->
 		var f_peak := DevelopmentCurve.family_peak(peak, str(family))
 		var band := DevelopmentCurve.band(age, f_peak)
 		var trend := "—"
+		var phase_rank: Variant = 1
 		if band == "GROWING":
 			trend = "▲"
+			phase_rank = 0
 		elif band == "DECLINING":
 			trend = "▼"
+			phase_rank = 2
+		var trend_rank: Variant = null
+		if trend == "▲":
+			trend_rank = 0
+		elif trend == "▼":
+			trend_rank = 1
 		rows.append({"cells": [DevelopmentFamilies.LABEL[family], str(avg), "%.1f" % f_peak,
-			_short_phase(band), trend]})
+			_short_phase(band), trend],
+			"sort_keys": [str(DevelopmentFamilies.LABEL[family]), float(avg), f_peak,
+				phase_rank, trend_rank]})
 	var out: Array = [{
-		"k": "table", "cols": header, "widths": [0.36, 0.14, 0.16, 0.18, 0.16],
+		"k": "table", "table_id": "player.development",
+		"cols": header, "col_ids": ["family", "avg", "peak", "phase", "trend"],
+		"sortable": [true, true, true, true, true], "sort_dirs": {"phase": "asc", "trend": "asc"},
+		"widths": [0.36, 0.14, 0.16, 0.18, 0.16],
 		"text_cols": [0], "rows": rows,
 	}]
 	return out

@@ -446,3 +446,148 @@ func test_player_palette_follows_attached_loaned_recalled_transferred_and_free_a
 		"a free agent should not be themed")
 	assert_true(_flatten(free).contains("FREE AGENT"), "the free agent page lost its subtitle")
 	assert_true(attached_identity.contains("MANCHESTER UNITED"), "the attached page lost its club")
+
+
+func test_every_unbound_encyclopedia_table_carries_sort_metadata() -> void:
+	var league := WikiTableChecks.tables(self, "league", WikiModel.page(WikiModel.LEAGUE, ""))
+	for table_id in ["league.table", "league.scorers", "league.results"]:
+		assert_true(league.has(table_id), "the league page lost %s" % table_id)
+	var team := WikiTableChecks.tables(self, "team", WikiModel.page(WikiModel.TEAM, "ENG-MUN1"))
+	for table_id in ["team.squad", "team.results", "team.fixtures"]:
+		assert_true(team.has(table_id), "the club page lost %s" % table_id)
+	var player_id := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	WikiTableChecks.tables(self, "player", WikiModel.page(WikiModel.PLAYER, player_id))
+	var manager := WikiTableChecks.tables(self, "manager",
+		WikiModel.page(WikiModel.MANAGER, "ENG-MUN1"))
+	assert_true(manager.is_empty() or manager.has("manager.spells"),
+		"an unexpected manager table appeared")
+	var cup := WikiTableChecks.tables(self, "cup", WikiModel.page(WikiModel.CUP, "ENG-FAC"))
+	assert_true(cup.is_empty() or cup.has("cup.bracket"),
+		"an unexpected cup table appeared")
+
+
+func test_table_sort_uses_raw_keys_and_keeps_display_cells() -> void:
+	var league := WikiTableChecks.tables(self, "league", WikiModel.page(WikiModel.LEAGUE, ""))
+	var table: Dictionary = league.get("league.table", {})
+	assert_false(table.is_empty(), "the league page has no table")
+	var places := {}
+	for raw in table.get("rows", []):
+		places[str(((raw as Dictionary)["cells"] as Array)[0])] = true
+	WikiTableChecks.sorted_keys(self, table, "pts", "desc")
+	WikiTableChecks.sorted_keys(self, table, "pos", "asc")
+	WikiTableChecks.sorted_keys(self, table, "club", "asc")
+	var pos_idx := (table.get("col_ids", []) as Array).find("pos")
+	for raw in table.get("rows", []):
+		var row: Dictionary = raw
+		assert_eq(str((row["cells"] as Array)[0]), str((row["sort_keys"] as Array)[pos_idx]),
+			"sorting renumbered the official league place")
+		assert_true(places.has(str((row["cells"] as Array)[0])),
+			"sorting invented a league place number")
+	var results: Dictionary = league.get("league.results", {})
+	assert_false(results.is_empty(), "the league page has no results table")
+	var date_idx := (results.get("col_ids", []) as Array).find("date")
+	for raw in results.get("rows", []):
+		assert_true(WikiTableSort.is_iso_date(str((raw["sort_keys"] as Array)[date_idx])),
+			"a result row used a formatted date as its sort key")
+	WikiTableChecks.sorted_keys(self, results, "date", "desc")
+	WikiTableChecks.sorted_keys(self, results, "home", "asc")
+	WikiTableChecks.sorted_keys(self, results, "away", "asc")
+	var scorers: Dictionary = league.get("league.scorers", {})
+	WikiTableChecks.sorted_keys(self, scorers, "player", "asc")
+	WikiTableChecks.sorted_keys(self, scorers, "club", "asc")
+	WikiTableChecks.sorted_keys(self, scorers, "apps", "desc")
+	WikiTableChecks.sorted_keys(self, scorers, "goals", "desc")
+	var insim: Dictionary = league.get("league.insim_scorers", {})
+	if not insim.is_empty():
+		WikiTableChecks.sorted_keys(self, insim, "player", "asc")
+		WikiTableChecks.sorted_keys(self, insim, "club", "asc")
+		WikiTableChecks.sorted_keys(self, insim, "apps", "desc")
+		WikiTableChecks.sorted_keys(self, insim, "goals", "desc")
+	var team := WikiTableChecks.tables(self, "team", WikiModel.page(WikiModel.TEAM, "ENG-MUN1"))
+	var team_results: Dictionary = team.get("team.results", {})
+	if not team_results.is_empty():
+		var team_dates := WikiTableChecks.sorted_keys(self, team_results, "date", "desc")
+		for key in team_dates:
+			if not WikiTableSort.is_empty(key):
+				assert_true(WikiTableSort.is_iso_date(str(key)),
+					"a club result key is not an ISO date")
+		WikiTableChecks.sorted_keys(self, team_results, "fixture", "asc")
+	var fixtures: Dictionary = team.get("team.fixtures", {})
+	if not fixtures.is_empty():
+		WikiTableChecks.sorted_keys(self, fixtures, "date", "asc")
+		WikiTableChecks.sorted_keys(self, fixtures, "fixture", "asc")
+	var finance: Dictionary = team.get("team.finance", {})
+	if not finance.is_empty():
+		WikiTableChecks.sorted_keys(self, finance, "date", "desc")
+		WikiTableChecks.sorted_keys(self, finance, "kind", "asc")
+		WikiTableChecks.sorted_keys(self, finance, "amount", "desc")
+	var team_transfers: Dictionary = team.get("team.transfers", {})
+	if not team_transfers.is_empty():
+		WikiTableChecks.sorted_keys(self, team_transfers, "player", "asc")
+		WikiTableChecks.sorted_keys(self, team_transfers, "from", "desc")
+		WikiTableChecks.sorted_keys(self, team_transfers, "to", "desc")
+
+
+func test_cup_bracket_keys_use_goal_totals_and_keep_the_separator_non_sortable() -> void:
+	var round_row := {"ties": [
+		{"home_name": "Arsenal", "away_name": "Chelsea", "home": "A", "away": "C",
+			"played": true, "home_goals": 2, "away_goals": 1},
+		{"home_name": "Liverpool", "away_name": "Everton", "home": "L", "away": "E",
+			"played": false, "home_goals": 0, "away_goals": 0},
+	]}
+	var rows := WikiCup.tie_rows("FAC", round_row)
+	assert_eq((rows[0]["sort_keys"] as Array).size(), 4, "a bracket row lost aligned keys")
+	assert_eq(int((rows[0]["sort_keys"] as Array)[3]), 3,
+		"the played tie did not total its goals")
+	assert_null((rows[1]["sort_keys"] as Array)[3], "an unplayed tie did not use an empty key")
+	var block := {
+		"k": "table", "table_id": "cup.bracket", "cols": ["HOME", "", "AWAY", "SCORE"],
+		"col_ids": ["home", "", "away", "score"], "sortable": [true, false, true, true],
+		"rows": rows,
+	}
+	WikiTableSort.apply_blocks([block], {"cup.bracket": {"col": "score", "dir": "desc"}})
+	assert_eq(str((block["rows"][0] as Dictionary)["cells"][3]), "2 – 1",
+		"the played tie did not sort first")
+	assert_eq(str((block["rows"][1] as Dictionary)["cells"][3]), "TO PLAY",
+		"TO PLAY did not stay last")
+	assert_true(WikiTableSort.next({}, [block], "cup.bracket", "").is_empty(),
+		"the bracket separator column is sortable")
+
+
+func test_blank_columns_refuse_sorting_and_keep_builder_order() -> void:
+	var league := WikiTableChecks.tables(self, "league", WikiModel.page(WikiModel.LEAGUE, ""))
+	var results: Dictionary = league.get("league.results", {})
+	assert_false(results.is_empty(), "the league page has no results table")
+	assert_eq((results.get("col_ids", []) as Array)[2], "",
+		"the result score column lost its blank id")
+	assert_false(bool((results.get("sortable", []) as Array)[2]),
+		"the result score column became sortable")
+	var before: Array = []
+	for raw in results.get("rows", []):
+		before.append(str((raw["cells"] as Array)[1]))
+	assert_true(WikiTableSort.next({}, [results], "league.results", "").is_empty(),
+		"a blank column produced a sort choice")
+	WikiTableSort.apply_blocks([results], {"league.results": {"col": "", "dir": "asc"}})
+	assert_eq(str(results.get("sort_col", "x")), "", "a blank column drew an active header")
+	var after: Array = []
+	for raw in results.get("rows", []):
+		after.append(str((raw["cells"] as Array)[1]))
+	assert_eq(after, before, "a blank column reordered the results")
+
+
+func test_a_snapshot_fixture_table_falls_back_when_gw_is_unavailable() -> void:
+	var team := WikiTableChecks.tables(self, "team", WikiModel.page(WikiModel.TEAM, "ENG-MUN1"))
+	var fixtures: Dictionary = team.get("team.fixtures", {})
+	assert_false(fixtures.is_empty(), "the snapshot club page lost its next fixtures")
+	assert_false((fixtures.get("col_ids", []) as Array).has("gw"),
+		"the snapshot fixture shape kept a gameweek column")
+	var before: Array = []
+	for raw in fixtures.get("rows", []):
+		before.append(str(((raw as Dictionary)["cells"] as Array)[0]))
+	WikiTableSort.apply_blocks([fixtures], {"team.fixtures": {"col": "gw", "dir": "desc"}})
+	assert_eq(str(fixtures.get("sort_col", "x")), "",
+		"a saved gw sort stayed active on the snapshot shape")
+	var after: Array = []
+	for raw in fixtures.get("rows", []):
+		after.append(str(((raw as Dictionary)["cells"] as Array)[0]))
+	assert_eq(after, before, "a saved gw sort reordered the snapshot shape")

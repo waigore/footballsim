@@ -140,19 +140,28 @@ static func _spells(out: Dictionary, manager_id: String) -> void:
 	var body: Array = []
 	for row in rows:
 		var ended := str(row.get("ended_on", ""))
+		var club_text := str(row.get("club_name", row.get("club_id", "")))
+		var started := str(row.get("started_on", ""))
+		var dates_text := "%s – %s" % [started, ended if ended != "" else "NOW"]
+		var role_text := str(row.get("role", "")).to_upper()
+		var games := int(row.get("games", 0))
+		var won := int(row.get("won", 0))
+		var drawn := int(row.get("drawn", 0))
+		var lost := int(row.get("lost", 0))
+		var points := int(row.get("points", 0))
+		var trophies := int(row.get("trophies", 0))
 		body.append({"cells": [
-			str(row.get("club_name", row.get("club_id", ""))),
-			"%s – %s" % [str(row.get("started_on", "")), ended if ended != "" else "NOW"],
-			str(row.get("role", "")).to_upper(),
-			str(int(row.get("games", 0))),
-			str(int(row.get("won", 0))),
-			str(int(row.get("drawn", 0))),
-			str(int(row.get("lost", 0))),
-			str(int(row.get("points", 0))),
-			str(int(row.get("trophies", 0))),
+			club_text, dates_text, role_text, str(games), str(won), str(drawn),
+			str(lost), str(points), str(trophies),
+		], "sort_keys": [
+			club_text, started, role_text, games, won, drawn, lost, points, trophies,
 		]})
 	out["blocks"].append({
-		"k": "table", "cols": ["CLUB", "DATES", "ROLE", "G", "W", "D", "L", "PTS", "TRO"],
+		"k": "table", "table_id": "manager.spells",
+		"cols": ["CLUB", "DATES", "ROLE", "G", "W", "D", "L", "PTS", "TRO"],
+		"col_ids": ["club", "dates", "role", "games", "won", "drawn", "lost", "points",
+			"trophies"],
+		"sortable": [true, true, true, true, true, true, true, true, true],
 		"widths": [0.26, 0.24, 0.12, 0.06, 0.06, 0.06, 0.06, 0.07, 0.07],
 		"text_cols": [0], "rows": body,
 	})

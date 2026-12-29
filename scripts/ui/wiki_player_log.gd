@@ -19,19 +19,28 @@ static func blocks(player_id: String, club_id: String, limit: int = LIMIT) -> Ar
 		var venue := "A"
 		if bool(fx["home"]):
 			venue = "H"
+		var part := parts(fx["events"])
 		rows.append({
 			"cells": [
 				FixtureCalendar.day_label(str(fx["kickoff"])),
 				"GW %d" % int(fx["matchday"]),
 				"%s (%s)" % [str(fx["opponent_name"]), venue],
 				"%d – %d" % [int(fx["home_goals"]), int(fx["away_goals"])],
-				parts(fx["events"]),
+				part,
+			],
+			"sort_keys": [
+				str(fx["kickoff"]), int(fx["matchday"]), str(fx["opponent_name"]),
+				int(fx["home_goals"]) + int(fx["away_goals"]),
+				null if part == "" else part,
 			],
 			"target": {"page": WikiModel.TEAM, "id": str(fx["opponent_id"])},
 			"dates": {0: str(fx["kickoff"])},
 		})
 	out.append({
-		"k": "table", "cols": ["DATE", "GW", "OPPONENT", "SCORE", "HIS PART"],
+		"k": "table", "table_id": "player.log",
+		"cols": ["DATE", "GW", "OPPONENT", "SCORE", "HIS PART"],
+		"col_ids": ["date", "gw", "opponent", "score", "his_part"],
+		"sortable": [true, true, true, true, true],
 		"widths": [0.18, 0.10, 0.20, 0.13, 0.39], "text_cols": [0, 1, 2, 4], "rows": rows,
 	})
 	if played.size() > limit:

@@ -51,8 +51,11 @@ static func player_line(line: Dictionary, season_open: bool) -> Dictionary:
 static func competition_blocks(competition_id: String = "") -> Array:
 	var top: Array = []
 	for row in repo().sim_leaders(5, competition_id):
+		var apps := int(row["apps"])
+		var goals := int(row["goals"])
 		top.append({
-			"cells": [str(row["name"]), str(row["club_name"]), str(int(row["apps"])), str(int(row["goals"]))],
+			"cells": [str(row["name"]), str(row["club_name"]), str(apps), str(goals)],
+			"sort_keys": [str(row["name"]), str(row["club_name"]), apps, goals],
 			"target": {"page": WikiModel.PLAYER, "id": str(row["player_id"])},
 		})
 	if top.is_empty():
@@ -60,7 +63,11 @@ static func competition_blocks(competition_id: String = "") -> Array:
 	var label := "FOOTBALLSIM  ·  IN-SIM SCORERS"
 	return [
 		{"k": "section", "text": label},
-		{"k": "table", "cols": ["PLAYER", "CLUB", "APPS", "GOALS"], "widths": [0.36, 0.22, 0.20, 0.22], "text_cols": [0, 1], "rows": top},
+		{"k": "table", "table_id": "league.insim_scorers",
+			"cols": ["PLAYER", "CLUB", "APPS", "GOALS"],
+			"col_ids": ["player", "club", "apps", "goals"],
+			"sortable": [true, true, true, true],
+			"widths": [0.36, 0.22, 0.20, 0.22], "text_cols": [0, 1], "rows": top},
 	]
 
 
@@ -86,12 +93,20 @@ static func club_blocks(club_id: String) -> Array:
 		]
 	var scorers: Array = []
 	for row in repo().sim_scorers(club_id, 5):
+		var apps := int(row["apps"])
+		var goals := int(row["goals"])
+		var assists := int(row["assists"])
 		scorers.append({
-			"cells": [str(row["name"]), str(int(row["apps"])), str(int(row["goals"])), str(int(row["assists"]))],
+			"cells": [str(row["name"]), str(apps), str(goals), str(assists)],
+			"sort_keys": [str(row["name"]), apps, goals, assists],
 			"target": {"page": WikiModel.PLAYER, "id": str(row["player_id"])},
 		})
 	if not scorers.is_empty():
 		if season_open:
 			blocks.append({"k": "section", "text": "SEASON SCORERS"})
-		blocks.append({"k": "table", "cols": ["SCORER", "APPS", "GOALS", "ASSISTS"], "widths": [0.46, 0.16, 0.19, 0.19], "text_cols": [0], "rows": scorers})
+		blocks.append({"k": "table", "table_id": "team.scorers",
+			"cols": ["SCORER", "APPS", "GOALS", "ASSISTS"],
+			"col_ids": ["player", "apps", "goals", "assists"],
+			"sortable": [true, true, true, true],
+			"widths": [0.46, 0.16, 0.19, 0.19], "text_cols": [0], "rows": scorers})
 	return blocks

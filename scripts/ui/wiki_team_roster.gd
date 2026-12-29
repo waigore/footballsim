@@ -103,11 +103,17 @@ static func uefa_lists(club_id: String) -> Array:
 		var rows: Array = []
 		for player in reading["players"]:
 			var state := str(player["state"])
+			var trained_text := "YES" if bool(player["trained"]) else "NO"
+			var state_text := "UNDER 21" if bool(player["exempt"]) else state.to_upper()
 			var cells: Array = [str(player["name"]), str(player["pos"]).to_upper(),
-				"YES" if bool(player["trained"]) else "NO",
-				"UNDER 21" if bool(player["exempt"]) else state.to_upper()]
+				trained_text, state_text]
 			rows.append({"cells": cells,
+				"sort_keys": [str(player["name"]), WikiTableSort.pos_rank(str(player["pos"])),
+					trained_text, state_text],
 				"target": {"page": WikiModel.PLAYER, "id": str(player["id"])}})
-		out.append({"k": "table", "cols": ["PLAYER", "POS", "TRAINED", "STATE"],
+		out.append({"k": "table", "table_id": "team.lists",
+			"cols": ["PLAYER", "POS", "TRAINED", "STATE"],
+			"col_ids": ["player", "pos", "trained", "state"],
+			"sortable": [true, true, true, true], "sort_dirs": {"pos": "asc"},
 			"widths": [0.44, 0.16, 0.18, 0.22], "text_cols": [0, 1, 2, 3], "rows": rows})
 	return out

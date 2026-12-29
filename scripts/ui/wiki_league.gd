@@ -68,20 +68,31 @@ static func _append_table(out: Dictionary, comp_id: String, bound: bool = false,
 		return
 	var rows: Array = []
 	for row in WikiModel.repo().table(comp_id):
+		var position := int(row["position"])
+		var played := int(row["played"])
+		var won := int(row["won"])
+		var drawn := int(row["drawn"])
+		var lost := int(row["lost"])
+		var gf := int(row["gf"])
+		var ga := int(row["ga"])
+		var points := int(row["points"])
 		rows.append({
 			"cells": [
-				str(int(row["position"])), str(row["club_name"]),
-				str(int(row["played"])), str(int(row["won"])), str(int(row["drawn"])),
-				str(int(row["lost"])), str(int(row["gf"])), str(int(row["ga"])),
-				str(int(row["points"])),
+				str(position), str(row["club_name"]), str(played), str(won), str(drawn),
+				str(lost), str(gf), str(ga), str(points),
 			],
+			"sort_keys": [position, str(row["club_name"]), played, won, drawn, lost, gf, ga,
+				points],
 			"target": {"page": WikiModel.TEAM, "id": str(row["club_id"])},
 			"accent": str(row.get("club_color", "")),
 			"club_cell": 1,
 		})
 	out["blocks"].append({
-		"k": "table",
+		"k": "table", "table_id": "league.table",
 		"cols": ["#", "CLUB", "P", "W", "D", "L", "GF", "GA", "PTS"],
+		"col_ids": ["pos", "club", "played", "won", "drawn", "lost", "gf", "ga", "pts"],
+		"sortable": [true, true, true, true, true, true, true, true, true],
+		"sort_dirs": {"pos": "asc"},
 		"widths": [0.04, 0.30, 0.09, 0.09, 0.09, 0.09, 0.10, 0.10, 0.10],
 		"text_cols": [1],
 		"rows": rows,
@@ -100,18 +111,21 @@ static func _append_leaders(out: Dictionary, comp_id: String, bound: bool = fals
 			out["blocks"].append({"k": "note",
 				"text": "NO SCORERS YET  ·  PLAY A GAMEWEEK TO START THE RECORD"})
 			return
-		out["blocks"].append({
-			"k": "table", "cols": ["PLAYER", "CLUB", "APPS", "GOALS"],
-			"widths": [0.36, 0.22, 0.20, 0.22], "text_cols": [0, 1],
-			"rows": leaders,
-		})
+		out["blocks"].append(_scorers_block(leaders))
 		return
 	out["blocks"].append({"k": "section", "text": "TOP SCORERS  ·  SNAPSHOT"})
-	out["blocks"].append({
-		"k": "table", "cols": ["PLAYER", "CLUB", "APPS", "GOALS"],
+	out["blocks"].append(_scorers_block(leader_rows(6, "goals", comp_id)))
+
+
+static func _scorers_block(rows: Array) -> Dictionary:
+	return {
+		"k": "table", "table_id": "league.scorers",
+		"cols": ["PLAYER", "CLUB", "APPS", "GOALS"],
+		"col_ids": ["player", "club", "apps", "goals"],
+		"sortable": [true, true, true, true],
 		"widths": [0.36, 0.22, 0.20, 0.22], "text_cols": [0, 1],
-		"rows": leader_rows(6, "goals", comp_id),
-	})
+		"rows": rows,
+	}
 
 
 static func _append_results(out: Dictionary, comp_id: String, bound: bool = false,
@@ -128,6 +142,9 @@ static func _append_results(out: Dictionary, comp_id: String, bound: bool = fals
 				FixtureCalendar.day_label(str(fx["kickoff"])), str(fx["home_name"]),
 				"%d – %d" % [int(fx["home_goals"]), int(fx["away_goals"])], str(fx["away_name"]),
 			],
+			"sort_keys": [
+				str(fx["kickoff"]), str(fx["home_name"]), null, str(fx["away_name"]),
+			],
 			"target": {"page": WikiModel.TEAM, "id": str(fx["home_club_id"])},
 			"dates": {0: str(fx["kickoff"])}, "club_cell": 1,
 		})
@@ -135,7 +152,10 @@ static func _append_results(out: Dictionary, comp_id: String, bound: bool = fals
 		out["blocks"].append({"k": "note", "text": "NO RESULTS YET  ·  PLAY A GAMEWEEK TO START THE RECORD"})
 		return
 	out["blocks"].append({
-		"k": "table", "cols": ["DATE", "HOME", "", "AWAY"],
+		"k": "table", "table_id": "league.results",
+		"cols": ["DATE", "HOME", "", "AWAY"],
+		"col_ids": ["date", "home", "", "away"],
+		"sortable": [true, true, false, true],
 		"widths": [0.16, 0.28, 0.22, 0.34], "text_cols": [0, 1, 3],
 		"rows": results,
 	})
@@ -144,11 +164,11 @@ static func _append_results(out: Dictionary, comp_id: String, bound: bool = fals
 static func leader_rows(limit: int, stat: String, competition_id: String = "") -> Array:
 	var rows: Array = []
 	for row in WikiModel.repo().leaders(limit, stat, competition_id):
+		var matches := int(row["matches"])
+		var value := int(row["goals"] if stat == "goals" else row["assists"])
 		rows.append({
-			"cells": [
-				str(row["name"]), str(row["club_name"]), str(int(row["matches"])),
-				str(int(row["goals"] if stat == "goals" else row["assists"])),
-			],
+			"cells": [str(row["name"]), str(row["club_name"]), str(matches), str(value)],
+			"sort_keys": [str(row["name"]), str(row["club_name"]), matches, value],
 			"target": {"page": WikiModel.PLAYER, "id": str(row["player_id"])},
 		})
 	return rows
