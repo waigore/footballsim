@@ -36,8 +36,12 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			"rect": Rect2(rect.position + Vector2(0.0, HEADER), rect.size)})
 	items.append_array(EntityLabel.club_doors(zones))
 	items.append(LeagueExtra.back_item(touch))
-	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
-	var bar_top := floor_y - BAR_H + 6.0
+	var safe: float = DisplayCaps.safe_bottom(vp)
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, safe)
+	if bool(view.get("bar_shown", true)):
+		floor_y = StatusBarLayout.bar_rect(vp, safe, UiTheme.medium()).position.y \
+			- ChromeRhythm.CLEAR
+	var bar_top := floor_y - (BAR_H - 14.0)
 	items.append({"id": "table", "kind": "button", "label": "TABLE", "primary": false, "pinned": true,
 		"rect": Rect2(24.0, bar_top, 104.0, BAR_H - 14.0)})
 	items.append({"id": "menu", "kind": "button", "label": "MAIN MENU", "primary": false, "pinned": true,

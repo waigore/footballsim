@@ -127,6 +127,25 @@ func test_a_press_on_empty_space_emits_nothing() -> void:
 	sheet.cancelled.disconnect(on_cancel)
 
 
+func test_a_fresh_sheet_centers_its_panel_inside_the_viewport() -> void:
+	var fresh := ConfirmSheet.new()
+	add_child(fresh)
+	for vp in VIEWPORTS:
+		fresh.open("FORCE THE TRANSFER?", "The seller accepts and the war closes.",
+			"FORCE", "CANCEL", vp, true)
+		var panel: Rect2 = fresh._panel.get_global_rect()
+		assert_true(Rect2(Vector2.ZERO, vp).encloses(panel),
+			"the confirmation panel opened outside the viewport at %s" % vp)
+		assert_almost_eq(panel.get_center().x, vp.x * 0.5, 0.5,
+			"the confirmation panel was not centered across %s" % vp)
+		assert_almost_eq(panel.get_center().y, vp.y * 0.5, 0.5,
+			"the confirmation panel was not centered down %s" % vp)
+		for id in ["confirm", "cancel"]:
+			assert_true(Rect2(Vector2.ZERO, vp).encloses(fresh.rect_for(id)),
+				"a fresh sheet put the %s door off the screen at %s" % [id, vp])
+	fresh.queue_free()
+
+
 func test_the_sheet_has_no_hint_line_and_shrinks_to_fit() -> void:
 	for vp in VIEWPORTS:
 		_open(vp)

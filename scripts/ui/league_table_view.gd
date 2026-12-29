@@ -35,6 +35,10 @@ var tab_scroll := 0.0
 var tab_max := 0.0
 var tab_band := Rect2()
 var _tab_seen := ""
+var group_scroll := 0.0
+var group_max := 0.0
+var group_band := Rect2()
+var _group_seen := ""
 
 
 func attach(save: LeagueSave) -> void:
@@ -69,8 +73,12 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var comps: Array = view.get("competitions", [])
 	var tab_h: float = TAB_H if comps.size() > 1 else 0.0
 	var touch := bool(view.get("touch", false))
-	var group_h: float = TAB_H if grouped else 0.0
-	var top: float = LeagueTableHead.rows_top(reading == FULL, touch, tab_h + group_h)
+	var group_h: float = LeagueTableGroups.row_h(touch) if grouped else 0.0
+	var extra: float = LeagueTableHead.arrow_extra(places, reading == FULL, order.key,
+		order.dir, touch)
+	var base := LeagueTableChrome.header_h(vp)
+	var top: float = LeagueTableHead.rows_top(reading == FULL, touch, tab_h + group_h, extra,
+		base)
 	var items: Array = []
 	var current := LeagueTableLayout.current_tab(comps, league_tab)
 	var strip: Dictionary = {}
@@ -86,9 +94,19 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		tab_band = Rect2()
 	_tab_seen = current
 	if grouped:
-		items.append_array(group_tabs(groups, vp, tab_h, group_tab))
+		var group_strip := LeagueTableGroups.tabs(groups, str(view.get("league_tab", "")),
+			group_tab, vp, touch, tab_h, group_scroll, group_tab != _group_seen)
+		group_scroll = float(group_strip["scroll"])
+		group_max = float(group_strip["max_scroll"])
+		group_band = group_strip["view"] as Rect2
+		items.append_array(group_strip["items"] as Array)
+	else:
+		group_scroll = 0.0
+		group_max = 0.0
+		group_band = Rect2()
+	_group_seen = group_tab if grouped else ""
 	items.append_array(LeagueTableHead.cells(places, reading == FULL, order.key, touch,
-		tab_h + group_h))
+		tab_h + group_h, order.dir, extra, base))
 	if reading == FORM:
 		items.append(LeagueTableLayout.form_caption(places, row_w, top))
 		top += LeagueFormColumns.CAPTION_H
@@ -107,7 +125,8 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			"label": "FINALS", "pinned": true,
 			"rect": Rect2(rules_rect.position.x - rules_rect.size.x - 8.0, rules_rect.position.y,
 				rules_rect.size.x, rules_rect.size.y)})
-	items.append_array(LeagueTableLayout.mode_bar(reading, vp, touch))
+	items.append_array(LeagueTableLayout.mode_bar(reading, vp, touch,
+		bool(view.get("bar_shown", true))))
 	board.settle(items, reading)
 	return items
 
@@ -223,21 +242,6 @@ func _group_rows(rows: Array, groups: Array, grouped: bool) -> Array:
 		if str((row as Dictionary).get("group", "")) == group_tab:
 			out.append(row)
 	return out
-
-
-static func group_tabs(groups: Array, vp: Vector2, offset: float, current: String) -> Array:
-	var items: Array = []
-	var gap := 8.0
-	var w: float = minf(130.0,
-		(vp.x - 48.0 - gap * float(groups.size() - 1)) / float(maxi(groups.size(), 1)))
-	var x := 24.0
-	for group in groups:
-		items.append({"id": "tbl:group:" + str(group), "kind": "choice",
-			"label": "GROUP " + str(group).replace("Group ", "").to_upper(),
-			"selected": str(group) == current, "pinned": true,
-			"rect": Rect2(x, LeagueChrome.HEADER + 2.0 + offset, w, 24.0)})
-		x += w + gap
-	return items
 
 
 static func row_height(view: Dictionary) -> float:

@@ -216,19 +216,41 @@ static func _auto_step(ctx: Dictionary, job: LeagueBusyJob, next: String,
 
 
 static func _preseason_stop(season: LeagueSeason, date: String, target: String) -> Dictionary:
-	var end := Friendlies.window_end(season)
-	if end == "" or target == "" or target <= end:
+	if target == "" or target <= date:
 		return {}
-	for fx in season.record.fixtures.pending_upto(date):
+	if not _modern_friendlies(season):
+		var end := Friendlies.window_end(season)
+		if end == "" or target <= end:
+			return {}
+		for fx in season.record.fixtures.pending_upto(date):
+			var row: Dictionary = fx
+			if not Friendlies.fixture_is_friendly(row):
+				continue
+			if _followed(season, row):
+				return row
+		return {}
+	for fx in season.record.fixtures.pending_upto(target):
 		var row: Dictionary = fx
-		if not Friendlies.fixture_is_friendly(row):
+		var kickoff := str(row.get("kickoff", ""))
+		if kickoff <= date or not Friendlies.fixture_is_friendly(row):
 			continue
-		var home := str(row.get("home_club_id", ""))
-		var away := str(row.get("away_club_id", ""))
-		if LeagueInterest.follows(season.save, home) \
-				or LeagueInterest.follows(season.save, away):
+		if _followed(season, row):
 			return row
 	return {}
+
+
+static func _modern_friendlies(season: LeagueSeason) -> bool:
+	if PLDatabase.get_db() == null or not PLDatabase.table_exists("save_meta"):
+		return false
+	return not PLDatabase.row(
+		"SELECT value FROM save_meta WHERE key = 'friendly_windows' LIMIT 1;").is_empty()
+
+
+static func _followed(season: LeagueSeason, row: Dictionary) -> bool:
+	var home := str(row.get("home_club_id", ""))
+	var away := str(row.get("away_club_id", ""))
+	return LeagueInterest.follows(season.save, home) \
+		or LeagueInterest.follows(season.save, away)
 
 
 static func _attention(season: LeagueSeason, date: String) -> Array:

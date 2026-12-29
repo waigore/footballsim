@@ -391,12 +391,12 @@ static func dynamic_fuzz() -> Array:
 	rng.seed = SEED
 	var failures: Array = []
 	for i in range(60):
-		var parent: String = ["NL", "SB"][rng.randi_range(0, 1)]
+		var parent: String = ["NL", "SD"][rng.randi_range(0, 1)]
 		var places: int = rng.randi_range(1, 4)
 		var case := {
 			"links": [{"competition_id": "custom:F%d" % i, "mode": "attach_below",
 				"parent": parent}],
-			"shipped": ["PL", "CH", "L1", "L2", "NL", "SA", "SB"],
+			"shipped": ["PL", "CH", "L1", "L2", "NL", "SA", "SB", "SC3", "SD"],
 			"rules": {parent: {"relegation_places": places},
 				"custom:F%d" % i: {"promotion_places": places}},
 			"clubs": [{"club_id": "C%d" % i, "competition_id": "custom:F%d" % i,

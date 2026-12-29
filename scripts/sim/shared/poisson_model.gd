@@ -65,6 +65,8 @@ static func calibration(overrides: Dictionary = {}) -> Dictionary:
 
 
 static func team_strength(team: Dictionary, lineup: Array = []) -> Dictionary:
+	if team.has("strength") and team["strength"] is Dictionary:
+		return team["strength"]
 	var attack_num := 0.0
 	var attack_w := 0.0
 	var mid_sum := 0.0
@@ -264,10 +266,33 @@ func _build_table() -> Array:
 	var probs: Array = []
 	probs.resize(cells)
 	var total := 0.0
+	var home_p: Array = [exp(-lambda_home)]
+	var away_p: Array = [exp(-lambda_away)]
+	for k in range(1, MAX_GOALS + 1):
+		home_p.append(float(home_p[k - 1]) * lambda_home / float(k))
+		away_p.append(float(away_p[k - 1]) * lambda_away / float(k))
+	var rho := float(cal["rho"])
+	var h_rho := lambda_home * rho
+	var a_rho := lambda_away * rho
+	var t00 := maxf(0.0, 1.0 - lambda_home * lambda_away * rho)
+	var t01 := maxf(0.0, 1.0 + h_rho)
+	var t10 := maxf(0.0, 1.0 + a_rho)
+	var t11 := maxf(0.0, 1.0 - rho)
 	for y in range(MAX_GOALS + 1):
-		var py := _poisson(y, lambda_away)
+		var py := float(away_p[y])
 		for x in range(MAX_GOALS + 1):
-			var p := py * _poisson(x, lambda_home) * _tau(x, y)
+			var tau := 1.0
+			if y == 0:
+				if x == 0:
+					tau = t00
+				elif x == 1:
+					tau = t10
+			elif y == 1:
+				if x == 0:
+					tau = t01
+				elif x == 1:
+					tau = t11
+			var p := py * float(home_p[x]) * tau
 			probs[y * (MAX_GOALS + 1) + x] = p
 			total += p
 	for i in range(cells):

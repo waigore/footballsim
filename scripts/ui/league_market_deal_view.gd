@@ -7,14 +7,14 @@ static func deal(screen: Object) -> Dictionary:
 	var deal := MarketDealRecords.load(deal_id)
 	if deal.is_empty():
 		return {"empty": true, "deal_id": deal_id, "touch": bool(screen.touch),
-			"date": LeagueMarketView.date(screen)}
+			"date": LeagueMarketView.date(screen), "notice": ""}
 	var day := LeagueMarketView.date(screen)
 	var state := str(deal.get("state", ""))
 	var signed := state == MarketDealRecords.SIGNED
-	var mode := {"sealed": true} if signed else {}
+	var mode: Dictionary = {"sealed": true} if signed else {}
 	var buyer := str(deal.get("to_club_id", ""))
 	var buyer_club := MarketDealRules.club_row(buyer)
-	var window := MarketWindows.state(day, MarketWindows.country_of_club(buyer_club)) \
+	var window: Dictionary = MarketWindows.state(day, MarketWindows.country_of_club(buyer_club)) \
 		if not buyer_club.is_empty() else {"open": true, "opens_on": "", "closes_on": ""}
 	var free := MarketDealRules.is_free_agent(deal)
 	var reason := str(deal.get("reason", ""))
@@ -25,7 +25,7 @@ static func deal(screen: Object) -> Dictionary:
 				"detail": "free agent", "warning": false})
 			continue
 		var verdict := MarketDealRules.check(str(name), deal, day, mode)
-		var warning := signed and str(name) == "list" and reason == MarketDealRules.LIST
+		var warning: bool = signed and str(name) == "list" and reason == MarketDealRules.LIST
 		checks.append({"name": str(name), "ok": bool(verdict.get("ok", false)),
 			"code": str(verdict.get("code", "")), "detail": str(verdict.get("detail", "")),
 			"warning": warning})
@@ -40,11 +40,10 @@ static func deal(screen: Object) -> Dictionary:
 	var from_id := str(deal.get("from_club_id", ""))
 	var player_id := str(deal.get("player_id", ""))
 	var panels := MarketDealCopy.session_panels(screen, state)
-	var actionable := not signed and state != MarketDealRecords.BLOCKED \
-		and state != MarketDealRecords.FAILED
 	var view := {
 		"empty": false, "deal_id": deal_id, "deal": deal, "date": day,
 		"state": state, "god": str(deal.get("god", "")),
+		"kind": str(deal.get("kind", "")),
 		"reason": reason, "checks": checks,
 		"timeline": MarketDealRecords.events(deal_id), "window": window,
 		"free_agent": free, "touch": bool(screen.touch),
@@ -64,8 +63,9 @@ static func deal(screen: Object) -> Dictionary:
 		"clears_on": str(deal.get("clears_on", "")),
 		"details": bool(panels.get("details", false)),
 		"trail": bool(panels.get("trail", false)),
-		"can_act": actionable and (bool(window.get("open", false)) or free),
+		"notice": LeagueMarketNotice.current(screen, day),
 	}
+	view["can_act"] = LeagueDealSheet.can_show_strip(view)
 	view["briefing"] = MarketDealCopy.briefing(view)
 	return view
 

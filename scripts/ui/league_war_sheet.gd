@@ -57,23 +57,26 @@ func _open_body(items: Array, vp: Vector2, view: Dictionary, lane: SheetLane,
 		"kind": "seller", "name": str(view.get("seller_name", "")),
 		"flag": EntityLabel.flag(str(view.get("seller_country", ""))),
 		"value": _ask(view), "note": "SELLER · ASK", "rect": seller})
-	var top_end := 0.0
-	if wide:
-		top_end = _bid_lane(items, view, lane_x, vp.x - 24.0, seller.position.y, touch, true)
-	else:
-		lane.y = seller.end.y + 10.0
-		top_end = _bid_lane(items, view, 24.0, vp.x - 24.0, lane.y, touch, false)
-	var region_end := maxf(top_end, seller.end.y)
-	if not bool(view.get("can_act", false)):
-		lane.y = region_end + 12.0
-		return
-	lane.y = region_end + ChromeRhythm.CLEAR
-	var bottom: float = MarketMenu.place(items, SheetLane.MARGIN, lane.y, lane.width(), touch,
-		_verbs(view), 2)
-	lane.y = bottom + ChromeRhythm.CLEAR
-	var hint := _hint(view)
-	if hint != "":
-		lane.note(items, hint, 18.0, 6.0)
+	if seller_id != "":
+		names.add(InterestNames.lead(seller, UiTheme.bold(), str(view.get("seller_name", "")),
+			13), seller_id)
+	var lane_end := vp.x - 24.0
+	var bid_y: float = seller.position.y if wide else seller.end.y + 10.0
+	if not wide:
+		lane.y = bid_y
+	var top_end := _bid_top(items, view, lane_x, lane_end, bid_y, touch, wide)
+	var act := bool(view.get("can_act", false))
+	var strip_bottom := top_end
+	if act:
+		var strip_x: float = lane_x if wide else SheetLane.MARGIN
+		var strip_w: float = lane_end - strip_x
+		var strip_y := top_end + ChromeRhythm.CLEAR
+		strip_y = MarketMenu.line(items, _strip_text(view, strip_w), strip_x, strip_y,
+			strip_w)
+		strip_bottom = MarketMenu.place(items, strip_x, strip_y, strip_w, touch,
+			_verbs(view), 2)
+	var bid_end := _bid_more(items, view, lane_x, lane_end, strip_bottom, touch, wide, act)
+	lane.y = maxf(maxf(bid_end, top_end), seller.end.y) + 12.0
 
 
 func _outcome_body(items: Array, view: Dictionary, lane: SheetLane, touch: bool) -> void:
@@ -95,7 +98,7 @@ func _outcome_body(items: Array, view: Dictionary, lane: SheetLane, touch: bool)
 		parts.append("ASK %s" % MarketCurrency.format(ask))
 	parts.append("FEE %s" % MarketCurrency.format(fee))
 	var deal_id := str(view.get("deal_id", ""))
-	var open_deal := sold and bool(view.get("can_open_deal", deal_id != ""))
+	var open_deal: bool = sold and bool(view.get("can_open_deal", deal_id != ""))
 	items.append({"id": "", "kind": "outcome", "sold": sold,
 		"seller_name": str(view.get("seller_name", "")),
 		"seller_flag": EntityLabel.flag(str(view.get("seller_country", ""))),
@@ -116,12 +119,12 @@ func _outcome_body(items: Array, view: Dictionary, lane: SheetLane, touch: bool)
 	lane.skip(card_h + 12.0)
 
 
-func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
+func _bid_top(items: Array, view: Dictionary, lane: float, lane_end: float,
 		y: float, touch: bool, wide: bool) -> float:
 	var bubbles: Array = view.get("top", [])
 	var total := int(view.get("total", bubbles.size()))
-	var more_open := bool(view.get("more", false))
 	var picked := _pick_of(view)
+	var can_act := bool(view.get("can_act", false))
 	var ask := int(view.get("ask", 0))
 	var head_w := lane_end - lane
 	var head_h: float = ChromeRhythm.pitch(18.0, UiTheme.bold(), 10)
@@ -145,14 +148,28 @@ func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 			"value": MarketCurrency.format(int(bid.get("fee", 0))),
 			"note": _bid_note(bid, lead, picked, ask),
 			"flag": EntityLabel.flag(str(bid.get("buyer_country", ""))),
-			"lead": lead, "live": live,
+			"lead": lead, "live": live, "pickable": can_act,
 			"selected": live and str(bid.get("id", "")) == picked, "rect": rect})
 		if bool(pair["button"]):
 			items.append(MarketCardSplit.club_item(club_id, pair["club"]))
 		y += h + 4.0
+	return y
+
+
+func _bid_more(items: Array, view: Dictionary, lane: float, lane_end: float,
+		y: float, touch: bool, wide: bool, gap_above: bool = false) -> float:
+	var bubbles: Array = view.get("top", [])
+	var total := int(view.get("total", bubbles.size()))
+	var more_open := bool(view.get("more", false))
+	var picked := _pick_of(view)
+	var can_act := bool(view.get("can_act", false))
+	if not more_open and total <= bubbles.size():
+		return y
+	if gap_above:
+		y += ChromeRhythm.CLEAR
 	if more_open or total > bubbles.size():
 		var door_w: float = minf(220.0, lane_end - lane)
-		var label := "TOP %d ONLY" % bubbles.size() if more_open else "ALL %d BIDS" % total
+		var label: String = "TOP %d ONLY" % bubbles.size() if more_open else "ALL %d BIDS" % total
 		var door_h: float = UiChrome.tap_h(34.0, touch)
 		var door_x: float = lane if wide else lane_end - door_w
 		items.append({"id": "war:more", "kind": "button", "primary": false, "label": label,
@@ -169,12 +186,48 @@ func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 			items.append({"id": "war:pick:" + str(bid.get("id", "")) if live else "",
 				"kind": "bid", "row": bid,
 				"flag": EntityLabel.flag(str(bid.get("buyer_country", ""))),
-				"lead": bool(bid.get("lead", false)),
+				"lead": bool(bid.get("lead", false)), "pickable": can_act,
 				"selected": live and str(bid.get("id", "")) == picked, "rect": rect})
 			if bool(pair["button"]):
 				items.append(MarketCardSplit.club_item(club_id, pair["club"]))
 			y += rect.size.y + 2.0
 	return y
+
+
+func _strip_text(view: Dictionary, width: float) -> String:
+	var notice := str(view.get("notice", ""))
+	if notice != "":
+		return notice
+	var picked := _pick_of(view)
+	if picked != "":
+		var bid := _bid_of(view, picked)
+		var fee := MarketCurrency.format(int(bid.get("fee", 0)))
+		var prefix := "SELECTED · "
+		var suffix := " · " + fee
+		var room := maxf(width - MarketMenu.line_width(prefix)
+			- MarketMenu.line_width(suffix), 0.0)
+		var club := MarketMenu.fit(str(bid.get("buyer_name", "")).to_upper(), room)
+		return prefix + club + suffix
+	if _has_live_bid(view):
+		return "SELECT A LIVE BID TO FORCE A WINNER"
+	return "NO LIVE BIDS TO FORCE"
+
+
+static func _bid_of(view: Dictionary, bid_id: String) -> Dictionary:
+	for key in ["top", "rest", "bids"]:
+		for item in view.get(key, []):
+			var row: Dictionary = item
+			if str(row.get("id", "")) == bid_id:
+				return row
+	return {}
+
+
+static func _has_live_bid(view: Dictionary) -> bool:
+	for key in ["top", "rest", "bids"]:
+		for item in view.get(key, []):
+			if bool((item as Dictionary).get("live", false)):
+				return true
+	return int(view.get("total", 0)) > 0
 
 
 func _club_door(items: Array, rect: Rect2, club_id: String) -> void:
@@ -204,16 +257,6 @@ func _verbs(view: Dictionary) -> Array:
 			"disabled": not act or not picked},
 		{"verb": "blockwar", "label": "BLOCK WINDOW", "disabled": not act},
 	]
-
-
-func _hint(view: Dictionary) -> String:
-	if _pick_of(view) != "":
-		return ""
-	if not (view.get("top", []) as Array).is_empty():
-		return "SELECT A BID TO FORCE THE WINNER"
-	if not (view.get("bids", []) as Array).is_empty():
-		return "SELECT A BID TO FORCE THE WINNER"
-	return ""
 
 
 func _ask(view: Dictionary) -> String:

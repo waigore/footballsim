@@ -30,8 +30,7 @@ static func _card(cid: String, fixtures: Array) -> Dictionary:
 	var shape := KNOCKOUT if str(rules.get("shape", "")) == KNOCKOUT else TABLE
 	var won := _winner(cid, shape, rules, fixtures)
 	var next := _next_fixture(fixtures)
-	var hint := "TAP TO READ THE BRACKET" if shape == KNOCKOUT \
-		else "TAP TO READ THE STANDINGS"
+	var hint := "BRACKET ›" if shape == KNOCKOUT else "STANDINGS ›"
 	return {
 		"id": cid, "name": str(comp.get("short_name", comp.get("name", cid))),
 		"full": "Pre-season friendly", "complete": bool(won["complete"]),

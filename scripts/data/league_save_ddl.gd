@@ -55,7 +55,8 @@ const COMPETITION_TABLES := [
 	+ "pens_home INTEGER NOT NULL DEFAULT -1, pens_away INTEGER NOT NULL DEFAULT -1, "
 	+ "tie_winner TEXT NOT NULL DEFAULT '', result_kind TEXT NOT NULL DEFAULT '', "
 	+ "home_manager_id TEXT NOT NULL DEFAULT '', away_manager_id TEXT NOT NULL DEFAULT '', "
-	+ "job_accrued INTEGER NOT NULL DEFAULT 0, venue TEXT NOT NULL DEFAULT '');",
+	+ "job_accrued INTEGER NOT NULL DEFAULT 0, venue TEXT NOT NULL DEFAULT '', "
+	+ "summary_only INTEGER NOT NULL DEFAULT 0);",
 	"CREATE TABLE IF NOT EXISTS league_table (club_id TEXT NOT NULL, "
 	+ "competition_id TEXT NOT NULL DEFAULT '', "
 	+ "played INTEGER NOT NULL DEFAULT 0, won INTEGER NOT NULL DEFAULT 0, "
@@ -80,7 +81,7 @@ const COMPETITION_TABLES := [
 	+ "season_index INTEGER NOT NULL DEFAULT 0, "
 	+ "apps INTEGER NOT NULL DEFAULT 0, goals INTEGER NOT NULL DEFAULT 0, "
 	+ "assists INTEGER NOT NULL DEFAULT 0, yellow INTEGER NOT NULL DEFAULT 0, "
-	+ "red INTEGER NOT NULL DEFAULT 0, "
+	+ "red INTEGER NOT NULL DEFAULT 0, summary_goals INTEGER NOT NULL DEFAULT 0, "
 	+ "PRIMARY KEY (player_id, competition_id, club_id));",
 	"CREATE TABLE IF NOT EXISTS league_absence (player_id TEXT NOT NULL, "
 	+ "competition_id TEXT NOT NULL DEFAULT '', club_id TEXT NOT NULL, kind TEXT NOT NULL, "
@@ -109,7 +110,7 @@ const COMPETITION_TABLES := [
 	+ "played INTEGER NOT NULL DEFAULT 0, won INTEGER NOT NULL DEFAULT 0, "
 	+ "drawn INTEGER NOT NULL DEFAULT 0, lost INTEGER NOT NULL DEFAULT 0, "
 	+ "gf INTEGER NOT NULL DEFAULT 0, ga INTEGER NOT NULL DEFAULT 0, "
-	+ "points INTEGER NOT NULL DEFAULT 0, "
+	+ "points INTEGER NOT NULL DEFAULT 0, group_id TEXT NOT NULL DEFAULT '', "
 	+ "PRIMARY KEY (season_index, competition_id, club_id));",
 	"CREATE TABLE IF NOT EXISTS player_season_archive (season_index INTEGER NOT NULL, "
 	+ "player_id TEXT NOT NULL, player_name TEXT NOT NULL DEFAULT '', "

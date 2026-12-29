@@ -172,7 +172,7 @@ func test_the_manager_card_wraps_a_long_change_and_grows() -> void:
 	hud.queue_redraw()
 	await get_tree().process_frame
 	var vp: Vector2 = get_viewport().get_visible_rect().size
-	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	var rows: Array = HudManagersCopy.wrapped_rows(hud.manager_card.card, eng, hud.f_med, vp)
 	var joined := " ".join(PackedStringArray(rows))
 	assert_false(joined.contains("…"), "the card still cut the announcement short: %s" % joined)
 	assert_true(joined.contains(line), "the card lost part of the announcement: %s" % joined)
@@ -200,12 +200,12 @@ func test_the_manager_card_wraps_each_tactics_change() -> void:
 	hud.queue_redraw()
 	await get_tree().process_frame
 	var vp: Vector2 = get_viewport().get_visible_rect().size
-	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	var rows: Array = HudManagersCopy.wrapped_rows(hud.manager_card.card, eng, hud.f_med, vp)
 	var joined := " ".join(PackedStringArray(rows))
 	assert_true(joined.contains(first), "the tactics card lost its first change: %s" % joined)
 	assert_true(joined.contains(second), "the tactics card lost its second change: %s" % joined)
 	assert_false(joined.contains("…"), "the tactics card cut a change short: %s" % joined)
-	assert_eq(hud.manager_card._heading(), "CONCEDED", "the toast lost its reason cue")
+	assert_eq(HudManagersCopy.heading(hud.manager_card.card), "CONCEDED", "the toast lost its reason cue")
 	_assert_rows_fit(rows, hud.f_med, hud.manager_card.box.size.x - 40.0)
 	hud.queue_free()
 
@@ -215,8 +215,8 @@ func test_the_manager_card_stops_above_the_control_bar_on_a_short_screen() -> vo
 	var rows: Array = []
 	for i in range(12):
 		rows.append("row %d" % i)
-	var fitted: Array = hud.fit(rows, vp)
-	var rect: Rect2 = HudManagers.card_rect(fitted.size(), vp)
+	var fitted: Array = HudManagersLayout.fit(rows, vp)
+	var rect: Rect2 = HudManagersLayout.card_rect(fitted.size(), vp)
 	assert_lt(fitted.size(), rows.size(), "the card did not cap itself to the space above the ticker")
 	assert_eq(str(fitted[fitted.size() - 1]), "…", "the capped card lost its trailing ellipsis")
 	assert_lte(rect.end.y, HudLayout.commentary_rect(vp).position.y - 4.0,
@@ -225,13 +225,13 @@ func test_the_manager_card_stops_above_the_control_bar_on_a_short_screen() -> vo
 		"the capped card still runs into the control bar")
 	assert_false(HudLayout.sim_chip_rect(vp, true).intersects(rect),
 		"the capped card runs into the simulating chip")
-	assert_eq(hud.fit(rows.slice(0, 2), vp).size(), 2, "a short card was capped for no reason")
+	assert_eq(HudManagersLayout.fit(rows.slice(0, 2), vp).size(), 2, "a short card was capped for no reason")
 
 func test_the_manager_card_clears_the_hud_pill_on_compact_screens() -> void:
 	var card := HudManagers.new(Color.BLACK, Color.WHITE, Color.WHITE, Color.GRAY)
 	for vp in [Vector2(913.0, 411.0), Vector2(800.0, 360.0), Vector2(640.0, 300.0)]:
-		var rows: Array = card.fit(["r0", "r1", "r2", "r3"], vp)
-		var rect: Rect2 = HudManagers.card_rect(rows.size(), vp)
+		var rows: Array = HudManagersLayout.fit(["r0", "r1", "r2", "r3"], vp)
+		var rect: Rect2 = HudManagersLayout.card_rect(rows.size(), vp)
 		var toggle: Rect2 = HudLayout.hud_toggle_rect(vp, true)
 		assert_false(rect.intersects(toggle),
 			"the manager card covers the HIDE HUD pill at %s" % vp)
@@ -278,8 +278,8 @@ func test_a_phone_manager_card_leaves_hide_hud_tappable_above_the_card() -> void
 		"the phone manager card covers the simulating chip")
 	assert_false(hud.manager_card.box.intersects(HudLayout.commentary_rect(vp)),
 		"the phone manager card covers the commentary bar")
-	assert_eq(hud.manager_card._heading(), "TRIPLE CHANGE", "the phone toast lost its triple heading")
-	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	assert_eq(HudManagersCopy.heading(hud.manager_card.card), "TRIPLE CHANGE", "the phone toast lost its triple heading")
+	var rows: Array = HudManagersCopy.wrapped_rows(hud.manager_card.card, eng, hud.f_med, vp)
 	var joined := " ".join(PackedStringArray(rows))
 	assert_eq(rows.size(), 4, "the phone triple toast lost a row: " + joined)
 	assert_false(joined.contains("…"), "the phone triple toast cut a change short: " + joined)
@@ -315,9 +315,9 @@ func test_the_manager_card_groups_a_double_change_into_one_toast() -> void:
 	var hud := _hud(eng)
 	hud.manager_card.tick(0.1, eng, hud.game)
 	assert_true(hud.manager_card.visible(), "a double change did not show the toast")
-	assert_eq(hud.manager_card._heading(), "DOUBLE CHANGE", "the grouped toast lost its heading")
+	assert_eq(HudManagersCopy.heading(hud.manager_card.card), "DOUBLE CHANGE", "the grouped toast lost its heading")
 	var vp: Vector2 = get_viewport().get_visible_rect().size
-	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	var rows: Array = HudManagersCopy.wrapped_rows(hud.manager_card.card, eng, hud.f_med, vp)
 	var joined := " ".join(PackedStringArray(rows))
 	assert_true(joined.contains("P. Foden on for B. Silva"),
 		"the grouped toast lost the first change: " + joined)
@@ -342,9 +342,9 @@ func test_the_manager_card_groups_a_triple_change_at_the_extra_time_break() -> v
 	]
 	var hud := _hud(eng)
 	hud.manager_card.tick(0.1, eng, hud.game)
-	assert_eq(hud.manager_card._heading(), "TRIPLE CHANGE", "a triple change lost its heading")
+	assert_eq(HudManagersCopy.heading(hud.manager_card.card), "TRIPLE CHANGE", "a triple change lost its heading")
 	var vp: Vector2 = get_viewport().get_visible_rect().size
-	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	var rows: Array = HudManagersCopy.wrapped_rows(hud.manager_card.card, eng, hud.f_med, vp)
 	var joined := " ".join(PackedStringArray(rows))
 	for pair in [["A. One", "B. Two"], ["C. Three", "D. Four"], ["E. Five", "F. Six"]]:
 		assert_true(joined.contains("%s on for %s" % [pair[0], pair[1]]),
@@ -362,9 +362,9 @@ func test_the_manager_card_marks_a_half_time_batch() -> void:
 	]
 	var hud := _hud(eng)
 	hud.manager_card.tick(0.1, eng, hud.game)
-	assert_eq(hud.manager_card._heading(), "DOUBLE CHANGE", "a half-time batch lost its heading")
+	assert_eq(HudManagersCopy.heading(hud.manager_card.card), "DOUBLE CHANGE", "a half-time batch lost its heading")
 	var vp: Vector2 = get_viewport().get_visible_rect().size
-	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	var rows: Array = HudManagersCopy.wrapped_rows(hud.manager_card.card, eng, hud.f_med, vp)
 	var joined := " ".join(PackedStringArray(rows))
 	assert_true(joined.contains("2/5 subs · window 0/3 · at the interval"),
 		"a half-time batch lost its interval counter: " + joined)
@@ -379,7 +379,7 @@ func test_the_manager_card_groups_matching_stoppage_changes_without_batch_metada
 	]
 	var hud := _hud(eng)
 	hud.manager_card.tick(0.1, eng, hud.game)
-	assert_eq(hud.manager_card._heading(), "DOUBLE CHANGE",
+	assert_eq(HudManagersCopy.heading(hud.manager_card.card), "DOUBLE CHANGE",
 		"matching stoppage changes were not grouped without batch metadata")
 	hud.queue_free()
 
@@ -391,7 +391,7 @@ func test_the_manager_card_keeps_injury_changes_apart() -> void:
 	]
 	var hud := _hud(eng)
 	hud.manager_card.tick(0.1, eng, hud.game)
-	assert_eq(hud.manager_card._heading(), "INJURY CHANGE",
+	assert_eq(HudManagersCopy.heading(hud.manager_card.card), "INJURY CHANGE",
 		"injury changes were grouped as an ordinary batch")
 	hud.queue_free()
 
@@ -403,9 +403,9 @@ func test_the_manager_card_keeps_separate_changes_apart() -> void:
 	]
 	var hud := _hud(eng)
 	hud.manager_card.tick(0.1, eng, hud.game)
-	assert_eq(hud.manager_card._heading(), "CHANGE", "two separate changes merged their heading")
+	assert_eq(HudManagersCopy.heading(hud.manager_card.card), "CHANGE", "two separate changes merged their heading")
 	var vp: Vector2 = get_viewport().get_visible_rect().size
-	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	var rows: Array = HudManagersCopy.wrapped_rows(hud.manager_card.card, eng, hud.f_med, vp)
 	var joined := " ".join(PackedStringArray(rows))
 	assert_true(joined.contains("J. Doku") and joined.contains("M. Kovačić"),
 		"the newer separate change did not replace the card: " + joined)
@@ -1929,10 +1929,23 @@ func test_parse_reads_the_seed_and_hud() -> void:
 	assert_eq(runner.seed_value, 4242, "the seed override was dropped")
 	assert_true(runner.perf_hud, "the perf hud flag was dropped")
 
+func test_parse_reads_the_profile_epoch() -> void:
+	var runner := ProfileScenario.new()
+	runner.parse(["--profile-scenario=all-leagues-create", "--profile-epoch=south_america"])
+	assert_eq(runner.profile_epoch, "south_america", "the epoch flag was dropped")
+	var def := ProfileScenario.new()
+	def.parse(["--profile-scenario=all-leagues-create"])
+	assert_eq(def.profile_epoch, "europe", "the default epoch moved")
+	var invalid := ProfileScenario.new()
+	invalid.parse(["--profile-epoch=mars"])
+	assert_eq(invalid.profile_epoch, "europe", "an unknown epoch changed the default")
+
+
 func test_an_unknown_scenario_stays_disabled() -> void:
 	var runner := ProfileScenario.new()
 	runner.parse(["--profile-scenario=not-a-scenario"])
 	assert_false(runner.is_enabled(), "an unknown scenario turned the runner on")
+
 
 func test_every_named_scenario_is_known() -> void:
 	var runner := ProfileScenario.new()
@@ -2426,7 +2439,7 @@ func test_the_camera_pill_clears_every_band_and_panel() -> void:
 				ChromeRhythm.bottom_band_rect(vp, DisplayCaps.safe_bottom(vp))),
 				"the camera pill entered the 56-unit band at %s" % vp)
 			if HudLayout.is_compact(vp):
-				assert_false(pill.intersects(HudManagers.compact_slot(vp)),
+				assert_false(pill.intersects(HudManagersLayout.compact_slot(vp)),
 					"the camera pill covers the manager card slot at %s" % vp)
 				assert_false(pill.intersects(HudDugout.rect(vp, touch)),
 					"the camera pill covers the dugout at %s" % vp)

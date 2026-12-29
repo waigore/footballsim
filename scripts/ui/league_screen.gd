@@ -82,6 +82,7 @@ var busy_painted := 0
 var busy_clock := 0.0
 var busy_error := ""
 var busy_stop := false
+var busy_step := ""
 
 var state := LeagueUiState.new()
 var bus: UiBus = null
@@ -110,6 +111,7 @@ var body: LeagueBody = null
 
 
 var chrome_view: LeagueChromeView = null
+var status_bar: StatusBar = null
 var pinned: LeaguePinned = null
 var sheets := LeagueSheets.new()
 

@@ -92,7 +92,11 @@ static func hub(screen: Object) -> Dictionary:
 
 
 static func wizard(screen: Object) -> Dictionary:
+	var job = screen.get("busy_job")
+	var step := str((job as LeagueBusyJob).label) if job is LeagueBusyJob else ""
+	screen.state.wizard["busy_step"] = step
 	var wiz: Dictionary = screen.state.wizard.duplicate()
+	wiz["busy_step"] = step
 	wiz["focus"] = str(screen.focus.kind)
 	wiz["touch"] = bool(screen.touch)
 	wiz["cup_countries"] = LeagueWizardActions.cup_countries(screen)

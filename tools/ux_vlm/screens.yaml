@@ -30,7 +30,10 @@ support_paths:
 - scripts/ui/ui_chrome.gd
 - scripts/ui/ui_tokens.gd
 - scripts/ui/chrome_rhythm.gd
+- scripts/ui/responsive_grid.gd
 - scripts/ui/status_bar_layout.gd
+- scripts/ui/follow_tip.gd
+- scripts/ui/league_edge_cues.gd
 - scripts/ui/date_overlay.gd
 - scripts/ui/sheet_pointer.gd
 - scripts/ui/sheet_row.gd
@@ -252,6 +255,8 @@ screens:
   - scripts/ui/hud_roster_band.gd
   - scripts/ui/hud_commentary.gd
   - scripts/ui/hud_managers.gd
+  - scripts/ui/hud_managers_layout.gd
+  - scripts/ui/hud_managers_copy.gd
   - scripts/ui/hud_dugout.gd
   - scripts/ui/style_profile_copy.gd
   - scripts/ui/hud_player_card.gd
@@ -283,6 +288,8 @@ screens:
   - scripts/ui/hud_controls_page.gd
   - scripts/ui/hud_banners_band.gd
   - scripts/ui/hud_managers.gd
+  - scripts/ui/hud_managers_layout.gd
+  - scripts/ui/hud_managers_copy.gd
   - scripts/ui/hud_dugout.gd
   - scripts/ui/style_profile_copy.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261127-l-hud-hidden-1600.png
@@ -348,6 +355,7 @@ screens:
   - scripts/ui/headline_strip.gd
   - scripts/ui/story_pill.gd
   - scripts/ui/headline_card.gd
+  - scripts/ui/headline_pool.gd
   - ui/components/plan_row.gd
   - scripts/ui/search_band.gd
   - scripts/ui/search_focus.gd
@@ -372,11 +380,13 @@ screens:
   - scripts/ui/league_wizard_actions.gd
   - scripts/ui/league_wizard_regions.gd
   - scripts/ui/league_wizard_nations.gd
+  - scripts/ui/league_wizard_nations_metrics.gd
   - scripts/ui/league_wizard_custom.gd
   - scripts/ui/league_wizard_custom_ui.gd
   - scripts/ui/league_wizard_custom_selection.gd
   - scripts/ui/league_wizard_custom_warnings.gd
   - scripts/ui/league_region_tick.gd
+  - scripts/ui/league_region_head.gd
   - scripts/ui/start_board.gd
   - scripts/ui/start_switches.gd
   - scripts/ui/pinned_strip.gd
@@ -449,10 +459,12 @@ screens:
   - scripts/ui/report_chrome.gd
   - scripts/ui/report_header.gd
   - scripts/ui/report_rows.gd
+  - scripts/ui/report_story.gd
   - scripts/ui/headline_strip.gd
   - scripts/ui/story_pill.gd
   - scripts/ui/match_story_block.gd
   - scripts/ui/headline_card.gd
+  - scripts/ui/headline_pool.gd
   - scripts/ui/league_result.gd
   - scripts/ui/league_roundup.gd
   - scripts/ui/result_card.gd
@@ -649,6 +661,7 @@ screens:
   - scripts/ui/league_market_pager.gd
   - scripts/ui/market_board.gd
   - scripts/ui/market_board_chrome.gd
+  - scripts/ui/market_board_outcome.gd
   - scripts/ui/market_board_layout.gd
   - scripts/ui/market_board_rows.gd
   - scripts/ui/market_card_split.gd
@@ -656,6 +669,8 @@ screens:
   - scripts/ui/league_war_sheet.gd
   - scripts/ui/entity_label.gd
   - scripts/ui/market_menu.gd
+  - scripts/ui/league_market_notice.gd
+  - scripts/ui/league_market_scroll.gd
   - scripts/ui/market_god_confirm.gd
   - scripts/ui/confirm_flow.gd
   - scripts/ui/board_pool.gd
@@ -672,6 +687,7 @@ screens:
   - scripts/ui/league_job_doors.gd
   - scripts/ui/market_board.gd
   - scripts/ui/market_board_chrome.gd
+  - scripts/ui/market_board_outcome.gd
   - scripts/ui/market_board_layout.gd
   - scripts/ui/market_board_rows.gd
   - scripts/ui/board_pool.gd
@@ -686,6 +702,7 @@ screens:
   - scripts/ui/league_board_sheet.gd
   - scripts/ui/market_board.gd
   - scripts/ui/market_board_chrome.gd
+  - scripts/ui/market_board_outcome.gd
   - scripts/ui/market_board_layout.gd
   - scripts/ui/market_board_rows.gd
   - scripts/ui/board_pool.gd
@@ -730,6 +747,7 @@ screens:
   scripts:
   - scripts/ui/league_table_view.gd
   - scripts/ui/league_table_chrome.gd
+  - scripts/ui/league_table_bands.gd
   - scripts/ui/league_table_head.gd
   - scripts/ui/league_table_sort.gd
   - scripts/ui/league_side_table.gd
@@ -740,6 +758,7 @@ screens:
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
   - scripts/ui/league_table_layout.gd
+  - scripts/ui/league_table_groups.gd
   - scripts/ui/league_table_view_builder.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-table-1600.jpg
 - id: league-calendar

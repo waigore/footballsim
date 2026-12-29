@@ -357,3 +357,40 @@ func _form_queries() -> int:
 		if str(sql).contains("player_form"):
 			count += 1
 	return count
+
+
+func test_the_cond_query_is_skipped_without_the_column() -> void:
+	_fresh("Squad Cond Skip")
+	_warm_tables()
+	var club := _club()
+	var without := []
+	for id in WikiSquadColumns.DEFAULT_IDS:
+		if str(id) != "cond":
+			without.append(id)
+	var no_state := WikiSquadColumns.normalize({"columns": without, "forced": []})
+	var warm := {"blocks": [], "palette": WikiClubPalette.neutral()}
+	WikiSquad.append(warm, club, {}, no_state)
+	PLDatabase.trace_enabled = true
+	PLDatabase.trace_log.clear()
+	var out := {"blocks": [], "palette": WikiClubPalette.neutral()}
+	WikiSquad.append(out, club, {}, no_state)
+	var off_cond := _condition_queries()
+	PLDatabase.trace_log.clear()
+	var with_out := {"blocks": [], "palette": WikiClubPalette.neutral()}
+	WikiSquad.append(with_out, club, {}, WikiSquadColumns.default_state())
+	var on_cond := _condition_queries()
+	PLDatabase.trace_enabled = false
+	assert_eq(off_cond, 0, "the COND read ran with the column off")
+	assert_eq(on_cond, 1, "the COND column did not run exactly one batched read")
+	assert_false((_squad_table(out).get("cols", []) as Array).has("COND"),
+		"the COND column showed while off")
+	assert_in("COND", _squad_table(with_out).get("cols", []),
+		"the COND column was hidden in a bound season")
+
+
+func _condition_queries() -> int:
+	var count := 0
+	for sql in PLDatabase.trace_log:
+		if str(sql).contains("player_condition"):
+			count += 1
+	return count

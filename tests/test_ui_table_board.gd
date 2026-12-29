@@ -445,8 +445,17 @@ func test_a_sortable_header_reads_gold_over_its_rule_and_the_rest_soft() -> void
 	var plain := shown[sorted_index - 1] as Control
 	assert_eq((plain.get_node("Text") as Label).get_theme_color("font_color"),
 		UiTheme.color(&"soft"), "an unsorted full header left its soft ink")
-	assert_false((plain.get_node("Rule") as ColorRect).visible,
-		"an unsorted header kept a sort rule")
+	var plain_rule := plain.get_node("Rule") as ColorRect
+	assert_true(plain_rule.visible, "an unsorted sortable header lost its faint underline")
+	assert_ne(plain_rule.color, UiTheme.color(&"gold"), "an unsorted header drew a gold rule")
+	var fixed := -1
+	for i in range(heads.size()):
+		if not bool((heads[i] as Dictionary).get("sortable", false)):
+			fixed = i
+			break
+	assert_gte(fixed, 0, "no header read as fixed")
+	assert_false((shown[fixed].get_node("Rule") as ColorRect).visible,
+		"a fixed header showed a sort underline")
 
 
 func test_the_special_form_reading_shows_a_pip_per_mark() -> void:
@@ -546,3 +555,68 @@ func test_a_finals_league_offers_a_finals_door_beside_rules() -> void:
 	for item in _open(DESKTOP):
 		assert_false(str(item.get("id", "")).begins_with("cupbracket:"),
 			"an open league drew a FINALS door")
+
+
+func test_the_sorted_heading_shows_its_arrow_and_direction() -> void:
+	view.order.key = "points"
+	view.order.dir = 1
+	var asc := _open(DESKTOP)
+	var up := {}
+	for item in _of_kind(asc, "head"):
+		if bool((item as Dictionary).get("sorted", false)):
+			up = item
+	assert_eq(str(up.get("arrow_glyph", "")), "▲", "an ascending sort lost its up arrow")
+	assert_eq(int(up.get("sort_dir", 0)), 1, "the ascending sort lost its direction")
+	view.order.dir = -1
+	var desc := _open(DESKTOP)
+	var down := {}
+	for item in _of_kind(desc, "head"):
+		if bool((item as Dictionary).get("sorted", false)):
+			down = item
+	assert_eq(str(down.get("arrow_glyph", "")), "▼", "a descending sort lost its down arrow")
+	assert_eq(int(down.get("sort_dir", 0)), -1, "the descending sort lost its direction")
+	view.order.key = "club"
+	view.order.dir = 1
+	var named := {}
+	for item in _of_kind(_open(DESKTOP), "head"):
+		if str((item as Dictionary).get("id", "")) == "tbl:sort:club":
+			named = item
+	assert_true(bool(named.get("sorted", false)), "the club heading lost its sort state")
+	assert_eq(str(named.get("arrow_glyph", "")), "▲", "the name sort lost its A-Z arrow")
+	view.mode = LeagueTableView.FORM
+	view.order.key = "gd"
+	view.order.dir = -1
+	var form := _open(DESKTOP, LeagueTableView.FORM)
+	var checked := 0
+	for item in _of_kind(form, "head"):
+		var entry: Dictionary = item
+		assert_false(bool(entry.get("sorted", false)),
+			"a hidden or fixed column drew an arrow: %s" % str(entry.get("label", "")))
+		if str(entry.get("label", "")) in ["#", "FORM"]:
+			assert_false(bool(entry.get("sortable", false)),
+				"a fixed heading claimed to sort")
+			checked += 1
+	assert_gte(checked, 2, "the form reading lost its fixed headings")
+	view.order.key = ""
+	view.mode = LeagueTableView.COMPACT
+
+
+func test_the_sort_arrow_drops_below_a_tight_heading_without_cutting_it() -> void:
+	var tight := LeagueTableHead.cell(0.0, 0.0, 16.0, "PTS", "points", true, "points", 12.0,
+		false, 1)
+	assert_true(bool(tight.get("arrow_below", false)),
+		"a tight heading kept the arrow beside it")
+	assert_eq(str(tight.get("arrow_glyph", "")), "▲", "the tight heading lost its arrow")
+	var places := LeagueTableLayout.places(Rect2(0.0, 0.0, 120.0, 22.0),
+		LeagueTableLayout.COMPACT, _table())
+	var extra := LeagueTableHead.arrow_extra(places, false, "points", -1, false)
+	assert_gte(extra, 0.0, "the arrow extra measured negative")
+	var roomy := LeagueTableHead.cell(0.0, 0.0, 80.0, "PTS", "points", true, "points", 12.0,
+		false, 1)
+	assert_false(bool(roomy.get("arrow_below", false)),
+		"a roomy heading pushed its arrow below")
+	var cells := LeagueTableHead.cells(places, false, "points", false, 0.0, -1, extra)
+	for item in cells:
+		if bool((item as Dictionary).get("sorted", false)):
+			assert_eq((item["rect"] as Rect2).size.y, LeagueTableHead.height(false) + extra,
+				"the sorted heading did not get room for its arrow")

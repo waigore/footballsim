@@ -41,10 +41,10 @@ func settle(items: Array, vp: Vector2) -> void:
 				MarketBoardChrome.card_at(_card(used["card"]), rect, item)
 				used["card"] += 1
 			"outcome":
-				MarketBoardChrome.outcome_at(_outcome(used["outcome"]), rect, item)
+				MarketBoardOutcome.outcome_at(_outcome(used["outcome"]), rect, item)
 				used["outcome"] += 1
 			"package":
-				MarketBoardChrome.package_at(_package(used["package"]), rect, item)
+				MarketBoardOutcome.package_at(_package(used["package"]), rect, item)
 				used["package"] += 1
 			"window", "market_row", "war", "war_closed", "free_agent", "loan", "mover", \
 					"bid", "term", "verdict", "check", "step":
@@ -73,21 +73,15 @@ func _card(index: int) -> Dictionary:
 
 
 func _label(index: int) -> Label:
-	while _labels.size() <= index:
-		var label := WikiText.label(self, "Text%d" % _labels.size(), note_size, false,
-			UiTheme.color(&"soft"))
+	return WikiNodePool.borrow(_labels, self, "Text", index, func() -> Control:
+		var label := WikiText.new_label(note_size, false, UiTheme.color(&"soft"))
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		_labels.append(label)
-	return _labels[index] as Label
+		return label) as Label
 
 
 func _row(index: int) -> SheetRow:
-	while _rows.size() <= index:
-		var row := SheetRow.new()
-		row.name = "Row%d" % _rows.size()
-		add_child(row)
-		_rows.append(row)
-	return _rows[index] as SheetRow
+	return WikiNodePool.borrow(_rows, self, "Row", index,
+		func() -> Control: return SheetRow.new()) as SheetRow
 
 
 func _field(index: int) -> Dictionary:
@@ -97,18 +91,21 @@ func _field(index: int) -> Dictionary:
 
 
 func _door(index: int) -> Panel:
-	while _doors.size() <= index:
-		_doors.append(MarketBoardChrome.make_door(self, _doors.size()))
-	return _doors[index] as Panel
+	return WikiNodePool.borrow(_doors, self, "Door", index, func() -> Control:
+		var door := Panel.new()
+		door.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var label := WikiText.label(door, "Text", 12, true, UiTheme.color(&"text"))
+		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		return door) as Panel
 
 
 func _outcome(index: int) -> Panel:
 	while _outcomes.size() <= index:
-		_outcomes.append(MarketBoardChrome.make_outcome(self, _outcomes.size()))
+		_outcomes.append(MarketBoardOutcome.make_outcome(self, _outcomes.size()))
 	return _outcomes[index] as Panel
 
 
 func _package(index: int) -> Panel:
 	while _packages.size() <= index:
-		_packages.append(MarketBoardChrome.make_package(self, _packages.size()))
+		_packages.append(MarketBoardOutcome.make_package(self, _packages.size()))
 	return _packages[index] as Panel

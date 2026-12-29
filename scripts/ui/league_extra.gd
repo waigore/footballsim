@@ -31,6 +31,7 @@ static var band_field := Rect2()
 static var band_door := Rect2()
 
 static var band_lanes: Callable = Callable()
+static var caption_seen := ""
 
 
 static func reserve(lanes: Callable) -> void:
@@ -148,7 +149,8 @@ static func header_band(vp: Vector2, bold: Font, title: String, caption: String 
 
 static func header(c: CanvasItem, vp: Vector2, fonts: Dictionary, title: String,
 		caption: String = "", right: float = 0.0, caps: bool = true,
-		touch: bool = false, nav: bool = true) -> Dictionary:
+		touch: bool = false, nav: bool = true,
+		hairline_y: float = HEADER - 8.0) -> Dictionary:
 	var bold: Font = fonts["bold"]
 	var rect := back_rect(touch)
 	UiChrome.panel(c, header_cache, rect, UiChrome.C_PANEL_LIGHT, 7)
@@ -158,13 +160,14 @@ static func header(c: CanvasItem, vp: Vector2, fonts: Dictionary, title: String,
 	var band: Dictionary = header_band(vp, bold, title, caption, right, caps, touch, nav)
 	if band_field != Rect2() or band_door != Rect2():
 		band = search_lanes(vp, bold, title, caption, right, touch, nav)
+	caption_seen = caption if caption != "" and str(band["caption"]) == caption else ""
 	var title_rect: Rect2 = band["title_rect"]
 	UiChrome.text(c, Vector2(title_rect.position.x, 36.0), str(band["title"]), TITLE_SIZE,
 		UiChrome.C_GOLD, bold)
 	if str(band["caption"]) != "":
 		var strip: Rect2 = band["caption_rect"]
 		UiChrome.text_r(c, strip.end.x, 34.0, str(band["caption"]), 10, UiChrome.C_DIM, bold)
-	hairline(c, vp)
+	hairline(c, vp, hairline_y)
 	return band
 
 
@@ -193,9 +196,9 @@ static func search_lanes(vp: Vector2, bold: Font, title: String, caption: String
 	return out
 
 
-static func hairline(c: CanvasItem, vp: Vector2) -> void:
+static func hairline(c: CanvasItem, vp: Vector2, y: float = HEADER - 8.0) -> void:
 	if c is LeagueChromeView:
-		(c as LeagueChromeView).rect(Rect2(24.0, HEADER - 8.0, vp.x - 48.0, 1.0),
+		(c as LeagueChromeView).rect(Rect2(24.0, y, vp.x - 48.0, 1.0),
 			Color(1, 1, 1, 0.08))
 
 

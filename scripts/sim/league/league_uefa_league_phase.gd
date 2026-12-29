@@ -44,6 +44,7 @@ static func draw(season: LeagueSeason, competition_id: String) -> bool:
 		return false
 	_install_table(competition_id, clubs, season.save.season_index())
 	_install_fixtures(competition_id, ranked, pairs, matches, season.save.season_index())
+	LeagueTieStore.QuietCache.note_stage(competition_id, LeagueUefa.LEAGUE_STAGE)
 	season.save.set_status("in_progress")
 	return true
 

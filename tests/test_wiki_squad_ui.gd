@@ -39,15 +39,30 @@ func test_a_fitting_fixed_table_gives_the_spare_width_to_the_player_column() -> 
 	var head := _table_row(built["rows"], "thead")
 	var widths: Array = head["widths"]
 	assert_eq(widths.size(), WIDTHS.size(), "the fixed table lost a column width")
+	assert_true(bool(head.get("open_pad", false)),
+		"the fixed table did not reserve the chevron space")
 	var total := 0.0
 	for w in widths:
 		total += float(w)
-	assert_almost_eq(total, 1200.0, 0.01, "the fitting table did not fill the body")
-	assert_almost_eq(float(widths[1]), 148.0 + (1200.0 - 910.0), 0.01,
+	assert_almost_eq(total, 1200.0 - WikiTableLayout.OPEN_PAD, 0.01,
+		"the fitting table did not fill the body beside the chevron")
+	assert_almost_eq(float(widths[1]), 148.0 + (1200.0 - WikiTableLayout.OPEN_PAD - 910.0), 0.01,
 		"the spare width did not go to PLAYER")
 	assert_eq(float(built.get("hscroll_max", -1.0)), 0.0, "a fitting table claimed a scroll range")
 	assert_true(_table_row(built["rows"], "hscroll").is_empty(),
 		"a fitting table drew a horizontal scrollbar")
+	var row := _table_row(built["rows"], "trow")
+	assert_true(bool(row.get("open_pad", false)),
+		"a fixed squad row did not reserve the chevron space")
+	var node := WikiRow.new()
+	node.size = Vector2(1200.0, 24.0)
+	node.show_row(row, false)
+	var open_seen := false
+	for child in node.get_children():
+		if child is Label and (child as Label).text == "›":
+			open_seen = true
+	assert_true(open_seen, "a fixed squad row that opens a player shows no chevron")
+	node.free()
 
 
 func test_an_overflowing_fixed_table_marks_its_scroll_range() -> void:
@@ -58,12 +73,59 @@ func test_an_overflowing_fixed_table_marks_its_scroll_range() -> void:
 	assert_eq(int(head.get("pinned", -1)), 2, "the heading lost its pinned column count")
 	assert_almost_eq(float(head.get("content_w", 0.0)), 910.0, 0.01,
 		"the heading lost its content width")
-	assert_almost_eq(float(built.get("hscroll_max", 0.0)), 410.0, 0.01,
+	assert_almost_eq(float(built.get("hscroll_max", 0.0)),
+		910.0 - (500.0 - WikiTableLayout.OPEN_PAD), 0.01,
 		"the overflowing table reported the wrong scroll range")
 	var bar := _table_row(built["rows"], "hscroll")
 	assert_false(bar.is_empty(), "an overflowing table drew no horizontal scrollbar")
 	assert_almost_eq(float(bar["content_w"]), 910.0, 0.01, "the scrollbar lost its content width")
-	assert_almost_eq(float(bar["view_w"]), 500.0, 0.01, "the scrollbar lost its view width")
+	assert_almost_eq(float(bar["view_w"]), 500.0 - WikiTableLayout.OPEN_PAD, 0.01,
+		"the scrollbar lost its view width")
+
+
+func test_overflowing_right_aligned_cells_stay_out_of_their_neighbour_and_gutter() -> void:
+	var width := 364.0
+	var limit := width - WikiTableLayout.OPEN_PAD
+	var built := WikiBodyLayout.build([_block()], width, false, false)
+	var head := _table_row(built["rows"], "thead")
+	var row := _table_row(built["rows"], "trow")
+	var head_node := WikiRow.new()
+	head_node.size = Vector2(width, (head["rect"] as Rect2).size.y)
+	head_node.show_row(head, false)
+	var row_node := WikiRow.new()
+	row_node.size = Vector2(width, (row["rect"] as Rect2).size.y)
+	row_node.show_row(row, false)
+	var head_age := head_node.get_node_or_null("Col4") as Label
+	var row_age := row_node.get_node_or_null("Cell4") as Label
+	assert_not_null(head_age, "the AGE heading was dropped while its column still fit")
+	assert_not_null(row_age, "the AGE cell was dropped while its column still fit")
+	assert_almost_eq(head_age.position.x + head_age.size.x,
+		row_age.position.x + row_age.size.x, 0.01,
+		"the AGE heading and cell drew at different right edges")
+	assert_true(head_age.position.x + head_age.size.x <= limit - 8.0 + 0.01,
+		"the AGE value entered the chevron gutter")
+	assert_null(head_node.get_node_or_null("Col5"),
+		"the OVR heading was clamped over its neighbour instead of clipped at the gutter")
+	assert_null(row_node.get_node_or_null("Cell5"),
+		"the OVR cell was clamped over its neighbour instead of clipped at the gutter")
+	head["scroll_x"] = 60.0
+	row["scroll_x"] = 60.0
+	head_node.show_row(head, false)
+	row_node.show_row(row, false)
+	var head_ovr := head_node.get_node_or_null("Col5") as Label
+	var row_ovr := row_node.get_node_or_null("Cell5") as Label
+	assert_not_null(head_ovr, "scrolling sideways did not reveal the OVR heading")
+	assert_not_null(row_ovr, "scrolling sideways did not reveal the OVR cell")
+	var head_age_scrolled := head_node.get_node_or_null("Col4") as Label
+	var row_age_scrolled := row_node.get_node_or_null("Cell4") as Label
+	assert_true(head_age_scrolled.position.x + head_age_scrolled.size.x
+		<= head_ovr.position.x + 0.01,
+		"the OVR heading overlapped the AGE heading after scrolling")
+	assert_true(row_age_scrolled.position.x + row_age_scrolled.size.x
+		<= row_ovr.position.x + 0.01,
+		"the OVR cell overlapped the AGE cell after scrolling")
+	head_node.free()
+	row_node.free()
 
 
 func test_the_name_and_date_zones_follow_the_horizontal_offset() -> void:
@@ -100,7 +162,8 @@ func test_the_body_scrolls_horizontally_and_keeps_the_head_in_sync() -> void:
 	add_child(body)
 	body.size = Vector2(500.0, 400.0)
 	body.set_page(_page(), false)
-	assert_almost_eq(body.scroll_x_max(), 410.0, 0.01, "the body lost its horizontal range")
+	assert_almost_eq(body.scroll_x_max(), 910.0 - (500.0 - WikiTableLayout.OPEN_PAD), 0.01,
+		"the body lost its horizontal range")
 	body.scroll_x_by(100.0)
 	assert_almost_eq(body.scroll_x, 100.0, 0.01, "the body did not scroll sideways")
 	var head := _table_row(body.rows(), "thead")
@@ -110,7 +173,8 @@ func test_the_body_scrolls_horizontally_and_keeps_the_head_in_sync() -> void:
 	assert_almost_eq(float(row.get("scroll_x", -1.0)), 100.0, 0.01,
 		"a data row ignored the horizontal offset")
 	body.scroll_x_by(100000.0)
-	assert_almost_eq(body.scroll_x, 410.0, 0.01, "a horizontal scroll past the end did not clamp")
+	assert_almost_eq(body.scroll_x, 910.0 - (500.0 - WikiTableLayout.OPEN_PAD), 0.01,
+		"a horizontal scroll past the end did not clamp")
 	body.scroll_x_by(-100000.0)
 	assert_eq(body.scroll_x, 0.0, "a horizontal scroll past the start did not clamp")
 	body.queue_free()

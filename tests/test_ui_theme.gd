@@ -85,6 +85,41 @@ func test_the_theme_owns_the_readability_floor() -> void:
 		"the legacy reading floor moved without the Theme")
 
 
+func test_a_primary_secondary_pair_keeps_its_hierarchy_above_the_floor() -> void:
+	assert_eq(ChromeDensity.MIN_STEP, 3, "the primary/secondary step moved")
+	var cases := [
+		[1.0, 10, Vector2i(13, 10), Vector2i(13, 10)],
+		[2.0, 16, Vector2i(19, 16), Vector2i(19, 16)],
+		[2.5, 20, Vector2i(23, 20), Vector2i(23, 20)],
+	]
+	for raw in cases:
+		var row: Array = raw
+		var density := float(row[0])
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		assert_eq(ChromeDensity.min_units(), int(row[1]),
+			"the readability floor moved at density %s" % str(density))
+		assert_eq(ChromeDensity.read_pair(13, 8), row[2],
+			"the club pair is wrong at density %s" % str(density))
+		assert_eq(ChromeDensity.read_pair(12, 9), row[3],
+			"the player pair is wrong at density %s" % str(density))
+		for raw_pair in [[13, 8], [12, 9], [20, 18], [6, 4]]:
+			var design: Array = raw_pair
+			var sizes := ChromeDensity.read_pair(int(design[0]), int(design[1]))
+			assert_gte(sizes.y, ChromeDensity.min_units(),
+				"the secondary line fell under the floor at density %s" % str(density))
+			assert_gte(sizes.y, int(design[1]),
+				"the secondary line fell under its design size at density %s" % str(density))
+			assert_gte(sizes.x, int(design[0]),
+				"the primary line fell under its design size at density %s" % str(density))
+			assert_gte(sizes.x, sizes.y + ChromeDensity.MIN_STEP,
+				"the primary line lost its step at density %s" % str(density))
+		for size in [9, 10, 11, 13, 14]:
+			assert_eq(ChromeDensity.read_size(size),
+				maxi(size, ChromeDensity.min_units()),
+				"single-line read_size() changed at density %s" % str(density))
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
 func test_a_text_scale_change_refreshes_the_status_bar_labels() -> void:
 	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
 	var bar := StatusBar.new()
@@ -651,7 +686,7 @@ func test_the_picker_count_sits_in_the_header_once_and_fits_every_size() -> void
 			_open_picker(vp, touch, PICKER_SNAPSHOT)
 			var plan := _picker_plan(vp, touch, PICKER_SNAPSHOT)
 			var line: String = sheet.header_line()
-			assert_true(line.begins_with("1162 CLUBS · "),
+			assert_true(line.begins_with("1384 CLUBS · "),
 				"the all-competitions count lost its live number: %s" % line)
 			assert_true(line.ends_with(" COMPETITIONS"),
 				"the all-competitions count lost its competition number: %s" % line)

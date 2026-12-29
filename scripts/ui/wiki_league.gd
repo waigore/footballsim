@@ -19,10 +19,9 @@ static func page(competition_id: String = "") -> Dictionary:
 	_append_results(out, comp_id, bound, active)
 	if not bound and comp_id == PLCompetitions.default_id():
 		out["blocks"].append_array(WikiLedger.league_blocks(comp_id))
-	var note := "SELECTED BY CLUB OR PLAYER  ·  ESC OR BACK RETURNS"
 	if not bound:
-		note += "  ·  REAL DATA: %s" % str(meta.get("source", ""))
-	out["blocks"].append({"k": "note", "text": note})
+		out["blocks"].append({"k": "note",
+			"text": "REAL DATA: %s" % str(meta.get("source", ""))})
 	return out
 
 

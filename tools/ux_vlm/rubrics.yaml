@@ -44,7 +44,14 @@ rubrics:
       between two stacked glyph boxes, at least 8 design units between stacked
       chrome bands and panels (measured outer edge to outer edge), a row pitch
       of at least its label box plus 4, and a control's inner inset of at least
-      8 units left/right and 4 units top/bottom. Concrete failures: a panel or
+      8 units left/right and 4 units top/bottom. Two-line non-match rows (Place
+      custom clubs, Set up teams of interest, Teams of interest, Players of
+      interest) follow the same rhythm through paired primary/secondary sizes,
+      content-driven heights, scaled caption and note bands and reserved
+      right-hand control room: at least 8 design units sit between the two
+      glyph boxes with 4 above and below, captions and notes clear the next
+      control by 8 design units, and text stops at least 8 units before the
+      right-hand chip, button or status. Concrete failures: a panel or
       form sheet whose top or bottom border sits flush against (or almost
       touches) a header, step rail, tab bar, preview strip, or footer button
       bar above or below it — inspect the outer border of every large panel or
@@ -95,8 +102,11 @@ rubrics:
       when a chip, tab, sort header or door label is visibly cut off, ellipsised
       for no reason, or painted past its plate/panel edge. Pass when the header
       and the body rows it introduces read as one scale, and every chip or door
-      label is painted whole inside its control. On a live match overlay this
-      passes: the broadcast HUD keeps its own per-device scale.
+      label is painted whole inside its control. Two-line non-match rows keep a
+      primary/secondary hierarchy: the secondary line meets the readability floor
+      and the primary line is at least 3 design units larger at every density,
+      while single-line labels keep the shared floor. On a live match overlay
+      this passes: the broadcast HUD keeps its own per-device scale.
   - id: pitch-action
     title: Pitch action
     prompt: >-

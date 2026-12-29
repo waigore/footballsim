@@ -42,7 +42,7 @@ func _jump_open() -> bool:
 	return jump != null and jump.is_open()
 
 
-func _tab_key(code: int) -> bool:
+func _tab_key(code: int, shift: bool = false) -> bool:
 	if not WikiTabs.desktop(screen.design_vp()):
 		return false
 	var tabs := WikiTabs.tabs_for(screen.page_data)
@@ -50,9 +50,10 @@ func _tab_key(code: int) -> bool:
 		return false
 	if code == KEY_TAB:
 		if screen.tab_focus < 0:
-			screen.tab_focus = 0
+			screen.tab_focus = tabs.size() - 1 if shift else 0
 		else:
-			screen.tab_focus = (screen.tab_focus + 1) % tabs.size()
+			var step: int = -1 if shift else 1
+			screen.tab_focus = (screen.tab_focus + step + tabs.size()) % tabs.size()
 		screen.queue_redraw()
 		return true
 	if screen.tab_focus < 0:
@@ -191,7 +192,7 @@ func tap(p: Vector2) -> bool:
 	return true
 
 
-func key(code: int) -> bool:
+func key(code: int, shift: bool = false) -> bool:
 	if _picker_open():
 		if code == KEY_ESCAPE or code == KEY_BACKSPACE:
 			_picker().close()
@@ -222,7 +223,7 @@ func key(code: int) -> bool:
 		return true
 	if edge(code):
 		return true
-	if _tab_key(code):
+	if _tab_key(code, shift):
 		return true
 	if code == KEY_ESCAPE or code == KEY_BACKSPACE or code == KEY_LEFT:
 		screen.back()

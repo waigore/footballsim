@@ -15,6 +15,7 @@ here, at `tools/formal/season_geometry/`, and runs on CI tier 2 only.
 | C-GEOM-04 | `ge04`, `C_GEOM_04` |
 | C-GEOM-05 | `ge05`, `C_GEOM_05` (a `Cup` seats each entrant once and its rounds; an `IsraeliCup` seats its `IPL` and `IL2` clubs and `ISR` stubs disjointly in round one) |
 | C-GEOM-09 | `ge09`, `C_GEOM_09` (a `SpainLink extends Link` carries the Spanish cascade's equal-size pair) |
+| C-GEOM-29 | `ge29`, `C_GEOM_29` (an `ItalyLink extends Link` carries the Italian cascade's equal-size pair) |
 | C-GEOM-12 | `ge12`, `C_GEOM_12` (a `SplitLeague extends League` carries the locked halves and an optional mid band; an `IsraeliSplit extends SplitLeague` carries the asymmetric 6/8 ten-and-seven-round `IPL` bands and the 8/8 seven-round `IL2` bands) |
 | C-GEOM-17 | `ge17`, `C_GEOM_17` (an `AusCup extends Cup` admits no `NzClub extends Club`) |
 | C-GEOM-18 | `ge18`, `C_GEOM_18` (a `Finals` series over `Tie`s crowns at most one Champion, a tie winner played it) |
@@ -34,7 +35,8 @@ Signatures: `League` (active bit, declared and actual member sets), `Cup`
 European memberships), `Round`, `Link` (a pyramid pair with its promotes and
 relegates sets), `SpainLink` (a `Link` for the Spanish cascade; it inherits
 `Link`, so the C-GEOM-04 fact already covers it and `ge09` restates the
-equal-size pair for C-GEOM-09), `SplitLeague` (a `League` with its locked top
+equal-size pair for C-GEOM-09), `ItalyLink` (a `Link` for the Italian cascade,
+covered by the same `ge29` equal-size pair for C-GEOM-29), `SplitLeague` (a `League` with its locked top
 and bottom halves, plus an optional mid band, for C-GEOM-12) and `AsianBand` (a
 band whose holders are never a `NzClub`, for C-GEOM-21). Raise a bound only when
 a predicate needs it, and record the reason here. `KTie` and `KorCup` are
@@ -62,6 +64,7 @@ counterexample fails the job.
 | `broken/two_league_membership.als` | C-GEOM-03 |
 | `broken/unbalanced_pyramid.als` | C-GEOM-04 |
 | `broken/spain_unbalanced.als` | C-GEOM-09 |
+| `broken/italy_unbalanced.als` | C-GEOM-29 |
 | `broken/cup_double_entry.als` | C-GEOM-05 |
 | `broken/split_cross_half.als` | C-GEOM-12 |
 | `broken/nz_cup_entrant.als` | C-GEOM-17 |

@@ -5,6 +5,9 @@ const COMPETITIONS := ["PL", "LL", "BSA"]
 const STORE := "tools/arch/query_ratchet.json"
 const PINNED := "pinned"
 const MAX := "max"
+const MAX_JULY := "max_july"
+const MAX_JANUARY := "max_january"
+const CATCHUP_QUERY_CAP := 500
 
 var save_dir := "user://query_ratchet_saves_%d" % OS.get_process_id()
 var cache_dir := "user://query_ratchet_cache_%d" % OS.get_process_id()
@@ -24,11 +27,11 @@ func _initialize() -> void:
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
 	var measured := {}
-	for name in [PINNED, MAX]:
+	for name in [PINNED, MAX, MAX_JULY, MAX_JANUARY]:
 		measured[name] = _measure(name)
 	var doc := {"cases": measured}
 	_write(out_path, doc)
-	for name in [PINNED, MAX]:
+	for name in [PINNED, MAX, MAX_JULY, MAX_JANUARY]:
 		_report(name, measured[name])
 	var ok := _check(doc)
 	if write_candidate != "":
@@ -54,8 +57,14 @@ func _parse_args() -> void:
 
 func _measure(case_name: String) -> Dictionary:
 	var wanted: Array = COMPETITIONS.duplicate()
-	if case_name == MAX:
+	var full := case_name in [MAX, MAX_JULY, MAX_JANUARY]
+	if full:
 		wanted = ActiveCompetitions.active_ids()
+	var epoch := ""
+	if case_name == MAX_JULY:
+		epoch = "europe"
+	elif case_name == MAX_JANUARY:
+		epoch = "south_america"
 	var countries: Array = LeagueCup.countries()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
@@ -66,16 +75,22 @@ func _measure(case_name: String) -> Dictionary:
 	FixturesConstraints.scan_calls = 0
 	LeagueInterest.resync_calls = 0
 	var started := Time.get_ticks_msec()
-	var season := LeagueSeason.create("Query Ratchet %s" % case_name, "generated",
-		"fixture_days", SEED, wanted, not countries.is_empty(), countries, true, true)
+	var job := LeagueSeasonBoot.begin_create("Query Ratchet %s" % case_name, "generated", "",
+		SEED, wanted, not countries.is_empty(), countries, true, true, epoch)
+	while not job.finished():
+		job.step(LeagueBusyJob.BUDGET_USEC)
+	var catch_queries := int(SeasonMidseasonCatchup.last_summary.get("queries", 0))
+	var season: LeagueSeason = job.result if not job.failed else null
 	var wall := Time.get_ticks_msec() - started
 	var out := {
-		"seed": SEED, "competitions": wanted.size() if case_name == MAX else wanted,
+		"seed": SEED, "competitions": wanted.size() if full else wanted,
 		"queries": PLDatabase.query_count, "wall_ms": float(wall),
 		"apply_calls": FixtureScheduler.apply_calls,
 		"scan_calls": FixturesConstraints.scan_calls,
 		"resync_calls": LeagueInterest.resync_calls,
 	}
+	if epoch != "":
+		out["catchup_queries"] = catch_queries
 	if season == null:
 		out["failed"] = true
 		return out
@@ -119,12 +134,12 @@ func _density(queries: int, units: int) -> float:
 
 func _report(case_name: String, doc: Dictionary) -> void:
 	print(("%s queries=%d per_club=%.2f per_competition=%.2f wall=%.0fms clubs=%d "
-		+ "competitions=%s apply=%d scan=%d resync=%d") % [
+		+ "competitions=%s apply=%d scan=%d resync=%d catchup=%d") % [
 			case_name, int(doc.get("queries", 0)), float(doc.get("queries_per_club", 0.0)),
 			float(doc.get("queries_per_competition", 0.0)), float(doc.get("wall_ms", 0.0)),
 			int(doc.get("clubs", 0)), str(doc.get("competitions", "")),
 			int(doc.get("apply_calls", 0)), int(doc.get("scan_calls", 0)),
-			int(doc.get("resync_calls", 0))])
+			int(doc.get("resync_calls", 0)), int(doc.get("catchup_queries", 0))])
 
 
 func _check(doc: Dictionary) -> bool:
@@ -139,6 +154,14 @@ func _check(doc: Dictionary) -> bool:
 			failures.append("%s did not create the pinned season" % case_name)
 			continue
 		var ceiling: Dictionary = stored.get(case_name, {})
+		if measured[case_name].has("catchup_queries"):
+			var catch_got := int(measured[case_name]["catchup_queries"])
+			if catch_got > CATCHUP_QUERY_CAP:
+				failures.append("%s catch-up ran %d queries over the %d cap" % [
+					case_name, catch_got, CATCHUP_QUERY_CAP])
+			if ceiling.has("catchup_queries") and catch_got > int(ceiling["catchup_queries"]):
+				failures.append("%s catchup_queries measured %d over the %d ceiling" % [
+					case_name, catch_got, int(ceiling["catchup_queries"])])
 		for key in ["queries_per_club", "queries_per_competition"]:
 			if not ceiling.has(key):
 				continue
@@ -180,6 +203,9 @@ func _candidate(measured: Dictionary) -> Dictionary:
 			"queries_per_competition": snappedf(
 				_headroom(float(doc["queries_per_competition"])), 0.01),
 		}
+		if doc.has("catchup_queries"):
+			cases_out[case_name]["catchup_queries"] = mini(
+				CATCHUP_QUERY_CAP, int(ceilf(_headroom(float(doc["catchup_queries"])))))
 	return {
 		"_note": "Season-create query density per club and per competition. Ratchet only "
 			+ "falls; a raise needs a cited Design Record.",

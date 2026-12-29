@@ -15,7 +15,7 @@ static func all() -> Array:
 		"SELECT id, name, short_name, season_label FROM competition ORDER BY name;")
 	var counts := {}
 	for row in PLDatabase.rows(
-			"SELECT competition_id, COUNT(*) AS n FROM club GROUP BY competition_id;"):
+			"SELECT competition_id, COUNT(*) AS n FROM club WHERE stub = 0 GROUP BY competition_id;"):
 		counts[str(row["competition_id"])] = int(row.get("n", 0))
 	var out: Array = []
 	for row in rows:
@@ -51,7 +51,7 @@ static func exists(competition_id: String) -> bool:
 
 static func clubs(competition_id: String) -> int:
 	var row := PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM club WHERE competition_id = ?;", [competition_id])
+		"SELECT COUNT(*) AS n FROM club WHERE competition_id = ? AND stub = 0;", [competition_id])
 	return int(row.get("n", 0))
 
 

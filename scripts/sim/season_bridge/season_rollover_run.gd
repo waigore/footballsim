@@ -221,6 +221,8 @@ func _install_fixtures() -> int:
 	for i in range(season.save.actives.size()):
 		var cid := str(season.save.actives[i])
 		var rules := season.save.rules_for(cid)
+		if LeagueGroups.regional(cid):
+			LeagueGroups.write_regional(cid, rules)
 		var built := LeagueSeasonBoot.build_fixtures("generated", rules,
 			seed + index * 7919 + i * 97, cid)
 		if not built.is_empty() and season.record.fixtures.install(built, cid, false):

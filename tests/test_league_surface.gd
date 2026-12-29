@@ -200,10 +200,16 @@ func test_the_pose_doors_move_the_surface_between_its_sheets() -> void:
 	assert_eq(screen.mode, LeagueScreen.MODE_TABLE, "the table door did not open the table")
 	screen.click("calendar")
 	assert_eq(screen.mode, LeagueScreen.MODE_CALENDAR, "the calendar door did not open the calendar")
-	assert_eq(screen.body.bottom_bar, 0.0, "the calendar reserved a footer bar")
+	var vp: Vector2 = screen.design_vp()
+	var hidden: float = StatusBarLayout.content_bottom(vp, 0.0, UiTheme.medium(), false)
+	var content: float = StatusBarLayout.content_bottom(vp, 0.0, UiTheme.medium(), true)
+	var bar_only: float = hidden - content
+	assert_almost_eq(screen.body.bottom_bar, bar_only, 0.01,
+		"the calendar did not reserve its status bar")
 	screen.click("podium")
 	assert_eq(screen.mode, LeagueScreen.MODE_PODIUM, "the podium door did not open the podium")
-	assert_eq(screen.body.bottom_bar, LeagueChrome.BAR_H,
+	assert_almost_eq(screen.body.bottom_bar,
+		bar_only + LeaguePodiumSheet.BAR_H - 14.0 + StatusBarLayout.CLEAR, 0.01,
 		"the podium let its rows run under the footer buttons")
 	screen.click("back")
 	LeagueBusy.tick(screen)
@@ -1874,8 +1880,8 @@ func test_the_friendly_hub_views_knockout_and_table_tournaments() -> void:
 	for raw in cards:
 		var card: Dictionary = raw
 		ids.append(str(card["id"]))
-		assert_true(str(card.get("hint", "")).begins_with("TAP TO READ THE"),
-			"a pre-season card lost its hint")
+		assert_true(str(card.get("hint", "")) in ["BRACKET ›", "STANDINGS ›"],
+			"a pre-season card lost its cue")
 	assert_true(ids.has(Friendlies.TOUR_AUDI), "pre-season lost the Audi Cup")
 	assert_true(ids.has(Friendlies.TOUR_EMIRATES), "pre-season lost the Emirates Cup")
 	assert_true(ids.has(Friendlies.TOUR_ICC), "pre-season lost the ICC")
@@ -2129,3 +2135,51 @@ func test_the_router_dispatches_continental_hubs_to_their_confederations() -> vo
 		"the AFC destination opened another screen")
 	assert_eq(str((stub.state["europe"] as Dictionary).get("comp", "")), "ACLE",
 		"the AFC destination lost the competition")
+
+
+func test_the_status_bar_shows_on_open_season_screens_and_never_on_creation_screens() -> void:
+	_hub()
+	assert_true(screen.status_bar != null and screen.status_bar.shown(),
+		"the hub has no status bar")
+	var context: String = str(screen.status_bar._context.text)
+	assert_true(context.contains("Doors Season"), "the hub bar lost the save name: %s" % context)
+	assert_false(context.begins_with("SAVE"), "the hub bar went back to SAVE")
+	assert_false(context.contains("SNAPSHOT"), "the hub bar showed snapshot copy")
+	var vp: Vector2 = screen.design_vp()
+	var usable: float = StatusBarLayout.content_bottom(vp, 0.0, UiTheme.medium(), false)
+	for mode in [LeagueScreen.MODE_HUB, LeagueScreen.MODE_TABLE, LeagueScreen.MODE_CALENDAR,
+			LeagueScreen.MODE_REPORT, LeagueScreen.MODE_PODIUM, LeagueScreen.MODE_SYSTEM,
+			LeagueScreen.MODE_STATS, LeagueScreen.MODE_INTEREST, LeagueScreen.MODE_PULSE,
+			LeagueScreen.MODE_TRANSFERS, LeagueScreen.MODE_NEWS, LeagueScreen.MODE_CUPS,
+			LeagueScreen.MODE_CUP, LeagueScreen.MODE_BRACKET, LeagueScreen.MODE_RULES, "setup"]:
+		screen.season = season
+		screen.mode = mode
+		screen.visible = true
+		screen.refresh()
+		assert_true(screen.status_bar.shown(), "the %s screen has no status bar" % mode)
+		assert_eq(str(screen.status_bar._context.text), context,
+			"the %s bar named another save or date" % mode)
+		assert_lte(screen.status_bar.position.y + screen.status_bar.size.y, usable + 0.01,
+			"the %s bar entered the reserved band" % mode)
+	for mode in [LeagueScreen.MODE_WIZARD, LeagueScreen.MODE_LOAD, LeagueScreen.MODE_PLACE]:
+		screen.season = season if mode != LeagueScreen.MODE_LOAD else null
+		screen.mode = mode
+		screen.visible = true
+		screen.refresh()
+		assert_false(screen.status_bar.shown(), "the %s screen kept a status bar" % mode)
+	screen.season = season
+	_hub()
+
+
+func test_a_hub_refresh_reads_followed_clubs_once_for_the_search_frame() -> void:
+	_hub()
+	PLDatabase.trace_log.clear()
+	PLDatabase.trace_enabled = true
+	screen.refresh()
+	PLDatabase.trace_enabled = false
+	var reads := 0
+	for sql in PLDatabase.trace_log:
+		if str(sql).contains("JOIN club c ON c.id = i.club_id"):
+			reads += 1
+	PLDatabase.trace_log.clear()
+	assert_eq(reads, 2, "a hub refresh read followed clubs %d times" % reads)

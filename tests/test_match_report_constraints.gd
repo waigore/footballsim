@@ -109,10 +109,10 @@ func _ids(report: Dictionary) -> Array:
 
 func test_the_registry_reads_twenty_seven_tiered_predicates() -> void:
 	var counts := MatchReportConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 28, "the registry should hold twenty-eight predicates")
-	assert_eq(int(counts["checked"]), 28, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 29, "the registry should hold twenty-nine predicates")
+	assert_eq(int(counts["checked"]), 29, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MatchReportConstraints.checked_ids().size(), 28, "every predicate needs a check")
+	assert_eq(MatchReportConstraints.checked_ids().size(), 29, "every predicate needs a check")
 
 
 func test_the_facade_collects_from_event_and_tie_families() -> void:
@@ -124,7 +124,7 @@ func test_the_facade_collects_from_event_and_tie_families() -> void:
 	var report := MatchReportConstraints.scan("report")
 	assert_true(bool(report.get("ok", false)),
 		"a clean facade scan reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 28, "the facade did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 29, "the facade did not run every predicate")
 
 
 func test_a_second_booking_at_the_ninety_first_minute_has_no_room() -> void:
@@ -148,7 +148,7 @@ func test_a_clean_report_is_green() -> void:
 	var report := MatchReportConstraints.scan("report")
 	assert_true(bool(report.get("ok", false)),
 		"a clean save reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 28, "the scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 29, "the scan did not run every predicate")
 
 
 func test_a_penalty_with_an_assist_is_reported() -> void:
@@ -499,8 +499,22 @@ func test_the_plant_corpus_trips_each_named_predicate() -> void:
 			"clips_short_of_the_score", "clips_end_on_the_wrong_score",
 			"score_without_goal_events", "tie_without_events", "tie_winner_outside",
 			"own_goal_by_the_gaining_side", "own_goal_that_is_a_penalty",
-			"own_goal_counted_in_the_defender_tally"]:
+			"own_goal_counted_in_the_defender_tally", "summary_only_fixture_with_event",
+			"summary_only_fixture_with_clip", "summary_only_fixture_after_opening",
+			"summary_only_fixture_clean"]:
 		_probe(name)
+
+
+func test_a_summary_only_fixture_produces_no_clip_breaches() -> void:
+	var season := _fresh("summary_clip_green")
+	var fx := _fixture()
+	PLDatabase.execute(
+		"UPDATE league_fixture SET status = 'played', summary_only = 1, kickoff = '2026-06-01', "
+		+ "home_goals = 2, away_goals = 1 WHERE id = ?;", [str(fx["id"])])
+	var report := MatchReportConstraints.scan("clips")
+	assert_true(bool(report.get("ok", false)),
+		"a summary-only fixture raised clip breaches %s" % JSON.stringify(report.get("breaches")))
+	assert_true(season != null, "the summary-only season did not restore")
 
 
 func test_a_settled_day_keeps_one_clip_per_goal_against_the_score() -> void:
@@ -736,7 +750,7 @@ func test_a_settled_fixture_with_matching_clips_is_green() -> void:
 	var report := MatchReportConstraints.scan("clips")
 	assert_true(bool(report.get("ok", false)),
 		"a matching fixture reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 28, "the clip scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 29, "the clip scan did not run every predicate")
 
 
 func test_a_goal_event_with_no_clip_is_reported() -> void:

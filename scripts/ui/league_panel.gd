@@ -108,11 +108,11 @@ static func metrics(vp: Vector2, count: int = ITEMS.size()) -> Dictionary:
 	var row := ROW_H
 	var cols := 1
 	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
-	if n <= 0 or float(n) * (row + gap) - gap <= floor_y - head - FOOT:
+	if n <= 0 or float(n) * (row + gap) - gap <= floor_y - head:
 		return {"head": head, "row": row, "gap": gap, "cols": cols}
 	gap = 2.0
 	head = TIGHT_HEAD
-	var room: float = floor_y - head - FOOT
+	var room: float = floor_y - head
 	if float(n) * (row + gap) - gap <= room:
 		row = TAP_FLOOR
 		return {"head": head, "row": row, "gap": gap, "cols": cols}
@@ -120,7 +120,7 @@ static func metrics(vp: Vector2, count: int = ITEMS.size()) -> Dictionary:
 		cols = candidate
 		if cols >= 3:
 			head = TIGHT_TAP_HEAD
-			room = floor_y - head - FOOT
+			room = floor_y - head
 		var lines: int = int(ceil(float(n) / float(cols)))
 		var fit: float = (room + gap) / float(lines) - gap
 		if fit >= TAP_FLOOR or candidate == 4:

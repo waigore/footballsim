@@ -119,20 +119,14 @@ func _door_at(door: Control, rect: Rect2, item: Dictionary) -> void:
 
 
 func _door(index: int) -> Control:
-	while _doors.size() <= index:
+	return WikiNodePool.borrow(_doors, layer, "Door", index, func() -> Control:
 		var door := Control.new()
-		door.name = "Door%d" % _doors.size()
 		door.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		layer.add_child(door)
-		_doors.append(door)
-	return _doors[index] as Control
+		return door) as Control
 
 
 func _pinned_door(index: int) -> Control:
-	while _pinned_doors.size() <= index:
+	return WikiNodePool.borrow(_pinned_doors, self, "PinnedDoor", index, func() -> Control:
 		var door := Control.new()
-		door.name = "PinnedDoor%d" % _pinned_doors.size()
 		door.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(door)
-		_pinned_doors.append(door)
-	return _pinned_doors[index] as Control
+		return door) as Control

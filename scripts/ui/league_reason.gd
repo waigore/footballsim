@@ -22,7 +22,7 @@ static func build(screen: Object) -> Dictionary:
 	var date := str(save.current_date())
 	var notice := str(screen.state.advance_notice)
 	if notice.begins_with("STOPPED AT"):
-		out["lines"] = ["You stopped Auto advance at %s. Press CONTINUE to jump to your "
+		out["lines"] = ["You stopped Auto advance at %s. CONTINUE jumps to your "
 		% FixtureCalendar.day_label(date), "next Team of Interest event."]
 		return out
 	var mode := str(screen.mode)
