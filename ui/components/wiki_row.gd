@@ -4,6 +4,7 @@ extends Control
 
 const CHART := ["spark", "curve"]
 const TABLE := ["thead", "trow", "gridrow", "hscroll"]
+const RADAR := ["radar", "radarlegend"]
 
 var kind := ""
 var followed := {}
@@ -31,5 +32,7 @@ func show_row(row: Dictionary, hovered: bool, pal: Dictionary = {}) -> void:
 		WikiRowTable.paint(self, kind, row, hovered, followed, palette)
 	elif CHART.has(kind):
 		WikiRowChart.paint(self, kind, row, palette)
+	elif RADAR.has(kind):
+		WikiRowRadar.paint(self, row, palette)
 	else:
 		WikiRowChrome.paint(self, kind, row, hovered, followed, palette)

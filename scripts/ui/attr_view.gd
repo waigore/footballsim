@@ -24,6 +24,16 @@ static func normalize(mode: String) -> String:
 	return "FULL" if mode == "FULL" else "SIMPLIFIED"
 
 
+static func band(value: int) -> String:
+	if value >= 85:
+		return "elite"
+	if value >= 75:
+		return "strong"
+	if value >= 60:
+		return "solid"
+	return "weak"
+
+
 static func other(mode: String) -> String:
 	return "SIMPLIFIED" if normalize(mode) == "FULL" else "FULL"
 

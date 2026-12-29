@@ -38,6 +38,8 @@ func on_state_changed(scope: String) -> void:
 	if scope == "page" or scope == "season":
 		if scope == "page":
 			screen.tab_focus = -1
+			if screen.radar_picker != null:
+				screen.radar_picker.close()
 		if screen.state.is_open():
 			refresh()
 		return
@@ -63,7 +65,8 @@ func refresh() -> void:
 	if page == WikiModel.PLAYER:
 		mode = Prefs.load_attrs()
 	var read_mode: String = mode if mode != "" else "SIMPLIFIED"
-	screen.state.page_data = WikiModel.page(page, str(top.get("id", "")), read_mode)
+	screen.state.page_data = WikiModel.page(page, str(top.get("id", "")), read_mode,
+		screen.radar)
 	_apply_saved_sorts()
 	relayout(false)
 	if screen.body != null:
@@ -263,7 +266,55 @@ func set_attr_view(mode: String) -> bool:
 	if page != WikiModel.PLAYER:
 		return false
 	Prefs.save_attrs(mode)
+	apply_radar()
+	return true
+
+
+func set_radar(action: String) -> bool:
+	if str(screen.current().get("page", "")) != WikiModel.PLAYER:
+		return false
+	match action:
+		"FACE":
+			screen.radar.mode = WikiRadarState.FACE
+		"GROUPS":
+			screen.radar.mode = WikiRadarState.GROUPS
+		"SQUAD":
+			screen.radar.squad = not screen.radar.squad
+		"LEAGUE":
+			screen.radar.league = not screen.radar.league
+		"COMPARE":
+			return _open_radar_picker()
+		"COMPARE_CLEAR":
+			screen.radar.compare_id = ""
+		_:
+			return false
+	apply_radar()
+	return true
+
+
+func set_radar_compare(player_id: String) -> bool:
+	if str(screen.current().get("page", "")) != WikiModel.PLAYER:
+		return false
+	screen.radar.compare_id = player_id
+	if screen.radar_picker != null:
+		screen.radar_picker.close()
+	apply_radar()
+	return true
+
+
+func apply_radar() -> void:
+	var saved: float = screen.body.scroll if screen.body != null else 0.0
 	refresh()
+	if screen.body != null:
+		screen.body.scroll_to(saved)
+	screen.queue_redraw()
+
+
+func _open_radar_picker() -> bool:
+	if screen.radar_picker == null:
+		return false
+	screen.radar_picker.open(screen, str(screen.current().get("id", "")))
+	screen.queue_redraw()
 	return true
 
 

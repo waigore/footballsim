@@ -11,6 +11,17 @@ static func fill() -> Color:
 	return UiTheme.color(&"uecl")
 
 
+static func band_colour(value: int) -> Color:
+	var band := AttrView.band(value)
+	if band == "elite":
+		return UiTheme.color(&"gold")
+	if band == "strong":
+		return UiTheme.color(&"live")
+	if band == "solid":
+		return UiTheme.color(&"text")
+	return UiTheme.color(&"danger")
+
+
 static func chip_accent() -> Color:
 	return UiTheme.color(&"chip_accent")
 
