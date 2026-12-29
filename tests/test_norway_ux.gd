@@ -149,9 +149,27 @@ func test_norway_registration_shows_the_max_nine_non_local_cue() -> void:
 	var roster := {"blocks": []}
 	WikiTeamRoster.append_registration(roster, club)
 	var kv := _kv_of(roster)
-	assert_true(str(kv.get("NON-LOCAL", "")).ends_with("/ MAX 9"),
-		"the Eliteserien roster hid the non-local cap: %s" % str(kv.get("NON-LOCAL", "")))
+	assert_true(kv.is_empty(),
+		"a comfortable Eliteserien roster printed a summary: %s" % str(kv))
 	assert_false(kv.has("HOMEGROWN"), "the Eliteserien roster drew a homegrown floor")
+	for row in PLDatabase.rows(
+			"SELECT player_id FROM player_registration WHERE club_id = ? "
+			+ "AND competition_id = 'ELS' AND state = 'registered' ORDER BY player_id LIMIT 8;",
+			[club]):
+		var pid := str(row["player_id"])
+		PLDatabase.execute(
+			"UPDATE player_registration SET homegrown_club_id = '' "
+			+ "WHERE club_id = ? AND competition_id = 'ELS' AND player_id = ?;", [club, pid])
+		PLDatabase.execute(
+			"UPDATE player SET nationality = 'Brazil', homegrown_club_id = '' WHERE id = ?;",
+			[pid])
+	PLDatabase.invalidate_caches()
+	var tight := {"blocks": []}
+	WikiTeamRoster.append_registration(tight, club)
+	var tight_kv := _kv_of(tight)
+	assert_eq(str(tight_kv.get("NON-LOCAL", "")), "8 / MAX 9",
+		"the Eliteserien roster hid the non-local cap: %s" % str(tight_kv.get("NON-LOCAL", "")))
+	assert_false(tight_kv.has("HOMEGROWN"), "the Eliteserien roster drew a homegrown floor")
 	assert_true(WikiTeamRoster.blocking_note("non_local_cap") != "STILL OVER THE CEILING",
 		"the non-local cap blocking note is generic")
 	assert_eq(MarketDealCopy.reason("non_local_cap"), "OVER THE NON-LOCAL CAP",
