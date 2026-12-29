@@ -802,16 +802,22 @@ func test_the_italian_scope_owner_splits_pyramid_and_cup_checks() -> void:
 	var ids: Array = []
 	for raw in GeometryItalyScopes.pyramid_breaches(actives):
 		ids.append(str((raw as Dictionary).get("id", "")))
-	assert_true(ids.has(SeasonGeometryConstraints.ID_ITALY),
+	assert_true(ids.has("C-GEOM-29"),
 		"the Serie A club-count drift was not reported by the Italian owner")
 	current.close()
 	var second = _restore(SETTLED)
 	TestItalyProbe.archive_write(second, 0)
-	var ci: Array = []
+	PLDatabase.execute(
+		"DELETE FROM competition_member WHERE competition_id = 'CI' AND member_kind = 'club';")
 	for raw in TestItalyProbe.cup_rows("Italy", 0, {}, {}):
-		if str((raw as Dictionary)["comp"]) == "CI":
-			ci.append(raw)
-	LeagueCupPools.write_members(["CI"], ci)
+		var row: Dictionary = raw
+		if str(row["comp"]) != "CI":
+			continue
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO competition_member "
+			+ "(competition_id, member_kind, member_id, role) VALUES ('CI', 'club', ?, ?);",
+			[str(row["club"]), str(row["role"])])
+	PLDatabase.invalidate_caches()
 	assert_eq(GeometryItalyScopes.cup_breaches(), [],
 		"the clean Coppa Italia owner reported a breach")
 	var slot := str(PLDatabase.row(
