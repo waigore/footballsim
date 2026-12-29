@@ -4,6 +4,7 @@ extends RefCounted
 
 const FIXTURE_CHUNK := 800
 const WRITE_CHUNK := 240
+const META_TOUR_CYCLE := "friendly_tour_cycle"
 
 
 static func run(season: LeagueSeason, cycle: String = "") -> Dictionary:
@@ -70,7 +71,7 @@ static func _phase_init(state: Dictionary) -> void:
 	var epoch := SeasonStart.epoch(SeasonStart.normalize_start(
 		str(save.meta.get("season_start_epoch", ""))))
 	state["epoch"] = epoch
-	var leagues := FriendliesWindows.opening_leagues(save, cycle)
+	var leagues := _opening_leagues(save, cycle, season_index)
 	if leagues.is_empty():
 		_skip(state)
 		return
@@ -83,6 +84,25 @@ static func _phase_init(state: Dictionary) -> void:
 static func _skip(state: Dictionary) -> void:
 	state["pending"] = false
 	state["result"] = {"ok": true, "skipped": true}
+
+
+static func _opening_leagues(save: LeagueSave, cycle: String,
+		season_index: int) -> Array:
+	if cycle == "" and season_index > 0:
+		var out: Array = []
+		for raw in save.actives:
+			var cid := str(raw)
+			if CompetitionRules.kind(cid) == "league":
+				out.append(cid)
+		return out
+	return FriendliesWindows.opening_leagues(save, cycle)
+
+
+static func _tour_cycle(save: LeagueSave, leagues: Array) -> String:
+	var stored := str(save.meta.get(META_TOUR_CYCLE, ""))
+	if stored != "" and SeasonHemisphere.CYCLES.has(stored):
+		return stored
+	return FriendliesWindows.tour_cycle(save, leagues)
 
 
 static func _phase_windows(state: Dictionary) -> void:
@@ -108,7 +128,7 @@ static func _phase_windows(state: Dictionary) -> void:
 	var top_cycles := {}
 	for top in tops:
 		top_cycles[top] = SeasonHemisphere.of(str(top))
-	var t_cycle := FriendliesWindows.tour_cycle(save, leagues)
+	var t_cycle := _tour_cycle(save, leagues)
 	var anchor := FriendliesWindows.tour_anchor(leagues, windows, t_cycle)
 	var tours_on := not anchor.is_empty()
 	var clubs := FriendliesWindows.clubs_with_windows(save, leagues, windows)
@@ -327,6 +347,10 @@ static func _phase_finish(state: Dictionary) -> void:
 	LeagueInterest.note_install()
 	if cycle == "":
 		save.put_meta(Friendlies.META_KEY, str(int(state["season_index"])))
+	if str(save.meta.get(META_TOUR_CYCLE, "")) == "":
+		var t_cycle := str(state.get("t_cycle", ""))
+		if t_cycle != "":
+			save.put_meta(META_TOUR_CYCLE, t_cycle)
 	FriendliesWindows._write_windows(save, ctx["windows"], cycle)
 	state["result"] = {"ok": true, "windows": ctx["windows"],
 		"oneoffs": (state["pairs"] as Array).size(), "cycles": cycle}
