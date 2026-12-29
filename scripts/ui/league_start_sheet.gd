@@ -13,31 +13,21 @@ static func save_name(typed: String) -> String:
 	return name if name != "" else SAVE_NAME
 
 const TOGGLE_H := 40.0
-const TOGGLE_PITCH := 46.0
+const CHOICE_GAP := 4.0
 const CAP_AFTER := 9.0
 const CAP_LIP := 4.0
 
-const FORM_W := 520.0
-const FORM_WIDE := 1120.0
+const COMPACT_W := 560.0
 const WIDE_AT := 1000.0
-
-const HEAD_SIZE := 10
-const ROW_MIN := 320.0
-const ROW_MAX_COLS := 3
-const GUTTER := 12.0
-const NAME_MIN := 88.0
-const NAME_GAP := 12.0
-const CUPS_MIN := 128.0
-
-const HEAD_GAP := 6.0
 const SEC_GAP := 12.0
-const ROW_GAP := 4.0
-const SECTION_TAIL := 4.0
-const BLOCK_GAP := 10.0
 
+const CHOICE_SIZE := 12
+const CHOICE_PAD := 10.0
+const NOTE_SIZE := 10
+const NOTE_H := 16.0
+const NOTE_GAP := 6.0
 const CREATE_W := 140.0
 const PLACE_W := 190.0
-const COMPACT_W := 560.0
 const REASON_Y := 64.0
 const CUE_PAD := 8.0
 const CUE_INSET := 12.0
@@ -59,24 +49,12 @@ var wizard_board := StartBoard.new()
 
 var board: StartBoard = wizard_board
 
-static func capped_width(vp: Vector2, narrow: float, wide: float) -> float:
-	var cap: float = wide if vp.x >= WIDE_AT else narrow
-	return minf(cap, vp.x - 48.0)
-
 static func form_width(vp: Vector2) -> float:
-	return capped_width(vp, FORM_W, FORM_WIDE)
-
-
-static func row_cols(room: float) -> int:
-	return LeagueWizardNations.row_cols(room)
-
-
-static func row_width(room: float, cols: int) -> float:
-	return LeagueWizardNations.row_width(room, cols)
+	return ResponsiveGrid.usable_width(vp)
 
 
 static func head_h() -> float:
-	return LeagueWizardNations.head_h()
+	return LeagueWizardNationsMetrics.head_h()
 
 
 static func head_item(label: String, x: float, y: float, room: float, kind: String) -> Dictionary:
@@ -85,22 +63,14 @@ static func head_item(label: String, x: float, y: float, room: float, kind: Stri
 
 
 static func nation_row_h(touch: bool) -> float:
-	return LeagueWizardNations.nation_row_h(touch)
-
-
-static func nation_groups(view: Dictionary) -> Array:
-	return LeagueWizardNations.nation_groups(view)
-
-
-static func name_column(groups: Array) -> float:
-	return LeagueWizardNations.name_column(groups)
+	return LeagueWizardNationsMetrics.nation_row_h(touch)
 
 
 func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
 	var w := form_width(vp)
-	var toggle_h: float = LeagueWizardNations.nation_row_h(touch)
+	var toggle_h: float = nation_row_h(touch)
 	var y := HEADER + 30.0
 	var field_h: float = UiChrome.tap_h(LeagueExtra.FIELD_H, touch)
 	items.append({"id": "name", "kind": "field", "label": "NAME",
@@ -120,30 +90,43 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append_array(laid["items"])
 	y = float(laid["y"])
 	var cap_h := head_h()
-	var start_cap_y: float = y + CAP_AFTER
+	var wide := vp.x >= WIDE_AT
+	var start_cap_y: float = y
 	var start_y: float = start_cap_y + cap_h + CAP_LIP
-	var mode_cap_y: float = start_y + toggle_h + CAP_AFTER
+	var start_rects := _choice_rects(24.0, start_y, w, toggle_h, wide)
+	var start_ids := ["start:europe", "start:south_america"]
+	var start_vals := ["europe", "south_america"]
+	var chosen_start := str(view.get("season_start", "europe"))
+	for i in range(2):
+		items.append({"id": str(start_ids[i]), "kind": "choice",
+			"label": start_label(i, wide, (start_rects[i] as Rect2).size.x,
+				UiTheme.bold()), "rect": start_rects[i],
+			"selected": chosen_start == str(start_vals[i])})
+	var start_bottom := maxf((start_rects[0] as Rect2).end.y, (start_rects[1] as Rect2).end.y)
+	var note := str(view.get("kickoff_note", ""))
+	if note != "":
+		var fitted := LeagueColumns.fit_name(note, UiTheme.medium(), NOTE_SIZE, w)
+		items.append({"id": "", "kind": "note", "label": fitted,
+			"rect": Rect2(24.0, start_bottom + NOTE_GAP, w, NOTE_H)})
+	var mode_cap_y: float = start_bottom + CAP_AFTER
+	if note != "":
+		mode_cap_y = start_bottom + NOTE_GAP + NOTE_H + CAP_AFTER
 	var mode_y: float = mode_cap_y + cap_h + CAP_LIP
-	var half := (w - GUTTER) * 0.5
-	var start_choice := str(view.get("season_start", "europe"))
-	items.append({"id": "start:europe", "kind": "choice", "label": "EUROPE · JUL 2026",
-		"rect": Rect2(24.0, start_y, half, toggle_h),
-		"selected": start_choice == "europe"})
-	items.append({"id": "start:south_america", "kind": "choice", "label": "SOUTH AMERICA · JAN 2026",
-		"rect": Rect2(24.0 + half + GUTTER, start_y, half, toggle_h),
-		"selected": start_choice == "south_america"})
-	items.append({"id": "mode:real", "kind": "choice", "label": "REAL FIXTURES",
-		"rect": Rect2(24.0, mode_y, half, toggle_h),
-		"selected": str(view.get("calendar_mode", "")) == "real"})
-	items.append({"id": "mode:generated", "kind": "choice", "label": "GENERATED",
-		"rect": Rect2(24.0 + half + GUTTER, mode_y, half, toggle_h),
-		"selected": str(view.get("calendar_mode", "")) == "generated"})
+	var mode_rects := _choice_rects(24.0, mode_y, w, toggle_h, wide)
+	var mode_ids := ["mode:real", "mode:generated"]
+	var mode_vals := ["real", "generated"]
+	var mode_labels := ["REAL FIXTURES", "GENERATED"]
+	var chosen_mode := str(view.get("calendar_mode", ""))
+	for i in range(2):
+		items.append({"id": str(mode_ids[i]), "kind": "choice",
+			"label": str(mode_labels[i]), "rect": mode_rects[i],
+			"selected": chosen_mode == str(mode_vals[i])})
 	var start_label := "SEASON START"
 	if bool(view.get("season_start_override", false)):
 		start_label = "SEASON START · CUSTOM OVERRIDE"
 	var caps: Array = [
-		head_item(start_label, 24.0, start_cap_y, half, "inline"),
-		head_item("FIXTURES", 24.0, mode_cap_y, half, "inline"),
+		head_item(start_label, 24.0, start_cap_y, w, "inline"),
+		head_item("FIXTURES", 24.0, mode_cap_y, w, "inline"),
 	]
 	items.append(create_item(view, vp, touch))
 	items.append(LeagueExtra.back_item(touch))
@@ -155,6 +138,40 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	wizard_board.extras = caps
 	wizard_board.settle(LeagueWizardNations.scrolling(items), _field_live(view))
 	return items
+
+
+const FULL_LABELS := ["JUL 2026 · EUROPE / AUS / JPN", "JAN 2026 · SOUTH AMERICA / KOR / NORDICS"]
+const COMPACT_LABELS := ["JUL 2026 · EU / AUS / JPN", "JAN 2026 · SA / KOR / NORDICS"]
+
+static var _label_cache := {}
+
+
+static func start_label(index: int, wide: bool, room: float, font: Font = null) -> String:
+	var i := clampi(index, 0, 1)
+	if not wide:
+		return COMPACT_LABELS[i]
+	if font == null and room >= 400.0 and ChromeDensity.read_size(CHOICE_SIZE) == CHOICE_SIZE:
+		return FULL_LABELS[i]
+	var px := ChromeDensity.read_size(CHOICE_SIZE)
+	if font == null:
+		font = UiTheme.bold()
+	var inner := maxf(room - CHOICE_PAD * 2.0, 0.0)
+	var key := "%d|%d|%.1f|%d" % [i, px, inner, font.get_instance_id()]
+	if _label_cache.has(key):
+		return str(_label_cache[key])
+	var chosen: String = COMPACT_LABELS[i] \
+		if font.get_string_size(FULL_LABELS[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > inner \
+		else FULL_LABELS[i]
+	_label_cache[key] = chosen
+	return chosen
+
+
+static func _choice_rects(x: float, y: float, w: float, h: float, wide: bool) -> Array:
+	if wide:
+		var half := ResponsiveGrid.cell_width(w, 2)
+		var second_x := ResponsiveGrid.cell_x(1, 2, half, ResponsiveGrid.GUTTER, x)
+		return [Rect2(x, y, half, h), Rect2(second_x, y, half, h)]
+	return [Rect2(x, y, w, h), Rect2(x, y + h + CHOICE_GAP, w, h)]
 
 
 static func create_width(view: Dictionary, vp: Vector2) -> float:
@@ -238,12 +255,20 @@ func draw_wizard_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dic
 	var right: float = LeagueExtra.primary_right(vp, create_width(view, vp), touch)
 	LeagueExtra.header(c, vp, fonts, "NEW LEAGUE", "GOD-MODE SEASON SETUP", right, true,
 		touch, false)
+	var line := wizard_status(view)
+	if line != "":
+		var danger := str(view.get("error", "")) != "" or empty_reason(create_list) != ""
+		UiChrome.text_r(c, vp.x - 24.0, REASON_Y, line, 12,
+			UiChrome.C_DANGER if danger else UiChrome.C_TEXT, fonts["med"])
+
+
+func wizard_status(view: Dictionary) -> String:
 	var line := str(view.get("error", ""))
 	if line == "":
 		line = empty_reason(create_list)
-	if line != "":
-		UiChrome.text_r(c, vp.x - 24.0, REASON_Y, line, 12,
-			UiChrome.C_DANGER, fonts["med"])
+	if line == "" and str(view.get("busy", "")) != "":
+		line = str(view.get("busy_step", ""))
+	return line
 
 var create_list: Array = []
 

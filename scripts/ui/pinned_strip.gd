@@ -176,16 +176,13 @@ func _band_door(index: int) -> Panel:
 
 
 func _pool(pool: Array, parent: Node, index: int) -> Panel:
-	while pool.size() <= index:
+	return WikiNodePool.borrow(pool, parent, "Door", index, func() -> Control:
 		var panel := Panel.new()
-		panel.name = "Door%d" % pool.size()
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var label := WikiText.label(panel, "Text", ChromeDensity.read_size(BUTTON_SIZE), true,
-			UiTheme.color(&"text"))
+		var label := WikiText.label(panel, "Text", ChromeDensity.read_size(BUTTON_SIZE),
+			true, UiTheme.color(&"text"))
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		parent.add_child(panel)
-		pool.append(panel)
-	return pool[index] as Panel
+		return panel) as Panel
 
 
 func _cue(glyph: String) -> Label:

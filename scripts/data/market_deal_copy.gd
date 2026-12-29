@@ -4,6 +4,7 @@ extends RefCounted
 
 const REASON_CUP_TIED := "cup_tied"
 const STATE_CLEARANCE := "AWAITING CLEARANCE"
+const REFUSAL_FALLBACK := "THE GAME REFUSED IT"
 
 const STATES := {
 	"proposed": "NAMED",
@@ -50,6 +51,13 @@ const REASONS := {
 	"academy_player": "HE IS IN THE ACADEMY",
 	"name_clash": "SHARES THE MANAGER'S NAME",
 	"cup_tied": "CUP-TIED WHERE HE MOVES",
+	"war_closed": "THE NEGOTIATION HAS CLOSED",
+	"no_bid": "THAT BID IS NO LONGER LIVE",
+	"outbid": "THAT BID IS NO LONGER LIVE",
+	"recall_obligation": "HE CANNOT BE RECALLED",
+	"not_an_option": "NO OPTION TO BUY",
+	"loan_back": "THE LOAN BACK WAS REFUSED",
+	"registration": "HE CANNOT BE REGISTERED",
 }
 
 const GATES := {
@@ -95,6 +103,10 @@ static func reason(code: String) -> String:
 	if code == "":
 		return ""
 	return str(REASONS.get(code, code.to_upper()))
+
+
+static func refusal(code: String) -> String:
+	return str(REASONS.get(code, REFUSAL_FALLBACK))
 
 
 static func verdict(state: String, reason_code: String, clears_on: String) -> String:

@@ -33,7 +33,7 @@
     },
     {
       "id": "C-SETUP-04",
-      "text": "The Season Start default equals south_america if and only if active South American domestic tiers strictly outnumber active European domestic tiers; it equals europe on a tie or when Europe has more, and an explicit player override is always honoured and persisted, including in a single-continent save.",
+      "text": "The Season Start default equals south_america if and only if active calendar-year domestic league tiers (South America, South Korea, Norway, Sweden) strictly outnumber active split-year domestic league tiers (rest of Europe including Denmark, Japan, Australia); it equals europe on a tie or when split-year tiers are more, and an explicit player override is always honoured and persisted, including in a single-cycle save.",
       "tiers": [
         "A",
         "B"
@@ -149,6 +149,36 @@
         "B"
       ],
       "scope": "custom_club",
+      "owner": "league-setup"
+    },
+    {
+      "id": "C-SETUP-16",
+      "text": "Every active competition (domestic league, domestic cup, supercup, continental competition and custom competition) is classified against epoch E as mid-season with offset 0 when start <= E <= end, as mid-season with offset -1 when start > E and start - 1 year <= E <= end - 1 year, and otherwise as opening with the smallest offset >= 0 making start >= E; every date-bearing field in the rules and any imported real fixtures shift by that offset, and no opening competition is dated before E.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "season_start",
+      "owner": "league-setup"
+    },
+    {
+      "id": "C-SETUP-17",
+      "text": "The mid-season kickoff-note helper is pure (zero SQL queries per refresh), names only active mid-season region tokens in the order EUROPE, SOUTH AMERICA, AUS, JPN, KOR, NORDICS with the correct season label (YYYY for offset 0, YYYY–YY for offset -1), uses LAND for multiple tokens and LANDS for one, and returns empty when no active competition lands mid-season.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "season_start",
+      "owner": "league-setup"
+    },
+    {
+      "id": "C-SETUP-18",
+      "text": "After New League creation, every fixture of a mid-season competition with kickoff < save_meta.opening_date is status = 'played' with summary_only = 1 and has zero match_event rows and zero goal_highlight rows; no unplayed fixture in any competition has kickoff < save_meta.opening_date; every league table row equals the results of its played fixtures; every played cup/continental tie with a round date before opening_date is settled and every next round drawn before opening_date has its ties; league_player_stat.goals equals the attributed goals including summary_goals; every player has at most five player_form rows; and results are identical under different frame slice budgets.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "catchup",
       "owner": "league-setup"
     }
   ]

@@ -124,12 +124,19 @@ static func _seed_players(save: LeagueSave, seed: int, academy: Dictionary) -> i
 	var month_key := anchor.substr(0, 7) if anchor != "" else "1970-01"
 	var development: Array = []
 	var history: Array = []
+	var marks: Array = []
+	var binds: Array = []
+	for cid in save.actives:
+		marks.append("?")
+		binds.append(str(cid))
+	if marks.is_empty():
+		return 0
 	for row in PLDatabase.rows(
 			"SELECT p.id, p.role, p.ovr, p.age, p.subs, p.date_of_birth, p.roster, p.club_id, "
 			+ "p.nationality, c.competition_id FROM player p JOIN club c ON c.id = p.club_id "
-			+ "LEFT JOIN player_development d ON d.player_id = p.id WHERE d.player_id IS NULL;"):
-		if not save.actives.has(str(row.get("competition_id", ""))):
-			continue
+			+ "LEFT JOIN player_development d ON d.player_id = p.id "
+			+ "WHERE d.player_id IS NULL AND c.competition_id IN ("
+			+ ",".join(PackedStringArray(marks)) + ");", binds):
 		var role := str(row.get("role", ""))
 		var ovr := int(row.get("ovr", 1))
 		var age := int(row.get("age", 24))

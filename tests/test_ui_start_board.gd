@@ -63,14 +63,24 @@ func test_the_name_field_shows_its_value_and_only_carets_when_live() -> void:
 
 
 func test_every_cups_tick_lands_as_a_control() -> void:
-	sheet.wizard_layout(DESKTOP, _wizard_view())
+	var items: Array = sheet.wizard_layout(DESKTOP, _wizard_view())
 	var ticks := _shown(sheet.wizard_board.controls("tick"))
 	assert_eq(ticks.size(), LeagueTiers.countries().size(),
 		"a nation lost its cups tick Control")
-	for node in ticks:
-		var tick := node as TickButton
+	var index := 0
+	for item in items:
+		if str(item.get("kind", "")) != "tick":
+			continue
+		var tick := ticks[index] as TickButton
 		assert_true(tick.has_node("Box"), "the tick lost its box")
-		assert_eq((tick.get_node("Text") as Label).text, "CUPS", "the tick lost its label")
+		assert_eq((tick.get_node("Text") as Label).text, str(item.get("label", "")),
+			"a cups tick lost its count label")
+		assert_eq((tick.get_node("Text") as Label).text_overrun_behavior,
+			TextServer.OVERRUN_TRIM_ELLIPSIS, "the tick label stopped ellipsizing")
+		assert_eq((tick.get_node("Reason") as Label).text_overrun_behavior,
+			TextServer.OVERRUN_TRIM_ELLIPSIS, "the tick reason stopped ellipsizing")
+		index += 1
+	assert_eq(index, ticks.size(), "a cups tick item left the layout")
 
 
 func test_a_nations_floor_lands_as_a_select_control() -> void:
@@ -346,14 +356,24 @@ func _ink(label: Label) -> Rect2:
 
 
 func test_the_wide_wizard_places_two_nation_rows_per_line() -> void:
-	for vp in [Vector2(1600, 900), Vector2(1280, 720)]:
+	for vp in [Vector2(1600, 900), Vector2(1649, 900), Vector2(1280, 720)]:
 		var items: Array = sheet.wizard_layout(vp, _wizard_view())
 		var xs := _nation_xs(items)
 		assert_eq(xs.size(), 2, "the wide wizard did not keep two nation columns at %s" % vp)
-		var row_w: float = LeagueWizardNations.row_width(LeagueStartSheet.form_width(vp), xs.size())
-		assert_gte(row_w, LeagueWizardNations.ROW_MIN - 0.5,
-			"a wide nation row fell under the minimum width at %s" % vp)
-	for vp in [Vector2(913, 411), Vector2(640, 360)]:
+		var row_w: float = LeagueWizardNationsMetrics.row_width(
+			LeagueStartSheet.form_width(vp), xs.size())
+		assert_almost_eq(row_w, ResponsiveGrid.cell_width(
+			LeagueStartSheet.form_width(vp), xs.size()), 0.01,
+			"a wide nation cell left the shared helper at %s" % vp)
+		var last_x: float = float(xs[xs.size() - 1])
+		assert_almost_eq(last_x + row_w, vp.x - 24.0, 0.01,
+			"the wide nation grid stopped short of the right margin at %s" % vp)
+		for item in items:
+			if str(item.get("kind", "")) in ["nation", "floor", "tick"]:
+				var rect: Rect2 = (item as Dictionary)["rect"]
+				assert_lte(rect.end.x, vp.x - 24.0 + 0.01,
+					"%s ran past the right margin at %s" % [str(item.get("id", "")), vp])
+	for vp in [Vector2(913, 411), Vector2(640, 360), Vector2(411, 914)]:
 		var items: Array = sheet.wizard_layout(vp, _wizard_view({"touch": true}))
 		assert_eq(_nation_xs(items).size(), 1,
 			"the phone wizard did not keep one nation column at %s" % vp)
@@ -370,27 +390,47 @@ func _nation_xs(items: Array) -> Array:
 	return xs
 
 
-func test_the_floor_select_width_cap_keeps_the_grid_budget() -> void:
-	var need := LeagueWizardNations.row_need(LeagueWizardNations.nation_groups({}))
-	assert_lte(need, 469.0, "the nation row outgrew the two-column budget")
-	assert_eq(LeagueWizardNations.columns(LeagueStartSheet.form_width(Vector2(1600, 900)), need), 2,
-		"the wide form did not keep two columns")
-	assert_eq(LeagueWizardNations.columns(LeagueStartSheet.form_width(Vector2(1280, 720)), need), 2,
-		"the desktop form did not keep two columns")
-	assert_eq(LeagueWizardNations.columns(952.0, need), 2,
-		"a 952-unit form did not keep two columns")
-	assert_eq(LeagueWizardNations.columns(LeagueStartSheet.form_width(Vector2(913, 411)), need), 1,
-		"the phone form did not stay one column")
-	assert_eq(LeagueWizardNations.columns(LeagueStartSheet.form_width(Vector2(640, 360)), need), 1,
-		"the short phone form did not stay one column")
-	for country in LeagueTiers.countries():
-		var select_w: float = LeagueWizardNations.select_need(str(country))
-		assert_lte(select_w, LeagueWizardNations.SELECT_MAX,
-			"%s pushed the grid past the select cap" % str(country))
-		assert_gte(select_w, LeagueWizardNations.SELECT_MIN,
-			"%s fell under the select floor" % str(country))
-	assert_eq(LeagueWizardNations.select_need("England"), LeagueWizardNations.SELECT_MAX,
-		"the long English label did not hit the select cap")
+func test_the_nation_grid_columns_follow_the_viewport_breakpoint() -> void:
+	var groups := LeagueWizardNations.nation_groups({})
+	var name_w := LeagueWizardNationsMetrics.name_column(groups)
+	assert_lte(name_w, LeagueWizardNationsMetrics.NAME_MAX,
+		"the nation name column outgrew its design-unit cap")
+	assert_gte(name_w, LeagueWizardNationsMetrics.NAME_MIN,
+		"the nation name column fell under its floor")
+	for entry in [[Vector2(1600, 900), 2], [Vector2(1649, 900), 2],
+			[Vector2(1280, 720), 2], [Vector2(1024, 600), 2],
+			[Vector2(1000, 600), 2], [Vector2(999, 600), 1],
+			[Vector2(913, 411), 1], [Vector2(640, 360), 1], [Vector2(411, 914), 1]]:
+		var vp: Vector2 = entry[0]
+		var usable := LeagueStartSheet.form_width(vp)
+		var expected: int = int(entry[1])
+		var cols: int = LeagueWizardNationsMetrics.columns(usable)
+		assert_eq(cols, expected, "New League chose the wrong columns at %s" % vp)
+		assert_eq(ResponsiveGrid.columns(usable, LeagueWizardNationsMetrics.NATION_COL_MIN,
+			LeagueWizardNationsMetrics.ROW_MAX_COLS), expected,
+			"the shared helper disagreed with New League at %s" % vp)
+		assert_eq(LeagueWizardNationsMetrics.row_cols(usable), cols,
+			"the nation metrics disagreed with the helper at %s" % vp)
+		assert_almost_eq(LeagueWizardNationsMetrics.row_width(usable, cols),
+			ResponsiveGrid.cell_width(usable, cols), 0.01,
+			"the nation cell width disagreed with the helper at %s" % vp)
+	var items: Array = sheet.wizard_layout(Vector2(1649, 900), _wizard_view())
+	var spain := _item_rect(items, "wcups:Spain")
+	assert_almost_eq(spain.size.x, LeagueWizardNationsMetrics.CUPS_W, 0.01,
+		"the cups tick left its fixed design-unit budget")
+	assert_eq(_nation_xs(items).size(), 2, "the wide nation grid lost its second column")
+
+
+func test_nation_and_floor_labels_ellipsize_instead_of_clipping() -> void:
+	sheet.wizard_layout(DESKTOP, _wizard_view())
+	var names := _shown(sheet.wizard_board.controls("nation"))
+	assert_true(not names.is_empty(), "the wizard laid out no nation names")
+	assert_eq((names[0] as Label).text_overrun_behavior, TextServer.OVERRUN_TRIM_ELLIPSIS,
+		"a nation name clips without an ellipsis")
+	var floors := _shown(sheet.wizard_board.controls("floor"))
+	var value := (floors[0] as FloorSelect).get_node("Row/Value") as Label
+	assert_eq(value.text_overrun_behavior, TextServer.OVERRUN_TRIM_ELLIPSIS,
+		"a floor select clips without an ellipsis")
 
 
 func test_the_narrow_wizard_keeps_one_nation_column() -> void:
@@ -412,13 +452,71 @@ func test_the_league_heading_and_the_first_country_never_share_pixels() -> void:
 	for vp in VIEWPORTS:
 		sheet.wizard_layout(vp, _wizard_view({"touch": vp == PHONE}))
 		var head := _shown(sheet.wizard_board._captions)[0] as Label
-		var first := _shown(sheet.wizard_board._countries)[0] as Label
+		var region := _shown(sheet.wizard_board.controls("region_head"))[0] as LeagueRegionHead
+		var first := region.get_node("Label") as Label
 		assert_eq(head.text, "COMPETITIONS", "the competitions caption went missing at %s" % vp)
 		assert_eq(first.text, "EUROPE", "the region header went missing at %s" % vp)
-		assert_false(_ink(head).intersects(_ink(first)),
+		var head_ink := _ink(head)
+		var first_ink := Rect2(region.position + first.position,
+			Vector2(UiTheme.bold().get_string_size(first.text, HORIZONTAL_ALIGNMENT_LEFT,
+				-1, first.get_theme_font_size("font_size")).x, first.size.y))
+		assert_false(head_ink.intersects(first_ink),
 			"COMPETITIONS stacked on EUROPE at %s" % vp)
-		assert_lt(_ink(head).end.y, _ink(first).position.y,
+		assert_lt(head_ink.end.y, first_ink.position.y,
 			"COMPETITIONS and EUROPE shared a line at %s" % vp)
+
+
+func test_region_headers_paint_chevron_summary_and_a_full_width_rule() -> void:
+	var items: Array = sheet.wizard_layout(DESKTOP, _wizard_view({
+		"uefa": true, "regions_closed": ["south_america", "asia_oceania"]}))
+	var heads := _shown(sheet.wizard_board.controls("region_head"))
+	assert_eq(heads.size(), 3, "the wizard painted the wrong number of region headers")
+	var europe := heads[0] as LeagueRegionHead
+	assert_eq(europe.label, "EUROPE", "Europe's header lost its label")
+	assert_eq(europe.summary, "1/19 · UEFA", "Europe's header lost its live summary")
+	assert_true(europe.expanded, "the active region header read collapsed")
+	assert_eq((europe.get_node("Chevron") as Label).text, "▾", "the expanded chevron is wrong")
+	assert_eq(europe.position, _item_rect(items, "wfold:europe").position,
+		"Europe's header left its layout rect")
+	assert_eq(europe.size, _item_rect(items, "wfold:europe").size,
+		"Europe's header lost its layout size")
+	var south := heads[1] as LeagueRegionHead
+	assert_eq(south.summary, "0/6", "South America's header summary is wrong")
+	assert_false(south.expanded, "the inactive region header read expanded")
+	assert_eq((south.get_node("Chevron") as Label).text, "▸", "the collapsed chevron is wrong")
+	assert_eq((heads[2] as LeagueRegionHead).summary, "0/3",
+		"Asia-Oceania's header summary is wrong")
+	var rule := europe.get_node("Rule") as ColorRect
+	assert_eq(rule.position, Vector2(0.0, europe.size.y + 4.0),
+		"the region hairline left its 4-unit drop")
+	assert_eq(rule.size, Vector2(LeagueStartSheet.form_width(DESKTOP), 1.0),
+		"the region hairline stopped short of the form width")
+	var label := europe.get_node("Label") as Label
+	var summary := europe.get_node("Summary") as Label
+	assert_true(summary.visible, "Europe's summary label is hidden")
+	assert_eq(summary.text, "1/19 · UEFA", "Europe's painted summary is wrong")
+	assert_gte(summary.position.x, label.position.x + label.size.x + 8.0 - 0.01,
+		"Europe's summary sits less than 8 units from its label")
+	assert_lte(summary.position.x + summary.size.x, europe.size.x + 0.01,
+		"Europe's summary ran past its header lane")
+
+
+func test_a_narrow_region_header_shortens_the_label_before_the_summary() -> void:
+	var head := LeagueRegionHead.new()
+	add_child(head)
+	head.setup("ASIA-OCEANIA PACIFIC", "19/19 · UEFA", true)
+	head.settle(Rect2(24.0, 0.0, 120.0, 34.0), 300.0)
+	var label := head.get_node("Label") as Label
+	var summary := head.get_node("Summary") as Label
+	assert_ne(label.text, "ASIA-OCEANIA PACIFIC", "a long region label did not shorten")
+	assert_true(label.text.ends_with("…"), "a shortened region label has no ellipsis")
+	assert_true(summary.visible, "the summary vanished when the label shortened")
+	assert_eq(summary.text, "19/19 · UEFA", "the summary lost its text")
+	assert_gte(summary.position.x, label.position.x + label.size.x + 8.0 - 0.01,
+		"the summary crowded the shortened label")
+	assert_lte(summary.position.x + summary.size.x, 120.0 + 0.01,
+		"the summary ran past its header lane")
+	head.queue_free()
 
 
 func test_the_fixtures_caption_clears_its_chips() -> void:
@@ -444,7 +542,7 @@ func test_the_fixtures_caption_clears_its_chips() -> void:
 				"FIXTURES ran into %s at %s" % [str(item.get("id", "")), vp])
 
 
-func test_the_load_list_spans_every_viewport_without_widening_new_league() -> void:
+func test_the_load_grid_spans_every_viewport_and_new_league_uses_the_usable_width() -> void:
 	var saves := [{"slug": "a", "name": "First", "status": "in_progress",
 		"current_date": "2026-09-05", "competitions": "PL", "uefa": "off"}]
 	for spec in [[DESKTOP, false], [Vector2(1280, 720), false], [PHONE, true],
@@ -452,22 +550,114 @@ func test_the_load_list_spans_every_viewport_without_widening_new_league() -> vo
 		var vp: Vector2 = spec[0]
 		var touch: bool = spec[1]
 		load_sheet.load_layout(vp, {"saves": saves, "touch": touch})
+		var grid := ResponsiveGrid.layout(vp)
 		var row: Rect2 = (load_sheet.board.controls("save_row")[0] as Control).get_rect()
 		assert_almost_eq(row.position.x, 24.0, 0.01, "a load row left its left margin at %s" % vp)
-		assert_almost_eq(row.size.x, vp.x - 48.0, 0.01, "a load row stopped short at %s" % vp)
+		assert_almost_eq(row.size.x, float(grid["cell_w"]), 0.01,
+			"a load row left its grid cell at %s" % vp)
 		assert_almost_eq(LeagueLoadSheet.load_width(vp), maxf(vp.x - 48.0, 1.0), 0.01,
 			"the load width left the usable width at %s" % vp)
 		var delete := load_sheet.board.controls("delete")[0] as Control
 		assert_lte(delete.get_rect().end.x, row.end.x, "the delete door ran past its save row at %s" % vp)
 		assert_gte(delete.position.x, row.end.x - 100.0, "the delete door left its save row at %s" % vp)
-	assert_eq(LeagueStartSheet.form_width(DESKTOP), 1120.0,
-		"New League lost its wide form width")
-	assert_eq(LeagueStartSheet.form_width(Vector2(1280, 720)), 1120.0,
-		"New League lost its tablet form width")
-	assert_eq(LeagueStartSheet.form_width(PHONE), 520.0,
-		"New League lost its phone form width")
+	assert_eq(LeagueStartSheet.form_width(DESKTOP), 1552.0,
+		"New League did not span the desktop width")
+	assert_eq(LeagueStartSheet.form_width(Vector2(1280, 720)), 1232.0,
+		"New League did not span the tablet width")
+	assert_eq(LeagueStartSheet.form_width(PHONE), 865.0,
+		"New League did not span the phone width")
+	assert_eq(LeagueStartSheet.form_width(Vector2(1649, 900)), 1601.0,
+		"New League did not span the widest desktop width")
+	assert_eq(LeagueStartSheet.form_width(Vector2(411, 914)), 363.0,
+		"New League did not span the portrait phone width")
 	assert_eq(LeagueStartSheet.form_width(Vector2(400, 820)), 352.0,
 		"New League's narrow form width moved")
+
+
+func test_new_league_form_items_span_the_usable_width() -> void:
+	for vp in [DESKTOP, Vector2(1280, 720), Vector2(1649, 900), PHONE, Vector2(411, 914)]:
+		var touch: bool = vp.x < LeagueStartSheet.WIDE_AT
+		var view := _wizard_view({"touch": touch, "custom_club_count": 2,
+			"placement_count": 1})
+		var items: Array = sheet.wizard_layout(vp, view)
+		var w: float = LeagueStartSheet.form_width(vp)
+		assert_almost_eq(_item_rect(items, "name").position.x, 24.0, 0.01,
+			"the name field left its margin at %s" % vp)
+		assert_almost_eq(_item_rect(items, "name").size.x, w, 0.01,
+			"the name field did not fill the form at %s" % vp)
+		var comps := _item_by_label(items, "COMPETITIONS")
+		assert_almost_eq((comps["rect"] as Rect2).position.x, 24.0, 0.01,
+			"COMPETITIONS left its margin at %s" % vp)
+		assert_almost_eq((comps["rect"] as Rect2).size.x, w, 0.01,
+			"COMPETITIONS did not fill the form at %s" % vp)
+		for region_id in ["europe", "south_america", "asia_oceania"]:
+			var fold := _item_rect(items, "wfold:" + region_id)
+			var all := _item_rect(items, "wregion:" + region_id)
+			assert_almost_eq(fold.position.x, 24.0, 0.01,
+				"a region header left its margin at %s" % vp)
+			assert_almost_eq(all.end.x, 24.0 + w, 0.01,
+				"a region header stopped short of the right margin at %s" % vp)
+			assert_lte(fold.end.x, all.position.x, "ALL covers a region header at %s" % vp)
+		for id in ["wuefa", "wconmebol", "wafc"]:
+			var rect := _item_rect(items, id)
+			assert_almost_eq(rect.position.x, 24.0, 0.01,
+				"%s left its margin at %s" % [id, vp])
+			assert_almost_eq(rect.size.x, w, 0.01,
+				"%s did not fill the form at %s" % [id, vp])
+		var cue := _item_by_kind(items, "cue")
+		assert_almost_eq((cue["rect"] as Rect2).size.x, w, 0.01,
+			"the custom club cue did not fill the form at %s" % vp)
+		for caption in ["SEASON START", "FIXTURES"]:
+			var rows: Array = items.duplicate()
+			rows.append_array(sheet.wizard_board.extras)
+			var cap := _item_by_label(rows, caption)
+			assert_false(cap.is_empty(), "%s went missing at %s" % [caption, vp])
+			assert_almost_eq((cap["rect"] as Rect2).position.x, 24.0, 0.01,
+				"%s left its margin at %s" % [caption, vp])
+			assert_almost_eq((cap["rect"] as Rect2).size.x, w, 0.01,
+				"%s did not fill the form at %s" % [caption, vp])
+		for prefix in ["start:", "mode:"]:
+			var pair: Array = []
+			for item in items:
+				if str(item.get("id", "")).begins_with(prefix):
+					pair.append(item)
+			assert_eq(pair.size(), 2, "a choice pair lost a chip at %s" % vp)
+			var first: Rect2 = pair[0]["rect"]
+			var second: Rect2 = pair[1]["rect"]
+			assert_almost_eq(first.position.x, 24.0, 0.01,
+				"a %s choice left its margin at %s" % [prefix, vp])
+			assert_almost_eq(maxf(first.end.x, second.end.x), 24.0 + w, 0.01,
+				"a %s choice pair stopped short at %s" % [prefix, vp])
+			if touch:
+				assert_eq(first.position.y, second.position.y - first.size.y
+					- LeagueStartSheet.CHOICE_GAP,
+					"the phone %s choices did not stack at %s" % [prefix, vp])
+				assert_almost_eq(second.size.x, w, 0.01,
+					"a phone %s choice did not fill the form at %s" % [prefix, vp])
+			else:
+				assert_eq(first.position.y, second.position.y,
+					"the wide %s choices did not share a line at %s" % [prefix, vp])
+
+
+func _item_rect(items: Array, id: String) -> Rect2:
+	for item in items:
+		if str((item as Dictionary).get("id", "")) == id:
+			return (item as Dictionary)["rect"] as Rect2
+	return Rect2()
+
+
+func _item_by_label(items: Array, label: String) -> Dictionary:
+	for item in items:
+		if str((item as Dictionary).get("label", "")) == label:
+			return item
+	return {}
+
+
+func _item_by_kind(items: Array, kind: String) -> Dictionary:
+	for item in items:
+		if str((item as Dictionary).get("kind", "")) == kind:
+			return item
+	return {}
 
 
 func _load_item(items: Array, id: String) -> Dictionary:
@@ -559,10 +749,13 @@ func test_the_name_caption_sits_on_its_own_line_above_the_field() -> void:
 		var leagues_ink := _ink(leagues)
 		assert_false(caption.intersects(leagues_ink),
 			"the name caption stacked on the LEAGUES heading at %s" % vp)
-		var england := _shown(sheet.wizard_board._countries)[0] as Label
-		var england_ink := _ink(england)
-		assert_false(caption.intersects(england_ink),
-			"the name caption stacked on the ENGLAND heading at %s" % vp)
+		var region := _shown(sheet.wizard_board.controls("region_head"))[0] as LeagueRegionHead
+		var first := region.get_node("Label") as Label
+		var first_ink := Rect2(region.position + first.position,
+			Vector2(UiTheme.bold().get_string_size(first.text, HORIZONTAL_ALIGNMENT_LEFT,
+				-1, first.get_theme_font_size("font_size")).x, first.size.y))
+		assert_false(caption.intersects(first_ink),
+			"the name caption stacked on the region header at %s" % vp)
 
 
 func test_a_switch_ride_lands_as_a_control() -> void:

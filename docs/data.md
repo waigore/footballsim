@@ -17,13 +17,12 @@
 
 | Set | Count | Source of truth |
 |-----|-------|-----------------|
-| Leagues | 62 in 28 nations (1162 clubs) | `LeaguePyramidLinks.BUILT_IN`; seed specs in `COMPETITIONS` (`tools/seed/pl_snapshot.py`) |
+| Leagues | 64 in 28 nations (1384 clubs) | `LeaguePyramidLinks.BUILT_IN`; seed specs in `COMPETITIONS` (`tools/seed/pl_snapshot.py`) |
 | Cups + supercups | 46 | `CUPS` (`tools/seed/cup_seed_data.py`); wiki [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups) |
 
 South America: [DR-20261222-05](https://github.com/waigore/footballsim/wiki/dr-20261222-05).
-Cup pools need **stubs**:
-[DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
-[DR-20261206-03](https://github.com/waigore/footballsim/wiki/dr-20261206-03).
+Cup pools use **stubs** ([DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16),
+[DR-20261206-03](https://github.com/waigore/footballsim/wiki/dr-20261206-03)).
 
 Reserves link via `reserve_of`.
 
@@ -52,6 +51,9 @@ Israel: `IPL`/`IL2`, `ISC`, `ISSC` ([#2564](https://github.com/waigore/footballs
 Scotland: `SPL`/`SCH`, curated `SL1`/`SL2` (10 each, 36 MDs); `SCUP` 52, `SLC` 27
 ([#2422](https://github.com/waigore/footballsim/issues/2422)).
 
+Italy: curated `SC3`/`SD` (3×20, 9×18, U23 filials; live `CI` preliminary pool)
+([#2585](https://github.com/waigore/footballsim/issues/2585)).
+
 AFC: `ACLE`/`ACL2` (67 entrants, 53 stubs; `afc_club_order`)
 ([#2292](https://github.com/waigore/footballsim/issues/2292)).
 
@@ -70,20 +72,18 @@ python tools/seed/seed.py pl-snapshot verify
 ```
 
 - **One source per run.** `seed` builds ESPN clubs and squads; ratings survive.
-- `fetch` rewrites table, fixtures, identity and season figures; `systems` infers
-  each manager's shape; `cups` adds the catalogue, stubs and pools.
-- `ratings` remaps `data/fc_sheet.csv` and derives every card.
-- `build` writes the seed; `verify` checks counts, ids, starters, pools, cards,
-  versions.
+- `fetch` rewrites tables/fixtures/figures; `systems` infers shapes; `cups` adds
+  the catalogue, stubs and pools.
+- `ratings` maps `data/fc_sheet.csv` and derives every card; `build` writes the
+  seed; `verify` checks counts, ids, starters, pools, cards and versions.
 
 ## Manager systems
 
-`PL`, `LL`, `BL`, `SA` carry `preferred_formation` and `second_formation`;
-`systems` picks the mode of completed fixtures' ESPN `rosters[].formation`
-(≥20% runner-up over ≥5 samples), else the league label and `4-2-3-1`.
-`FORMATION_OVERRIDES` keeps shapes; lower leagues use the club id.
-Refresh is the [`update-pl-data-snapshot`](../.agents/skills/update-pl-data-snapshot/SKILL.md)
-agent task ([DR-20261123-01](https://github.com/waigore/footballsim/wiki/dr-20261123-01)).
+`PL`, `LL`, `BL`, `SA` carry a preferred/second shape; `systems` takes the
+completed-fixture mode (≥20% runner-up over ≥5 samples), else the league label and
+`4-2-3-1`. `FORMATION_OVERRIDES` keeps shapes; lower leagues use the club id.
+Refresh: [`update-pl-data-snapshot`](../.agents/skills/update-pl-data-snapshot/SKILL.md)
+([DR-20261123-01](https://github.com/waigore/footballsim/wiki/dr-20261123-01)).
 
 ## Poisson scoring envelope
 

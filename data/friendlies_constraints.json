@@ -4,56 +4,110 @@
     {
       "id": "C-FRIEND-01",
       "text": "No club is scheduled for two pre-season friendly fixtures on the same date.",
-      "tiers": ["A", "B"],
+      "tiers": [
+        "A",
+        "B"
+      ],
       "scope": "friendlies",
       "owner": "friendlies"
     },
     {
       "id": "C-FRIEND-02",
-      "text": "Every active-floor club plays between three and five pre-season friendly ties, with a target of four, and friendly cup ties count toward that band.",
-      "tiers": ["A", "B"],
+      "text": "Every active-floor club whose opening league has a pre-season window plays between three and five pre-season friendly ties, targeting four, and friendly cup ties count toward that band; a club with fewer than three free dates in its window plays on every free date; a club whose league lands mid-season plays zero friendlies in that season and enters the band when its cycle rolls over.",
+      "tiers": [
+        "A",
+        "B"
+      ],
       "scope": "friendlies",
       "owner": "friendlies"
     },
     {
       "id": "C-FRIEND-03",
       "text": "Friendly results never write league table rows, cup-tied appearances, or season player-stats ledger rows.",
-      "tiers": ["A", "B"],
+      "tiers": [
+        "A",
+        "B"
+      ],
       "scope": "friendlies",
       "owner": "friendlies"
     },
     {
       "id": "C-FRIEND-04",
       "text": "Friendly cards write no discipline row and no suspension, suspensions are not served in friendlies, and injuries stay body-scoped so they may carry into the season.",
-      "tiers": ["A", "B"],
+      "tiers": [
+        "A",
+        "B"
+      ],
       "scope": "friendlies",
       "owner": "friendlies"
     },
     {
       "id": "C-FRIEND-05",
       "text": "Hosted friendly cups keep their borrowed shape: Audi-style knockout has four clubs with semi-finals then a final and third place, 90 minutes then penalties; Emirates-style mini-table has four clubs playing two games each over two days; ICC-style tour has six to eight clubs on at least two neutral venues playing three games each, 90 minutes then penalties.",
-      "tiers": ["A", "B"],
+      "tiers": [
+        "A",
+        "B"
+      ],
       "scope": "friendlies",
       "owner": "friendlies"
     },
     {
       "id": "C-FRIEND-06",
-      "text": "One-off friendlies are played at a neutral venue and prefer cross-nation opponents when a legal one exists; a multi-nation save pairs at least one cross-nation one-off, while a single-nation save never does.",
-      "tiers": ["A", "B"],
+      "text": "One-off friendlies are played at a neutral venue and pair clubs only when their pre-season windows overlap; they prefer cross-nation opponents when a legal overlapping opponent exists, and a multi-nation save pairs at least one cross-nation one-off only when at least two active opening nations have overlapping pre-season dates; single-nation or non-overlapping-nation saves never force a cross-nation one-off.",
+      "tiers": [
+        "A",
+        "B"
+      ],
       "scope": "friendlies",
       "owner": "friendlies"
     },
     {
       "id": "C-FRIEND-07",
-      "text": "No friendly fixture is scheduled on a domestic supercup date or on or after matchweek one for either participating club.",
-      "tiers": ["A", "B"],
+      "text": "No friendly fixture is scheduled on a domestic supercup date, before the save epoch E, outside [max(E, mw1(club) - 21), mw1(club) - 1] for either participating club, or on or after matchweek one for either participating club.",
+      "tiers": [
+        "A",
+        "B"
+      ],
       "scope": "friendlies",
       "owner": "friendlies"
     },
     {
       "id": "C-FRIEND-08",
-      "text": "Every active top-flight nation installs at least one hosted friendly cup and exactly one tour cup of each borrowed style runs each season.",
-      "tiers": ["A", "B"],
+      "text": "Every active top-flight nation whose top-flight league is opening in the current cycle installs at least one hosted friendly cup inside that nation's own top-flight pre-season window; a mid-season top-flight nation installs it when its cycle rolls over; exactly one tour cup of each borrowed style runs when the tour cycle is opening, inviting only overlapping-window clubs.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "friendlies",
+      "owner": "friendlies"
+    },
+    {
+      "id": "C-FRIEND-09",
+      "text": "No club whose league is mid-season at save creation has any season-1 friendly fixture (one-off, hosted cup or tour); every friendly pairs two clubs whose pre-season windows both contain the fixture date, so no in-season club is ever pulled into a friendly.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "friendlies",
+      "owner": "friendlies"
+    },
+    {
+      "id": "C-FRIEND-10",
+      "text": "A scoped cycle rollover re-mints pre-season friendlies and hosted cups only for the rolling cycle (and re-mints the tour cups only when the tour cycle rolls) without modifying any fixture in another cycle.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "friendlies",
+      "owner": "friendlies"
+    },
+    {
+      "id": "C-FRIEND-11",
+      "text": "After catch-up and friendly minting, the save clock equals the earliest kickoff of any remaining unplayed fixture on or after the save epoch E, or E when none remains, and no unplayed fixture has a kickoff before the clock.",
+      "tiers": [
+        "A",
+        "B"
+      ],
       "scope": "friendlies",
       "owner": "friendlies"
     }

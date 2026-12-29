@@ -112,8 +112,11 @@ static func filial_clashes(_actives: Array) -> Array:
 	var filials := {}
 	for row in PLDatabase.rows(
 			"SELECT id, competition_id, reserve_of FROM club WHERE reserve_of <> '';", []):
+		var tier := str(row["competition_id"])
+		if LeagueTiers.country_of(tier) != "Spain":
+			continue
 		filials[str(row["id"])] = {"senior": str(row["reserve_of"]),
-			"tier": str(row["competition_id"])}
+			"tier": tier}
 	var out: Array = []
 	for filial_id in filials.keys():
 		var info: Dictionary = filials[filial_id]

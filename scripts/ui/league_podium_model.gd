@@ -50,6 +50,8 @@ static func playoff_lines(note: Dictionary, rules: Dictionary) -> Array:
 		return swiss_lines(note)
 	if str(note.get("format", "")) == LeagueLadderPlayoff.SWEDEN:
 		return sweden_lines(note)
+	if str(note.get("format", "")) == LeagueItalyLadder.FORMAT:
+		return italy_lines(note)
 	var raw: Variant = rules.get("playoff", {})
 	var playoff: Dictionary = raw if raw is Dictionary else {}
 	if playoff.has("ladder"):
@@ -118,6 +120,21 @@ static func swiss_lines(note: Dictionary) -> Array:
 	else:
 		out.append("NO SWAP  %s STAYS UP" % _club_name(
 			str(note.get("winner_club_id", ""))))
+	return out
+
+
+static func italy_lines(note: Dictionary) -> Array:
+	var out: Array = [
+		"12 CLUBS · ROUND 1 → QUARTER-FINALS → SEMI-FINALS → FINAL",
+		"TWO LEGS · HIGHER SEED HOSTS RETURN · LEVEL AGGREGATE → HIGHER SEED · NO PENALTIES",
+	]
+	for raw_round in note.get("rounds", []):
+		var round_row: Dictionary = raw_round
+		for raw_tie in round_row.get("ties", []):
+			out.append(tie_line(raw_tie))
+	var winner := str(note.get("winner_club", ""))
+	if winner != "":
+		out.append("WINNER  %s UP" % winner)
 	return out
 
 

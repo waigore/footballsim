@@ -130,28 +130,22 @@ func _field_at(rect: Rect2, item: Dictionary, live: bool) -> void:
 
 
 func _row(index: int) -> Panel:
-	while _rows.size() <= index:
+	return WikiNodePool.borrow(_rows, self, "Row", index, func() -> Control:
 		var panel := Panel.new()
-		panel.name = "Row%d" % _rows.size()
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		WikiText.label(panel, "Label", ChromeDensity.read_size(ROW_LABEL_SIZE), true,
 			UiTheme.color(&"text"))
 		WikiText.label(panel, "Hint", ChromeDensity.read_size(ROW_HINT_SIZE), false,
 			UiTheme.color(&"dim"))
-		add_child(panel)
-		_rows.append(panel)
-	return _rows[index] as Panel
+		return panel) as Panel
 
 
 func _door(index: int) -> Panel:
-	while _doors.size() <= index:
+	return WikiNodePool.borrow(_doors, self, "Door", index, func() -> Control:
 		var panel := Panel.new()
-		panel.name = "Door%d" % _doors.size()
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var label := WikiText.label(panel, "Text", ChromeDensity.read_size(DOOR_SIZE), true,
 			UiTheme.color(&"text"))
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		add_child(panel)
-		_doors.append(panel)
-	return _doors[index] as Panel
+		return panel) as Panel

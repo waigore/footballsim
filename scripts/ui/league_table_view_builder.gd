@@ -22,6 +22,11 @@ static func build(screen: Object, state: Dictionary, rules: Dictionary) -> Dicti
 		out["zones"] = swiss["zones"]
 		out["markers"] = swiss["markers"]
 		out["notice"] = str(swiss["notice"])
+	if season != null and tab in ["SC3", "SD"]:
+		var italy := ItalianProjection.table(season, tab, out["table"], out["rules"])
+		out["zones"] = italy["zones"]
+		out["markers"] = italy["markers"]
+		out["notice"] = str(italy["notice"])
 	var table = screen.get("sheets").get("book").get("table")
 	if table is LeagueTableView:
 		out["tab_scroll"] = (table as LeagueTableView).tab_scroll

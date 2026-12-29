@@ -172,9 +172,23 @@ static func _write_association(season_index: int) -> void:
 		+ "club_points, clubs_entered, coefficient) VALUES (?, ?, ?, ?, ?);", binds)
 
 
+static var _quiet_five: Dictionary = {}
+
+
 static func five_year(save: LeagueSave, season_index: int) -> Dictionary:
 	if save == null or not save.ensure_open():
 		return {}
+	if LeagueTieQuietCache.enabled:
+		var key := "assoc_five|%d|%d" % [season_index, PLDatabase.db_epoch]
+		if _quiet_five.has(key):
+			return (_quiet_five[key] as Dictionary).duplicate()
+		var cached := _five_year_raw(season_index)
+		_quiet_five[key] = cached
+		return cached.duplicate()
+	return _five_year_raw(season_index)
+
+
+static func _five_year_raw(season_index: int) -> Dictionary:
 	var out: Dictionary = {}
 	var by_season := _association_window(season_index)
 	for offset in range(WINDOW + 1):
@@ -202,7 +216,19 @@ static func _association_window(season_index: int) -> Dictionary:
 	return out
 
 
+static var _quiet_club_five: Dictionary = {}
+
+
 static func club_five_year(save: LeagueSave, season_index: int) -> Dictionary:
+	if save == null or not save.ensure_open():
+		return {}
+	if LeagueTieQuietCache.enabled:
+		var key := "club_five|%d|%d" % [season_index, PLDatabase.db_epoch]
+		if _quiet_club_five.has(key):
+			return (_quiet_club_five[key] as Dictionary).duplicate()
+		var cached := LeagueUefaTable.club_five_year(save, season_index)
+		_quiet_club_five[key] = cached
+		return cached.duplicate()
 	return LeagueUefaTable.club_five_year(save, season_index)
 
 

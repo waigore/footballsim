@@ -161,6 +161,8 @@ static func club_label(row: Dictionary) -> String:
 	if name == "":
 		name = str(row.get("club_abbr", ""))
 	if bool(row.get("filial", false)):
+		if LeagueTiers.country_of(str(row.get("competition_id", ""))) == "Italy":
+			return name + " · U23"
 		return name + " · FILIAL"
 	return name
 

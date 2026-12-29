@@ -61,7 +61,10 @@ static func snapshot(screen) -> Dictionary:
 static func restore(screen, entry: Dictionary) -> void:
 	if entry.is_empty():
 		return
+	var previous := str(screen.mode)
 	screen.mode = str(entry.get("mode", screen.mode))
+	if str(screen.mode) != previous:
+		LeagueMarketNotice.clear(screen)
 	screen.state.month = str(entry.get("month", screen.state.month))
 	screen.state.day = str(entry.get("day", screen.state.day))
 	screen.state.days_cache = (entry.get("days", {}) as Dictionary).duplicate(true)

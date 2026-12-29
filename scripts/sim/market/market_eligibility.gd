@@ -2,7 +2,7 @@ class_name MarketEligibility
 extends RefCounted
 
 
-const ITALY := ["SA", "SB"]
+const ITALY := ["SA", "SB", "SC3", "SD"]
 
 
 static func slots(competition_id: String = "") -> int:

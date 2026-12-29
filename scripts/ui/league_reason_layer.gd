@@ -165,13 +165,10 @@ func _paint_rows(box: Rect2, rows: Array, lines: Array) -> void:
 
 
 func _label(index: int) -> Label:
-	while _labels.size() <= index:
+	var out := WikiNodePool.borrow(_labels, self, "Line", index, func() -> Control:
 		var label := WikiText.new_label(10, false, UiTheme.color(&"dim"))
-		label.name = "Line%d" % _labels.size()
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(label)
-		_labels.append(label)
-	var out := _labels[index] as Label
+		return label) as Label
 	out.visible = true
 	return out
 

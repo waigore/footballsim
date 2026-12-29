@@ -96,15 +96,29 @@ static func holder(save: LeagueSave, competition_id: String) -> String:
 
 
 static func has_stage(competition_id: String, round_id: String) -> bool:
+	var key := "stage|" + competition_id + "|" + round_id
+	var cached: Variant = LeagueTieQuietCache.lookup(key)
+	if cached != null:
+		return bool(cached)
 	if round_id == table_stage(competition_id):
-		return int(_stage_counts(competition_id, round_id)["total"]) > 0
-	return LeagueCup.has_round(competition_id, round_id)
+		var found := int(_stage_counts(competition_id, round_id)["total"]) > 0
+		LeagueTieQuietCache.put(key, found)
+		return found
+	var present := LeagueCup.has_round(competition_id, round_id)
+	LeagueTieQuietCache.put(key, present)
+	return present
 
 
 static func stage_complete(competition_id: String, round_id: String) -> bool:
 	if round_id == table_stage(competition_id):
+		var key := "stage_done|" + competition_id + "|" + round_id
+		var cached: Variant = LeagueTieQuietCache.lookup(key)
+		if cached != null:
+			return bool(cached)
 		var counts := _stage_counts(competition_id, round_id)
-		return int(counts["total"]) > 0 and int(counts["open"]) == 0
+		var complete := int(counts["total"]) > 0 and int(counts["open"]) == 0
+		LeagueTieQuietCache.put(key, complete)
+		return complete
 	return LeagueCup.round_complete(competition_id, round_id)
 
 

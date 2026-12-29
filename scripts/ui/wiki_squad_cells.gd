@@ -45,7 +45,7 @@ static func cell_text(id: String, raw: Variant, cache: Dictionary) -> String:
 		"reg":
 			return _reg_state(cache, pid).to_upper()
 		"note":
-			return note_text(player, cache)
+			return _note_text(player, cache)
 		"status":
 			return _status_text(cache, pid)
 		"wage", "expires":
@@ -120,7 +120,7 @@ static func _reg_state(cache: Dictionary, pid: String) -> String:
 	return _state_raw(cache, pid).to_upper()
 
 
-static func note_text(player: Dictionary, cache: Dictionary) -> String:
+static func _note_text(player: Dictionary, cache: Dictionary) -> String:
 	if not bool(cache.get("registration", false)):
 		return ""
 	var pid := str(player.get("id", ""))

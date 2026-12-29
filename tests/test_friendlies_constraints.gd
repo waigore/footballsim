@@ -77,11 +77,11 @@ func _probe(spec: Dictionary) -> void:
 
 func test_the_registry_reads_eight_friendlies_predicates() -> void:
 	var counts := FriendliesConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 8, "the registry should hold eight predicates")
-	assert_eq(int(counts["checked"]), 8, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 11, "the registry should hold eleven predicates")
+	assert_eq(int(counts["checked"]), 11, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(FriendliesConstraints.checked_ids().size(), 8,
-		"the oracle checks eight predicates")
+	assert_eq(FriendliesConstraints.checked_ids().size(), 11,
+		"the oracle checks eleven predicates")
 
 
 func test_split_scope_modules_feed_the_facade_on_a_clean_save() -> void:
@@ -106,7 +106,7 @@ func test_a_minted_multi_nation_save_is_green() -> void:
 	var report := FriendliesConstraints.scan("friendlies")
 	assert_true(bool(report.get("ok", false)),
 		"a minted season reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 8, "the clean scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 11, "the clean scan did not run every predicate")
 
 
 func test_every_plant_trips_its_predicate_and_the_control_stays_clean() -> void:
@@ -241,4 +241,4 @@ func test_format_and_coverage_breaches_are_reported() -> void:
 	PLDatabase.execute("DELETE FROM save_competition;")
 	PLDatabase.execute("DELETE FROM save_meta WHERE key = 'competitions';")
 	report = FriendliesConstraints.scan("friendlies")
-	assert_eq(int(report.get("checked", 0)), 8, "the fallback active-league scan did not run")
+	assert_eq(int(report.get("checked", 0)), 11, "the fallback active-league scan did not run")

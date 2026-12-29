@@ -141,6 +141,13 @@ func _table_clubs(competition_id: String) -> Array:
 				competition_id, CompetitionRules.LEAGUE_STAGE]):
 			out.append(str(row["id"]))
 		return out
+	if LeagueGroups.regional(competition_id) and LeagueGroups.installed(competition_id):
+		for group_id in LeagueGroups.groups_of(competition_id):
+			for club_id in LeagueGroups.members(competition_id, str(group_id)):
+				if not out.has(club_id):
+					out.append(club_id)
+		out.sort()
+		return out
 	for row in PLDatabase.rows(
 			"SELECT DISTINCT id FROM (SELECT id FROM club WHERE competition_id = ? "
 			+ "UNION SELECT member_id AS id FROM competition_member WHERE competition_id = ? "

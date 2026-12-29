@@ -29,16 +29,15 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 	_briefing(items, lane, view)
 	_route_package(items, lane, view, vp, touch)
 	if can_show_strip(view):
-		var bottom: float = MarketMenu.place(items, SheetLane.MARGIN, lane.y, lane.width(),
-			touch, _verbs(view), 4)
-		lane.y = bottom + ChromeRhythm.CLEAR
+		var y: float = lane.y
+		y = MarketMenu.line(items, strip_line(view), SheetLane.MARGIN, y, lane.width())
+		y = MarketMenu.place(items, SheetLane.MARGIN, y, lane.width(), touch,
+			_verbs(view), 4)
+		lane.y = y + ChromeRhythm.CLEAR
 	_compliance(items, lane, view, touch)
 	var state := str(view.get("state", ""))
 	var window_open := bool((view.get("window", {}) as Dictionary).get("open", false))
-	var escape_free := bool(view.get("free_agent", false))
-	var terminal := state == MarketDealRecords.BLOCKED or state == MarketDealRecords.FAILED
-	if not bool(view.get("can_act", false)) and state != MarketDealRecords.SIGNED \
-			and (not window_open or (escape_free and not terminal)):
+	if not can_show_strip(view) and state != MarketDealRecords.SIGNED and not window_open:
 		lane.note(items, _window_line(view), 22.0, 6.0)
 
 
@@ -182,19 +181,84 @@ func _window_line(view: Dictionary) -> String:
 
 
 static func can_show_strip(view: Dictionary) -> bool:
-	if not bool(view.get("can_act", false)):
-		return false
 	var state := str(view.get("state", ""))
-	return state != MarketDealRecords.SIGNED and state != MarketDealRecords.BLOCKED \
-		and state != MarketDealRecords.FAILED
+	if state == MarketDealRecords.SIGNED:
+		return false
+	if state == MarketDealRecords.CLEARANCE_PENDING:
+		return true
+	if not (state in [MarketDealRecords.PROPOSED, MarketDealRecords.NEGOTIATING,
+			MarketDealRecords.AGREED, MarketDealRecords.FAILED,
+			MarketDealRecords.WITHDRAWN, MarketDealRecords.BLOCKED]):
+		return false
+	var window: Dictionary = view.get("window", {}) as Dictionary
+	return bool(window.get("open", false)) or bool(view.get("free_agent", false))
 
 
-func _verbs(_view: Dictionary) -> Array:
+static func can_loan_back(view: Dictionary) -> bool:
+	var deal: Dictionary = view.get("deal", {}) as Dictionary
+	var kind := str(view.get("kind", deal.get("kind", "")))
+	if kind == MarketDeals.LOAN:
+		return false
+	var from_id := str(view.get("from_id", deal.get("from_club_id", "")))
+	return from_id != ""
+
+
+static func strip_line(view: Dictionary) -> String:
+	var notice := str(view.get("notice", ""))
+	if notice != "":
+		return notice
+	var state := str(view.get("state", ""))
+	var window_open := bool((view.get("window", {}) as Dictionary).get("open", false))
+	if state in [MarketDealRecords.FAILED, MarketDealRecords.WITHDRAWN,
+			MarketDealRecords.BLOCKED]:
+		return "REWRITE TERMS TO RE-OPEN THIS DEAL"
+	if state == MarketDealRecords.CLEARANCE_PENDING and not window_open:
+		return "WINDOW SHUT · TERMS CANNOT CHANGE"
+	if not can_loan_back(view):
+		return "LOAN BACK NEEDS A PERMANENT SALE"
+	return "STEP IN ON THIS DEAL"
+
+
+static func verb_enabled(view: Dictionary, verb: String) -> bool:
+	if not can_show_strip(view):
+		return false
+	for item in _verbs(view):
+		var row: Dictionary = item
+		if str(row.get("verb", "")) == verb:
+			return not bool(row.get("disabled", false))
+	return false
+
+
+static func _verbs(view: Dictionary) -> Array:
+	var state := str(view.get("state", ""))
+	var window_open := bool((view.get("window", {}) as Dictionary).get("open", false))
+	var back := can_loan_back(view)
+	var force_on := false
+	var back_on := false
+	var block_on := false
+	var rewrite_on := false
+	if state in [MarketDealRecords.PROPOSED, MarketDealRecords.NEGOTIATING,
+			MarketDealRecords.AGREED]:
+		force_on = true
+		back_on = back
+		block_on = true
+		rewrite_on = true
+	elif state == MarketDealRecords.CLEARANCE_PENDING:
+		force_on = true
+		back_on = back
+		block_on = true
+		rewrite_on = window_open
+	elif state in [MarketDealRecords.FAILED, MarketDealRecords.WITHDRAWN]:
+		block_on = true
+		rewrite_on = true
+	elif state == MarketDealRecords.BLOCKED:
+		rewrite_on = true
 	return [
-		{"verb": "force", "label": "FORCE THE DEAL", "primary": true},
-		{"verb": "forceback", "label": "FORCE BUY + LOAN BACK"},
-		{"verb": "block", "label": "BLOCK THE DEAL"},
-		{"verb": "rewrite", "label": "REWRITE TERMS"},
+		{"verb": "force", "label": "FORCE THE DEAL", "primary": true,
+			"disabled": not force_on},
+		{"verb": "forceback", "label": "FORCE BUY + LOAN BACK", "disabled": not back_on},
+		{"verb": "block", "label": "BLOCK THE DEAL", "disabled": not block_on},
+		{"verb": "rewrite", "label": "REWRITE TERMS", "disabled": not rewrite_on},
 	]
 
 

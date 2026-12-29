@@ -13,14 +13,14 @@ static func append(out: Dictionary, club_id: String, _club: Dictionary,
 	out["squad_cache"] = cache
 	out["blocks"].append({"k": "door", "squad_door": true, "items": [{
 		"text": door_text(state), "id": "squadcols:open", "accent": "", "on": false}]})
-	out["blocks"].append(table_block(cache, state))
+	out["blocks"].append(_table_block(cache, state))
 
 
 static func door_text(state: Dictionary) -> String:
 	return "COLUMNS  ·  %s  ▾" % WikiSquadColumns.preset_of(state)
 
 
-static func table_block(cache: Dictionary, state: Dictionary) -> Dictionary:
+static func _table_block(cache: Dictionary, state: Dictionary) -> Dictionary:
 	WikiSquadCache.ensure_batches(cache, state.get("columns", []))
 	var columns := WikiSquadCache.visible_columns(cache, state)
 	var heads: Array = []
@@ -56,7 +56,7 @@ static func refresh(page: Dictionary, state: Dictionary) -> void:
 	var cache: Variant = page.get("squad_cache", {})
 	if not (cache is Dictionary) or (cache as Dictionary).is_empty():
 		return
-	var table := table_block(cache, state)
+	var table := _table_block(cache, state)
 	for raw in page.get("blocks", []):
 		var block: Dictionary = raw
 		if bool(block.get("squad_door", false)):

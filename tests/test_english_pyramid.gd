@@ -117,7 +117,7 @@ func test_the_bands_read_each_tier() -> void:
 
 func test_the_tier_graph_is_one_chain_per_country() -> void:
 	assert_eq(LeagueTiers.order(), ["PL", "CH", "L1", "L2", "NL", "LL", "LL2", "LL3", "LL4",
-		"BL", "BL2", "SA", "SB", "ER", "ED", "FL", "FL2", "LP1", "LP2", "JP", "CPL",
+		"BL", "BL2", "SA", "SB", "SC3", "SD", "ER", "ED", "FL", "FL2", "LP1", "LP2", "JP", "CPL",
 		"SPL", "SCH", "SL1", "SL2", "TSL", "TL1", "GSL", "GSL2", "CZ1", "CZ2", "ELS", "OBO",
 		"ABL", "AL2",
 		"EKS", "PL1", "ASV", "SUP", "DSL", "DSL2", "SSL", "SCL", "IPL", "IL2", "BSA", "BSB", "APD", "APN", "CPA", "CPB", "URU1", "URU2",

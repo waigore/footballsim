@@ -35,7 +35,7 @@
     "league:system": 33,
     "league:table": 53,
     "league:transfers": 15,
-    "league:war": 4,
+    "league:war": 12,
     "league:wizard": 4,
     "match:fixture-picker": 0,
     "match:goal-replay": 0,
@@ -46,10 +46,10 @@
     "shell:confirm": 0,
     "shell:menu": 0,
     "shell:settings": 0,
-    "wiki:cup": 182,
-    "wiki:league": 204,
-    "wiki:manager": 68,
-    "wiki:player": 102,
-    "wiki:team": 95
+    "wiki:cup": 181,
+    "wiki:league": 203,
+    "wiki:manager": 67,
+    "wiki:player": 101,
+    "wiki:team": 94
   }
 }

@@ -7,6 +7,26 @@ const GAP := 8.0
 const BUTTON_H := 44.0
 const INSET := 8.0
 const MIN_W := 148.0
+const LINE_H := 18.0
+const LINE_AFTER := 6.0
+
+
+static func line(items: Array, text: String, x: float, y: float, width: float) -> float:
+	if text == "":
+		return y
+	var height: float = SheetLane.line_h(LINE_H, LINE_AFTER, UiTheme.medium(),
+		SheetLane.NOTE_TEXT_SIZE)
+	items.append({"id": "", "kind": "note", "label": text,
+		"rect": Rect2(x, y, width, height)})
+	return y + height + LINE_AFTER
+
+
+static func line_width(text: String) -> float:
+	return ChromeRhythm.width(UiTheme.medium(), text, SheetLane.NOTE_TEXT_SIZE)
+
+
+static func fit(text: String, width: float) -> String:
+	return ChromeRhythm.fit(text, UiTheme.medium(), SheetLane.NOTE_TEXT_SIZE, width)
 
 
 static func is_menu(id: String) -> bool:
@@ -18,7 +38,7 @@ static func verb_of(id: String) -> String:
 
 
 static func button_width(label: String, primary: bool) -> float:
-	var size := 15 if primary else 12
+	var size: int = 15 if primary else 12
 	return maxf(MIN_W, ChromeRhythm.width(UiTheme.bold(), label, size) + INSET * 2.0)
 
 
@@ -35,11 +55,14 @@ static func columns(verbs: Array, width: float, max_cols: int) -> int:
 	if count <= 0:
 		return 1
 	var w: float = minf(strip_width(verbs), width)
-	var cols := mini(max_cols, count)
-	while cols > 1:
+	var options: Array = [1]
+	if max_cols >= 2 and count >= 2:
+		options.push_front(2)
+	if max_cols >= 4 and count >= 4:
+		options.push_front(4)
+	for cols in options:
 		if float(cols) * w + float(cols - 1) * GAP <= width + 0.01:
 			return cols
-		cols -= 1
 	return 1
 
 

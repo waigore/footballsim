@@ -89,26 +89,40 @@ static func entrants(competition_id: String, round_id: String) -> Array:
 
 
 static func has_stage(competition_id: String, round_id: String) -> bool:
+	var key := "stage|" + competition_id + "|" + round_id
+	var cached: Variant = LeagueTieQuietCache.lookup(key)
+	if cached != null:
+		return bool(cached)
 	if LeagueCup.has_round(competition_id, round_id):
+		LeagueTieQuietCache.put(key, true)
 		return true
 	if round_id != LEAGUE_STAGE:
+		LeagueTieQuietCache.put(key, false)
 		return false
 	var phase := PLDatabase.row(
 		"SELECT 1 AS n FROM league_fixture WHERE competition_id = ? AND stage = ? LIMIT 1;",
 		[competition_id, LEAGUE_STAGE])
-	return not phase.is_empty()
+	var found := not phase.is_empty()
+	LeagueTieQuietCache.put(key, found)
+	return found
 
 
 static func stage_complete(competition_id: String, round_id: String) -> bool:
 	if round_id != LEAGUE_STAGE:
 		return LeagueCup.round_complete(competition_id, round_id)
+	var key := "stage_done|" + competition_id + "|" + round_id
+	var cached: Variant = LeagueTieQuietCache.lookup(key)
+	if cached != null:
+		return bool(cached)
 	var pending := PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ? "
 		+ "AND stage = ? AND status <> 'played';", [competition_id, LEAGUE_STAGE])
 	var total := PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ? AND stage = ?;",
 		[competition_id, LEAGUE_STAGE])
-	return int(total.get("n", 0)) > 0 and int(pending.get("n", 0)) == 0
+	var complete := int(total.get("n", 0)) > 0 and int(pending.get("n", 0)) == 0
+	LeagueTieQuietCache.put(key, complete)
+	return complete
 
 
 static func stage_states(competition_id: String) -> Dictionary:

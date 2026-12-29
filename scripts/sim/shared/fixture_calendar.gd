@@ -9,17 +9,18 @@ const KICKOFF_TIMES := ["12:30", "15:00", "17:30"]
 const SECONDS_PER_DAY := 86400
 
 
-static func build(mode: String, rules: Dictionary, seed: int, competition_id: String = "PL") -> Array:
+static func build(mode: String, rules: Dictionary, seed: int, competition_id: String = "PL",
+		align_years: int = 0) -> Array:
 	var rows: Array = []
 	if mode == "real":
-		rows = real_rows(competition_id)
+		rows = real_rows(competition_id, align_years)
 	if rows.is_empty():
 		var ids: Array = TeamData.team_ids(competition_id)
 		rows = generate(ids, rules, seed, competition_id)
 	return rows
 
 
-static func real_rows(competition_id: String = "PL") -> Array:
+static func real_rows(competition_id: String = "PL", align_years: int = 0) -> Array:
 	if LeagueSave.current != null or LeagueLedger.bound():
 		return []
 	if not PLDatabase.table_exists("fixture"):
@@ -38,10 +39,13 @@ static func real_rows(competition_id: String = "PL") -> Array:
 	for i in range(rows.size()):
 		var row: Dictionary = rows[i]
 		var stored := int(row.get("matchday", 0))
+		var kickoff := str(row["kickoff"])
+		if align_years != 0:
+			kickoff = add_years(kickoff, align_years)
 		out.append({
 			"id": "real-" + tag + str(row["id"]),
 			"matchday": stored if stored > 0 else int(numbers[i]),
-			"kickoff": str(row["kickoff"]),
+			"kickoff": kickoff,
 			"kickoff_time": "",
 			"home": str(row["home_club_id"]),
 			"away": str(row["away_club_id"]),

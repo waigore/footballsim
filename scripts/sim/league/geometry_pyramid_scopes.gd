@@ -7,7 +7,8 @@ static func balance_breaches(active_leagues: Array) -> Array:
 	for pair in LeagueTiers.pairs(active_leagues):
 		var top := str((pair as Array)[0])
 		var bottom := str((pair as Array)[1])
-		if is_spain_pair(top, bottom):
+		if GeometrySpainScopes.is_pair(top, bottom) \
+				or GeometryItalyScopes.is_pair(top, bottom):
 			continue
 		var lower := LeagueRules.read(bottom)
 		var top_rules := LeagueRules.read(top)
@@ -34,7 +35,8 @@ static func balance_breaches(active_leagues: Array) -> Array:
 			found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_BALANCE,
 				"%s promotes %d but %s relegates %d" % [bottom, up, top, down]))
 	found.append_array(period_breaches(active_leagues))
-	found.append_array(spain_breaches(active_leagues))
+	found.append_array(GeometrySpainScopes.pyramid_breaches(active_leagues))
+	found.append_array(GeometryItalyScopes.pyramid_breaches(active_leagues))
 	found.append_array(filial_breaches(active_leagues))
 	found.append_array(ladder_breaches(active_leagues))
 	found.append_array(closed_breaches(active_leagues))
@@ -152,32 +154,6 @@ static func _declares(rules: Dictionary, want: Dictionary) -> bool:
 	return true
 
 
-static func is_spain_pair(top: String, bottom: String) -> bool:
-	return (top == "LL2" and bottom == "LL3") or (top == "LL3" and bottom == "LL4")
-
-
-static func spain_breaches(active_leagues: Array) -> Array:
-	var found: Array = []
-	for pair in [["LL2", "LL3"], ["LL3", "LL4"]]:
-		var top := str(pair[0])
-		var bottom := str(pair[1])
-		if not active_leagues.has(top) or not active_leagues.has(bottom):
-			continue
-		var top_rules := LeagueRules.read(top)
-		var down := int(top_rules.get("relegation_places", 0)) \
-			* maxi(int(top_rules.get("groups", 1)), 1)
-		var lower := LeagueRules.read(bottom)
-		var up := (int(lower.get("promotion_places", 0)) + 1) \
-			* maxi(int(lower.get("groups", 1)), 1)
-		if str(lower.get("playoff_format", "")) in [
-				LeagueSpainLadder.PRIMERA, LeagueSpainLadder.SEGUNDA]:
-			if up != down:
-				found.append(SeasonGeometryConstraints.breach(
-					SeasonGeometryConstraints.ID_SPAIN,
-					"%s promotes %d but %s relegates %d" % [bottom, up, top, down]))
-	return found
-
-
 static func filial_breaches(active_leagues: Array) -> Array:
 	var found: Array = []
 	for row in PLDatabase.rows(
@@ -187,6 +163,11 @@ static func filial_breaches(active_leagues: Array) -> Array:
 		if not active_leagues.has(tier):
 			continue
 		var senior_id := str(row["reserve_of"])
+		if LeagueTiers.country_of(tier) == "Italy" and tier == "SA":
+			found.append(SeasonGeometryConstraints.breach(
+				SeasonGeometryConstraints.ID_FILIAL,
+				"%s is an Italian reserve side in Serie A" % filial))
+			continue
 		var senior_tier := PLRepository.competition_of(senior_id)
 		if senior_tier == "":
 			continue

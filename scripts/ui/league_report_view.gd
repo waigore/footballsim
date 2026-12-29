@@ -52,10 +52,11 @@ static func _card(screen: Object, state: Dictionary) -> Dictionary:
 	var card: Dictionary = screen.state.report
 	var fx: Dictionary = card.get("fixture", {})
 	var events: Array = card.get("events", [])
-	var story := MatchStorylines.story(fx, events)
+	var summary := int(fx.get("summary_only", 0)) == 1
+	var story := {} if summary else MatchStorylines.story(fx, events)
 	return {
 		"fixture": fx, "events": events,
-		"highlights": card.get("highlights", []),
+		"highlights": [] if summary else card.get("highlights", []),
 		"day": str(fx.get("kickoff", "")),
 		"match_story": story,
 		"interests": state.get("interests", []),

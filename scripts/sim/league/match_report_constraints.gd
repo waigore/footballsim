@@ -34,6 +34,7 @@ const ID_CLIP_MOTION := "C-MATCH-25"
 const ID_CLIP_INEVITABLE := "C-MATCH-26"
 const ID_OWN_GOAL := "C-MATCH-27"
 const ID_OWN_GOAL_ROW := "C-MATCH-28"
+const ID_SUMMARY_ONLY := "C-MATCH-29"
 
 static var assert_on_breach := true
 static var audit_enabled := false
@@ -90,7 +91,7 @@ static func checked_ids() -> Array:
 		ID_CLIP_RUNNING, ID_GOAL_COUNT, ID_TIE_ROWS, ID_TIE_WINNER, ID_CLIP_GOAL_FRAME,
 		ID_CLIP_BLOCK, ID_CLIP_SCORE_LINE, ID_CLIP_OFFICIAL, ID_CLIP_MINUTE,
 		ID_CLIP_DETERMINISM, ID_CLIP_PATH, ID_CLIP_SHAPE, ID_CLIP_MOTION, ID_CLIP_INEVITABLE,
-		ID_OWN_GOAL, ID_OWN_GOAL_ROW]
+		ID_OWN_GOAL, ID_OWN_GOAL_ROW, ID_SUMMARY_ONLY]
 
 static func registry_counts() -> Dictionary:
 	return ConstraintRegistry.counts("match_report")

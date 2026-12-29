@@ -7,6 +7,7 @@ const AUTO_KEY := "auto_advance"
 const SETUP_KEY := "setup_done"
 
 static var resync_calls := 0
+static var quiet_installs := false
 
 var save: LeagueSave = null
 
@@ -132,7 +133,7 @@ func force_watch() -> bool:
 
 
 static func note_install() -> void:
-	if PLDatabase.get_db() == null:
+	if PLDatabase.get_db() == null or quiet_installs:
 		return
 	PLDatabase.execute(
 		"INSERT INTO save_meta (key, value) VALUES (?, '1') "

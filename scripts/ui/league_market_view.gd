@@ -85,6 +85,7 @@ static func hub(screen: Object) -> Dictionary:
 		"corridors": ClubLinkFlows.corridors(index, 4),
 		"touch": bool(screen.touch), "deal": "",
 		"loan_pick": str(screen.state.loan_pick),
+		"notice": LeagueMarketNotice.current(screen, day),
 	}
 
 

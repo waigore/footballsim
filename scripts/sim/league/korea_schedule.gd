@@ -11,11 +11,12 @@ static func handles(competition_id: String) -> bool:
 	return competition_id == TOP or competition_id == SECOND
 
 
-static func build(mode: String, rules: Dictionary, seed: int, competition_id: String) -> Array:
+static func build(mode: String, rules: Dictionary, seed: int, competition_id: String,
+		align_years: int = 0) -> Array:
 	if not handles(competition_id):
 		return []
 	if mode == "real":
-		var rows := FixtureCalendar.real_rows(competition_id)
+		var rows := FixtureCalendar.real_rows(competition_id, align_years)
 		if not rows.is_empty():
 			return FixtureRounds.pre_split(rows) if competition_id == TOP else rows
 	return FixtureRounds.split_pre_split(TeamData.team_ids(competition_id),

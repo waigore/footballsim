@@ -20,6 +20,9 @@ static func run() -> void:
 	LeagueSaveSchema.add_column("league_fixture", "job_accrued", "INTEGER NOT NULL DEFAULT 0")
 	LeagueSaveSchema.add_column("league_fixture", "watch_choice", "TEXT NOT NULL DEFAULT 'unset'")
 	LeagueSaveSchema.add_column("league_fixture", "venue", "TEXT NOT NULL DEFAULT ''")
+	LeagueSaveSchema.add_column("league_fixture", "summary_only", "INTEGER NOT NULL DEFAULT 0")
+	LeagueSaveSchema.add_column("league_player_stat", "summary_goals",
+		"INTEGER NOT NULL DEFAULT 0")
 	var hint_rows := LeagueSaveSchema.hint()
 	var owner := str(hint_rows[0]) if not hint_rows.is_empty() else "PL"
 	for table in ["league_fixture", "league_table", "league_player_stat"]:
@@ -30,6 +33,7 @@ static func run() -> void:
 	_rebuild_discipline_for_competition()
 	for table in LeagueSaveDdl.SEASON_TABLES:
 		LeagueSaveSchema.add_column(table, "season_index", "INTEGER NOT NULL DEFAULT 0")
+	LeagueSaveSchema.add_column("season_archive", "group_id", "TEXT NOT NULL DEFAULT ''")
 	for sql in LeagueSaveDdl.INDEXES:
 		PLDatabase.execute(sql)
 	create_two_table_index()
@@ -80,6 +84,7 @@ static func ensure(save: LeagueSave) -> void:
 
 	LeagueSaveSchema.add_column("match_event", "penalty")
 	LeagueSaveSchema.add_column("match_event", "second_yellow")
+	LeagueSaveSchema.add_column("season_archive", "group_id", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("match_event", "own_goal")
 	LeagueSaveSchema.add_column("goal_highlight", "penalty")
 	LeagueSaveSchema.add_column("goal_highlight", "own_goal")
@@ -95,6 +100,9 @@ static func ensure(save: LeagueSave) -> void:
 	LeagueSaveSchema.add_column("league_fixture", "job_accrued", "INTEGER NOT NULL DEFAULT 0")
 	LeagueSaveSchema.add_column("league_fixture", "watch_choice", "TEXT NOT NULL DEFAULT 'unset'")
 	LeagueSaveSchema.add_column("league_fixture", "venue", "TEXT NOT NULL DEFAULT ''")
+	LeagueSaveSchema.add_column("league_fixture", "summary_only", "INTEGER NOT NULL DEFAULT 0")
+	LeagueSaveSchema.add_column("league_player_stat", "summary_goals",
+		"INTEGER NOT NULL DEFAULT 0")
 	LeagueSaveSchema.add_column("club", "reserve_of", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("club", "away_kits", "TEXT NOT NULL DEFAULT '[]'")
 	LeagueSaveSchema.add_column("player", "roster", "TEXT NOT NULL DEFAULT 'senior'")
@@ -164,6 +172,7 @@ static func _rebuild_player_stat_for_season() -> void:
 	var sets := carried.duplicate()
 	if LeagueSaveSchema.columns("league_player_stat_pre_season").has("season_index"):
 		sets.append("season_index")
+	sets.append("summary_goals")
 	PLDatabase.execute(
 		"INSERT INTO league_player_stat (" + ", ".join(sets) + ") SELECT "
 		+ ", ".join(sets) + " FROM league_player_stat_pre_season;")

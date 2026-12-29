@@ -64,13 +64,6 @@ static func visible_columns(cache: Dictionary, state: Dictionary) -> Array:
 	return out
 
 
-static func _any_cell(id: String, cache: Dictionary) -> bool:
-	for raw in cache.get("squad", []):
-		if WikiSquadCells.cell_text(id, raw, cache) != "":
-			return true
-	return false
-
-
 static func hint_of(id: String, cache: Dictionary, state: Dictionary) -> String:
 	if id == "cond":
 		var bound := bool(cache["show_condition"]) if cache.has("show_condition") \
@@ -89,6 +82,13 @@ static func _auto_hidden(id: String, cache: Dictionary, state: Dictionary) -> bo
 	if (state.get("forced", []) as Array).has(id):
 		return false
 	return not _any_cell(id, cache)
+
+
+static func _any_cell(id: String, cache: Dictionary) -> bool:
+	for raw in cache.get("squad", []):
+		if WikiSquadCells.cell_text(id, raw, cache) != "":
+			return true
+	return false
 
 
 static func _needed(columns: Array) -> Dictionary:

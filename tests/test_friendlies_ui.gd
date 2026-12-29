@@ -145,3 +145,40 @@ func test_match_venue_reads_the_friendly_neutral_venue() -> void:
 	var venue := MatchVenue.of(fx, str(fx["home_club_id"]))
 	assert_true(bool(venue.get("neutral", false)), "a friendly neutral venue read as home")
 	assert_eq(str(venue.get("name", "")), str(fx["venue"]), "the friendly venue named another stadium")
+
+
+func test_staggered_friendly_cards_keep_their_own_next_dates() -> void:
+	var season = _fresh("staggered_cards")
+	PLDatabase.execute(
+		"UPDATE league_fixture SET kickoff = '2026-09-20' WHERE competition_id = 'FRH_PL';")
+	PLDatabase.execute(
+		"UPDATE league_fixture SET kickoff = '2027-01-15' WHERE competition_id = 'FRH_LL';")
+	var cards := LeaguePreseasonCards.preseason(season)
+	var england := {}
+	var spain := {}
+	for raw in cards:
+		var card: Dictionary = raw
+		if str(card.get("id", "")) == Friendlies.HOSTED_PREFIX + "PL":
+			england = card
+		if str(card.get("id", "")) == Friendlies.HOSTED_PREFIX + "LL":
+			spain = card
+	assert_false(england.is_empty(), "the England hosted cup lost its card")
+	assert_false(spain.is_empty(), "the Spain hosted cup lost its card")
+	assert_eq(str(england.get("next_date", "")), "2026-09-20",
+		"the England pre-season card lost its staggered date")
+	assert_eq(str(spain.get("next_date", "")), "2027-01-15",
+		"the Spain pre-season card lost its staggered date")
+	assert_ne(str(england.get("next_date", "")), str(spain.get("next_date", "")),
+		"staggered hosted cups collapsed into one date block")
+	var friendly := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = ? ORDER BY kickoff, id LIMIT 1;",
+		[Friendlies.HOSTED_PREFIX + "PL"])
+	assert_false(friendly.is_empty(), "the England hosted cup has no staggered fixture")
+	assert_eq(LeagueCalendarBoard.mark_token(str(friendly["competition_id"])), "ENGLAND CUP",
+		"the staggered cup did not keep its calendar name")
+	var filters := LeagueCalendarViewBuilder.filters(season, Friendlies.FILTER)
+	var has_friendly := false
+	for row in filters:
+		if str((row as Dictionary).get("id", "")) == Friendlies.FILTER:
+			has_friendly = true
+	assert_true(has_friendly, "the staggered calendar lost its FRIENDLY filter")

@@ -7,6 +7,7 @@ const ALERT_GAP := 4.0
 const CHIP_H := 28.0
 const TICK_H := 34.0
 const WATCH_ALL_W := 88.0
+const ROW_RESERVE := 296.0
 
 
 var alerts := ""
@@ -32,6 +33,8 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	live = str(view.get("focus", "")) == LeagueFieldFocus.INTEREST
 	var items: Array = row_lane(vp, view, "interest:search", "SEARCH CLUBS")
 	var row_h: float = 48.0 if touch else ROW_H
+	var club_h: float = UiChrome.tap_h(
+		InterestRows.club_height(48.0 if touch else ROW_H), touch)
 	var lane := SheetLane.new(vp, HEADER + 10.0, row_h, GAP)
 	lane.skip(field_h(touch) + 8.0)
 	var results: Array = view.get("results", [])
@@ -46,29 +49,30 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			"label": "AUTO ADVANCE · SKIP TO FOLLOWED CLUBS",
 			"checked": bool(view.get("auto", false))},
 			UiChrome.tap_h(42.0, touch), 6.0)
-	lane.caption(items, "YOUR CLUBS")
+	lane.row(items, {"id": "", "kind": "caption", "label": "YOUR CLUBS"},
+		InterestBoard.caption_h(), InterestBoard.BAND_GAP)
 	if not clubs.is_empty():
 		lane.row(items, {"id": "interest:news", "kind": "chip", "label": "TOI NEWS"},
 			UiChrome.tap_h(CHIP_H, touch), 6.0)
 	if clubs.is_empty():
-		items.append({"id": "", "kind": "note", "label": empty_note(touch),
-			"rect": lane.rect(24.0)})
+		lane.row(items, {"id": "", "kind": "note", "label": empty_note(touch)},
+			InterestBoard.note_h(), InterestBoard.BAND_GAP)
 	var open := str(view.get("alerts", ""))
 	for club in clubs:
 		var cid := str(club["id"])
 		var box := lane.row(items, {"id": EntityLabel.club_door(cid),
-			"kind": "club", "club": club})
+			"kind": "club", "club": club, "right_reserve": ROW_RESERVE}, club_h)
 		items.append({"id": "interest:remove:" + cid, "kind": "remove",
-			"rect": remove_rect(box, row_h, touch)})
+			"rect": remove_rect(box, club_h, touch)})
 		var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
 		var alerts_x: float = box.end.x - REMOVE_INSET - ALERT_W - ALERT_GAP
 		items.append({"id": "interest:watchall:" + cid, "kind": "chip",
 			"label": "WATCH ALL",
 			"rect": Rect2(alerts_x - WATCH_ALL_W - ALERT_GAP,
-				box.position.y + (row_h - chip_h) * 0.5, WATCH_ALL_W, chip_h)})
+				box.position.y + (club_h - chip_h) * 0.5, WATCH_ALL_W, chip_h)})
 		items.append({"id": "interest:alerts:" + cid, "kind": "chip",
 			"label": "ALERTS ▴" if open == cid else "ALERTS ▾",
-			"rect": Rect2(alerts_x, box.position.y + (row_h - chip_h) * 0.5,
+			"rect": Rect2(alerts_x, box.position.y + (club_h - chip_h) * 0.5,
 				ALERT_W, chip_h)})
 		if open != cid:
 			continue
