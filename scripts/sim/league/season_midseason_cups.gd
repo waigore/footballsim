@@ -6,7 +6,7 @@ const PHASES := {"UEFA": "conmebol", "CONMEBOL": "afc", "AFC": "flush"}
 
 
 static func load_pending(competition_id: String, stage: String, epoch: String) -> Array:
-	var cached: Variant = LeagueTieStore.QuietCache.fixtures_for(competition_id, stage)
+	var cached: Variant = LeagueTieQuietCache.fixtures_for(competition_id, stage)
 	if cached != null:
 		var out: Array = []
 		for raw in (cached as Array):
@@ -29,7 +29,7 @@ static func load_pending(competition_id: String, stage: String, epoch: String) -
 
 static func load_ties(competition_id: String, round_id: String) -> Dictionary:
 	var out := {}
-	var cached: Variant = LeagueTieStore.QuietCache.ties_for(competition_id, round_id)
+	var cached: Variant = LeagueTieQuietCache.ties_for(competition_id, round_id)
 	var rows: Array = cached if cached != null else PLDatabase.rows(
 		"SELECT * FROM cup_tie WHERE competition_id = ? AND round_id = ? "
 		+ "ORDER BY tie_index;", [competition_id, round_id])
@@ -144,7 +144,7 @@ static func _finish_cup_round(state: Dictionary, cid: String, rid: String, index
 		flush.flush_ties(cid, rid)
 	var ties: Dictionary = state["cup_ties"]
 	var done := ties_complete(ties)
-	LeagueTieStore.QuietCache.put("complete|" + cid + "|" + rid, done)
+	LeagueTieQuietCache.put("complete|" + cid + "|" + rid, done)
 	_record_tie_results(cid, rid, ties)
 	if not done:
 		_advance_cup(state)
@@ -310,7 +310,7 @@ static func _record_tie_results(cid: String, rid: String, ties: Dictionary) -> v
 		var home := str(tie.get("home_club_id", ""))
 		var away := str(tie.get("away_club_id", ""))
 		losses.append(away if winner == home else home)
-	LeagueTieStore.QuietCache.put_winners(cid, rid, wins, losses)
+	LeagueTieQuietCache.put_winners(cid, rid, wins, losses)
 
 
 static func _finish_stage(state: Dictionary, cid: String, rid: String, confederation: String,
@@ -321,10 +321,10 @@ static func _finish_stage(state: Dictionary, cid: String, rid: String, confedera
 	if not table:
 		flush.flush_ties(cid, rid)
 		complete = ties_complete(ties)
-		LeagueTieStore.QuietCache.put("complete|" + cid + "|" + rid, complete)
+		LeagueTieQuietCache.put("complete|" + cid + "|" + rid, complete)
 		_record_tie_results(cid, rid, ties)
 	else:
-		LeagueTieStore.QuietCache.invalidate_stage_complete(cid, rid)
+		LeagueTieQuietCache.invalidate_stage_complete(cid, rid)
 		complete = _stage_complete(cid, rid, confederation)
 	if not complete:
 		_advance_continental(state)

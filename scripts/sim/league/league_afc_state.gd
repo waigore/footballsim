@@ -67,7 +67,7 @@ static func draw_stage(season: LeagueSeason, competition_id: String, round_id: S
 			LeagueAfcKnockout.pairs_for(season, competition_id, round_id))
 	if drawn:
 		LeagueAfcPrize.round_paid(competition_id, round_id, season.save.current_date())
-		if not LeagueTieStore.QuietCache.enabled:
+		if not LeagueTieQuietCache.enabled:
 			AfcAccessConstraints.audit()
 	return drawn
 

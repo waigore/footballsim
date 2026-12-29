@@ -1149,7 +1149,7 @@ func test_the_kickoff_note_is_live_and_fitted_between_the_buttons_and_fixtures()
 	var fixtures := {}
 	var start_bottom := 0.0
 	for item in items:
-		if str(item.get("id", "")) == "kickoff_note":
+		if str(item.get("kind", "")) == "note":
 			note = item
 		if str(item.get("id", "")) == "start:south_america":
 			start_bottom = (item["rect"] as Rect2).end.y
@@ -1157,6 +1157,7 @@ func test_the_kickoff_note_is_live_and_fitted_between_the_buttons_and_fixtures()
 		if str(item.get("label", "")) == "FIXTURES":
 			fixtures = item
 	assert_false(note.is_empty(), "the live kickoff note row went missing")
+	assert_eq(str(note.get("id", "")), "", "the kickoff note acted clickable on hover")
 	assert_eq(str(note["label"]), july, "the kickoff note did not show the helper string")
 	assert_gte((note["rect"] as Rect2).position.y, start_bottom,
 		"the kickoff note did not sit below the Season Start buttons")
@@ -1168,7 +1169,7 @@ func test_the_kickoff_note_is_live_and_fitted_between_the_buttons_and_fixtures()
 	var has_note := false
 	var bare_fixtures_y := 0.0
 	for item in bare:
-		if str(item.get("id", "")) == "kickoff_note":
+		if str(item.get("kind", "")) == "note":
 			has_note = true
 	for item in sheet.wizard_board.extras:
 		if str(item.get("label", "")) == "FIXTURES":
@@ -1182,7 +1183,7 @@ func test_the_kickoff_note_is_live_and_fitted_between_the_buttons_and_fixtures()
 	var default_items: Array = sheet.wizard_layout(Vector2(1280, 720), screen.state.wizard)
 	var default_note := ""
 	for item in default_items:
-		if str(item.get("id", "")) == "kickoff_note":
+		if str(item.get("kind", "")) == "note":
 			default_note = str(item.get("label", ""))
 	assert_eq(default_note, "", "a one-nation wizard showed a mid-season note")
 	assert_true(LeagueWizardActions.press(screen, "wfloor:Brazil"),

@@ -178,7 +178,7 @@ static var _quiet_five: Dictionary = {}
 static func five_year(save: LeagueSave, season_index: int) -> Dictionary:
 	if save == null or not save.ensure_open():
 		return {}
-	if LeagueTieStore.QuietCache.enabled:
+	if LeagueTieQuietCache.enabled:
 		var key := "assoc_five|%d|%d" % [season_index, PLDatabase.db_epoch]
 		if _quiet_five.has(key):
 			return (_quiet_five[key] as Dictionary).duplicate()
@@ -222,7 +222,7 @@ static var _quiet_club_five: Dictionary = {}
 static func club_five_year(save: LeagueSave, season_index: int) -> Dictionary:
 	if save == null or not save.ensure_open():
 		return {}
-	if LeagueTieStore.QuietCache.enabled:
+	if LeagueTieQuietCache.enabled:
 		var key := "club_five|%d|%d" % [season_index, PLDatabase.db_epoch]
 		if _quiet_club_five.has(key):
 			return (_quiet_club_five[key] as Dictionary).duplicate()

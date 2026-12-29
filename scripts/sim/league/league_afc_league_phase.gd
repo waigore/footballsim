@@ -52,7 +52,7 @@ static func draw(season: LeagueSeason) -> bool:
 			return false
 		rows.append_array(_rows(str(zone), days, season.save.season_index()))
 	_install(rows)
-	LeagueTieStore.QuietCache.note_stage(LeagueAfc.ELITE, LeagueAfc.LEAGUE_STAGE)
+	LeagueTieQuietCache.note_stage(LeagueAfc.ELITE, LeagueAfc.LEAGUE_STAGE)
 	season.save.set_status("in_progress")
 	return true
 
