@@ -202,7 +202,7 @@ func _option(id: String, width: float, y: float, h: float, selected: Dictionary,
 		cache: Dictionary) -> Dictionary:
 	var spec := WikiSquadColumns.spec(id)
 	var pinned := WikiSquadColumns.PINNED.has(id)
-	var hint := WikiSquad.hint_of(id, cache, state)
+	var hint := WikiSquadCache.hint_of(id, cache, state)
 	return {
 		"kind": "option", "id": id, "head": str(spec.get("head", "")), "hint": hint,
 		"on": pinned or selected.has(id), "pinned": pinned, "rect": Rect2(0.0, y, width, h),

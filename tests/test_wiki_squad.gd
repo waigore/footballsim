@@ -171,27 +171,27 @@ func test_note_joins_labels_in_order_and_never_prints_codes() -> void:
 		"stand_in": "", "absences": {},
 	}
 	var player := {"id": "p1", "ovr": 65, "nationality": "Brazil"}
-	assert_eq(WikiSquad._note_text(player, cache), "PERMIT · 65 / 72 · U21 EXEMPT",
+	assert_eq(WikiSquadCells._note_text(player, cache), "PERMIT · 65 / 72 · U21 EXEMPT",
 		"the permit note did not join its labels in order")
 	cache["summary"] = {"permit_floor": 0}
 	cache["roster"]["p1"]["permit_reason"] = "permit"
-	assert_eq(WikiSquad._note_text(player, cache), "NO PERMIT · U21 EXEMPT",
+	assert_eq(WikiSquadCells._note_text(player, cache), "NO PERMIT · U21 EXEMPT",
 		"a zero permit floor did not read NO PERMIT")
 	cache["roster"]["p1"] = {"state": "unlisted", "reason": "list_full", "u21_exempt": 0,
 		"permit_state": "ok", "permit_reason": ""}
-	assert_eq(WikiSquad._note_text(player, cache), "THE LIST IS FULL",
+	assert_eq(WikiSquadCells._note_text(player, cache), "THE LIST IS FULL",
 		"a stored reason did not read through MarketDealCopy")
 	cache["competition_id"] = "J2L"
 	cache["roster"]["p1"] = {"state": "registered", "reason": "", "u21_exempt": 0,
 		"permit_state": "ok", "permit_reason": ""}
 	var thai := {"id": "p1", "ovr": 65, "nationality": "Thailand"}
-	assert_eq(WikiSquad._note_text(thai, cache), "PARTNER NATION EXEMPT",
+	assert_eq(WikiSquadCells._note_text(thai, cache), "PARTNER NATION EXEMPT",
 		"a Japan partner nation lost its plain note")
 	player["nationality"] = "Wales"
-	assert_eq(WikiSquad._note_text(player, cache), "FOREIGN",
+	assert_eq(WikiSquadCells._note_text(player, cache), "FOREIGN",
 		"a Japan foreign player lost the FOREIGN note")
 	cache["roster"]["p1"]["reason"] = "registered"
-	assert_eq(WikiSquad._note_text(player, cache), "FOREIGN",
+	assert_eq(WikiSquadCells._note_text(player, cache), "FOREIGN",
 		"a reason equal to the state still printed")
 
 
@@ -207,22 +207,22 @@ func test_optional_columns_auto_hide_unless_forced() -> void:
 	}
 	var state := WikiSquadColumns.normalize({"columns": WikiSquadColumns.DEFAULT_IDS,
 		"forced": []})
-	var cols := WikiSquad._visible_columns(cache, state)
+	var cols := WikiSquadCache.visible_columns(cache, state)
 	assert_false(cols.has("note"), "an empty NOTE column did not auto-hide")
 	assert_false(cols.has("status"), "an empty STATUS column did not auto-hide")
 	assert_true(cols.has("reg"), "the REG column hid with registration data present")
 	var forced := WikiSquadColumns.normalize({"columns": WikiSquadColumns.DEFAULT_IDS,
 		"forced": ["note", "status"]})
-	cols = WikiSquad._visible_columns(cache, forced)
+	cols = WikiSquadCache.visible_columns(cache, forced)
 	assert_true(cols.has("note"), "a forced NOTE column still hid")
 	assert_true(cols.has("status"), "a forced STATUS column still hid")
 	cache["registration"] = false
-	cols = WikiSquad._visible_columns(cache, forced)
+	cols = WikiSquadCache.visible_columns(cache, forced)
 	assert_false(cols.has("note"), "a forced NOTE column showed without registration data")
 	assert_false(cols.has("reg"), "the REG column showed without registration data")
 	cache["registration"] = true
 	cache["show_condition"] = false
-	cols = WikiSquad._visible_columns(cache, state)
+	cols = WikiSquadCache.visible_columns(cache, state)
 	assert_false(cols.has("cond"), "the COND column showed without a bound season")
 
 
@@ -394,3 +394,140 @@ func _condition_queries() -> int:
 		if str(sql).contains("player_condition"):
 			count += 1
 	return count
+
+
+func test_cells_format_attribute_and_stat_columns() -> void:
+	var cache := {
+		"stand_in": "p_gk", "show_condition": true,
+		"batches": {"avg5": {"p1": 7.0}, "cond": {"p1": 0.8}},
+	}
+	var outfield := {
+		"id": "p1", "number": 9, "name": "A. Player", "pos": "ST", "age": 22, "ovr": 70,
+		"nationality": "Brazil", "role": "out", "pac": 76,
+		"subs": {"dribbling": 75, "sprint_speed": 82},
+		"extras": {"potential": 80, "weak_foot": 0, "skill_moves": 3,
+			"international_reputation": 0},
+	}
+	var keeper := {"id": "p_gk", "number": 1, "name": "K. Keeper", "pos": "ST", "age": 30,
+		"ovr": 68, "nationality": "Nowhere", "role": "GK",
+		"gk": {"div": 77, "han": 74, "kic": 70, "ref": 72, "spd": 45}}
+	assert_eq(WikiSquadCells.cell_text("num", outfield, cache), "9", "NUM lost the number")
+	assert_eq(WikiSquadCells.cell_text("player", outfield, cache), "A. Player",
+		"PLAYER lost the name")
+	assert_eq(WikiSquadCells.cell_text("pos", outfield, cache), "ST", "POS lost the position")
+	assert_eq(WikiSquadCells.cell_text("pos", keeper, cache), "GK",
+		"the stand-in did not read GK")
+	assert_eq(WikiSquadCells.cell_text("nat", outfield, cache), "BRA",
+		"NAT lost the country code")
+	assert_eq(WikiSquadCells.cell_text("nat", keeper, cache), "—",
+		"an unknown nationality did not read a dash")
+	assert_eq(WikiSquadCells.cell_text("age", outfield, cache), "22", "AGE lost the age")
+	assert_eq(WikiSquadCells.cell_text("ovr", outfield, cache), "70", "OVR lost the rating")
+	assert_eq(WikiSquadCells.cell_text("cond", outfield, cache),
+		SeasonCondition.band(0.8), "COND read the wrong band")
+	assert_eq(WikiSquadCells.cell_text("cond", outfield, {"show_condition": false}), "—",
+		"COND showed without a bound season")
+	assert_eq(WikiSquadCells.cell_text("avg5", outfield, cache), "7.0",
+		"AVG 5 did not format the average")
+	assert_eq(WikiSquadCells.cell_text("avg5", keeper, cache), "—",
+		"a player without form read a number")
+	assert_eq(WikiSquadCells.cell_text("pac", outfield, cache), "76",
+		"a face attribute lost its value")
+	assert_eq(WikiSquadCells.cell_text("pac", keeper, cache), "",
+		"an outfield attribute painted on a keeper")
+	assert_eq(WikiSquadCells.cell_text("div", keeper, cache), "77",
+		"a keeper attribute lost its value")
+	assert_eq(WikiSquadCells.cell_text("div", outfield, cache), "",
+		"a keeper attribute painted on an outfield player")
+	assert_eq(WikiSquadCells.cell_text("dribbling", outfield, cache), "75",
+		"a detailed attribute lost its value")
+	assert_eq(WikiSquadCells.cell_text("pot", outfield, cache), "80", "POT lost its value")
+	assert_eq(WikiSquadCells.cell_text("wf", outfield, cache), "—",
+		"an empty extra did not read a dash")
+	assert_eq(WikiSquadCells.cell_text("sm", outfield, cache), "3", "SM lost its value")
+	assert_eq(WikiSquadCells.cell_text("unknown", outfield, cache), "",
+		"an unknown column painted text")
+
+
+func test_cell_text_reads_season_contract_notes_and_status() -> void:
+	var cache := {
+		"registration": true, "competition_id": "PL", "summary": {"permit_floor": 0},
+		"roster": {
+			"p1": {"state": "registered", "reason": null, "u21_exempt": null,
+				"permit_state": "ok", "permit_reason": ""},
+			"p2": {"state": null, "reason": "", "u21_exempt": 0,
+				"permit_state": "ineligible", "permit_reason": null},
+		},
+		"stand_in": "p_gk", "absences": {"p1": "INJ", "p_gk": "INJ"},
+		"save": true,
+		"batches": {
+			"stats": {"p1": {"apps": 5, "goals": 2, "assists": 1, "yellow": 1, "red": 0}},
+			"contract": {"p1": {"wage": 12000, "end_date": "2028-06-30"},
+				"p3": {"wage": 1000, "end_date": ""}},
+		},
+	}
+	var p1 := {"id": "p1", "ovr": 65, "nationality": "England"}
+	var p2 := {"id": "p2", "ovr": 60, "nationality": "England"}
+	var p3 := {"id": "p3", "ovr": 60, "nationality": "England"}
+	var missing := {"id": "p9", "ovr": 50, "nationality": "England"}
+	assert_eq(WikiSquadCells.cell_text("reg", p1, cache), "REGISTERED",
+		"REG lost the registration state")
+	assert_eq(WikiSquadCells.cell_text("reg", p2, cache), "REGISTERED",
+		"a null roster state did not fall back to REGISTERED")
+	assert_eq(WikiSquadCells.cell_text("reg", missing, cache), "REGISTERED",
+		"a missing roster row did not fall back to REGISTERED")
+	assert_eq(WikiSquadCells.cell_text("apps", p1, cache), "5", "APPS lost the season stat")
+	assert_eq(WikiSquadCells.cell_text("apps", missing, cache), "0",
+		"a player without a stat line did not read zero")
+	assert_eq(WikiSquadCells.cell_text("wage", p1, cache), MarketWages.weekly(12000),
+		"WAGE did not format the weekly pay")
+	assert_eq(WikiSquadCells.cell_text("expires", p1, cache),
+		"30/JUN/2028", "EXPIRES lost the contract date")
+	assert_eq(WikiSquadCells.cell_text("expires", p3, cache), "—",
+		"an empty contract date did not read a dash")
+	assert_eq(WikiSquadCells.cell_text("expires", missing, cache), "—",
+		"a missing contract did not read a dash")
+	var unsaved := {"save": false}
+	assert_eq(WikiSquadCells.cell_text("apps", p1, unsaved), "—",
+		"season stats showed without a save")
+	assert_eq(WikiSquadCells.cell_text("wage", p1, unsaved), "—",
+		"a contract showed without a save")
+	assert_eq(WikiSquadCells.cell_text("note", p1, cache), "",
+		"a clean registered player gained a note")
+	assert_eq(WikiSquadCells.cell_text("note", p2, cache),
+		MarketDealCopy.reason(MarketRegistration.PERMIT),
+		"an ineligible player lost the default permit note")
+	assert_eq(WikiSquadCells.cell_text("note", missing, cache), "",
+		"a player outside the roster gained a note")
+	var unregistered := cache.duplicate(true)
+	unregistered["registration"] = false
+	assert_eq(WikiSquadCells.cell_text("note", p1, unregistered), "",
+		"a note showed without registration data")
+	assert_eq(WikiSquadCells.cell_text("status", p1, cache), "INJ",
+		"STATUS lost the injury label")
+	assert_eq(WikiSquadCells.cell_text("status", {"id": "p_gk"}, cache),
+		"INJ" + WikiAbsence.SEPARATOR + "STAND-IN",
+		"the stand-in did not join its status labels")
+	var stand_only := {"stand_in": "p_gk", "absences": {}}
+	assert_eq(WikiSquadCells.cell_text("status", {"id": "p_gk"}, stand_only), "STAND-IN",
+		"a healthy stand-in lost its STAND-IN label")
+
+
+func test_cache_hints_batches_and_default_competition() -> void:
+	var state := WikiSquadColumns.default_state()
+	assert_eq(WikiSquadCache.hint_of("age", {}, state), "",
+		"a plain column gained a hint")
+	var cond_hint := "" if SeasonCondition.enabled() else "SEASON ONLY"
+	assert_eq(WikiSquadCache.hint_of("cond", {}, state), cond_hint,
+		"a missing condition binding gave the wrong hint")
+	var cache := {"club_id": "c1", "save": false, "show_condition": false, "batches": {}}
+	WikiSquadCache.ensure_batches(cache, ["apps", "wage"])
+	assert_eq(cache["batches"].get("stats", null), {},
+		"an unsaved season batch did not stay empty")
+	assert_eq(cache["batches"].get("contract", null), {},
+		"an unsaved contract batch did not stay empty")
+	_fresh("Squad Cache Default")
+	var club := _club()
+	var built := WikiSquadCache.build(club, {})
+	assert_eq(str(built.get("competition_id", "")), "PL",
+		"a build without summary data lost the club's competition")
