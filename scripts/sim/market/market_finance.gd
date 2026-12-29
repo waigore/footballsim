@@ -38,9 +38,10 @@ static func bootstrap(save: LeagueSave) -> Dictionary:
 	var written := 0
 	var values: Array = []
 	var bindings: Array = []
+	var full := save.full_actives()
 	for club in PLDatabase.rows("SELECT * FROM club ORDER BY id;"):
 		var cid := str(club.get("competition_id", ""))
-		if not save.actives.has(cid):
+		if not full.has(cid):
 			continue
 		var revenue := MarketWages.revenue_anchor(club)
 		var clubs := int(save.rules_for(cid).get("clubs", 20))

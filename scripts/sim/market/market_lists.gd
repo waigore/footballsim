@@ -167,10 +167,14 @@ static func submit_all(date: String = "") -> Dictionary:
 
 static func submit_all_state(date: String = "") -> Dictionary:
 	var rows: Array = []
+	var full := LeagueSave.current.full_actives() if LeagueSave.current != null else []
 	for row in PLDatabase.rows(
 			"SELECT id, competition_id FROM club WHERE stub = 0 AND competition_id <> '' "
 			+ "ORDER BY id;"):
-		rows.append([str(row["id"]), str(row.get("competition_id", ""))])
+		var cid := str(row.get("competition_id", ""))
+		if not full.is_empty() and not full.has(cid):
+			continue
+		rows.append([str(row["id"]), cid])
 	return {"rows": rows, "index": 0, "date": date, "done": rows.is_empty(),
 		"pending": true, "out": {"ok": true, "submitted": 0, "provisional": 0, "frozen": 0,
 			"shed": 0, "relisted": 0}}
