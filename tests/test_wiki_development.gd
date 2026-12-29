@@ -564,3 +564,41 @@ func test_the_family_table_sorts_by_phase_and_trend_ranks() -> void:
 			continue
 		assert_false(seen_empty, "an empty trend sorted above a real trend")
 		assert_true(int(key) >= 0 and int(key) <= 1, "a trend rank left the enum order")
+
+
+func test_the_academy_and_family_keys_rank_every_phase() -> void:
+	assert_eq(WikiTeamAcademy._phase_rank("GROW"), 0, "GROW did not rank 0")
+	assert_eq(WikiTeamAcademy._phase_rank("PEAK"), 1, "PEAK did not rank 1")
+	assert_eq(WikiTeamAcademy._phase_rank("DECL"), 2, "DECL did not rank 2")
+	assert_null(WikiTeamAcademy._phase_rank("—"), "a missing phase did not stay empty")
+	var season := _fresh("Dev Growth Ranks")
+	var youth := _academy_player()
+	var row := {"player_id": str(youth["id"]), "sub_exact": "{}"}
+	var growing: Array = WikiPlayerDevelopment._families(row, "ST", 27.0, 20.0)
+	var declining: Array = WikiPlayerDevelopment._families(row, "ST", 27.0, 40.0)
+	for group in [growing, declining]:
+		var table: Dictionary = (group as Array)[0]
+		assert_eq(str(table.get("table_id", "")), "player.development",
+			"a family table lost its table id")
+		assert_gt((table.get("rows", []) as Array).size(), 0, "a family table lost its rows")
+		for raw in table.get("rows", []):
+			var keys: Array = (raw as Dictionary).get("sort_keys", [])
+			assert_eq(keys.size(), 5, "a family row lost aligned sort keys")
+			assert_true(keys[3] != null and int(keys[3]) >= 0 and int(keys[3]) <= 2,
+				"a family phase rank left GROW..DECL")
+	var growing_phases: Array = []
+	var growing_trends: Array = []
+	for raw in (growing[0] as Dictionary).get("rows", []):
+		var keys: Array = (raw as Dictionary)["sort_keys"]
+		growing_phases.append(keys[3])
+		growing_trends.append(keys[4])
+	assert_true(growing_phases.has(0), "the growing families did not rank GROW")
+	assert_true(growing_trends.has(0), "the growing families did not rank their trend up")
+	var declining_phases: Array = []
+	var declining_trends: Array = []
+	for raw in (declining[0] as Dictionary).get("rows", []):
+		var keys: Array = (raw as Dictionary)["sort_keys"]
+		declining_phases.append(keys[3])
+		declining_trends.append(keys[4])
+	assert_true(declining_phases.has(2), "the declining families did not rank DECL")
+	assert_true(declining_trends.has(1), "the declining families did not rank their trend down")

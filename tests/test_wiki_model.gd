@@ -591,3 +591,32 @@ func test_a_snapshot_fixture_table_falls_back_when_gw_is_unavailable() -> void:
 	for raw in fixtures.get("rows", []):
 		after.append(str(((raw as Dictionary)["cells"] as Array)[0]))
 	assert_eq(after, before, "a saved gw sort reordered the snapshot shape")
+
+
+func test_assist_leaders_and_in_sim_scorers_carry_typed_keys() -> void:
+	var assists := WikiLeague.leader_rows(3, "assists", "")
+	assert_false(assists.is_empty(), "assist leaders returned no rows")
+	for raw in assists:
+		var keys: Array = (raw as Dictionary).get("sort_keys", [])
+		assert_eq(keys.size(), 4, "an assist leader row lost aligned keys")
+		assert_eq(typeof(keys[3]), TYPE_INT, "an assist leader count was not numeric")
+	PLSimStats.clear()
+	var scorer := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var mate := TestSquad.id_of("ENG-MUN1", "B. Mbeumo")
+	var summary := {
+		"home": "ENG-MUN1", "away": "ENG-MCI1", "score": [2, 0],
+		"players": [
+			{"player_id": scorer, "minutes": 90, "goals": 2, "assists": 0, "rating": 8.0},
+			{"player_id": mate, "minutes": 90, "goals": 0, "assists": 1, "rating": 7.0},
+		],
+	}
+	assert_true(PLSimStats.record(summary), "the in-sim ledger did not record")
+	var page := WikiModel.page(WikiModel.LEAGUE, "")
+	var league := WikiTableChecks.tables(self, "league", page)
+	var insim: Dictionary = league.get("league.insim_scorers", {})
+	assert_false(insim.is_empty(), "the in-sim scorers table is missing")
+	WikiTableChecks.sorted_keys(self, insim, "goals", "desc")
+	WikiTableChecks.sorted_keys(self, insim, "apps", "desc")
+	WikiTableChecks.sorted_keys(self, insim, "club", "asc")
+	WikiTableChecks.sorted_keys(self, insim, "player", "asc")
+	PLSimStats.clear()
