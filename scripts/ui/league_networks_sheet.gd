@@ -35,20 +35,20 @@ func _filters(items: Array, lane: SheetLane, vp: Vector2, view: Dictionary,
 		touch: bool) -> void:
 	var chips: Array = view.get("chips", [])
 	var usable := ResponsiveGrid.usable_width(vp)
-	var cols := WIDE_CHIPS if usable >= WIDE_MIN else NARROW_CHIPS
+	var cols: int = WIDE_CHIPS if usable >= WIDE_MIN else NARROW_CHIPS
 	var cell_w := ResponsiveGrid.cell_width(usable, cols, ResponsiveGrid.GUTTER)
 	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
 	var top := lane.y
 	for i in range(chips.size()):
 		var chip: Dictionary = chips[i]
-		var col := i % cols
+		var col: int = i % cols
 		var row_index := int(float(i) / float(cols))
-		var x := ResponsiveGrid.cell_x(col, cols, cell_w, ResponsiveGrid.GUTTER)
+		var x: float = ResponsiveGrid.cell_x(col, cols, cell_w, ResponsiveGrid.GUTTER)
 		items.append({"id": str(chip.get("id", "")), "kind": "button",
 			"label": str(chip.get("label", "")),
 			"primary": bool(chip.get("selected", false)),
 			"rect": Rect2(x, top + float(row_index) * (chip_h + CHIP_GAP), cell_w, chip_h)})
-	var rows := int(ceil(float(chips.size()) / float(cols)))
+	var rows: int = int(ceil(float(chips.size()) / float(cols)))
 	lane.y = top + float(rows) * (chip_h + CHIP_GAP) + ChromeRhythm.CLEAR
 
 
@@ -98,11 +98,11 @@ static func _needs_wrap(link: Dictionary, cell_w: float) -> bool:
 
 
 static func _link_height(narrow: bool, touch: bool) -> float:
-	var main_box := ChromeRhythm.box_h(UiTheme.bold(), 12)
-	var sub_box := ChromeRhythm.box_h(UiTheme.medium(), 9)
-	var lines := 2.0 if narrow else 1.0
-	var span := main_box + ChromeRhythm.CLEAR + sub_box * lines
-	var floor_h := LINK_H_NARROW if narrow else LINK_H
+	var main_box: float = ChromeRhythm.box_h(UiTheme.bold(), 12)
+	var sub_box: float = ChromeRhythm.box_h(UiTheme.medium(), 9)
+	var lines: float = 2.0 if narrow else 1.0
+	var span: float = main_box + ChromeRhythm.CLEAR + sub_box * lines
+	var floor_h: float = LINK_H_NARROW if narrow else LINK_H
 	return UiChrome.tap_h(maxf(floor_h, span + ChromeRhythm.INSET_Y * 2.0 + 2.0), touch)
 
 
