@@ -1362,6 +1362,47 @@ func test_free_agents_omit_average_toggles_and_keep_compare() -> void:
 
 	_radar_seed()
 
+
+func test_only_one_compare_door_shows_when_a_comparison_is_active() -> void:
+	_radar_seed()
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var other := TestSquad.id_of("ENG-MUN1", "Casemiro")
+	var state := WikiRadarState.new()
+	state.compare_id = other
+	var page := WikiPlayer.page(outfield, "SIMPLIFIED", state)
+	var compare_doors := 0
+	var compare_labels := 0
+	var action_ids: Array = []
+	for raw in _radar_all(page, "door"):
+		for raw_item in (raw as Dictionary).get("items", []):
+			var item: Dictionary = raw_item
+			var id := str(item.get("id", ""))
+			if id == "radar:COMPARE":
+				compare_doors += 1
+			if str(item.get("text", "")) == "COMPARE: CASEMIRO":
+				compare_labels += 1
+			if id == "radar:SQUAD" or id == "radar:LEAGUE":
+				action_ids.append(id)
+	assert_eq(compare_doors, 1, "the active comparison showed more than one compare door")
+	assert_eq(compare_labels, 1, "the active comparison repeated the compare label")
+	assert_eq(action_ids, ["radar:SQUAD", "radar:LEAGUE"],
+		"the action row lost its overlay toggles or kept a duplicate compare button")
+	state.compare_id = ""
+	var cleared := WikiPlayer.page(outfield, "SIMPLIFIED", state)
+	var cleared_doors := 0
+	var cleared_play_doors := 0
+	for raw in _radar_all(cleared, "door"):
+		for raw_item in (raw as Dictionary).get("items", []):
+			var item: Dictionary = raw_item
+			if str(item.get("id", "")) == "radar:COMPARE":
+				cleared_doors += 1
+			if str(item.get("text", "")) == "COMPARE PLAYER":
+				cleared_play_doors += 1
+	assert_eq(cleared_doors, 1, "the cleared page did not show one compare door")
+	assert_eq(cleared_play_doors, 1, "the cleared page did not show one COMPARE PLAYER label")
+	_radar_seed()
+
+
 func test_layout_splits_lanes_on_wide_screens_and_stacks_narrow() -> void:
 	_radar_seed()
 	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")

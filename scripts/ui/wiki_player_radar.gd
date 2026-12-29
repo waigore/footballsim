@@ -43,9 +43,10 @@ static func blocks(p: Dictionary, club: Dictionary, state: WikiRadarState) -> Ar
 		actions.append({"text": "SQUAD AVG", "id": "radar:SQUAD", "on": bool(state.squad)})
 	if not league.is_empty():
 		actions.append({"text": "LEAGUE AVG", "id": "radar:LEAGUE", "on": bool(state.league)})
-	var compare_text := "COMPARE PLAYER" if compare_id == "" else "COMPARE: " + compare_name
-	actions.append({"text": compare_text, "id": "radar:COMPARE"})
-	out.append({"k": "door", "lane": "radar", "items": actions})
+	if compare_id == "":
+		actions.append({"text": "COMPARE PLAYER", "id": "radar:COMPARE"})
+	if not actions.is_empty():
+		out.append({"k": "door", "lane": "radar", "items": actions})
 	if compare_id != "":
 		out.append({"k": "door", "lane": "radar", "items": [
 			{"text": "COMPARE: " + compare_name, "id": "radar:COMPARE", "weight": 0.85},
