@@ -86,7 +86,8 @@ static func _check_row(found: Array, row: Dictionary) -> void:
 
 static func _check_role(found: Array, row: Dictionary, subs: Dictionary, player_id: String,
 		role: String) -> void:
-	var keeper := role == "GK"
+	var effective: String = str(row.get("role", "")) if role == "" else role
+	var keeper: bool = effective == "GK"
 	for mode in [StatRadar.FACE, StatRadar.GROUPS]:
 		var got := StatRadar.shared().profile(player_id, mode, role)
 		_expect_profile(found, got, row, subs, keeper, mode)
@@ -170,7 +171,7 @@ static func _averages(club_rows: Array, league_rows: Array, club: String,
 	var found: Array = []
 	for role in ["CM", "GK"]:
 		for mode in [StatRadar.FACE, StatRadar.GROUPS]:
-			var keeper := role == "GK"
+			var keeper: bool = role == "GK"
 			_check_average(found, StatRadar.shared().squad_average(club, role, mode),
 				club_rows, keeper, mode, "club %s" % club)
 			_check_average(found, StatRadar.shared().league_average(competition, role, mode),
