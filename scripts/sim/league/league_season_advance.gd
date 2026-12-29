@@ -93,56 +93,13 @@ static func _prepare(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 		return {"ok": true, "result": stopped}
 	ctx["date"] = date
 	ctx["due"] = season.record.fixtures.pending_upto(date)
-	var playable := FixtureScheduler.playable(season.save, ctx["due"])
-	ctx["queue"] = []
-	ctx["fast_queue"] = []
-	for raw in playable:
-		var row: Dictionary = raw
-		if _full_path(season.save, row):
-			(ctx["queue"] as Array).append(row)
-		else:
-			(ctx["fast_queue"] as Array).append(row)
+	ctx["queue"] = FixtureScheduler.playable(season.save, ctx["due"])
 	ctx["played"] = []
 	ctx["pending"] = []
 	for i in range((ctx["queue"] as Array).size()):
 		var index := i
 		job.push(func() -> Dictionary: return _fixture(ctx, index, job))
-	if not (ctx["fast_queue"] as Array).is_empty():
-		job.push(func() -> Dictionary: return _fast_day(ctx, job))
 	job.push(func() -> Dictionary: return _finish(ctx, job))
-	return {"ok": true}
-
-
-static func _full_path(save: LeagueSave, fx: Dictionary) -> bool:
-	var cid := str(fx.get("competition_id", ""))
-	if save.is_full(cid):
-		return true
-	if int((fx as Dictionary).get("watched", 0)) == 1:
-		return true
-	var home := str(fx.get("home_club_id", ""))
-	var away := str(fx.get("away_club_id", ""))
-	return LeagueInterest.follows(save, home) or LeagueInterest.follows(save, away)
-
-
-static func _fast_day(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
-	var season: LeagueSeason = ctx["season"]
-	var state: Variant = ctx.get("fast_day")
-	if not (state is Dictionary) or (state as Dictionary).is_empty():
-		if job != null and job.stop_requested and (ctx["played"] as Array).is_empty():
-			ctx["halt"] = true
-			return {"ok": true}
-		state = LeagueSeasonSim.fast_day_begin(season, ctx["fast_queue"])
-		ctx["fast_day"] = state
-		if (state as Dictionary).is_empty():
-			ctx["fast_day"] = null
-			return {"ok": true}
-	job.label = LeagueSeasonSim.FAST_LABEL
-	if not LeagueSeasonSim.fast_day_step(state as Dictionary, LeagueSeasonSim.fast_budget_usec):
-		return {"ok": true, "again": true}
-	var reports: Array = (state as Dictionary).get("reports", [])
-	(ctx["played"] as Array).append_array(reports)
-	ctx["fast_day"] = null
-	job.label = ""
 	return {"ok": true}
 
 

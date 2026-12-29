@@ -14,8 +14,6 @@ var ok := false
 func setup() -> void:
 	save_dir = TestScratch.dir("saves_fast_detail_2884")
 	cache_dir = TestScratch.dir("cache_fast_detail_2884")
-	SeasonAdvanceConstraints.assert_on_breach = false
-	ConstraintOracles.assert_on_breach = false
 	PLDatabase.cache_dir = cache_dir
 	TestScratch.save_dir = save_dir
 	_clean()
@@ -25,10 +23,6 @@ func setup() -> void:
 	if base == null:
 		ok = false
 		return
-	FriendliesWindows.clear_friendlies("")
-	PLDatabase.execute("DELETE FROM player_condition;")
-	PLDatabase.execute("DELETE FROM player_form;")
-	PLRepository.shared().invalidate()
 	mark_fast(base, ["CH"])
 	TestSeasonMint.snapshot(base, save_dir, BASE)
 	base.close()
@@ -36,9 +30,6 @@ func setup() -> void:
 
 
 func teardown() -> void:
-	SeasonAdvanceConstraints.assert_on_breach = true
-	ConstraintOracles.assert_on_breach = true
-	LeagueSeasonSim.fast_budget_usec = LeagueBusyJob.BUDGET_USEC
 	for season in opened:
 		season.close()
 	opened.clear()
@@ -69,54 +60,6 @@ func mark_fast(season, ids: Array) -> void:
 	season.save.reload()
 	season.rules_by = season.save.rules_by
 	season.rules = season.save.rules
-	PLDatabase.execute(
-		"INSERT INTO save_meta (key, value) VALUES ('fast_roster_gen', '1') "
-		+ "ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT);")
-
-
-func next_date(season, cid: String, after: String = "") -> String:
-	var best := ""
-	for fx in season.record.fixtures.all():
-		if str(fx.get("competition_id", "")) != cid:
-			continue
-		if str(fx.get("status", "")) == "played":
-			continue
-		var date := str(fx.get("kickoff", ""))
-		if after != "" and date < after:
-			continue
-		if best == "" or date < best:
-			best = date
-	return best
-
-
-func add_days(date: String, days: int) -> String:
-	return FixtureCalendar.add_days(date, days)
-
-
-func set_date(season, date: String) -> void:
-	season.save.set_date(date)
-	season.save.set_matchday(season.matchday_of(date))
-
-
-func play_day(season, date: String, budget: int = -1) -> Dictionary:
-	set_date(season, date)
-	LeagueSeasonSim.fast_budget_usec = budget if budget >= 0 else -1
-	var job: LeagueBusyJob = LeagueSeasonAdvance.begin(season)
-	var result: Dictionary = job.run_to_end()
-	LeagueSeasonSim.fast_budget_usec = LeagueBusyJob.BUDGET_USEC
-	return result
-
-
-func advance_to(season, target: String, budget: int = -1) -> Dictionary:
-	LeagueSeasonSim.fast_budget_usec = budget if budget >= 0 else -1
-	var job: LeagueBusyJob = LeagueSeasonAdvance.to_date(season, target)
-	var result: Dictionary = job.run_to_end()
-	LeagueSeasonSim.fast_budget_usec = LeagueBusyJob.BUDGET_USEC
-	return result
-
-
-func count(sql: String, binds: Array = []) -> int:
-	return int(PLDatabase.row(sql, binds).get("n", 0))
 
 
 func schema_info(season) -> Dictionary:
@@ -157,139 +100,3 @@ func migrate_v28(season):
 	if reopened != null:
 		opened.append(reopened)
 	return reopened
-
-
-func fixtures_on(season, cid: String, date: String) -> Array:
-	var out: Array = []
-	if season == null or date == "":
-		return out
-	for fx in season.record.fixtures.on(date):
-		if cid == "" or str(fx.get("competition_id", "")) == cid:
-			out.append(fx)
-	return out
-
-
-func fixture_row(season, fixture_id: String) -> Dictionary:
-	return season.record.fixtures.one(fixture_id)
-
-
-func effects(fixture_id: String) -> Dictionary:
-	return {
-		"events": count("SELECT COUNT(*) AS n FROM match_event WHERE fixture_id = ?;",
-			[fixture_id]),
-		"highlights": count(
-			"SELECT COUNT(*) AS n FROM goal_highlight WHERE fixture_id = ?;", [fixture_id]),
-		"forms": count("SELECT COUNT(*) AS n FROM player_form WHERE fixture_id = ?;",
-			[fixture_id]),
-	}
-
-
-func condition_count() -> int:
-	return count("SELECT COUNT(*) AS n FROM player_condition;")
-
-
-func set_watch(season, fixture_id: String, watch: bool) -> bool:
-	return season.set_watch(fixture_id, watch)
-
-
-func watch_flag(season, fixture_id: String) -> int:
-	return int(season.record.fixtures.one(fixture_id).get("watched", -1))
-
-
-func set_interest(season, club_id: String, follow: bool) -> bool:
-	return season.set_interest(club_id, follow)
-
-
-func clear_club_watch(season, club_id: String) -> bool:
-	return LeagueInterest.set_club_watch(season.save, club_id, false)
-
-
-func table_mismatches(cid: String) -> Array:
-	var out: Array = []
-	var expected := {}
-	for fx in PLDatabase.rows(
-			"SELECT home_club_id, away_club_id, home_goals, away_goals FROM league_fixture "
-			+ "WHERE competition_id = ? AND status = 'played' AND stage = '';", [cid]):
-		var home := str(fx["home_club_id"])
-		var away := str(fx["away_club_id"])
-		var hg := int(fx["home_goals"])
-		var ag := int(fx["away_goals"])
-		_apply_result(expected, home, hg, ag)
-		_apply_result(expected, away, ag, hg)
-	for row in PLDatabase.rows(
-			"SELECT club_id, played, won, drawn, lost, gf, ga, points FROM league_table "
-			+ "WHERE competition_id = ?;", [cid]):
-		var club := str(row["club_id"])
-		var want: Dictionary = expected.get(club, {"played": 0, "won": 0, "drawn": 0,
-			"lost": 0, "gf": 0, "ga": 0, "points": 0})
-		for field in want.keys():
-			if int(row.get(field, -1)) != int(want[field]):
-				out.append("%s %s %s drifted from the played fixtures"
-					% [cid, club, field])
-	return out
-
-
-func _apply_result(expected: Dictionary, club: String, gf: int, ga: int) -> void:
-	if not expected.has(club):
-		expected[club] = {"played": 0, "won": 0, "drawn": 0, "lost": 0, "gf": 0, "ga": 0,
-			"points": 0}
-	var line: Dictionary = expected[club]
-	line["played"] = int(line["played"]) + 1
-	line["gf"] = int(line["gf"]) + gf
-	line["ga"] = int(line["ga"]) + ga
-	if gf > ga:
-		line["won"] = int(line["won"]) + 1
-		line["points"] = int(line["points"]) + 3
-	elif gf == ga:
-		line["drawn"] = int(line["drawn"]) + 1
-		line["points"] = int(line["points"]) + 1
-	else:
-		line["lost"] = int(line["lost"]) + 1
-
-
-func stat_mismatches(cid: String) -> Array:
-	var out: Array = []
-	var goals := int(PLDatabase.row(
-		"SELECT COALESCE(SUM(home_goals + away_goals), 0) AS n FROM league_fixture "
-		+ "WHERE competition_id = ? AND status = 'played';", [cid]).get("n", 0))
-	var stat := PLDatabase.row(
-		"SELECT COALESCE(SUM(goals), 0) AS goals, COALESCE(SUM(summary_goals), 0) AS summary, "
-		+ "COALESCE(SUM(yellow), 0) AS yellow, COALESCE(SUM(red), 0) AS red "
-		+ "FROM league_player_stat WHERE competition_id = ?;", [cid])
-	if int(stat.get("goals", 0)) != goals:
-		out.append("%s player goals drifted" % cid)
-	if int(stat.get("summary", 0)) != goals:
-		out.append("%s summary goals drifted" % cid)
-	if int(stat.get("yellow", 0)) != 0:
-		out.append("%s fast stats wrote cards" % cid)
-	if int(stat.get("red", 0)) != 0:
-		out.append("%s fast stats wrote red cards" % cid)
-	return out
-
-
-func dump(season) -> Dictionary:
-	season.save.ensure_open()
-	return {
-		"fixtures": JSON.stringify(PLDatabase.rows(
-			"SELECT id, home_goals, away_goals, status, summary_only, pens_home, pens_away "
-			+ "FROM league_fixture ORDER BY id;")),
-		"tables": JSON.stringify(PLDatabase.rows(
-			"SELECT club_id, competition_id, played, won, drawn, lost, gf, ga, points "
-			+ "FROM league_table ORDER BY club_id, competition_id;")),
-		"stats": JSON.stringify(PLDatabase.rows(
-			"SELECT player_id, competition_id, club_id, apps, goals, assists, summary_goals "
-			+ "FROM league_player_stat ORDER BY player_id, competition_id, club_id;")),
-	}
-
-
-func clock_advance(season, date: String) -> Array:
-	var slug: String = str(season.save.slug)
-	season.close()
-	var clock = LeagueSeasonClock.open(slug)
-	if clock == null:
-		return []
-	opened.append(clock)
-	mark_fast(clock, ["PL"])
-	set_date(clock, date)
-	clock.advance()
-	return fixtures_on(clock, "CH", date)

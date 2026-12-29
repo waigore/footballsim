@@ -2,11 +2,6 @@ class_name LeagueSeasonSim
 extends RefCounted
 
 
-const FAST_LABEL := "Settling fast-sim fixtures..."
-
-static var fast_budget_usec := 12000
-
-
 static func fixture(season: LeagueSeason, fx: Dictionary) -> Dictionary:
 	var fixture_id := str(fx["id"])
 	var seed := seed_for(season, fixture_id)
@@ -178,16 +173,3 @@ static func seed_for(season: LeagueSeason, fixture_id: String) -> int:
 	for i in range(fixture_id.length()):
 		h = int((h * 31 + fixture_id.unicode_at(i)) % 2147483647)
 	return int(season.rng.seed) + h
-
-
-static func fast_day_settle_all(season: LeagueSeason, fixtures: Array) -> Array:
-	return SeasonFastDay.settle_all(season, fixtures)
-
-
-static func fast_day_begin(season: LeagueSeason, fixtures: Array) -> Dictionary:
-	return SeasonFastDay.begin(season, fixtures)
-
-
-static func fast_day_step(state: Dictionary, budget_usec: int = 0) -> bool:
-	return SeasonFastDay.step(state, budget_usec)
-

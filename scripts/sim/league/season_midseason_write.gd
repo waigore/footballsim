@@ -53,25 +53,6 @@ static func tables(rows: Array, fields: Array) -> void:
 	PLDatabase.execute(sql, [JSON.stringify(rows)])
 
 
-static func tables_additive(rows: Array, fields: Array) -> void:
-	var columns := PackedStringArray(["club_id", "competition_id", "season_index"])
-	for field in fields:
-		columns.append(str(field))
-	var select_fields := PackedStringArray()
-	for field in ["club", "comp", "season"]:
-		select_fields.append("json_extract(value,'$.%s')" % str(field))
-	for field in fields:
-		select_fields.append("json_extract(value,'$.%s')" % str(field))
-	var updates := PackedStringArray(["season_index = excluded.season_index"])
-	for field in fields:
-		updates.append("%s = league_table.%s + excluded.%s" % [str(field), str(field),
-			str(field)])
-	var sql := "INSERT INTO league_table (" + ", ".join(columns) + ") SELECT "
-	sql += ", ".join(select_fields) + " FROM json_each(?) WHERE true "
-	sql += "ON CONFLICT(club_id, competition_id) DO UPDATE SET " + ", ".join(updates) + ";"
-	PLDatabase.execute(sql, [JSON.stringify(rows)])
-
-
 static func rounds(fresh: Array, updates: Array) -> void:
 	if not fresh.is_empty():
 		var cols := ["competition_id", "round_id", "position", "status", "season_index"]

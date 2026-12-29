@@ -9,7 +9,6 @@ var clubs := {}
 var stubs := {}
 var attrs := {}
 var loaded := false
-var install_repo := true
 var _pending_ids: Array = []
 var _pending_info := {}
 var _pending_players := {}
@@ -161,11 +160,10 @@ func _build_club(club_id: String) -> void:
 	attrs[club_id] = [ids, gws, aws, gw_cum, aw_cum, float(metrics["gw_total"]),
 		float(metrics["aw_total"]), defs, eff, comp, count, lineup, outfield]
 	stubs[club_id] = int(info[7]) if info.size() > 7 and info[7] != null else 0
-	if install_repo:
-		if not _repo_ready:
-			PLRepository.shared().competitions()
-			_repo_ready = true
-		_install_one(club_id)
+	if not _repo_ready:
+		PLRepository.shared().competitions()
+		_repo_ready = true
+	_install_one(club_id)
 	_comps[comp] = true
 	if int(stubs[club_id]) == 0:
 		if not _sums.has(comp):
@@ -246,7 +244,7 @@ func ensure_club(club_id: String) -> bool:
 	if club_id == "" or clubs.has(club_id):
 		return clubs.has(club_id)
 	load_chunk([club_id])
-	if clubs.has(club_id) and install_repo:
+	if clubs.has(club_id):
 		_install_one(club_id)
 	return clubs.has(club_id)
 
@@ -283,8 +281,6 @@ func finish() -> void:
 
 
 func install_repository() -> void:
-	if not install_repo:
-		return
 	var repo := PLRepository.shared()
 	repo.competitions()
 	for club_id in clubs.keys():
