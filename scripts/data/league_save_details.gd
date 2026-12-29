@@ -58,5 +58,6 @@ func pending_detail_of(competition_id: String) -> String:
 
 
 func load_details() -> void:
-	detail_by = LeagueSaveSchema.details_from_disk()
-	pending_by = LeagueSaveSchema.pending_from_disk()
+	var rows := LeagueSaveSchema.details()
+	detail_by = rows["detail"]
+	pending_by = rows["pending"]
