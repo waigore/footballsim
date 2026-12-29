@@ -515,47 +515,55 @@ func test_every_step_keeps_doors_tappable_on_phones() -> void:
 			shell.confirm.press("confirm")
 
 
-func test_the_competition_editor_panes_follow_the_shared_grid() -> void:
-	for entry in [[Vector2(1600, 900), true], [Vector2(980, 900), true],
-			[Vector2(979, 900), false], [Vector2(913, 411), false],
-			[Vector2(411, 914), false]]:
+func test_the_wide_wizard_keeps_the_sheet_clear_of_every_band() -> void:
+	shell.ui_scale = 1.0
+	for vp in [DESK, Vector2(960, 900)]:
+		shell.size = vp
+		_edit()
+		_assert_wizard_bands(shell.comp_wizard, shell.design_vp(), true, "wide %s" % vp)
+		_flow_discard()
+
+
+func test_the_classic_competition_editor_split_ignores_display_density() -> void:
+	shell.ui_scale = 1.0
+	for entry in [[DESK, true, 704.0, 680.0], [Vector2(960, 900), true, 588.0, 564.0],
+			[Vector2(913, 411), false, 696.0, 680.0]]:
 		var vp: Vector2 = entry[0]
 		var wide: bool = bool(entry[1])
 		shell.size = vp
 		shell.touch = vp.y < 620.0
 		_edit()
 		var wizard := shell.comp_wizard
-		assert_eq(wizard.wide_layout(), wide, "competition panes drifted at %s" % vp)
-		var usable := ResponsiveGrid.usable_width(vp)
+		assert_eq(wizard.wide_layout(), wide, "the 960 breakpoint drifted at %s" % vp)
+		assert_almost_eq(wizard._sheet.size.x, float(entry[2]), 0.5,
+			"the sheet width drifted at %s" % vp)
 		if wide:
-			var pane_w: float = clampf(usable * CustomClubWizardLayout.PREVIEW_SHARE,
-				CustomClubWizardLayout.PANE_MIN_W, CustomClubWizardLayout.PANE_MAX_W)
-			assert_almost_eq(wizard._sheet.position.x, 24.0, 0.5,
-				"sheet left margin at %s" % vp)
-			assert_almost_eq(wizard._sheet.size.x, usable - 12.0 - pane_w, 0.5,
-				"sheet width at %s" % vp)
-			assert_almost_eq(wizard._pane.size.x, pane_w, 0.5,
-				"preview width at %s" % vp)
-			assert_almost_eq(wizard._pane.position.x
-				- wizard._sheet.get_global_rect().end.x, 12.0, 0.5,
-				"pane gutter at %s" % vp)
+			assert_almost_eq(wizard._pane.size.x, CustomClubWizardLayout.PANE_W, 0.5,
+				"the structure pane lost its 300-unit width at %s" % vp)
 			assert_almost_eq(wizard._pane.get_global_rect().end.x, vp.x - 24.0, 0.5,
-				"preview right margin at %s" % vp)
-		else:
-			assert_almost_eq(wizard._sheet.position.x, 24.0, 0.5,
-				"narrow sheet left margin at %s" % vp)
-			assert_almost_eq(wizard._sheet.size.x, usable, 0.5,
-				"narrow sheet width at %s" % vp)
+				"the structure pane left the right margin at %s" % vp)
+			assert_almost_eq(wizard.form.size.x, float(entry[3]), 0.5,
+				"the form lost its classic width at %s" % vp)
 		_flow_discard()
-
-
-func test_the_wide_wizard_keeps_the_sheet_clear_of_every_band() -> void:
-	shell.ui_scale = 1.0
-	for vp in [DESK, Vector2(1024, 900)]:
-		shell.size = vp
-		_edit()
-		_assert_wizard_bands(shell.comp_wizard, shell.design_vp(), true, "wide %s" % vp)
-		_flow_discard()
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		var row: Array = []
+		for vp in [DESK, Vector2(960, 900), Vector2(913, 411), Vector2(411, 914)]:
+			shell.size = vp
+			shell.touch = vp.y < 620.0
+			_edit()
+			var wizard := shell.comp_wizard
+			var sheet: Rect2 = wizard._sheet.get_global_rect()
+			var pane: Rect2 = wizard._pane.get_global_rect()
+			row.append([sheet.position, sheet.size, pane.position, pane.size,
+				wizard._pane.visible, wizard.wide_layout()])
+			_flow_discard()
+		seen.append(row)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	assert_eq(seen[0], seen[1], "the competition editor layout moved with display density")
+	shell.touch = false
+	shell.size = DESK
 
 
 func _flow_discard() -> void:

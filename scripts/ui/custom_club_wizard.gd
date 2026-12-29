@@ -1,6 +1,8 @@
 class_name CustomClubWizard
 extends Control
 
+const WIDE := CustomClubWizardLayout.WIDE
+const FORM_MAX := CustomClubWizardLayout.FORM_MAX
 const SHEET_MIN_H := CustomClubWizardLayout.SHEET_MIN_H
 const NARROW_H := CustomClubWizardLayout.NARROW_H
 
@@ -144,7 +146,7 @@ func refresh(viewport: Vector2 = Vector2.ZERO) -> void:
 	_status.add_theme_color_override("font_color", UiTheme.color(
 		&"danger" if draft.save_error != "" or count > 0 else &"live"))
 	_paint_pane()
-	_squad_wide = CustomClubWizardLayout.wide_for(viewport if viewport.x > 0.0 and viewport.y > 0.0 else get_viewport_rect().size)
+	_squad_wide = (viewport.x if viewport.x > 0.0 and viewport.y > 0.0 else get_viewport_rect().size.x) >= WIDE
 	if _is_squad_step():
 		_refresh_squad(_squad_wide)
 	form.show_rows(_rows())
@@ -175,7 +177,7 @@ func _title_text(names: Array) -> String:
 
 
 func wide_layout() -> bool:
-	return CustomClubWizardLayout.wide_for(size)
+	return size.x >= WIDE
 
 
 func settle(viewport: Vector2 = Vector2.ZERO) -> void:
