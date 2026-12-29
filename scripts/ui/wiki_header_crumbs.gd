@@ -8,6 +8,15 @@ const FLOOR_W := 46.0
 const PAD := 22.0
 
 
+static func pill_height(design_h: float, touch: bool) -> float:
+	return maxf(UiChrome.tap_h(design_h, touch),
+		ChromeRhythm.pitch(design_h, UiTheme.bold(), SIZE))
+
+
+static func row_base(design_h: float, size: int) -> float:
+	return ChromeRhythm.row_baseline(design_h, UiTheme.bold(), size)
+
+
 static func _width(font: Font, label: String) -> float:
 	return maxf(FLOOR_W, ChromeRhythm.width(font, label, SIZE) + PAD)
 

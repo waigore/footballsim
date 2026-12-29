@@ -47,22 +47,25 @@ static func metrics(vp: Vector2, compact: bool, touch: bool, has_strip: bool,
 		var med_font: Font = UiTheme.medium()
 		var door_h: float = UiChrome.TAP_H if touch else DESKTOP_DOOR_H
 		var top_end: float = maxf(DOOR_Y + door_h, TOP_MIN)
-		var eyebrow_y: float = top_end + BAND_CLEAR + ChromeRhythm.ascent(bold_font, 10)
-		var title_top: float = eyebrow_y + ChromeRhythm.descent(bold_font, 10) + BAND_CLEAR
+		var eyebrow_top: float = top_end + BAND_CLEAR
+		var eyebrow_y: float = eyebrow_top + ChromeRhythm.ascent(bold_font, 10)
+		var eyebrow_bottom: float = eyebrow_y + ChromeRhythm.descent(bold_font, 10)
+		var title_top: float = eyebrow_bottom + BAND_CLEAR
 		var title_y: float = title_top + ChromeRhythm.ascent(bold_font, 34)
 		var title_bottom: float = maxf(title_y + ChromeRhythm.descent(bold_font, 34),
 			title_y + TITLE_SWATCH_BOTTOM)
-		var sub_y: float = title_bottom + BAND_CLEAR + ChromeRhythm.ascent(med_font, 10)
+		var sub_top: float = title_bottom + BAND_CLEAR
+		var sub_y: float = sub_top + ChromeRhythm.ascent(med_font, 10)
 		var sub_bottom: float = sub_y + ChromeRhythm.descent(med_font, 10)
 		var crumb_top: float = sub_bottom + BAND_CLEAR
-		var crumb_h: float = maxf(UiChrome.tap_h(CRUMB_BAND_H, touch),
-			ChromeRhythm.pitch(CRUMB_BAND_H, bold_font, WikiHeaderCrumbs.SIZE))
+		var crumb_h: float = WikiHeaderCrumbs.pill_height(CRUMB_BAND_H, touch)
 		var content_bottom: float = crumb_top + crumb_h if has_crumbs else sub_bottom
 		return {
 			"compact": false, "head": maxf(HEADER, ceilf(content_bottom + HEAD_BOTTOM_PAD)),
 			"width": width, "door_y": DOOR_Y, "door_h": door_h, "top_end": top_end,
-			"eyebrow_y": eyebrow_y, "title_y": title_y, "title_top": title_top,
-			"title_bottom": title_bottom, "sub_y": sub_y, "sub_bottom": sub_bottom,
+			"eyebrow_top": eyebrow_top, "eyebrow_y": eyebrow_y, "eyebrow_bottom": eyebrow_bottom,
+			"title_y": title_y, "title_top": title_top, "title_bottom": title_bottom,
+			"sub_top": sub_top, "sub_y": sub_y, "sub_bottom": sub_bottom,
 			"crumb_top": crumb_top, "crumb_h": crumb_h, "content_bottom": content_bottom,
 			"title": true, "strip_y": 0.0,
 		}
@@ -307,7 +310,7 @@ static func _crumbs(screen: WikiScreen, view: WikiChromeView, trail: Array, righ
 		maxf(right - ResponsiveGrid.MARGIN, 0.0))
 	var sep: float = float(plan["sep"])
 	var x: float = ResponsiveGrid.MARGIN
-	var label_base: float = top + ChromeRhythm.row_baseline(h, font, WikiHeaderCrumbs.SIZE)
+	var label_base: float = top + WikiHeaderCrumbs.row_base(h, WikiHeaderCrumbs.SIZE)
 	if bool(plan["cue"]):
 		view.label(Vector2(x, label_base), ChromeRhythm.ELLIPSIS, WikiHeaderCrumbs.SIZE, true,
 			WikiChrome.DIM)
@@ -343,7 +346,7 @@ static func _crumbs(screen: WikiScreen, view: WikiChromeView, trail: Array, righ
 		x += sep
 	var title := str(screen.page_data.get("title", ""))
 	var fitted: String = ChromeRhythm.fit(title, font, CRUMB_TITLE_SIZE, title_room)
-	var title_base: float = top + ChromeRhythm.row_baseline(h, font, CRUMB_TITLE_SIZE)
+	var title_base: float = top + WikiHeaderCrumbs.row_base(h, CRUMB_TITLE_SIZE)
 	view.label(Vector2(x, title_base), fitted, CRUMB_TITLE_SIZE, true, WikiChrome.GOLD)
 
 
