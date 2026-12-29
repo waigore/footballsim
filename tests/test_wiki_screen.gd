@@ -1346,3 +1346,430 @@ func test_the_follow_tip_wording_covers_clubs_players_and_touch() -> void:
 	assert_eq(FollowTip.wording(true, true, true),
 		["LONG-PRESS A CLUB OR PLAYER NAME TO FOLLOW", "LONG-PRESS A NAME TO FOLLOW"],
 		"the touch mixed tip drifted")
+
+
+func _painted_screen(vp: Vector2, touch: bool) -> Dictionary:
+	var sv := SubViewport.new()
+	sv.size = Vector2i(int(vp.x), int(vp.y))
+	add_child(sv)
+	var screen := WikiScreen.new()
+	sv.add_child(screen)
+	screen.size = vp
+	screen.ui_scale = 1.0
+	screen.touch = touch
+	return {"sv": sv, "screen": screen}
+
+
+func _drop_painted(holder: Dictionary) -> void:
+	var sv: SubViewport = holder["sv"]
+	var screen: WikiScreen = holder["screen"]
+	if is_instance_valid(screen):
+		screen.close()
+	if is_instance_valid(sv):
+		sv.queue_free()
+
+
+func _visible_label_for(view: WikiChromeView, full: String) -> Label:
+	if full == "":
+		return null
+	for raw in view._labels.items:
+		var label := raw as Label
+		if not label.visible or label.text == "":
+			continue
+		if label.text == full:
+			return label
+		if label.text.ends_with("…"):
+			var stem := label.text.trim_suffix("…").strip_edges()
+			if stem != "" and full.begins_with(stem):
+				return label
+	return null
+
+
+func _label_in_rect(view: WikiChromeView, full: String, rect: Rect2) -> Label:
+	if full == "":
+		return null
+	for raw in view._labels.items:
+		var label := raw as Label
+		if not label.visible or label.text == "":
+			continue
+		if not rect.grow(0.5).has_point(label.position):
+			continue
+		if label.text == full:
+			return label
+		if label.text.ends_with("…"):
+			var stem := label.text.trim_suffix("…").strip_edges()
+			if stem != "" and full.begins_with(stem):
+				return label
+	return null
+
+
+func _visible_label_count(view: WikiChromeView, text: String) -> int:
+	var n := 0
+	for raw in view._labels.items:
+		var label := raw as Label
+		if label.visible and label.text == text:
+			n += 1
+	return n
+
+
+func _glyph_box(label: Label) -> Rect2:
+	var font: Font = label.get_theme_font("font")
+	var px: int = label.get_theme_font_size("font_size")
+	if font == null:
+		return Rect2(label.position, Vector2(label.size.x, float(px) * 1.2))
+	var w: float = font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	return Rect2(label.position.x, label.position.y, w,
+		font.get_ascent(px) + font.get_descent(px))
+
+
+func _crumb_doors(screen: WikiScreen) -> Array:
+	var out: Array = []
+	for raw in screen.buttons:
+		var b: Dictionary = raw
+		var id := str(b["id"])
+		if not id.begins_with("crumb:"):
+			continue
+		var r: Rect2 = b["rect"]
+		out.append({"id": id, "index": int(id.substr(6)), "rect": r})
+	return out
+
+
+func _button_rect(screen: WikiScreen, id: String) -> Rect2:
+	for raw in screen.buttons:
+		var b: Dictionary = raw
+		if str(b["id"]) == id:
+			var r: Rect2 = b["rect"]
+			return r
+	return Rect2()
+
+
+func _assert_header_bands(screen: WikiScreen, vp: Vector2, m: Dictionary,
+		has_crumbs: bool) -> void:
+	var view: WikiChromeView = screen.chrome
+	var band: Rect2 = WikiNavBand.band_rect_at(screen, vp)
+	assert_almost_eq(band.position.y, float(m["head"]), 0.5,
+		"the nav band did not start at the measured header")
+	var body: Rect2 = WikiHeader.body_for(screen)
+	assert_almost_eq(body.position.y, band.end.y, 0.5,
+		"the page body did not start under the nav band")
+	var eyebrow: Label = _visible_label_for(view, str(screen.page_data.get("eyebrow", "")))
+	var title: Label = _visible_label_for(view, str(screen.page_data.get("title", "")))
+	var sub: Label = _visible_label_for(view, str(screen.page_data.get("subtitle", "")))
+	assert_not_null(eyebrow, "the header painted no eyebrow")
+	assert_not_null(title, "the header painted no title")
+	assert_not_null(sub, "the header painted no subtitle")
+	var eye_box: Rect2 = _glyph_box(eyebrow)
+	var title_box: Rect2 = _glyph_box(title)
+	var sub_box: Rect2 = _glyph_box(sub)
+	assert_gte(eye_box.position.y, float(m["top_end"]) + 8.0 - 0.01,
+		"the eyebrow crowded the top chrome")
+	assert_gte(title_box.position.y - eye_box.end.y, 8.0 - 0.01,
+		"the title crowded the eyebrow")
+	var title_bottom: float = maxf(title_box.end.y,
+		float(m["title_y"]) + WikiHeader.TITLE_SWATCH_BOTTOM)
+	assert_gte(sub_box.position.y - title_bottom, 8.0 - 0.01,
+		"the subtitle crowded the title")
+	assert_lte(sub_box.end.x, vp.x - ResponsiveGrid.MARGIN + 0.5,
+		"the subtitle ran past the right edge of the page column")
+	var snap := str(screen.page_data.get("snapshot", ""))
+	if snap != "" and not LeagueLedger.bound():
+		var date_label: Label = _visible_label_for(view, FixtureCalendar.day_label(snap))
+		assert_not_null(date_label, "the header dropped its snapshot date")
+		var date_box: Rect2 = _glyph_box(date_label)
+		assert_gte(date_box.position.x - sub_box.end.x, 8.0 - 0.01,
+			"the snapshot date crowded the subtitle")
+		assert_lte(date_box.end.x, vp.x - ResponsiveGrid.MARGIN + 0.5,
+			"the snapshot date ran past the right edge of the page column")
+	var lane_bottom: float = sub_box.end.y
+	if has_crumbs:
+		var doors: Array = _crumb_doors(screen)
+		assert_gte(doors.size(), 1, "the breadcrumb trail painted no pills")
+		assert_gte(float(m["crumb_top"]) - sub_box.end.y, 8.0 - 0.01,
+			"the breadcrumb row crowded the subtitle")
+		var bold: Font = UiTheme.bold()
+		for raw in doors:
+			var door: Dictionary = raw
+			var r: Rect2 = door["rect"]
+			assert_almost_eq(r.position.y, float(m["crumb_top"]), 0.5,
+				"a crumb pill left the crumb band")
+			assert_almost_eq(r.size.y, float(m["crumb_h"]), 0.5,
+				"a crumb pill painted the wrong height")
+			assert_gte(r.position.x, ResponsiveGrid.MARGIN - 0.01,
+				"a crumb pill left the page column")
+			assert_lte(r.end.x, vp.x - ResponsiveGrid.MARGIN + 0.5,
+				"a crumb pill ran past the right edge of the page column")
+			assert_gte(float(m["head"]) - 6.0 - r.end.y, 8.0 - 0.01,
+				"a crumb pill crowded the header divider")
+			assert_gte(band.position.y - r.end.y, 14.0 - 0.01,
+				"a crumb pill crowded the band below the header")
+			var entry: Dictionary = screen.crumb_pages()[int(door["index"])]
+			var crumb_label: Label = _label_in_rect(view,
+				WikiModel.label(str(entry["page"]), str(entry["id"])), r)
+			assert_not_null(crumb_label, "a crumb pill painted no label")
+			var lb: Rect2 = _glyph_box(crumb_label)
+			assert_gte(lb.position.x, r.position.x + 10.0,
+				"a crumb label crowded its left edge")
+			assert_lte(lb.end.x, r.end.x - 10.0,
+				"a crumb label crowded its right edge")
+			assert_gte(lb.position.y, r.position.y - 0.01,
+				"a crumb label crowded the top of its pill")
+			assert_lte(lb.end.y, r.end.y + 0.01,
+				"a crumb label crowded the bottom of its pill")
+			var baseline: float = crumb_label.position.y + ChromeRhythm.ascent(bold,
+				WikiHeaderCrumbs.SIZE)
+			assert_almost_eq(baseline, float(m["crumb_top"]) + ChromeRhythm.row_baseline(
+				float(m["crumb_h"]), bold, WikiHeaderCrumbs.SIZE), 0.25,
+				"a crumb label did not centre on the row baseline")
+			lane_bottom = maxf(lane_bottom, r.end.y)
+	else:
+		assert_eq(_crumb_doors(screen).size(), 0, "a depth-1 header painted breadcrumb pills")
+	assert_gte(float(m["head"]) - 6.0 - lane_bottom, 8.0 - 0.01,
+		"the header divider crowded the last band")
+	assert_gte(band.position.y - lane_bottom, 8.0 - 0.01,
+		"the band below the header crowded the last header band")
+
+
+func _assert_nav_aligned(screen: WikiScreen, vp: Vector2, head: float) -> void:
+	var band: Rect2 = WikiNavBand.band_rect_at(screen, vp)
+	assert_almost_eq(band.position.y, head, 0.5,
+		"the nav band did not start at the measured header")
+	var body: Rect2 = WikiHeader.body_for(screen)
+	assert_almost_eq(body.position.y, band.end.y, 0.5,
+		"the page body did not start under the nav band")
+	var picker: Dictionary = WikiSquadPickerLayout.build(screen,
+		WikiSquadColumns.default_state(), 0.0, vp)
+	assert_almost_eq((picker["panel"] as Rect2).position.y, body.position.y, 0.5,
+		"the squad picker did not start under the header")
+	var rows: Array = WikiJump.sections(screen)
+	var opened := false
+	if rows.size() >= 2:
+		opened = screen.jump.open(screen)
+	if not opened:
+		screen.jump._screen = screen
+	var jump: Dictionary = screen.jump.layout(vp)
+	assert_almost_eq((jump["panel"] as Rect2).position.y, body.position.y, 0.5,
+		"the jump panel did not start under the header")
+	if opened:
+		screen.jump.close()
+	else:
+		screen.jump._screen = null
+
+
+func test_the_non_compact_header_bands_clear_each_other() -> void:
+	var configs := [
+		[Vector2(1649.0, 900.0), false, 1.0, 168.0, 179.0],
+		[Vector2(1600.0, 900.0), false, 1.0, 168.0, 179.0],
+		[Vector2(1649.0, 900.0), false, 2.0, 168.0, 195.0],
+		[Vector2(411.0, 914.0), true, 1.0, 168.0, 207.0],
+	]
+	for raw in configs:
+		var cfg: Array = raw
+		var vp: Vector2 = cfg[0]
+		var touch: bool = cfg[1]
+		var density: float = cfg[2]
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		var bold: Font = UiTheme.bold()
+		var med: Font = UiTheme.medium()
+		var m: Dictionary = WikiHeader.metrics(vp, false, touch, false, false)
+		assert_almost_eq(float(m["head"]), float(cfg[3]), 0.01,
+			"the depth-1 header height moved at %s density %s touch %s" % [vp, density, touch])
+		var top_end: float = float(m["top_end"])
+		var top_pattern: float = maxf(WikiHeader.DOOR_Y
+			+ (UiChrome.TAP_H if touch else WikiHeader.DESKTOP_DOOR_H), 44.0)
+		assert_almost_eq(top_end, top_pattern, 0.01,
+			"the top chrome bar height moved at %s" % vp)
+		var eyebrow_top: float = float(m["eyebrow_y"]) - ChromeRhythm.ascent(bold, 10)
+		var eyebrow_bottom: float = float(m["eyebrow_y"]) + ChromeRhythm.descent(bold, 10)
+		var title_top: float = float(m["title_y"]) - ChromeRhythm.ascent(bold, 34)
+		var title_bottom: float = maxf(float(m["title_y"]) + ChromeRhythm.descent(bold, 34),
+			float(m["title_y"]) + WikiHeader.TITLE_SWATCH_BOTTOM)
+		var sub_top: float = float(m["sub_y"]) - ChromeRhythm.ascent(med, 10)
+		var sub_bottom: float = float(m["sub_y"]) + ChromeRhythm.descent(med, 10)
+		assert_gte(eyebrow_top - top_end, 8.0 - 0.01,
+			"the eyebrow crowded the top chrome at %s" % vp)
+		assert_gte(title_top - eyebrow_bottom, 8.0 - 0.01,
+			"the title crowded the eyebrow at %s" % vp)
+		assert_gte(sub_top - title_bottom, 8.0 - 0.01,
+			"the subtitle crowded the title at %s" % vp)
+		assert_almost_eq(float(m["sub_bottom"]), sub_bottom, 0.01,
+			"the subtitle metrics drifted at %s" % vp)
+		assert_almost_eq(float(m["head"]), maxf(168.0, ceilf(sub_bottom + 14.0)), 0.01,
+			"the depth-1 header stopped matching the stack at %s" % vp)
+		var mc: Dictionary = WikiHeader.metrics(vp, false, touch, false, true)
+		var crumb_top: float = float(mc["crumb_top"])
+		var crumb_h: float = float(mc["crumb_h"])
+		var crumb_pattern: float = maxf(UiChrome.tap_h(24.0, touch),
+			ChromeRhythm.pitch(24.0, bold, WikiHeaderCrumbs.SIZE))
+		assert_almost_eq(crumb_top - sub_bottom, 8.0, 0.01,
+			"the crumb row crowded the subtitle at %s" % vp)
+		assert_almost_eq(crumb_h, crumb_pattern, 0.01,
+			"the crumb row height drifted at %s" % vp)
+		assert_gte(crumb_h, 44.0 if touch else 24.0,
+			"the crumb row shrank below its floor at %s" % vp)
+		assert_almost_eq(float(mc["head"]), float(cfg[4]), 0.01,
+			"the depth-2 header height moved at %s density %s touch %s" % [vp, density, touch])
+		assert_gte(float(mc["head"]) - 6.0 - crumb_top - crumb_h, 8.0 - 0.01,
+			"the crumbs crowded the header divider at %s" % vp)
+		assert_gte(float(mc["head"]) - crumb_top - crumb_h, 14.0 - 0.01,
+			"the crumbs crowded the band below the header at %s" % vp)
+		assert_false(bool(mc["compact"]), "the header turned compact at %s" % vp)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	var desk: Dictionary = WikiHeader.metrics(Vector2(1649.0, 900.0), false, false, false, true)
+	assert_almost_eq(float(desk["eyebrow_y"]), 62.0, 0.01, "the desktop eyebrow moved")
+	assert_almost_eq(float(desk["title_y"]), 106.0, 0.01, "the desktop title moved")
+	assert_almost_eq(float(desk["sub_y"]), 131.0, 0.01, "the desktop subtitle moved")
+	assert_almost_eq(float(desk["head"]), 179.0, 0.01, "the desktop depth-2 header moved")
+
+
+func test_the_encyclopedia_header_paints_separate_bands_on_desktop() -> void:
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		wiki.touch = false
+		wiki.ui_scale = 1.0
+		wiki.open(WikiModel.LEAGUE, "")
+		WikiHeader.paint(wiki)
+		var vp: Vector2 = wiki.design_vp()
+		assert_almost_eq(vp.x, 1600.0, 0.5, "the desktop test viewport moved")
+		var m1: Dictionary = WikiHeader.metrics(vp, false, false, false, false)
+		assert_almost_eq(float(m1["head"]), 168.0, 0.01,
+			"the depth-1 desktop header moved at density %s" % density)
+		assert_false(_crumb_doors(wiki).size() > 0,
+			"a root page painted breadcrumb doors at density %s" % density)
+		_assert_header_bands(wiki, vp, m1, false)
+		wiki.push(WikiModel.TEAM, "ENG-MUN1")
+		WikiHeader.paint(wiki)
+		var m_team: Dictionary = WikiHeader.metrics(vp, false, false, false, true)
+		_assert_header_bands(wiki, vp, m_team, true)
+		wiki.push(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
+		WikiHeader.paint(wiki)
+		var m2: Dictionary = WikiHeader.metrics(vp, false, false, false, true)
+		var want_head: float = 179.0 if density == 1.0 else 195.0
+		assert_almost_eq(float(m2["head"]), want_head, 0.01,
+			"the depth-2 desktop header height moved at density %s" % density)
+		var doors: Array = _crumb_doors(wiki)
+		assert_eq(doors.size(), 2,
+			"the depth-2 breadcrumb trail lost an ancestor pill at density %s" % density)
+		_assert_header_bands(wiki, vp, m2, true)
+		assert_gte(_visible_label_count(wiki.chrome, "›"), 2,
+			"the breadcrumb row lost its separators at density %s" % density)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	wiki.open(WikiModel.LEAGUE, "")
+	wiki.touch = false
+	wiki.ui_scale = 1.0
+
+
+func test_the_portrait_touch_header_keeps_44_unit_crumb_pills() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	var vp := Vector2(411.0, 914.0)
+	var holder := _painted_screen(vp, true)
+	var screen: WikiScreen = holder["screen"]
+	screen.open(WikiModel.LEAGUE, "")
+	screen.push(WikiModel.TEAM, "ENG-MUN1")
+	screen.push(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
+	WikiHeader.paint(screen)
+	assert_almost_eq(screen.design_vp().x, 411.0, 0.5, "the portrait viewport moved")
+	assert_false(WikiHeader.compact(screen), "the portrait phone fell into compact mode")
+	var m: Dictionary = WikiHeader.metrics(vp, false, true, false, true)
+	assert_almost_eq(float(m["head"]), 207.0, 0.01, "the portrait touch header moved")
+	assert_almost_eq(float(m["crumb_h"]), 44.0, 0.01,
+		"the portrait touch crumb row is not 44 units")
+	_assert_header_bands(screen, vp, m, true)
+	for raw in _crumb_doors(screen):
+		var r: Rect2 = (raw as Dictionary)["rect"]
+		assert_almost_eq(r.size.y, 44.0, 0.01, "a portrait touch crumb pill is not 44 units tall")
+	var sub: Label = _visible_label_for(screen.chrome, str(screen.page_data.get("subtitle", "")))
+	assert_not_null(sub, "the portrait header painted no subtitle")
+	assert_lte(_glyph_box(sub).end.x, vp.x - ResponsiveGrid.MARGIN + 0.5,
+		"the portrait subtitle ran past the page column")
+	var lane: Rect2 = WikiNavBand.band_rect_at(screen, vp)
+	assert_almost_eq(lane.position.y, float(m["head"]), 0.5,
+		"the portrait jump band drifted from the header")
+	assert_almost_eq(WikiHeader.body_for(screen).position.y, lane.end.y, 0.5,
+		"the portrait body drifted from the jump band")
+	_assert_nav_aligned(screen, vp, float(m["head"]))
+	_drop_painted(holder)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func test_a_deep_breadcrumb_trail_keeps_its_most_recent_pills() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	var vp := Vector2(411.0, 914.0)
+	var holder := _painted_screen(vp, true)
+	var screen: WikiScreen = holder["screen"]
+	screen.open(WikiModel.LEAGUE, "")
+	for club in ["ENG-MUN1", "ENG-MCI1", "ENG-ARS1", "ENG-CHE1", "ENG-LIV1",
+			"ENG-IPS1", "ENG-TOT1", "ENG-BUR1"]:
+		screen.push(WikiModel.TEAM, str(club))
+	WikiHeader.paint(screen)
+	var trail: Array = screen.crumb_pages()
+	assert_gte(trail.size(), 8, "the deep trail did not grow")
+	var doors: Array = _crumb_doors(screen)
+	assert_gte(doors.size(), 1, "the deep trail painted no crumb pills")
+	assert_lt(doors.size(), trail.size(), "the deep trail did not collapse on the portrait page")
+	assert_eq(_visible_label_count(screen.chrome, "…"), 1,
+		"the collapsed trail lost its truncation cue")
+	var first_index: int = trail.size() - doors.size()
+	for j in range(doors.size()):
+		var door: Dictionary = doors[j]
+		assert_eq(int(door["index"]), first_index + j,
+			"the collapsed trail dropped a recent ancestor out of order")
+		var r: Rect2 = door["rect"]
+		assert_almost_eq(r.position.y, float(WikiHeader.metrics(vp, false, true, false,
+			true)["crumb_top"]), 0.5, "a collapsed crumb pill left the crumb band")
+		assert_gte(r.position.x, ResponsiveGrid.MARGIN - 0.01,
+			"a collapsed crumb pill left the page column")
+		assert_lte(r.end.x, vp.x - ResponsiveGrid.MARGIN + 0.5,
+			"a collapsed crumb pill ran past the right edge")
+		if j > 0:
+			var prev: Rect2 = (doors[j - 1] as Dictionary)["rect"]
+			assert_lte(prev.end.x, r.position.x + 0.01, "two crumb pills overlapped")
+	var pick: Dictionary = doors[doors.size() - 1]
+	var pick_index: int = int(pick["index"])
+	var want: Dictionary = trail[pick_index]
+	screen.click(str(pick["id"]))
+	assert_eq(screen.stack.size(), pick_index + 1,
+		"a collapsed crumb click did not walk back to its original stack depth")
+	assert_eq(str(screen.current()["page"]), str(want["page"]),
+		"a collapsed crumb click opened the wrong page kind")
+	assert_eq(str(screen.current()["id"]), str(want["id"]),
+		"a collapsed crumb click opened the wrong page id")
+	_drop_painted(holder)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func test_an_extra_long_crumb_pill_fits_the_page_column() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	var font: Font = UiTheme.bold()
+	var player_id := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var trail: Array = [{"page": WikiModel.PLAYER, "id": player_id}]
+	var plan: Dictionary = WikiHeaderCrumbs.plan(trail, font, 50.0)
+	assert_false(bool(plan["cue"]), "a single crumb claimed hidden ancestors")
+	var pills: Array = plan["pills"]
+	assert_eq(pills.size(), 1, "the extra-long single crumb was dropped")
+	var pill: Dictionary = pills[0]
+	assert_lte(float(pill["width"]), 50.0 + 0.01,
+		"the extra-long crumb pill ran past the remaining room")
+	assert_ne(str(pill["label"]), WikiModel.label(WikiModel.PLAYER, player_id),
+		"the extra-long crumb label was not fitted to the remaining room")
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func test_the_nav_band_picker_and_jump_start_under_the_measured_header() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	wiki.touch = false
+	wiki.ui_scale = 1.0
+	wiki.search.state.expanded = false
+	wiki.search.blur()
+	wiki.open(WikiModel.LEAGUE, "")
+	WikiHeader.paint(wiki)
+	var vp: Vector2 = wiki.design_vp()
+	_assert_nav_aligned(wiki, vp, 168.0)
+	wiki.push(WikiModel.TEAM, "ENG-MUN1")
+	wiki.push(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
+	WikiHeader.paint(wiki)
+	var m: Dictionary = WikiHeader.metrics(vp, false, false, false, true)
+	assert_almost_eq(float(m["head"]), 179.0, 0.01, "the depth-2 header height moved")
+	_assert_nav_aligned(wiki, vp, float(m["head"]))
+	wiki.open(WikiModel.LEAGUE, "")
+	wiki.touch = false
+	wiki.ui_scale = 1.0
