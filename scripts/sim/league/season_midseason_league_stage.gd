@@ -11,29 +11,9 @@ static func step(state: Dictionary) -> void:
 			state["tables_locked"] = true
 			flush.apply_table_locks_and_penalties()
 			return
-		if flush.flush_tables("", 250) > 0:
+		if flush.flush_tables("", 1000) > 0:
 			return
 		state["phase"] = "cups"
-		return
-	var cleanup: Dictionary = state.get("league_cleanup", {})
-	if not cleanup.is_empty():
-		var cleanup_flush: SeasonMidseasonFlush = state["flush"]
-		var cleanup_cid := str(cleanup["cid"])
-		if int(cleanup["fixtures"]) > 0:
-			if cleanup_flush.flush_fixtures(cleanup_cid, "", 500) > 0:
-				return
-			cleanup["fixtures"] = 0
-		if int(cleanup["stats"]) > 0:
-			if cleanup_flush.flush_stats(500, cleanup_cid) > 0:
-				return
-			cleanup["stats"] = 0
-		if int(cleanup["forms"]) > 0:
-			if cleanup_flush.flush_forms(500) > 0:
-				return
-			cleanup["forms"] = 0
-		state["league_cleanup"] = {}
-		state["league_index"] = index + 1
-		state["league_current"] = ""
 		return
 	var cid := str(ids[index])
 	if str(state.get("league_current", "")) != cid:
@@ -50,14 +30,15 @@ static func step(state: Dictionary) -> void:
 		state["league_pos"] = pos + 1
 		_settle_league_fixture(state, cid, row)
 		var burst: SeasonMidseasonFlush = state["flush"]
-		if burst.fixtures.size() >= 120:
-			burst.flush_fixtures(cid, "", 120)
+		if burst.fixtures.size() >= 400:
+			burst.flush_fixtures("", "", 400)
 		return
 	if not bool(state["league_split_checked"]):
 		state["league_split_checked"] = true
 		_league_split(state, cid)
 		return
-	state["league_cleanup"] = {"cid": cid, "fixtures": 1, "stats": 1, "forms": 1}
+	state["league_index"] = index + 1
+	state["league_current"] = ""
 	return
 
 

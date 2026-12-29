@@ -303,13 +303,14 @@ static func _grid(parent: Control, row: Dictionary, palette: Dictionary) -> void
 	var groups: Array = row.get("groups", [])
 	var cols: int = maxi(int(row.get("cols", 3)), 1)
 	var row_h: float = float(row.get("row_h", WikiBody.GRID_ROW))
-	var cell_w: float = parent.size.x / float(cols)
+	var gutter := ResponsiveGrid.GUTTER
+	var cell_w: float = ResponsiveGrid.cell_width(parent.size.x, cols, gutter)
 	var title_ink: Color = palette.get("ink", WikiChrome.GOLD) \
 		if bool(palette.get("themed", false)) else WikiChrome.GOLD
 	for i in range(groups.size()):
 		var group: Dictionary = groups[i]
-		var x: float = cell_w * float(i)
-		var right: float = x + cell_w - 10.0
+		var x: float = ResponsiveGrid.cell_x(i, cols, cell_w, gutter, 0.0)
+		var right: float = x + cell_w
 		WikiRowPaint.text(parent, "Group%d" % i, 9, true, title_ink,
 			str(group.get("title", "")), Vector2(x, 14.0), cell_w - 10.0)
 		WikiText.segment(parent, "Rule%d" % i, Color(1, 1, 1, 0.08),

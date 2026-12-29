@@ -318,6 +318,18 @@ func test_the_preload_and_league_stage_owners_advance_their_phases() -> void:
 		"the league stage owner did not hand off to the cups stage")
 
 
+func test_a_finished_league_advances_without_a_cleanup_flush_round() -> void:
+	var state := {
+		"league_ids": ["L1", "L2"], "league_index": 0, "league_current": "L1",
+		"league_fixtures": [], "league_pos": 0, "league_split_checked": true,
+	}
+	SeasonMidseasonLeagueStage.step(state)
+	assert_eq(int(state.get("league_index", -1)), 1,
+		"a finished league did not advance to the next competition")
+	assert_eq(str(state.get("league_current", "stale")), "",
+		"a finished league kept its current competition id")
+
+
 func test_player_form_keeps_the_latest_five_by_kickoff() -> void:
 	var flush = SeasonMidseasonFlush.new(null)
 	var player := "player-form-date"

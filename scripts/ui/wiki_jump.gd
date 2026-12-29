@@ -157,8 +157,8 @@ static func paint_band(screen: Object, view: WikiChromeView, vp: Vector2) -> voi
 	view.fill(band, Color(1.0, 1.0, 1.0, 0.05) if not hovered else Color(1.0, 1.0, 1.0, 0.09))
 	view.line(Vector2(band.position.x, band.end.y - 0.5),
 		Vector2(band.end.x, band.end.y - 0.5), Color(1.0, 1.0, 1.0, 0.12), 1.0)
-	var body_w: float = minf(vp.x - 48.0, 1160.0)
-	var x0: float = (vp.x - body_w) * 0.5
+	var body_w: float = ResponsiveGrid.usable_width(vp)
+	var x0: float = ResponsiveGrid.MARGIN
 	var label: String = "SECTIONS · %s ▾" % str(rows[current_index(screen, rows)]["text"])
 	view.label(Vector2(x0, band.position.y + band.size.y * 0.64),
 		WikiChrome.fit(UiTheme.bold(), label, 11, maxf(body_w - 8.0, 20.0)), 11, true,

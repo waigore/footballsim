@@ -471,3 +471,131 @@ func test_the_stepper_does_nothing_at_the_limit_and_the_sheet_exposes_holdable_n
 		"the rules sheet follow tip drifted")
 	sheet.board.free()
 	screen.free()
+
+
+func _grid_described() -> Dictionary:
+	var described := _described()
+	described["conmebol"] = {"notes": [
+		"CONMEBOL ENTRANT NOTE THAT IS LONG ENOUGH TO WRAP INSIDE A CELL"]}
+	described["entrants"] = [{"name": "Club Carried", "competition": "UCL",
+		"round_label": "Q1"}]
+	return described
+
+
+func _grid_view(touch: bool) -> Dictionary:
+	var view := _view(touch)
+	view["described"] = _grid_described()
+	return view
+
+
+func test_the_rules_info_blocks_flow_on_the_grid() -> void:
+	var sheet := LeagueRulesSheet.new()
+	var viewports := [Vector2(1600, 900), Vector2(1649, 900), Vector2(1280, 720),
+		Vector2(1024, 600), Vector2(913, 411), Vector2(411, 914)]
+	var expected := [3, 3, 2, 2, 1, 1]
+	var labels := ["RULES & BERTHS", "CONTINENTAL SLOTS", "CONMEBOL",
+		"CARRIED OVER ENTRANTS"]
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestPanelGrid.sync(density)
+		var row: Array = []
+		for vi in range(viewports.size()):
+			var vp: Vector2 = viewports[vi]
+			var view := _grid_view(vp.x < 500.0)
+			var items: Array = sheet.layout(vp, view)
+			var grid := TestPanelGrid.layout(vp)
+			var cols := int(grid["cols"])
+			var cell_w := float(grid["cell_w"])
+			assert_eq(cols, int(expected[vi]), "rules columns drifted at %s" % vp)
+			var found: Array = []
+			var heads := 0
+			for raw in items:
+				var item: Dictionary = raw
+				var kind := str(item.get("kind", ""))
+				var label := str(item.get("label", ""))
+				if kind == "caption":
+					for prefix in labels:
+						if label.begins_with(prefix):
+							found.append(item)
+				if kind == "rules_head":
+					heads += 1
+				var rect: Rect2 = item["rect"]
+				if kind == "rules_head" or kind == "rules_row":
+					assert_almost_eq(rect.position.x, 24.0, 0.01,
+						"a projected row left the margin at %s" % vp)
+					assert_almost_eq(rect.size.x, vp.x - 48.0, 0.01,
+						"a projected row lost its width at %s" % vp)
+			assert_eq(found.size(), 4, "the rules sheet lost an info block at %s" % vp)
+			assert_eq(heads, 1, "the rules sheet lost its projected head at %s" % vp)
+			for i in range(found.size()):
+				var rect: Rect2 = (found[i] as Dictionary)["rect"]
+				assert_almost_eq(rect.position.x,
+					TestPanelGrid.cell_x(i % cols, cols, cell_w), 0.01,
+					"an info block left its column at %s" % vp)
+				assert_almost_eq(rect.size.x, cell_w, 0.01,
+					"an info block lost its cell width at %s" % vp)
+				assert_lte(rect.end.x, vp.x - 24.0 + 0.01,
+					"an info block ran past the margin at %s" % vp)
+				if i % cols > 0:
+					assert_almost_eq(rect.position.y,
+						((found[i - 1] as Dictionary)["rect"] as Rect2).position.y, 0.01,
+						"an info block row split at %s" % vp)
+				elif i > 0:
+					assert_gt(rect.position.y,
+						((found[i - cols] as Dictionary)["rect"] as Rect2).position.y,
+						"the second info-block row overlaps at %s" % vp)
+			var cell_notes := 0
+			for raw in items:
+				var item: Dictionary = raw
+				if str(item.get("kind", "")) != "note":
+					continue
+				var rect: Rect2 = item["rect"]
+				assert_lte(rect.end.x, vp.x - 24.0 + 0.01,
+					"an info-block note ran past the margin at %s" % vp)
+				if absf(rect.size.x - cell_w) < 0.01:
+					cell_notes += 1
+			assert_gt(cell_notes, 4, "the info blocks lost their notes at %s" % vp)
+			row.append([cols, cell_w, ((found[0] as Dictionary)["rect"] as Rect2).position.x])
+		seen.append(row)
+	TestPanelGrid.sync(1.0)
+	assert_eq(seen[0], seen[1], "the rules grid moved with display density")
+	var plain: Array = sheet.layout(Vector2(1600, 900), _view(false))
+	var plain_labels: Array = []
+	for raw in plain:
+		var item: Dictionary = raw
+		if str(item.get("kind", "")) == "caption":
+			plain_labels.append(str(item.get("label", "")))
+	assert_false(plain_labels.has("CONMEBOL"), "an empty CONMEBOL block was laid out")
+	assert_false(plain_labels.has("CARRIED OVER ENTRANTS"),
+		"an empty entrants block was laid out")
+
+
+func test_a_long_info_note_wraps_inside_its_grid_cell() -> void:
+	var sheet := LeagueRulesSheet.new()
+	var view := _grid_view(false)
+	var described: Dictionary = view["described"]
+	described["special"] = [
+		"A VERY LONG SPECIAL NOTE THAT MUST WRAP ACROSS SEVERAL LINES ".repeat(4)]
+	(described["continental"] as Dictionary)["notes"] = [
+		"ANOTHER LONG CONTINENTAL NOTE THAT MUST STAY INSIDE ITS CELL TOO ".repeat(3)]
+	described["banners"] = [
+		"A BANNER LINE THAT IS LONG ENOUGH TO WRAP INSIDE A THREE-COLUMN CELL ".repeat(3)]
+	var font: Font = UiTheme.medium()
+	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(913, 411), Vector2(411, 914)]:
+		var grid := TestPanelGrid.layout(vp)
+		var cell_w := float(grid["cell_w"])
+		var items: Array = sheet.layout(vp, view)
+		var cell_notes := 0
+		for raw in items:
+			var item: Dictionary = raw
+			if str(item.get("kind", "")) != "note":
+				continue
+			var rect: Rect2 = item["rect"]
+			var label := str(item.get("label", ""))
+			assert_lte(font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				RulesBoard.NOTE_SIZE).x, rect.size.x + 0.01,
+				"a rules note runs past its column at %s: %s" % [vp, label])
+			if absf(rect.size.x - cell_w) < 0.01:
+				cell_notes += 1
+		assert_gt(cell_notes, 6, "the long info notes did not wrap at %s" % vp)
+	sheet.board.free()

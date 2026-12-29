@@ -88,10 +88,19 @@ static func _rosters(ids: Array) -> Dictionary:
 		(out[club_id] as Array).append(str(row.get("id", "")))
 	return out
 
+static func _competition_ids() -> Array:
+	var save := LeagueSave.current
+	if save != null:
+		var full := save.full_actives()
+		if not full.is_empty():
+			return full
+	return PLCompetitions.active_ids()
+
+
 static func apply_all() -> int:
 	var count := 0
 	var ids: Array = []
-	for cid in PLCompetitions.active_ids():
+	for cid in _competition_ids():
 		ids.append_array(TeamData.team_ids(str(cid)))
 	if ids.is_empty():
 		ids = TeamData.team_ids()
@@ -107,7 +116,7 @@ static func apply_all() -> int:
 
 static func begin_state() -> Dictionary:
 	var ids: Array = []
-	for cid in PLCompetitions.active_ids():
+	for cid in _competition_ids():
 		ids.append_array(TeamData.team_ids(str(cid)))
 	if ids.is_empty():
 		ids = TeamData.team_ids()

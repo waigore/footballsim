@@ -3,7 +3,6 @@ extends RefCounted
 
 
 const HEADER := LeagueChrome.HEADER
-const CARD_GAP := 8.0
 const CAPTION_H := 22.0
 
 
@@ -12,13 +11,25 @@ static func layout(vp: Vector2, view: Dictionary, prefix: String, empty_label: S
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
 	var width := vp.x - 48.0
+	var grid := ResponsiveGrid.layout(vp)
+	var cols := int(grid["cols"])
+	var xs: Array = grid["xs"]
+	var cell_w := float(grid["cell_w"])
+	var gutter := float(grid["gutter"])
 	var y := HEADER + 12.0
 	var cards: Array = view.get("cards", [])
-	for card in cards:
-		items.append({"id": prefix + str(card.get("id", "")),
-			"kind": "europe_card", "card": card,
-			"rect": Rect2(24.0, y, width, LeagueEuropeSheet.card_h(touch))})
-		y += LeagueEuropeSheet.card_h(touch) + CARD_GAP
+	var card_h: float = LeagueEuropeSheet.card_h(touch)
+	for start in range(0, cards.size(), cols):
+		var top := y
+		for offset in range(cols):
+			var index := start + offset
+			if index >= cards.size():
+				break
+			var card: Dictionary = cards[index]
+			items.append({"id": prefix + str(card.get("id", "")),
+				"kind": "europe_card", "card": card,
+				"rect": Rect2(float(xs[offset]), top, cell_w, card_h)})
+		y = top + card_h + gutter
 	if cards.is_empty():
 		items.append({"id": "", "kind": "note", "label": empty_label,
 			"rect": Rect2(24.0, y, width, 20.0)})

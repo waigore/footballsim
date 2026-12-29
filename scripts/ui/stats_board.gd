@@ -176,13 +176,23 @@ func _day_at(day: Dictionary, rect: Rect2, row: Dictionary) -> void:
 	WikiText.fill(title, "MATCHDAY %d" % int(row.get("matchday", 1)), Vector2(12.0, base), 112.0)
 	var label: Label = day["label"]
 	WikiText.fill(label, str(row.get("label", row.get("date", ""))), Vector2(132.0, base), 110.0)
+	var count: Label = day["count"]
+	var count_text := "%d RESULTS" % int(row.get("played", 0))
+	var count_font: Font = count.get_theme_font("font")
+	var count_px: int = count.get_theme_font_size("font_size")
+	var count_w: float = maxf(76.0, count_font.get_string_size(count_text,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, count_px).x + 8.0)
+	WikiText.right(count, count_text, rect.size.x - 10.0, base)
 	var marks: Label = day["marks"]
 	var leagues: Array = row.get("leagues", [])
-	marks.visible = not leagues.is_empty()
-	WikiText.fill(marks, league_marks(leagues), Vector2(250.0, base),
-		maxf(rect.size.x - 10.0 - 250.0, 0.0))
-	var count: Label = day["count"]
-	WikiText.right(count, "%d RESULTS" % int(row.get("played", 0)), rect.size.x - 10.0, base)
+	var marks_room: float = maxf(rect.size.x - 10.0 - count_w - 250.0, 0.0)
+	if leagues.is_empty() or marks_room < 24.0:
+		marks.visible = false
+		return
+	marks.visible = true
+	var marks_font: Font = marks.get_theme_font("font")
+	WikiText.fill(marks, WikiText.fit(marks_font, league_marks(leagues), DAY_MARK_SIZE,
+		marks_room), Vector2(250.0, base), marks_room)
 
 
 func _leader_at(leader: Dictionary, rect: Rect2, row: Dictionary, rank: int) -> void:
@@ -191,16 +201,22 @@ func _leader_at(leader: Dictionary, rect: Rect2, row: Dictionary, rank: int) -> 
 	root.position = rect.position
 	root.size = rect.size
 	var base := 15.0 + _lift(rect, LEADER_H)
+	var bands := leader_bands(rect.size.x)
+	var name_x := float(bands["name_x"])
+	var name_w := float(bands["name_w"])
 	var rank_label: Label = leader["rank"]
-	WikiText.fill(rank_label, "%d" % rank, Vector2(0.0, base), 24.0)
+	WikiText.fill(rank_label, "%d" % rank, Vector2(0.0, base), float(bands["rank_w"]))
 	var name_label: Label = leader["name"]
-	WikiText.fill(name_label, str(row.get("name", "")), Vector2(24.0, base), 236.0)
+	var name_text := str(row.get("name", ""))
+	var name_font: Font = name_label.get_theme_font("font")
+	WikiText.fill(name_label, WikiText.fit(name_font, name_text, NAME_SIZE, name_w),
+		Vector2(name_x, base), name_w)
 	WikiText.fill_color(name_label,
 		UiTheme.color(&"gold") if bool(row.get("starred", false)) else UiTheme.color(&"text"))
 	var club_line := "%s  ·  %s" % [str(row.get("club_name", row.get("abbr", ""))),
 		competition_short(str(row.get("competition_id", "")))]
-	var club_x := 260.0
-	var club_room: float = rect.size.x - club_x - 40.0
+	var club_x := float(bands["club_x"])
+	var club_room := float(bands["club_w"])
 	var flag: Texture2D = EntityLabel.club_flag(str(row.get("club_id", "")))
 	var flag_gap: float = EntityLabel.flag_at(root, 0, Vector2(club_x, base
 		- float(CLUB_SIZE) * 1.2), float(CLUB_SIZE), flag)
@@ -211,7 +227,15 @@ func _leader_at(leader: Dictionary, rect: Rect2, row: Dictionary, rank: int) -> 
 	WikiText.fill(club, WikiText.fit(club.get_theme_font("font"), club_line, CLUB_SIZE,
 		club_room), Vector2(club_x, base), maxf(club_room, 0.0))
 	WikiText.right(leader["value"] as Label,
-		str(int(row.get("stat_value", row.get("goals", 0)))), rect.size.x - 10.0, base)
+		str(int(row.get("stat_value", row.get("goals", 0)))),
+		float(bands["value_right"]), base)
+
+
+static func leader_bands(cell_w: float) -> Dictionary:
+	var name_w: float = clampf(cell_w * 0.44, 140.0, 236.0)
+	var club_x: float = 24.0 + name_w + 8.0
+	return {"rank_w": 24.0, "name_x": 24.0, "name_w": name_w, "club_x": club_x,
+		"club_w": maxf(cell_w - club_x - 40.0, 40.0), "value_right": cell_w - 10.0}
 
 
 static func _lift(rect: Rect2, base_h: float) -> float:

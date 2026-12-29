@@ -61,6 +61,16 @@ static func active_ids_of(save: LeagueSave, confederation: String) -> Array:
 	return out
 
 
+static func has_full_region(save: LeagueSave, region_id: String) -> bool:
+	if save == null:
+		return false
+	for raw in save.full_actives():
+		var country := LeagueTiers.country_of(str(raw))
+		if country != "" and LeagueRegions.region_id(country) == region_id:
+			return true
+	return false
+
+
 static func honours(save: LeagueSave) -> Array:
 	var out: Array = LeagueEurope.honours(save)
 	out.append_array(LeagueConmebol.honours(save))

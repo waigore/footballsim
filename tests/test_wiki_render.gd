@@ -270,7 +270,12 @@ func test_the_player_page_opens_full_and_its_door_flips_it() -> void:
 			door = row
 			break
 	assert_false(door.is_empty(), "the player page drew no attribute door")
-	var at: Vector2 = screen.body.position + (door["rect"] as Rect2).get_center()
+	var door_rect: Rect2 = door["rect"]
+	var travel: float = maxf(door_rect.position.y - 80.0, 0.0)
+	screen.body.scroll_to(travel)
+	await get_tree().process_frame
+	var at: Vector2 = screen.body.position + door_rect.position \
+		+ Vector2(door_rect.size.x * 0.5, door_rect.size.y * 0.5 - screen.body.scroll)
 	assert_eq(screen.body.button_id(at), "attrs:FULL", "the door does not answer its own press")
 	screen.click("attrs:FULL")
 	assert_eq(Prefs.load_attrs(), "FULL", "the door did not flip the reading")
@@ -281,7 +286,8 @@ func test_the_player_page_opens_full_and_its_door_flips_it() -> void:
 			grid = row
 			break
 	assert_false(grid.is_empty(), "the Full reading drew no grid")
-	assert_gte(int(grid.get("cols", 0)), 2, "the grid is not multi-column")
+	assert_eq(int(grid.get("cols", 0)), TestPanelGrid.columns(screen.body.size.x),
+		"the phone grid should stay single-column")
 	await get_tree().process_frame
 	screen.click("attrs:SIMPLIFIED")
 	assert_eq(Prefs.load_attrs(), "SIMPLIFIED", "the door did not flip back")
@@ -327,6 +333,8 @@ func test_the_keeper_page_draws_the_glove_grid() -> void:
 			break
 	assert_false(grid.is_empty(), "the keeper page drew no glove grid")
 	assert_eq((grid.get("groups", []) as Array).size(), 1, "the keeper grid is not one glove band")
+	assert_eq(int(grid.get("cols", 0)), TestPanelGrid.columns(screen.body.size.x),
+		"the phone glove grid should stay single-column")
 	screen.body.queue_redraw()
 	await get_tree().process_frame
 	Prefs.save_attrs("SIMPLIFIED")

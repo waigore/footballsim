@@ -31,9 +31,10 @@ static func ensure(save: LeagueSave) -> Dictionary:
 
 static func active_clubs(save: LeagueSave) -> Array:
 	var out: Array = []
+	var full := save.full_actives()
 	for row in PLDatabase.rows(
 			"SELECT * FROM club WHERE stub = 0 ORDER BY id;"):
-		if save.actives.has(str(row.get("competition_id", ""))):
+		if full.has(str(row.get("competition_id", ""))):
 			out.append(row)
 	return out
 

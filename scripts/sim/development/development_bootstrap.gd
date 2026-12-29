@@ -99,7 +99,7 @@ static func _seed_academy(save: LeagueSave, seed: int) -> int:
 			"SELECT c.id, c.competition_id, f.reputation FROM club c "
 			+ "JOIN club_finance f ON f.club_id = c.id WHERE c.stub = 0 ORDER BY c.id;"):
 		var cid := str(row.get("id", ""))
-		if not save.actives.has(str(row.get("competition_id", ""))):
+		if not save.full_actives().has(str(row.get("competition_id", ""))):
 			continue
 		var grades := grades_for(cid, int(row.get("reputation", 0)), seed)
 		rows.append([cid, grades["facilities"], grades["coaching"], grades["mentoring"]])
@@ -126,7 +126,7 @@ static func _seed_players(save: LeagueSave, seed: int, academy: Dictionary) -> i
 	var history: Array = []
 	var marks: Array = []
 	var binds: Array = []
-	for cid in save.actives:
+	for cid in save.full_actives():
 		marks.append("?")
 		binds.append(str(cid))
 	if marks.is_empty():

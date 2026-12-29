@@ -2,9 +2,7 @@ class_name LeagueWarSheet
 extends LeagueBoardSheet
 
 
-const WIDE_AT := 1000.0
 const SELLER_W := 380.0
-const LANE_GAP := 18.0
 const BUBBLE_MIN := 240.0
 const BUBBLE_MAX := 460.0
 const SELLER_H := 74.0
@@ -44,14 +42,15 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 
 func _open_body(items: Array, vp: Vector2, view: Dictionary, lane: SheetLane,
 		touch: bool) -> void:
-	var wide := vp.x >= WIDE_AT
+	var split := ResponsiveGrid.layout(vp, ResponsiveGrid.MIN_COL_W, 2, ResponsiveGrid.GUTTER)
+	var wide := int(split["cols"]) >= 2
 	var seller_h: float = MarketBoardLayout.card_height(SELLER_H, touch)
 	var seller_id := str(view.get("seller_id", ""))
 	var lane_x := 24.0
 	var seller_w := lane.width()
 	if wide:
-		seller_w = minf(SELLER_W, lane.width())
-		lane_x = 24.0 + seller_w + LANE_GAP
+		seller_w = minf(SELLER_W, float(split["cell_w"]))
+		lane_x = 24.0 + seller_w + float(split["gutter"])
 	var seller := lane.at(24.0, seller_w, seller_h)
 	items.append({"id": "club:" + seller_id if seller_id != "" else "",
 		"kind": "seller", "name": str(view.get("seller_name", "")),

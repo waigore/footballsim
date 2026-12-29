@@ -91,9 +91,28 @@ func _reports(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -> v
 		items.append({"id": "", "kind": "note", "label": note, "rect": lane.rect(24.0)})
 		lane.skip(10.0)
 		return
-	for row in reports:
-		lane.row(items, {"id": "statsday:" + str(row["date"]), "kind": "day", "row": row},
-			UiChrome.tap_h(ROW_H, touch), GAP)
+	var grid := ResponsiveGrid.layout(lane.vp, ResponsiveGrid.MIN_COL_W,
+		ResponsiveGrid.MAX_COLS, ResponsiveGrid.GUTTER)
+	var cols := int(grid["cols"])
+	var xs: Array = grid["xs"]
+	var cell_w := float(grid["cell_w"])
+	var gap := float(grid["gutter"])
+	var row_h := UiChrome.tap_h(ROW_H, touch)
+	var y := lane.y
+	var row_top := y
+	var col := 0
+	for i in range(reports.size()):
+		var row: Dictionary = reports[i]
+		if col == 0:
+			row_top = y
+		var box := Rect2(float(xs[col]), y, cell_w, row_h)
+		items.append({"id": "statsday:" + str(row["date"]), "kind": "day", "row": row,
+			"rect": box})
+		col += 1
+		if col >= cols or i == reports.size() - 1:
+			y = row_top + row_h + gap
+			col = 0
+	lane.y = y
 	lane.skip(10.0)
 
 
@@ -104,20 +123,39 @@ func _leaders(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -> v
 	var filters: Dictionary = view.get("filters", {})
 	lane.caption(items, "LEADERS  ·  %s" % str(filters.get("stat", "goals")).to_upper())
 	var stars := LeagueInterestMark.set_of(view.get("player_interests", []))
+	var grid := ResponsiveGrid.layout(lane.vp, ResponsiveGrid.MIN_COL_W,
+		ResponsiveGrid.MAX_COLS, ResponsiveGrid.GUTTER)
+	var cols := int(grid["cols"])
+	var xs: Array = grid["xs"]
+	var cell_w := float(grid["cell_w"])
+	var gap := float(grid["gutter"])
+	var row_h := UiChrome.tap_h(StatsBoard.LEADER_H, touch)
+	var y := lane.y
+	var row_top := y
+	var col := 0
 	for i in range(leaders.size()):
 		var row: Dictionary = leaders[i]
+		if col == 0:
+			row_top = y
 		var player_id := str(row.get("player_id", ""))
 		row["starred"] = stars.has(player_id)
 		var club_id := str(row.get("club_id", ""))
-		var box := lane.row(items, {"id": EntityLabel.player_door(player_id), "kind": "leader",
-			"row": row, "rank": i + 1}, UiChrome.tap_h(StatsBoard.LEADER_H, touch), 1.0)
+		var box := Rect2(float(xs[col]), y, cell_w, row_h)
+		items.append({"id": EntityLabel.player_door(player_id), "kind": "leader",
+			"row": row, "rank": i + 1, "rect": box})
+		var bands := StatsBoard.leader_bands(box.size.x)
 		if player_id != "":
-			names.add_player(Rect2(box.position.x + 24.0, box.position.y,
-				minf(236.0, maxf(box.size.x - 24.0, 0.0)), box.size.y), player_id)
+			names.add_player(Rect2(box.position.x + float(bands["name_x"]), box.position.y,
+				float(bands["name_w"]), box.size.y), player_id)
 		if club_id != "":
 			items.append({"id": EntityLabel.club_door(club_id), "kind": "",
-				"rect": Rect2(box.position.x + 260.0, box.position.y,
-					maxf(box.size.x - 300.0, 60.0), box.size.y)})
+				"rect": Rect2(box.position.x + float(bands["club_x"]), box.position.y,
+					float(bands["club_w"]), box.size.y)})
+		col += 1
+		if col >= cols or i == leaders.size() - 1:
+			y = row_top + row_h + 4.0
+			col = 0
+	lane.y = y
 
 
 static func month_stepper(vp: Vector2, y: float, label: String, bold: Font, touch := false) -> Array:

@@ -25,7 +25,7 @@ static func _edge() -> Color:
 
 
 static func metrics(vp: Vector2, compact: bool, touch: bool, has_strip: bool) -> Dictionary:
-	var width: float = minf(vp.x - 48.0, 1160.0)
+	var width: float = ResponsiveGrid.usable_width(vp)
 	if not compact:
 		return {
 			"compact": false, "head": HEADER, "width": width,
@@ -78,8 +78,7 @@ static func body_for(screen: WikiScreen) -> Rect2:
 
 
 static func page_column(vp: Vector2) -> Rect2:
-	var w: float = minf(vp.x - 48.0, 1160.0)
-	return Rect2((vp.x - w) * 0.5, 0.0, w, vp.y)
+	return Rect2(ResponsiveGrid.MARGIN, 0.0, ResponsiveGrid.usable_width(vp), vp.y)
 
 
 static func reading_left(vp: Vector2, back: Rect2) -> float:

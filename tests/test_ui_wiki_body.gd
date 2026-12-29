@@ -187,7 +187,7 @@ func _visible_node_text(body: WikiBody) -> Array:
 
 
 func test_a_scrolled_club_page_keeps_its_snapshot_and_chart() -> void:
-	var body := _body(PHONE, true)
+	var body := _body(Vector2(913.0, 900.0), true)
 	body.set_page(WikiModel.page(WikiModel.TEAM, "ENG-MUN1"), true)
 	await get_tree().process_frame
 	var before := _visible_node_text(body)
@@ -544,7 +544,7 @@ func test_wrapped_grade_and_effect_blocks_build_full_labels() -> void:
 				"value": "+17 to +21 above starting rating (cap 99); 1 in 25 gets +6 more"},
 		]},
 	]
-	var desktop := WikiBodyLayout.build(blocks, 1112.0, false)
+	var desktop := WikiBodyLayout.build(blocks, 1552.0, false)
 	var compact := WikiBodyLayout.build(blocks, 360.0, true)
 	var desktop_kv := {}
 	for raw in desktop["rows"]:
@@ -615,3 +615,111 @@ func test_wrapped_grade_and_effect_blocks_build_full_labels() -> void:
 	assert_almost_eq(compact_value.size.x, compact_fact_row.size.x, 0.5,
 		"the compact effect value is not full width")
 	compact_fact_row.queue_free()
+
+
+func test_the_kv_grid_and_curves_follow_the_responsive_grid() -> void:
+	var items: Array = []
+	for i in range(7):
+		items.append(["KEY %d" % i, "VALUE %d" % i, false])
+	var groups: Array = []
+	for i in range(7):
+		groups.append({"title": "GROUP %d" % i, "cells": [["A", "1"], ["B", "2"]]})
+	var blocks: Array = [
+		{"k": "kv", "items": items},
+		{"k": "grid", "cols": 3, "groups": groups},
+	]
+	for i in range(4):
+		blocks.append({"k": "curve", "mini": true, "title": "CURVE %d" % i,
+			"history": [], "projection": [], "current": [], "label": "", "accent": ""})
+	var viewports := [Vector2(1600, 900), Vector2(1649, 900), Vector2(1280, 720),
+		Vector2(1024, 600), Vector2(913, 411), Vector2(411, 914)]
+	var expected := [3, 3, 2, 2, 1, 1]
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestPanelGrid.sync(density)
+		var row: Array = []
+		for vi in range(viewports.size()):
+			var vp: Vector2 = viewports[vi]
+			var grid := TestPanelGrid.layout(vp)
+			var cols := int(grid["cols"])
+			var cell_w := float(grid["cell_w"])
+			var width := float(grid["usable_w"])
+			assert_eq(cols, int(expected[vi]), "wiki columns drifted at %s" % vp)
+			var built := WikiBodyLayout.build(blocks, width, false, false)
+			var kv_rows: Array = []
+			var grid_rows: Array = []
+			var curves: Array = []
+			for raw in built["rows"]:
+				var entry: Dictionary = raw
+				var kind := str(entry.get("k", ""))
+				if kind == "kv":
+					kv_rows.append(entry)
+				elif kind == "gridrow":
+					grid_rows.append(entry)
+				elif kind == "curve" and bool(entry.get("mini", false)):
+					curves.append(entry)
+			var want_rows := int(ceil(7.0 / float(cols)))
+			assert_eq(kv_rows.size(), want_rows, "the kv grid lost a row at %s" % vp)
+			for entry in kv_rows:
+				assert_eq(int((entry as Dictionary).get("cols", 0)), cols,
+					"a kv row chose the wrong columns at %s" % vp)
+				assert_eq(int((entry as Dictionary).get("gutter", 0)), 12,
+					"a kv row lost its gutter at %s" % vp)
+			assert_eq(grid_rows.size(), want_rows,
+				"the attribute grid lost a row at %s" % vp)
+			for entry in grid_rows:
+				assert_eq(int((entry as Dictionary).get("cols", 0)), cols,
+					"an attribute row chose the wrong columns at %s" % vp)
+			assert_eq(curves.size(), 4, "the curve group lost a curve at %s" % vp)
+			for i in range(curves.size()):
+				var rect: Rect2 = (curves[i] as Dictionary)["rect"]
+				assert_almost_eq(rect.position.x, float(i % cols) * (cell_w + 12.0), 0.01,
+					"a mini curve left its column at %s" % vp)
+				assert_almost_eq(rect.size.x, cell_w, 0.01,
+					"a mini curve width drifted at %s" % vp)
+			row.append([cols, cell_w, (curves[0] as Dictionary)["rect"].position.x])
+		seen.append(row)
+	TestPanelGrid.sync(1.0)
+	assert_eq(seen[0], seen[1], "the wiki blocks moved with display density")
+	var stacked := WikiBodyLayout.build([{"k": "kv", "wrap": true, "stack_compact": true,
+		"items": [["A", "1", false, "desc"], ["B", "2", false, "desc"]]}],
+		363.0, true, false)
+	for raw in stacked["rows"]:
+		assert_eq(int((raw as Dictionary).get("cols", 0)), 1,
+			"a stacked grade block did not stay one column")
+
+
+func test_the_kv_painter_places_columns_on_the_grid() -> void:
+	var row := WikiRow.new()
+	add_child(row)
+	row.size = Vector2(600.0, 34.0)
+	row.show_row({"k": "kv", "cols": 3, "gutter": 12.0,
+		"items": [["A", "1", true], ["B", "2", true], ["C", "3", true]]}, false)
+	var cell_w: float = (600.0 - 24.0) / 3.0
+	for i in range(3):
+		var key := row.get_node_or_null("Key%d" % i) as Label
+		assert_not_null(key, "the kv painter lost column %d" % i)
+		if key != null:
+			assert_almost_eq(key.position.x, float(i) * (cell_w + 12.0), 0.01,
+				"a kv column left its grid edge")
+			assert_almost_eq(key.size.x, cell_w - 4.0, 0.01,
+				"a kv column lost its cell width")
+	row.queue_free()
+	var build := WikiBodyLayout.build([{"k": "kv", "wrap": true, "items": [
+		["A", "Long value one", true, "A description that wraps across lines in its cell"],
+		["B", "Long value two", true, "Another description that wraps across its cell"],
+		["C", "Long value three", true, "A third description that wraps in its cell"]]}],
+		1552.0, false, false)
+	var kv_row: Dictionary = build["rows"][0]
+	var wrap := WikiRow.new()
+	add_child(wrap)
+	wrap.size = (kv_row["rect"] as Rect2).size
+	wrap.show_row(kv_row, false)
+	var wrap_cell: float = (wrap.size.x - 24.0) / 3.0
+	for i in range(3):
+		var label := wrap.get_node_or_null("Key%d" % i) as Label
+		assert_not_null(label, "the wrapped kv painter lost column %d" % i)
+		if label != null:
+			assert_almost_eq(label.position.x, float(i) * (wrap_cell + 12.0), 0.01,
+				"a wrapped kv column left its grid edge")
+	wrap.queue_free()

@@ -18,6 +18,23 @@ static func active_from_disk() -> Array:
 	return hint()
 
 
+static func details() -> Dictionary:
+	var out := {"detail": {}, "pending": {}}
+	if PLDatabase.get_db() == null or not table_exists("save_competition"):
+		return out
+	var detail: Dictionary = out["detail"]
+	var pending: Dictionary = out["pending"]
+	for row in PLDatabase.rows(
+			"SELECT competition_id, detail, pending_detail FROM save_competition "
+			+ "WHERE active = 1;"):
+		var cid := str(row["competition_id"])
+		detail[cid] = "fast" if str(row.get("detail", "full")) == "fast" else "full"
+		var value := str(row.get("pending_detail", ""))
+		if value == "full" or value == "fast":
+			pending[cid] = value
+	return out
+
+
 static func hint() -> Array:
 	if table_exists("save_meta"):
 		var row := PLDatabase.row("SELECT value FROM save_meta WHERE key = 'competitions';")

@@ -1291,6 +1291,43 @@ func test_resizing_across_the_breakpoint_rebuilds_and_keeps_the_visible_section_
 	wiki.ui_scale = 1.0
 
 
+func test_the_page_column_fills_the_usable_width_without_the_cap() -> void:
+	for vp in [Vector2(1600, 900), Vector2(1649, 900), Vector2(1280, 720),
+			Vector2(1024, 600), Vector2(913, 411), Vector2(411, 914)]:
+		var col: Rect2 = WikiHeader.page_column(vp)
+		assert_almost_eq(col.position.x, 24.0, 0.01,
+			"the page column left the margin at %s" % vp)
+		assert_almost_eq(col.size.x, vp.x - 48.0, 0.01,
+			"the page column kept the 1160 cap at %s" % vp)
+		var m: Dictionary = WikiHeader.metrics(vp, false, false, true)
+		assert_almost_eq(float(m["width"]), vp.x - 48.0, 0.01,
+			"the header metrics kept the 1160 cap at %s" % vp)
+		var body: Rect2 = WikiHeader.body_rect(vp, false, false, true)
+		assert_almost_eq(body.position.x, 24.0, 0.01,
+			"the body left the margin at %s" % vp)
+		assert_almost_eq(body.size.x, vp.x - 48.0, 0.01,
+			"the body lost its usable width at %s" % vp)
+	wiki.ui_scale = 1.0
+	wiki.touch = false
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	WikiHeader.paint(wiki)
+	var vp: Vector2 = wiki.design_vp()
+	assert_almost_eq(vp.x, 1600.0, 0.5, "the desktop test viewport moved")
+	var tabs: Array = []
+	for b in wiki.buttons:
+		if str(b["id"]).begins_with("tab:"):
+			tabs.append(b["rect"] as Rect2)
+	assert_gt(tabs.size(), 1, "the desktop team page drew no tab bar")
+	var left := 1e9
+	var right := 0.0
+	for rect in tabs:
+		left = minf(left, (rect as Rect2).position.x)
+		right = maxf(right, (rect as Rect2).end.x)
+	assert_almost_eq(left, 24.0, 0.5, "the tab bar did not start at the 24-unit margin")
+	assert_lte(right, vp.x - 24.0 + 0.5, "the tab bar ran past the right margin")
+
+
 func test_the_follow_tip_wording_covers_clubs_players_and_touch() -> void:
 	assert_eq(FollowTip.wording(false, false, false), ["", ""], "an empty page got a tip")
 	assert_eq(FollowTip.wording(true, false, false),

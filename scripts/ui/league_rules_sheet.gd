@@ -9,8 +9,6 @@ const ROW_TOUCH_H := 58.0
 const HEAD_H := 24.0
 const CHIP_H := 28.0
 const STEP_W := 44.0
-const WIDE := 820.0
-const COL_GAP := 28.0
 
 var hints := DateHints.new()
 var board := RulesBoard.new()
@@ -72,15 +70,42 @@ func layout(vp: Vector2, view_data: Dictionary) -> Array:
 	var width := vp.x - 48.0
 	var items: Array = []
 	items.append(LeagueExtra.back_item(touch))
+	var grid := ResponsiveGrid.layout(vp)
+	var cols := int(grid["cols"])
+	var xs: Array = grid["xs"]
+	var cell_w := float(grid["cell_w"])
+	var gutter := float(grid["gutter"])
 	var y := HEADER + 10.0
-	if width >= WIDE:
-		var col_w := floorf((width - COL_GAP) * 0.5)
-		var left := _rules_block(items, described, 24.0, col_w, y)
-		var right := _berths(items, described, 24.0 + col_w + COL_GAP, col_w, y)
-		y = maxf(left, right) + 6.0
-	else:
-		y = _rules_block(items, described, 24.0, width, y)
-		y = _berths(items, described, 24.0, width, y) + 6.0
+	var blocks: Array = ["rules"]
+	var continental: Dictionary = described.get("continental", {})
+	if not (continental.get("slots", []) as Array).is_empty():
+		blocks.append("continental")
+	if not (described.get("conmebol", {}) as Dictionary).is_empty():
+		blocks.append("conmebol")
+	if not (described.get("entrants", []) as Array).is_empty():
+		blocks.append("entrants")
+	var count := blocks.size()
+	for start in range(0, count, cols):
+		var top := y
+		var bottom := y
+		for offset in range(cols):
+			var index := start + offset
+			if index >= count:
+				break
+			var box_x: float = float(xs[offset])
+			var used := top
+			match str(blocks[index]):
+				"rules":
+					used = _rules_block(items, described, box_x, cell_w, top)
+				"continental":
+					used = _continental_block(items, described, box_x, cell_w, top)
+				"conmebol":
+					used = _conmebol_block(items, described, box_x, cell_w, top)
+				"entrants":
+					used = _entrants_block(items, described, box_x, cell_w, top)
+			bottom = maxf(bottom, used)
+		y = bottom + gutter
+	y += 6.0
 	y = _what_if(items, view_data, width, y, touch)
 	y = _outcomes(items, projected, width, y, view_data, touch)
 	if bool(projected.get("ok", false)) == false:
@@ -112,19 +137,26 @@ func _note(items: Array, label: String, x: float, width: float, y: float) -> flo
 	return y + 15.0
 
 
+func _wrap_notes(items: Array, label: String, x: float, width: float, y: float) -> float:
+	for line in LeagueTableChrome.notice_lines(label, UiTheme.medium(), width - 4.0,
+			RulesBoard.NOTE_SIZE):
+		y = _note(items, str(line), x, width, y)
+	return y
+
+
 func _rules_block(items: Array, described: Dictionary, x: float, width: float,
 		y: float) -> float:
 	items.append(_caption("RULES & BERTHS", x, width, y))
 	y += CAPTION_H
 	var points: Dictionary = described.get("points", {})
-	y = _note(items, "WIN %d · DRAW %d · %s" % [int(points.get("win", 3)),
+	y = _wrap_notes(items, "WIN %d · DRAW %d · %s" % [int(points.get("win", 3)),
 		int(points.get("draw", 1)), _structure(described)], x, width, y)
 	for line in chain_lines(described.get("tiebreakers", []), width):
 		y = _note(items, str(line), x, width, y)
 	for line in described.get("special", []):
-		y = _note(items, str(line), x, width, y)
+		y = _wrap_notes(items, str(line), x, width, y)
 	for banner in described.get("banners", []):
-		y = _note(items, "BANNER · " + str(banner), x, width, y)
+		y = _wrap_notes(items, "BANNER · " + str(banner), x, width, y)
 	return y
 
 
@@ -157,33 +189,38 @@ func _structure(described: Dictionary) -> String:
 	return shape
 
 
-func _berths(items: Array, described: Dictionary, x: float, width: float,
+func _continental_block(items: Array, described: Dictionary, x: float, width: float,
 		y: float) -> float:
 	var continental: Dictionary = described.get("continental", {})
+	items.append(_caption("CONTINENTAL SLOTS · SEASON +%d"
+		% int(continental.get("effective", 1)), x, width, y))
+	y += CAPTION_H
+	for slot in continental.get("slots", []):
+		y = _wrap_notes(items, str(slot), x, width, y)
+	for note in continental.get("notes", []):
+		y = _wrap_notes(items, str(note), x, width, y)
+	return y
+
+
+func _conmebol_block(items: Array, described: Dictionary, x: float, width: float,
+		y: float) -> float:
 	var conmebol: Dictionary = described.get("conmebol", {})
-	var slots: Array = continental.get("slots", [])
-	var entrants: Array = described.get("entrants", [])
-	if not slots.is_empty():
-		items.append(_caption("CONTINENTAL SLOTS · SEASON +%d"
-			% int(continental.get("effective", 1)), x, width, y))
-		y += CAPTION_H
-		for slot in slots:
-			y = _note(items, str(slot), x, width, y)
-		for note in continental.get("notes", []):
-			y = _note(items, str(note), x, width, y)
-	if not conmebol.is_empty():
-		items.append(_caption("CONMEBOL", x, width, y))
-		y += CAPTION_H
-		for note in conmebol.get("notes", []):
-			y = _note(items, str(note), x, width, y)
-	if not entrants.is_empty():
-		items.append(_caption("CARRIED OVER ENTRANTS", x, width, y))
-		y += CAPTION_H
-		for row in entrants:
-			var entry: Dictionary = row
-			y = _note(items, "%s · %s · %s" % [str(entry.get("name", "")),
-				str(entry.get("competition", "")), str(entry.get("round_label", ""))],
-				x, width, y)
+	items.append(_caption("CONMEBOL", x, width, y))
+	y += CAPTION_H
+	for note in conmebol.get("notes", []):
+		y = _wrap_notes(items, str(note), x, width, y)
+	return y
+
+
+func _entrants_block(items: Array, described: Dictionary, x: float, width: float,
+		y: float) -> float:
+	items.append(_caption("CARRIED OVER ENTRANTS", x, width, y))
+	y += CAPTION_H
+	for row in described.get("entrants", []):
+		var entry: Dictionary = row
+		y = _wrap_notes(items, "%s · %s · %s" % [str(entry.get("name", "")),
+			str(entry.get("competition", "")), str(entry.get("round_label", ""))],
+			x, width, y)
 	return y
 
 

@@ -23,7 +23,7 @@ static func apply(save: LeagueSave, placements: Array) -> Dictionary:
 	if loaded.has("error"):
 		return {"ok": false, "error": str(loaded["error"])}
 	var clubs := PLDatabase.rows("SELECT id, competition_id, stub FROM club;")
-	var bad := CustomClubPlacement.problems(placements, clubs, save.actives, loaded["ids"])
+	var bad := CustomClubPlacement.problems(placements, clubs, save.full_actives(), loaded["ids"])
 	if not bad.is_empty():
 		return {"ok": false, "error": "; ".join(PackedStringArray(bad))}
 	var removed: Array = []
@@ -34,7 +34,14 @@ static func apply(save: LeagueSave, placements: Array) -> Dictionary:
 	PLDatabase.transaction("COMMIT;")
 	add_entries(save, entries(loaded["items"]))
 	refresh()
+	_bump_fast_roster_gen()
 	return {"ok": true, "plan": loaded["items"], "removed": removed}
+
+
+static func _bump_fast_roster_gen() -> void:
+	PLDatabase.execute(
+		"INSERT INTO save_meta (key, value) VALUES ('fast_roster_gen', '1') "
+		+ "ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT);")
 
 
 static func _placed_twice(save: LeagueSave, placements: Array) -> String:

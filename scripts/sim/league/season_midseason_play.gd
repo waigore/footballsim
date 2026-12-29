@@ -244,8 +244,9 @@ static func _attribute_side(state: Dictionary, cid: String, fixture_id: String,
 		if clean_bonus > 0.0 and defs[i] == 1:
 			rating += clean_bonus
 		rating_arr[i] = clampf(rating, floor_rating, ceiling_rating)
-	flush.form_store.add_side(club, ids, fixture_id, kickoff, rating_arr, goals, assists,
-		result, chrono_form)
+	if flush.form_store != null:
+		flush.form_store.add_side(club, ids, fixture_id, kickoff, rating_arr, goals, assists,
+			result, chrono_form)
 
 
 static func fixture_prize(state: Dictionary, fx: Dictionary, score: Vector2i) -> void:
