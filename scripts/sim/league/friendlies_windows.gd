@@ -4,6 +4,7 @@ extends RefCounted
 
 const WINDOW_DAYS := 21
 const META_WINDOWS := "friendly_windows"
+const META_TOUR_CYCLE := "friendly_tour_cycle"
 
 
 static func one_off_id(cycle: String) -> String:
@@ -56,7 +57,8 @@ static func _alignment_map(save: LeagueSave) -> Dictionary:
 	return parsed if parsed is Dictionary else {}
 
 
-static func opening_leagues(save: LeagueSave, cycle: String = "") -> Array:
+static func opening_leagues(save: LeagueSave, cycle: String = "",
+		season_index: int = 0) -> Array:
 	var align := _alignment_map(save)
 	var out: Array = []
 	for raw in save.actives:
@@ -68,7 +70,7 @@ static func opening_leagues(save: LeagueSave, cycle: String = "") -> Array:
 		if info is Dictionary:
 			midseason = str((info as Dictionary).get("mode", "")) == "midseason"
 		if cycle == "":
-			if not midseason:
+			if season_index > 0 or not midseason:
 				out.append(cid)
 		elif SeasonHemisphere.of(cid) == cycle:
 			out.append(cid)
@@ -132,6 +134,13 @@ static func tour_cycle(save: LeagueSave, league_ids: Array = []) -> String:
 			best = SeasonHemisphere.of(cid)
 			best_mw1 = mw1
 	return best
+
+
+static func resolved_tour_cycle(save: LeagueSave, league_ids: Array = []) -> String:
+	var stored := str(save.meta.get(META_TOUR_CYCLE, ""))
+	if stored != "" and SeasonHemisphere.CYCLES.has(stored):
+		return stored
+	return tour_cycle(save, league_ids)
 
 
 static func tour_anchor(league_ids: Array, windows: Dictionary, t_cycle: String) -> String:
