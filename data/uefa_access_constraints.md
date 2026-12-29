@@ -63,3 +63,5 @@ that falls releases it.
   the machine view.
 | C-UEFA-10 | Projecting with final standings, final cup winners and empty overrides reproduces the exact (club to competition, round, kind) mapping of `LeagueEuropeEntries.regenerate` across every active shipped UEFA association. | A |
 | C-UEFA-11 | Calling `describe` or `project` performs zero writes to SQLite, `LeagueSave` or `SeasonArchive`. | A |
+| C-UEFA-12 | Every five-season association and club coefficient read sums five consecutive completed seasons save-wide: [season_index - 5, season_index - 1] before season_index settles, [season_index - 4, season_index] once settled or for a prior season, never four seasons. | A, B |
+| C-UEFA-13 | Seeded five-season club priors order the strongest entry stage first, stay at or below 0.90 x their association's five-season total without double-dividing by five, place direct UCL and UEL entrants above the 0.20 x association floor with distinct totals, and leave weaker entrants and reserve stubs below the floor so it acts selectively. | A, B |
