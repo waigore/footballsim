@@ -197,7 +197,7 @@ func test_the_nation_scope_owns_the_spanish_pairs() -> void:
 	for raw in found:
 		var row: Dictionary = raw
 		ids.append(str(row.get("id", "")))
-	assert_true(ids.has(SeasonGeometryConstraints.ID_SPAIN),
+	assert_true(ids.has("C-GEOM-09"),
 		"an unbalanced Spanish cascade was not reported: %s" % JSON.stringify(found))
 	current.close()
 

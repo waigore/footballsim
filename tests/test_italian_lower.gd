@@ -254,9 +254,9 @@ func test_the_nation_scope_owns_the_italian_pyramid_breaches() -> void:
 	for raw in found:
 		var row: Dictionary = raw
 		ids.append(str(row.get("id", "")))
-	assert_true(ids.has(SeasonGeometryConstraints.ID_BALANCE),
+	assert_true(ids.has("C-GEOM-04"),
 		"an unbalanced Serie A drop was not reported under balance: %s" % JSON.stringify(found))
-	assert_true(ids.has(SeasonGeometryConstraints.ID_ITALY),
+	assert_true(ids.has("C-GEOM-29"),
 		"an unbalanced Serie A drop was not reported under Italy: %s" % JSON.stringify(found))
 	current.close()
 
