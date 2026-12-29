@@ -862,7 +862,7 @@ func test_the_boot_steps_cover_custom_refs_and_group_routes() -> void:
 	assert_false(LeagueSeasonCustom.is_custom_ref({}), "an empty row looked custom")
 	var missing_rules := LeagueSeasonCustom.rules_for({}, "custom:missing", "generated")
 	assert_eq(int(missing_rules.get("clubs", -1)),
-		int(LeagueRules.defaults("generated", "", "custom:missing").get("clubs", -2)),
+		int(LeagueRulesTemplates.defaults("generated", "", "custom:missing").get("clubs", -2)),
 		"a custom league without a document lost its default rules")
 	var doc := {"id": "doc-only", "rules": {"clubs": 7}}
 	var doc_rules := LeagueSeasonCustom.rules_for(
