@@ -14,6 +14,7 @@ const CUPS_W := 132.0
 const CUPS_REASON := "CUPS NEED A LEAGUE"
 const SELECT_LABEL := "ALL"
 const REGION_HEAD_H := 34.0
+const CONTINENTAL_PAD := 16.0
 
 
 static func columns(room: float) -> int:
@@ -52,6 +53,11 @@ static func region_tick_need() -> float:
 
 static func nation_row_h(touch: bool) -> float:
 	return UiChrome.tap_h(LeagueStartSheet.TOGGLE_H, touch)
+
+
+static func continental_row_h(touch: bool) -> float:
+	return maxf(UiChrome.tap_h(LeagueStartSheet.TOGGLE_H, touch),
+		TickButton.caption_height() + CONTINENTAL_PAD)
 
 
 static func name_column(groups: Array) -> float:
