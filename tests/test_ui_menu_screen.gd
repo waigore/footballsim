@@ -132,7 +132,7 @@ func test_the_classic_menu_columns_and_door_widths() -> void:
 func test_the_classic_menu_layout_ignores_display_density() -> void:
 	var seen: Array = []
 	for density in [1.0, 2.0]:
-		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		TestPanelGrid.sync(density)
 		var row: Array = []
 		for vp in VIEWPORTS + [Vector2(640, 360)]:
 			_open(vp, false)
@@ -143,7 +143,7 @@ func test_the_classic_menu_layout_ignores_display_density() -> void:
 			var second: Rect2 = sheet.rect_for("new_league")
 			row.append(is_equal_approx(first.position.y, second.position.y))
 		seen.append(row)
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	TestPanelGrid.sync(1.0)
 	assert_eq(seen[0], seen[1], "the menu layout moved with display density")
 
 

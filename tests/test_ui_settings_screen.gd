@@ -218,26 +218,32 @@ func test_the_card_fits_below_the_title_on_every_viewport() -> void:
 				label.size.x + 0.5, "%s clipped at %s" % [label.name, vp])
 
 
+func test_the_classic_single_centred_card() -> void:
+	for vp in VIEWPORTS:
+		_open(vp, vp.y < 620.0)
+		var card: Rect2 = sheet.rect_for("card")
+		assert_almost_eq(card.size.x, minf(SettingsScreen.CARD_MAX_W, vp.x - 48.0), 0.5,
+			"the settings card lost its 560-unit cap at %s" % vp)
+		assert_almost_eq(card.position.x, (vp.x - card.size.x) * 0.5, 0.5,
+			"the settings card is not centred at %s" % vp)
+		assert_false(sheet.card.has_method("set_grid_mode"), "the grid split returned")
+
+
 func test_the_classic_single_card_ignores_display_density() -> void:
 	var seen: Array = []
 	for density in [1.0, 2.0]:
-		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		TestPanelGrid.sync(density)
 		var row: Array = []
 		for vp in VIEWPORTS:
 			_open(vp, vp.y < 620.0)
 			var card: Rect2 = sheet.rect_for("card")
-			assert_almost_eq(card.size.x, minf(SettingsScreen.CARD_MAX_W, vp.x - 48.0), 0.5,
-				"the settings card lost its 560-unit cap at %s" % vp)
-			assert_almost_eq(card.position.x, (vp.x - card.size.x) * 0.5, 0.5,
-				"the settings card is not centred at %s" % vp)
-			assert_false(sheet.card.has_method("set_grid_mode"), "the grid split returned")
+			row.append([card.position, card.size])
 			for id in ["back", "minus", "plus", "hud", "track"] + _currency_ids():
 				var r: Rect2 = sheet.rect_for(str(id))
 				row.append([r.position, r.size])
-			row.append([card.position, card.size])
 		seen.append(row)
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
-	assert_eq(seen[0], seen[1], "the settings layout moved with display density")
+	TestPanelGrid.sync(1.0)
+	assert_eq(seen[0], seen[1], "the settings card moved with display density")
 
 
 func test_saving_a_currency_changes_only_the_currency_pref() -> void:

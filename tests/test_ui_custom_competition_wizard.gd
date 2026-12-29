@@ -524,7 +524,7 @@ func test_the_wide_wizard_keeps_the_sheet_clear_of_every_band() -> void:
 		_flow_discard()
 
 
-func test_the_classic_competition_editor_split_ignores_display_density() -> void:
+func test_the_classic_competition_editor_split() -> void:
 	shell.ui_scale = 1.0
 	for entry in [[DESK, true, 704.0, 680.0], [Vector2(960, 900), true, 588.0, 564.0],
 			[Vector2(913, 411), false, 696.0, 680.0]]:
@@ -547,7 +547,7 @@ func test_the_classic_competition_editor_split_ignores_display_density() -> void
 		_flow_discard()
 	var seen: Array = []
 	for density in [1.0, 2.0]:
-		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		TestPanelGrid.sync(density)
 		var row: Array = []
 		for vp in [DESK, Vector2(960, 900), Vector2(913, 411), Vector2(411, 914)]:
 			shell.size = vp
@@ -560,7 +560,7 @@ func test_the_classic_competition_editor_split_ignores_display_density() -> void
 				wizard._pane.visible, wizard.wide_layout()])
 			_flow_discard()
 		seen.append(row)
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	TestPanelGrid.sync(1.0)
 	assert_eq(seen[0], seen[1], "the competition editor layout moved with display density")
 	shell.touch = false
 	shell.size = DESK

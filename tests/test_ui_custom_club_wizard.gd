@@ -1565,7 +1565,7 @@ func test_the_classic_editor_split_and_single_column_rows() -> void:
 func test_the_classic_editor_layout_ignores_display_density() -> void:
 	var seen: Array = []
 	for density in [1.0, 2.0]:
-		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		TestPanelGrid.sync(density)
 		var row: Array = []
 		for vp in [DESK, Vector2(960, 900), Vector2(913, 411), Vector2(411, 914)]:
 			shell.size = vp
@@ -1578,7 +1578,7 @@ func test_the_classic_editor_layout_ignores_display_density() -> void:
 				wizard._pane.visible, wizard.wide_layout()])
 			shell.wizard_flow.discard()
 		seen.append(row)
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	TestPanelGrid.sync(1.0)
 	assert_eq(seen[0], seen[1], "the editor layout moved with display density")
 	shell.touch = false
 	shell.size = DESK
