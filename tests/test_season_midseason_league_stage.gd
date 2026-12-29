@@ -15,7 +15,10 @@ func before_all() -> void:
 	TestScratch.save_dir = SAVE_DIR
 	PLDatabase.cache_dir = CACHE_DIR
 	PLDatabase.reset()
-	season = LeagueSeason.create("League Stage BSA", "generated", "", 7107, ["BSA"])
+	var job = MidseasonTestFixture.begin_epoch("League Stage BSA", "generated", ["BSA"],
+		false, [], false, false, false, "europe", 7107)
+	season = job.run_to_end()
+	assert_false(job.failed, str(job.error))
 	assert_not_null(season, "the league-stage save was not created")
 	var clubs: Array = []
 	for row in PLDatabase.rows(
