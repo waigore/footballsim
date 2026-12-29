@@ -333,7 +333,7 @@ static func league_body_probe(vp: Vector2) -> Dictionary:
 
 static func custom_list_probe(vp: Vector2, touch: bool) -> Dictionary:
 	var rows: Array = []
-	for i in range(8):
+	for i in range(24):
 		var club := CustomClubDefaults.build("Club %d" % i,
 			CustomClubStature.DEFAULT_STATURE, CustomClubDefaults.NATION, i)
 		club["id"] = "probe_club_%d" % i
