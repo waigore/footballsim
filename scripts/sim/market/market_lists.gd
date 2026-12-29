@@ -186,7 +186,7 @@ static func submit_all_step(state: Dictionary, batch: int = 2) -> bool:
 	if start >= rows.size():
 		_finish_submit_all(state)
 		return true
-	var stop := rows.size() if batch < 0 else mini(start + batch, rows.size())
+	var stop: int = rows.size() if batch < 0 else mini(start + batch, rows.size())
 	var out: Dictionary = state["out"]
 	var date := str(state["date"])
 	for i in range(start, stop):
@@ -234,7 +234,7 @@ static func submit(club_id: String, competition_id: String = "",
 	if country != "" and MarketWindows.open_window(date, country).is_empty():
 		return {"ok": false, "code": MarketDealRules.WINDOW_CLOSED}
 	var frozen := 0
-	var index := LeagueSave.current.season_index() if LeagueSave.current != null else 0
+	var index: int = LeagueSave.current.season_index() if LeagueSave.current != null else 0
 	var young: Array = []
 	var mature: Array = []
 	for row in PLDatabase.rows(

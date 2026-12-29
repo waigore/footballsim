@@ -105,7 +105,7 @@ func fetch_chunk(ids: Array) -> void:
 
 
 func process_pending(limit: int = 0) -> void:
-	var stop := _pending_ids.size() if limit <= 0 else mini(_pending_index + limit,
+	var stop: int = _pending_ids.size() if limit <= 0 else mini(_pending_index + limit,
 		_pending_ids.size())
 	while _pending_index < stop:
 		_build_club(str(_pending_ids[_pending_index]))
@@ -144,7 +144,7 @@ func _build_club(club_id: String) -> void:
 	var lineup: Array = []
 	lineup.resize(count)
 	var eff := PoissonModel.effective(strength)
-	var comp := str(info[5]) if info.size() > 5 else ""
+	var comp: String = str(info[5]) if info.size() > 5 else ""
 	if comp == "":
 		comp = "PL"
 	var team := {"id": club_id, "name": str(info[1]) if info.size() > 1 else "",
@@ -190,12 +190,12 @@ func _squad_metrics(raws: Array, outfield: int) -> Dictionary:
 		var arr: Array = raw
 		var role := str(arr[2])
 		var pos := str(arr[3])
-		var sho := float(arr[4]) if arr[4] != null else 50.0
-		var pas := float(arr[5]) if arr[5] != null else 50.0
-		var dri := float(arr[6]) if arr[6] != null else 50.0
-		var dfn := float(arr[7]) if arr[7] != null else 50.0
-		var phy := float(arr[8]) if arr[8] != null else 50.0
-		var ovr := float(arr[9]) if arr[9] != null else 50.0
+		var sho: float = float(arr[4]) if arr[4] != null else 50.0
+		var pas: float = float(arr[5]) if arr[5] != null else 50.0
+		var dri: float = float(arr[6]) if arr[6] != null else 50.0
+		var dfn: float = float(arr[7]) if arr[7] != null else 50.0
+		var phy: float = float(arr[8]) if arr[8] != null else 50.0
+		var ovr: float = float(arr[9]) if arr[9] != null else 50.0
 		var gw := 0.0
 		var aw := 0.0
 		if not (outfield > 0 and (role == "GK" or pos == "GK")):
@@ -207,10 +207,10 @@ func _squad_metrics(raws: Array, outfield: int) -> Dictionary:
 		gws.append(gw)
 		aws.append(aw)
 		if role == "GK":
-			var div := float(arr[10]) if arr[10] != null else 30.0
-			var han := float(arr[11]) if arr[11] != null else 30.0
-			var ref := float(arr[12]) if arr[12] != null else 30.0
-			var keeper := div * 0.40 + ref * 0.35 + han * 0.25
+			var div: float = float(arr[10]) if arr[10] != null else 30.0
+			var han: float = float(arr[11]) if arr[11] != null else 30.0
+			var ref: float = float(arr[12]) if arr[12] != null else 30.0
+			var keeper: float = div * 0.40 + ref * 0.35 + han * 0.25
 			def_num += keeper * 1.6
 			def_w += 1.6
 			continue
@@ -223,7 +223,7 @@ func _squad_metrics(raws: Array, outfield: int) -> Dictionary:
 		if AttrRoles.is_defender(role) or role in ["RDM", "LDM", "CDM"]:
 			def_num += (dfn * 0.70 + phy * 0.20 + ovr * 0.10) 				* (1.15 if AttrRoles.is_defender(role) else 0.65)
 			def_w += 1.15 if AttrRoles.is_defender(role) else 0.65
-	var midfield := mid_sum / float(mid_n) if mid_n > 0 else (
+	var midfield: float = mid_sum / float(mid_n) if mid_n > 0 else (
 		attack_num / maxf(attack_w, 0.01) + def_num / maxf(def_w, 0.01)) * 0.5
 	var gw_cum := PackedFloat64Array()
 	var aw_cum := PackedFloat64Array()

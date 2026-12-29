@@ -186,13 +186,13 @@ static func _pick_opponent(ctx: Dictionary, home: String, data: Dictionary, ties
 			continue
 		if not _mask_any(home_mask, masks[i]):
 			continue
-		var needs := 0 if Friendlies.TARGET_TIES - here > 0 else 1
+		var needs: int = 0 if Friendlies.TARGET_TIES - here > 0 else 1
 		var klass := 0
 		if home_nat == str(nats[i]):
 			klass = 2 if home_comp == str(comps[i]) else 1
 		var pair := _pair_key(home, cid)
-		var linked := 0 if links.has(pair) else 1
-		var unseen := 0 if not seen.has(pair) else 1
+		var linked: int = 0 if links.has(pair) else 1
+		var unseen: int = 0 if not seen.has(pair) else 1
 		var neg_gap := -(Friendlies.TARGET_TIES - here)
 		var order := int(rank[i])
 		var better := best == ""
@@ -319,7 +319,7 @@ static func step_write(_ctx: Dictionary, state: Dictionary, batch: int = 240) ->
 	if start >= pairs.size():
 		state["done"] = true
 		return true
-	var stop := pairs.size() if batch < 0 else mini(start + batch, pairs.size())
+	var stop: int = pairs.size() if batch < 0 else mini(start + batch, pairs.size())
 	var rng: RandomNumberGenerator = state["rng"]
 	var venues: Array = state["venues"]
 	var start_day := int(state["start_day"])

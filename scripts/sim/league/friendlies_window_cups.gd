@@ -75,8 +75,8 @@ static func _hosted_dates(ctx: Dictionary, win: Dictionary, host_id: String) -> 
 
 static func install_tour(ctx: Dictionary, cid: String, name: String, short: String,
 		style: String) -> void:
-	var size := 8 if style == Friendlies.FORMAT_ICC else 4
-	var games := 3 if style == Friendlies.FORMAT_ICC else 2
+	var size: int = 8 if style == Friendlies.FORMAT_ICC else 4
+	var games: int = 3 if style == Friendlies.FORMAT_ICC else 2
 	var anchor := str(ctx.get("tour_anchor", ""))
 	var win: Dictionary = ctx["windows"].get(anchor, {})
 	if win.is_empty():

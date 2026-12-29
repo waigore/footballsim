@@ -13,11 +13,11 @@ static func sample(state: Dictionary, fixture_id: String, home: String, away: St
 	var cache: SeasonMidseasonCache = state["cache"]
 	var ha_v: Variant = cache.attrs.get(home)
 	var aa_v: Variant = cache.attrs.get(away)
-	var comp := str((ha_v as Array)[9]) if ha_v is Array and not (ha_v as Array).is_empty() \
+	var comp: String = str((ha_v as Array)[9]) if ha_v is Array and not (ha_v as Array).is_empty() \
 		else ""
 	if not ha_v is Array or not aa_v is Array or (ha_v as Array).is_empty() \
 			or (aa_v as Array).is_empty() or not cache.means.has(comp):
-		var seed := int(state.get("season_seed", 0)) + absi(fixture_id.hash())
+		var seed: int = int(state.get("season_seed", 0)) + absi(fixture_id.hash())
 		var home_xi := cache.xi(home)
 		var away_xi := cache.xi(away)
 		var mods := PoissonModel.with_short_handicap({}, home_xi.size(), away_xi.size())
@@ -28,21 +28,21 @@ static func sample(state: Dictionary, fixture_id: String, home: String, away: St
 	var h: Vector2 = ha[8]
 	var a: Vector2 = aa[8]
 	var m: Vector2 = cache.means[comp]
-	var ex_h := (ATT_K * ((h.x - m.x) + (m.y - a.y))) / 10.0
-	var ex_a := (ATT_K * ((a.x - m.x) + (m.y - h.y))) / 10.0
+	var ex_h: float = (ATT_K * ((h.x - m.x) + (m.y - a.y))) / 10.0
+	var ex_a: float = (ATT_K * ((a.x - m.x) + (m.y - h.y))) / 10.0
 	var cond := float(state.get("cond", 1.0))
-	var hmod := 1.0
-	var amod := 1.0
-	var hc := int(ha[10])
-	var ac := int(aa[10])
+	var hmod: float = 1.0
+	var amod: float = 1.0
+	var hc: int = int(ha[10])
+	var ac: int = int(aa[10])
 	if hc < PoissonModel.FULL_XI or ac < PoissonModel.FULL_XI:
 		var hm := PoissonModel.short_missing(hc)
 		var am := PoissonModel.short_missing(ac)
 		if hm > 0 or am > 0:
 			hmod = pow(PoissonModel.SHORT_OWN, hm) * pow(PoissonModel.SHORT_OPP, am)
 			amod = pow(PoissonModel.SHORT_OWN, am) * pow(PoissonModel.SHORT_OPP, hm)
-	var lh := clampf(HOME_XG * exp(ex_h) * cond * hmod, 0.05, 6.5)
-	var la := clampf(AWAY_XG * exp(ex_a) * cond * amod, 0.05, 6.5)
+	var lh: float = clampf(HOME_XG * exp(ex_h) * cond * hmod, 0.05, 6.5)
+	var la: float = clampf(AWAY_XG * exp(ex_a) * cond * amod, 0.05, 6.5)
 	var rng: RandomNumberGenerator = state.get("rng")
 	if rng == null:
 		rng = RandomNumberGenerator.new()

@@ -167,7 +167,7 @@ static func _side_buffers(state: Dictionary, n: int) -> Array:
 static func _attribute_fields(state: Dictionary, cid: String, fixture_id: String,
 		home: String, away: String, kickoff: String, score: Vector2i,
 		chrono_form: bool = false) -> void:
-	var base := int(state.get("season_seed", 0)) + absi(fixture_id.hash()) * 31 + 7919
+	var base: int = int(state.get("season_seed", 0)) + absi(fixture_id.hash()) * 31 + 7919
 	var rng: RandomNumberGenerator = state.get("attr_rng")
 	if rng == null:
 		rng = RandomNumberGenerator.new()
@@ -213,8 +213,8 @@ static func _attribute_side(state: Dictionary, cid: String, fixture_id: String,
 			var helper := SeasonMidseasonSampler.pick_cum(rng, aw, aw_cum, aw_total, scorer)
 			if helper >= 0:
 				assists[helper] = int(assists[helper]) + 1
-	var bonus := 0.0
-	var result := PlayerForm.RESULT_DRAW
+	var bonus: float = 0.0
+	var result: String = PlayerForm.RESULT_DRAW
 	if scored > conceded:
 		bonus = PlayerForm.WIN
 		result = PlayerForm.RESULT_WIN
@@ -231,7 +231,7 @@ static func _attribute_side(state: Dictionary, cid: String, fixture_id: String,
 	var form_base := PlayerForm.BASE
 	var per_goal := PlayerForm.GOAL
 	var per_assist := PlayerForm.ASSIST
-	var clean_bonus := PlayerForm.CLEAN_SHEET if clean else 0.0
+	var clean_bonus: float = PlayerForm.CLEAN_SHEET if clean else 0.0
 	var floor_rating := PlayerForm.FLOOR
 	var ceiling_rating := PlayerForm.CEILING
 	for i in range(n):
@@ -240,7 +240,7 @@ static func _attribute_side(state: Dictionary, cid: String, fixture_id: String,
 		st_apps[i] = st_apps[i] + 1
 		st_goals[i] = st_goals[i] + g
 		st_assists[i] = st_assists[i] + a
-		var rating := form_base + per_goal * g + per_assist * a + bonus
+		var rating: float = form_base + per_goal * g + per_assist * a + bonus
 		if clean_bonus > 0.0 and defs[i] == 1:
 			rating += clean_bonus
 		rating_arr[i] = clampf(rating, floor_rating, ceiling_rating)

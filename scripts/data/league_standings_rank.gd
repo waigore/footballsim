@@ -22,7 +22,7 @@ static func tally(acc: Dictionary, club_id: String, goals_for: int, goals_agains
 	if not acc.has(club_id):
 		return
 	var s: Dictionary = acc[club_id]
-	var p := side + "_" if side != "" else ""
+	var p: String = side + "_" if side != "" else ""
 	s["played"] = int(s.get("played", 0)) + 1
 	s["gf"] = int(s.get("gf", 0)) + goals_for
 	s["ga"] = int(s.get("ga", 0)) + goals_against

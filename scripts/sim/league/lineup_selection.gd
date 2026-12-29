@@ -123,7 +123,7 @@ static func step_state(state: Dictionary, batch: int = 6) -> bool:
 		PLRepository.shared().invalidate()
 		state["done"] = true
 		return true
-	var stop := ids.size() if batch < 0 else mini(start + batch, ids.size())
+	var stop: int = ids.size() if batch < 0 else mini(start + batch, ids.size())
 	var chunk: Array = ids.slice(start, stop)
 	var rosters := _rosters(chunk)
 	PLDatabase.transaction("BEGIN TRANSACTION;")
