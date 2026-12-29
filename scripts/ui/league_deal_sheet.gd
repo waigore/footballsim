@@ -2,8 +2,6 @@ class_name LeagueDealSheet
 extends LeagueBoardSheet
 
 
-const WIDE_AT := 1000.0
-const GAP_X := 14.0
 const TOGGLE_H := 44.0
 
 
@@ -65,30 +63,32 @@ func _briefing(items: Array, lane: SheetLane, view: Dictionary) -> void:
 
 func _route_package(items: Array, lane: SheetLane, view: Dictionary, vp: Vector2,
 		touch: bool) -> void:
-	var wide := vp.x >= WIDE_AT
+	var split := ResponsiveGrid.layout(vp, ResponsiveGrid.MIN_COL_W, 2, ResponsiveGrid.GUTTER)
 	var w := lane.width()
 	var card_h: float = MarketBoardLayout.deal_card_height(touch)
-	if wide:
-		w = (lane.width() - GAP_X) * 0.5
-		var left := SheetLane.MARGIN
-		var right := left + w + GAP_X
+	var cap_h := SheetLane.line_h(16.0, 4.0, UiTheme.bold(), SheetLane.CAPTION_SIZE)
+	if int(split["cols"]) >= 2:
+		var cell_w := float(split["cell_w"])
+		var xs: Array = split["xs"]
+		var left := float(xs[0])
+		var right := float(xs[1])
 		items.append({"id": "", "kind": "caption", "label": "ROUTE",
-			"rect": Rect2(left, lane.y, w, 16.0)})
+			"rect": Rect2(left, lane.y, cell_w, cap_h)})
 		items.append({"id": "", "kind": "caption", "label": "PACKAGE",
-			"rect": Rect2(right, lane.y, w, 16.0)})
-		lane.skip(20.0)
-		_route_card(items, Rect2(left, lane.y, w, card_h), view, touch)
-		_package_card(items, Rect2(right, lane.y, w, card_h), view)
+			"rect": Rect2(right, lane.y, cell_w, cap_h)})
+		lane.skip(cap_h + 4.0)
+		_route_card(items, Rect2(left, lane.y, cell_w, card_h), view, touch)
+		_package_card(items, Rect2(right, lane.y, cell_w, card_h), view)
 		lane.skip(card_h + ChromeRhythm.CLEAR)
 		return
 	items.append({"id": "", "kind": "caption", "label": "ROUTE",
-		"rect": Rect2(SheetLane.MARGIN, lane.y, w, 16.0)})
-	lane.skip(20.0)
+		"rect": Rect2(SheetLane.MARGIN, lane.y, w, cap_h)})
+	lane.skip(cap_h + 4.0)
 	_route_card(items, Rect2(SheetLane.MARGIN, lane.y, w, card_h), view, touch)
 	lane.skip(card_h + ChromeRhythm.CLEAR)
 	items.append({"id": "", "kind": "caption", "label": "PACKAGE",
-		"rect": Rect2(SheetLane.MARGIN, lane.y, w, 16.0)})
-	lane.skip(20.0)
+		"rect": Rect2(SheetLane.MARGIN, lane.y, w, cap_h)})
+	lane.skip(cap_h + 4.0)
 	_package_card(items, Rect2(SheetLane.MARGIN, lane.y, w, card_h), view)
 	lane.skip(card_h + ChromeRhythm.CLEAR)
 

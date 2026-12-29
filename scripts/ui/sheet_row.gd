@@ -47,13 +47,12 @@ func show_row(rect: Rect2, left: String, right: String, style: Dictionary) -> vo
 		ChromeRhythm.INSET_X if body else 0.0))
 	WikiText.right(_right, right, right_x, base)
 	_right.visible = right != ""
-	var room := maxf(rect.size.x - lead - ChromeRhythm.INSET_X, 0.0)
-	var shown := left
+	var right_w := 0.0
 	if right != "":
-		var right_w: float = ChromeRhythm.width(
-			_right.get_theme_font("font"), right, right_size)
-		room = maxf(right_x - right_w - ChromeRhythm.CLEAR - lead, 0.0)
-		shown = ChromeRhythm.fit(left, _left.get_theme_font("font"), left_size, room)
+		right_w = ChromeRhythm.width(_right.get_theme_font("font"), right, right_size)
+	var room := maxf(right_x - right_w - lead
+		- (ChromeRhythm.CLEAR if right != "" else 0.0), 0.0)
+	var shown := ChromeRhythm.fit(left, _left.get_theme_font("font"), left_size, room)
 	WikiText.fill(_left, shown, Vector2(lead, base), room)
 	_left.visible = left != ""
 
