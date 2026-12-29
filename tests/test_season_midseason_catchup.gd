@@ -301,6 +301,23 @@ func test_the_catch_up_step_owner_syncs_slice_metrics() -> void:
 		"the last summary lost the worst slice")
 
 
+func test_the_preload_and_league_stage_owners_advance_their_phases() -> void:
+	var preload_state := {"setup": "ready", "cache": SeasonMidseasonCache.new(),
+		"preload_chunks": [], "preload_index": 0}
+	SeasonMidseasonPreload.step(preload_state)
+	assert_true(bool(preload_state.get("preload_loaded", false)),
+		"the preload owner did not finish loading its chunks")
+	assert_eq(str(preload_state.get("phase", "")), "leagues",
+		"the preload owner did not hand off to the league stage")
+	assert_eq(int(preload_state.get("league_index", -1)), 0,
+		"the preload owner did not reset the league stage index")
+	var league_state := {"league_ids": [], "league_index": 0,
+		"flush": SeasonMidseasonFlush.new(null), "tables_locked": true}
+	SeasonMidseasonLeagueStage.step(league_state)
+	assert_eq(str(league_state.get("phase", "")), "cups",
+		"the league stage owner did not hand off to the cups stage")
+
+
 func test_player_form_keeps_the_latest_five_by_kickoff() -> void:
 	var flush = SeasonMidseasonFlush.new(null)
 	var player := "player-form-date"
