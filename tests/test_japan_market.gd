@@ -194,11 +194,7 @@ func test_the_encyclopedia_marks_partner_nations_and_the_matchday_cap() -> void:
 	var out := {"blocks": []}
 	WikiTeamRoster.append_registration(out, club)
 	var items := _kv(out)
-	var matchday: Array = items.filter(func(item): return str(item[0]) == "MATCHDAY")
-	assert_eq(matchday.size(), 1, "the matchday cap is listed twice")
-	assert_eq(str(matchday[0][1]), "MAX 4 FOREIGN · XI + BENCH · CUPS UNCAPPED")
-	assert_true(items.any(func(item): return str(item[1]).contains("PARTNER NATIONS")),
-		"the partner nations count is missing")
+	assert_eq(items, [], "a comfortable J2 roster printed a static summary: %s" % str(items))
 	assert_eq(WikiRegistration.japan_lines({"competition_id": "PL"}, club), [])
 	var squad_out := {"blocks": [], "palette": WikiClubPalette.neutral()}
 	WikiSquad.append(squad_out, club, {}, WikiSquadColumns.default_state())
