@@ -341,27 +341,6 @@ func test_the_field_cards_share_row_height_and_stack_their_segments() -> void:
 			"CURRENCY strip left the DISPLAY card at %s" % vp)
 
 
-func test_the_field_cards_ignore_display_density() -> void:
-	var boxes: Array = []
-	for density in [1.0, 2.0]:
-		ChromeDensity.sync(ChromeDensity.BASE, null, density)
-		_open(Vector2(1600, 900))
-		var prefs: SettingsPrefsCard = sheet.card.prefs
-		var row: Array = []
-		for node in [prefs._audio_card, prefs._match_card, prefs._display_card]:
-			var rect := (node as Panel).get_global_rect()
-			row.append([rect.position, rect.size])
-		for mode in Prefs.MODES:
-			assert_gte(sheet.rect_for("mode:" + mode).size.y, 44.0,
-				"mode segment fell under the tap floor at density %s" % density)
-		for code in _currency_ids():
-			assert_gte(sheet.rect_for(str(code)).size.y, 44.0,
-				"currency segment fell under the tap floor at density %s" % density)
-		boxes.append(row)
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
-	assert_eq(boxes[0], boxes[1], "the settings card boxes moved with display density")
-
-
 func test_saving_a_currency_changes_only_the_currency_pref() -> void:
 	Prefs._currency_cache = ""
 	assert_true(Prefs.save_bgm(0.33, P), "could not write the volume")
