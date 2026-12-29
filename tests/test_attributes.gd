@@ -1818,3 +1818,42 @@ func test_the_simplified_and_full_doors_clip_labels_inside_their_buttons() -> vo
 		"a crowded door label crossed its button edge")
 	assert_true(long_label.text.ends_with("…"), "a crowded door label did not ellipsize")
 	long_row.queue_free()
+
+
+func test_the_full_grid_uses_full_names_at_every_supported_width() -> void:
+	_radar_seed()
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var other := TestSquad.id_of("ENG-MUN1", "Casemiro")
+	var state := WikiRadarState.new()
+	state.compare_id = other
+	var page := WikiPlayer.page(outfield, "FULL", state)
+	var grid_block := _radar_first(page, "grid")
+	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(913, 411), Vector2(411, 914)]:
+		var width: float = ResponsiveGrid.usable_width(vp)
+		var built := WikiBodyLayout.build([grid_block], width, false, false)
+		for raw in built["rows"]:
+			var row: Dictionary = raw
+			if str(row.get("k", "")) != "gridrow":
+				continue
+			var node := WikiRow.new()
+			add_child(node)
+			node.size = (row["rect"] as Rect2).size
+			node.show_row(row, false, page["palette"])
+			var groups: Array = row.get("groups", [])
+			for gi in range(groups.size()):
+				var cells: Array = (groups[gi] as Dictionary).get("cells", [])
+				for j in range(cells.size()):
+					var cell: Array = cells[j]
+					var label := node.get_node_or_null("GKey%d_%d" % [gi, j]) as Label
+					assert_not_null(label, "a full grid row lost its label at %s" % vp)
+					assert_eq(label.text, str(cell[2]).to_upper(),
+						"a full attribute name fell back to its short code at %s" % vp)
+					var value := node.get_node_or_null("GVal%d_%d" % [gi, j]) as Label
+					var cmp := node.get_node_or_null("GCmp%d_%d" % [gi, j]) as Label
+					var delta := node.get_node_or_null("GDelta%d_%d" % [gi, j]) as Label
+					assert_not_null(value, "a compared grid row lost its viewed value at %s" % vp)
+					assert_not_null(cmp, "a compared grid row lost its compared value at %s" % vp)
+					assert_not_null(delta, "a compared grid row lost its delta at %s" % vp)
+					assert_eq(value.text, str(int((cell[3] as Dictionary)["value"])),
+						"a compared grid value clipped at %s" % vp)
+			node.queue_free()
