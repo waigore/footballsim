@@ -82,7 +82,7 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	size = vp
 	position = Vector2.ZERO
 	_settled = vp
-	var mx: float = ResponsiveGrid.MARGIN
+	var mx := clampf(vp.x * 0.07, 24.0, 96.0)
 	var usable: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 	var ctx := _resolve_context()
 	var bar_ready: bool = usable >= StatusBarLayout.height(UiTheme.medium()) \
@@ -156,9 +156,9 @@ func _lay_title(vp: Vector2, mx: float, title: Dictionary) -> void:
 	if _tagline.visible:
 		var med := UiTheme.medium()
 		var tag_ascent: float = med.get_ascent(MenuLayout.TAGLINE_SIZE)
-		_tagline.position = Vector2(mx, ty + float(title["drop"]) - tag_ascent)
+		_tagline.position = Vector2(mx + 2.0, ty + float(title["drop"]) - tag_ascent)
 		_tagline.size = Vector2(maxf(vp.x - 2.0 * mx, 1.0), float(MenuLayout.TAGLINE_SIZE) * 1.5)
-		_rule.position = Vector2(mx, ty + float(title["rule"]))
+		_rule.position = Vector2(mx + 2.0, ty + float(title["rule"]))
 		_rule.size = Vector2(MenuLayout.RULE_W, 3.0)
 
 

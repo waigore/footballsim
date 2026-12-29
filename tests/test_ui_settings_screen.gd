@@ -200,16 +200,14 @@ func test_the_card_fits_below_the_title_on_every_viewport() -> void:
 		var ctitle: Rect2 = prefs.currency_title.get_global_rect()
 		assert_true(card.encloses(ctitle), "the CURRENCY title left the card at %s" % vp)
 		var first: Rect2 = sheet.rect_for(str(_currency_ids()[0]))
-		var cols: int = int(ResponsiveGrid.layout(vp, ResponsiveGrid.MIN_COL_W,
-			ResponsiveGrid.MAX_COLS)["cols"])
-		if cols >= 2 or vp == PORTRAIT:
+		if vp == PORTRAIT:
 			assert_gte(first.position.y, ctitle.end.y - 0.01,
-				"the card did not stack the CURRENCY title at %s" % vp)
+				"the narrow card did not stack the CURRENCY title at %s" % vp)
 		else:
 			assert_gte(first.position.x, ctitle.end.x - 0.01,
 				"the first currency button overlapped the CURRENCY title at %s" % vp)
 			assert_lt(first.position.y, ctitle.end.y,
-				"the wide single card stacked the CURRENCY title at %s" % vp)
+				"the wide card stacked the CURRENCY title at %s" % vp)
 		for lbl in [prefs.music_title, prefs.hud_title, prefs.mode_title, prefs.currency_title]:
 			var label: Label = lbl
 			if not label.visible or label.text == "":
@@ -220,125 +218,32 @@ func test_the_card_fits_below_the_title_on_every_viewport() -> void:
 				label.size.x + 0.5, "%s clipped at %s" % [label.name, vp])
 
 
-func test_the_three_field_cards_follow_the_shared_grid() -> void:
-	var cases := [
-		[Vector2(1600, 900), 3],
-		[Vector2(1649, 900), 3],
-		[Vector2(1280, 720), 2],
-		[Vector2(1024, 600), 2],
-		[Vector2(913, 411), 1],
-		[Vector2(411, 914), 1],
-	]
-	for entry in cases:
-		var vp: Vector2 = entry[0]
-		var cols: int = int(entry[1])
+func test_the_classic_single_centred_card() -> void:
+	for vp in VIEWPORTS:
 		_open(vp, vp.y < 620.0)
-		var grid := ResponsiveGrid.layout(vp, ResponsiveGrid.MIN_COL_W,
-			ResponsiveGrid.MAX_COLS)
-		assert_eq(int(grid["cols"]), cols,
-			"Settings chose the wrong column count at %s" % vp)
-		var cell_w: float = float(grid["cell_w"])
-		var gutter: float = float(grid["gutter"])
-		var box: Rect2 = sheet.rect_for("card")
-		assert_almost_eq(box.position.x, 24.0, 0.01,
-			"the settings card lost its left margin at %s" % vp)
-		assert_almost_eq(box.end.x, vp.x - 24.0, 0.01,
-			"the settings card lost its right margin at %s" % vp)
-		var prefs: SettingsPrefsCard = sheet.card.prefs
-		var panels: Array = [prefs._audio_card, prefs._match_card, prefs._display_card]
-		if cols == 1:
-			for raw in panels:
-				assert_false((raw as Panel).visible,
-					"a field card showed in the single stacked pose at %s" % vp)
-			for card_id in ["audio", "match", "display"]:
-				assert_eq(sheet.rect_for("card:%s" % card_id), Rect2(),
-					"card:%s returned a rect in the single pose at %s" % [card_id, vp])
-			continue
-		for i in range(panels.size()):
-			var panel := panels[i] as Panel
-			assert_true(panel.visible, "field card %d hid at %s" % [i, vp])
-			var col: int = i % cols
-			var rect := panel.get_global_rect()
-			var named: Rect2 = sheet.rect_for("card:%s" % ["audio", "match", "display"][i])
-			assert_almost_eq(named.position.x, rect.position.x, 0.01,
-				"card:%d rect x at %s" % [i, vp])
-			assert_almost_eq(named.position.y, rect.position.y, 0.01,
-				"card:%d rect y at %s" % [i, vp])
-			assert_almost_eq(named.size.x, rect.size.x, 0.01,
-				"card:%d rect width at %s" % [i, vp])
-			assert_almost_eq(named.size.y, rect.size.y, 0.01,
-				"card:%d rect height at %s" % [i, vp])
-			assert_almost_eq(rect.position.x,
-				24.0 + float(col) * (cell_w + gutter), 0.5,
-				"card %d left its column at %s" % [i, vp])
-			assert_almost_eq(rect.size.x, cell_w, 0.5,
-				"card %d lost its cell width at %s" % [i, vp])
-			assert_lte(rect.end.x, vp.x - 24.0 + 0.5,
-				"card %d crossed the right margin at %s" % [i, vp])
-			assert_true(box.encloses(rect),
-				"card %d escaped the card box at %s" % [i, vp])
-		for i in range(panels.size()):
-			for j in range(i + 1, panels.size()):
-				assert_false((panels[i] as Panel).get_global_rect().intersects(
-					(panels[j] as Panel).get_global_rect()),
-					"cards %d and %d overlap at %s" % [i, j, vp])
-		assert_true(prefs._audio_card.get_global_rect().encloses(
-			prefs._music_row.get_global_rect()), "AUDIO card lost the music row at %s" % vp)
-		assert_true(prefs._match_card.get_global_rect().encloses(
-			prefs._hud_row.get_global_rect()), "MATCH card lost the HUD row at %s" % vp)
-		assert_true(prefs._match_card.get_global_rect().encloses(
-			prefs._mode_row.get_global_rect()), "MATCH card lost the match-view row at %s" % vp)
-		assert_true(prefs._display_card.get_global_rect().encloses(
-			prefs._currency_row.get_global_rect()),
-			"DISPLAY card lost the currency row at %s" % vp)
+		var card: Rect2 = sheet.rect_for("card")
+		assert_almost_eq(card.size.x, minf(SettingsScreen.CARD_MAX_W, vp.x - 48.0), 0.5,
+			"the settings card lost its 560-unit cap at %s" % vp)
+		assert_almost_eq(card.position.x, (vp.x - card.size.x) * 0.5, 0.5,
+			"the settings card is not centred at %s" % vp)
+		assert_false(sheet.card.has_method("set_grid_mode"), "the grid split returned")
 
 
-func test_the_field_cards_share_row_height_and_stack_their_segments() -> void:
-	for entry in [[Vector2(1600, 900), 3], [Vector2(1280, 720), 2],
-			[Vector2(1024, 600), 2]]:
-		var vp: Vector2 = entry[0]
-		var cols: int = int(entry[1])
-		_open(vp, vp.y < 620.0)
-		var prefs: SettingsPrefsCard = sheet.card.prefs
-		var cards: Array = [prefs._audio_card, prefs._match_card, prefs._display_card]
-		var accents: Array = [prefs._audio_accent, prefs._match_accent, prefs._display_accent]
-		for i in range(cards.size()):
-			var panel := cards[i] as Panel
-			var accent := accents[i] as ColorRect
-			assert_true(accent.visible, "card %d lost its gold accent at %s" % [i, vp])
-			assert_almost_eq(accent.position.x, panel.position.x + 1.0, 0.5,
-				"card %d accent left its left edge at %s" % [i, vp])
-			assert_almost_eq(accent.size.x, 3.0, 0.5,
-				"card %d accent width at %s" % [i, vp])
-		for row_start in range(0, cards.size(), cols):
-			var row: Array = cards.slice(row_start, mini(row_start + cols, cards.size()))
-			var first := row[0] as Panel
-			for raw in row:
-				var panel := raw as Panel
-				assert_almost_eq(panel.get_global_rect().position.y,
-					first.get_global_rect().position.y, 0.5,
-					"row cards did not share a top at %s" % vp)
-				assert_almost_eq(panel.size.y, first.size.y, 0.5,
-					"row cards did not share height at %s" % vp)
-		var mode_title: Rect2 = prefs.mode_title.get_global_rect()
-		var mode_seg: Rect2 = (prefs.segments[0] as SegmentButton).get_global_rect()
-		assert_gte(mode_seg.position.y, mode_title.end.y - 0.01,
-			"MATCH VIEW did not stack above its strip at %s" % vp)
-		assert_almost_eq(mode_seg.position.x, mode_title.position.x, 0.5,
-			"MATCH VIEW strip left the title edge at %s" % vp)
-		var ctitle: Rect2 = prefs.currency_title.get_global_rect()
-		for raw in prefs.currency_segments:
-			var seg := raw as SegmentButton
-			var rect := seg.get_global_rect()
-			assert_gte(rect.position.y, ctitle.end.y - 0.01,
-				"CURRENCY did not stack above its strip at %s" % vp)
-			assert_gte(rect.size.x, 102.0,
-				"currency segment clipped under 102 units at %s" % vp)
-		assert_true(prefs._match_card.get_global_rect().encloses(mode_seg),
-			"MATCH VIEW strip left the MATCH card at %s" % vp)
-		assert_true(prefs._display_card.get_global_rect().encloses(
-			(prefs.currency_segments[0] as SegmentButton).get_global_rect()),
-			"CURRENCY strip left the DISPLAY card at %s" % vp)
+func test_the_classic_single_card_ignores_display_density() -> void:
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestPanelGrid.sync(density)
+		var row: Array = []
+		for vp in VIEWPORTS:
+			_open(vp, vp.y < 620.0)
+			var card: Rect2 = sheet.rect_for("card")
+			row.append([card.position, card.size])
+			for id in ["back", "minus", "plus", "hud", "track"] + _currency_ids():
+				var r: Rect2 = sheet.rect_for(str(id))
+				row.append([r.position, r.size])
+		seen.append(row)
+	TestPanelGrid.sync(1.0)
+	assert_eq(seen[0], seen[1], "the settings card moved with display density")
 
 
 func test_saving_a_currency_changes_only_the_currency_pref() -> void:

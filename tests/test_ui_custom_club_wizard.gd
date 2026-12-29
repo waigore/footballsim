@@ -1057,8 +1057,8 @@ func test_desktop_squad_master_detail_layout_and_overview() -> void:
 	var insp := wizard.inspector_form.get_global_rect()
 	var form := wizard.form.get_global_rect()
 	assert_almost_eq(pane.size.x, 460.0, 0.5, "1600 pane width")
-	assert_almost_eq(sheet.size.x, 1080.0, 0.5, "1600 sheet width")
-	assert_almost_eq(pane.position.x - sheet.end.x, 12.0, 0.5, "pane gap")
+	assert_almost_eq(sheet.size.x, 860.0, 0.5, "1600 sheet width")
+	assert_almost_eq(pane.position.x - sheet.end.x, 16.0, 0.5, "pane gap")
 	assert_almost_eq(sheet.position.x - 24.0, 1576.0 - pane.end.x, 0.5, "pair not centered")
 	assert_almost_eq(sheet.position.y, pane.position.y, 0.5, "top misalign")
 	assert_almost_eq(sheet.end.y, pane.end.y, 0.5, "bottom misalign")
@@ -1108,17 +1108,17 @@ func test_desktop_squad_master_detail_layout_and_overview() -> void:
 	assert_eq(draft.player, 0, "role edit closed the inspector")
 	assert_eq(str(wizard.inspector_form.rows[0].get("kind", "")), "inspector_bar",
 		"role edit lost the inspector")
-	shell.size = Vector2(1024, 900)
+	shell.size = Vector2(960, 900)
 	shell.nav.relayout()
 	sheet = wizard._sheet.get_global_rect()
 	pane = wizard._pane.get_global_rect()
-	assert_almost_eq(pane.size.x, 370.88, 0.5, "1024 pane width")
-	assert_almost_eq(sheet.size.x, 593.12, 0.5, "1024 sheet width")
-	assert_almost_eq(pane.position.x - sheet.end.x, 12.0, 0.5, "1024 pane gap")
-	assert_almost_eq(sheet.position.x, 24.0, 0.5, "1024 left margin")
-	assert_almost_eq(pane.end.x, 1000.0, 0.5, "1024 right margin")
+	assert_almost_eq(pane.size.x, 360.0, 0.5, "960 pane width")
+	assert_almost_eq(sheet.size.x, 536.0, 0.5, "960 sheet width")
+	assert_almost_eq(pane.position.x - sheet.end.x, 16.0, 0.5, "960 pane gap")
+	assert_almost_eq(sheet.position.x, 24.0, 0.5, "960 left margin")
+	assert_almost_eq(pane.end.x, 936.0, 0.5, "960 right margin")
 	assert_eq(UiRobotAudit.check_wizard_band_clearance("custom-club-editor", wizard).size(), 0,
-		"1024 band clearance audit failed")
+		"960 band clearance audit failed")
 	_tap("act:close")
 	draft.write("players/0/number", 0)
 	shell.wizard_flow.refresh()
@@ -1497,123 +1497,16 @@ func test_kit_preview_shapes_and_trim() -> void:
 	kit.free()
 
 
-func test_the_editor_panels_follow_the_shared_grid() -> void:
-	var cases := [
-		[Vector2(1600, 900), true],
-		[Vector2(1649, 900), true],
-		[Vector2(1280, 720), true],
-		[Vector2(1024, 600), true],
-		[Vector2(980, 900), true],
-		[Vector2(979, 900), false],
-		[Vector2(913, 411), false],
-		[Vector2(411, 914), false],
-	]
-	for entry in cases:
-		var vp: Vector2 = entry[0]
-		var wide: bool = bool(entry[1])
-		shell.size = vp
-		shell.touch = vp.y < 620.0
-		_edit()
-		var wizard := shell.wizard
-		var grid := ResponsiveGrid.layout(vp, ResponsiveGrid.MIN_COL_W, 2)
-		assert_eq(int(grid["cols"]) == 2, wide, "editor split drifted at %s" % vp)
-		assert_eq(wizard.wide_layout(), wide, "editor pane pose drifted at %s" % vp)
-		var usable: float = float(grid["usable_w"])
-		if wide:
-			var pane_w: float = clampf(usable * CustomClubWizardLayout.PREVIEW_SHARE,
-				CustomClubWizardLayout.PANE_MIN_W, CustomClubWizardLayout.PANE_MAX_W)
-			assert_true(wizard._pane.visible, "preview hid at %s" % vp)
-			assert_almost_eq(wizard._sheet.position.x, 24.0, 0.5,
-				"sheet left margin at %s" % vp)
-			assert_almost_eq(wizard._sheet.size.x, usable - 12.0 - pane_w, 0.5,
-				"sheet width at %s" % vp)
-			assert_almost_eq(wizard._pane.size.x, pane_w, 0.5,
-				"preview width at %s" % vp)
-			assert_almost_eq(wizard._pane.position.x
-				- wizard._sheet.get_global_rect().end.x, 12.0, 0.5,
-				"pane gutter at %s" % vp)
-			assert_almost_eq(wizard._pane.get_global_rect().end.x, vp.x - 24.0, 0.5,
-				"preview right margin at %s" % vp)
-			var pane: CustomClubPreviewPane = wizard._pane
-			var pair_left: float = pane.home.position.x
-			var pair_right: float = pane.keeper.position.x + pane.keeper.size.x
-			assert_almost_eq(pair_left, pane_w - pair_right, 0.5,
-				"kit pair off-centre at %s" % vp)
-			assert_almost_eq(pair_left + pair_right, pane_w, 0.5,
-				"kit pair drifted from the pane middle at %s" % vp)
-			assert_almost_eq(pane.keeper.position.x - pair_left, 112.0, 0.5,
-				"kit pair gap at %s" % vp)
-			assert_almost_eq((pane.get_node("HomeCap") as Control).position.x, pair_left, 0.5,
-				"home kit caption left the kit at %s" % vp)
-			assert_almost_eq((pane.get_node("KeeperCap") as Control).position.x,
-				pane.keeper.position.x, 0.5, "keeper caption left the kit at %s" % vp)
-		else:
-			assert_almost_eq(wizard._sheet.position.x, 24.0, 0.5,
-				"narrow sheet left margin at %s" % vp)
-			assert_almost_eq(wizard._sheet.size.x, usable, 0.5,
-				"narrow sheet did not span the width at %s" % vp)
-			if wizard._pane.visible:
-				assert_lt(wizard._pane.get_global_rect().end.y,
-					wizard._sheet.get_global_rect().position.y,
-					"preview strip left the top pose at %s" % vp)
-		shell.wizard_flow.discard()
-
-
-func test_simple_form_rows_pair_only_when_the_form_lane_is_wide_enough() -> void:
-	shell.ui_scale = 1.0
-	shell.touch = false
-	shell.size = DESK
-	var draft := _edit()
-	_tap("step:2")
-	var form := shell.wizard.form
-	assert_gte(form.size.x,
-		2.0 * ResponsiveGrid.MIN_COL_W + ResponsiveGrid.GUTTER, "desk lane lost pairing width")
-	var cell_w := ResponsiveGrid.cell_width(form.size.x, 2, ResponsiveGrid.GUTTER)
-	var first := _row_index(form, "stadium/name")
-	var second := _row_index(form, "stadium/capacity")
-	assert_true(first >= 0 and second == first + 1, "stadium rows are not adjacent")
-	var a := form._holders[first] as Control
-	var b := form._holders[second] as Control
-	assert_almost_eq(a.position.x, 0.0, 0.01, "first paired row left its column")
-	assert_almost_eq(b.position.x, cell_w + ResponsiveGrid.GUTTER, 0.01,
-		"second paired row missed its column")
-	assert_almost_eq(a.size.x, cell_w, 0.5, "first paired row width")
-	assert_almost_eq(b.size.x, cell_w, 0.5, "second paired row width")
-	assert_almost_eq(a.position.y, b.position.y, 0.01, "paired rows did not share a row")
-	assert_almost_eq(a.size.y, b.size.y, 0.01, "paired rows do not share the tallest height")
-	_tap("step:0")
-	var note_index := -1
-	for i in range(form.rows.size()):
-		if str((form.rows[i] as Dictionary).get("kind", "")) == "note":
-			note_index = i
-			break
-	var note_holder := form._holders[note_index] as Control
-	assert_almost_eq(note_holder.size.x, form.size.x, 0.5,
-		"a complex note row did not span the lane")
-	shell.size = Vector2(1024, 900)
-	shell.nav.relayout()
-	shell.wizard_flow.refresh()
-	_tap("step:2")
-	form = shell.wizard.form
-	assert_lt(form.size.x,
-		2.0 * ResponsiveGrid.MIN_COL_W + ResponsiveGrid.GUTTER, "1024 lane was wide enough to pair")
-	a = form._holders[_row_index(form, "stadium/name")] as Control
-	b = form._holders[_row_index(form, "stadium/capacity")] as Control
-	assert_gt(b.position.y, a.position.y, "simple rows paired in a narrow lane")
-	assert_almost_eq(a.size.x, form.size.x, 0.5, "unpaired row did not span the lane")
-	shell.wizard_flow.discard()
-
-
 func test_sheet_clears_bands_and_insets_on_wide_and_narrow_layouts() -> void:
 	shell.ui_scale = 1.0
 	shell.touch = false
-	for vp in [Vector2(1600, 900), Vector2(1024, 900)]:
+	for vp in [Vector2(1600, 900), Vector2(960, 900)]:
 		shell.size = vp
 		_edit()
 		_assert_wizard_layout(shell.wizard, shell.design_vp(), true)
 		if vp.x >= 1600.0:
-			assert_almost_eq(shell.wizard._sheet.size.x, 1080.0, 0.5, "1600 sheet width")
-			assert_almost_eq(shell.wizard.form.size.x, 1056.0, 0.5, "1600 form width")
+			assert_almost_eq(shell.wizard._sheet.size.x, 704.0, 0.5, "1600 sheet width")
+			assert_almost_eq(shell.wizard.form.size.x, 680.0, 0.5, "1600 form width")
 			var sheet_y: float = shell.wizard._sheet.position.y
 			shell.wizard._sheet.position.y = shell.wizard._rail_box.get_global_rect().end.y
 			assert_gt(UiRobotAudit.check_wizard_band_clearance(
@@ -1621,7 +1514,7 @@ func test_sheet_clears_bands_and_insets_on_wide_and_narrow_layouts() -> void:
 			shell.wizard._sheet.position.y = sheet_y
 		shell.wizard_flow.discard()
 	shell.touch = true
-	for vp in PHONES + [Vector2(800, 900), Vector2(960, 900)]:
+	for vp in PHONES + [Vector2(800, 900)]:
 		shell.size = vp
 		var draft := _edit()
 		for step in [0, 1, 2, 8]:
@@ -1629,6 +1522,66 @@ func test_sheet_clears_bands_and_insets_on_wide_and_narrow_layouts() -> void:
 			shell.wizard_flow.refresh()
 			_assert_wizard_layout(shell.wizard, shell.design_vp(), false)
 		shell.wizard_flow.discard()
+
+
+func test_the_classic_editor_split_and_single_column_rows() -> void:
+	shell.ui_scale = 1.0
+	shell.touch = false
+	for entry in [[DESK, true, 704.0, 680.0], [Vector2(960, 900), true, 588.0, 564.0],
+			[Vector2(913, 411), false, 696.0, 680.0]]:
+		var vp: Vector2 = entry[0]
+		var wide: bool = bool(entry[1])
+		shell.size = vp
+		shell.touch = vp.y < 620.0
+		_edit()
+		var wizard := shell.wizard
+		assert_eq(wizard.wide_layout(), wide, "the 960 breakpoint drifted at %s" % vp)
+		assert_almost_eq(wizard._sheet.size.x, float(entry[2]), 0.5,
+			"the sheet width drifted at %s" % vp)
+		if wide:
+			assert_almost_eq(wizard._pane.size.x, CustomClubWizardLayout.PANE_W, 0.5,
+				"the preview pane lost its 300-unit width at %s" % vp)
+			assert_almost_eq(wizard._pane.get_global_rect().end.x, vp.x - 24.0, 0.5,
+				"the preview pane left the right margin at %s" % vp)
+			assert_almost_eq(wizard.form.size.x, float(entry[3]), 0.5,
+				"the form lost its classic width at %s" % vp)
+		shell.wizard_flow.discard()
+	shell.touch = false
+	shell.size = DESK
+	_edit()
+	_tap("step:2")
+	var form := shell.wizard.form
+	var first := _row_index(form, "stadium/name")
+	var second := _row_index(form, "stadium/capacity")
+	assert_true(first >= 0 and second == first + 1, "stadium rows are not adjacent")
+	var a := form._holders[first] as Control
+	var b := form._holders[second] as Control
+	assert_almost_eq(a.size.x, form.size.x, 0.5, "a simple row lost the full form width")
+	assert_almost_eq(b.size.x, form.size.x, 0.5, "a simple row lost the full form width")
+	assert_gt(b.position.y, a.position.y, "simple rows paired two-up")
+	shell.wizard_flow.discard()
+
+
+func test_the_classic_editor_layout_ignores_display_density() -> void:
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestPanelGrid.sync(density)
+		var row: Array = []
+		for vp in [DESK, Vector2(960, 900), Vector2(913, 411), Vector2(411, 914)]:
+			shell.size = vp
+			shell.touch = vp.y < 620.0
+			_edit()
+			var wizard := shell.wizard
+			var sheet: Rect2 = wizard._sheet.get_global_rect()
+			var pane: Rect2 = wizard._pane.get_global_rect()
+			row.append([sheet.position, sheet.size, pane.position, pane.size,
+				wizard._pane.visible, wizard.wide_layout()])
+			shell.wizard_flow.discard()
+		seen.append(row)
+	TestPanelGrid.sync(1.0)
+	assert_eq(seen[0], seen[1], "the editor layout moved with display density")
+	shell.touch = false
+	shell.size = DESK
 
 
 func _note_need(text: String, width: float) -> float:
@@ -2100,13 +2053,12 @@ func test_style_step_shows_tags_notes_ends_and_fits_layouts() -> void:
 			assert_eq(value_label.text_overrun_behavior, TextServer.OVERRUN_NO_TRIMMING,
 				"style tag trims")
 			assert_false(value_label.clip_text, "style tag clips")
-			var lane_w: float = holder.size.x
 			var want_h: float = CustomClubForm.CAPTION_H + CustomClubForm.ROW_H \
 				+ CustomClubFormRows.END_H if form.narrow() else CustomClubForm.ROW_H \
 				+ CustomClubFormRows.END_H
 			assert_almost_eq(holder.size.y, want_h, 0.5,
 				"style slider row height at %s" % item[0])
-			assert_almost_eq(value_label.position.x, lane_w - CustomClubForm.TAG_W,
+			assert_almost_eq(value_label.position.x, form.size.x - CustomClubForm.TAG_W,
 				0.5, "style tag x at %s" % item[0])
 			assert_almost_eq(value_label.size.x, CustomClubForm.TAG_W, 0.5,
 				"style tag width at %s" % item[0])
@@ -2114,9 +2066,9 @@ func test_style_step_shows_tags_notes_ends_and_fits_layouts() -> void:
 				assert_almost_eq(value_label.position.y, 0.0, 0.5, "wide tag y")
 				assert_almost_eq(value_label.size.y, CustomClubForm.ROW_H, 0.5, "wide tag h")
 				assert_almost_eq(bar.position.x,
-					lane_w * CustomClubForm.LABEL_SHARE, 0.5, "wide track x")
+					form.size.x * CustomClubForm.LABEL_SHARE, 0.5, "wide track x")
 				assert_almost_eq(bar.position.x + bar.size.x,
-					lane_w - CustomClubForm.TAG_W - CustomClubForm.GAP, 0.5,
+					form.size.x - CustomClubForm.TAG_W - CustomClubForm.GAP, 0.5,
 					"wide track end")
 				assert_almost_eq(low.position.y, CustomClubForm.ROW_H, 0.5, "wide ends y")
 				assert_almost_eq(low.size.x, bar.size.x, 0.5, "wide low end span")
@@ -2128,13 +2080,13 @@ func test_style_step_shows_tags_notes_ends_and_fits_layouts() -> void:
 				assert_almost_eq(bar.position.x, 0.0, 0.5, "narrow track x")
 				assert_almost_eq(bar.position.y, CustomClubForm.CAPTION_H, 0.5,
 					"narrow track y")
-				assert_almost_eq(bar.size.x, lane_w, 0.5, "narrow track width")
+				assert_almost_eq(bar.size.x, form.size.x, 0.5, "narrow track width")
 				assert_almost_eq(bar.size.y, CustomClubForm.ROW_H, 0.5, "narrow track h")
 				assert_almost_eq(low.position.y,
 					CustomClubForm.CAPTION_H + CustomClubForm.ROW_H, 0.5,
 					"narrow ends y")
-				assert_almost_eq(low.size.x, lane_w, 0.5, "narrow low end span")
-				assert_almost_eq(high.size.x, lane_w, 0.5, "narrow high end span")
+				assert_almost_eq(low.size.x, form.size.x, 0.5, "narrow low end span")
+				assert_almost_eq(high.size.x, form.size.x, 0.5, "narrow high end span")
 		shell.wizard_flow.discard()
 
 
@@ -2221,11 +2173,6 @@ func _assert_wizard_layout(wizard: CustomClubWizard, design: Vector2, wide: bool
 	assert_gte(sheet.position.x, 24.0 - 0.5, "sheet outsets the left margin")
 	assert_lte(sheet.end.x, design.x - 24.0 + 0.5, "sheet outsets the right margin")
 	if wide:
-		var grid := ResponsiveGrid.layout(design, ResponsiveGrid.MIN_COL_W, 2)
-		var usable: float = float(grid["usable_w"])
-		var pane_w: float = clampf(usable * CustomClubWizardLayout.PREVIEW_SHARE,
-			CustomClubWizardLayout.PANE_MIN_W, CustomClubWizardLayout.PANE_MAX_W)
-		var form_w: float = usable - float(grid["gutter"]) - pane_w
 		assert_almost_eq(sheet.position.y, pane.position.y, 0.5, "sheet/pane top misalign")
 		assert_almost_eq(sheet.end.y, pane.end.y, 0.5, "sheet/pane bottom misalign")
 		assert_almost_eq(sheet.position.y - rail.end.y, 12.0, 0.5, "rail to sheet gap")
@@ -2234,11 +2181,12 @@ func _assert_wizard_layout(wizard: CustomClubWizard, design: Vector2, wide: bool
 		assert_almost_eq(sheet.end.x - form.end.x, 12.0, 0.5, "form right inset")
 		assert_almost_eq(form.position.y - sheet.position.y, 12.0, 0.5, "form top inset")
 		assert_almost_eq(sheet.end.y - form.end.y, 12.0, 0.5, "form bottom inset")
-		assert_almost_eq(sheet.size.x, form_w, 0.5, "wide sheet width")
-		assert_almost_eq(pane.size.x, pane_w, 0.5, "wide pane width")
-		assert_almost_eq(pane.position.x - sheet.end.x, 12.0, 0.5, "pane gap")
+		var avail := pane.position.x - 24.0 - 24.0
+		assert_almost_eq(sheet.size.x, minf(avail, CustomClubWizard.FORM_MAX + 24.0), 0.5,
+			"wide sheet width")
 	else:
-		assert_almost_eq(sheet.size.x, design.x - 48.0, 0.5, "narrow sheet width")
+		assert_almost_eq(sheet.size.x, minf(design.x - 48.0, CustomClubWizard.FORM_MAX + 16.0),
+			0.5, "narrow sheet width")
 		assert_almost_eq(form.position.x - sheet.position.x, 8.0, 0.5, "narrow form left inset")
 		assert_almost_eq(sheet.end.x - form.end.x, 8.0, 0.5, "narrow form right inset")
 		assert_almost_eq(form.position.y - sheet.position.y, 8.0, 0.5, "narrow form top inset")
@@ -2249,52 +2197,6 @@ func _assert_wizard_layout(wizard: CustomClubWizard, design: Vector2, wide: bool
 		else:
 			assert_almost_eq(sheet.position.y - rail.end.y, 12.0, 0.5, "rail to sheet gap")
 		assert_almost_eq(foot_top - sheet.end.y, 12.0, 0.5, "sheet to footer gap")
-
-
-func test_odd_trailing_and_pinned_simple_rows_keep_their_cell_width() -> void:
-	var form := CustomClubForm.new()
-	form.size = Vector2(1056.0, 300.0)
-	add_child(form)
-	form.show_rows([
-		{"kind": "head", "label": "ONE"},
-		{"kind": "text", "path": "a/one", "label": "One", "value": "1"},
-		{"kind": "text", "path": "a/two", "label": "Two", "value": "2"},
-		{"kind": "text", "path": "a/three", "label": "Three", "value": "3"},
-		{"kind": "text", "path": "a/pinned", "label": "Pinned", "value": "4", "pin": true},
-		{"kind": "text", "path": "a/four", "label": "Four", "value": "5"},
-	])
-	var cell_w := ResponsiveGrid.cell_width(form.size.x, 2, ResponsiveGrid.GUTTER)
-	var one := form._holders[1] as Control
-	var two := form._holders[2] as Control
-	var three := form._holders[3] as Control
-	var pinned := form._holders[4] as Control
-	var four := form._holders[5] as Control
-	assert_almost_eq(one.size.x, cell_w, 0.5, "the paired first row lost its cell width")
-	assert_almost_eq(two.size.x, cell_w, 0.5, "the paired second row lost its cell width")
-	assert_almost_eq(three.size.x, cell_w, 0.5,
-		"the odd trailing simple row stretched to the lane")
-	assert_almost_eq(pinned.size.x, form.size.x, 0.5,
-		"the pinned simple row joined the pair grid")
-	assert_almost_eq(four.size.x, cell_w, 0.5,
-		"the trailing simple row after a pin stretched to the lane")
-	assert_gt(four.position.y, pinned.position.y, "the pinned row paired with its neighbour")
-	form.free()
-
-
-func test_a_short_wide_editor_hides_the_preview_and_spans_the_sheet() -> void:
-	shell.touch = false
-	shell.size = Vector2(1600, 500)
-	_edit()
-	var wizard := shell.wizard
-	var usable := ResponsiveGrid.usable_width(Vector2(1600, 500))
-	assert_true(wizard.wide_layout(), "the short wide window lost the two-pane threshold")
-	assert_false(wizard._pane.visible, "the short wide window kept the preview pane")
-	assert_almost_eq(wizard._sheet.position.x, 24.0, 0.5, "the sheet lost the left margin")
-	assert_almost_eq(wizard._sheet.size.x, usable, 0.5,
-		"the short wide sheet did not span the usable width")
-	assert_almost_eq(wizard.form.size.x, usable - 24.0, 0.5,
-		"the short wide form did not fill the sheet")
-	shell.wizard_flow.discard()
 
 
 func test_the_editor_form_leaves_one_exact_gap_below_its_last_row() -> void:

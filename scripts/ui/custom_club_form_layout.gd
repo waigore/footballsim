@@ -55,74 +55,38 @@ static func per_line_segments(wide: float) -> int:
 
 func settle() -> void:
 	var wide: float = view.size.x
-	var narrow: bool = view.narrow()
-	var gutter: float = ResponsiveGrid.GUTTER
-	var pair_ok: bool = ResponsiveGrid.columns(wide, ResponsiveGrid.MIN_COL_W, 2, gutter) >= 2
-	var cell_w: float = ResponsiveGrid.cell_width(wide, 2, gutter)
 	var pin_mode: bool = view.size.y >= PIN_MIN_H \
 		and view.rows.any(func(row): return bool((row as Dictionary).get("pin", false)))
 	var pin_y := 0.0
 	var scroll_y := 0.0
 	var scroll_bottom := 0.0
-	var i := 0
-	while i < view.rows.size():
+	for i in range(view.rows.size()):
 		var row: Dictionary = view.rows[i]
+		var holder := view._holders[i] as Control
+		var tall := row_height(row, wide)
 		var pin := pin_mode and bool(row.get("pin", false))
-		var simple_first := _simple(row)
-		var second: Dictionary = {}
-		var second_holder: Control = null
-		if pair_ok and i + 1 < view.rows.size() and simple_first:
-			var candidate: Dictionary = view.rows[i + 1]
-			if _simple(candidate):
-				second = candidate
-				second_holder = view._holders[i + 1] as Control
-		var paired := second_holder != null
-		var first_w: float = cell_w if pair_ok and simple_first else wide
-		var first_h: float = row_height(row, first_w)
-		var second_h := 0.0
-		if paired:
-			second_h = row_height(second, cell_w)
-		var tall: float = maxf(first_h, second_h)
+		var target: Node = (view as Node) if pin else view._scroll_clip
+		if holder.get_parent() != target:
+			holder.get_parent().remove_child(holder)
+			target.add_child(holder)
+		holder.z_index = 10 if pin else 0
 		var rest := pin_y if pin else scroll_y
-		_place(view._holders[i] as Control, row, pin, Vector2(0.0, rest),
-			first_w, tall, narrow)
-		if paired:
-			_place(second_holder, second, pin, Vector2(cell_w + gutter, rest),
-				cell_w, tall, narrow)
 		if pin:
 			pin_y += tall + GAP
 		else:
 			scroll_y += tall + GAP
 			scroll_bottom = maxf(scroll_bottom, rest + tall)
-		i += 2 if paired else 1
+		holder.set_meta("rest_y", rest)
+		holder.set_meta("pinned", pin)
+		holder.position = Vector2(0.0, rest)
+		holder.size = Vector2(wide, tall)
+		lay_row(holder, row, wide, tall, view.narrow())
 	view._pin_h = pin_y if pin_mode else 0.0
 	view._scroll_clip.position = Vector2(0.0, view._pin_h)
 	view._scroll_clip.size = Vector2(wide, maxf(view.size.y - view._pin_h, 1.0))
 	view._content_h = view._pin_h + scroll_bottom
 	view.scroll = clampf(view.scroll, 0.0, view.max_scroll())
 	view._shift()
-
-
-func _place(holder: Control, row: Dictionary, pin: bool, at: Vector2, width: float,
-		tall: float, narrow: bool) -> void:
-	var target: Node = (view as Node) if pin else view._scroll_clip
-	if holder.get_parent() != target:
-		holder.get_parent().remove_child(holder)
-		target.add_child(holder)
-	holder.z_index = 10 if pin else 0
-	holder.set_meta("rest_y", at.y)
-	holder.set_meta("pinned", pin)
-	holder.position = at
-	holder.size = Vector2(width, tall)
-	lay_row(holder, row, width, tall, narrow)
-
-
-static func _simple(row: Dictionary) -> bool:
-	if bool(row.get("pin", false)):
-		return false
-	var kind := str(row.get("kind", ""))
-	return kind == "text" or kind == "cycle" or kind == "stepper" or kind == "slider" \
-		or kind == "toggle" or kind == "info"
 
 
 static func note_height(text: String, wide: float, loaded: Theme) -> float:

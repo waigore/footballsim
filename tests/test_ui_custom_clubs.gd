@@ -104,23 +104,6 @@ func test_an_empty_list_invites_the_first_club_and_new_opens_a_valid_draft() -> 
 		"names collided")
 
 
-func test_the_empty_state_cta_is_centred_and_capped_at_360() -> void:
-	var screen := _open()
-	var cta := screen.doors["new"] as Control
-	for vp in [DESK, Vector2(913, 411), Vector2(411, 914)]:
-		shell.size = vp
-		screen.settle(vp)
-		var usable := ResponsiveGrid.usable_width(vp)
-		var want := minf(usable, 360.0)
-		assert_almost_eq(cta.size.x, want, 0.5,
-			"the empty CTA width at %s" % vp)
-		assert_almost_eq(cta.size.y, 44.0, 0.5,
-			"the empty CTA height at %s" % vp)
-		assert_almost_eq(cta.position.x, 24.0 + (usable - want) * 0.5, 0.5,
-			"the empty CTA is not centred at %s" % vp)
-	shell.size = DESK
-
-
 func test_a_card_shows_stature_ovr_and_squad_count() -> void:
 	CustomClubStore.write(example)
 	var screen := _open()
@@ -280,75 +263,48 @@ func test_an_overflowing_list_leaves_one_exact_gap_and_a_fitting_list_does_not_s
 		"a fitting list added trailing pad")
 
 
-func test_the_saved_cards_follow_the_shared_grid() -> void:
-	for i in range(5):
-		CustomClubStore.write(CustomClubDefaults.build("Club %d" % i, "modest", "ENG", i))
-	var out := FileAccess.open(folder.path_join("broken_club.json"), FileAccess.WRITE)
-	out.store_string("{\"format\": ")
-	out.close()
-	var grid := ResponsiveGrid.layout(DESK, ResponsiveGrid.MIN_COL_W, ResponsiveGrid.MAX_COLS)
-	var cols: int = int(grid["cols"])
-	var cell_w: float = float(grid["cell_w"])
-	var gutter: float = float(grid["gutter"])
-	var screen := _open()
-	var cards: Array = []
-	var bads: Array = []
-	for child in screen._body.get_children():
-		var node := child as Control
-		if node.name.begins_with("Card_"):
-			cards.append(node)
-		elif node.name.begins_with("Bad_"):
-			bads.append(node)
-	assert_eq(cards.size(), 5, "the grid lost a card")
-	assert_eq(bads.size(), 1, "the unreadable row left the grid")
-	for i in range(cards.size()):
-		var card := cards[i] as Control
-		var col: int = i % cols
-		var row: int = i / cols
-		assert_almost_eq(card.position.x,
-			24.0 + float(col) * (cell_w + gutter), 0.01,
-			"card %d left its column" % i)
-		assert_almost_eq(card.size.x, cell_w, 0.01,
-			"card %d lost its cell width" % i)
-		assert_almost_eq(float(card.get_meta("rest_y", -1.0)),
-			float(row) * (CustomClubsScreenLayout.CARD_H + CustomClubsScreenLayout.GAP),
-			0.01, "card %d started its row wrong" % i)
-		assert_lte(card.position.x + card.size.x, DESK.x - 24.0 + 0.01,
-			"card %d crossed the right margin" % i)
-		for id in screen.doors.keys():
-			if not str(id).ends_with(":" + str(screen.clubs[i]["id"])):
-				continue
-			var door := screen.doors[id] as Control
-			assert_true(card.get_global_rect().encloses(door.get_global_rect()),
-				"%s escaped its card" % str(id))
-	var head := screen._body.get_node("BadHead") as Control
-	assert_true(head != null, "the unreadable heading disappeared")
-	assert_almost_eq(head.position.x, 24.0, 0.01, "the unreadable heading lost its left margin")
-	assert_almost_eq(head.size.x, DESK.x - 48.0, 0.01,
-		"the unreadable heading did not span the width")
-	var bad := bads[0] as Control
-	assert_almost_eq(bad.size.x, cell_w, 0.01, "the unreadable row lost its cell width")
-	assert_gt(float(bad.get_meta("rest_y", -1.0)), float(cards[4].get_meta("rest_y", 0.0)),
-		"the unreadable rows did not restart below the cards")
-
-
-func test_the_saved_cards_stack_on_phones() -> void:
+func test_the_classic_library_column_is_centred() -> void:
 	for i in range(3):
 		CustomClubStore.write(CustomClubDefaults.build("Club %d" % i, "modest", "ENG", i))
-	for vp in PHONES:
+	for vp in [DESK] + PHONES:
 		shell.size = vp
 		var screen := _open()
-		var usable := ResponsiveGrid.usable_width(vp)
+		var wide: float = minf(CustomClubsScreenLayout.CARD_MAX_W, vp.x - 48.0)
+		var x: float = (vp.x - wide) * 0.5
+		var cards: Array = []
 		for child in screen._body.get_children():
 			var node := child as Control
-			if not node.name.begins_with("Card_"):
-				continue
-			assert_almost_eq(node.position.x, 24.0, 0.01, "a phone card left the margin at %s" % vp)
-			assert_almost_eq(node.size.x, usable, 0.01,
-				"a phone card did not span the width at %s" % vp)
-			for entry in screen.all_doors():
-				var r: Rect2 = (entry["node"] as Control).get_global_rect()
-				assert_gte(r.size.y, 43.5, "%s is under the tap floor at %s" % [entry["id"], vp])
+			if node.name.begins_with("Card_"):
+				cards.append(node)
+		assert_eq(cards.size(), 3, "the library lost a card at %s" % vp)
+		for card in cards:
+			var ctrl := card as Control
+			assert_almost_eq(ctrl.position.x, x, 0.01,
+				"a card left the centred column at %s" % vp)
+			assert_almost_eq(ctrl.size.x, wide, 0.01,
+				"a card lost the column width at %s" % vp)
+			assert_almost_eq(ctrl.size.y, CustomClubsScreenLayout.CARD_H, 0.01,
+				"a card lost its classic height at %s" % vp)
+	shell.size = DESK
+
+
+func test_the_classic_library_column_ignores_display_density() -> void:
+	for i in range(3):
+		CustomClubStore.write(CustomClubDefaults.build("Club %d" % i, "modest", "ENG", i))
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestPanelGrid.sync(density)
+		var row: Array = []
+		for vp in [DESK] + PHONES:
+			shell.size = vp
+			var screen := _open()
+			for child in screen._body.get_children():
+				var node := child as Control
+				if node.name.begins_with("Card_"):
+					row.append([node.position, node.size])
+		seen.append(row)
+	TestPanelGrid.sync(1.0)
+	assert_eq(seen[0], seen[1], "the library column moved with display density")
 	shell.size = DESK
 
 
