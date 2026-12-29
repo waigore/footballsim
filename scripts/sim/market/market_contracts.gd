@@ -40,8 +40,9 @@ static func bootstrap(save: LeagueSave, start_date: String = "") -> Dictionary:
 	PLDatabase.execute(
 		"UPDATE player SET homegrown_club_id = club_id WHERE homegrown_club_id = '' "
 		+ "AND club_id <> '';")
+	var full := save.full_actives()
 	var registrations: Array = []
-	for cid in save.actives:
+	for cid in full:
 		registrations.append([save.season_index(), str(cid)])
 	PLDatabase.update_many(
 		"INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, "
@@ -50,7 +51,7 @@ static func bootstrap(save: LeagueSave, start_date: String = "") -> Dictionary:
 		+ "CASE WHEN p.age > 0 AND p.age < 21 THEN 1 ELSE 0 END, p.homegrown_club_id "
 		+ "FROM player p JOIN club c ON c.id = p.club_id WHERE c.competition_id = ?"
 		+ PlayerRoster.senior() + ";", registrations)
-	MarketAustralia.comply(save.actives, start)
+	MarketAustralia.comply(full, start)
 	MarketFinance.invalidate()
 	return {"ok": true, "skipped": false, "contracts": count, "clubs": filled, "start": start}
 

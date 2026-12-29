@@ -360,6 +360,9 @@ func scoping(season) -> Dictionary:
 	var job: Array = []
 	for row in JobBootstrap.active_clubs(save):
 		job.append(str(row.get("competition_id", "")))
+	var lists: Array = []
+	for entry in MarketLists.submit_all_state("2026-07-01")["rows"]:
+		lists.append(str(entry[1]))
 	var lineup: Array = []
 	for club_id in LineupSelection.begin_state()["ids"]:
 		lineup.append(PLRepository.competition_of(str(club_id)))
@@ -371,4 +374,5 @@ func scoping(season) -> Dictionary:
 	var openings: Array = []
 	for raw in FriendliesWindows.opening_leagues(save):
 		openings.append(str(raw))
-	return {"job": job, "lineup": lineup, "dev": dev, "openings": openings}
+	return {"job": job, "lists": lists, "lineup": lineup, "dev": dev,
+		"openings": openings}

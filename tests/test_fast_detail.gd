@@ -207,6 +207,8 @@ func test_full_only_bootstrap_and_tick_readers_skip_fast_leagues() -> void:
 	var report: Dictionary = fx.scoping(season)
 	for comp in report["job"]:
 		assert_ne(str(comp), "CH", "JobBootstrap seeded fast-league clubs")
+	for comp in report["lists"]:
+		assert_ne(str(comp), "CH", "MarketLists submit walked fast-league clubs")
 	for comp in report["lineup"]:
 		assert_ne(str(comp), "CH", "LineupSelection picked a fast-league club")
 	for comp in report["dev"]:

@@ -50,7 +50,7 @@ static func _intake_clubs(save: LeagueSave, seed: int, season_index: int, date: 
 		var cid := str(club.get("competition_id", ""))
 		if scoped and not competitions.has(cid):
 			continue
-		if not scoped and not save.actives.has(cid):
+		if not scoped and not save.full_actives().has(cid):
 			continue
 		if int(club.get("stub", 0)) == 1:
 			continue
