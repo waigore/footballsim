@@ -266,3 +266,263 @@ func test_networks_corridors_and_pipeline_flow() -> void:
 	var lanes: Array = corridors.map(func(c) -> String:
 		return "%s>%s" % [str((c as Dictionary)["from_country"]), str((c as Dictionary)["to_country"])])
 	assert_true(lanes.has("ESP>ENG"), "the ESP → ENG corridor is missing")
+
+
+const AI_COMPS := ["PL", "CH", "L1", "LL", "LL2", "LL3", "SA", "SB", "BSA", "BSB", "LP1",
+	"LP2", "BL", "BL2", "ER", "ED"]
+
+
+func _ai_save(name: String):
+	var season = _fresh(name)
+	PLDatabase.execute("DELETE FROM club_link;")
+	season.save.actives = AI_COMPS.duplicate()
+	return season
+
+
+func _club_in(competition_id: String, index: int = 0) -> String:
+	return str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = ? AND stub = 0 ORDER BY id "
+		+ "LIMIT 1 OFFSET ?;", [competition_id, index]).get("id", ""))
+
+
+func _count(sql: String, binds: Array = []) -> int:
+	return int(PLDatabase.row(sql, binds).get("n", 0))
+
+
+func _pair_fit(parent_id: String, feeder_id: String) -> String:
+	var parent := PLDatabase.row(
+		"SELECT country, competition_id FROM club WHERE id = ?;", [parent_id])
+	var feeder := PLDatabase.row(
+		"SELECT country, competition_id FROM club WHERE id = ?;", [feeder_id])
+	if parent.is_empty() or feeder.is_empty():
+		return ""
+	var parent_country := str(parent.get("country", ""))
+	var feeder_country := str(feeder.get("country", ""))
+	var parent_comp := str(parent.get("competition_id", ""))
+	var feeder_comp := str(feeder.get("competition_id", ""))
+	var pipeline := ClubLinkPool.pipeline()
+	var south_america: Array = pipeline.get("south_america", [])
+	var corridors: Dictionary = pipeline.get("corridors", {})
+	var bridges: Array = pipeline.get("bridge_leagues", [])
+	var europe: Array = pipeline.get("europe", [])
+	var parent_tier := ClubLinkPool.tier_of(parent_comp)
+	var feeder_tier := ClubLinkPool.tier_of(feeder_comp)
+	if parent_country == feeder_country and parent_tier >= 0 and feeder_tier >= 0 \
+			and parent_tier < feeder_tier:
+		return "domestic"
+	if south_america.has(feeder_country) \
+			and (corridors.get(feeder_country, []) as Array).has(parent_country):
+		return "corridor"
+	if bridges.has(feeder_comp) and europe.has(parent_country) \
+			and parent_country != feeder_country:
+		return "bridge"
+	return ""
+
+
+func test_ai_formation_uses_fast_snapshots_and_writes_no_finance_rows() -> void:
+	var season = _ai_save("ai_form")
+	var before := _count("SELECT COUNT(*) AS n FROM club_finance;")
+	var index: int = season.save.season_index()
+	var out := ClubLinkSeason.rollover(season.save, index, DATE)
+	assert_true(bool(out.get("ok", false)), "the rollover failed")
+	assert_gt(int(out.get("formed", 0)), 0, "the AI formed no links on a world save")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM club_finance;"), before,
+		"club links created a club finance row")
+	var fast_touched := false
+	var any_ai := false
+	for row in PLDatabase.rows(
+			"SELECT parent_club_id, feeder_club_id, kind FROM club_link "
+			+ "WHERE origin = 'ai' AND status = 'active';"):
+		any_ai = true
+		assert_ne(_pair_fit(str(row["parent_club_id"]), str(row["feeder_club_id"])), "",
+			"an AI link joined a pair outside the allowed fits")
+		for key in ["parent_club_id", "feeder_club_id"]:
+			var club_id := str(row[key])
+			if PLDatabase.row("SELECT club_id FROM club_finance WHERE club_id = ?;",
+					[club_id]).is_empty():
+				fast_touched = true
+	assert_true(any_ai, "no active AI link landed")
+	assert_true(fast_touched, "no AI link involved a Fast-scored club")
+	var report := FeederNetworkConstraints.scan("network", {"date": DATE})
+	assert_true(bool(report.get("ok", false)),
+		"the formed links breached %s" % JSON.stringify(report.get("breaches")))
+	var feed := MarketNews.feed(index, 50, DATE)
+	var expected := {
+		MarketNews.LINK_AFFILIATION_FORMED: "FORM A STRATEGIC AFFILIATION",
+		MarketNews.LINK_PACT_FORMED: "SIGN A SCOUTING PACT",
+	}
+	var checked := false
+	for raw in feed:
+		var item: Dictionary = raw
+		var kind := str(item.get("kind", ""))
+		if expected.has(kind):
+			assert_true(str(item.get("headline", "")).ends_with(str(expected[kind])),
+				"a formed link headline is wrong: %s" % str(item.get("headline", "")))
+			checked = true
+	assert_true(checked, "the rollover wrote no formed-link market news")
+
+
+func test_ai_kind_choice_and_penalties_follow_the_config() -> void:
+	var config := ClubLinkPool.cfg()
+	var fee := float(config["affiliation_fee"])
+	var multiple := float(config["affiliation_cash_multiple"])
+	var parent := {"has_finance": true, "cash": fee * multiple, "young": 0, "parent_links": 0,
+		"cooling": false, "reputation": 90, "tier": 0, "id": "P"}
+	var feeder := {"has_finance": true, "cash": 0, "young": 0, "cooling": false,
+		"reputation": 60, "tier": 1, "id": "F"}
+	var floor_cash := fee * multiple
+	assert_eq(ClubLinkAi._pick_kind(60.0, parent, feeder, floor_cash, config),
+		ClubLinks.AFFILIATION, "a rich full pair did not make an affiliation")
+	assert_eq(ClubLinkAi._pick_kind(60.0, parent, feeder, floor_cash - 1.0, config),
+		ClubLinks.PACT, "a short parent did not fall back to a pact")
+	var fast_feeder := feeder.duplicate()
+	fast_feeder["has_finance"] = false
+	assert_eq(ClubLinkAi._pick_kind(60.0, parent, fast_feeder, floor_cash, config),
+		ClubLinks.PACT, "a fast feeder did not fall back to a pact")
+	assert_eq(ClubLinkAi._pick_kind(34.0, parent, feeder, floor_cash, config), "",
+		"a low score formed a link")
+	var warm := ClubLinkAi._pre(parent, feeder, "domestic", 20, config)
+	var cooling_parent := parent.duplicate()
+	cooling_parent["cooling"] = true
+	assert_almost_eq(warm - ClubLinkAi._pre(cooling_parent, feeder, "domestic", 20, config),
+		float(config["cooldown_penalty"]), 0.001, "a cooling parent lost no score")
+	assert_almost_eq(warm - ClubLinkAi._pre(parent, feeder, "domestic", 20, config),
+		0.0, 0.001, "the warm score drifted")
+	var busy_parent := parent.duplicate()
+	busy_parent["parent_links"] = 1
+	assert_almost_eq(warm - ClubLinkAi._pre(busy_parent, feeder, "domestic", 20, config),
+		float(config["second_link_penalty"]), 0.001, "a second parent link lost no score")
+	var warm_base := ClubLinkAi._base(feeder, warm, config)
+	var cooling_feeder := feeder.duplicate()
+	cooling_feeder["cooling"] = true
+	assert_almost_eq(warm_base - ClubLinkAi._base(cooling_feeder, warm, config),
+		float(config["cooldown_penalty"]), 0.001, "a cooling feeder lost no score")
+
+
+func test_ai_caps_count_seeded_links_and_keep_them() -> void:
+	var season = _ai_save("ai_caps")
+	var seeded_a := str(ClubLinks.forge("ENG-ARS1", "ENG-CHE1", ClubLinks.PACT, {}, DATE,
+		"seed").get("link", ""))
+	var seeded_b := str(ClubLinks.forge("ENG-ARS1", "ENG-LIV1", ClubLinks.PACT, {}, DATE,
+		"seed").get("link", ""))
+	var index: int = season.save.season_index()
+	ClubLinkSeason.rollover(season.save, index, DATE)
+	var capped := _count(
+		"SELECT COUNT(*) AS n FROM club_link WHERE status = 'active' AND origin = 'ai' "
+		+ "AND parent_club_id = 'ENG-ARS1';")
+	assert_eq(capped, 0, "an AI link went onto a parent already at its cap")
+	assert_eq(str(ClubLinks.read(seeded_a).get("status", "")), ClubLinks.ACTIVE,
+		"the seeded link was ended to make room")
+	assert_eq(str(ClubLinks.read(seeded_b).get("status", "")), ClubLinks.ACTIVE,
+		"the second seeded link was ended to make room")
+	for row in PLDatabase.rows(
+			"SELECT parent_club_id AS id, COUNT(*) AS n FROM club_link "
+			+ "WHERE status = 'active' GROUP BY parent_club_id;"):
+		if int(row.get("n", 0)) > 2:
+			assert_eq(_count(
+				"SELECT COUNT(*) AS n FROM club_link WHERE status = 'active' AND origin = 'ai' "
+				+ "AND parent_club_id = ?;", [str(row["id"])]), 0,
+				"an AI link pushed %s over its parent cap" % str(row["id"]))
+	for row in PLDatabase.rows(
+			"SELECT feeder_club_id AS id, COUNT(*) AS n FROM club_link "
+			+ "WHERE status = 'active' GROUP BY feeder_club_id;"):
+		if int(row.get("n", 0)) > 1:
+			assert_eq(_count(
+				"SELECT COUNT(*) AS n FROM club_link WHERE status = 'active' AND origin = 'ai' "
+				+ "AND feeder_club_id = ?;", [str(row["id"])]), 0,
+				"an AI link pushed %s over its feeder cap" % str(row["id"]))
+
+
+func test_ai_cooldown_blocks_the_pair_and_seeded_links_never_lapse() -> void:
+	var season = _ai_save("ai_cooldown")
+	var feeder := _club_in("CH")
+	var old := str(ClubLinks.forge("ENG-ARS1", feeder, ClubLinks.PACT, {}, DATE, "ai")
+		.get("link", ""))
+	assert_true(bool(ClubLinks.end(old, DATE).get("ok", false)), "the old link did not end")
+	ClubLinkAi.form(season.save, 0, DATE)
+	assert_true(ClubLinks.between("ENG-ARS1", feeder).is_empty(),
+		"a pair inside the cooldown window re-joined")
+	var seeded = _fresh("ai_no_lapse")
+	PLDatabase.execute("DELETE FROM club_link;")
+	var seeded_parent := _club_in("PL")
+	var seeded_feeder := _club_in("CH")
+	ClubLinks.forge(seeded_parent, seeded_feeder, ClubLinks.AFFILIATION, {}, DATE, "seed")
+	PLDatabase.execute("UPDATE club_finance SET cash = 0 WHERE club_id = ?;", [seeded_parent])
+	ClubLinkSeason.pay_retainers(0, DATE)
+	var before := _count(
+		"SELECT COUNT(*) AS n FROM club_link WHERE status = 'ended';")
+	ClubLinkSeason.renew(DATE)
+	assert_eq(str(ClubLinks.between(seeded_parent, seeded_feeder).get("status", "")),
+		ClubLinks.ACTIVE, "a seeded affiliation lapsed at rollover")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM club_link WHERE status = 'ended';"), before,
+		"renewal ended a seeded link")
+
+
+func test_ai_links_dissolve_on_promotion_gap_and_cash() -> void:
+	var season = _ai_save("ai_dissolve")
+	var promotion_parent := _club_in("PL")
+	var promotion_feeder := _club_in("CH")
+	var promotion := str(ClubLinks.forge(promotion_parent, promotion_feeder,
+		ClubLinks.AFFILIATION, {}, DATE, "ai").get("link", ""))
+	var gap_parent := _club_in("PL", 1)
+	var gap_feeder := _club_in("BSA")
+	var gap := str(ClubLinks.forge(gap_parent, gap_feeder, ClubLinks.AFFILIATION, {}, DATE,
+		"ai").get("link", ""))
+	PLDatabase.execute(
+		"INSERT INTO club_finance (club_id, cash, reputation, revenue_base, wage_budget, "
+		+ "updated_on, season_index) VALUES (?, 1000000, 95, 0, 0, ?, 0);", [gap_feeder, DATE])
+	var broke_parent := _club_in("PL", 2)
+	var broke_feeder := _club_in("CH", 1)
+	var broke := str(ClubLinks.forge(broke_parent, broke_feeder, ClubLinks.AFFILIATION, {}, DATE,
+		"ai").get("link", ""))
+	PLDatabase.execute("UPDATE club_finance SET cash = 0 WHERE club_id = ?;", [broke_parent])
+	PLDatabase.execute("UPDATE club SET competition_id = 'PL' WHERE id = ?;",
+		[promotion_feeder])
+	var ended := ClubLinkSeason.renew(DATE)
+	assert_eq(ended, 3, "renewal did not end every lapsed AI link")
+	for link_id in [promotion, gap, broke]:
+		assert_eq(str(ClubLinks.read(str(link_id)).get("status", "")), ClubLinks.ENDED,
+			"%s survived a lapsed rule" % str(link_id))
+	var kinds := []
+	for row in PLDatabase.rows(
+			"SELECT kind, from_name, to_name FROM ("
+			+ "SELECT n.kind AS kind, fc.name AS from_name, tc.name AS to_name "
+			+ "FROM market_news n LEFT JOIN club fc ON fc.id = n.from_club_id "
+			+ "LEFT JOIN club tc ON tc.id = n.to_club_id "
+			+ "WHERE n.date = ? AND n.kind IN ('link_affiliation_ended', "
+			+ "'link_pact_ended'));", [DATE]):
+		kinds.append(str(row.get("kind", "")))
+	assert_gte(kinds.size(), 3, "renewal wrote no ended-link news")
+	var headline_item := {"kind": MarketNews.LINK_AFFILIATION_ENDED, "from_name": "Arsenal",
+		"to_name": "Chelsea", "player_name": "", "club_name": ""}
+	assert_eq(MarketNews.headline(headline_item),
+		"ARSENAL AND CHELSEA END THEIR STRATEGIC AFFILIATION",
+		"the ended affiliation headline changed")
+	var pact_item := {"kind": MarketNews.LINK_PACT_ENDED, "from_name": "Arsenal",
+		"to_name": "Chelsea", "player_name": "", "club_name": ""}
+	assert_eq(MarketNews.headline(pact_item), "ARSENAL AND CHELSEA END THEIR SCOUTING PACT",
+		"the ended pact headline changed")
+	assert_eq(MarketNews.kind_label(MarketNews.LINK_AFFILIATION_FORMED), "AFFILIATION",
+		"the news label lost AFFILIATION")
+	assert_eq(MarketNews.kind_label(MarketNews.LINK_PACT_FORMED), "PACT",
+		"the news label lost PACT")
+
+
+func test_rollover_is_repeat_safe_for_the_same_season() -> void:
+	var season = _ai_save("repeat")
+	var index: int = season.save.season_index()
+	var first := ClubLinkSeason.rollover(season.save, index, DATE)
+	assert_true(bool(first.get("ok", false)), "the first rollover failed")
+	var links := _count(
+		"SELECT COUNT(*) AS n FROM club_link WHERE status = 'active' AND origin = 'ai';")
+	var news := _count("SELECT COUNT(*) AS n FROM market_news WHERE date = ?;", [DATE])
+	var second := ClubLinkSeason.rollover(season.save, index, DATE)
+	assert_true(bool(second.get("ok", false)), "the repeat rollover failed")
+	assert_eq(int(second.get("formed", -1)), 0, "a repeat rollover formed fresh links")
+	assert_eq(int(second.get("paid", -1)), 0, "a repeat rollover paid retainers twice")
+	assert_eq(int(second.get("ended", -1)), 0, "a repeat rollover ended live links")
+	assert_eq(_count(
+		"SELECT COUNT(*) AS n FROM club_link WHERE status = 'active' AND origin = 'ai';"),
+		links, "the repeat rollover changed the link count")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM market_news WHERE date = ?;", [DATE]), news,
+		"the repeat rollover wrote news twice")

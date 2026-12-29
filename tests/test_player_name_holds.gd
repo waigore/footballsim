@@ -238,7 +238,9 @@ func test_the_market_grid_hold_zones_stay_inside_their_cells() -> void:
 			var cells: Array = []
 			for raw in items:
 				var item: Dictionary = raw
-				if str(item.get("kind", "")) in ["mover", "market_row"]:
+				var kind := str(item.get("kind", ""))
+				var id := str(item.get("id", ""))
+				if kind == "mover" or (kind == "market_row" and id.begins_with("deal:")):
 					cells.append(item)
 			assert_eq(cells.size(), 8, "the mover/news grid lost rows %s" % tag)
 			for raw in cells:

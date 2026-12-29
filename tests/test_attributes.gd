@@ -1421,7 +1421,6 @@ func _radar_built_row(built: Dictionary, kind: String) -> Dictionary:
 	return {}
 
 
-
 func _full_subs(player_id: String) -> Dictionary:
 	var row := PLDatabase.row("SELECT subs FROM player WHERE id = ?;", [player_id])
 	var parsed: Variant = JSON.parse_string(str(row.get("subs", "{}")))

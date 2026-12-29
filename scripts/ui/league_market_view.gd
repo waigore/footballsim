@@ -7,7 +7,6 @@ const LOAN_PAGE := 12
 const FREE_PAGE := 8
 const MOVER_PAGE := 6
 const WAR_PAGE := 8
-const LINK_PAGE := 6
 const WIDE := 500
 
 
@@ -71,7 +70,6 @@ static func hub(screen: Object) -> Dictionary:
 	var war_page := band(screen, "wars", wars(index, WIDE), WAR_PAGE, "player_id", marks)
 	var recent_page := band(screen, "recent_wars", recent_wars(index, day, 7), WAR_PAGE,
 		"player_id", marks)
-	var links_page := band(screen, "links", ClubLinkFlows.networks(), LINK_PAGE, "hub_id", marks)
 	return {
 		"date": day, "season_index": index, "windows": windows, "any_open": open_one,
 		"windows_note": SwissCrossBorder.market_note(screen.season),
@@ -81,8 +79,7 @@ static func hub(screen: Object) -> Dictionary:
 		"wars": war_page["rows"], "wars_page": war_page,
 		"recent_wars": recent_page["rows"], "recent_page": recent_page,
 		"loans": loans["rows"], "loans_page": loans,
-		"pipelines": links_page["rows"], "pipelines_page": links_page,
-		"corridors": ClubLinkFlows.corridors(index, 4),
+		"networks_count": int(ClubLinkFlows.counts().get("all", 0)),
 		"touch": bool(screen.touch), "deal": "",
 		"loan_pick": str(screen.state.loan_pick),
 		"notice": LeagueMarketNotice.current(screen, day),

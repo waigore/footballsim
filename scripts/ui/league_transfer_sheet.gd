@@ -16,7 +16,7 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 	lane.skip(6.0)
 	_free_agents(items, lane, view)
 	_movers(items, lane, view)
-	_pipelines(items, lane, view)
+	_networks(items, lane, view, touch)
 
 
 func _windows(items: Array, lane: SheetLane, view: Dictionary) -> void:
@@ -262,55 +262,14 @@ func _movers(items: Array, lane: SheetLane, view: Dictionary) -> void:
 		bool(view.get("touch", false)))
 
 
-func _pipelines(items: Array, lane: SheetLane, view: Dictionary) -> void:
-	var networks: Array = view.get("pipelines", [])
-	var corridors: Array = view.get("corridors", [])
-	if networks.is_empty() and corridors.is_empty():
-		return
+func _networks(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -> void:
 	lane.skip(6.0)
-	lane.caption(items, "PIPELINES  ·  NETWORKS & CORRIDORS")
-	var grid := ResponsiveGrid.layout(lane.vp)
-	var cols := int(grid["cols"])
-	var xs: Array = grid["xs"]
-	var cell_w := float(grid["cell_w"])
-	var y := lane.y
-	var row_top := y
-	var col := 0
-	for i in range(networks.size()):
-		var row: Dictionary = networks[i]
-		if col == 0:
-			row_top = y
-		var box := Rect2(float(xs[col]), y, cell_w, lane.row_h)
-		items.append({"id": "club:" + str(row.get("hub_id", "")), "kind": "market_row",
-			"row": {"headline": "%s · %d CLUBS" % [str(row.get("label", "")),
-				int(row.get("clubs", 0))]},
-			"right": "%s ↔ %s" % [str(row.get("hub_abbr", "")), str(row.get("partners", ""))],
-			"rect": box})
-		col += 1
-		if col >= cols or i == networks.size() - 1:
-			y = row_top + lane.row_h + lane.gap
-			col = 0
-	lane.y = y
-	LeagueMarketPager.band(items, lane, view.get("pipelines_page", {}), "tpage:links",
-		bool(view.get("touch", false)))
-	y = lane.y
-	row_top = y
-	col = 0
-	for i in range(corridors.size()):
-		var row: Dictionary = corridors[i]
-		if col == 0:
-			row_top = y
-		var box := Rect2(float(xs[col]), y, cell_w, lane.row_h)
-		items.append({"id": "", "kind": "market_row",
-			"row": {"headline": "%s → %s" % [str(row.get("from_country", "")),
-				str(row.get("to_country", ""))]},
-			"right": "%d DEALS · %s" % [int(row.get("deals", 0)),
-				MarketCurrency.format(int(row.get("fee", 0)))], "rect": box})
-		col += 1
-		if col >= cols or i == corridors.size() - 1:
-			y = row_top + lane.row_h + lane.gap
-			col = 0
-	lane.y = y
+	var h: float = UiChrome.tap_h(LeagueExtra.ROW_H, touch)
+	items.append({"id": "transfer:networks", "kind": "market_row",
+		"row": {"headline": "CLUB NETWORKS"},
+		"right": "%d ACTIVE LINKS" % int(view.get("networks_count", 0)),
+		"rect": lane.rect(h)})
+	lane.y += h + lane.gap
 
 
 func _verbs(view: Dictionary) -> Array:

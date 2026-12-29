@@ -196,6 +196,7 @@ class FakeScreen extends RefCounted:
 	const MODE_DEAL := LeagueModes.MODE_DEAL
 	const MODE_WAR := LeagueModes.MODE_WAR
 	const MODE_NEWS := LeagueModes.MODE_NEWS
+	const MODE_NETWORKS := LeagueModes.MODE_NETWORKS
 	const MODE_CUP_DRAW := LeagueModes.MODE_CUP_DRAW
 	var season: LeagueSeasonClock = null
 	var mode := LeagueModes.MODE_TRANSFERS
@@ -3150,7 +3151,7 @@ func test_the_war_strip_placement_hint_and_selection() -> void:
 func _hub_strip_view(loan: Dictionary, page: Dictionary = {}) -> Dictionary:
 	return {
 		"windows": [], "any_open": true, "wars": [], "recent_wars": [], "news": [],
-		"free_agents": [], "movers": [], "pipelines": [], "corridors": [],
+		"free_agents": [], "movers": [], "networks_count": 0,
 		"loans": [loan], "loans_page": page, "loan_pick": "", "touch": true, "date": DATE,
 	}
 
@@ -3637,7 +3638,7 @@ func _twelve_loan_view() -> Dictionary:
 			"end_date": "2027-05-31", "exercise_deal": "", "can_recall": true,
 			"can_exercise": false})
 	return {"windows": [], "any_open": true, "wars": [], "recent_wars": [], "news": [],
-		"free_agents": [], "movers": [], "pipelines": [], "corridors": [],
+		"free_agents": [], "movers": [], "networks_count": 0,
 		"loans": loans, "loans_page": {"pages": 2, "page": 0, "key": "loans"},
 		"loan_pick": "", "touch": true, "date": DATE}
 
@@ -3703,8 +3704,6 @@ func _grid_transfer_view(touch: bool) -> Dictionary:
 	var news: Array = []
 	var frees: Array = []
 	var movers: Array = []
-	var nets: Array = []
-	var corridors: Array = []
 	for i in range(4):
 		windows.append({"country": "C%d" % i, "name": "LAND %d" % i, "open": true,
 			"closes_on": "2026-09-01"})
@@ -3718,13 +3717,9 @@ func _grid_transfer_view(touch: bool) -> Dictionary:
 		frees.append({"id": "F%d" % i, "name": "Free %d" % i, "pos": "ST", "ovr": 70})
 		movers.append({"id": "M%d" % i, "player_id": "S-%d" % i, "player_name": "Move %d" % i,
 			"from_name": "A", "to_name": "B", "fee": 1000000, "to_country": "ENG"})
-		nets.append({"hub_id": "H%d" % i, "label": "HUB %d" % i, "clubs": 4,
-			"hub_abbr": "H%d" % i, "partners": "X"})
-		corridors.append({"from_country": "A%d" % i, "to_country": "B%d" % i, "deals": 2,
-			"fee": 3000000})
 	return {"date": DATE, "touch": touch, "windows": windows, "any_open": true,
 		"wars": wars, "recent_wars": wars, "news": news, "free_agents": frees,
-		"movers": movers, "pipelines": nets, "corridors": corridors, "loans": loans,
+		"movers": movers, "networks_count": 4, "loans": loans,
 		"loan_pick": ""}
 
 
@@ -3767,7 +3762,6 @@ func test_the_market_bands_flow_on_the_responsive_grid() -> void:
 				_grid_rows(items, "market_row", "deal:D"),
 				_grid_rows(items, "free_agent", "player:"),
 				_grid_rows(items, "mover", "deal:M"),
-				_grid_rows(items, "market_row", "club:H"),
 			]
 			var signature: Array = []
 			for b in range(bands.size()):
@@ -3929,3 +3923,197 @@ func test_the_deal_and_war_sheets_split_at_the_responsive_two_pane_threshold() -
 				"the stacked war lane did not drop under the seller %s" % tag)
 			assert_almost_eq(hr.end.x, 24.0 + usable, 0.01,
 				"the stacked war header ran past the margin %s" % tag)
+
+
+const NETWORK_CHIPS := ["networks:filter:all", "networks:filter:affiliations",
+	"networks:filter:multi_club", "networks:filter:pact"]
+const NETWORK_VIEWPORTS := [Vector2(1600, 900), Vector2(1280, 720), Vector2(390, 844)]
+
+
+func _seed_links(season: LeagueSeasonClock) -> void:
+	PLDatabase.execute("DELETE FROM club_link;")
+	season.save.put_meta(ClubLinkSeed.META_KEY, "")
+	ClubLinkSeed.ensure(season.save)
+
+
+func _items_ids(items: Array) -> Array:
+	var out: Array = []
+	for raw in items:
+		out.append(str((raw as Dictionary).get("id", "")))
+	return out
+
+
+func _items_notes(items: Array) -> Array:
+	var out: Array = []
+	for raw in items:
+		var item: Dictionary = raw
+		if str(item.get("kind", "")) == "note":
+			out.append(str(item.get("label", "")))
+	return out
+
+
+func test_the_hub_view_carries_the_networks_count() -> void:
+	var season := _open()
+	_seed_links(season)
+	var fake := _fake(season)
+	var view := LeagueMarketView.hub(fake)
+	var total := int(ClubLinkFlows.counts().get("all", 0))
+	assert_gt(total, 0, "the fixture seeded no club links")
+	assert_true(view.has("networks_count"), "the hub view lost networks_count")
+	assert_eq(int(view.get("networks_count", -1)), total, "the hub lost its active link count")
+	assert_false(view.has("pipelines"), "the hub view kept pipelines")
+	assert_false(view.has("corridors"), "the hub view kept corridors")
+
+
+func test_the_transfer_hub_renders_the_club_networks_entry() -> void:
+	var season := _open()
+	_seed_links(season)
+	var fake := _fake(season)
+	var view := LeagueMarketView.hub(fake)
+	var total := int(view.get("networks_count", 0))
+	var sheet := LeagueTransferSheet.new()
+	for vp in [Vector2(1600, 900), Vector2(411, 914)]:
+		var items := sheet.layout(vp, view)
+		var row := {}
+		for raw in items:
+			var item: Dictionary = raw
+			if str(item.get("id", "")) == "transfer:networks":
+				row = item
+			assert_false(str(item.get("label", "")).contains("PIPELINES"),
+				"a PIPELINES caption survived at %s" % vp)
+		assert_false(row.is_empty(), "the hub lost CLUB NETWORKS at %s" % vp)
+		assert_eq(str(row.get("kind", "")), "market_row", "the entry is not a row")
+		assert_eq(str((row.get("row", {}) as Dictionary).get("headline", "")),
+			"CLUB NETWORKS", "the entry lost its headline")
+		assert_eq(str(row.get("right", "")), "%d ACTIVE LINKS" % total,
+			"the entry lost its active count")
+	fake.touch = true
+	var touch_view := LeagueMarketView.hub(fake)
+	for raw in sheet.layout(Vector2(411, 914), touch_view):
+		var item: Dictionary = raw
+		if str(item.get("id", "")) == "transfer:networks":
+			assert_gte((item["rect"] as Rect2).size.y, 44.0,
+				"the networks entry is under a finger on touch")
+
+
+func test_the_networks_door_opens_the_hub_and_back_returns() -> void:
+	var season := _open()
+	_seed_links(season)
+	var fake := _fake(season)
+	assert_true(LeagueMarketDoors.press(fake, "transfer:networks"), "the hub door failed")
+	assert_eq(fake.mode, LeagueModes.MODE_NETWORKS, "the door opened another mode")
+	assert_eq(fake.nav.depth(), 1, "the hub did not push a page")
+	LeagueDoors.back(fake)
+	assert_eq(fake.mode, LeagueModes.MODE_TRANSFERS, "BACK did not return to transfers")
+	assert_eq(fake.nav.depth(), 0, "BACK did not pop the page")
+
+
+func test_the_networks_view_builds_chips_filters_and_page_rows() -> void:
+	var season := _open()
+	_seed_links(season)
+	var fake := _fake(season)
+	fake.mode = LeagueModes.MODE_NETWORKS
+	var counts := ClubLinkFlows.counts()
+	for filter in ["all", "affiliations", "multi_club", "pact"]:
+		fake.set_meta("networks_filter", filter)
+		var view := LeagueNetworksView.build(fake)
+		assert_eq(str(view.get("filter", "")), filter, "the filter did not stick")
+		var links: Array = view.get("links", [])
+		var expect := mini(int(counts.get(filter, 0)), LeagueNetworksView.PAGE_SIZE)
+		assert_eq(links.size(), expect, "the %s page dropped rows" % filter)
+		for raw in links:
+			var link: Dictionary = raw
+			assert_true(link.has("parent_name") and link.has("terms")
+				and link.has("kind_label"), "a link row lost its shape")
+			if filter != "all":
+				assert_eq(ClubLinkFlows.filter_key(str(link.get("kind", ""))), filter,
+					"the %s filter let another kind through" % filter)
+	fake.set_meta("networks_filter", "all")
+	var full := LeagueNetworksView.build(fake)
+	var chips: Array = full.get("chips", [])
+	assert_eq(chips.size(), 4, "the hub lost a filter chip")
+	var order := ["all", "affiliations", "multi_club", "pact"]
+	for i in range(4):
+		var chip: Dictionary = chips[i]
+		var key := str(order[i])
+		assert_eq(str(chip.get("id", "")), "networks:filter:" + key,
+			"the %s chip is out of order" % key)
+		assert_eq(str(chip.get("filter", "")), key, "a chip carries another filter")
+		assert_eq(str(chip.get("label", "")), "%s %d" % [
+			str(LeagueNetworksView.CHIP_LABELS[key]), int(counts.get(key, 0))],
+			"a chip count drifted")
+		assert_eq(bool(chip.get("selected", false)), i == 0, "a chip selected wrongly")
+	fake.state.market_pages["networks"] = 3
+	assert_true(LeagueMarketDoors.press(fake, "networks:filter:pact"), "the pact chip failed")
+	assert_eq(str(fake.get_meta("networks_filter", "")), "pact", "the pact filter did not set")
+	assert_eq(int(fake.state.market_pages.get("networks", -1)), 0,
+		"changing the filter did not reset the page")
+	assert_true(LeagueMarketDoors.press(fake, "networks:filter:ghost"), "a bad filter failed")
+	assert_eq(str(fake.get_meta("networks_filter", "")), "all",
+		"a bad filter did not fall back to all")
+
+
+func test_the_networks_hub_shows_every_empty_state() -> void:
+	var season := _open()
+	_seed_links(season)
+	PLDatabase.execute("DELETE FROM club_link;")
+	var fake := _fake(season)
+	fake.mode = LeagueModes.MODE_NETWORKS
+	var pairs := {
+		"all": LeagueNetworksSheet.EMPTY_LINKS,
+		"affiliations": LeagueNetworksSheet.EMPTY_AFFILIATIONS,
+		"multi_club": LeagueNetworksSheet.EMPTY_MULTI,
+		"pact": LeagueNetworksSheet.EMPTY_PACT,
+	}
+	for filter in pairs.keys():
+		fake.set_meta("networks_filter", filter)
+		var view := LeagueNetworksView.build(fake)
+		assert_eq(view.get("links", []), [], "an empty hub still listed links")
+		var notes := _items_notes(LeagueNetworksSheet.new().layout(
+			NETWORK_VIEWPORTS[0], view))
+		assert_true(notes.has(str(pairs[filter])), "the %s empty state lost its note" % filter)
+	var all_notes := _items_notes(LeagueNetworksSheet.new().layout(
+		NETWORK_VIEWPORTS[0], LeagueNetworksView.build(fake)))
+	assert_true(all_notes.has(LeagueNetworksSheet.EMPTY_MOVES),
+		"the empty moves state lost its note")
+	assert_true(all_notes.has(LeagueNetworksSheet.EMPTY_CORRIDORS),
+		"the empty corridors state lost its note")
+
+
+func test_the_networks_sheet_layouts_chips_rows_and_club_doors() -> void:
+	var season := _open()
+	_seed_links(season)
+	var fake := _fake(season)
+	fake.mode = LeagueModes.MODE_NETWORKS
+	var sheet := LeagueNetworksSheet.new()
+	for vp in NETWORK_VIEWPORTS:
+		for density in [1.0, 2.0]:
+			TestUiGridProbe.sync(density)
+			var view := LeagueNetworksView.build(fake)
+			var items := sheet.layout(vp, view)
+			var ids := _items_ids(items)
+			for chip_id in NETWORK_CHIPS:
+				assert_true(ids.has(str(chip_id)),
+					"the sheet lost %s at %s" % [str(chip_id), vp])
+			var links: Array = view.get("links", [])
+			assert_gt(links.size(), 0, "the layout fixture has no links")
+			for raw in links:
+				var link: Dictionary = raw
+				assert_true(ids.has("club:" + str(link.get("parent_id", ""))),
+					"a parent club door is missing at %s" % vp)
+				assert_true(ids.has("club:" + str(link.get("feeder_id", ""))),
+					"a feeder club door is missing at %s" % vp)
+			var band := ChromeRhythm.bottom_band_rect(vp)
+			for raw in items:
+				var item: Dictionary = raw
+				if bool(item.get("pinned", false)):
+					assert_false((item["rect"] as Rect2).intersects(band),
+						"a pinned item entered the bottom band at %s" % vp)
+	TestUiGridProbe.sync(1.0)
+	fake.touch = true
+	var touch_view := LeagueNetworksView.build(fake)
+	for raw in LeagueNetworksSheet.new().layout(Vector2(390, 844), touch_view):
+		var item: Dictionary = raw
+		if str(item.get("id", "")).begins_with("club:"):
+			assert_gte((item["rect"] as Rect2).size.y, 44.0,
+				"a club door is under a finger on touch")

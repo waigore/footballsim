@@ -614,3 +614,26 @@ func test_the_pulse_arc_grid_follows_the_responsive_grid() -> void:
 		seen.append(per_density)
 	TestUiGridProbe.sync(1.0)
 	assert_eq(seen[0], seen[1], "the pulse grid columns moved with display density")
+
+
+func test_the_league_networks_screen_is_registered_for_ux_vlm() -> void:
+	assert_eq(LeaguePose.reading_of("networks"), "transfers",
+		"the networks pose lost its reading")
+	assert_eq(LeaguePose.build_of("networks"), "networks",
+		"the networks pose lost its view builder")
+	assert_false(LeaguePose.primary_of("networks"),
+		"the networks pose claims a primary CONTINUE")
+	var sheets := LeagueSheets.new()
+	assert_true(sheets.has_sheet("networks"), "the networks sheet is not registered")
+	assert_true(LeagueViewBuilders.BUILDERS.has("networks"),
+		"the networks view builder is not registered")
+	var text := FileAccess.get_file_as_string("res://tools/ux_vlm/screens.yaml")
+	assert_true(text.contains("- id: league-networks"),
+		"league-networks is not in the screens catalogue")
+	assert_true(text.contains("title: Club Networks"),
+		"league-networks lost its catalogue title")
+	assert_true(text.contains("kind: browse"), "league-networks is not a browse screen")
+	for script in ["scripts/ui/league_networks_sheet.gd", "scripts/ui/league_networks_view.gd",
+			"scripts/ui/league_board_sheet.gd", "scripts/ui/league_market_pager.gd",
+			"scripts/ui/market_board.gd", "scripts/ui/market_board_rows.gd"]:
+		assert_true(text.contains(script), "the catalogue is missing %s" % script)
