@@ -4,6 +4,10 @@ extends RefCounted
 
 const WINDOW := 4
 
+static var _settled_cache: Dictionary = {}
+static var _settled_epoch := -1
+static var _settled_stamp := -1
+
 
 static func order(rows: Array, competition_id: String, season_index: int) -> Array:
 	if rows.is_empty():
@@ -91,11 +95,19 @@ static func window_end(season_index: int) -> int:
 static func season_settled(season_index: int) -> bool:
 	if season_index < 0:
 		return true
+	if _settled_epoch != PLDatabase.db_epoch or _settled_stamp != PLDatabase.write_stamp:
+		_settled_cache.clear()
+		_settled_epoch = PLDatabase.db_epoch
+		_settled_stamp = PLDatabase.write_stamp
+	if _settled_cache.has(season_index):
+		return bool(_settled_cache[season_index])
 	var found := PLDatabase.row(
 		"SELECT (EXISTS(SELECT 1 FROM uefa_association_coefficient WHERE season_index = ?) "
 		+ "OR EXISTS(SELECT 1 FROM uefa_club_coefficient WHERE season_index = ?)) AS settled;",
 		[season_index, season_index])
-	return int(found.get("settled", 0)) != 0
+	var settled := int(found.get("settled", 0)) != 0
+	_settled_cache[season_index] = settled
+	return settled
 
 
 static func window_span(season_index: int) -> Array:

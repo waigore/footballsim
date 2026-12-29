@@ -22,6 +22,7 @@
     "league:job_pick": 30,
     "league:jobs": 50,
     "league:load": 4,
+    "league:networks": 10,
     "league:news": 8,
     "league:place": 4,
     "league:player_brief": 34,

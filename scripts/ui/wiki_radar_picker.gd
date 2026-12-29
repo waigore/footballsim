@@ -209,7 +209,7 @@ func paint(screen: Object, view: WikiChromeView, vp: Vector2) -> void:
 	var list: Rect2 = built["list"]
 	_paint_rows(view, built, list, screen.mouse)
 	_paint_track(view, built, list)
-	var footer := "Up / Down moves   Enter picks   Esc closes"
+	var footer := "Up / Down moves   Enter picks   Esc exits"
 	view.label(Vector2(inner_x, float(built["footer_y"]) + 12.0),
 		WikiChrome.fit(UiTheme.medium(), footer, 10, maxf(float(built["inner_w"]) - 8.0, 20.0)),
 		10, false, UiTheme.color(&"dim"))
@@ -218,7 +218,7 @@ func paint(screen: Object, view: WikiChromeView, vp: Vector2) -> void:
 static func _paint_rows(view: WikiChromeView, built: Dictionary, list: Rect2,
 		mouse: Vector2) -> void:
 	if built["rows"].is_empty():
-		var note := "TYPE A PLAYER NAME" if str(built.get("query", "")) == "" else "NO PLAYERS MATCH"
+		var note := "TYPE PLAYER NAME" if str(built.get("query", "")) == "" else "NO PLAYERS MATCH"
 		view.label(Vector2(list.position.x + 10.0, list.position.y + 22.0), note, 10, true,
 			UiTheme.color(&"dim"))
 		return
