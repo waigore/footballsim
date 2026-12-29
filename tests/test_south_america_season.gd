@@ -183,6 +183,13 @@ func test_single_cycle_midseason_save_mints_friendlies_on_its_first_rollover() -
 		"SELECT COUNT(*) AS n FROM league_fixture f JOIN competition c "
 		+ "ON c.id = f.competition_id WHERE c.rules LIKE '%\"kind\":\"friendly\"%';").get("n", 0)),
 		0, "the mid-season Premier League played season-one friendlies")
+	assert_true(PLDatabase.row(
+		"SELECT 1 AS n FROM save_meta WHERE key = 'friendly_windows' LIMIT 1;").is_empty(),
+		"the all-mid-season save wrote friendly windows")
+	var season_one_report := FriendliesConstraints.scan("friendlies")
+	assert_true(bool(season_one_report.get("ok", false)),
+		"the season-one all-mid-season oracle failed: %s"
+		% JSON.stringify(season_one_report.get("breaches")))
 	TestSeasonMint.mark_finished(season)
 	var rolled := SeasonRollover.apply(season)
 	assert_true(bool(rolled.get("ok", false)), "the single-cycle rollover failed")

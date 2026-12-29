@@ -6,15 +6,29 @@ static func _breach(id: String, detail: String) -> Dictionary:
 	return FriendliesConstraints.breach(id, detail)
 
 
+static func _modern_alignment() -> bool:
+	if PLDatabase.get_db() == null or not PLDatabase.table_exists("save_meta"):
+		return false
+	var row := PLDatabase.row(
+		"SELECT value FROM save_meta WHERE key = 'season_alignment' LIMIT 1;")
+	if row.is_empty():
+		return false
+	var raw := str(row.get("value", ""))
+	return raw != "" and raw != "{}" and raw != "[]"
+
+
 static func modern_windows() -> Variant:
 	if PLDatabase.get_db() == null or not PLDatabase.table_exists("save_meta"):
 		return null
 	var row := PLDatabase.row(
 		"SELECT value FROM save_meta WHERE key = 'friendly_windows' LIMIT 1;")
-	if row.is_empty():
-		return null
-	var parsed: Variant = JSON.parse_string(str(row.get("value", "")))
-	return parsed if parsed is Dictionary else {}
+	if not row.is_empty():
+		var parsed: Variant = JSON.parse_string(str(row.get("value", "")))
+		if parsed is Dictionary:
+			return parsed
+	if _modern_alignment():
+		return {}
+	return null
 
 
 static func window_contains(win: Dictionary, date: String) -> bool:
@@ -46,6 +60,13 @@ static func opening_date() -> String:
 
 
 static func tour_cycle() -> String:
+	if PLDatabase.get_db() != null and PLDatabase.table_exists("save_meta"):
+		var stored := PLDatabase.row(
+			"SELECT value FROM save_meta WHERE key = 'friendly_tour_cycle' LIMIT 1;")
+		if not stored.is_empty():
+			var cycle := str(stored.get("value", ""))
+			if SeasonHemisphere.CYCLES.has(cycle):
+				return cycle
 	for cid in FriendliesScopeQueries.active_leagues():
 		if SeasonHemisphere.of(str(cid)) == SeasonHemisphere.EUROPE:
 			return SeasonHemisphere.EUROPE
