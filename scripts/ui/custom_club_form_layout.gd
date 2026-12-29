@@ -57,7 +57,7 @@ func settle() -> void:
 	var wide: float = view.size.x
 	var narrow: bool = view.narrow()
 	var gutter: float = ResponsiveGrid.GUTTER
-	var pair_ok: bool = wide >= 2.0 * ResponsiveGrid.MIN_COL_W + gutter and not narrow
+	var pair_ok: bool = ResponsiveGrid.columns(wide, ResponsiveGrid.MIN_COL_W, 2, gutter) >= 2
 	var cell_w: float = ResponsiveGrid.cell_width(wide, 2, gutter)
 	var pin_mode: bool = view.size.y >= PIN_MIN_H \
 		and view.rows.any(func(row): return bool((row as Dictionary).get("pin", false)))
@@ -68,23 +68,24 @@ func settle() -> void:
 	while i < view.rows.size():
 		var row: Dictionary = view.rows[i]
 		var pin := pin_mode and bool(row.get("pin", false))
+		var simple_first := _simple(row)
 		var second: Dictionary = {}
 		var second_holder: Control = null
-		if pair_ok and i + 1 < view.rows.size() and _simple(row):
+		if pair_ok and i + 1 < view.rows.size() and simple_first:
 			var candidate: Dictionary = view.rows[i + 1]
-			var candidate_pin := pin_mode and bool(candidate.get("pin", false))
-			if _simple(candidate) and candidate_pin == pin:
+			if _simple(candidate):
 				second = candidate
 				second_holder = view._holders[i + 1] as Control
 		var paired := second_holder != null
-		var first_h: float = row_height(row, cell_w if paired else wide)
+		var first_w: float = cell_w if pair_ok and simple_first else wide
+		var first_h: float = row_height(row, first_w)
 		var second_h := 0.0
 		if paired:
 			second_h = row_height(second, cell_w)
 		var tall: float = maxf(first_h, second_h)
 		var rest := pin_y if pin else scroll_y
 		_place(view._holders[i] as Control, row, pin, Vector2(0.0, rest),
-			cell_w if paired else wide, tall, narrow)
+			first_w, tall, narrow)
 		if paired:
 			_place(second_holder, second, pin, Vector2(cell_w + gutter, rest),
 				cell_w, tall, narrow)
@@ -117,6 +118,8 @@ func _place(holder: Control, row: Dictionary, pin: bool, at: Vector2, width: flo
 
 
 static func _simple(row: Dictionary) -> bool:
+	if bool(row.get("pin", false)):
+		return false
 	var kind := str(row.get("kind", ""))
 	return kind == "text" or kind == "cycle" or kind == "stepper" or kind == "slider" \
 		or kind == "toggle" or kind == "info"

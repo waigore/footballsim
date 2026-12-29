@@ -4049,3 +4049,29 @@ func test_a_touch_full_table_still_pans_to_its_last_column() -> void:
 	assert_lte((last["rect"] as Rect2).end.x, vp.x + 0.5,
 		"the last column is still off the window after the pan")
 	body.free()
+
+
+func test_settings_field_cards_ignore_display_density() -> void:
+	var boxes: Array = []
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		var sheet := SettingsScreen.new()
+		add_child(sheet)
+		sheet.open(0.7, true, Prefs.DEFAULT_MODE, Prefs.DEFAULT_CURRENCY, false, Vector2(1600, 900))
+		var row: Array = []
+		for id in ["card:audio", "card:match", "card:display"]:
+			var rect: Rect2 = sheet.rect_for(id)
+			row.append([rect.position, rect.size])
+		for mode in Prefs.MODES:
+			assert_gte(sheet.rect_for("mode:" + str(mode)).size.y, 44.0,
+				"mode segment fell under the tap floor at density %s" % str(density))
+		for code in sheet.card.prefs.currency_codes:
+			var rect: Rect2 = sheet.rect_for("currency:%s" % str(code))
+			assert_gte(rect.size.y, 44.0,
+				"currency segment fell under the tap floor at density %s" % str(density))
+			assert_gte(rect.size.x, 102.0,
+				"currency segment clipped at density %s" % str(density))
+		boxes.append(row)
+		sheet.queue_free()
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	assert_eq(boxes[0], boxes[1], "the settings card boxes moved with display density")

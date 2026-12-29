@@ -104,6 +104,23 @@ func test_an_empty_list_invites_the_first_club_and_new_opens_a_valid_draft() -> 
 		"names collided")
 
 
+func test_the_empty_state_cta_is_centred_and_capped_at_360() -> void:
+	var screen := _open()
+	var cta := screen.doors["new"] as Control
+	for vp in [DESK, Vector2(913, 411), Vector2(411, 914)]:
+		shell.size = vp
+		screen.settle(vp)
+		var usable := ResponsiveGrid.usable_width(vp)
+		var want := minf(usable, 360.0)
+		assert_almost_eq(cta.size.x, want, 0.5,
+			"the empty CTA width at %s" % vp)
+		assert_almost_eq(cta.size.y, 44.0, 0.5,
+			"the empty CTA height at %s" % vp)
+		assert_almost_eq(cta.position.x, 24.0 + (usable - want) * 0.5, 0.5,
+			"the empty CTA is not centred at %s" % vp)
+	shell.size = DESK
+
+
 func test_a_card_shows_stature_ovr_and_squad_count() -> void:
 	CustomClubStore.write(example)
 	var screen := _open()

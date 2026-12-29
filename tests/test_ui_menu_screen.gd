@@ -134,6 +134,37 @@ func test_the_menu_doors_follow_the_shared_grid() -> void:
 		assert_almost_eq(last.end.x, vp.x - 24.0, 0.01, "the last column lost the right margin")
 
 
+func test_the_wordmark_block_aligns_to_the_left_margin() -> void:
+	for vp in VIEWPORTS:
+		_open(vp, false)
+		assert_almost_eq(sheet._brand.position.x, 24.0, 0.5,
+			"the wordmark left the 24-unit margin at %s" % vp)
+		assert_gt(sheet._brand_tail.position.x, sheet._brand.position.x,
+			"the gold tail led the wordmark at %s" % vp)
+		if not sheet._tagline.visible:
+			continue
+		assert_eq(sheet._tagline.horizontal_alignment, HORIZONTAL_ALIGNMENT_LEFT,
+			"the tagline centred at %s" % vp)
+		assert_almost_eq(sheet._tagline.position.x, 24.0, 0.5,
+			"the tagline left the 24-unit margin at %s" % vp)
+		assert_almost_eq(sheet._rule.position.x, 24.0, 0.5,
+			"the gold rule left the 24-unit margin at %s" % vp)
+
+
+func test_a_short_landscape_window_falls_back_to_two_columns() -> void:
+	var bold: Font = UiTheme.fonts()["bold"]
+	for vp in [Vector2(640, 360), Vector2(640, 300)]:
+		var laid := MenuLayout.layout(vp, true, true, bold)
+		assert_eq(int(laid["cols"]), 2,
+			"the short landscape fallback left two columns at %s" % vp)
+		var doors: Array = laid["doors"]
+		assert_eq(doors.size(), 9, "the fallback dropped a door at %s" % vp)
+		for i in range(doors.size()):
+			var r: Rect2 = (doors[i] as Dictionary)["rect"]
+			assert_almost_eq(r.size.x, 290.0, 0.5,
+				"door %d lost the 290-unit fallback width at %s" % [i, vp])
+
+
 func test_the_doors_do_not_overlap() -> void:
 	for vp in VIEWPORTS:
 		_open(vp, true)

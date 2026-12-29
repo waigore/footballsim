@@ -44,6 +44,9 @@ var _display_card: Panel = null
 var _audio_head: Label = null
 var _match_head: Label = null
 var _display_head: Label = null
+var _audio_accent: ColorRect = null
+var _match_accent: ColorRect = null
+var _display_accent: ColorRect = null
 
 
 func _init() -> void:
@@ -54,6 +57,9 @@ func build() -> void:
 	_audio_card = _group_panel("AudioCard")
 	_match_card = _group_panel("MatchCard")
 	_display_card = _group_panel("DisplayCard")
+	_audio_accent = _accent("AudioAccent")
+	_match_accent = _accent("MatchAccent")
+	_display_accent = _accent("DisplayAccent")
 	_audio_head = _group_head("AudioHead", "AUDIO")
 	_match_head = _group_head("MatchHead", "MATCH")
 	_display_head = _group_head("DisplayHead", "DISPLAY")
@@ -157,6 +163,8 @@ func set_grid_mode(on: bool) -> void:
 		(node as Control).visible = on
 	for node in [_audio_head, _match_head, _display_head] as Array:
 		(node as Control).visible = on
+	for node in [_audio_accent, _match_accent, _display_accent] as Array:
+		(node as Control).visible = on
 	if not on:
 		_top_divider.visible = true
 		_currency_divider.visible = true
@@ -241,6 +249,16 @@ func _group_head(node_name: String, text: String) -> Label:
 	add_child(label)
 	label.visible = false
 	return label
+
+
+func _accent(node_name: String) -> ColorRect:
+	var bar := ColorRect.new()
+	bar.name = node_name
+	bar.color = UiTheme.color(&"gold")
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bar)
+	bar.visible = false
+	return bar
 
 
 func _divider() -> ColorRect:

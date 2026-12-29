@@ -35,7 +35,7 @@ func _build() -> void:
 	add_child(_brand_tail)
 
 	_tagline = _label("Tagline", &"Body", MenuLayout.TAGLINE_SIZE, MenuLayout.TAGLINE,
-		HORIZONTAL_ALIGNMENT_CENTER)
+		HORIZONTAL_ALIGNMENT_LEFT)
 	_tagline.add_theme_color_override("font_color", UiTheme.color(&"soft"))
 	add_child(_tagline)
 
@@ -149,18 +149,16 @@ func _lay_title(vp: Vector2, mx: float, title: Dictionary) -> void:
 	var tail_w: float = bold.get_string_size(
 		UiChrome.PRODUCT_TAIL, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var gap: float = float(px) * 0.22
-	var total_w: float = head_w + gap + tail_w
-	var left: float = maxf(vp.x * 0.5 - total_w * 0.5, mx)
-	_brand.position = Vector2(left, top)
+	_brand.position = Vector2(mx, top)
 	_brand.size = Vector2(head_w + 8.0, height)
-	_brand_tail.position = Vector2(left + head_w + gap, top)
+	_brand_tail.position = Vector2(mx + head_w + gap, top)
 	_brand_tail.size = Vector2(tail_w + 8.0, height)
 	if _tagline.visible:
 		var med := UiTheme.medium()
 		var tag_ascent: float = med.get_ascent(MenuLayout.TAGLINE_SIZE)
 		_tagline.position = Vector2(mx, ty + float(title["drop"]) - tag_ascent)
 		_tagline.size = Vector2(maxf(vp.x - 2.0 * mx, 1.0), float(MenuLayout.TAGLINE_SIZE) * 1.5)
-		_rule.position = Vector2(vp.x * 0.5 - MenuLayout.RULE_W * 0.5, ty + float(title["rule"]))
+		_rule.position = Vector2(mx, ty + float(title["rule"]))
 		_rule.size = Vector2(MenuLayout.RULE_W, 3.0)
 
 
