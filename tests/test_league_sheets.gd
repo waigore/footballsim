@@ -289,6 +289,35 @@ func test_continental_controls_sit_under_their_region_headers_above_nations() ->
 				assert_true(false, "%s drew a continental control at its foot" % region_id)
 
 
+func test_continental_rows_keep_their_sub_lines_at_scaled_density() -> void:
+	var sheet := LeagueStartSheet.new()
+	add_child(sheet.wizard_board)
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		var items: Array = sheet.wizard_layout(Vector2(1600, 900),
+			_wizard_view({"regions_closed": []}))
+		var uefa := _body_item(items, "wuefa")
+		assert_false(uefa.is_empty(), "Europe lost its continental row at density %s" % density)
+		assert_gte((uefa["rect"] as Rect2).size.y, TickButton.caption_height(),
+			"the UEFA row cannot fit its caption at density %s" % density)
+		var ticks := sheet.wizard_board.controls("continental")
+		assert_eq(ticks.size(), 3, "the wizard lost a continental tick at density %s" % density)
+		var live := ticks[0] as TickButton
+		var live_sub := live.get_node("Reason") as Label
+		assert_true(live_sub.visible, "the UEFA adds line was hidden at density %s" % density)
+		assert_eq(live_sub.text, "ADDS UCL · UEL · UECL",
+			"the UEFA adds line was wrong at density %s" % density)
+		var dark := ticks[2] as TickButton
+		assert_true(dark.disabled, "the AFC tick read live at density %s" % density)
+		var dark_sub := dark.get_node("Reason") as Label
+		assert_true(dark_sub.visible,
+			"the disabled AFC reason was hidden at density %s" % density)
+		assert_eq(dark_sub.text, "NEEDS AN ASIA-OCEANIA NATION",
+			"the disabled AFC reason was wrong at density %s" % density)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	sheet.wizard_board.queue_free()
+
+
 func test_region_blocks_use_the_twelve_twelve_four_twentyfour_rhythm() -> void:
 	var sheet := LeagueStartSheet.new()
 	var vp := Vector2(1280, 720)

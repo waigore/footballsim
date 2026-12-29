@@ -35,6 +35,7 @@ static func region_continental_ready(floors: Dictionary, region_id: String) -> b
 static func layout(view: Dictionary, x: float, y: float, room: float, touch: bool) -> Dictionary:
 	var items: Array = []
 	var toggle_h := LeagueWizardNationsMetrics.nation_row_h(touch)
+	var continental_h := LeagueWizardNationsMetrics.continental_row_h(touch)
 	var pitch := toggle_h + ROW_GAP
 	var floors := floors_of(view)
 	var groups := nation_groups(view)
@@ -58,8 +59,8 @@ static func layout(view: Dictionary, x: float, y: float, room: float, touch: boo
 		var continental: Dictionary = group.get("continental", {})
 		if not continental.is_empty():
 			items.append(_continental(view, floors, continental, region_id, x, y, room,
-				toggle_h))
-			y += toggle_h + CONTINENTAL_GAP
+				continental_h))
+			y += continental_h + CONTINENTAL_GAP
 		var line := 0
 		for country in (group.get("countries", []) as Array):
 			var nation := str(country)
@@ -193,7 +194,7 @@ static func _row(view: Dictionary, nation: String, floors: Dictionary, x: float,
 
 
 static func _continental(view: Dictionary, floors: Dictionary, continental: Dictionary,
-		region_id: String, x: float, y: float, room: float, toggle_h: float) -> Dictionary:
+		region_id: String, x: float, y: float, room: float, row_h: float) -> Dictionary:
 	var live := region_continental_ready(floors, region_id)
 	var key := LeagueWizardRegions.continental_key(region_id)
 	if key == "":
@@ -201,6 +202,6 @@ static func _continental(view: Dictionary, floors: Dictionary, continental: Dict
 	var reason := str(REASONS.get(key, REASONS["uefa"]))
 	return {"id": "w" + key, "kind": "continental", "region": region_id,
 		"label": str(continental.get("label", "")), "sub": str(continental.get("adds", "")),
-		"rect": Rect2(x, y, room, toggle_h),
+		"rect": Rect2(x, y, room, row_h),
 		"selected": live and bool(view.get(key, false)), "disabled": not live,
 		"reason": "" if live else reason}
