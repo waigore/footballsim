@@ -114,21 +114,24 @@ static func opening_tops(league_ids: Array, windows: Dictionary) -> Array:
 	return out
 
 
-static func tour_cycle(save: LeagueSave) -> String:
+static func tour_cycle(save: LeagueSave, league_ids: Array = []) -> String:
 	for raw in save.actives:
 		var cid := str(raw)
 		if CompetitionRules.kind(cid) != "league":
 			continue
 		if SeasonHemisphere.of(cid) == SeasonHemisphere.EUROPE:
 			return SeasonHemisphere.EUROPE
-	for raw in save.actives:
+	var best := ""
+	var best_mw1 := ""
+	for raw in league_ids:
 		var cid := str(raw)
-		if CompetitionRules.kind(cid) != "league":
-			continue
 		var mw1 := mw1_of(cid)
-		if mw1 != "":
-			return SeasonHemisphere.of(cid)
-	return ""
+		if mw1 == "":
+			continue
+		if best == "" or mw1 < best_mw1:
+			best = SeasonHemisphere.of(cid)
+			best_mw1 = mw1
+	return best
 
 
 static func tour_anchor(league_ids: Array, windows: Dictionary, t_cycle: String) -> String:

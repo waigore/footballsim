@@ -62,53 +62,7 @@ static func cup_breaches() -> Array:
 					% [cid, total, int(FIELDS[cid]), int(FIELDS[cid])]))
 	found.append_array(_host_breaches())
 	found.append_array(australia_cup_breaches())
-	found.append_array(italy_cup_breaches())
-	return found
-
-
-static func italy_cup_breaches() -> Array:
-	var found: Array = []
-	var rounds := cup_rounds("CI")
-	if rounds.is_empty():
-		return found
-	var preliminary: Array = rounds.get("PR", [])
-	if preliminary.size() != 8:
-		found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CUP,
-			"the Coppa Italia preliminary round holds %d entrants, not 8"
-			% preliminary.size()))
-	var sb := 0
-	var sc3 := 0
-	var info := {}
-	for row in PLDatabase.select_in(
-			"SELECT id, competition_id, reserve_of FROM club WHERE", "id", preliminary):
-		info[str(row["id"])] = row
-	for raw in preliminary:
-		var club := str(raw)
-		var row: Dictionary = info.get(club, {})
-		if str(row.get("reserve_of", "")) != "":
-			found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CUP,
-				"reserve side %s enters the Coppa Italia preliminary round" % club))
-		var cid := str(row.get("competition_id", ""))
-		if cid == "SB":
-			sb += 1
-		elif cid == "SC3":
-			sc3 += 1
-		else:
-			found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CUP,
-				"Coppa Italia preliminary entrant %s is not Serie B or Serie C" % club))
-	if sb != 4 or sc3 != 4:
-		found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CUP,
-			"the Coppa Italia preliminary round is not four Serie B plus four Serie C clubs"))
-	for row in PLDatabase.rows(
-			"SELECT id FROM club WHERE competition_id = 'CI' AND stub = 1;"):
-		found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CUP,
-			"Coppa Italia stub %s remains" % str(row["id"])))
-	var total := 0
-	for role in rounds.keys():
-		total += (rounds[role] as Array).size()
-	if total != 44:
-		found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CUP,
-			"the Coppa Italia holds %d entrants, not 44" % total))
+	found.append_array(GeometryItalyScopes.cup_breaches())
 	return found
 
 

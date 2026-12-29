@@ -93,7 +93,7 @@ func test_the_title_block_never_crosses_the_door_column() -> void:
 			assert_lte(foot, top - MenuLayout.TITLE_GAP + 0.01,
 				"the title block crosses the first door at %s (6 doors: %s)" % [size, doors])
 			assert_lte(UiChrome.wordmark_width(int(title["size"]), bold),
-				size.x - 2.0 * clampf(size.x * 0.07, 24.0, 96.0) + 0.01,
+				ResponsiveGrid.usable_width(size) + 0.01,
 				"the wordmark runs off the sheet at %s" % size)
 
 

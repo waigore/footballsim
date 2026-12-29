@@ -235,6 +235,32 @@ func test_the_italian_rules_and_u23_eligibility() -> void:
 	current.close()
 
 
+func test_the_nation_scope_owns_the_italian_pyramid_breaches() -> void:
+	for pair in [["SA", "SB"], ["SB", "SC3"], ["SC3", "SD"]]:
+		assert_true(GeometryItalyScopes.is_pair(str(pair[0]), str(pair[1])),
+			"%s and %s are not an Italian pair" % [str(pair[0]), str(pair[1])])
+	for pair in [["SA", "SC3"], ["SA", "SD"], ["SB", "SD"], ["LL2", "LL3"]]:
+		assert_false(GeometryItalyScopes.is_pair(str(pair[0]), str(pair[1])),
+			"%s and %s were read as an Italian pair" % [str(pair[0]), str(pair[1])])
+	assert_eq(GeometryItalyScopes.pyramid_breaches(["SB"]), [],
+		"a lone Italian tier reported pyramid breaches")
+	var current = _fresh()
+	assert_eq(GeometryItalyScopes.pyramid_breaches(current.save.actives), [],
+		"the clean four-tier Italian pyramid reported breaches")
+	PLDatabase.execute(
+		"UPDATE league_rules SET relegation_places = 4 WHERE competition_id = 'SA';")
+	var found := GeometryItalyScopes.pyramid_breaches(current.save.actives)
+	var ids: Array = []
+	for raw in found:
+		var row: Dictionary = raw
+		ids.append(str(row.get("id", "")))
+	assert_true(ids.has("C-GEOM-04"),
+		"an unbalanced Serie A drop was not reported under balance: %s" % JSON.stringify(found))
+	assert_true(ids.has("C-GEOM-29"),
+		"an unbalanced Serie A drop was not reported under Italy: %s" % JSON.stringify(found))
+	current.close()
+
+
 func test_the_sc3_playouts_settle_six_ties() -> void:
 	var fresh = _fresh()
 	var playouts := LeagueItalyLadder.playouts(fresh)
@@ -892,4 +918,50 @@ func test_the_projection_cohabitation_reads_the_tier_above() -> void:
 		if str(row["club_id"]) == sb_filial:
 			sb_band = str(row.get("band", ""))
 	assert_eq(sb_band, "", "Serie B used its own drop zone instead of Serie A's")
+	second.close()
+
+
+func test_the_italian_scope_owner_splits_pyramid_and_cup_checks() -> void:
+	assert_true(GeometryItalyScopes.is_pair("SA", "SB"), "Serie A to Serie B is not an Italian pair")
+	assert_true(GeometryItalyScopes.is_pair("SB", "SC3"), "Serie B to Serie C is not an Italian pair")
+	assert_true(GeometryItalyScopes.is_pair("SC3", "SD"), "Serie C to Serie D is not an Italian pair")
+	assert_false(GeometryItalyScopes.is_pair("SA", "SC3"), "Serie A to Serie C was read as a pair")
+	assert_false(GeometryItalyScopes.is_pair("SD", "SA"), "Serie D to Serie A was read as a pair")
+	var current = _fresh()
+	var actives: Array = LeagueGeometryScopes.active_leagues()
+	assert_eq(GeometryItalyScopes.pyramid_breaches(actives), [],
+		"the clean Italian pyramid owner reported a breach")
+	PLDatabase.execute("UPDATE league_rules SET clubs = 19 WHERE competition_id = 'SA';")
+	PLDatabase.invalidate_caches()
+	var ids: Array = []
+	for raw in GeometryItalyScopes.pyramid_breaches(actives):
+		ids.append(str((raw as Dictionary).get("id", "")))
+	assert_true(ids.has("C-GEOM-29"),
+		"the Serie A club-count drift was not reported by the Italian owner")
+	current.close()
+	var second = _restore(SETTLED)
+	TestItalyProbe.archive_write(second, 0)
+	PLDatabase.execute(
+		"DELETE FROM competition_member WHERE competition_id = 'CI' AND member_kind = 'club';")
+	for raw in TestItalyProbe.cup_rows("Italy", 0, {}, {}):
+		var row: Dictionary = raw
+		if str(row["comp"]) != "CI":
+			continue
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO competition_member "
+			+ "(competition_id, member_kind, member_id, role) VALUES ('CI', 'club', ?, ?);",
+			[str(row["club"]), str(row["role"])])
+	PLDatabase.invalidate_caches()
+	assert_eq(GeometryItalyScopes.cup_breaches(), [],
+		"the clean Coppa Italia owner reported a breach")
+	var slot := str(PLDatabase.row(
+		"SELECT member_id FROM competition_member WHERE competition_id = 'CI' "
+		+ "AND member_kind = 'club' AND role = 'PR' ORDER BY member_id LIMIT 1;").get(
+		"member_id", ""))
+	PLDatabase.execute(
+		"DELETE FROM competition_member WHERE competition_id = 'CI' AND member_id = ?;",
+		[slot])
+	PLDatabase.invalidate_caches()
+	assert_false(GeometryItalyScopes.cup_breaches().is_empty(),
+		"a short Coppa Italia preliminary round was not reported by the Italian owner")
 	second.close()

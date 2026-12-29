@@ -1901,3 +1901,25 @@ func test_market_strips_fit_every_size_and_readable_floor() -> void:
 				_assert_strip_line(hub_items, "RECALL ONLY · NO OPTION TO BUY", vp,
 					"hub " + tag)
 	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func test_the_responsive_grid_columns_ignore_display_density() -> void:
+	var viewports := [Vector2(1600, 900), Vector2(1649, 900), Vector2(1280, 720),
+		Vector2(1024, 600), Vector2(913, 411), Vector2(411, 914)]
+	var expected := [3, 3, 2, 2, 1, 1]
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		var row: Array = []
+		for i in range(viewports.size()):
+			var vp: Vector2 = viewports[i]
+			var usable := ResponsiveGrid.usable_width(vp)
+			assert_eq(ResponsiveGrid.columns(usable), int(expected[i]),
+				"columns drifted at %s density %s" % [vp, density])
+			assert_eq(int(ResponsiveGrid.layout(vp)["cols"]), int(expected[i]),
+				"the layout columns drifted at %s density %s" % [vp, density])
+			row.append([ResponsiveGrid.columns(usable, 300.0, 3),
+				ResponsiveGrid.columns(usable, ResponsiveGrid.MIN_COL_W, 2)])
+		seen.append(row)
+	assert_eq(seen[0], seen[1], "the column choices moved with display density")
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)

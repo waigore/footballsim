@@ -61,6 +61,8 @@ static func _phase_init(state: Dictionary) -> void:
 	var cycle := str(state["cycle"])
 	save.reload()
 	var season_index := save.season_index()
+	if cycle != "":
+		season_index = SeasonHemisphere.index_of(save, cycle)
 	state["season_index"] = season_index
 	if FriendliesWindows._already_minted(save, season_index, cycle):
 		_skip(state)
@@ -106,7 +108,7 @@ static func _phase_windows(state: Dictionary) -> void:
 	var top_cycles := {}
 	for top in tops:
 		top_cycles[top] = SeasonHemisphere.of(str(top))
-	var t_cycle := FriendliesWindows.tour_cycle(save)
+	var t_cycle := FriendliesWindows.tour_cycle(save, leagues)
 	var anchor := FriendliesWindows.tour_anchor(leagues, windows, t_cycle)
 	var tours_on := not anchor.is_empty()
 	var clubs := FriendliesWindows.clubs_with_windows(save, leagues, windows)
@@ -323,7 +325,8 @@ static func _phase_finish(state: Dictionary) -> void:
 	PLDatabase.transaction("COMMIT;")
 	PLRepository.shared().invalidate()
 	LeagueInterest.note_install()
-	save.put_meta(Friendlies.META_KEY, str(int(state["season_index"])))
+	if cycle == "":
+		save.put_meta(Friendlies.META_KEY, str(int(state["season_index"])))
 	FriendliesWindows._write_windows(save, ctx["windows"], cycle)
 	state["result"] = {"ok": true, "windows": ctx["windows"],
 		"oneoffs": (state["pairs"] as Array).size(), "cycles": cycle}

@@ -38,12 +38,25 @@ var _mode_row: Control = null
 var _currency_divider: ColorRect = null
 var _currency_row: Control = null
 
+var _audio_card: Panel = null
+var _match_card: Panel = null
+var _display_card: Panel = null
+var _audio_head: Label = null
+var _match_head: Label = null
+var _display_head: Label = null
+
 
 func _init() -> void:
 	layout = SettingsPrefsLayout.new(self)
 
 
 func build() -> void:
+	_audio_card = _group_panel("AudioCard")
+	_match_card = _group_panel("MatchCard")
+	_display_card = _group_panel("DisplayCard")
+	_audio_head = _group_head("AudioHead", "AUDIO")
+	_match_head = _group_head("MatchHead", "MATCH")
+	_display_head = _group_head("DisplayHead", "DISPLAY")
 	_music_head_row = _row("MusicHead")
 	add_child(_music_head_row)
 	music_title = _label("MusicTitle", &"Band", 18, "MENU MUSIC", HORIZONTAL_ALIGNMENT_LEFT)
@@ -139,6 +152,16 @@ func set_compact_captions(compact: bool) -> void:
 	scale_high.visible = not compact
 
 
+func set_grid_mode(on: bool) -> void:
+	for node in [_audio_card, _match_card, _display_card] as Array:
+		(node as Control).visible = on
+	for node in [_audio_head, _match_head, _display_head] as Array:
+		(node as Control).visible = on
+	if not on:
+		_top_divider.visible = true
+		_currency_divider.visible = true
+
+
 func button_at(p: Vector2) -> String:
 	if slider.grab_rect().has_point(p):
 		return "track"
@@ -195,6 +218,25 @@ func _row(node_name: String) -> Control:
 	node.name = node_name
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return node
+
+
+func _group_panel(node_name: String) -> Panel:
+	var panel := Panel.new()
+	panel.name = node_name
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := UiTheme.box(&"Panel", &"panel")
+	if box != null:
+		panel.add_theme_stylebox_override("panel", box)
+	add_child(panel)
+	panel.visible = false
+	return panel
+
+
+func _group_head(node_name: String, text: String) -> Label:
+	var label := _label(node_name, &"Band", 18, text, HORIZONTAL_ALIGNMENT_LEFT)
+	add_child(label)
+	label.visible = false
+	return label
 
 
 func _divider() -> ColorRect:

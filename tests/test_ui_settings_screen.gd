@@ -218,6 +218,67 @@ func test_the_card_fits_below_the_title_on_every_viewport() -> void:
 				label.size.x + 0.5, "%s clipped at %s" % [label.name, vp])
 
 
+func test_the_three_field_cards_follow_the_shared_grid() -> void:
+	var cases := [
+		[Vector2(1600, 900), 3],
+		[Vector2(1649, 900), 3],
+		[Vector2(1280, 720), 2],
+		[Vector2(1024, 600), 2],
+		[Vector2(913, 411), 1],
+		[Vector2(411, 914), 1],
+	]
+	for entry in cases:
+		var vp: Vector2 = entry[0]
+		var cols: int = int(entry[1])
+		_open(vp, vp.y < 620.0)
+		var grid := ResponsiveGrid.layout(vp, ResponsiveGrid.MIN_COL_W,
+			ResponsiveGrid.MAX_COLS)
+		assert_eq(int(grid["cols"]), cols,
+			"Settings chose the wrong column count at %s" % vp)
+		var cell_w: float = float(grid["cell_w"])
+		var gutter: float = float(grid["gutter"])
+		var box: Rect2 = sheet.rect_for("card")
+		assert_almost_eq(box.position.x, 24.0, 0.01,
+			"the settings card lost its left margin at %s" % vp)
+		assert_almost_eq(box.end.x, vp.x - 24.0, 0.01,
+			"the settings card lost its right margin at %s" % vp)
+		var prefs: SettingsPrefsCard = sheet.card.prefs
+		var panels: Array = [prefs._audio_card, prefs._match_card, prefs._display_card]
+		if cols == 1:
+			for raw in panels:
+				assert_false((raw as Panel).visible,
+					"a field card showed in the single stacked pose at %s" % vp)
+			continue
+		for i in range(panels.size()):
+			var panel := panels[i] as Panel
+			assert_true(panel.visible, "field card %d hid at %s" % [i, vp])
+			var col: int = i % cols
+			var rect := panel.get_global_rect()
+			assert_almost_eq(rect.position.x,
+				24.0 + float(col) * (cell_w + gutter), 0.5,
+				"card %d left its column at %s" % [i, vp])
+			assert_almost_eq(rect.size.x, cell_w, 0.5,
+				"card %d lost its cell width at %s" % [i, vp])
+			assert_lte(rect.end.x, vp.x - 24.0 + 0.5,
+				"card %d crossed the right margin at %s" % [i, vp])
+			assert_true(box.encloses(rect),
+				"card %d escaped the card box at %s" % [i, vp])
+		for i in range(panels.size()):
+			for j in range(i + 1, panels.size()):
+				assert_false((panels[i] as Panel).get_global_rect().intersects(
+					(panels[j] as Panel).get_global_rect()),
+					"cards %d and %d overlap at %s" % [i, j, vp])
+		assert_true(prefs._audio_card.get_global_rect().encloses(
+			prefs._music_row.get_global_rect()), "AUDIO card lost the music row at %s" % vp)
+		assert_true(prefs._match_card.get_global_rect().encloses(
+			prefs._hud_row.get_global_rect()), "MATCH card lost the HUD row at %s" % vp)
+		assert_true(prefs._match_card.get_global_rect().encloses(
+			prefs._mode_row.get_global_rect()), "MATCH card lost the match-view row at %s" % vp)
+		assert_true(prefs._display_card.get_global_rect().encloses(
+			prefs._currency_row.get_global_rect()),
+			"DISPLAY card lost the currency row at %s" % vp)
+
+
 func test_saving_a_currency_changes_only_the_currency_pref() -> void:
 	Prefs._currency_cache = ""
 	assert_true(Prefs.save_bgm(0.33, P), "could not write the volume")
