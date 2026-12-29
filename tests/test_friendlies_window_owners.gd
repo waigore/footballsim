@@ -1,0 +1,141 @@
+extends GdToolsTest
+
+
+var save_dir := ""
+var cache_dir := ""
+
+
+func before_all() -> void:
+	save_dir = TestScratch.new_dir("saves_friendlies_window_owners")
+	cache_dir = TestScratch.new_dir("cache_friendlies_window_owners")
+	FriendliesWindowFixture.bind(save_dir, cache_dir)
+
+
+func after_all() -> void:
+	TestScratch.clear(save_dir)
+	TestScratch.clear(cache_dir)
+	FriendliesWindowFixture.unbind()
+
+
+func _club(cid: String, nation: String, comp: String, start: String, end: String) -> Dictionary:
+	return {"id": cid, "nation": nation, "competition_id": comp,
+		"window_start": start, "window_end": end, "stadium": cid + " Park"}
+
+
+func _synthetic_ctx(clubs: Array) -> Dictionary:
+	var by := {}
+	for raw in clubs:
+		by[str((raw as Dictionary)["id"])] = raw
+	return {"clubs": clubs, "club_by": by, "ties": {}, "blocked": {}, "occupied": {},
+		"day_counts": {}, "seed": 7, "season_index": 0, "venues": [], "all_venues": [],
+		"start": "2026-08-01"}
+
+
+func _day_of(date: String) -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var data := FriendliesWindowPicker.prepare(_synthetic_ctx([]), [
+		_club("a", "England", "PL", date, date),
+	], rng)
+	return int(data["min_day"])
+
+
+func test_pair_key_is_order_independent() -> void:
+	assert_eq(FriendliesWindowPicker.pair_key("b", "a"), "a|b", "the pair key did not sort")
+	assert_eq(FriendliesWindowPicker.pair_key("a", "b"), "a|b", "the pair key changed order")
+	assert_eq(FriendliesWindowPicker.pair_key("z", "Z"), "Z|z", "the pair key used locale order")
+
+
+func test_mask_any_and_clear_mask_toggle_the_day_bit() -> void:
+	var date := "2026-08-04"
+	var base := _day_of(date) - 3
+	var mask: Array = [1 << 3]
+	var other: Array = [1 << 4]
+	assert_true(FriendliesWindowPicker.mask_any(mask, mask), "a shared bit did not intersect")
+	assert_false(FriendliesWindowPicker.mask_any(mask, other), "different bits intersected")
+	FriendliesWindowPicker.clear_mask(mask, date, base)
+	assert_eq(int(mask[0]), 0, "clear_mask left its bit set")
+	assert_false(FriendliesWindowPicker.mask_any(mask, mask), "the cleared mask still matched")
+	var untouched: Array = [1 << 4]
+	FriendliesWindowPicker.clear_mask(untouched, date, base)
+	assert_eq(int(untouched[0]), 1 << 4, "clear_mask touched another day's bit")
+	FriendliesWindowPicker.clear_mask(untouched, "", base)
+	assert_eq(int(untouched[0]), 1 << 4, "an empty date changed the mask")
+
+
+func test_neediest_prefers_the_biggest_gap_then_rank() -> void:
+	var ids := ["a", "b", "c"]
+	var gaps := {"a": 2, "b": 0, "c": 1}
+	assert_eq(FriendliesWindowPicker.neediest(ids, gaps, [1, 9, 5], {}), "b",
+		"neediest did not pick the largest gap")
+	var level := {"a": 1, "b": 1, "c": 3}
+	assert_eq(FriendliesWindowPicker.neediest(ids, level, [8, 4, 6], {}), "b",
+		"neediest ignored the rank on equal gaps")
+	var capped := {"a": Friendlies.MAX_TIES, "b": 0, "c": 0}
+	assert_eq(FriendliesWindowPicker.neediest(ids, capped, [1, 2, 3], {"c": true}), "b",
+		"neediest picked an exhausted or capped club")
+	assert_eq(FriendliesWindowPicker.neediest(["a"], {"a": Friendlies.MAX_TIES}, [1], {}), "",
+		"neediest returned a capped club")
+
+
+func test_prepare_skips_clubs_without_a_usable_window() -> void:
+	var ctx := _synthetic_ctx([])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var data := FriendliesWindowPicker.prepare(ctx, [
+		_club("a", "England", "PL", "2026-08-01", "2026-08-05"),
+		_club("b", "England", "PL", "2026-08-09", "2026-08-02"),
+		{"id": "c", "nation": "Spain", "competition_id": "LL",
+			"window_start": "", "window_end": "2026-08-05"},
+		_club("d", "Spain", "LL", "2026-08-02", "2026-08-06"),
+	], rng)
+	assert_eq(data["ids"], ["a", "d"], "prepare kept a club with a bad window")
+	assert_eq(int(data["min_day"]), _day_of("2026-08-01"),
+		"prepare lost the earliest window day")
+	assert_eq((data["masks_by"] as Dictionary).size(), 2, "prepare missed a mask row")
+
+
+func test_neediest_and_pick_opponent_pair_inside_windows() -> void:
+	var clubs := [
+		_club("a", "England", "PL", "2026-08-01", "2026-08-05"),
+		_club("b", "England", "PL", "2026-08-01", "2026-08-05"),
+		_club("c", "Spain", "LL", "2026-08-01", "2026-08-05"),
+	]
+	var ctx := _synthetic_ctx(clubs)
+	var rng := Friendlies.rng_for(7, 0, "owners")
+	var data := FriendliesWindowPicker.prepare(ctx, clubs, rng)
+	var ties := {"a": 0, "b": 0, "c": 0}
+	var home := FriendliesWindowPicker.neediest(data["ids"], ties, data["rank"], {})
+	assert_true(home != "", "neediest found no home club")
+	var chosen := FriendliesWindowPicker.pick_opponent(ctx, home, data, ties, {}, {}, rng, 0)
+	assert_true(not chosen.is_empty(), "pick_opponent found no pairing")
+	assert_ne(str(chosen.get("away", "")), home, "pick_opponent paired a club with itself")
+	var date := str(chosen.get("date", ""))
+	assert_true(date >= "2026-08-01" and date <= "2026-08-05",
+		"the paired date left the shared window")
+
+
+func test_context_owner_walks_the_club_stage_into_the_fixture_scan() -> void:
+	FriendliesWindowFixture.reset_database()
+	var save := LeagueSaveBoot.create("owners_context", {}, 7, ["PL"])
+	assert_not_null(save, "could not create the context probe save")
+	var state := {
+		"ctx_stage": "clubs",
+		"clubs": [
+			_club("a", "England", "PL", "2026-08-01", "2026-08-05"),
+			_club("b", "Spain", "LL", "2026-08-02", "2026-08-06"),
+		],
+	}
+	FriendliesWindowContext.step(state)
+	assert_eq(str(state.get("ctx_stage", "")), "fixtures",
+		"the clubs stage did not advance to the fixture scan")
+	var partial: Dictionary = state["ctx_partial"]
+	assert_eq(str(partial.get("min_start", "")), "2026-08-01", "the partial lost min_start")
+	assert_eq(str(partial.get("max_end", "")), "2026-08-06", "the partial lost max_end")
+	assert_eq((partial.get("ties") as Dictionary).size(), 2, "the partial missed a club tie")
+	assert_eq(str((partial.get("club_windows") as Dictionary).get("b", {}).get("start", "")),
+		"2026-08-02", "the partial stored the wrong window start")
+	FriendliesWindowContext.step(state)
+	assert_eq(str(state.get("ctx_stage", "")), "reserved",
+		"an empty fixture scan did not advance to the reservation merge")
+	LeagueSaveBoot.discard(save.path)
