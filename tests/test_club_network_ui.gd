@@ -1,5 +1,6 @@
 extends GdToolsTest
 
+const DATE := "2026-08-20"
 const PIN_LABELS := ["PICK AS PARENT", "PICKED AS PARENT", "AFFILIATE TO", "PACT WITH",
 	"SISTER OF", "CANCEL", "FIRST OPTION", "LOANS", "END", "FORGE"]
 
