@@ -191,3 +191,19 @@ static func fast_day_begin(season: LeagueSeason, fixtures: Array) -> Dictionary:
 static func fast_day_step(state: Dictionary, budget_usec: int = 0) -> bool:
 	return SeasonFastDay.step(state, budget_usec)
 
+
+static func fast_day_needs_split(season: LeagueSeason, competition_id: String) -> bool:
+	return SeasonFastDay._needs_split(season, competition_id)
+
+
+static func fast_cache_acquire(save: LeagueSave) -> SeasonFastCache:
+	return SeasonFastCache.acquire(save)
+
+
+static func fast_cache_invalidate(save_path: String = "") -> void:
+	SeasonFastCache.invalidate(save_path)
+
+
+static func fast_cache_reset() -> void:
+	SeasonFastCache.reset()
+

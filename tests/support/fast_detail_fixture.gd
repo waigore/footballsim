@@ -297,25 +297,25 @@ func clock_advance(season, date: String) -> Array:
 
 func cache_lifecycle(season) -> Dictionary:
 	var save = season.save
-	var first = SeasonFastCache.acquire(save)
-	var again = SeasonFastCache.acquire(save)
+	var first = LeagueSeasonSim.fast_cache_acquire(save)
+	var again = LeagueSeasonSim.fast_cache_acquire(save)
 	var before := false
 	if first != null:
 		before = bool(first.loaded())
 		first.step_load(save, -1)
 	var loaded_after := bool(first.loaded()) if first != null else false
-	var ready_again = SeasonFastCache.acquire(save)
+	var ready_again = LeagueSeasonSim.fast_cache_acquire(save)
 	PLDatabase.execute(
 		"INSERT INTO save_meta (key, value) VALUES ('fast_roster_gen', '1') "
 		+ "ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT);")
-	var changed = SeasonFastCache.acquire(save)
-	SeasonFastCache.invalidate(save.path)
-	SeasonFastCache.invalidate("missing_path")
-	var fresh = SeasonFastCache.acquire(save)
-	SeasonFastCache.invalidate("")
-	var fresh2 = SeasonFastCache.acquire(save)
-	SeasonFastCache.reset()
-	var nothing = SeasonFastCache.acquire(null)
+	var changed = LeagueSeasonSim.fast_cache_acquire(save)
+	LeagueSeasonSim.fast_cache_invalidate(save.path)
+	LeagueSeasonSim.fast_cache_invalidate("missing_path")
+	var fresh = LeagueSeasonSim.fast_cache_acquire(save)
+	LeagueSeasonSim.fast_cache_invalidate("")
+	var fresh2 = LeagueSeasonSim.fast_cache_acquire(save)
+	LeagueSeasonSim.fast_cache_reset()
+	var nothing = LeagueSeasonSim.fast_cache_acquire(null)
 	return {"first": first != null, "same": first == again,
 		"before_loaded": before, "loaded": loaded_after,
 		"ready_again": ready_again == first, "changed": changed != null and changed != first,
@@ -324,12 +324,12 @@ func cache_lifecycle(season) -> Dictionary:
 
 func fast_guards(season) -> Dictionary:
 	return {
-		"null_begin": SeasonFastDay.begin(null, []).is_empty(),
-		"empty_begin": SeasonFastDay.begin(season, []).is_empty(),
-		"step_empty": bool(SeasonFastDay.step({})),
-		"settle_empty": SeasonFastDay.settle_all(null, []).is_empty(),
-		"needs_finals": bool(SeasonFastDay._needs_split(season, "ALM")),
-		"needs_split": bool(SeasonFastDay._needs_split(season, "PL")),
+		"null_begin": LeagueSeasonSim.fast_day_begin(null, []).is_empty(),
+		"empty_begin": LeagueSeasonSim.fast_day_begin(season, []).is_empty(),
+		"step_empty": bool(LeagueSeasonSim.fast_day_step({})),
+		"settle_empty": LeagueSeasonSim.fast_day_settle_all(null, []).is_empty(),
+		"needs_finals": bool(LeagueSeasonSim.fast_day_needs_split(season, "ALM")),
+		"needs_split": bool(LeagueSeasonSim.fast_day_needs_split(season, "PL")),
 	}
 
 
