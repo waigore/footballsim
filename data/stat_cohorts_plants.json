@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "plants": [
+    {"name": "read_writes_the_save", "expected": ["C-STAT-01"], "scope": "reads", "sql": [], "overrides": {"writes": 1}},
+    {"name": "percentile_drifts", "expected": ["C-STAT-02"], "scope": "percentiles", "sql": [], "overrides": {"bad_percentile": true}},
+    {"name": "value_disagrees_with_accessor", "expected": ["C-STAT-03"], "scope": "values", "sql": [], "overrides": {"bad_metric": "club.cash"}},
+    {"name": "unknown_position_family", "expected": ["C-STAT-04"], "scope": "cohorts", "sql": ["UPDATE player SET pos = 'ZZ' WHERE id = (SELECT id FROM player ORDER BY id LIMIT 1);"]},
+    {"name": "cohort_stale_cache", "expected": ["C-STAT-05"], "scope": "cache", "sql": [], "overrides": {"cache_stale": true}},
+    {"name": "control_valid_position_family", "expected": ["C-STAT-04"], "scope": "cohorts", "miss": true, "sql": ["UPDATE player SET pos = 'ST' WHERE id = (SELECT id FROM player ORDER BY id LIMIT 1);"]}
+  ]
+}

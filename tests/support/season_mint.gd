@@ -5,6 +5,20 @@ extends RefCounted
 const PRISTINE := "_pristine.sqlite"
 
 
+static func _build_pristine(stem: String, seed: int, competitions: Array, save_dir: String,
+		uefa: bool = false, conmebol: bool = false, afc: bool = false) -> bool:
+	var boot: Script = load("res://scripts/sim/league/league_season_boot.gd")
+	if boot == null:
+		return false
+	var built: Variant = boot.create(stem, "generated", "", seed, competitions, false, [],
+		uefa, conmebol, "", [], afc)
+	if built == null:
+		return false
+	snapshot(built, save_dir)
+	built.close()
+	return true
+
+
 static func snapshot(season: LeagueSeasonCore, save_dir: String, name: String = PRISTINE) -> void:
 	if season == null or season.save == null:
 		return

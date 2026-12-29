@@ -38,7 +38,8 @@
     "pulse",
     "match-narrative",
     "match-trace",
-    "feeder-network"
+    "feeder-network",
+    "stat-cohorts"
   ],
   "facts": [
     {
@@ -1852,6 +1853,31 @@
     {
       "id": "C-STAM-08",
       "owner": "stamina",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAT-01",
+      "owner": "stat-cohorts",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAT-02",
+      "owner": "stat-cohorts",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAT-03",
+      "owner": "stat-cohorts",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAT-04",
+      "owner": "stat-cohorts",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAT-05",
+      "owner": "stat-cohorts",
       "cited_by": []
     },
     {
