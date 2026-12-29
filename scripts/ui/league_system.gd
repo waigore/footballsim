@@ -26,6 +26,7 @@ static func row_h() -> float:
 
 func layout(vp: Vector2, view: Dictionary) -> Array:
 	var items: Array = []
+	var touch := bool(view.get("touch", false))
 	var w := ResponsiveGrid.usable_width(vp)
 	var x := ResponsiveGrid.MARGIN
 	var y := HEADER + 26.0
@@ -34,8 +35,8 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	if bool(view.get("naming", false)):
 		var caption_room: float = maxf(12.0,
 			ChromeRhythm.box_h(bold, SystemBoard.FIELD_CAPTION_SIZE) + SystemBoard.FIELD_CAPTION_DROP)
-		var field_h: float = ChromeRhythm.pitch(40.0, bold, SystemBoard.FIELD_SIZE,
-			ChromeRhythm.INSET_Y * 2.0)
+		var field_h: float = UiChrome.tap_h(ChromeRhythm.pitch(40.0, bold,
+			SystemBoard.FIELD_SIZE, ChromeRhythm.INSET_Y * 2.0), touch)
 		var btn_h: float = ChromeRhythm.pitch(ROW_H, bold, SystemBoard.DOOR_SIZE,
 			ChromeRhythm.INSET_Y * 2.0)
 		var half := ResponsiveGrid.cell_width(w, 2)
@@ -61,7 +62,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			"hint": str(action["hint"]), "rect": Rect2(ax, ay, cell_w, action_h)})
 
 	items.append({"id": "back", "kind": "button", "label": "BACK", "pinned": true,
-		"rect": LeagueExtra.back_rect(bool(view.get("touch", false)))})
+		"rect": LeagueExtra.back_rect(touch)})
 	board.settle(items, str(view.get("focus", "")) == LeagueFieldFocus.SYSTEM)
 	return items
 

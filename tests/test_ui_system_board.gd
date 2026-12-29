@@ -286,6 +286,22 @@ func test_naming_mode_fills_the_width_and_splits_its_doors() -> void:
 			"CANCEL left the right margin at %s" % vp)
 
 
+func test_naming_controls_meet_the_touch_floor_on_phones() -> void:
+	for vp in [Vector2(913, 411), Vector2(411, 914)]:
+		var items := _open(vp, _view({"naming": true, "save_name": "Copy", "touch": true}))
+		var field: Rect2 = (_of_kind(items, "field")[0] as Dictionary)["rect"]
+		assert_gte(field.size.y, UiChrome.TAP_H,
+			"the SAVE NAME field is under the touch floor at %s" % vp)
+		for item in _of_kind(items, "button"):
+			var door: Rect2 = (item as Dictionary)["rect"]
+			assert_gte(door.size.y, UiChrome.TAP_H,
+				"%s is under the touch floor at %s" % [str(item.get("id", "")), vp])
+		for item in _of_kind(items, "row"):
+			var row: Rect2 = (item as Dictionary)["rect"]
+			assert_gte(row.size.y, UiChrome.TAP_H,
+				"%s is under the touch floor at %s" % [str(item.get("id", "")), vp])
+
+
 func test_rows_and_naming_controls_stay_contained_across_densities() -> void:
 	var profiles := [
 		{"name": "desktop_1x", "scale": ChromeDensity.BASE, "density": 1.0, "vp": Vector2(1600, 900)},
