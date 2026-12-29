@@ -542,6 +542,62 @@ func test_a_long_place_list_still_scrolls_clear_of_the_bottom_band() -> void:
 	body.free()
 
 
+func test_place_two_pane_and_right_pane_grid_follow_the_responsive_grid() -> void:
+	var screen: Control = _wizard()
+	assert_true(LeaguePlaceDoors.divert(screen))
+	var sheet := LeaguePlaceSheet.new()
+	var view: Dictionary = screen.current_view().duplicate(true)
+	view["touch"] = false
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestUiGridProbe.sync(density)
+		var row: Array = []
+		for pair in [[Vector2(1600, 900), 2], [Vector2(1280, 720), 1],
+				[Vector2(1024, 600), 1]]:
+			var vp: Vector2 = pair[0]
+			var want_cols: int = int(pair[1])
+			var items: Array = sheet.layout(vp, view)
+			var cells: Array = []
+			for raw in items:
+				var id := str((raw as Dictionary).get("id", ""))
+				if id.begins_with("place:swap:") or id.begins_with("place:undo:"):
+					cells.append((raw as Dictionary)["rect"] as Rect2)
+			var usable := TestUiGridProbe.usable_width(vp)
+			var left_w := clampf(usable * 0.4, 360.0, 540.0)
+			var right_x := TestUiGridProbe.MARGIN + left_w + TestUiGridProbe.GUTTER
+			var right_w := maxf(usable - left_w - TestUiGridProbe.GUTTER, 1.0)
+			var cols := TestUiGridProbe.columns(right_w)
+			var cell_w := TestUiGridProbe.cell_width(right_w, cols)
+			assert_eq(cols, want_cols, "the right-pane grid chose the wrong columns at %s" % vp)
+			assert_gte(cells.size(), 2, "the right pane drew too few club rows at %s" % vp)
+			for i in range(cells.size()):
+				assert_almost_eq(cells[i].size.x, cell_w, 0.01,
+					"a right-pane club row width drifted at %s" % vp)
+				assert_almost_eq(cells[i].position.x,
+					TestUiGridProbe.cell_x(i % cols, cols, cell_w, TestUiGridProbe.GUTTER, right_x),
+					0.01, "a right-pane club row left its column at %s" % vp)
+				assert_lte(cells[i].end.x, vp.x - TestUiGridProbe.MARGIN + 0.01,
+					"a right-pane club row ran off the sheet at %s" % vp)
+			row.append([cols, cell_w, cells[0].position.x])
+		seen.append(row)
+	TestUiGridProbe.sync(1.0)
+	assert_eq(seen[0], seen[1], "the plane grid columns moved with display density")
+
+
+func test_place_two_pane_breakpoint_is_the_shared_grid_edge() -> void:
+	var screen: Control = _wizard()
+	assert_true(LeaguePlaceDoors.divert(screen))
+	var sheet := LeaguePlaceSheet.new()
+	var view: Dictionary = screen.current_view().duplicate(true)
+	view["touch"] = false
+	var below := _ids(sheet.layout(Vector2(979, 600), view))
+	assert_true(below.has("place:tab:customs"), "the 979-wide placement lost its tabs")
+	assert_false(below.has("place:search"), "the 979-wide placement opened both panes")
+	var edge := _ids(sheet.layout(Vector2(980, 600), view))
+	assert_false(edge.has("place:tab:customs"), "the 980-wide placement kept its tabs")
+	assert_true(edge.has("place:search"), "the 980-wide placement lost its two-pane split")
+
+
 func test_placed_save_blocks_and_drifts_on_load() -> void:
 	var screen: Control = _wizard("Placed League")
 	assert_true(LeaguePlaceDoors.divert(screen))

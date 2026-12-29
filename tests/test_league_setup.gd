@@ -654,6 +654,117 @@ func test_setup_shows_the_save_bar_without_a_follow_tip() -> void:
 	screen.queue_free()
 
 
+func _sheet_view(clubs: Array, picks: Array, tab: String = "pick",
+		alerts: String = "") -> Dictionary:
+	return {"touch": false, "query": "", "clubs": clubs, "picks": picks,
+		"results": [], "nations": [], "leagues": [], "league": "", "count": clubs.size(),
+		"tab": tab, "picker_open": false, "picker_mark": "", "alerts": alerts,
+		"bar_shown": true, "auto": false, "mask": 0,
+		"categories": LeagueInterestAlerts.CATEGORIES}
+
+
+func test_setup_uses_the_responsive_split_and_pane_grids() -> void:
+	var sheet := LeagueSetupSheet.new()
+	var club := {"id": "ENG-C0", "name": "Club Zero", "abbr": "C0"}
+	var picks: Array = []
+	for i in range(6):
+		picks.append({"id": "ENG-C%d" % i, "name": "Club %d" % i, "abbr": "C%d" % i,
+			"followed": i == 0})
+	var view := _sheet_view([club], picks)
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestUiGridProbe.sync(density)
+		var row: Array = []
+		for pair in [[Vector2(1600, 900), 2], [Vector2(1280, 720), 1],
+				[Vector2(1024, 600), 1]]:
+			var vp: Vector2 = pair[0]
+			var want_cols: int = int(pair[1])
+			var items: Array = sheet.layout(vp, view)
+			assert_true(_item(items, "setup:tab:pick").is_empty(),
+				"the wide setup kept its tabs at %s" % vp)
+			assert_false(_item(items, "setup:search").is_empty(),
+				"the wide setup lost its search at %s" % vp)
+			var usable := TestUiGridProbe.usable_width(vp)
+			var left_w := clampf(usable * 0.4, 360.0, 540.0)
+			var right_x := TestUiGridProbe.MARGIN + left_w + TestUiGridProbe.GUTTER
+			var right_w := maxf(usable - left_w - TestUiGridProbe.GUTTER, 1.0)
+			var cols := TestUiGridProbe.columns(right_w)
+			var cell_w := TestUiGridProbe.cell_width(right_w, cols)
+			assert_eq(cols, want_cols, "the setup pick grid chose the wrong columns at %s" % vp)
+			var cells: Array = []
+			var following := Rect2()
+			for raw in items:
+				var item: Dictionary = raw
+				if str(item.get("kind", "")) == "result":
+					cells.append(item["rect"] as Rect2)
+				elif str(item.get("label", "")) == "FOLLOWING":
+					following = item["rect"] as Rect2
+			assert_eq(cells.size(), 6, "the setup pick grid lost a club at %s" % vp)
+			for i in range(cells.size()):
+				assert_almost_eq(cells[i].size.x, cell_w, 0.01,
+					"a setup pick width drifted at %s" % vp)
+				assert_almost_eq(cells[i].position.x,
+					TestUiGridProbe.cell_x(i % cols, cols, cell_w, TestUiGridProbe.GUTTER, right_x),
+					0.01, "a setup pick left its column at %s" % vp)
+				assert_lte(cells[i].end.x, vp.x - TestUiGridProbe.MARGIN + 0.01,
+					"a setup pick ran off the sheet at %s" % vp)
+			assert_true(cells[0].encloses(following),
+				"the FOLLOWING badge left its setup cell at %s" % vp)
+			row.append([cols, cell_w, cells[0].position.x])
+		seen.append(row)
+	TestUiGridProbe.sync(1.0)
+	assert_eq(seen[0], seen[1], "the setup pick columns moved with display density")
+	var below := sheet.layout(Vector2(979, 600), view)
+	assert_false(_item(below, "setup:tab:pick").is_empty(),
+		"the 979-wide setup skipped its tabs")
+	assert_true(_item(below, "setup:auto").is_empty(),
+		"the 979-wide setup drew the second pane")
+	var edge := sheet.layout(Vector2(980, 600), view)
+	assert_true(_item(edge, "setup:tab:pick").is_empty(),
+		"the 980-wide setup kept its tabs")
+	assert_false(_item(edge, "setup:search").is_empty(),
+		"the 980-wide setup lost its two-pane split")
+	assert_false(_item(edge, "setup:auto").is_empty(),
+		"the 980-wide setup lost its first pane")
+
+
+func test_setup_open_alerts_flush_below_the_grid_row() -> void:
+	var sheet := LeagueSetupSheet.new()
+	var clubs := [{"id": "ENG-C0", "name": "Club Zero", "abbr": "C0"},
+		{"id": "ENG-C1", "name": "Club One", "abbr": "C1"}]
+	var view := _sheet_view(clubs, [], "selected", "ENG-C0")
+	var vp := Vector2(1600, 900)
+	var items: Array = sheet.layout(vp, view)
+	var first: Rect2 = _item(items, "club:ENG-C0")["rect"]
+	var second: Rect2 = _item(items, "club:ENG-C1")["rect"]
+	var usable := TestUiGridProbe.usable_width(vp)
+	var left_w := clampf(usable * 0.4, 360.0, 540.0)
+	var ticks := 0
+	for raw in items:
+		var item: Dictionary = raw
+		var id := str(item.get("id", ""))
+		if id.begins_with("setup:alert:ENG-C0:"):
+			var tick: Rect2 = item["rect"]
+			assert_eq(tick.position.x, TestUiGridProbe.MARGIN,
+				"a setup alert tick left the left pane margin")
+			assert_almost_eq(tick.size.x, left_w, 0.01,
+				"a setup alert tick is not pane width")
+			assert_gte(tick.position.y, first.end.y - 0.01,
+				"a setup alert tick rose into its club row")
+			assert_lte(tick.end.y, second.position.y + 0.01,
+				"the next setup club row rose into the alert panel")
+			ticks += 1
+		elif id == "setup:alertreset:ENG-C0":
+			var reset: Rect2 = item["rect"]
+			assert_lte(reset.position.x + reset.size.x, TestUiGridProbe.MARGIN + left_w + 0.01,
+				"RESET DEFAULTS escaped its setup pane")
+			assert_lte(reset.end.y, second.position.y + 0.01,
+				"the next setup club row rose into RESET DEFAULTS")
+	assert_eq(ticks, LeagueInterestAlerts.CATEGORIES.size(),
+		"the setup alert panel dropped a category")
+	assert_gt(second.position.y, first.end.y, "the setup grid rows overlap")
+
+
 func test_the_empty_setup_note_is_short_and_side_neutral() -> void:
 	var sheet := LeagueSetupSheet.new()
 	for raw in [Vector2(1280.0, 720.0), Vector2(411.0, 914.0)]:

@@ -63,8 +63,8 @@ func podium_layer() -> Control:
 	return podium.body
 
 
-func frame_height(view: Dictionary) -> float:
-	return podium.frame_height(view)
+func frame_height(view: Dictionary, vp: Vector2 = Vector2(1280.0, 900.0)) -> float:
+	return podium.frame_height(view, vp)
 
 
 static func _podium_sections(summary: Dictionary) -> Array:
