@@ -808,6 +808,9 @@ screens:
   - scripts/ui/wiki_league.gd
   - scripts/ui/wiki_team.gd
   - scripts/ui/wiki_team_finance.gd
+  - scripts/ui/stat_metric_catalog.gd
+  - scripts/ui/wiki_stat_cues.gd
+  - scripts/ui/wiki_stat_block.gd
   - scripts/ui/wiki_team_fixtures.gd
   - scripts/ui/wiki_team_roster.gd
   - scripts/ui/wiki_team_academy.gd

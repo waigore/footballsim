@@ -14,6 +14,8 @@ static func append_blocks(out: Dictionary, club_id: String) -> void:
 		["FFP HEADROOM", MarketCurrency.format(MarketFinance.ffp_headroom(club_id)), false],
 		["REPUTATION", str(int(finance.get("reputation", 0))), false],
 	]
+	items = WikiStatCues.attach_kv(items, ["club.cash", "club.wage_bill",
+		"club.wage_budget", "club.ffp_headroom", "club.reputation"], club_id)
 	if MarketFinance.in_arrears(club_id):
 		items.append(["IN ARREARS",
 			MarketCurrency.format(MarketFinance.arrears_shortfall(club_id)) + " SHORT", true])

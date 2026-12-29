@@ -1739,7 +1739,13 @@ func test_the_simplified_bars_show_banded_values_and_inline_comparisons() -> voi
 		"the bar delta text drifted")
 	assert_true(delta.get_theme_color("font_color").is_equal_approx(
 		WikiRowPaint.delta_colour(int(first_row["meta"]["delta"]))), "the bar delta colour drifted")
-	assert_null(painted.get_node_or_null("Cue"), "a cue appeared without metadata")
+	var page_cue := painted.get_node_or_null("Cue") as Label
+	assert_not_null(page_cue, "the player bar lost its inline percentile cue")
+	assert_eq(page_cue.text, "· " + str(first_row["meta"].get("cue", "")),
+		"the player bar cue text drifted")
+	assert_eq(page_cue.get_theme_font_size("font_size"), 10, "the bar cue size drifted")
+	assert_true(page_cue.get_theme_color("font_color").is_equal_approx(
+		UiTheme.color(&"dim")), "a closed bar cue is not dim")
 	var track := painted.get_node("Track") as ColorRect
 	assert_almost_eq(track.position.x + track.size.x, val.position.x - 10.0, 0.6,
 		"the bar track did not stop 10 units before the value block")

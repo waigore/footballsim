@@ -20,7 +20,7 @@ static func has_lanes(blocks: Array) -> bool:
 
 
 static func build(blocks: Array, width: float, compact: bool, touch: bool,
-		open_slot: String = "") -> Dictionary:
+		open_slot: String = "", open_stat: String = "") -> Dictionary:
 	var rows: Array = []
 	var y: float = WikiBodyLayout.COMPACT_MARGIN if compact else WikiBodyLayout.MARGIN
 	var gap: float = WikiBodyLayout.COMPACT_GAP if compact else WikiBodyLayout.GAP
@@ -50,7 +50,7 @@ static func build(blocks: Array, width: float, compact: bool, touch: bool,
 				y += gap
 				continue
 			y = WikiBodyLayout._append_block(rows, block, width, compact, row_h, y, touch,
-				open_slot)
+				open_slot, open_stat)
 			y += gap
 			index += 1
 			continue
@@ -67,16 +67,16 @@ static func build(blocks: Array, width: float, compact: bool, touch: bool,
 			index += 1
 		if side:
 			y = _side(rows, radar_blocks, body_blocks, radar_w, body_w, compact, row_h, y,
-				touch, open_slot)
+				touch, open_slot, open_stat)
 			y += gap
 		else:
 			for raw in radar_blocks:
 				y = _stacked(rows, raw as Dictionary, width, compact, row_h, y, touch,
-					open_slot)
+					open_slot, open_stat)
 				y += gap
 			for raw in body_blocks:
 				y = WikiBodyLayout._append_block(rows, raw as Dictionary, width, compact,
-					row_h, y, touch, open_slot)
+					row_h, y, touch, open_slot, open_stat)
 				y += gap
 	var bottom := 0.0
 	var hmax := 0.0
@@ -88,20 +88,23 @@ static func build(blocks: Array, width: float, compact: bool, touch: bool,
 
 
 static func _stacked(rows: Array, block: Dictionary, width: float, compact: bool,
-		row_h: float, y: float, touch: bool, open_slot: String = "") -> float:
+		row_h: float, y: float, touch: bool, open_slot: String = "",
+		open_stat: String = "") -> float:
 	var copy := block
 	if str(block.get("k", "")) == "radar":
 		copy = block.duplicate(true)
 		copy["height"] = RADAR_STACK_H
 	return WikiBodyLayout._append_block(rows, copy, width, compact, row_h, y, touch,
-		open_slot)
+		open_slot, open_stat)
 
 
 static func _side(rows: Array, radar_blocks: Array, body_blocks: Array, radar_w: float,
 		body_w: float, compact: bool, row_h: float, y: float, touch: bool,
-		open_slot: String = "") -> float:
-	var radar_rows := _lane(radar_blocks, radar_w, compact, row_h, y, touch, 0.0, open_slot)
-	var body_rows := _lane(body_blocks, body_w, compact, row_h, y, touch, radar_w + LANE_GAP, open_slot)
+		open_slot: String = "", open_stat: String = "") -> float:
+	var radar_rows := _lane(radar_blocks, radar_w, compact, row_h, y, touch, 0.0, open_slot,
+		open_stat)
+	var body_rows := _lane(body_blocks, body_w, compact, row_h, y, touch, radar_w + LANE_GAP,
+		open_slot, open_stat)
 	rows.append_array(radar_rows)
 	rows.append_array(body_rows)
 	var bottom := y
@@ -111,13 +114,14 @@ static func _side(rows: Array, radar_blocks: Array, body_blocks: Array, radar_w:
 
 
 static func _lane(blocks: Array, width: float, compact: bool, row_h: float, y: float,
-		touch: bool, x_offset: float, open_slot: String = "") -> Array:
+		touch: bool, x_offset: float, open_slot: String = "",
+		open_stat: String = "") -> Array:
 	var out: Array = []
 	var cursor := y
 	var gap: float = WikiBodyLayout.COMPACT_GAP if compact else WikiBodyLayout.GAP
 	for raw in blocks:
 		cursor = WikiBodyLayout._append_block(out, raw as Dictionary, width, compact, row_h,
-			cursor, touch, open_slot)
+			cursor, touch, open_slot, open_stat)
 		cursor += gap
 	if x_offset != 0.0:
 		for raw in out:

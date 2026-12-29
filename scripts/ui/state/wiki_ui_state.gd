@@ -8,6 +8,7 @@ var nav := WikiNav.new()
 var page_data: Dictionary = {}
 var radar: WikiRadarState = null
 var open_bar := ""
+var stat_expanded: Dictionary = {}
 
 
 func open(page: String, id: String) -> void:
@@ -49,6 +50,7 @@ func _reset_radar() -> void:
 	if radar != null:
 		radar.reset()
 	open_bar = ""
+	stat_expanded = {}
 
 
 func set_page(data: Dictionary) -> void:

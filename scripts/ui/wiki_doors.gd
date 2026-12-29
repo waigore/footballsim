@@ -23,6 +23,10 @@ static var ROUTES := {
 		return screen.radar_picker.press(screen, rest),
 	"bar:": func(screen: Object, rest: String) -> bool:
 		return screen.sync.set_bar(rest),
+	"statscope:": func(screen: Object, rest: String) -> bool:
+		return WikiStatBlock.set_scope(screen, rest),
+	"stathub:": func(screen: Object, rest: String) -> bool:
+		return WikiStatBlock.request_hub(screen, rest),
 	"dev_view:": func(screen: Object, rest: String) -> bool:
 		screen.sync.set_dev_view(rest)
 		return true,

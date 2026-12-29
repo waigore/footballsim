@@ -31,6 +31,7 @@ var touch := false
 var scroll := 0.0
 var scroll_x := 0.0
 var open_slot := ""
+var open_stat := ""
 
 var _rows: Array = []
 var _raw_height := 0.0
@@ -84,11 +85,11 @@ func _ready() -> void:
 
 
 static func layout(blocks: Array, width: float, compact: bool = false,
-		touch: bool = false, open_slot: String = "") -> Dictionary:
-	return WikiBodyLayout.build(blocks, width, compact, touch, open_slot)
+		touch: bool = false, open_slot: String = "", open_stat: String = "") -> Dictionary:
+	return WikiBodyLayout.build(blocks, width, compact, touch, open_slot, open_stat)
 
 func set_page(page: Dictionary, compact: bool = false, keep_scroll: bool = false) -> void:
-	var built := layout(page.get("blocks", []), size.x, compact, touch, open_slot)
+	var built := layout(page.get("blocks", []), size.x, compact, touch, open_slot, open_stat)
 	_rows = built["rows"]
 	_raw_height = float(built["height"])
 	_hscroll_max = float(built.get("hscroll_max", 0.0))
@@ -141,6 +142,10 @@ func hit(p: Vector2) -> Dictionary:
 		if rect.has_point(local) and not (row.get("target", {}) as Dictionary).is_empty():
 			return row["target"]
 	return {}
+
+
+func stat_at(p: Vector2) -> Dictionary:
+	return WikiStatBlock.stat_at(_rows, _content_point(p))
 
 
 func button_id(p: Vector2) -> String:

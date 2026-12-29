@@ -24,6 +24,8 @@ static func page(club_id: String, _mode: String = "SIMPLIFIED") -> Dictionary:
 	out["blocks"].append_array(WikiFinalsHonours.club_blocks(club_id, str(club.get("competition", ""))))
 	WikiTeamFinance.append_blocks(out, club_id)
 	_append_coefficient(out, club_id, club)
+	_append_conmebol_ranking(out, club_id)
+	_append_afc_order(out, club_id)
 	_append_position_race(out, club, club_id)
 	_append_tactical_profile(out, club)
 	WikiSquad.append(out, club_id, club)
@@ -66,7 +68,7 @@ static func _record_heading(meta: Dictionary, bound: bool, active: bool) -> Stri
 
 static func _summary_items(club: Dictionary) -> Array:
 	var table: Dictionary = club.get("table", {})
-	return [
+	var items: Array = [
 		["POSITION", or_dash(table, "position"), true],
 		["POINTS", or_dash(table, "points"), true],
 		["PLAYED", or_dash(table, "played"), false],
@@ -78,6 +80,10 @@ static func _summary_items(club: Dictionary) -> Array:
 		["CAPACITY", WikiTeamFinance.thousands(int(club["capacity"])), false],
 		["PREFERRED", preferred_formation(club), false],
 	]
+	var metrics: Array = ["club.season_position", "club.season_points",
+		"club.season_played", "club.season_won", "club.season_drawn", "club.season_lost",
+		"club.season_gf", "club.season_ga", "club.capacity", ""]
+	return WikiStatCues.attach_kv(items, metrics, str(club.get("id", "")))
 
 
 static func _append_position_race(out: Dictionary, club: Dictionary, club_id: String) -> void:
@@ -97,6 +103,7 @@ static func _append_tactical_profile(out: Dictionary, club: Dictionary) -> void:
 	out["blocks"].append({"k": "section", "text": "TACTICAL PROFILE"})
 	var style: Dictionary = club.get("style", {})
 	var manager := _club_manager_profile(club)
+	var club_id := str(club.get("id", ""))
 	var bars: Array = []
 	for pair in STYLE_LABELS:
 		var key := str(pair[0])
@@ -105,13 +112,19 @@ static func _append_tactical_profile(out: Dictionary, club: Dictionary) -> void:
 		var value := float(style.get(key, 0.5))
 		var tag := StyleProfileCopy.tag(full_key, value).to_upper()
 		var ends := StyleProfileCopy.slider_ends(full_key)
-		bars.append({
+		var item := {
 			"label": label, "value": value, "tag": tag,
 			"low": str(ends[0]), "high": str(ends[1]),
 			"slot_key": "club:" + full_key,
 			"detail": StyleProfileCopy.club_note(full_key, style, manager),
 			"header": "%s · %s · %d" % [label, tag, roundi(value * 100.0)],
-		})
+		}
+		var metric := "club." + full_key
+		var stat := WikiStatCues.stat_for(metric, club_id)
+		if not stat.is_empty():
+			item["metric"] = metric
+			item["stat"] = stat
+		bars.append(item)
 	out["blocks"].append({"k": "bars", "items": bars})
 
 
@@ -159,9 +172,39 @@ static func _append_coefficient(out: Dictionary, club_id: String, _club: Diction
 		["SEEDING VALUE", "%.2f" % value, true],
 		["ASSOCIATION", "%s  ·  %.2f" % [str(iso), association], false],
 	]
+	items = WikiStatCues.attach_kv(items, ["club.uefa_five_year", "club.uefa_seeding",
+		"club.uefa_association"], club_id)
 	if value > own + 0.0001:
 		items.append(["LIFTED BY", "ASSOCIATION FLOOR  ·  0.20 × %.2f" % association, false])
 	out["blocks"].append({"k": "kv", "items": items})
+
+
+static func _append_conmebol_ranking(out: Dictionary, club_id: String) -> void:
+	var save := LeagueSave.current
+	if save == null or LeagueConmebol.active_ids(save).is_empty():
+		return
+	var stat := WikiStatCues.stat_for("club.conmebol_rank", club_id)
+	if stat.is_empty():
+		return
+	var rank := int(round(float(stat.get("value", 0.0))))
+	out["blocks"].append({"k": "section", "text": "CONMEBOL RANKING"})
+	out["blocks"].append({"k": "kv", "items": [
+		["CLUB RANKING", "#%d" % rank, true, "", stat]]})
+
+
+static func _append_afc_order(out: Dictionary, club_id: String) -> void:
+	var save := LeagueSave.current
+	if save == null or LeagueAfc.active_ids(save).is_empty():
+		return
+	var stat := WikiStatCues.stat_for("club.afc_rank", club_id)
+	if stat.is_empty():
+		return
+	var rank := int(round(float(stat.get("value", 0.0))))
+	var zone := LeagueAfcSeeds.zone_of(club_id).to_upper()
+	var value := "#%d · %s" % [rank, zone] if zone != "" else "#%d" % rank
+	out["blocks"].append({"k": "section", "text": "AFC ORDER"})
+	out["blocks"].append({"k": "kv", "items": [
+		["AFC ORDER", value, true, "", stat]]})
 
 
 static func _manager_chip(club: Dictionary, club_id: String) -> Dictionary:

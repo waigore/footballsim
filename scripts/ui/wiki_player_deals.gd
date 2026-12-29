@@ -12,6 +12,8 @@ static func value_blocks(player: Dictionary, player_id: String) -> Array:
 		["VALUE", MarketCurrency.format(worth), true],
 		["WAGE ASK", MarketWages.weekly(wage), false],
 	]
+	items = WikiStatCues.attach_kv(items, ["player.market_value", "player.wage_ask"],
+		player_id)
 	return [{"k": "section", "text": "VALUE"}, {"k": "kv", "items": items}]
 
 

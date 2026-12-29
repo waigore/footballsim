@@ -34,9 +34,10 @@ static func value_items(meta: Dictionary, fallback: String, value_px: int) -> Ar
 	if meta.is_empty():
 		return [{"kind": "val", "text": fallback, "px": 12, "bold": true,
 			"colour": UiTheme.color(&"text")}]
-	var value := int(meta.get("value", 0))
-	var items: Array = [{"kind": "val", "text": str(value), "px": value_px, "bold": true,
-		"colour": band_colour(value)}]
+	var value_text: String = str(int(meta.get("value", 0))) if meta.has("value") else fallback
+	var items: Array = [{"kind": "val", "text": value_text, "px": value_px, "bold": true,
+		"colour": band_colour(int(meta.get("value", 0))) if meta.has("value") \
+			else UiTheme.color(&"text")}]
 	if meta.has("compared"):
 		items.append({"kind": "cmp", "text": "vs %d" % int(meta.get("compared", 0)),
 			"px": 11, "bold": false, "colour": UiTheme.color(&"soft")})
@@ -46,7 +47,9 @@ static func value_items(meta: Dictionary, fallback: String, value_px: int) -> Ar
 	var cue := str(meta.get("cue", ""))
 	if cue != "":
 		items.append({"kind": "cue", "text": cue if cue.begins_with("·") else "· " + cue,
-			"px": 10, "bold": true, "colour": UiTheme.color(&"dim")})
+			"px": 10, "bold": true,
+			"colour": UiTheme.color(&"gold") if bool(meta.get("cue_open", false)) \
+				else UiTheme.color(&"dim")})
 	return items
 
 

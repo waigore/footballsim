@@ -46,6 +46,9 @@ static func append_bar(rows: Array, item: Dictionary, width: float, compact: boo
 		"detail": str(item.get("detail", "")), "slot_key": slot,
 		"stack": not wide, "open": slot != "" and slot == open_slot,
 	}
+	var stat: Variant = item.get("stat", null)
+	if stat is Dictionary and not (stat as Dictionary).is_empty():
+		row["stat"] = stat
 	var meta: Variant = item.get("meta", null)
 	if meta is Dictionary and not (meta as Dictionary).is_empty():
 		row["meta"] = meta
