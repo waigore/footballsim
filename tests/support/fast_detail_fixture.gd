@@ -376,3 +376,30 @@ func scoping(season) -> Dictionary:
 		openings.append(str(raw))
 	return {"job": job, "lists": lists, "lineup": lineup, "dev": dev,
 		"openings": openings}
+
+
+func activation(season) -> Dictionary:
+	var save = season.save
+	save.put_meta("cups", "on")
+	save.put_meta("uefa", "on")
+	save.put_meta("conmebol", "on")
+	save.put_meta("afc", "on")
+	save.reload()
+	return _activation_of(save)
+
+
+func synthetic_activation(ids: Array) -> Dictionary:
+	var save := LeagueSave.new()
+	save.actives = ids
+	save.meta = {"cups": "on", "uefa": "on", "conmebol": "on", "afc": "on"}
+	return _activation_of(save)
+
+
+func _activation_of(save) -> Dictionary:
+	return {
+		"cups": LeagueCupActive.ids(save),
+		"league_cups": LeagueCup.active_ids(save),
+		"uefa": LeagueUefa.active_ids(save),
+		"conmebol": LeagueConmebol.active_ids(save),
+		"afc": LeagueAfc.active_ids(save),
+	}

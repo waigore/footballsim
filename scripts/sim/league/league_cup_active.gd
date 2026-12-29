@@ -24,11 +24,12 @@ static func sourced(save: LeagueSave) -> Array:
 	var out: Array = []
 	if not LeagueCup.cups_enabled(save):
 		return out
+	var full := save.full_actives()
 	for row in PLRepository.shared().cups():
 		var cid := str(row.get("id", ""))
 		if not LeagueCup.country_cups_enabled(save, str(row.get("country", ""))):
 			continue
-		if CupEntrantSources.active(save.actives, cid):
+		if CupEntrantSources.active(full, cid):
 			out.append(cid)
 	return out
 
@@ -37,9 +38,10 @@ static func _attach(out: Array, save: LeagueSave, country: String,
 		leagues: Array, cups: Array) -> void:
 	if not LeagueCup.country_cups_enabled(save, country):
 		return
+	var full := save.full_actives()
 	var active := false
 	for league_id in leagues:
-		if save.actives.has(league_id):
+		if full.has(league_id):
 			active = true
 			break
 	if not active:
