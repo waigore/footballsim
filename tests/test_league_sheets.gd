@@ -123,12 +123,31 @@ func test_the_hub_fixture_cells_follow_the_results_grid() -> void:
 	var first: Rect2 = cells[0]["rect"]
 	var second: Rect2 = cells[1]["rect"]
 	var third: Rect2 = cells[2]["rect"]
+	var fourth: Rect2 = cells[3]["rect"]
 	assert_eq(first.position.x, LeagueReportCompact.GRID_EDGE,
 		"the hub left the results grid margin")
 	assert_gt(second.position.x, first.position.x, "the hub did not fill a second column")
+	assert_gt(third.position.x, second.position.x, "the hub did not fill a third column")
 	assert_eq(second.position.y, first.position.y, "the first two hub cells are not on one line")
-	assert_eq(third.position.x, first.position.x, "the hub did not wrap to its left column")
-	assert_gt(third.position.y, first.position.y, "the second hub line sits on the first")
+	assert_eq(third.position.y, first.position.y, "the third hub cell is not on the first line")
+	assert_eq(fourth.position.x, first.position.x, "the hub did not wrap to its left column")
+	assert_gt(fourth.position.y, first.position.y, "the second hub line sits on the first")
+	assert_almost_eq(first.size.x, second.size.x, 0.01, "the hub columns are not equal")
+	assert_almost_eq(second.size.x, third.size.x, 0.01, "the hub columns are not equal")
+	assert_lte(third.end.x, 1600.0 - LeagueReportCompact.GRID_EDGE + 0.01,
+		"the third hub column runs off the sheet")
+	var medium: Array = sheet.hub_layout(Vector2(1280, 720), _state(plan, _table()))
+	var medium_cells: Array = []
+	for item in medium:
+		if str(item["kind"]) == "row":
+			medium_cells.append(item["rect"] as Rect2)
+	assert_eq(medium_cells.size(), 4, "the medium hub lost a fixture")
+	assert_eq(medium_cells[1].position.y, medium_cells[0].position.y,
+		"the medium hub lost its two-column first line")
+	assert_eq(medium_cells[2].position.x, medium_cells[0].position.x,
+		"the medium hub did not wrap to its left column")
+	assert_gt(medium_cells[2].position.y, medium_cells[0].position.y,
+		"the medium hub kept three columns")
 	var narrow: Array = sheet.hub_layout(Vector2(913, 411), _state(plan, _table()))
 	var narrow_cells: Array = []
 	for item in narrow:
@@ -142,6 +161,35 @@ func test_the_hub_fixture_cells_follow_the_results_grid() -> void:
 		if i > 0:
 			assert_gt(rect.position.y, (narrow_cells[i - 1]["rect"] as Rect2).position.y,
 				"two narrow hub cells share a line")
+
+
+func test_the_hub_grid_columns_ignore_display_density() -> void:
+	var sheet := LeagueSheet.new()
+	var plan: Array = []
+	for i in range(4):
+		plan.append(_fixture(i))
+	var vp := Vector2(1600, 900)
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		var cells: Array = []
+		for item in sheet.hub_layout(vp, _state(plan, _table())):
+			if str(item["kind"]) == "row":
+				cells.append(item["rect"] as Rect2)
+		assert_eq(cells.size(), 4, "the hub lost a fixture at density %s" % density)
+		var grid := ResponsiveGrid.layout(vp)
+		var cols := int(grid["cols"])
+		var cell_w := float(grid["cell_w"])
+		for i in range(cells.size()):
+			assert_almost_eq(cells[i].position.x,
+				ResponsiveGrid.cell_x(i % cols, cols, cell_w), 0.01,
+				"a hub cell left its column at density %s" % density)
+			assert_almost_eq(cells[i].size.x, cell_w, 0.01,
+				"a hub cell width drifted at density %s" % density)
+		seen.append([cells[0].position.x, cells[0].size.x, cells[1].position.x,
+			cells[2].position.x])
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	assert_eq(seen[0], seen[1], "the hub columns moved with display density")
 
 
 func _wizard_view(extra: Dictionary = {}) -> Dictionary:

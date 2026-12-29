@@ -11,7 +11,6 @@ const CHIP_GAP := 6.0
 const DOOR_W := 96.0
 const PRIMARY_W := 200.0
 const SKIP_W := 96.0
-const WIDE := 960.0
 const NARROW := 520.0
 const SWAP_W := 560.0
 const FINANCE_W := 720.0
@@ -83,21 +82,27 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		"disabled": not bool(view.get("valid", true)),
 		"label": create_label(int(view.get("count", 0)), vp.x < NARROW),
 		"rect": LeagueExtra.primary_rect(vp, PRIMARY_W, touch)})
-	var y := _swaps(items, Rect2(24.0, HEADER + 8.0, vp.x - 48.0, 0.0), view, touch)
-	if vp.x >= WIDE:
-		var left_w: float = minf(520.0, maxf(vp.x * 0.4, 360.0))
-		_left(items, Rect2(24.0, y, left_w, vp.y), view, touch)
-		_right(items, Rect2(24.0 + left_w + 20.0, y, vp.x - left_w - 68.0, vp.y), view, touch, vp)
+	var split := ResponsiveGrid.layout(vp, ResponsiveGrid.MIN_COL_W, 2, ResponsiveGrid.GUTTER)
+	var usable := float(split["usable_w"])
+	var y := _swaps(items, Rect2(ResponsiveGrid.MARGIN, HEADER + 8.0, usable, 0.0),
+		view, touch)
+	if int(split["cols"]) >= 2:
+		var left_w := clampf(usable * 0.4, 360.0, 540.0)
+		var gutter := float(split["gutter"])
+		var right_w := maxf(usable - left_w - gutter, 1.0)
+		_left(items, Rect2(ResponsiveGrid.MARGIN, y, left_w, vp.y), view, touch)
+		_right(items, Rect2(ResponsiveGrid.MARGIN + left_w + gutter, y, right_w, vp.y),
+			view, touch, vp)
 		return items
 	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
-	var tab_w: float = (vp.x - 48.0 - CHIP_GAP) * 0.5
+	var tab_w: float = (usable - CHIP_GAP) * 0.5
 	var mine := str(view.get("tab", "customs")) == "customs"
 	items.append(chip("place:tab:customs",
 		("• " if mine else "") + "CUSTOM CLUBS (%d)" % (view.get("customs", []) as Array).size(),
-		Rect2(24.0, y, tab_w, chip_h)))
+		Rect2(ResponsiveGrid.MARGIN, y, tab_w, chip_h)))
 	items.append(chip("place:tab:league", ("" if mine else "• ") + "LEAGUE CLUBS",
-		Rect2(24.0 + tab_w + CHIP_GAP, y, tab_w, chip_h)))
-	var box := Rect2(24.0, y + chip_h + 10.0, vp.x - 48.0, vp.y)
+		Rect2(ResponsiveGrid.MARGIN + tab_w + CHIP_GAP, y, tab_w, chip_h)))
+	var box := Rect2(ResponsiveGrid.MARGIN, y + chip_h + 10.0, usable, vp.y)
 	if mine:
 		_left(items, box, view, touch)
 	else:
@@ -218,13 +223,31 @@ func _left(items: Array, box: Rect2, view: Dictionary, touch: bool) -> void:
 		y += note_h + InterestBoard.BAND_GAP
 	var row_h: float = UiChrome.tap_h(
 		InterestRows.club_height(52.0 if touch else ROW_H + 10.0), touch)
+	var gutter := ResponsiveGrid.GUTTER
+	var pane_cols := ResponsiveGrid.columns(w, ResponsiveGrid.MIN_COL_W,
+		ResponsiveGrid.MAX_COLS, gutter)
+	var cell_w := ResponsiveGrid.cell_width(w, pane_cols, gutter)
+	var col := 0
+	var row_top := y
+	var tallest := 0.0
 	for club in view.get("customs", []):
 		var row: Dictionary = club
+		if col == 0:
+			row_top = y
+		var box_cell := Rect2(ResponsiveGrid.cell_x(col, pane_cols, cell_w, gutter, x),
+			y, cell_w, row_h)
 		items.append({"id": "place:pick:" + str(row["id"]), "kind": "club", "club": row,
-			"right_reserve": ROW_RESERVE, "rect": Rect2(x, y, w, row_h)})
+			"right_reserve": ROW_RESERVE, "rect": box_cell})
 		if bool(row.get("picked", false)):
-			_door_chip(items, "SELECTED", Rect2(x, y, w, row_h), touch)
-		y += row_h + GAP
+			_door_chip(items, "SELECTED", box_cell, touch)
+		tallest = maxf(tallest, row_h)
+		col += 1
+		if col >= pane_cols:
+			y = row_top + tallest + GAP
+			col = 0
+			tallest = 0.0
+	if col > 0:
+		y = row_top + tallest + GAP
 
 
 func _right(items: Array, box: Rect2, view: Dictionary, touch: bool, vp: Vector2) -> void:
@@ -243,14 +266,32 @@ func _right(items: Array, box: Rect2, view: Dictionary, touch: bool, vp: Vector2
 	y += caption_h + InterestBoard.BAND_GAP
 	var row_h: float = UiChrome.tap_h(
 		InterestRows.club_height(52.0 if touch else ROW_H + 10.0), touch)
+	var gutter := ResponsiveGrid.GUTTER
+	var pane_cols := ResponsiveGrid.columns(w, ResponsiveGrid.MIN_COL_W,
+		ResponsiveGrid.MAX_COLS, gutter)
+	var cell_w := ResponsiveGrid.cell_width(w, pane_cols, gutter)
+	var col := 0
+	var row_top := y
+	var tallest := 0.0
 	for pick in view.get("picks", []):
 		var row: Dictionary = pick
+		if col == 0:
+			row_top = y
+		var box_cell := Rect2(ResponsiveGrid.cell_x(col, pane_cols, cell_w, gutter, x),
+			y, cell_w, row_h)
 		var swapped := bool(row.get("swapped", false))
 		var door: String = "place:undo:" if swapped else "place:swap:"
 		items.append({"id": door + str(row["slot_id"]), "kind": "club", "club": row,
-			"right_reserve": ROW_RESERVE, "rect": Rect2(x, y, w, row_h)})
-		_door_chip(items, "UNDO  ×" if swapped else "SWAP", Rect2(x, y, w, row_h), touch)
-		y += row_h + GAP
+			"right_reserve": ROW_RESERVE, "rect": box_cell})
+		_door_chip(items, "UNDO  ×" if swapped else "SWAP", box_cell, touch)
+		tallest = maxf(tallest, row_h)
+		col += 1
+		if col >= pane_cols:
+			y = row_top + tallest + GAP
+			col = 0
+			tallest = 0.0
+	if col > 0:
+		y = row_top + tallest + GAP
 
 
 static func chip(id: String, label: String, rect: Rect2) -> Dictionary:

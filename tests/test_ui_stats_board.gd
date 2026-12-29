@@ -75,7 +75,10 @@ func test_every_kind_lands_on_its_layout_rect() -> void:
 		var day: Rect2 = (_of_kind(items, "day")[0] as Dictionary)["rect"]
 		var day_panel: Panel = sheet.strip._days[0]["panel"]
 		assert_eq(day_panel.position, day.position, "the matchday row left its rect at %s" % vp)
-		assert_eq(day_panel.size, day.size, "the matchday row lost its size at %s" % vp)
+		assert_almost_eq(day_panel.size.x, day.size.x, 0.01,
+			"the matchday row lost its width at %s" % vp)
+		assert_almost_eq(day_panel.size.y, day.size.y, 0.01,
+			"the matchday row lost its height at %s" % vp)
 		var field: Rect2 = (_of_kind(items, "field")[0] as Dictionary)["rect"]
 		assert_eq(sheet.strip._field.position, field.position, "the team field left its rect at %s" % vp)
 		assert_eq(sheet.strip._field.size, field.size, "the team field lost its size at %s" % vp)
@@ -177,6 +180,107 @@ func test_the_board_stays_inside_both_viewports() -> void:
 			var rect: Rect2 = (node as Control).get_rect()
 			assert_true(rect.position.x >= 0.0 and rect.end.x <= vp.x + 0.5,
 				"a Control crossed the viewport edge at %s: %s" % [vp, rect])
+
+
+func _grid_view() -> Dictionary:
+	var reports: Array = []
+	var leaders: Array = []
+	for i in range(5):
+		reports.append({"date": "2026-08-%02d" % (i + 1), "label": "DAY %d" % i,
+			"played": 10, "matchday": i + 1, "leagues": ["PL"]})
+		leaders.append({"player_id": "P-%d" % i, "club_id": "ENG-C%d" % i,
+			"name": "Player %d" % i, "club_name": "Club %d" % i,
+			"competition_id": "PL", "stat_value": 7 - i})
+	return {"name": "SEASON ONE", "complete": false, "played": 5, "touch": false,
+		"competitions": [{"id": "PL", "short": "PL"}],
+		"filters": {"league": "", "month": "", "stat": "goals", "team": ""},
+		"reports": reports, "leaders": leaders, "player_interests": []}
+
+
+func test_the_matchday_and_leader_grids_follow_the_responsive_grid() -> void:
+	var view := _grid_view()
+	var viewports := [Vector2(1600, 900), Vector2(1649, 900), Vector2(1280, 720),
+		Vector2(1024, 600), Vector2(913, 411), Vector2(411, 914)]
+	var expected := [3, 3, 2, 2, 1, 1]
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		var row: Array = []
+		for i in range(viewports.size()):
+			var vp: Vector2 = viewports[i]
+			var items := _open(vp, view)
+			var grid := ResponsiveGrid.layout(vp)
+			var cols := int(grid["cols"])
+			var cell_w := float(grid["cell_w"])
+			assert_eq(cols, expected[i], "stats chose the wrong columns at %s" % vp)
+			for kind in ["day", "leader"]:
+				var cells := _of_kind(items, kind)
+				assert_eq(cells.size(), 5, "the %s grid lost a row at %s" % [kind, vp])
+				for j in range(cells.size()):
+					var rect: Rect2 = (cells[j] as Dictionary)["rect"]
+					assert_almost_eq(rect.size.x, cell_w, 0.01,
+						"a %s row width drifted at %s" % [kind, vp])
+					assert_almost_eq(rect.position.x,
+						ResponsiveGrid.cell_x(j % cols, cols, cell_w), 0.01,
+						"a %s row left its column at %s" % [kind, vp])
+					assert_lte(rect.end.x, vp.x - ResponsiveGrid.MARGIN + 0.01,
+						"a %s row ran off the sheet at %s" % [kind, vp])
+				for a in range(cells.size()):
+					for b in range(a + 1, cells.size()):
+						assert_false(((cells[a] as Dictionary)["rect"] as Rect2).intersects(
+							(cells[b] as Dictionary)["rect"] as Rect2),
+							"two %s rows overlap at %s" % [kind, vp])
+			var leaders := _of_kind(items, "leader")
+			var bands := StatsBoard.leader_bands(cell_w)
+			for j in range(leaders.size()):
+				var box: Rect2 = (leaders[j] as Dictionary)["rect"]
+				var club_id := "club:ENG-C%d" % j
+				var club_item := {}
+				for raw in items:
+					if str((raw as Dictionary).get("id", "")) == club_id:
+						club_item = raw
+						break
+				assert_false(club_item.is_empty(), "a leader lost its club door at %s" % vp)
+				var club_rect: Rect2 = club_item["rect"]
+				assert_almost_eq(club_rect.position.x, box.position.x + float(bands["club_x"]),
+					0.01, "a leader club door moved off its band at %s" % vp)
+				assert_almost_eq(club_rect.size.x, float(bands["club_w"]), 0.01,
+					"a leader club door width drifted at %s" % vp)
+				assert_true(box.encloses(club_rect), "a leader club door left its cell at %s" % vp)
+			row.append([cols, cell_w, (_of_kind(items, "day")[0] as Dictionary)["rect"].position.x])
+		seen.append(row)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	assert_eq(seen[0], seen[1], "the stats grid columns moved with display density")
+
+
+func test_matchday_marks_clear_the_result_count_and_hide_when_short() -> void:
+	var items := _open(DESKTOP, _grid_view())
+	var day: Dictionary = sheet.strip._days[0]
+	var marks: Label = day["marks"]
+	var count: Label = day["count"]
+	assert_true(marks.visible, "a matchday with competitions hid its marks")
+	assert_lte(marks.position.x + marks.size.x, count.position.x - 8.0 + 0.01,
+		"the matchday marks ran into the result count")
+	var narrow := _open(Vector2(300, 600), _grid_view())
+	var narrow_day: Dictionary = sheet.strip._days[0]
+	var narrow_marks: Label = narrow_day["marks"]
+	if narrow_marks.visible:
+		var narrow_count: Label = narrow_day["count"]
+		assert_lte(narrow_marks.position.x + narrow_marks.size.x,
+			narrow_count.position.x - 8.0 + 0.01,
+			"the narrow matchday marks ran into the result count")
+	else:
+		assert_almost_eq((_of_kind(narrow, "day")[0] as Dictionary)["rect"].size.x,
+			ResponsiveGrid.cell_width(ResponsiveGrid.usable_width(Vector2(300, 600)), 1),
+			0.01, "the narrow day row left its cell")
+	var wide_bands := StatsBoard.leader_bands(500.0)
+	assert_almost_eq(float(wide_bands["name_w"]), 220.0, 0.01, "the leader name band drifted")
+	assert_almost_eq(float(wide_bands["club_x"]), 252.0, 0.01, "the leader club band drifted")
+	assert_almost_eq(float(wide_bands["club_w"]), 208.0, 0.01, "the leader club room drifted")
+	assert_almost_eq(float(wide_bands["value_right"]), 490.0, 0.01, "the leader value edge drifted")
+	var tight := StatsBoard.leader_bands(300.0)
+	assert_almost_eq(float(tight["name_w"]), 140.0, 0.01, "the narrow leader name floor drifted")
+	assert_almost_eq(float(tight["club_w"]), 88.0, 0.01, "the narrow leader club room drifted")
 
 
 func test_a_complete_board_offers_the_podium_door() -> void:

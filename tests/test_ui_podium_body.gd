@@ -278,6 +278,73 @@ func test_a_j2_podium_lists_each_play_off_tie_and_the_level_rule() -> void:
 		"a league without the level rule listed ties")
 
 
+func _honours_view(cup_count: int, cont_count: int) -> Dictionary:
+	var cups: Array = []
+	for i in range(cup_count):
+		cups.append({"id": "C%d" % i, "name": "Cup %d" % i, "short": "CUP %d" % i,
+			"winner": "W%d" % i, "winner_name": "Winner %d" % i,
+			"runner_up": "R%d" % i, "runner_up_name": "Runner %d" % i,
+			"home_goals": 2, "away_goals": 1, "pens_home": -1, "pens_away": -1,
+			"extra_time": false})
+	var continental: Array = []
+	for i in range(cont_count):
+		continental.append({"id": "U%d" % i, "winner": "CW%d" % i,
+			"winner_name": "Cont %d" % i, "runner_up_name": "Rival %d" % i,
+			"home_goals": 2, "away_goals": 0, "pens_home": -1, "pens_away": -1,
+			"extra_time": false})
+	return {"summary": {"competitions": [{
+		"id": "PL", "name": "Premier League", "short": "PL",
+		"champion": {"club": "Arsenal"}, "runner_up": {"club": "Chelsea"},
+		"europe": [], "relegated": [], "table": [], "rules": {}}], "cups": cups},
+		"name": "Test", "season": "2026/27", "continental": continental, "touch": false}
+
+
+func test_the_honours_grid_uses_responsive_columns_at_both_densities() -> void:
+	var view := _honours_view(5, 4)
+	var viewports := [Vector2(1600, 900), Vector2(1649, 900), Vector2(1280, 720),
+		Vector2(1024, 600), Vector2(913, 411), Vector2(411, 914)]
+	var expected := [3, 3, 2, 2, 1, 1]
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		var row: Array = []
+		for i in range(viewports.size()):
+			var vp: Vector2 = viewports[i]
+			var items: Array = sheet.layout(vp, view)
+			var extent: Rect2 = items[0]["rect"]
+			assert_almost_eq(sheet.frame_height(view, vp), extent.size.y, 0.51,
+				"frame_height disagreed with the layout at %s density %s" % [vp, density])
+			var grid := ResponsiveGrid.layout(vp)
+			var cols := int(grid["cols"])
+			var cell_w := float(grid["cell_w"])
+			assert_eq(cols, expected[i], "honours chose the wrong columns at %s" % vp)
+			var zones: Array = sheet.body.club_zones
+			assert_eq(zones.size(), 9, "the honours dropped a club zone at %s" % vp)
+			for z in range(zones.size()):
+				var rect: Rect2 = (zones[z] as Dictionary)["rect"]
+				var local := z if z < 5 else z - 5
+				assert_almost_eq(rect.size.x, cell_w, 0.01,
+					"an honour cell width drifted at %s" % vp)
+				assert_almost_eq(rect.position.x, LeaguePodiumBody.EDGE
+					+ ResponsiveGrid.cell_x(local % cols, cols, cell_w,
+						ResponsiveGrid.GUTTER, 0.0), 0.01,
+					"an honour cell left its column at %s" % vp)
+				assert_gte(rect.position.x, ResponsiveGrid.MARGIN - 0.01,
+					"an honour cell crossed the left margin at %s" % vp)
+				assert_lte(rect.end.x, vp.x - ResponsiveGrid.MARGIN + 0.01,
+					"an honour cell crossed the right margin at %s" % vp)
+			for a in range(zones.size()):
+				for b in range(a + 1, zones.size()):
+					assert_false(((zones[a] as Dictionary)["rect"] as Rect2).intersects(
+						(zones[b] as Dictionary)["rect"] as Rect2),
+						"two honour cells overlap at %s density %s" % [vp, density])
+			row.append([cols, cell_w, (zones[0] as Dictionary)["rect"].size.x,
+				(zones[0] as Dictionary)["rect"].position.x])
+		seen.append(row)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	assert_eq(seen[0], seen[1], "the honour columns moved with display density")
+
+
 func test_the_podium_extent_ends_at_its_last_row_and_the_body_adds_one_gap() -> void:
 	var view := _view()
 	var items: Array = sheet.layout(DESKTOP, view)

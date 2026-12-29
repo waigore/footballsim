@@ -12,7 +12,10 @@ var names := InterestNames.new()
 
 static func _place(vp: Vector2, touch: bool, left: float, right: float) -> Dictionary:
 	if vp.x > 0.0:
-		return LeagueReportCompact.grid(vp, touch)
+		var grid := ResponsiveGrid.layout(vp, ResponsiveGrid.MIN_COL_W, ResponsiveGrid.MAX_COLS,
+			ResponsiveGrid.GUTTER)
+		return {"cols": int(grid["cols"]), "w": float(grid["cell_w"]), "x": grid["xs"],
+			"h": LeagueReportCompact.row_h(touch), "gap": float(grid["gutter"])}
 	return {"cols": 1, "w": maxf(right - left, 0.0), "x": [left],
 		"h": LeagueReportCompact.row_h(touch), "gap": 0.0}
 

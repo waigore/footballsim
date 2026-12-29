@@ -263,6 +263,58 @@ func test_a_long_player_list_still_scrolls_clear_of_the_bottom_band() -> void:
 	body.free()
 
 
+func test_the_player_grid_uses_responsive_columns_and_clamps_name_zones() -> void:
+	var players: Array = []
+	var results: Array = []
+	for i in range(4):
+		players.append(_player("P-%d" % i, "Player %d" % i))
+		results.append(_player("R-%d" % i, "Result %d" % i))
+	var viewports := [Vector2(1600, 900), Vector2(1649, 900), Vector2(1280, 720),
+		Vector2(1024, 600), Vector2(913, 411), Vector2(411, 914)]
+	var expected := [3, 3, 2, 2, 1, 1]
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		var row: Array = []
+		for i in range(viewports.size()):
+			var vp: Vector2 = viewports[i]
+			var items := _open(vp, _view({"players": players, "results": results,
+				"total": players.size()}))
+			var grid := ResponsiveGrid.layout(vp)
+			var cols := int(grid["cols"])
+			var cell_w := float(grid["cell_w"])
+			assert_eq(cols, expected[i], "players chose the wrong columns at %s" % vp)
+			for kind in ["player_result", "player"]:
+				var cells := _of_kind(items, kind)
+				assert_eq(cells.size(), 4, "the %s grid lost a row at %s" % [kind, vp])
+				for j in range(cells.size()):
+					var rect: Rect2 = (cells[j] as Dictionary)["rect"]
+					assert_almost_eq(rect.size.x, cell_w, 0.01,
+						"a %s cell width drifted at %s" % [kind, vp])
+					assert_almost_eq(rect.position.x,
+						ResponsiveGrid.cell_x(j % cols, cols, cell_w), 0.01,
+						"a %s cell left its column at %s" % [kind, vp])
+					assert_lte(rect.end.x, vp.x - ResponsiveGrid.MARGIN + 0.01,
+						"a %s cell ran off the sheet at %s" % [kind, vp])
+			var player_cells := _of_kind(items, "player")
+			var removes := _of_kind(items, "remove")
+			for j in range(player_cells.size()):
+				var cell: Rect2 = (player_cells[j] as Dictionary)["rect"]
+				var remove: Rect2 = (removes[j] as Dictionary)["rect"]
+				assert_true(cell.encloses(remove),
+					"a player REMOVE door left its cell at %s" % vp)
+				var zone: Rect2 = sheet.names.zones[j]["rect"]
+				assert_almost_eq(zone.position.x, cell.position.x + InterestRows.NAME_INSET,
+					0.01, "a player name zone left its inset at %s" % vp)
+				assert_lte(zone.end.x, cell.end.x - InterestSheet.REMOVE_INSET + 0.01,
+					"a player name zone crossed its REMOVE door at %s" % vp)
+			row.append([cols, cell_w,
+				((player_cells[0] as Dictionary)["rect"] as Rect2).position.x])
+		seen.append(row)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	assert_eq(seen[0], seen[1], "the player grid columns moved with display density")
+
+
 class _Screen:
 	var state := LeagueUiState.new()
 

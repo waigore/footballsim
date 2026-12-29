@@ -4,7 +4,6 @@ extends RefCounted
 
 const HEADER := LeagueChrome.HEADER
 const BAR_H := LeagueChrome.BAR_H
-const MEASURE_W := 960.0
 
 var hints := DateHints.new()
 
@@ -19,7 +18,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var continental: Array = view.get("continental", [])
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
-	var height := _build(summary, continental, maxf(vp.x - 48.0, 1.0),
+	var height := _build(summary, continental, ResponsiveGrid.usable_width(vp),
 		view.get("player_interests", []))
 	if names != null:
 		names.clear()
@@ -55,11 +54,11 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	return items
 
 
-func frame_height(view: Dictionary) -> float:
+func frame_height(view: Dictionary, vp: Vector2 = Vector2(1280.0, 900.0)) -> float:
 	var summary: Dictionary = view.get("summary", {})
 	var continental: Array = view.get("continental", [])
 	var scratch := LeaguePodiumBody.new()
-	var height := _build_on(scratch, summary, continental, MEASURE_W,
+	var height := _build_on(scratch, summary, continental, ResponsiveGrid.usable_width(vp),
 		view.get("player_interests", []))
 	scratch.free()
 	return height
