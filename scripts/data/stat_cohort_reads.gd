@@ -150,23 +150,26 @@ static func uefa_association_five() -> Dictionary:
 	if save == null or str(save.meta.get("uefa", "off")) != "on":
 		return out
 	var index := save.season_index()
+	var span := LeagueUefaTable.window_span(index)
+	var start := int(span[0])
+	var end := int(span[1])
 	var window := LeagueUefaTable.WINDOW
 	var by_season := {}
 	for row in PLDatabase.rows(
 			"SELECT season_index, association, coefficient FROM uefa_association_coefficient "
-			+ "WHERE season_index BETWEEN ? AND ?;", [index - window, index]):
+			+ "WHERE season_index BETWEEN ? AND ?;", [start, end]):
 		var at := int(row.get("season_index", 0))
 		var bucket: Array = by_season.get(at, [])
 		bucket.append(row)
 		by_season[at] = bucket
 	for offset in range(window + 1):
-		for row in (by_season.get(index - offset, []) as Array):
+		for row in (by_season.get(end - offset, []) as Array):
 			var iso := str(row.get("association", ""))
 			out[iso] = snappedf(float(out.get(iso, 0.0))
 				+ float(row.get("coefficient", 0.0)), 0.001)
 	for row in PLDatabase.rows(
 			"SELECT association, coefficient FROM uefa_association_prior "
-			+ "WHERE season_index BETWEEN ? AND ?;", [index - window, mini(index, -1)]):
+			+ "WHERE season_index BETWEEN ? AND ?;", [start, mini(end, -1)]):
 		var iso := str(row.get("association", ""))
 		out[iso] = snappedf(float(out.get(iso, 0.0)) + float(row.get("coefficient", 0.0)),
 			0.001)
