@@ -5,11 +5,6 @@ extends RefCounted
 var season_index := 0
 var persistent := false
 var clubs: Dictionary = {}
-var recs: Array = []
-var fx_ids := PackedStringArray()
-var fx_kickoffs := PackedStringArray()
-var fx_days := PackedInt32Array()
-var fx_index: Dictionary = {}
 var forms: Dictionary = {}
 var form_order: Array = []
 var form_order_pos := 0
@@ -52,130 +47,46 @@ func add(player_id: String, fixture_id: String, kickoff: String, rating: float,
 		list.remove_at(0)
 
 
-func add_side(club_id: String, ids: PackedStringArray, fixture_id: String,
-		kickoff: String, ratings: Array, goals: Array, assists: Array,
-		result: String, chrono_mode: bool = false) -> void:
+func add_team(club_id: String, ids: PackedStringArray, defs: PackedByteArray,
+		fixture_id: String, kickoff: String, result: String, clean: bool,
+		goals: PackedInt32Array, goal_touch: Array,
+		assists: PackedInt32Array, assist_touch: Array) -> void:
 	if not persistent:
-		for i in range(ids.size()):
-			var pid := ids[i]
-			if pid == "":
-				continue
-			add(pid, fixture_id, kickoff, float(ratings[i]), int(goals[i]),
-				int(assists[i]), result)
 		return
 	var line: Dictionary
 	if clubs.has(club_id):
 		line = clubs[club_id]
 	else:
-		var base := recs.size()
-		recs.resize(base + ids.size())
-		for k in range(ids.size()):
-			var fresh := PackedFloat64Array()
-			fresh.resize(34)
-			recs[base + k] = fresh
-		line = {"base": base, "ids": ids}
+		line = {"ids": ids, "defs": defs, "matches": []}
 		clubs[club_id] = line
-	var base_i := int(line["base"])
-	var token := int(fx_index.get(fixture_id, -1))
-	var day := 0
-	if token < 0:
-		token = fx_ids.size()
-		fx_ids.append(fixture_id)
-		fx_kickoffs.append(kickoff)
-		day = FixtureCalendar.days_from(kickoff)
-		fx_days.append(day)
-		fx_index[fixture_id] = token
-	else:
-		day = fx_days[token]
-	var code := 0
-	if result == PlayerForm.RESULT_WIN:
-		code = 1
-	elif result == PlayerForm.RESULT_LOSS:
-		code = -1
-	if chrono_mode:
-		_add_chrono(base_i, ids, token, day, code, ratings, goals, assists)
-		return
-	_add_sorted(base_i, ids, fixture_id, token, day, code, ratings, goals, assists)
+	var day := FixtureCalendar.days_from(kickoff)
+	var matches: Array = line["matches"]
+	if matches.size() >= PlayerForm.LIMIT:
+		var oldest: Array = matches[0]
+		if day < int(oldest[2]) \
+				or (day == int(oldest[2]) and fixture_id <= str(oldest[0])):
+			return
+	var entry: Array = [fixture_id, kickoff, day, result, clean,
+		_pairs(goals, goal_touch), _pairs(assists, assist_touch)]
+	var pos := matches.size()
+	while pos > 0:
+		var prev: Array = matches[pos - 1]
+		var prev_day := int(prev[2])
+		if prev_day < day or (prev_day == day and str(prev[0]) <= fixture_id):
+			break
+		pos -= 1
+	matches.insert(pos, entry)
+	if matches.size() > PlayerForm.LIMIT:
+		matches.remove_at(0)
 
 
-func _add_chrono(base_i: int, ids: PackedStringArray, token: int, day: int, code: int,
-		ratings: Array, goals: Array, assists: Array) -> void:
-	for i in range(ids.size()):
-		if ids[i] == "":
-			continue
-		var arr: PackedFloat64Array = recs[base_i + i]
-		var count := int(arr[30])
-		var slot := 0
-		if count < PlayerForm.LIMIT:
-			slot = count
-			arr[30] = float(count + 1)
-		else:
-			slot = int(arr[31])
-			arr[31] = float((slot + 1) % PlayerForm.LIMIT)
-		arr[slot] = float(token)
-		arr[5 + slot] = float(day)
-		arr[10 + slot] = float(ratings[i])
-		arr[15 + slot] = float(goals[i])
-		arr[20 + slot] = float(assists[i])
-		arr[25 + slot] = float(code)
-		arr[32] = float(day)
-		arr[33] = float(token)
-
-
-func _add_sorted(base_i: int, ids: PackedStringArray, fixture_id: String, token: int,
-		day: int, code: int, ratings: Array, goals: Array, assists: Array) -> void:
-	for i in range(ids.size()):
-		if ids[i] == "":
-			continue
-		var arr: PackedFloat64Array = recs[base_i + i]
-		var count := int(arr[30])
-		var chrono := count == 0
-		if not chrono:
-			var last_day := int(arr[32])
-			chrono = day > last_day or (day == last_day
-				and fixture_id >= fx_ids[int(arr[33])])
-		var slot := 0
-		if chrono:
-			if count < PlayerForm.LIMIT:
-				slot = count
-				arr[30] = float(count + 1)
-			else:
-				slot = int(arr[31])
-				arr[31] = float((slot + 1) % PlayerForm.LIMIT)
-			arr[32] = float(day)
-			arr[33] = float(token)
-		else:
-			var min_slot := 0
-			var min_day := int(arr[5])
-			var min_id := fx_ids[int(arr[0])]
-			for j in range(1, count):
-				var dj := int(arr[5 + j])
-				var fj := fx_ids[int(arr[j])]
-				if dj < min_day or (dj == min_day and fj < min_id):
-					min_slot = j
-					min_day = dj
-					min_id = fj
-			if day < min_day or (day == min_day and fixture_id <= min_id):
-				continue
-			slot = min_slot
-		arr[slot] = float(token)
-		arr[5 + slot] = float(day)
-		arr[10 + slot] = float(ratings[i])
-		arr[15 + slot] = float(goals[i])
-		arr[20 + slot] = float(assists[i])
-		arr[25 + slot] = float(code)
-		if not chrono:
-			var low := 0
-			var low_d := int(arr[5])
-			var low_id := fx_ids[int(arr[0])]
-			for j in range(1, count):
-				var dj2 := int(arr[5 + j])
-				var fj2 := fx_ids[int(arr[j])]
-				if dj2 < low_d or (dj2 == low_d and fj2 < low_id):
-					low = j
-					low_d = dj2
-					low_id = fj2
-			arr[31] = float(low)
+static func _pairs(buffer: PackedInt32Array, touched: Array) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for raw in touched:
+		var index := int(raw)
+		out.append(index)
+		out.append(int(buffer[index]))
+	return out
 
 
 static func _after(a: Array, b: Array) -> bool:
@@ -192,24 +103,41 @@ func flush(limit: int = 0) -> int:
 		for club_id in clubs.keys():
 			var line: Dictionary = clubs[club_id]
 			var ids: PackedStringArray = line["ids"]
-			var base := int(line["base"])
-			for i in range(ids.size()):
-				var rec: Variant = recs[base + i]
-				if not rec is PackedFloat64Array:
-					continue
-				var arr: PackedFloat64Array = rec
-				var count := int(arr[30])
-				for slot in range(count):
-					var tok := int(arr[slot])
-					var rc := int(arr[25 + slot])
-					var result := "D"
-					if rc > 0:
-						result = "W"
-					elif rc < 0:
-						result = "L"
-					out.append([ids[i], fx_ids[tok], fx_kickoffs[tok], season_index,
-						arr[10 + slot], int(arr[15 + slot]), int(arr[20 + slot]), result])
-				recs[base + i] = null
+			var defs: PackedByteArray = line["defs"]
+			var count := ids.size()
+			for raw in (line["matches"] as Array):
+				var entry: Array = raw
+				var fixture_id := str(entry[0])
+				var kickoff := str(entry[1])
+				var result := str(entry[3])
+				var bonus := 0.0
+				if result == PlayerForm.RESULT_WIN:
+					bonus = PlayerForm.WIN
+				elif result == PlayerForm.RESULT_LOSS:
+					bonus = PlayerForm.LOSS
+				var clean := bool(entry[4])
+				var goal_list := PackedInt32Array()
+				goal_list.resize(count)
+				var goal_pairs: PackedInt32Array = entry[5]
+				for k in range(0, goal_pairs.size(), 2):
+					goal_list[int(goal_pairs[k])] = int(goal_pairs[k + 1])
+				var assist_list := PackedInt32Array()
+				assist_list.resize(count)
+				var assist_pairs: PackedInt32Array = entry[6]
+				for k in range(0, assist_pairs.size(), 2):
+					assist_list[int(assist_pairs[k])] = int(assist_pairs[k + 1])
+				for i in range(count):
+					if ids[i] == "":
+						continue
+					var goals := int(goal_list[i])
+					var assists := int(assist_list[i])
+					var rating: float = PlayerForm.BASE + PlayerForm.GOAL * float(goals) \
+						+ PlayerForm.ASSIST * float(assists) + bonus
+					if clean and defs[i] == 1:
+						rating += PlayerForm.CLEAN_SHEET
+					out.append([ids[i], fixture_id, kickoff, season_index,
+						clampf(rating, PlayerForm.FLOOR, PlayerForm.CEILING), goals, assists,
+						result])
 			clubs.erase(club_id)
 			if limit > 0 and out.size() >= limit:
 				break
@@ -239,11 +167,6 @@ func flush(limit: int = 0) -> int:
 
 func clear() -> void:
 	clubs.clear()
-	recs.clear()
-	fx_ids.clear()
-	fx_kickoffs.clear()
-	fx_days.clear()
-	fx_index.clear()
 	forms.clear()
 	form_order.clear()
 	form_order_pos = 0

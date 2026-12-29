@@ -51,6 +51,8 @@ func _settle() -> void:
 	trace.append("ffp_sanctions")
 	var archived: Variant = SeasonHemisphereRollover.archive(season, hemisphere, played_index) \
 		if _scoped() else SeasonArchive.write(season, played_index)
+	if _scoped():
+		SeasonArchive.archive_players(season, competitions, played_index)
 	trace.append("archive")
 	outcome["settled"] = not settled.is_empty()
 	outcome["sanctions"] = sanctioned

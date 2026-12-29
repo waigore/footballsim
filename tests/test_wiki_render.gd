@@ -345,13 +345,16 @@ func _squad_registration_blocks() -> Array:
 	var data := {
 		"competition_id": "PL",
 		"summary": {
-			"competition_id": "PL", "state": "registered", "association": 20,
-			"association_min": 4, "non_local_cap": -1, "non_eu_cap": -1,
+			"competition_id": "PL", "state": "provisional", "association": 20,
+			"association_min": -1, "non_local_cap": -1, "non_eu_cap": 3,
+			"non_eu": 3, "senior_non_eu": 0, "senior_non_eu_cap": -1,
 			"foreign_cap": -1, "foreign": 0, "domestic_min": -1,
 			"matchday_foreign_cap": -1, "matchday_non_eu_cap": -1,
+			"homegrown_min": 8, "club_trained_min": -1, "roster_min": -1,
+			"visa_cap": -1, "salary_cap": -1, "cap_used": 0,
 		},
-		"reading": {"state": "REGISTERED", "used": 20, "slots": 25,
-			"homegrown": 20, "homegrown_min": 8, "projection": {}},
+		"reading": {"state": "provisional", "used": 24, "slots": 25,
+			"homegrown": 8, "homegrown_min": 8, "projection": {}},
 		"blocking": "",
 	}
 	return WikiTeamRoster.summary_blocks("ENG-MUN1", data)
@@ -442,8 +445,8 @@ func test_the_club_squad_registration_summary_keeps_its_rows_apart() -> void:
 	var labels: Array = []
 	for raw in (blocks[0] as Dictionary).get("items", []):
 		labels.append(str((raw as Array)[0]))
-	assert_eq(labels, ["STATE", "SLOTS", "HOMEGROWN", "ASSOCIATION"],
-		"the SQUAD registration summary lost its lines")
+	assert_eq(labels, ["LIST STATUS", "SLOTS", "HOMEGROWN", "NON-EU"],
+		"the SQUAD registration summary lost its attention lines")
 	_assert_squad_registration(Vector2(1600, 900), 3)
 	_assert_squad_registration(Vector2(411, 914), 1)
 	_assert_squad_registration(Vector2(913, 411), 1)

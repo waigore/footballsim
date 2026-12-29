@@ -582,8 +582,19 @@ func test_the_zero_cap_block_names_its_words() -> void:
 	assert_eq(int(summary.get("permit_floor", -1)), 0, "Germany gained a permit floor")
 	var out := {"blocks": []}
 	WikiTeamRoster.append_registration(out, bundesliga)
+	assert_true(out["blocks"].is_empty(),
+		"a clean zero-cap club printed a registration summary: %s" % str(out["blocks"]))
+	var player := str(PLDatabase.row(
+		"SELECT r.player_id FROM player_registration r WHERE r.club_id = ? "
+		+ "AND r.competition_id = 'BL' AND r.state <> 'unlisted' ORDER BY r.player_id LIMIT 1;",
+		[bundesliga]).get("player_id", ""))
+	assert_true(player != "", "the Bundesliga club has no registered player")
+	PLDatabase.execute("UPDATE player SET nationality = 'Brazil' WHERE id = ?;", [player])
+	PLDatabase.invalidate_caches()
+	var flagged := {"blocks": []}
+	WikiTeamRoster.append_registration(flagged, bundesliga)
 	var words := false
-	for block in out["blocks"]:
+	for block in flagged["blocks"]:
 		var row: Dictionary = block
 		for item in row.get("items", []):
 			var pair: Array = item

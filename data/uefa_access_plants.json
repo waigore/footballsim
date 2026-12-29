@@ -139,6 +139,155 @@
    "overrides": {
     "writes": 1
    }
+  },
+  {
+   "name": "presettlement_window_only_four_seasons",
+   "expected": [
+    "C-UEFA-12"
+   ],
+   "scope": "window",
+   "sql": [],
+   "overrides": {
+    "season_index": 0,
+    "settled": false,
+    "association_window": {
+     "start": -4,
+     "end": 0
+    },
+    "club_window": {
+     "start": -4,
+     "end": 0
+    }
+   }
+  },
+  {
+   "name": "settled_club_window_six_seasons",
+   "expected": [
+    "C-UEFA-12"
+   ],
+   "scope": "window",
+   "sql": [],
+   "overrides": {
+    "season_index": 0,
+    "settled": true,
+    "association_window": {
+     "start": -4,
+     "end": 0
+    },
+    "club_window": {
+     "start": -5,
+     "end": 0
+    }
+   }
+  },
+  {
+   "name": "club_prior_over_association_cap",
+   "expected": [
+    "C-UEFA-13"
+   ],
+   "scope": "club_priors",
+   "sql": [],
+   "overrides": {
+    "seeded_priors": {
+     "association_five": {
+      "ENG": 40.0
+     },
+     "club_totals": {
+      "A": 40.0
+     },
+     "club_association": {
+      "A": "ENG"
+     },
+     "direct": [],
+     "weak": [],
+     "reserve": []
+    }
+   }
+  },
+  {
+   "name": "direct_entrant_under_association_floor",
+   "expected": [
+    "C-UEFA-13"
+   ],
+   "scope": "club_priors",
+   "sql": [],
+   "overrides": {
+    "seeded_priors": {
+     "association_five": {
+      "ENG": 40.0
+     },
+     "club_totals": {
+      "A": 2.0
+     },
+     "club_association": {
+      "A": "ENG"
+     },
+     "direct": [
+      "A"
+     ],
+     "weak": [],
+     "reserve": []
+    }
+   }
+  },
+  {
+   "name": "direct_entrants_share_a_total",
+   "expected": [
+    "C-UEFA-13"
+   ],
+   "scope": "club_priors",
+   "sql": [],
+   "overrides": {
+    "seeded_priors": {
+     "association_five": {
+      "ENG": 40.0
+     },
+     "club_totals": {
+      "A": 30.0,
+      "B": 30.0
+     },
+     "club_association": {
+      "A": "ENG",
+      "B": "ENG"
+     },
+     "direct": [
+      "A",
+      "B"
+     ],
+     "weak": [],
+     "reserve": []
+    }
+   }
+  },
+  {
+   "name": "weaker_entrant_never_triggers_floor",
+   "expected": [
+    "C-UEFA-13"
+   ],
+   "scope": "club_priors",
+   "sql": [],
+   "overrides": {
+    "seeded_priors": {
+     "association_five": {
+      "ENG": 40.0
+     },
+     "club_totals": {
+      "A": 30.0,
+      "B": 20.0
+     },
+     "club_association": {
+      "A": "ENG",
+      "B": "ENG"
+     },
+     "direct": [
+      "A"
+     ],
+     "weak": [
+      "B"
+     ],
+     "reserve": []
+    }
+   }
   }
  ]
 }

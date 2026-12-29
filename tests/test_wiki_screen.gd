@@ -3,11 +3,14 @@ extends GdToolsTest
 
 var wiki: Control = null
 const PICKER_SEED := 2772
+var _sort_backup := {}
 
 func before_all() -> void:
 	PLDatabase.cache_dir = TestScratch.dir("cache_test_screen")
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
+	_sort_backup = Prefs.load_table_sorts()
+	Prefs.save_table_sorts({})
 	wiki = Control.new()
 	wiki.set_script(load("res://scripts/ui/wiki_screen.gd"))
 	wiki.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -18,6 +21,7 @@ func before_all() -> void:
 	wiki.open(WikiModel.LEAGUE, "")
 
 func after_all() -> void:
+	Prefs.save_table_sorts(_sort_backup)
 	if is_instance_valid(wiki):
 		wiki.queue_free()
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -1346,3 +1350,569 @@ func test_the_follow_tip_wording_covers_clubs_players_and_touch() -> void:
 	assert_eq(FollowTip.wording(true, true, true),
 		["LONG-PRESS A CLUB OR PLAYER NAME TO FOLLOW", "LONG-PRESS A NAME TO FOLLOW"],
 		"the touch mixed tip drifted")
+
+
+func _clean_pref_file(path: String) -> void:
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func test_prefs_table_sorts_round_trip_and_section_storage() -> void:
+	var path := TestScratch.file("wiki_table_sort_prefs.cfg")
+	_clean_pref_file(path)
+	assert_eq(Prefs.load_table_sorts(path), {}, "a missing file did not load an empty map")
+	var sorts := {
+		"team.squad": {"col": "ovr", "dir": "desc"},
+		"league.table": {"col": "club", "dir": "asc"},
+	}
+	assert_true(Prefs.save_table_sorts(sorts, path), "the sort map was not saved")
+	assert_eq(Prefs.load_table_sorts(path), sorts, "the sort map did not round-trip")
+	var cfg := ConfigFile.new()
+	assert_eq(cfg.load(path), OK, "the prefs file did not load as a config")
+	var raw: Variant = cfg.get_value(Prefs.SECTION_UI, Prefs.KEY_TABLE_SORTS, "")
+	assert_eq(typeof(raw), TYPE_STRING, "the sort map was not stored as a JSON string")
+	var parsed: Variant = JSON.parse_string(str(raw))
+	assert_eq(parsed, sorts, "the stored JSON did not match the sort map")
+	_clean_pref_file(path)
+
+
+func test_prefs_table_sorts_ignore_malformed_entries_and_keep_valid_ones() -> void:
+	var path := TestScratch.file("wiki_table_sort_bad_prefs.cfg")
+	_clean_pref_file(path)
+	var cfg := ConfigFile.new()
+	cfg.set_value(Prefs.SECTION_UI, Prefs.KEY_TABLE_SORTS, "{not json")
+	assert_eq(cfg.save(path), OK, "the malformed fixture was not written")
+	assert_eq(Prefs.load_table_sorts(path), {}, "malformed JSON was not ignored")
+	cfg.set_value(Prefs.SECTION_UI, Prefs.KEY_TABLE_SORTS, "[1, 2]")
+	assert_eq(cfg.save(path), OK, "the non-dictionary fixture was not written")
+	assert_eq(Prefs.load_table_sorts(path), {}, "a non-dictionary root was not ignored")
+	cfg.set_value(Prefs.SECTION_UI, Prefs.KEY_TABLE_SORTS, JSON.stringify({
+		"team.squad": {"col": "ovr", "dir": "desc"},
+		"bad.col": {"col": "", "dir": "desc"},
+		"bad.dir": {"col": "ovr", "dir": "sideways"},
+		"bad.type": {"col": 5, "dir": "asc"},
+		"bad.entry": "nope",
+		"": {"col": "ovr", "dir": "asc"},
+	}))
+	assert_eq(cfg.save(path), OK, "the mixed fixture was not written")
+	assert_eq(Prefs.load_table_sorts(path), {"team.squad": {"col": "ovr", "dir": "desc"}},
+		"malformed entries were not filtered out")
+	var loaded := Prefs.load_table_sorts(path)
+	loaded["cup.bracket"] = {"col": "score", "dir": "desc"}
+	assert_true(Prefs.save_table_sorts(loaded, path), "the mixed map was not saved")
+	assert_eq(Prefs.load_table_sorts(path), {
+		"team.squad": {"col": "ovr", "dir": "desc"},
+		"cup.bracket": {"col": "score", "dir": "desc"},
+	}, "writing a new table dropped a valid entry")
+	_clean_pref_file(path)
+
+
+func test_a_hidden_saved_column_keeps_the_preference() -> void:
+	var path := TestScratch.file("wiki_table_sort_hidden_prefs.cfg")
+	_clean_pref_file(path)
+	var sorts := {"team.squad": {"col": "ovr", "dir": "desc"}}
+	assert_true(Prefs.save_table_sorts(sorts, path), "the fixture pref was not saved")
+	var rows: Array = [
+		{"cells": ["b"], "sort_keys": [2]},
+		{"cells": ["a"], "sort_keys": [10]},
+	]
+	var block := {
+		"k": "table", "table_id": "team.squad", "cols": ["num"], "col_ids": ["num"],
+		"sortable": [true], "rows": rows,
+	}
+	WikiTableSort.apply_blocks([block], Prefs.load_table_sorts(path))
+	var ids: Array = []
+	for raw in block["rows"]:
+		ids.append(str(((raw as Dictionary)["cells"] as Array)[0]))
+	assert_eq(ids, ["b", "a"], "a hidden saved column reordered the table")
+	assert_eq(str(block.get("sort_col", "x")), "", "a hidden saved column drew an active header")
+	assert_eq(Prefs.load_table_sorts(path), sorts,
+		"a hidden saved column erased the stored preference")
+	_clean_pref_file(path)
+
+
+func _season(name: String):
+	var season = MarketSandbox.open_cached(name, PICKER_SEED, ["PL"], false, [], false, true)
+	assert_not_null(season, "%s was not created: %s" % [name, LeagueSaveErrors.last])
+	return season
+
+
+func _open_squad(club_id: String = "ENG-MUN1") -> void:
+	WikiSquadColumns.reset()
+	wiki.open("team", club_id)
+	await get_tree().process_frame
+	if WikiTabs.desktop(wiki.design_vp()):
+		wiki.click("tab:SQUAD")
+	wiki.body.scroll_to(0.0)
+	await get_tree().process_frame
+
+
+func _table_row(rows: Array, table_id: String) -> Dictionary:
+	for raw in rows:
+		var row: Dictionary = raw
+		if str(row.get("k", "")) != "thead":
+			continue
+		if str(row.get("table_id", "")) == table_id:
+			return row
+	return {}
+
+
+func _squad_head() -> Dictionary:
+	return _table_row(wiki.body.rows(), "team.squad")
+
+
+func _squad_sort_block() -> Dictionary:
+	return _squad_table_block(wiki.page_data)
+
+
+func _ids_of(rows: Array) -> Array:
+	var out: Array = []
+	for raw in rows:
+		var target: Dictionary = (raw as Dictionary).get("target", {})
+		out.append(str(target.get("id", "")))
+	return out
+
+
+func _col_point(head: Dictionary, col_id: String) -> Vector2:
+	var ids: Array = head.get("col_ids", [])
+	var idx := ids.find(col_id)
+	assert_gte(idx, 0, "the table has no %s column" % col_id)
+	var widths: Array = head.get("widths", [])
+	var x := 0.0
+	for i in range(idx):
+		x += float(widths[i])
+	var cw := float(widths[idx])
+	if bool(head.get("abs", false)):
+		if idx >= int(head.get("pinned", 0)):
+			x -= float(head.get("scroll_x", 0.0))
+	else:
+		var base_w: float = maxf(float((head["rect"] as Rect2).size.x)
+			- WikiTableLayout.open_space(head), 0.0)
+		x *= base_w
+		cw *= base_w
+	var rect: Rect2 = wiki.body.head_rect(head)
+	return wiki.body.position + Vector2(x + cw * 0.5, rect.position.y + rect.size.y * 0.5)
+
+
+func _keys_of(table: Dictionary, col_id: String) -> Array:
+	var idx := (table.get("col_ids", []) as Array).find(col_id)
+	var out: Array = []
+	for raw in table.get("rows", []):
+		out.append(WikiTableSort.row_key(raw, idx))
+	return out
+
+
+func _assert_monotonic(keys: Array, dir: String, label: String) -> void:
+	var seen_empty := false
+	var previous: Variant = null
+	var sign := 1 if dir == "asc" else -1
+	for key in keys:
+		if WikiTableSort.is_empty(key):
+			seen_empty = true
+			continue
+		assert_false(seen_empty, "%s put an empty above a real value" % label)
+		if previous != null:
+			var cmp := WikiTableSort.compare_keys(previous, key)
+			assert_true(cmp * sign <= 0, "%s is out of order for %s" % [label, dir])
+		previous = key
+
+
+func _check_column(table: Dictionary, col_id: String, dir: String) -> void:
+	WikiTableSort.apply_blocks([table], {"team.squad": {"col": col_id, "dir": dir}})
+	assert_eq(str(table.get("sort_col", "")), col_id, "%s was not recorded as sorted" % col_id)
+	assert_eq(str(table.get("sort_dir", "")), dir, "%s recorded the wrong direction" % col_id)
+	_assert_monotonic(_keys_of(table, col_id), dir, col_id)
+
+
+func _synthetic_block(sortable: Array = [true, true, false]) -> Dictionary:
+	var rows: Array = []
+	for i in range(6):
+		rows.append({
+			"cells": [str(10 - i), "Row %d" % i, "ACT"],
+			"target": {"page": "team", "id": "ENG-ARS1"},
+			"sort_keys": [10 - i, "Row %d" % i, "ACT"],
+		})
+	return {
+		"k": "table", "table_id": "test.table", "fixed": true, "pinned": 1,
+		"cols": ["A", "B", "ACTION"], "col_ids": ["a", "b", "action"],
+		"sortable": sortable, "min_widths": [80.0, 180.0, 120.0],
+		"text_cols": [0, 1], "sort_col": "a", "sort_dir": "desc", "rows": rows,
+	}
+
+
+func _descending(keys: Array) -> bool:
+	var previous: Variant = null
+	for key in keys:
+		if WikiTableSort.is_empty(key):
+			return false
+		if previous != null and WikiTableSort.compare_keys(previous, key) < 0:
+			return false
+		previous = key
+	return true
+
+
+func _ascending(keys: Array) -> bool:
+	var previous: Variant = null
+	for key in keys:
+		if WikiTableSort.is_empty(key):
+			return false
+		if previous != null and WikiTableSort.compare_keys(previous, key) > 0:
+			return false
+		previous = key
+	return true
+
+
+func test_sort_header_heights_are_22_desktop_and_44_touch_with_arrow_growth() -> void:
+	var block := {
+		"k": "table", "table_id": "test.heights", "fixed": true,
+		"cols": ["WIDE LABEL", "B"], "col_ids": ["a", "b"], "sortable": [true, true],
+		"min_widths": [24.0, 300.0], "text_cols": [0, 1],
+		"sort_col": "a", "sort_dir": "desc",
+		"rows": [{"cells": ["1", "2"], "sort_keys": [1, 2]}],
+	}
+	assert_true(WikiTableLayout.head_arrow_below("WIDE LABEL", 24.0, "desc"),
+		"the narrow label fixture did not need the arrow below")
+	var desk := WikiBodyLayout.build([block], 500.0, false, false)
+	var head := _table_row(desk["rows"], "test.heights")
+	assert_almost_eq((head["rect"] as Rect2).size.y,
+		WikiTableLayout.HEADER_ROW + WikiTableLayout.HEAD_LINE, 0.01,
+		"the active narrow header did not grow one text line")
+	var row: Dictionary = {}
+	for raw in desk["rows"]:
+		if str((raw as Dictionary).get("k", "")) == "trow":
+			row = raw
+			break
+	assert_almost_eq((row["rect"] as Rect2).position.y, (head["rect"] as Rect2).end.y, 0.01,
+		"the grown header overlapped the first row")
+	var another: Dictionary = block.duplicate(true)
+	another["sort_col"] = ""
+	another["sort_dir"] = ""
+	var plain := WikiBodyLayout.build([another], 500.0, false, false)
+	assert_almost_eq((_table_row(plain["rows"], "test.heights")["rect"] as Rect2).size.y,
+		WikiTableLayout.HEADER_ROW, 0.01, "an unsorted header did not keep 22 units")
+	var touch := WikiBodyLayout.build([block], 500.0, false, true)
+	assert_almost_eq((_table_row(touch["rows"], "test.heights")["rect"] as Rect2).size.y,
+		WikiTableLayout.TOUCH_HEADER, 0.01, "a touch header did not use 44 units")
+	assert_eq(WikiTableLayout.TOUCH_HEADER, UiTokens.TAP_H, "the touch header left TAP_H")
+
+
+func test_sort_header_paints_underline_gold_active_and_skips_non_sortable() -> void:
+	var font := UiTheme.bold()
+	var label_w: float = font.get_string_size("AGE", HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	var narrow: float = label_w + 9.0
+	assert_true(WikiTableLayout.head_arrow_below("AGE", narrow, "desc"),
+		"the narrow AGE fixture should push its arrow below")
+	var node := WikiRow.new()
+	add_child(node)
+	node.size = Vector2(700.0, 22.0)
+	var row := {
+		"k": "thead", "abs": false, "cols": ["AGE", "OVR", "NOTE", "ACTION"],
+		"widths": [0.15, 0.15, 0.4, 0.3], "text_cols": [2],
+		"col_ids": ["age", "ovr", "note", "action"], "sortable": [true, true, true, false],
+		"sort_col": "age", "sort_dir": "desc", "rect": Rect2(0, 0, 700, 22),
+	}
+	node.show_row(row, false)
+	var age_label := node.get_node_or_null("Col0") as Label
+	assert_not_null(age_label, "the active header label went missing")
+	assert_true(age_label.text.contains("▼"), "the active descending header lost its arrow")
+	assert_true(age_label.get_theme_color("font_color").is_equal_approx(
+		UiTheme.color(&"gold")), "the active header label is not gold")
+	var age_rule := node.get_node_or_null("SortRule0") as ColorRect
+	assert_not_null(age_rule, "the active header drew no underline")
+	assert_true(age_rule.color.is_equal_approx(UiTheme.color(&"gold")),
+		"the active underline is not gold")
+	var ovr_rule := node.get_node_or_null("SortRule1") as ColorRect
+	assert_not_null(ovr_rule, "a sortable inactive header drew no faint underline")
+	assert_true(ovr_rule.color.is_equal_approx(Color(UiTheme.color(&"text"), 0.18)),
+		"the faint underline colour was wrong")
+	assert_null(node.get_node_or_null("SortRule3"), "a non-sortable column drew an underline")
+	var narrow_row := {
+		"k": "thead", "abs": true, "cols": ["AGE", "OTHER"], "widths": [narrow, 300.0],
+		"text_cols": [1], "col_ids": ["age", "other"], "sortable": [true, true],
+		"sort_col": "age", "sort_dir": "desc", "rect": Rect2(0, 0, 400, 36),
+	}
+	node.size = Vector2(400.0, 36.0)
+	node.show_row(narrow_row, false)
+	var narrow_label := node.get_node_or_null("Col0") as Label
+	var narrow_arrow := node.get_node_or_null("Sort0") as Label
+	assert_not_null(narrow_label, "the narrow active label vanished")
+	assert_not_null(narrow_arrow, "the narrow column did not drop its arrow to a second line")
+	assert_eq(narrow_label.text, "AGE", "the narrow label was truncated for the arrow")
+	assert_eq(narrow_arrow.text, "▼", "the narrow arrow glyph was wrong")
+	assert_gt(narrow_arrow.position.y, narrow_label.position.y,
+		"the narrow arrow did not sit below the label")
+	node.queue_free()
+
+
+func test_sort_touch_header_centres_its_label_in_the_44_unit_band() -> void:
+	var base := {
+		"k": "thead", "abs": false, "cols": ["AGE"], "widths": [1.0], "text_cols": [0],
+		"col_ids": ["age"], "sortable": [true], "sort_col": "", "sort_dir": "",
+	}
+	var desk := WikiRow.new()
+	add_child(desk)
+	desk.size = Vector2(400.0, 22.0)
+	var desk_row: Dictionary = base.duplicate(true)
+	desk_row["rect"] = Rect2(0, 0, 400, 22)
+	desk.show_row(desk_row, false)
+	var desk_label := desk.get_node("Col0") as Label
+	var touch := WikiRow.new()
+	add_child(touch)
+	touch.size = Vector2(400.0, 44.0)
+	var touch_row: Dictionary = base.duplicate(true)
+	touch_row["rect"] = Rect2(0, 0, 400, 44)
+	touch_row["touch"] = true
+	touch.show_row(touch_row, false)
+	var touch_label := touch.get_node("Col0") as Label
+	assert_gt(touch_label.position.y, desk_label.position.y + 5.0,
+		"the touch header label was not vertically centred in its taller band")
+	desk.queue_free()
+	touch.queue_free()
+
+
+func test_sort_pinned_and_scrolled_headers_hit_their_own_columns() -> void:
+	var body := WikiBody.new()
+	add_child(body)
+	body.size = Vector2(500.0, 300.0)
+	var rows: Array = []
+	for i in range(4):
+		rows.append({
+			"cells": ["%d" % (i + 1), "Player %d" % i, "CM", "50", "60"],
+			"target": {"page": "player", "id": "p%d" % i}, "club_cell": 1,
+			"sort_keys": [i + 1, "Player %d" % i, 50, 60, 70],
+		})
+	var block := {
+		"k": "table", "table_id": "test.pin", "fixed": true, "pinned": 2,
+		"cols": ["#", "PLAYER", "POS", "AGE", "OVR"],
+		"col_ids": ["num", "player", "pos", "age", "ovr"],
+		"sortable": [true, true, true, true, true],
+		"min_widths": [40.0, 150.0, 140.0, 140.0, 140.0],
+		"text_cols": [1, 2], "rows": rows,
+	}
+	body.set_page({"blocks": [block], "palette": WikiClubPalette.neutral()}, false)
+	body.scroll_x_by(100.0)
+	assert_almost_eq(body.scroll_x, 100.0, 0.01, "the fixture did not scroll sideways")
+	var head := _table_row(body.rows(), "test.pin")
+	var rect: Rect2 = body.head_rect(head)
+	var y := rect.position.y + rect.size.y * 0.5
+	assert_eq(body.button_id(Vector2(115.0, y)), "wikisort:test.pin:player",
+		"the pinned PLAYER header did not answer")
+	assert_eq(body.button_id(Vector2(20.0, y)), "wikisort:test.pin:num",
+		"the pinned # header did not answer")
+	assert_eq(body.button_id(Vector2(200.0, y)), "wikisort:test.pin:pos",
+		"a scrolled header partly behind the pinned strip did not answer")
+	assert_eq(body.button_id(Vector2(300.0, y)), "wikisort:test.pin:age",
+		"a scrolled header did not follow scroll_x")
+	assert_eq(body.button_id(Vector2(100.0, y)), "wikisort:test.pin:player",
+		"a press in the pinned strip fell to a scrolled column")
+	body.queue_free()
+
+
+func test_sort_non_sortable_header_consumes_a_press_and_never_opens_a_row() -> void:
+	var host := _SortTapScreen.new()
+	add_child(host)
+	host.size = Vector2(500.0, 100.0)
+	var body := WikiBody.new()
+	host.add_child(body)
+	body.size = Vector2(500.0, 100.0)
+	host.body = body
+	var block := _synthetic_block()
+	body.set_page({"blocks": [block], "palette": WikiClubPalette.neutral()}, false)
+	assert_gt(body.max_scroll(), 60.0, "the synthetic table does not scroll far enough")
+	body.scroll_to(60.0)
+	var head := _table_row(body.rows(), "test.table")
+	var rect: Rect2 = body.head_rect(head)
+	assert_almost_eq(rect.position.y, 0.0, 0.01, "the header did not stick to the body top")
+	var widths: Array = head["widths"]
+	var x := float(widths[0]) + float(widths[1]) + float(widths[2]) * 0.5
+	var point := body.position + Vector2(x, rect.position.y + rect.size.y * 0.5)
+	assert_eq(body.button_id(point), "wikisort:test.table:action",
+		"the non-sortable header did not name its column")
+	assert_false(body.hit(point).is_empty(), "no row sits under the sticky header fixture")
+	var input := WikiScreenInput.new(host)
+	assert_true(input.tap(point), "the non-sortable header press was not consumed")
+	assert_eq(host.pushed, 0, "the non-sortable header opened a row underneath")
+	assert_eq(host.last_click, "wikisort:test.table:action",
+		"the non-sortable header press went to the wrong door")
+	host.queue_free()
+
+
+func test_sort_squad_header_tap_sorts_persists_and_flips_without_sql() -> void:
+	Prefs.save_table_sorts({})
+	var season = _season("Sort UI Core")
+	wiki.ui_scale = 2.0
+	await _open_squad("ENG-MUN1")
+	var block := _squad_sort_block()
+	assert_eq(str(block.get("table_id", "")), "team.squad", "the squad table lost its id")
+	assert_eq((block.get("col_ids", []) as Array).size(), (block.get("cols", []) as Array).size(),
+		"the squad column ids do not match its headers")
+	var head := _squad_head()
+	var content_top: float = float((head["rect"] as Rect2).position.y)
+	wiki.body.scroll_to(content_top + 10.0)
+	await get_tree().process_frame
+	head = _squad_head()
+	var rect: Rect2 = wiki.body.head_rect(head)
+	assert_almost_eq(rect.position.y, 0.0, 0.01, "the squad header did not stick while scrolled")
+	var point := _col_point(head, "ovr")
+	assert_eq(wiki.body.button_id(point), "wikisort:team.squad:ovr",
+		"the sticky OVR header did not answer in viewport coordinates")
+	var saved_scroll: float = wiki.body.scroll
+	PLDatabase.query_count = 0
+	assert_true(wiki.tap(point), "the OVR header tap was not consumed")
+	assert_eq(PLDatabase.query_count, 0, "sorting the squad table ran SQL")
+	assert_almost_eq(wiki.body.scroll, saved_scroll, 0.01, "sorting lost the scroll position")
+	assert_eq(str(block.get("sort_col", "")), "ovr", "the block did not sort by OVR")
+	assert_eq(str(block.get("sort_dir", "")), "desc", "the first press was not high-to-low")
+	assert_eq(Prefs.load_table_sorts().get("team.squad", {}), {"col": "ovr", "dir": "desc"},
+		"the sort was not saved to prefs")
+	assert_true(_descending(_keys_of(block, "ovr")), "the squad rows are not OVR descending")
+	head = _squad_head()
+	point = _col_point(head, "ovr")
+	PLDatabase.query_count = 0
+	assert_true(wiki.tap(point), "the second OVR header tap was not consumed")
+	assert_eq(PLDatabase.query_count, 0, "flipping the sort ran SQL")
+	assert_eq(str(block.get("sort_dir", "")), "asc", "the second press did not flip direction")
+	assert_true(_ascending(_keys_of(block, "ovr")), "the squad rows are not OVR ascending")
+	assert_eq(Prefs.load_table_sorts().get("team.squad", {}), {"col": "ovr", "dir": "asc"},
+		"the flipped sort was not saved")
+	season.close()
+	Prefs.save_table_sorts({})
+	wiki.ui_scale = 1.0
+	WikiSquadColumns.reset()
+
+
+func test_sort_squad_all_columns_carry_typed_keys_and_sort_in_football_order() -> void:
+	Prefs.save_table_sorts({})
+	var season = _season("Sort UI Keys")
+	await _open_squad("ENG-MUN1")
+	var cache: Variant = wiki.page_data.get("squad_cache", {})
+	var state := WikiSquadColumns.normalize({
+		"columns": WikiSquadColumns.all_ids(), "forced": ["note", "status"],
+	})
+	var table := WikiSquad._table_block(cache, state)
+	assert_eq(str(table.get("table_id", "")), "team.squad", "the full squad table lost its id")
+	assert_eq(str((table.get("sort_dirs", {}) as Dictionary).get("num", "")), "asc",
+		"the squad table lost the shirt-number natural direction")
+	assert_eq(str((table.get("sort_dirs", {}) as Dictionary).get("pos", "")), "asc",
+		"the squad table lost the position natural direction")
+	assert_eq(str((table.get("sort_dirs", {}) as Dictionary).get("expires", "")), "asc",
+		"the squad table lost the expiry natural direction")
+	var cols: Array = table.get("cols", [])
+	var rows: Array = table.get("rows", [])
+	assert_gte(rows.size(), 18, "the full squad table lost players")
+	for raw in rows:
+		var keys: Array = (raw as Dictionary).get("sort_keys", [])
+		assert_eq(keys.size(), cols.size(), "a squad row lost aligned sort keys")
+	for pair in [["num", "asc"], ["player", "asc"], ["pos", "asc"], ["nat", "asc"],
+			["age", "desc"], ["ovr", "desc"], ["cond", "desc"], ["avg5", "desc"],
+			["reg", "asc"], ["note", "asc"], ["status", "asc"], ["pac", "desc"],
+			["gk_diving", "desc"], ["pot", "desc"], ["apps", "desc"], ["wage", "desc"],
+			["expires", "asc"]]:
+		_check_column(table, str(pair[0]), str(pair[1]))
+	var pac_empties := _count_empty(table, "pac", "desc")
+	var gk_empties := _count_empty(table, "gk_diving", "desc")
+	assert_gt(pac_empties, 0, "the keeper's outfield face stats were not empty")
+	assert_gt(gk_empties, 0, "the outfielders' keeper stats were not empty")
+	var iso_seen := false
+	for key in _keys_of(table, "expires"):
+		if WikiTableSort.is_empty(key):
+			continue
+		assert_true(WikiTableSort.is_iso_date(str(key)),
+			"EXPIRES did not use an ISO sort key: %s" % str(key))
+		iso_seen = true
+	assert_true(iso_seen, "no contract expiry sort key was found")
+	season.close()
+	WikiSquadColumns.reset()
+
+
+func _count_empty(table: Dictionary, col_id: String, dir: String) -> int:
+	WikiTableSort.apply_blocks([table], {"team.squad": {"col": col_id, "dir": dir}})
+	var idx := (table.get("col_ids", []) as Array).find(col_id)
+	var out := 0
+	var seen_empty := false
+	for raw in table.get("rows", []):
+		var key := WikiTableSort.row_key(raw, idx)
+		if WikiTableSort.is_empty(key):
+			seen_empty = true
+			out += 1
+		else:
+			assert_false(seen_empty, "%s did not keep empties last" % col_id)
+	return out
+
+
+func test_sort_resorting_keeps_vertical_and_horizontal_scroll_without_sql() -> void:
+	Prefs.save_table_sorts({})
+	var season = _season("Sort UI Scroll")
+	await _open_squad("ENG-MUN1")
+	wiki.picker.open(wiki)
+	wiki.click("squadpick:preset:All Attributes")
+	wiki.picker.close()
+	await get_tree().process_frame
+	assert_gt(wiki.body.scroll_x_max(), 0.0, "the all-attributes squad did not overflow")
+	wiki.body.scroll_to(minf(60.0, wiki.body.max_scroll()))
+	wiki.body.scroll_x_by(120.0)
+	var saved_y: float = wiki.body.scroll
+	var saved_x: float = wiki.body.scroll_x
+	PLDatabase.query_count = 0
+	assert_true(wiki.sync.set_table_sort("team.squad:ovr"),
+		"the OVR sort was refused on the wide table")
+	assert_eq(PLDatabase.query_count, 0, "re-sorting the wide table ran SQL")
+	assert_almost_eq(wiki.body.scroll, saved_y, 0.01, "re-sorting lost the vertical scroll")
+	assert_almost_eq(wiki.body.scroll_x, saved_x, 0.01, "re-sorting lost the horizontal scroll")
+	assert_eq(str(_squad_sort_block().get("sort_dir", "")), "desc",
+		"the wide table did not apply the sort direction")
+	season.close()
+	WikiSquadColumns.reset()
+	Prefs.save_table_sorts({})
+
+
+func test_sort_picker_hiding_the_sorted_column_falls_back_and_restores_without_sql() -> void:
+	Prefs.save_table_sorts({})
+	var season = _season("Sort UI Picker")
+	await _open_squad("ENG-MUN1")
+	var block := _squad_sort_block()
+	var builder_ids := _ids_of(block.get("rows", []))
+	assert_true(wiki.sync.set_table_sort("team.squad:ovr"), "could not sort by OVR")
+	var sorted_ids := _ids_of(block.get("rows", []))
+	wiki.picker.open(wiki)
+	PLDatabase.query_count = 0
+	wiki.picker.press_column(wiki, "ovr")
+	assert_eq(PLDatabase.query_count, 0, "hiding OVR ran SQL")
+	assert_false((block.get("col_ids", []) as Array).has("ovr"), "OVR was not hidden")
+	assert_eq(str(block.get("sort_col", "")), "", "hiding OVR kept the header active")
+	assert_eq(str(block.get("sort_dir", "")), "", "hiding OVR kept the direction")
+	assert_eq(_ids_of(block.get("rows", [])), builder_ids,
+		"hiding the sorted column did not return to builder order")
+	assert_eq(Prefs.load_table_sorts().get("team.squad", {}), {"col": "ovr", "dir": "desc"},
+		"hiding OVR erased the saved preference")
+	PLDatabase.query_count = 0
+	wiki.picker.press_column(wiki, "ovr")
+	assert_eq(PLDatabase.query_count, 0, "restoring OVR ran SQL")
+	assert_eq(str(block.get("sort_col", "")), "ovr", "restoring OVR did not re-apply the sort")
+	assert_eq(str(block.get("sort_dir", "")), "desc", "restoring OVR lost the direction")
+	assert_eq(_ids_of(block.get("rows", [])), sorted_ids,
+		"restoring OVR did not restore the saved order")
+	wiki.picker.close()
+	season.close()
+	WikiSquadColumns.reset()
+	Prefs.save_table_sorts({})
+
+
+class _SortTapScreen:
+	extends Control
+	var body: WikiBody = null
+	var last_click := ""
+	var pushed := 0
+	var ffp_clear = null
+	var picker = null
+	var jump = null
+	var promote = null
+
+	func design_vp() -> Vector2:
+		return size
+
+	func click(id: String) -> void:
+		last_click = id
+
+	func push(_page: String, _id: String) -> void:
+		pushed += 1

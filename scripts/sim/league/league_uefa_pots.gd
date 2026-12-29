@@ -12,11 +12,7 @@ static func ranked(save: LeagueSave, competition_id: String, season_index: int,
 	var values := {}
 	for raw in clubs:
 		var club_id := str(raw)
-		if not club_five.has(club_id):
-			continue
-		var iso := LeagueUefa.association_of(club_id)
-		values[club_id] = LeagueUefaCoefficients.seeding_value(float(club_five[club_id]),
-			float(assoc_five.get(iso, 0.0)))
+		values[club_id] = LeagueUefaCoefficients.seeding_for(club_id, club_five, assoc_five)
 	var title_holder := _ucl_title_holder(save, season_index)
 	var out: Array = []
 	for club_id in clubs:

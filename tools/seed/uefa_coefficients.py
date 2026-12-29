@@ -27,6 +27,9 @@ import hashlib
 PRIOR_SEASONS = 5
 LP_CLUBS = 36
 ASSOCIATION_FLOOR = 0.20
+CLUB_CAP = 0.90
+RESERVE_TOTAL = 3.5
+BAND_RANGES = {1: (34.0, 26.0), 2: (22.0, 16.0), 3: (10.5, 7.5), 4: (5.5, 2.5)}
 
 SHIPPED = ("ENG", "ESP", "GER", "ITA", "FRA")
 SHIPPED_CUPS = {
@@ -273,55 +276,156 @@ def association_five_year(priors: dict[str, dict[int, dict[str, float]]],
             for iso, seasons in priors.items()}
 
 
-def club_bands() -> dict[str, int]:
-    """The pot band the seed mints: the shipped entrant order cut into four."""
+def _entrant_order() -> list[str]:
+    """The shipped entrants from the strongest entry stage to the weakest.
+
+    The round table is chronological, so walking a competition's rounds
+    backwards reads the league phase first and the first qualifying round last;
+    the three competitions stay in UCL, UEL, UECL order.
+    """
     from uefa_seed_data import ENTRANTS
 
-    order: dict[str, int] = {}
+    names: list[str] = []
+    seen: set[str] = set()
     for cid in ("UCL", "UEL", "UECL"):
-        for entrants in ENTRANTS.get(cid, {}).values():
-            for _iso, name in entrants:
-                if name not in order:
-                    order[name] = len(order)
-    names = sorted(order, key=lambda name: order[name])
-    bands: dict[str, int] = {}
+        rounds = ENTRANTS.get(cid, {})
+        for rid in reversed(list(rounds.keys())):
+            for _iso, name in rounds[rid]:
+                if name not in seen:
+                    seen.add(name)
+                    names.append(name)
+    return names
+
+
+def _club_slots() -> dict[str, tuple[int, int, int]]:
+    """club -> (band, position inside the band, band size)."""
+    names = _entrant_order()
     size = max(len(names) // 4, 1)
+    grouped: dict[int, list[str]] = {}
     for index, name in enumerate(names):
-        bands[name] = min(4, 1 + index // size)
-    return bands
+        band = min(4, 1 + index // size)
+        grouped.setdefault(band, []).append(name)
+    out: dict[str, tuple[int, int, int]] = {}
+    for band, members in grouped.items():
+        for position, name in enumerate(members):
+            out[name] = (band, position, len(members))
+    return out
+
+
+def club_bands() -> dict[str, int]:
+    """The pot band the seed mints: the shipped entry stages cut into four."""
+    return {name: band for name, (band, _position, _count) in _club_slots().items()}
 
 
 def band_floor(band: int) -> float:
-    return {1: 30.0, 2: 22.0, 3: 15.0, 4: 9.0}.get(band, 9.0)
+    return BAND_RANGES.get(band, BAND_RANGES[4])[1]
 
 
-def _band_total(band: int, key: str) -> float:
+def band_ceiling(band: int) -> float:
+    return BAND_RANGES.get(band, BAND_RANGES[4])[0]
+
+
+def _band_total(band: int, position: int, count: int, key: str) -> float:
+    high = band_ceiling(band)
+    low = band_floor(band)
+    descent = float(position) / float(max(count - 1, 1))
+    base = high - (high - low) * descent
     digest = hashlib.sha1(("club|" + key).encode("utf-8")).hexdigest()
-    jitter = int(digest[:6], 16) % 101 - 50
-    return round(max(band_floor(band) + float(jitter) / 100.0, 0.5), 3)
+    jitter = (int(digest[:6], 16) % 41 - 20) / 1000.0
+    return round(max(base + jitter, 0.5), 3)
 
 
 def club_priors() -> dict[str, dict[int, float]]:
     """Five prior seasons of club coefficient for every authored and reserve club.
 
-    A total tracks its pot band, so the season-one pots hold; every total sits
-    below its association's five-season figure, so the seeding value — and the
-    association floor — is meaningful.
+    A club's five-season target steps down from the strongest entry stage to
+    the weakest with deterministic per-club jitter, is capped at 0.90 x its
+    association's five-season total, and splits evenly across five prior
+    seasons. Reserve stubs take a fixed low total so the association floor lifts
+    them where it applies.
     """
     five_year = association_five_year(association_priors())
     priors: dict[str, dict[int, float]] = {}
-    for name, band in club_bands().items():
-        cap = five_year.get(_association_of(name), 60.0) / PRIOR_SEASONS
-        total = min(_band_total(band, name), cap * 0.9)
-        priors[name] = {(-PRIOR_SEASONS + off): round(max(total / PRIOR_SEASONS, 0.05), 3)
-                        for off in range(PRIOR_SEASONS)}
+    for name, (band, position, count) in _club_slots().items():
+        cap = five_year.get(_association_of(name), 60.0) * CLUB_CAP
+        total = min(_band_total(band, position, count, name), cap)
+        priors[name] = _prior_seasons(total)
     for iso, stubs in reserve().items():
-        cap = five_year.get(iso, 60.0) / PRIOR_SEASONS
-        for label, _abbr, _city, band in stubs:
-            total = min(band_floor(band) * 0.7, cap * 0.9)
-            priors[label] = {(-PRIOR_SEASONS + off): round(max(total / PRIOR_SEASONS, 0.05), 3)
-                             for off in range(PRIOR_SEASONS)}
+        cap = five_year.get(iso, 60.0) * CLUB_CAP
+        for label, _abbr, _city, _band in stubs:
+            priors[label] = _prior_seasons(min(RESERVE_TOTAL, cap))
     return priors
+
+
+def _prior_seasons(total: float) -> dict[int, float]:
+    season = round(max(total / PRIOR_SEASONS, 0.05), 3)
+    return {(-PRIOR_SEASONS + off): season for off in range(PRIOR_SEASONS)}
+
+
+def verify_problems() -> list[str]:
+    """Prove the seeded club priors descend by entry stage, cap at 0.90 and stay selective."""
+    from uefa_seed_data import ENTRANTS
+
+    problems: list[str] = []
+    five_year = association_five_year(association_priors())
+    bands = club_bands()
+    priors = club_priors()
+    totals = {name: round(sum(seasons.values()), 3) for name, seasons in priors.items()}
+    for name, band in bands.items():
+        iso = _association_of(name)
+        cap = five_year.get(iso, 60.0) * CLUB_CAP
+        low = band_floor(band)
+        high = band_ceiling(band)
+        if totals[name] > cap + 0.002:
+            problems.append(f"{name} holds {totals[name]:.3f}, over 0.90 x {iso} ({cap:.3f})")
+        if totals[name] < low - 0.05 and totals[name] < cap - 0.05:
+            problems.append(f"{name} holds {totals[name]:.3f}, under band {band} ({low:.1f})")
+        if totals[name] > high + 0.05:
+            problems.append(f"{name} holds {totals[name]:.3f}, over band {band} ({high:.1f})")
+    last_band = 0
+    for name in _entrant_order():
+        band = bands[name]
+        if band < last_band:
+            problems.append(f"the band order climbs at {name}")
+            break
+        last_band = band
+    direct: list[str] = []
+    for cid in ("UCL", "UEL"):
+        for rid, entrants in ENTRANTS.get(cid, {}).items():
+            if rid == "LP":
+                direct.extend(name for _iso, name in entrants)
+    seen: dict[float, str] = {}
+    for name in direct:
+        iso = _association_of(name)
+        floor = five_year.get(iso, 0.0) * ASSOCIATION_FLOOR
+        if totals[name] <= floor + 0.0005:
+            problems.append(
+                f"direct entrant {name} holds {totals[name]:.3f}, at or under the {floor:.3f} floor")
+        if totals[name] in seen:
+            problems.append(
+                f"direct entrants {seen[totals[name]]} and {name} share {totals[name]:.3f}")
+        seen[totals[name]] = name
+    weak = [name for rounds in ENTRANTS.get("UECL", {}).values() for _iso, name in rounds]
+    weak_below = sum(
+        1 for name in weak
+        if totals[name] < five_year.get(_association_of(name), 0.0) * ASSOCIATION_FLOOR)
+    if weak_below in (0, len(weak)):
+        problems.append("the UECL entrants do not sit selectively under the association floor")
+    reserve_below = 0
+    reserve_total = 0
+    for iso, stubs in reserve().items():
+        for label, _abbr, _city, _band in stubs:
+            reserve_total += 1
+            if totals[label] > RESERVE_TOTAL + 0.002:
+                problems.append(
+                    f"reserve {label} holds {totals[label]:.3f}, over {RESERVE_TOTAL:.1f}")
+            if totals[label] > five_year.get(iso, 60.0) * CLUB_CAP + 0.002:
+                problems.append(f"reserve {label} holds {totals[label]:.3f}, over 0.90 x {iso}")
+            if totals[label] < five_year.get(iso, 0.0) * ASSOCIATION_FLOOR:
+                reserve_below += 1
+    if reserve_below in (0, reserve_total):
+        problems.append("the reserve stubs do not sit selectively under the association floor")
+    return problems
 
 
 def _association_of(name: str) -> str:

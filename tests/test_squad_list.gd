@@ -255,15 +255,36 @@ func test_the_club_page_shows_the_uefa_list() -> void:
 		SquadListEligibility.slots_used(club, "UCL"), SquadList.slots()]
 	var found := false
 	var rows := 0
+	var lines: Array = []
+	var notes: Array = []
 	for block in page.get("blocks", []):
 		if str(block.get("k", "")) == "section" and str(block.get("text", "")) == heading:
 			found = true
 			continue
-		if found and str(block.get("k", "")) == "table":
+		if not found:
+			continue
+		if str(block.get("k", "")) == "kv":
+			lines = block.get("items", [])
+		if str(block.get("k", "")) == "note":
+			notes.append(str(block.get("text", "")))
+		if str(block.get("k", "")) == "table":
 			rows = (block.get("rows", []) as Array).size()
 			break
 	assert_true(found, "the club page has no %s section" % heading)
 	assert_gte(rows, 11, "the UEFA list block printed too few rows")
+	var reading := SquadListBootstrap.reading(club, "UCL")
+	assert_eq(lines, WikiRegistration.uefa_lines(reading),
+		"the UEFA list block disagrees with the attention rows")
+	for raw in lines:
+		assert_ne(str((raw as Array)[0]), "STATE", "the UEFA list block kept the old STATE row")
+	var window := SubsequentRegistration.window(club, "UCL")
+	if bool(window.get("open", false)) \
+			and int(window.get("used", 0)) < SubsequentRegistration.CAP:
+		assert_eq(notes, [SubsequentRegistration.window_line(window)],
+			"the open UEFA window printed the wrong note")
+	else:
+		assert_true(notes.is_empty(),
+			"a shut or spent UEFA window printed a note: %s" % str(notes))
 	season.close()
 
 
