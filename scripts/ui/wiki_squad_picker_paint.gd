@@ -3,9 +3,8 @@ extends RefCounted
 
 
 static func paint(screen: Object, view: WikiChromeView, vp: Vector2,
-		built: Dictionary, state: Dictionary, scroll: float) -> void:
+		built: Dictionary, state: Dictionary, scroll: float, usable: float) -> void:
 	var panel: Rect2 = built["panel"]
-	var usable: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 	view.fill(Rect2(0.0, panel.position.y, vp.x, maxf(usable - panel.position.y, 0.0)),
 		UiTheme.color(&"scrim"))
 	view.panel(panel, UiChrome.C_PANEL, 8, Color(1.0, 1.0, 1.0, 0.18), 1)

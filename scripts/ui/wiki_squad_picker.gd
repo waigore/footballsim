@@ -92,4 +92,5 @@ func layout(vp: Vector2) -> Dictionary:
 func paint(screen: Object, view: WikiChromeView, vp: Vector2) -> void:
 	_screen = screen
 	var built := layout(vp)
-	WikiSquadPickerPaint.paint(screen, view, vp, built, state, scroll)
+	var usable: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+	WikiSquadPickerPaint.paint(screen, view, vp, built, state, scroll, usable)
