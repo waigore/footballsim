@@ -34,7 +34,7 @@ static func stat_at(rows: Array, point: Vector2) -> Dictionary:
 	return {}
 
 
-static func tap(screen, p: Vector2) -> bool:
+static func tap(screen: Object, p: Vector2) -> bool:
 	if screen == null or screen.body == null:
 		return false
 	var found: Dictionary = screen.body.stat_at(p)
@@ -61,7 +61,7 @@ static func tap(screen, p: Vector2) -> bool:
 	return true
 
 
-static func set_scope(screen, rest: String) -> bool:
+static func set_scope(screen: Object, rest: String) -> bool:
 	if screen == null or rest == "":
 		return false
 	var parts := rest.split(":")
@@ -83,7 +83,7 @@ static func set_scope(screen, rest: String) -> bool:
 	return true
 
 
-static func request_hub(screen, rest: String) -> bool:
+static func request_hub(screen: Object, rest: String) -> bool:
 	if screen == null:
 		return false
 	var parts := rest.split(":")
@@ -113,7 +113,7 @@ static func position_for(kind: String, entity_id: String, scope: String) -> Stri
 	return str(MarketValuation.FAMILY.get(raw, raw))
 
 
-static func inject(blocks: Array, screen) -> Array:
+static func inject(blocks: Array, screen: Object) -> Array:
 	if screen == null or blocks.is_empty():
 		return blocks
 	var state: Dictionary = screen.state.stat_expanded
@@ -155,7 +155,7 @@ static func holds_stat(block: Dictionary, metric: String) -> bool:
 	return false
 
 
-static func card_block(screen) -> Dictionary:
+static func card_block(screen: Object) -> Dictionary:
 	if screen == null:
 		return {}
 	var state: Dictionary = screen.state.stat_expanded
