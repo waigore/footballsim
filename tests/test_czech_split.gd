@@ -135,6 +135,8 @@ func test_the_split_installs_six_four_six() -> void:
 		assert_false(middle.has(str(row["home_club_id"])), "the locked middle plays on")
 	assert_eq(GeometrySplitScopes.split_breaches().size(), 0,
 		"the locked Chance Liga breaches the band oracle")
+	assert_eq(GeometryCzechScopes.breaches().size(), 0,
+		"the Czech split owner breaches the locked Chance Liga")
 
 
 func test_top_three_seeds_host_three() -> void:
@@ -257,3 +259,5 @@ func test_the_oracle_flags_a_missing_lock() -> void:
 	CzechSplit.clear(season)
 	var found := GeometrySplitScopes.split_breaches()
 	assert_true(found.size() > 0, "a complete field without a lock passed the oracle")
+	assert_true(GeometryCzechScopes.breaches().size() > 0,
+		"the Czech split owner passed a complete field without a lock")

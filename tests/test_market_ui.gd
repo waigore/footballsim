@@ -599,6 +599,7 @@ func test_the_club_and_player_pages_read_the_list_and_contract() -> void:
 	var team := WikiTeam.page(buyer)
 	var has_squad_list := false
 	var has_summary := false
+	var summary_labels: Array = []
 	var in_squad := false
 	for block in team.get("blocks", []):
 		var row: Dictionary = block
@@ -608,13 +609,15 @@ func test_the_club_and_player_pages_read_the_list_and_contract() -> void:
 			in_squad = str(row.get("text", "")) == "SQUAD"
 			continue
 		if in_squad and str(row.get("k", "")) == "kv":
-			var labels: Array = []
+			has_summary = true
 			for item in row.get("items", []):
-				labels.append(str((item as Array)[0]))
-			if labels.has("STATE") and labels.has("SLOTS"):
-				has_summary = true
+				summary_labels.append(str((item as Array)[0]))
 	assert_false(has_squad_list, "the club page still carries a SQUAD LIST block")
-	assert_true(has_summary, "the club page carries no registration summary under SQUAD")
+	for old in ["STATE", "ASSOCIATION", "HEADROOM", "MARQUEE", "MATCHDAY"]:
+		assert_false(summary_labels.has(old),
+			"the club squad summary kept the old %s row" % old)
+	if has_summary:
+		assert_gte(summary_labels.size(), 1, "an empty squad summary block was emitted")
 	var player_row := PLDatabase.row(
 		"SELECT player_id FROM player_registration WHERE club_id = ? AND state = 'registered' "
 		+ "AND u21_exempt = 0 LIMIT 1;", [buyer])

@@ -837,10 +837,10 @@ func test_the_czech_tier_templates_and_projection_are_shipped() -> void:
 		"Chance Národní Liga is not a shipped tier")
 
 
-func test_the_boot_facade_routes_through_the_steps_module() -> void:
+func test_the_boot_facade_routes_through_the_fixture_steps() -> void:
 	var rules := LeagueRulesTemplates.defaults()
 	assert_eq(LeagueSeasonBoot.build_fixtures("generated", rules, 17, "PL"),
-		LeagueSeasonSteps.build_fixtures("generated", rules, 17, "PL"),
+		LeagueSeasonFixtureSteps.build_fixtures("generated", rules, 17, "PL"),
 		"the boot facade built other fixtures than its steps")
 	assert_eq(LeagueSeasonBoot.known_competitions(["PL"]),
 		LeagueSeasonSteps.known_competitions(["PL"]),
@@ -854,7 +854,33 @@ func test_the_boot_facade_routes_through_the_steps_module() -> void:
 	assert_eq(LeagueSeasonSteps.regions_of(["XX"]), {}, "an unknown country claimed a region")
 
 
+func test_the_fixture_steps_route_start_mode_and_report_missing() -> void:
+	var ctx := {"saved_mode": "generated", "seed": 29, "season_start": "europe",
+		"first": "", "built": [], "rules_map": {}, "align": {}}
+	var out := LeagueSeasonFixtureSteps.build_for_context(ctx, "PL", 0)
+	assert_true(bool(out.get("ok", false)), "the started context built no fixtures")
+	assert_true(bool((ctx["align"] as Dictionary).has("PL")), "the context dropped its alignment")
+	assert_false((ctx["built"] as Array).is_empty(), "the context dropped its built fixtures")
+	var missing := LeagueSeasonFixtureSteps.build_for_context(ctx, "NOPE", 1)
+	assert_false(bool(missing.get("ok", true)), "an unknown competition built fixtures")
+	assert_true(str(missing.get("error", "")).contains("NOPE"), "the error lost the competition")
+	var swiss := LeagueSeasonFixtureSteps.build_fixtures("generated",
+		LeagueRulesTemplates.defaults("generated", "", "SSL"), 31, "SSL")
+	assert_false(swiss.is_empty(), "the Swiss route built no fixtures")
+	var zoned := LeagueSeasonFixtureSteps.build_fixtures("generated",
+		LeagueRulesTemplates.defaults("generated", "", "APD"), 37, "APD")
+	assert_false(zoned.is_empty(), "the zoned route built no fixtures")
+
+
 func test_the_boot_steps_cover_custom_refs_and_group_routes() -> void:
+	assert_true(LeagueSeasonFixtureSteps.is_custom_ref("custom:abc"),
+		"a custom prefix was not custom")
+	assert_false(LeagueSeasonFixtureSteps.is_custom_ref("PL"), "a shipped league looked custom")
+	assert_false(LeagueSeasonFixtureSteps.is_custom_ref("NOPE"),
+		"an unknown id looked custom")
+	assert_true(LeagueSeasonFixtureSteps.is_custom_ref({"doc": {}}),
+		"a document was not custom")
+	assert_false(LeagueSeasonFixtureSteps.is_custom_ref({}), "an empty row looked custom")
 	assert_true(LeagueSeasonCustom.is_custom_ref("custom:abc"), "a custom prefix was not custom")
 	assert_false(LeagueSeasonCustom.is_custom_ref("PL"), "a shipped league looked custom")
 	assert_false(LeagueSeasonCustom.is_custom_ref("NOPE"), "an unknown id looked custom")
@@ -884,7 +910,7 @@ func test_the_boot_steps_cover_custom_refs_and_group_routes() -> void:
 	var fixtures := LeagueSeasonBoot.build_fixtures("generated", grouped, 11, "PL")
 	assert_gt(fixtures.size(), 0, "the grouped fixture route built nothing")
 	PLDatabase.execute("DELETE FROM group_member WHERE competition_id = 'TESTG';")
-	LeagueSeasonSteps._write_groups("TESTG", [["TEST-A"], ["TEST-B"]])
+	LeagueSeasonFixtureSteps.write_groups("TESTG", [["TEST-A"], ["TEST-B"]])
 	assert_eq(int(PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM group_member WHERE competition_id = 'TESTG';").get("n", 0)),
 		2, "the group writer lost its members")

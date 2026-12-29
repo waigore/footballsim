@@ -89,13 +89,10 @@ func test_the_merged_summary_sits_above_one_squad_table() -> void:
 	var out := _squad_out(club, WikiSquadColumns.default_state())
 	var blocks: Array = out["blocks"]
 	assert_eq(str((blocks[0] as Dictionary).get("text", "")), "SQUAD", "the squad heading moved")
-	assert_eq(str((blocks[1] as Dictionary).get("k", "")), "kv",
-		"the registration summary is not directly under SQUAD")
-	var labels: Array = []
-	for item in (blocks[1] as Dictionary).get("items", []):
-		labels.append(str((item as Array)[0]))
-	assert_eq(labels.slice(0, 4), ["STATE", "SLOTS", "HOMEGROWN", "ASSOCIATION"],
-		"the merged summary lost its first lines")
+	assert_eq(str((blocks[1] as Dictionary).get("k", "")), "door",
+		"a comfortable club kept a registration summary above SQUAD")
+	assert_true(bool((blocks[1] as Dictionary).get("squad_door", false)),
+		"the COLUMNS door did not follow the SQUAD heading")
 	var tables := 0
 	for block in blocks:
 		var row: Dictionary = block
@@ -531,3 +528,328 @@ func test_cache_hints_batches_and_default_competition() -> void:
 	var built := WikiSquadCache.build(club, {})
 	assert_eq(str(built.get("competition_id", "")), "PL",
 		"a build without summary data lost the club's competition")
+
+
+func _reg(overrides: Dictionary = {}) -> Dictionary:
+	var base := {
+		"competition_id": "PL", "state": "registered", "homegrown_min": 8,
+		"club_trained": 0, "club_trained_min": -1, "association": 0,
+		"association_min": -1, "domestic": 0, "domestic_min": -1, "roster_min": -1,
+		"non_local": 0, "non_local_cap": -1, "non_eu": 0, "non_eu_cap": -1,
+		"senior_non_eu": 0, "senior_non_eu_cap": -1, "visa": 0, "visa_cap": -1,
+		"visa_u20": 0, "visa_u20_cap": -1, "foreign": 0, "foreign_cap": -1,
+		"senior_foreign": 0, "senior_foreign_cap": -1, "salary_cap": -1,
+		"cap_used": 0, "cup_exemption": false,
+	}
+	for key in overrides:
+		base[key] = overrides[key]
+	return base
+
+
+func _read(overrides: Dictionary = {}) -> Dictionary:
+	var base := {
+		"used": 20, "slots": 25, "homegrown": 20, "state": "registered",
+		"projection": {"lapses": 0, "next_used": 20, "slots": 25, "over": 0, "date": ""},
+	}
+	for key in overrides:
+		base[key] = overrides[key]
+	return base
+
+
+func _labels(lines: Array) -> Array:
+	var out: Array = []
+	for raw in lines:
+		out.append(str((raw as Array)[0]))
+	return out
+
+
+func _values(lines: Array, label: String) -> Array:
+	var out: Array = []
+	for raw in lines:
+		var pair: Array = raw
+		if str(pair[0]) == label:
+			out.append(str(pair[1]))
+	return out
+
+
+func _value_of(lines: Array, label: String) -> String:
+	var found := _values(lines, label)
+	return str(found[0]) if not found.is_empty() else ""
+
+
+func _emphasis(lines: Array, label: String) -> bool:
+	for raw in lines:
+		var pair: Array = raw
+		if str(pair[0]) == label:
+			return bool(pair[2])
+	return false
+
+
+func test_list_status_only_replaces_registered() -> void:
+	for state in ["registered", "REGISTERED"]:
+		var lines := WikiRegistration.merged_lines(_reg({"state": state}),
+			_read({"state": state}), "club")
+		assert_false(_labels(lines).has("LIST STATUS"), "REGISTERED still printed a list status")
+	for state in [MarketRegistration.SHORT, MarketRegistration.PROVISIONAL]:
+		var lines := WikiRegistration.merged_lines(_reg({"state": state}),
+			_read({"state": state}), "club")
+		assert_eq(_value_of(lines, "LIST STATUS"), state.to_upper(),
+			"the list status value is wrong")
+		assert_true(_emphasis(lines, "LIST STATUS"), "the list status lost its emphasis")
+		assert_false(_labels(lines).has("STATE"), "the old STATE row survived")
+
+
+func test_slots_show_only_when_tight_full_over_or_projected() -> void:
+	for used in [20, 21, 22]:
+		var lines := WikiRegistration.merged_lines(_reg(), _read({"used": used}), "club")
+		assert_false(_labels(lines).has("SLOTS"), "slots showed at %d / 25" % used)
+	for used in [23, 24, 25, 26]:
+		var lines := WikiRegistration.merged_lines(_reg(), _read({"used": used}), "club")
+		var want := {23: "23 / 25 · 2 LEFT", 24: "24 / 25 · 1 LEFT", 25: "25 / 25",
+			26: "26 / 25 · OVER LIMIT"}
+		assert_eq(_value_of(lines, "SLOTS"), str(want[used]),
+			"the %d-slot line is wrong" % used)
+	var projected := WikiRegistration.merged_lines(_reg(),
+		_read({"used": 20, "projection": {"lapses": 5, "next_used": 25, "slots": 25,
+			"over": 0, "date": ""}}), "club")
+	assert_eq(_value_of(projected, "SLOTS"), "20 / 25",
+		"a projected slots row gained a suffix")
+	var quiet := WikiRegistration.merged_lines(_reg(),
+		_read({"used": 20, "projection": {"lapses": 1, "next_used": 21, "slots": 25,
+			"over": 0, "date": ""}}), "club")
+	assert_false(_labels(quiet).has("SLOTS"), "a comfortable projected list showed slots")
+
+
+func test_homegrown_floor_prints_min_only_when_tight_or_breached() -> void:
+	for count in [9, 8, 6]:
+		var lines := WikiRegistration.merged_lines(_reg({"homegrown_min": 8}),
+			_read({"homegrown": count}), "club")
+		assert_eq(_value_of(lines, "HOMEGROWN"), "%d / MIN 8" % count,
+			"the homegrown row is wrong at %d" % count)
+	var comfortable := WikiRegistration.merged_lines(_reg({"homegrown_min": 8}),
+		_read({"homegrown": 10}), "club")
+	assert_false(_labels(comfortable).has("HOMEGROWN"),
+		"a comfortable homegrown count still printed")
+	var no_floor := WikiRegistration.merged_lines(_reg({"homegrown_min": 0}),
+		_read({"homegrown": 0}), "club")
+	assert_false(_labels(no_floor).has("HOMEGROWN"), "a zero floor printed homegrown")
+
+
+func test_italy_prints_club_and_association_trained_floors_instead_of_homegrown() -> void:
+	for pair in [[5, 9], [4, 8], [3, 7]]:
+		var lines := WikiRegistration.merged_lines(_reg({"competition_id": "SA",
+			"homegrown_min": 0, "club_trained_min": 4, "association_min": 8,
+			"club_trained": int(pair[0]), "association": int(pair[1])}),
+			_read({"homegrown": 1}), "club")
+		assert_false(_labels(lines).has("HOMEGROWN"), "Italy printed a homegrown floor")
+		assert_false(_labels(lines).has("ASSOCIATION"),
+			"a domestic summary printed the UEFA association row")
+		assert_eq(_value_of(lines, "CLUB-TRAINED"), "%d / MIN 4" % int(pair[0]),
+			"the club-trained floor is wrong at %d" % int(pair[0]))
+		assert_eq(_value_of(lines, "ASSOCIATION-TRAINED"), "%d / MIN 8" % int(pair[1]),
+			"the association-trained floor is wrong at %d" % int(pair[1]))
+	var helper := WikiRegistration.italy_lines(_reg({"competition_id": "SA",
+		"homegrown_min": 0, "club_trained_min": 4, "association_min": 8,
+		"club_trained": 4, "association": 8}))
+	assert_eq(helper, [["CLUB-TRAINED", "4 / MIN 4", false],
+		["ASSOCIATION-TRAINED", "8 / MIN 8", false]],
+		"the Italy helper does not emit the MIN formats")
+	var comfortable_reg := _reg({"competition_id": "SA", "homegrown_min": 0,
+		"club_trained_min": 4, "association_min": 8, "club_trained": 6, "association": 10})
+	var comfortable := WikiRegistration.merged_lines(comfortable_reg,
+		_read({"homegrown": 1}), "club")
+	assert_false(_labels(comfortable).has("CLUB-TRAINED"),
+		"a comfortable club-trained count printed")
+	assert_false(_labels(comfortable).has("ASSOCIATION-TRAINED"),
+		"a comfortable association-trained count printed")
+	assert_eq(WikiRegistration.italy_lines(comfortable_reg), [],
+		"the Italy helper printed a comfortable list")
+
+
+func test_turkish_floor_shows_only_at_or_within_one_above_the_floor() -> void:
+	for count in [15, 14, 12]:
+		var lines := WikiRegistration.merged_lines(_reg({"competition_id": "TSL",
+			"domestic_min": 14, "domestic": count}), _read(), "club")
+		assert_eq(_value_of(lines, "DOMESTIC"), "%d / MIN 14" % count,
+			"the Turkish floor row is wrong at %d" % count)
+	var comfortable := WikiRegistration.merged_lines(_reg({"competition_id": "TSL",
+		"domestic_min": 14, "domestic": 16}), _read(), "club")
+	assert_false(_labels(comfortable).has("DOMESTIC"),
+		"a comfortable Turkish floor still printed")
+
+
+func test_roster_min_and_australia_helper_emit_used_over_min() -> void:
+	var tight := WikiRegistration.merged_lines(_reg({"competition_id": "ALM",
+		"roster_min": 18, "visa_cap": 5, "visa_u20_cap": 2}),
+		_read({"used": 19}), "club")
+	assert_eq(_value_of(tight, "ROSTER MIN"), "19 / MIN 18 · AT LEAST 2 GOALKEEPERS",
+		"the roster floor is wrong")
+	var comfortable := WikiRegistration.merged_lines(_reg({"competition_id": "ALM",
+		"roster_min": 18, "visa_cap": 5, "visa_u20_cap": 2}),
+		_read({"used": 20}), "club")
+	assert_false(_labels(comfortable).has("ROSTER MIN"),
+		"a comfortable roster floor still printed")
+	var lines := WikiRegistration.australia_lines(_reg({"roster_min": 18, "visa_cap": 5,
+		"visa": 0, "visa_u20": 0, "visa_u20_cap": 2, "salary_cap": -1}),
+		_read({"used": 18}))
+	assert_eq(_labels(lines), ["ROSTER MIN"], "the Australia helper printed another row")
+	assert_eq(WikiRegistration.australia_lines({"visa_cap": -1}, {}), [],
+		"Australian lines leaked into another league")
+
+
+func test_non_local_cap_shows_only_when_tight_or_over() -> void:
+	for count in [7]:
+		var lines := WikiRegistration.merged_lines(_reg({"competition_id": "ELS",
+			"non_local_cap": 9, "non_local": count}), _read(), "club")
+		assert_false(_labels(lines).has("NON-LOCAL"),
+			"a comfortable non-local count printed")
+	for pair in [[8, "8 / MAX 9"], [9, "9 / MAX 9"], [10, "10 / MAX 9 · OVER LIMIT"]]:
+		var lines := WikiRegistration.merged_lines(_reg({"competition_id": "ELS",
+			"non_local_cap": 9, "non_local": int(pair[0])}), _read(), "club")
+		assert_eq(_value_of(lines, "NON-LOCAL"), str(pair[1]),
+			"the non-local row is wrong at %d" % int(pair[0]))
+
+
+func test_non_eu_cap_thresholds_and_the_senior_cap() -> void:
+	var quiet := WikiRegistration.merged_lines(_reg({"competition_id": "GSL",
+		"non_eu_cap": 8, "senior_non_eu_cap": 5, "non_eu": 6, "senior_non_eu": 0}),
+		_read(), "club")
+	assert_false(_labels(quiet).has("NON-EU"), "a comfortable non-EU count printed")
+	var tight := WikiRegistration.merged_lines(_reg({"competition_id": "GSL",
+		"non_eu_cap": 8, "senior_non_eu_cap": 5, "non_eu": 7, "senior_non_eu": 5}),
+		_read(), "club")
+	assert_eq(_value_of(tight, "NON-EU"), "7 / MAX 8 · SENIOR 5 / MAX 5",
+		"the non-EU senior row is wrong")
+	var senior_tight := WikiRegistration.merged_lines(_reg({"competition_id": "GSL",
+		"non_eu_cap": 8, "senior_non_eu_cap": 5, "non_eu": 4, "senior_non_eu": 4}),
+		_read(), "club")
+	assert_eq(_value_of(senior_tight, "NON-EU"), "4 / MAX 8 · SENIOR 4 / MAX 5",
+		"the senior non-EU threshold did not fire")
+	var over := WikiRegistration.merged_lines(_reg({"competition_id": "GSL",
+		"non_eu_cap": 8, "senior_non_eu_cap": 5, "non_eu": 9, "senior_non_eu": 6}),
+		_read(), "club")
+	assert_eq(_value_of(over, "NON-EU"),
+		"9 / MAX 8 · SENIOR 6 / MAX 5 · OVER LIMIT", "the non-EU over limit is wrong")
+
+
+func test_a_zero_non_eu_cap_names_the_zero_rule_only_with_a_non_eu_player() -> void:
+	var clean := WikiRegistration.merged_lines(_reg({"competition_id": "BL",
+		"non_eu_cap": 0, "non_eu": 0}), _read(), "club")
+	assert_false(_labels(clean).has("NON-EU"), "a clean zero cap printed")
+	var blocked := WikiRegistration.merged_lines(_reg({"competition_id": "BL",
+		"non_eu_cap": 0, "non_eu": 1}), _read(), "club")
+	assert_eq(_values(blocked, "NON-EU"),
+		["1 / MAX 0 · OVER LIMIT", "NO NON-EU PLACE · A CAP OF ZERO"],
+		"the zero cap did not name its words")
+
+
+func test_visa_cap_shows_only_when_visa_or_u20_is_tight() -> void:
+	var quiet := WikiRegistration.merged_lines(_reg({"competition_id": "ALM",
+		"visa_cap": 5, "visa_u20_cap": 2, "visa": 3, "visa_u20": 0}), _read(), "club")
+	assert_false(_labels(quiet).has("VISA"), "a comfortable visa count printed")
+	var tight := WikiRegistration.merged_lines(_reg({"competition_id": "ALM",
+		"visa_cap": 5, "visa_u20_cap": 2, "visa": 4, "visa_u20": 0}), _read(), "club")
+	assert_eq(_value_of(tight, "VISA"), "4 / MAX 5 · U20 0 / MAX 2",
+		"the visa row is wrong")
+	var young := WikiRegistration.merged_lines(_reg({"competition_id": "ALM",
+		"visa_cap": 5, "visa_u20_cap": 2, "visa": 2, "visa_u20": 1}), _read(), "club")
+	assert_eq(_value_of(young, "VISA"), "2 / MAX 5 · U20 1 / MAX 2",
+		"the U20 threshold did not fire")
+	var over := WikiRegistration.merged_lines(_reg({"competition_id": "ALM",
+		"visa_cap": 5, "visa_u20_cap": 2, "visa": 6, "visa_u20": 3}), _read(), "club")
+	assert_eq(_value_of(over, "VISA"), "6 / MAX 5 · U20 3 / MAX 2 · OVER LIMIT",
+		"the visa over limit is wrong")
+
+
+func test_foreign_cap_shows_senior_and_over_limit_when_tight() -> void:
+	var quiet := WikiRegistration.merged_lines(_reg({"competition_id": "TSL",
+		"foreign_cap": 14, "senior_foreign_cap": 10, "foreign": 12, "senior_foreign": 8}),
+		_read(), "club")
+	assert_false(_labels(quiet).has("FOREIGN"), "a comfortable foreign count printed")
+	var tight := WikiRegistration.merged_lines(_reg({"competition_id": "TSL",
+		"foreign_cap": 14, "senior_foreign_cap": 10, "foreign": 13, "senior_foreign": 8}),
+		_read(), "club")
+	assert_eq(_value_of(tight, "FOREIGN"), "13 / MAX 14 · SENIOR 8 / MAX 10",
+		"the foreign row is wrong")
+	var over := WikiRegistration.merged_lines(_reg({"competition_id": "TSL",
+		"foreign_cap": 14, "senior_foreign_cap": 10, "foreign": 15, "senior_foreign": 10}),
+		_read(), "club")
+	assert_eq(_value_of(over, "FOREIGN"),
+		"15 / MAX 14 · SENIOR 10 / MAX 10 · OVER LIMIT", "the foreign over limit is wrong")
+	var senior_over := WikiRegistration.merged_lines(_reg({"competition_id": "TSL",
+		"foreign_cap": 14, "senior_foreign_cap": 10, "foreign": 13, "senior_foreign": 11}),
+		_read(), "club")
+	assert_eq(_value_of(senior_over, "FOREIGN"),
+		"13 / MAX 14 · SENIOR 11 / MAX 10 · OVER LIMIT",
+		"the senior foreign over limit is wrong")
+
+
+func test_salary_cap_shows_at_ninety_percent_and_over() -> void:
+	var quiet := WikiRegistration.merged_lines(_reg({"competition_id": "ALM",
+		"salary_cap": 1500000, "cap_used": 1349999}), _read(), "club")
+	assert_false(_labels(quiet).has("SALARY CAP"), "a salary cap below ninety percent printed")
+	var tight := WikiRegistration.merged_lines(_reg({"competition_id": "ALM",
+		"salary_cap": 1500000, "cap_used": 1350000}), _read(), "club")
+	assert_eq(_value_of(tight, "SALARY CAP"), "%s / MAX %s" % [
+		MarketCurrency.format(1350000, WikiRegistration.CAP_CURRENCY),
+		MarketCurrency.format(1500000, WikiRegistration.CAP_CURRENCY)],
+		"the salary cap row is wrong")
+	assert_false(_emphasis(tight, "SALARY CAP"), "a legal salary cap printed emphasized")
+	var over := WikiRegistration.merged_lines(_reg({"competition_id": "ALM",
+		"salary_cap": 1500000, "cap_used": 1500001}), _read(), "club")
+	assert_true(_value_of(over, "SALARY CAP").ends_with(" · OVER LIMIT"),
+		"the salary cap over limit is missing")
+	assert_true(_emphasis(over, "SALARY CAP"), "an over salary cap lost its emphasis")
+
+
+func test_notes_gate_blocked_projection_and_cup_exemption() -> void:
+	var blocked := WikiRegistration.merged_notes(_reg(), _read(), "homegrown_min")
+	assert_true(str(blocked[0]).begins_with("BLOCKED BY "),
+		"the blocking note stopped printing")
+	var quiet := WikiRegistration.merged_notes(_reg(),
+		_read({"projection": {"lapses": 1, "next_used": 21, "slots": 25, "over": 0,
+			"date": ""}}), "")
+	assert_eq(quiet, [], "a comfortable projected list printed a note")
+	var tight := WikiRegistration.merged_notes(_reg(),
+		_read({"projection": {"lapses": 3, "next_used": 23, "slots": 25, "over": 0,
+			"date": ""}}), "")
+	assert_eq(tight.size(), 1, "a tight projected list lost its note")
+	assert_true(str(tight[0]).begins_with("NEXT LIST "), "the projected note lost its words")
+	var healthy_cup := WikiRegistration.merged_notes(_reg({"cup_exemption": true}), _read(), "")
+	assert_eq(healthy_cup, [], "a healthy Season 1 Turkish club printed the cup exemption")
+	var short_cup := WikiRegistration.merged_notes(_reg({"cup_exemption": true}),
+		_read({"state": MarketRegistration.SHORT}), "")
+	assert_true(str(short_cup[0]).contains("SEASON 1 CUP EXEMPTION"),
+		"a SHORT Season 1 Turkish club lost the cup exemption")
+	var blocked_cup := WikiRegistration.merged_notes(_reg({"cup_exemption": true}), _read(),
+		"domestic_min")
+	assert_true(" ".join(PackedStringArray(blocked_cup)).contains("SEASON 1 CUP EXEMPTION"),
+		"a blocked Season 1 Turkish club lost the cup exemption")
+
+
+func test_uefa_lines_only_show_status_and_tight_trained() -> void:
+	assert_eq(WikiRegistration.uefa_lines({"state": "registered", "trained": 6,
+		"trained_min": 4}), [], "a healthy UEFA list drew a key-value block")
+	for trained in [5, 4, 3]:
+		assert_eq(WikiRegistration.uefa_lines({"state": "registered", "trained": trained,
+			"trained_min": 4}), [["ASSOCIATION-TRAINED", "%d / MIN 4" % trained, false]],
+			"the tight UEFA trained row is wrong at %d" % trained)
+	assert_eq(WikiRegistration.uefa_lines({"state": "provisional", "trained": 6,
+		"trained_min": 4}), [["LIST STATUS", "PROVISIONAL", true]],
+		"a provisional UEFA list lost its status")
+	assert_eq(WikiRegistration.uefa_lines({"state": "short", "trained": 4,
+		"trained_min": 4}), [["LIST STATUS", "SHORT", true],
+		["ASSOCIATION-TRAINED", "4 / MIN 4", false]],
+		"a tight short UEFA list is wrong")
+
+
+func test_summary_rendering_runs_no_sql() -> void:
+	_fresh("Squad No SQL")
+	var club := _club()
+	var data := WikiTeamRoster.summary_data(club)
+	PLDatabase.query_count = 0
+	WikiRegistration.merged_lines(data["summary"], data["reading"], club)
+	WikiRegistration.merged_notes(data["summary"], data["reading"], str(data["blocking"]))
+	assert_eq(WikiTeamRoster.summary_blocks(club, data), [],
+		"a comfortable club emitted a summary block")
+	assert_eq(PLDatabase.query_count, 0, "formatting the summary ran SQL")

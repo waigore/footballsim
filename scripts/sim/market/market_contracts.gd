@@ -68,8 +68,9 @@ static func _squads_by_club() -> Dictionary:
 	return out
 
 
-static func review(save: LeagueSave, season_index: int, date: String) -> Dictionary:
-	return MarketContractReview.run(save, season_index, date)
+static func review(save: LeagueSave, season_index: int, date: String,
+		comps: Array = []) -> Dictionary:
+	return MarketContractReview.run(save, season_index, date, comps)
 
 
 static func decline_option(player_id: String) -> bool:

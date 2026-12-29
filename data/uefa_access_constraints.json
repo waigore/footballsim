@@ -114,6 +114,26 @@
    ],
    "scope": "read_only",
    "owner": "uefa-access"
+  },
+  {
+   "id": "C-UEFA-12",
+   "text": "Every five-season association and club coefficient read sums five consecutive completed seasons save-wide: [season_index - 5, season_index - 1] before season_index settles, [season_index - 4, season_index] once settled or for a prior season, never four seasons.",
+   "tiers": [
+    "A",
+    "B"
+   ],
+   "scope": "window",
+   "owner": "uefa-access"
+  },
+  {
+   "id": "C-UEFA-13",
+   "text": "Seeded five-season club priors order the strongest entry stage first, stay at or below 0.90 x their association's five-season total without double-dividing by five, place direct UCL and UEL entrants above the 0.20 x association floor with distinct totals, and leave weaker entrants and reserve stubs below the floor so it acts selectively.",
+   "tiers": [
+    "A",
+    "B"
+   ],
+   "scope": "club_priors",
+   "owner": "uefa-access"
   }
  ]
 }

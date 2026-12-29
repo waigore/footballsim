@@ -16,14 +16,16 @@ static func simulate_plain(state: Dictionary, fx: Dictionary) -> void:
 		cache.xi(home)
 	if not cache.attrs.has(away):
 		cache.xi(away)
-	var seed_key := "%s|%s|%s|%s" % [cid, home, away, str(fx.get("kickoff", ""))]
 	var score := Vector2i.ZERO
 	var from_seed := false
-	if (state["seed_scores"] as Dictionary).has(seed_key):
-		var pair: Variant = (state["seed_scores"] as Dictionary)[seed_key]
-		if pair is Array and (pair as Array).size() >= 2:
-			score = Vector2i(int(pair[0]), int(pair[1]))
-			from_seed = true
+	var seed_scores: Dictionary = state["seed_scores"]
+	if not seed_scores.is_empty():
+		var seed_key := "%s|%s|%s|%s" % [cid, home, away, str(fx.get("kickoff", ""))]
+		if seed_scores.has(seed_key):
+			var pair: Variant = seed_scores[seed_key]
+			if pair is Array and (pair as Array).size() >= 2:
+				score = Vector2i(int(pair[0]), int(pair[1]))
+				from_seed = true
 	if not from_seed:
 		score = SeasonMidseasonSampler.sample(state, fixture_id, home, away)
 	var stage := str(fx.get("stage", ""))
@@ -51,18 +53,20 @@ static func simulate_league(state: Dictionary, cid: String, fixture_id: String,
 		cache.xi(home)
 	if not cache.attrs.has(away):
 		cache.xi(away)
-	var seed_key := "%s|%s|%s|%s" % [cid, home, away, kickoff]
 	var score := Vector2i.ZERO
 	var from_seed := false
-	if (state["seed_scores"] as Dictionary).has(seed_key):
-		var pair: Variant = (state["seed_scores"] as Dictionary)[seed_key]
-		if pair is Array and (pair as Array).size() >= 2:
-			score = Vector2i(int(pair[0]), int(pair[1]))
-			from_seed = true
+	var seed_scores: Dictionary = state["seed_scores"]
+	if not seed_scores.is_empty():
+		var seed_key := "%s|%s|%s|%s" % [cid, home, away, kickoff]
+		if seed_scores.has(seed_key):
+			var pair: Variant = seed_scores[seed_key]
+			if pair is Array and (pair as Array).size() >= 2:
+				score = Vector2i(int(pair[0]), int(pair[1]))
+				from_seed = true
 	if not from_seed:
 		score = SeasonMidseasonSampler.sample(state, fixture_id, home, away)
 	flush.add_fixture(cid, "", fixture_id, score.x, score.y)
-	_attribute_fields(state, cid, fixture_id, home, away, kickoff, score, true)
+	_attribute_fields(state, cid, fixture_id, home, away, kickoff, score)
 	var rules: Dictionary = (state["season"] as LeagueSeason).save.rules_for(cid)
 	flush.add_table_match(home, away, cid, score.x, score.y, rules)
 	count(state, from_seed)
@@ -149,38 +153,52 @@ static func _attribute(state: Dictionary, fx: Dictionary, score: Vector2i) -> vo
 		str(fx.get("kickoff", "")), score)
 
 
-static func _side_buffers(state: Dictionary, n: int) -> Array:
-	for key in ["goal_buf", "assist_buf", "rating_buf"]:
-		var buf: Variant = state.get(key)
-		if not buf is Array or (buf as Array).size() < n:
-			buf = []
-			(buf as Array).resize(maxi(n, 24))
-			state[key] = buf
-	var goals: Array = state["goal_buf"]
-	var assists: Array = state["assist_buf"]
-	for i in range(n):
-		goals[i] = 0
-		assists[i] = 0
-	return [goals, assists, state["rating_buf"]]
+static func _sparse_buffers(state: Dictionary, n: int) -> Array:
+	var goals: PackedInt32Array
+	var raw_goals: Variant = state.get("goal_buf")
+	if raw_goals is PackedInt32Array:
+		goals = raw_goals
+		if goals.size() < n:
+			goals.resize(maxi(n, 24))
+	else:
+		goals = PackedInt32Array()
+		goals.resize(maxi(n, 24))
+		state["goal_buf"] = goals
+	var assists: PackedInt32Array
+	var raw_assists: Variant = state.get("assist_buf")
+	if raw_assists is PackedInt32Array:
+		assists = raw_assists
+		if assists.size() < n:
+			assists.resize(maxi(n, 24))
+	else:
+		assists = PackedInt32Array()
+		assists.resize(maxi(n, 24))
+		state["assist_buf"] = assists
+	var goal_touch: Array = state.get("goal_touch", [])
+	if not state.has("goal_touch"):
+		state["goal_touch"] = goal_touch
+	goal_touch.clear()
+	var assist_touch: Array = state.get("assist_touch", [])
+	if not state.has("assist_touch"):
+		state["assist_touch"] = assist_touch
+	assist_touch.clear()
+	return [goals, assists, goal_touch, assist_touch]
 
 
 static func _attribute_fields(state: Dictionary, cid: String, fixture_id: String,
-		home: String, away: String, kickoff: String, score: Vector2i,
-		chrono_form: bool = false) -> void:
+		home: String, away: String, kickoff: String, score: Vector2i) -> void:
 	var base: int = int(state.get("season_seed", 0)) + absi(fixture_id.hash()) * 31 + 7919
 	var rng: RandomNumberGenerator = state.get("attr_rng")
 	if rng == null:
 		rng = RandomNumberGenerator.new()
 		state["attr_rng"] = rng
-	_attribute_side(state, cid, fixture_id, kickoff, home, score.x, score.y, 0, base, rng,
-		chrono_form)
-	_attribute_side(state, cid, fixture_id, kickoff, away, score.y, score.x, 1, base, rng,
-		chrono_form)
+	_attribute_side(state, cid, fixture_id, kickoff, home, score.x, score.y, 0, base, rng)
+	_attribute_side(state, cid, fixture_id, kickoff, away, score.y, score.x, 1, base, rng)
 
 
 static func _attribute_side(state: Dictionary, cid: String, fixture_id: String,
 		kickoff: String, club: String, scored: int, conceded: int, side: int, base: int,
-		rng: RandomNumberGenerator, chrono_form: bool = false) -> void:
+		rng: RandomNumberGenerator) -> void:
 	var flush: SeasonMidseasonFlush = state["flush"]
 	var cache: SeasonMidseasonCache = state["cache"]
 	var data_v: Variant = cache.attrs.get(club)
@@ -201,18 +219,24 @@ static func _attribute_side(state: Dictionary, cid: String, fixture_id: String,
 	var gw_total := float(data[5])
 	var aw_total := float(data[6])
 	rng.seed = base + 17 + side * 7919
-	var buffers := _side_buffers(state, n)
-	var goals: Array = buffers[0]
-	var assists: Array = buffers[1]
+	var buffers := _sparse_buffers(state, n)
+	var goals: PackedInt32Array = buffers[0]
+	var assists: PackedInt32Array = buffers[1]
+	var goal_touch: Array = buffers[2]
+	var assist_touch: Array = buffers[3]
 	for _goal in range(maxi(scored, 0)):
 		var scorer := SeasonMidseasonSampler.pick_cum(rng, gw, gw_cum, gw_total, -1)
 		if scorer < 0:
 			continue
-		goals[scorer] = int(goals[scorer]) + 1
+		if goals[scorer] == 0:
+			goal_touch.append(scorer)
+		goals[scorer] = goals[scorer] + 1
 		if outfield >= 2:
 			var helper := SeasonMidseasonSampler.pick_cum(rng, aw, aw_cum, aw_total, scorer)
 			if helper >= 0:
-				assists[helper] = int(assists[helper]) + 1
+				if assists[helper] == 0:
+					assist_touch.append(helper)
+				assists[helper] = assists[helper] + 1
 	var bonus: float = 0.0
 	var result: String = PlayerForm.RESULT_DRAW
 	if scored > conceded:
@@ -223,30 +247,18 @@ static func _attribute_side(state: Dictionary, cid: String, fixture_id: String,
 		result = PlayerForm.RESULT_LOSS
 	var clean := conceded == 0
 	var defs: PackedByteArray = data[7]
-	var line: Array = flush.stat_store.begin(club, cid, ids)
-	var st_apps: PackedInt32Array = line[3]
-	var st_goals: PackedInt32Array = line[4]
-	var st_assists: PackedInt32Array = line[5]
-	var rating_arr: Array = buffers[2]
-	var form_base := PlayerForm.BASE
-	var per_goal := PlayerForm.GOAL
-	var per_assist := PlayerForm.ASSIST
-	var clean_bonus: float = PlayerForm.CLEAN_SHEET if clean else 0.0
-	var floor_rating := PlayerForm.FLOOR
-	var ceiling_rating := PlayerForm.CEILING
-	for i in range(n):
-		var g := int(goals[i])
-		var a := int(assists[i])
-		st_apps[i] = st_apps[i] + 1
-		st_goals[i] = st_goals[i] + g
-		st_assists[i] = st_assists[i] + a
-		var rating: float = form_base + per_goal * g + per_assist * a + bonus
-		if clean_bonus > 0.0 and defs[i] == 1:
-			rating += clean_bonus
-		rating_arr[i] = clampf(rating, floor_rating, ceiling_rating)
+	flush.stat_store.add_side(club, cid, ids, goals, goal_touch, assists, assist_touch)
 	if flush.form_store != null:
-		flush.form_store.add_side(club, ids, fixture_id, kickoff, rating_arr, goals, assists,
-			result, chrono_form)
+		flush.form_store.add_team(club, ids, defs, fixture_id, kickoff, result, clean,
+			goals, goal_touch, assists, assist_touch)
+	for raw in goal_touch:
+		goal_touch_reset(goals, int(raw))
+	for raw in assist_touch:
+		goal_touch_reset(assists, int(raw))
+
+
+static func goal_touch_reset(buffer: PackedInt32Array, index: int) -> void:
+	buffer[index] = 0
 
 
 static func fixture_prize(state: Dictionary, fx: Dictionary, score: Vector2i) -> void:

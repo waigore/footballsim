@@ -64,3 +64,13 @@ static func clear(season: LeagueSeason) -> void:
 	IsraeliSplit.clear(season)
 	TwoBandSplit.clear(season, "SSL")
 	RulesSplit.clear(season)
+
+
+static func clear_for(season: LeagueSeason, competition_id: String) -> bool:
+	if season == null or season.save == null or competition_id == "":
+		return false
+	var meta := LeagueStandingsLocks.meta_of(competition_id)
+	if str(season.save.meta.get(meta, "")) == "":
+		return false
+	SplitLock.clear(season, meta)
+	return true

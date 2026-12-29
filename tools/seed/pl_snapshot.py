@@ -4877,6 +4877,32 @@ def UEFA_prior_rows(snapshot: dict) -> dict:
     return {"access": access, "club": club, "association": association, "rank": ranks}
 
 
+def uefa_prior_problems(snapshot: dict, con: sqlite3.Connection) -> list[str]:
+    """Prove the shipped UEFA priors match the derived rows and the club-prior shape."""
+    import uefa_coefficients
+
+    problems = [f"uefa priors: {problem}" for problem in uefa_coefficients.verify_problems()]
+    expected = UEFA_prior_rows(snapshot)
+    tables = {
+        "access": ("uefa_access_rank",
+                   ("rank", "competition_id", "round_id", "slot_index", "slot_kind",
+                    "slot_detail")),
+        "club": ("uefa_club_prior", ("club_id", "season_index", "coefficient")),
+        "association": ("uefa_association_prior",
+                        ("association", "season_index", "coefficient", "clubs", "points")),
+        "rank": ("uefa_rank_prior", ("association", "rank")),
+    }
+    for key, (table, columns) in tables.items():
+        found = {tuple(row) for row in con.execute(
+            "SELECT %s FROM %s;" % (", ".join(columns), table)).fetchall()}
+        wanted = {tuple(row) for row in expected[key]}
+        if found != wanted:
+            problems.append(
+                f"uefa priors: {table} differs from the derived rows "
+                f"({len(wanted - found)} missing, {len(found - wanted)} extra)")
+    return problems
+
+
 def _uefa_stub_club(competition_id: str, iso: str, name: str, abbr: str, city: str,
                     band: int, pool: dict | None = None) -> dict:
     """A continental entrant's identity: no licensed squad, a playable band."""
@@ -6409,6 +6435,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
             "SELECT DISTINCT nationality FROM player;").fetchall()
             if not resolves(str(row[0] or ""), table)
             and str(row[0] or "").strip() != ""]
+        problems.extend(uefa_prior_problems(snapshot, con))
         con.close()
         if blanks:
             problems.append(f"the shipped seed carries {blanks} blank nationalities; run clean + build")

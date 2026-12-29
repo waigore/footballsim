@@ -27,6 +27,10 @@ var game = null
 var season: LeagueSeasonClock = null
 
 func before_all() -> void:
+	PLDatabase.cache_dir = TestScratch.dir("cache_test_ui_state")
+	TestScratch.save_dir = TestScratch.dir("saves_test_ui_state")
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
 	game = Node2D.new()
 	game.set_script(load("res://scripts/main.gd"))
 	add_child(game)
@@ -36,6 +40,10 @@ func before_all() -> void:
 func after_all() -> void:
 	if is_instance_valid(game):
 		game.queue_free()
+	TestScratch.save_dir = ""
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
 
 
 func test_the_bus_forwards_a_season_change() -> void:

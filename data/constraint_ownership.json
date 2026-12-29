@@ -2307,6 +2307,16 @@
       "id": "C-FRIEND-11",
       "owner": "friendlies",
       "cited_by": []
+    },
+    {
+      "id": "C-UEFA-12",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-13",
+      "owner": "uefa-access",
+      "cited_by": []
     }
   ]
 }

@@ -336,6 +336,8 @@ func test_the_split_geometry_catches_a_cross_half_fixture() -> void:
 	assert_false(lock.is_empty(), "the split did not lock")
 	var clean := SeasonGeometryConstraints.scan("split")
 	assert_true(bool(clean.get("ok", false)), "the locked split scanned red")
+	assert_eq(GeometryScotlandScopes.breaches().size(), 0,
+		"the Scottish split owner breaches the locked split")
 	var cross_home := str((lock["top"] as Array)[0])
 	var cross_away := str((lock["bottom"] as Array)[0])
 	PLDatabase.execute(
@@ -345,6 +347,8 @@ func test_the_split_geometry_catches_a_cross_half_fixture() -> void:
 		+ "0, 0, '', 0, ?);", [cross_home, cross_away, season.save.season_index()])
 	var breached := SeasonGeometryConstraints.scan("split")
 	assert_false(bool(breached.get("ok", true)), "a cross-half fixture scanned green")
+	assert_true(GeometryScotlandScopes.breaches().size() > 0,
+		"the Scottish split owner missed the cross-half fixture")
 	var ids: Array = []
 	for item in breached.get("breaches", []):
 		ids.append(str((item as Dictionary).get("id", "")))

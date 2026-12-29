@@ -195,7 +195,16 @@ func test_italy_enforces_four_club_and_eight_association_trained() -> void:
 	var club_id := _club_in("SA")
 	var competition_id := _competition(club_id)
 	assert_eq(competition_id, "SA", "the Italian club is not in Serie A")
+	var summary := WikiRegistration.summary(club_id)
+	assert_eq(int(summary.get("homegrown_min", -1)), 0,
+		"an Italian summary kept the generic homegrown floor")
+	assert_eq(int(summary.get("club_trained_min", -1)), 4,
+		"the Italian club-trained floor is not four")
+	assert_eq(int(summary.get("association_min", -1)), 8,
+		"the Italian association-trained floor is not eight")
 	var counts := MarketRegistration.tally(club_id, competition_id)
+	assert_eq(int(summary.get("club_trained", -1)), int(counts.get("club_trained", -2)),
+		"the Italian summary lost its club-trained count")
 	var base := counts.duplicate()
 	base["slots"] = MarketEligibility.slots()
 	base["club_trained"] = MarketEligibility.italy_club_min() - 1
@@ -251,10 +260,10 @@ func _registration_block(page: Dictionary) -> Dictionary:
 	for block in page.get("blocks", []):
 		var row: Dictionary = block
 		if str(row.get("k", "")) == "section":
-			if wanted and str(row.get("text", "")) == "SQUAD":
-				wanted = false
-			elif str(row.get("text", "")) == "SQUAD":
+			if str(row.get("text", "")) == "SQUAD":
 				wanted = true
+			elif wanted:
+				wanted = false
 			continue
 		if wanted and str(row.get("k", "")) == "kv":
 			var out := {}
@@ -268,11 +277,17 @@ func _registration_block(page: Dictionary) -> Dictionary:
 func test_the_club_page_shows_slots_homegrown_and_permit_flags() -> void:
 	var season := _shared()
 	var club_id := _club_in("PL")
+	var summary := WikiRegistration.summary(club_id)
+	assert_eq(int(summary.get("homegrown_min", -1)), 8,
+		"the Premier League summary lost its homegrown floor")
+	assert_eq(int(summary.get("association_min", -1)), -1,
+		"a domestic summary gained the UEFA association floor")
+	assert_eq(int(summary.get("club_trained_min", -1)), -1,
+		"an English club gained Italian club-trained places")
 	var page := WikiModel.page(WikiModel.TEAM, club_id)
 	var block := _registration_block(page)
-	assert_false(block.is_empty(), "the club page has no registration block")
-	for label in ["STATE", "SLOTS", "HOMEGROWN", "ASSOCIATION"]:
-		assert_true(block.has(label), "the registration block lost the %s line" % label)
+	assert_true(block.is_empty(),
+		"a comfortable club printed a registration block above SQUAD")
 	var squad := WikiModel.repo().squad(club_id)
 	var weak := str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id <> ? AND club_id <> '' AND age >= 21 "
