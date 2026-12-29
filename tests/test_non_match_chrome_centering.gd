@@ -31,6 +31,10 @@ func _baseline(label: Label, font: Font, size: int) -> float:
 	return label.position.y + ChromeRhythm.ascent(font, size)
 
 
+func _tap_h(base: float, touch: bool) -> float:
+	return maxf(base, 44.0) if touch else base
+
+
 func _label_baseline(label: Label) -> float:
 	var px: int = label.get_theme_font_size("font_size")
 	var font: Font = label.get_theme_font("font")
@@ -194,9 +198,9 @@ func test_market_field_and_outcome_body_use_the_shared_rhythm() -> void:
 		assert_almost_eq(_baseline(value, UiTheme.bold(), 12),
 			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), 12), 0.01,
 			"the market field left the row baseline at %s" % profile["name"])
-		var outcome := MarketBoardChrome.make_outcome(focus, 0)
+		var outcome := MarketBoardOutcome.make_outcome(focus, 0)
 		var card := Rect2(10.0, 80.0, 300.0, 72.0)
-		MarketBoardChrome.outcome_at(outcome, card,
+		MarketBoardOutcome.outcome_at(outcome, card,
 			{"sold": false, "body": "NO BIDS"})
 		var body := outcome.get_node("Body") as Label
 		assert_true(body.visible,
@@ -412,8 +416,10 @@ func test_europe_stage_table_rows_and_header_centre_every_column() -> void:
 func test_teams_of_interest_rows_and_remove_doors_centre_their_labels() -> void:
 	for profile in PROFILES:
 		_sync(profile)
+		var tag := str(profile["name"])
+		var touch := bool(profile["touch"])
 		var rows := InterestRows.new()
-		var row_h: float = 48.0 if bool(profile["touch"]) else 34.0
+		var row_h: float = 48.0 if touch else 34.0
 		var club := {"name": "Manchester United", "abbr": "MUN",
 			"color": UiTheme.color(&"gold")}
 		var result_rect := Rect2(10.0, 20.0, 520.0, row_h)
@@ -423,19 +429,19 @@ func test_teams_of_interest_rows_and_remove_doors_centre_their_labels() -> void:
 		var add_door := result.get_node("Door") as Label
 		assert_eq(name.get_theme_font_size("font_size"),
 			ChromeDensity.read_size(InterestRows.RESULT_NAME_SIZE),
-			"a ToI result name ignored display density at %s" % profile["name"])
+			"a ToI result name ignored display density at %s" % tag)
 		assert_almost_eq(_baseline(name, UiTheme.bold(), InterestRows.RESULT_NAME_SIZE),
 			ChromeRhythm.row_baseline(row_h, UiTheme.bold(),
 				InterestRows.RESULT_NAME_SIZE), 0.01,
-			"a ToI result name left its baseline at %s" % profile["name"])
+			"a ToI result name left its baseline at %s" % tag)
 		assert_eq(add_door.get_theme_font_size("font_size"),
 			ChromeDensity.read_size(InterestRows.RESULT_DOOR_SIZE),
-			"a ToI ADD door ignored display density at %s" % profile["name"])
+			"a ToI ADD door ignored display density at %s" % tag)
 		assert_almost_eq(_baseline(add_door, UiTheme.bold(),
 			InterestRows.RESULT_DOOR_SIZE),
 			ChromeRhythm.row_baseline(row_h, UiTheme.bold(),
 				InterestRows.RESULT_DOOR_SIZE), 0.01,
-			"a ToI ADD door left its baseline at %s" % profile["name"])
+			"a ToI ADD door left its baseline at %s" % tag)
 		rows.player_result_at(focus, 0, result_rect,
 			{"name": "Alpha", "pos": "ST", "ovr": 80})
 		var player_result := rows.controls("result")[0] as Panel
@@ -445,51 +451,224 @@ func test_teams_of_interest_rows_and_remove_doors_centre_their_labels() -> void:
 			InterestRows.RESULT_NAME_SIZE),
 			ChromeRhythm.row_baseline(row_h, UiTheme.bold(),
 				InterestRows.RESULT_NAME_SIZE), 0.01,
-			"a ToI player result name left its baseline at %s" % profile["name"])
+			"a ToI player result name left its baseline at %s" % tag)
 		assert_almost_eq(_baseline(player_door, UiTheme.bold(),
 			InterestRows.RESULT_DOOR_SIZE),
 			ChromeRhythm.row_baseline(row_h, UiTheme.bold(),
 				InterestRows.RESULT_DOOR_SIZE), 0.01,
-			"a ToI player ADD door left its baseline at %s" % profile["name"])
-		var club_rect := Rect2(10.0, 70.0, 520.0, row_h)
-		rows.club_at(focus, 0, club_rect, club)
+			"a ToI player ADD door left its baseline at %s" % tag)
+
+		var club_sizes := InterestRows.club_sizes()
+		var club_h: float = InterestRows.club_height(48.0 if touch else LeagueExtra.ROW_H)
+		var club_rect := Rect2(10.0, 70.0, 520.0, club_h)
+		var reserve := LeaguePlaceSheet.ROW_RESERVE
+		rows.club_at(focus, 0, club_rect, {
+			"name": "Wolverhampton Wanderers Athletic Club",
+			"abbr": "WOLVERHAMPTON ATHLETIC", "color": UiTheme.color(&"gold")}, reserve)
 		var shortlist := rows.controls("club")[0] as Panel
 		var shortlist_name := shortlist.get_node("Name") as Label
-		assert_eq(shortlist_name.get_theme_font_size("font_size"),
-			ChromeDensity.read_size(InterestRows.CLUB_NAME_SIZE),
-			"a ToI shortlist name ignored display density at %s" % profile["name"])
-		assert_almost_eq(_baseline(shortlist_name, UiTheme.bold(),
-			InterestRows.CLUB_NAME_SIZE),
-			ChromeRhythm.row_baseline(row_h, UiTheme.bold(),
-				InterestRows.CLUB_NAME_SIZE), 0.01,
-			"a ToI shortlist name left its baseline at %s" % profile["name"])
-		var remove_rect := Rect2(440.0, 70.0, 88.0, 26.0 if not bool(profile["touch"]) else 44.0)
+		var shortlist_abbr := shortlist.get_node("Abbr") as Label
+		assert_eq(shortlist_name.get_theme_font_size("font_size"), club_sizes.x,
+			"a ToI shortlist name did not take the primary pair size at %s" % tag)
+		assert_eq(shortlist_abbr.get_theme_font_size("font_size"), club_sizes.y,
+			"a ToI shortlist abbr did not take the secondary pair size at %s" % tag)
+		var club_bases: Array = ChromeRhythm.stack_baselines(club_rect.size.y,
+			ChromeRhythm.ROW_PAD, UiTheme.bold(), club_sizes.x, club_sizes.y,
+			ChromeRhythm.CLEAR)
+		assert_almost_eq(_baseline(shortlist_name, UiTheme.bold(), club_sizes.x),
+			float(club_bases[0]), 0.01,
+			"a ToI shortlist name left its top stack baseline at %s" % tag)
+		assert_almost_eq(_baseline(shortlist_abbr, UiTheme.medium(), club_sizes.y),
+			float(club_bases[1]), 0.01,
+			"a ToI shortlist abbr left its bottom stack baseline at %s" % tag)
+		var name_box := _glyph_box(shortlist_name, UiTheme.bold(), club_sizes.x)
+		var abbr_box := _glyph_box(shortlist_abbr, UiTheme.medium(), club_sizes.y)
+		assert_false(name_box.intersects(abbr_box),
+			"a ToI shortlist name collided with its abbreviation at %s" % tag)
+		assert_gte(abbr_box.position.y - name_box.end.y, 8.0 - 0.01,
+			"a ToI shortlist stack kept under 8 units clear at %s" % tag)
+		assert_gte(name_box.position.y, 4.0 - 0.01,
+			"a ToI shortlist name clipped the top border at %s" % tag)
+		assert_lte(abbr_box.end.y, club_rect.size.y - 4.0 + 0.01,
+			"a ToI shortlist abbr clipped the bottom border at %s" % tag)
+		assert_lte(name_box.end.x, club_rect.size.x - reserve + 0.01,
+			"a ToI shortlist name ran past its right-hand reserve at %s" % tag)
+		assert_lte(abbr_box.end.x, club_rect.size.x - reserve + 0.01,
+			"a ToI shortlist abbr ran past its right-hand reserve at %s" % tag)
+		var remove_rect := Rect2(440.0, 70.0, 88.0, 26.0 if not touch else 44.0)
 		rows.remove_at(focus, 0, remove_rect)
 		var remove := rows.controls("remove")[0] as Panel
 		var remove_label := remove.get_node("Text") as Label
 		assert_eq(remove_label.vertical_alignment, VERTICAL_ALIGNMENT_CENTER,
-			"the REMOVE label is not vertically centred at %s" % profile["name"])
+			"the REMOVE label is not vertically centred at %s" % tag)
 		assert_eq(remove_label.position, Vector2.ZERO,
-			"the REMOVE label left its panel origin at %s" % profile["name"])
+			"the REMOVE label left its panel origin at %s" % tag)
 		assert_eq(remove_label.size, remove_rect.size,
-			"the REMOVE label does not span its door at %s" % profile["name"])
+			"the REMOVE label does not span its door at %s" % tag)
 		assert_eq(remove_label.get_theme_font_size("font_size"),
 			ChromeDensity.read_size(InterestRows.REMOVE_SIZE),
-			"the REMOVE label ignored display density at %s" % profile["name"])
-		var player_rect := Rect2(10.0, 130.0, 520.0, 62.0)
+			"the REMOVE label ignored display density at %s" % tag)
+
+		var player_sizes := InterestRows.player_sizes()
+		var player_h: float = _tap_h(InterestRows.player_height(62.0), touch)
+		var player_rect := Rect2(10.0, 130.0, 520.0, player_h)
 		rows.player_at(focus, 0, player_rect,
-			{"name": "Alpha", "pos": "ST", "ovr": 80, "status": "FORMING",
-				"club": "Manchester United", "next": "2026-09-01"})
+			{"name": "Bukayo Saka Alexander Henry", "pos": "RW", "ovr": 88,
+				"status": "IN DEMAND · 3 BIDS",
+				"club": "Manchester United Football Club", "next": "v MCI · 12/AUG"})
 		var player_panel := rows.controls("player")[0] as Panel
+		var p_name := player_panel.get_node("Name") as Label
+		var p_meta := player_panel.get_node("Meta") as Label
 		var status := player_panel.get_node("Status") as Label
-		assert_eq(status.get_theme_font_size("font_size"),
-			ChromeDensity.read_size(InterestRows.PLAYER_STATUS_SIZE),
-			"a ToI player status ignored display density at %s" % profile["name"])
-		assert_almost_eq(_baseline(status, UiTheme.bold(),
-			InterestRows.PLAYER_STATUS_SIZE),
-			ChromeRhythm.row_baseline(player_rect.size.y, UiTheme.bold(),
-				InterestRows.PLAYER_STATUS_SIZE), 0.01,
-			"a ToI player status left its baseline at %s" % profile["name"])
+		assert_eq(p_name.get_theme_font_size("font_size"), player_sizes.x,
+			"a ToI player name did not take the primary pair size at %s" % tag)
+		assert_eq(p_meta.get_theme_font_size("font_size"), player_sizes.y,
+			"a ToI player meta did not take the secondary pair size at %s" % tag)
+		assert_eq(status.get_theme_font_size("font_size"), player_sizes.y,
+			"a ToI player status did not take the secondary pair size at %s" % tag)
+		var p_bases: Array = ChromeRhythm.stack_baselines(player_rect.size.y,
+			ChromeRhythm.ROW_PAD, UiTheme.bold(), player_sizes.x, player_sizes.y,
+			ChromeRhythm.CLEAR)
+		assert_almost_eq(_baseline(p_name, UiTheme.bold(), player_sizes.x),
+			float(p_bases[0]), 0.01,
+			"a ToI player name left its top stack baseline at %s" % tag)
+		assert_almost_eq(_baseline(p_meta, UiTheme.medium(), player_sizes.y),
+			float(p_bases[1]), 0.01,
+			"a ToI player meta left its bottom stack baseline at %s" % tag)
+		assert_almost_eq(_baseline(status, UiTheme.bold(), player_sizes.y),
+			float(p_bases[0]), 0.01,
+			"a ToI player status left its top stack baseline at %s" % tag)
+		var p_name_box := _glyph_box(p_name, UiTheme.bold(), player_sizes.x)
+		var p_meta_box := _glyph_box(p_meta, UiTheme.medium(), player_sizes.y)
+		var p_status_box := _glyph_box(status, UiTheme.bold(), player_sizes.y)
+		assert_false(p_name_box.intersects(p_meta_box),
+			"a ToI player name collided with its meta line at %s" % tag)
+		assert_gte(p_meta_box.position.y - p_name_box.end.y, 8.0 - 0.01,
+			"a ToI player stack kept under 8 units clear at %s" % tag)
+		assert_gte(p_name_box.position.y, 4.0 - 0.01,
+			"a ToI player name clipped the top border at %s" % tag)
+		assert_lte(p_meta_box.end.y, player_rect.size.y - 4.0 + 0.01,
+			"a ToI player meta clipped the bottom border at %s" % tag)
+		assert_lte(p_status_box.end.x, player_rect.size.x - 100.0 + 0.01,
+			"a ToI player status ran past its right edge at %s" % tag)
+		assert_lte(p_name_box.end.x, p_status_box.position.x - 8.0 + 0.01,
+			"a ToI player name ran into its status at %s" % tag)
+		assert_lte(p_meta_box.end.x, player_rect.size.x - 104.0 + 0.01,
+			"a ToI player meta ran into REMOVE at %s" % tag)
+
+		rows.player_at(focus, 1, player_rect,
+			{"name": "Bukayo Saka Alexander Henry", "pos": "RW", "ovr": 88,
+				"status": "", "club": "Manchester United Football Club",
+				"next": "v MCI · 12/AUG"})
+		var bare_panel := rows.controls("player")[1] as Panel
+		var bare_name := bare_panel.get_node("Name") as Label
+		var bare_box := _glyph_box(bare_name, UiTheme.bold(), player_sizes.x)
+		assert_lte(bare_box.end.x, player_rect.size.x - 104.0 + 0.01,
+			"a statusless ToI player name ran into REMOVE at %s" % tag)
+
+
+func test_long_interest_text_shortens_before_its_right_hand_reserve() -> void:
+	for profile in PROFILES:
+		_sync(profile)
+		var tag := str(profile["name"])
+		var touch := bool(profile["touch"])
+		var rows := InterestRows.new()
+		var club_rect := Rect2(0.0, 0.0, 260.0,
+			InterestRows.club_height(48.0 if touch else 34.0))
+		rows.club_at(focus, 0, club_rect, {
+			"name": "Wolverhampton Wanderers Athletic Club of the Midlands",
+			"abbr": "WOLVERHAMPTON WANDERERS ATHLETIC CLUB",
+			"color": UiTheme.color(&"gold")}, 112.0)
+		var club_panel := rows.controls("club")[0] as Panel
+		assert_true((club_panel.get_node("Name") as Label).text.ends_with("…"),
+			"a long interest club name was not shortened at %s" % tag)
+		assert_true((club_panel.get_node("Abbr") as Label).text.ends_with("…"),
+			"a long interest club abbreviation was not shortened at %s" % tag)
+		var player_rect := Rect2(0.0, 0.0, 260.0,
+			_tap_h(InterestRows.player_height(62.0), touch))
+		rows.player_at(focus, 0, player_rect, {
+			"name": "Bukayo Saka Alexander Henry Junior Okafor", "pos": "RW", "ovr": 88,
+			"status": "IN STAR",
+			"club": "Manchester United Football Club of the North",
+			"next": "v MCI · 12/AUG"})
+		var player_panel := rows.controls("player")[0] as Panel
+		assert_true((player_panel.get_node("Name") as Label).text.ends_with("…"),
+			"a long interest player name was not shortened at %s" % tag)
+		assert_true((player_panel.get_node("Meta") as Label).text.ends_with("…"),
+			"a long interest player meta line was not shortened at %s" % tag)
+
+
+func test_a_pooled_interest_caption_and_note_follow_a_density_change() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	var host := Control.new()
+	host.theme = UiTheme.theme()
+	add_child(host)
+	var board := InterestBoard.new()
+	host.add_child(board)
+	board.size = Vector2(1600.0, 900.0)
+	var first := [
+		{"id": "", "kind": "caption", "label": "YOUR CLUBS",
+			"rect": Rect2(24.0, 40.0, 400.0, InterestBoard.caption_h())},
+		{"id": "", "kind": "note", "label": "No teams yet — search above.",
+			"rect": Rect2(24.0, 68.0, 400.0, InterestBoard.note_h())},
+	]
+	board.settle(first, false)
+	var caption := board._captions[0] as Label
+	var note := board._notes[0] as Label
+	assert_eq(caption.get_theme_font_size("font_size"),
+		ChromeDensity.read_size(InterestBoard.CAPTION_SIZE),
+		"a caption ignored display density")
+	assert_eq(note.get_theme_font_size("font_size"),
+		ChromeDensity.read_size(InterestBoard.NOTE_SIZE),
+		"a note ignored display density")
+	var cap_rect: Rect2 = first[0]["rect"]
+	var note_rect: Rect2 = first[1]["rect"]
+	assert_almost_eq(_label_baseline(caption), cap_rect.position.y
+		+ ChromeRhythm.row_baseline(cap_rect.size.y, UiTheme.bold(),
+			InterestBoard.CAPTION_SIZE), 0.01,
+		"a caption left its band baseline")
+	assert_almost_eq(_label_baseline(note), note_rect.position.y
+		+ ChromeRhythm.row_baseline(note_rect.size.y, UiTheme.medium(),
+			InterestBoard.NOTE_SIZE), 0.01,
+		"a note left its band baseline")
+	var low_baseline := _label_baseline(caption)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
+	var tall := [
+		{"id": "", "kind": "caption", "label": "YOUR CLUBS",
+			"rect": Rect2(24.0, 40.0, 400.0, InterestBoard.caption_h())},
+		{"id": "", "kind": "note", "label": "No teams yet — search above.",
+			"rect": Rect2(24.0, 90.0, 400.0, InterestBoard.note_h())},
+	]
+	assert_gt(float(tall[0]["rect"].size.y), cap_rect.size.y,
+		"a caption band did not grow with the readable floor")
+	assert_gt(float(tall[1]["rect"].size.y), note_rect.size.y,
+		"a note band did not grow with the readable floor")
+	board.settle(tall, false)
+	assert_eq(caption.get_theme_font_size("font_size"),
+		ChromeDensity.read_size(InterestBoard.CAPTION_SIZE),
+		"a pooled caption kept the old font size")
+	assert_eq(note.get_theme_font_size("font_size"),
+		ChromeDensity.read_size(InterestBoard.NOTE_SIZE),
+		"a pooled note kept the old font size")
+	var tall_cap: Rect2 = tall[0]["rect"]
+	var tall_note: Rect2 = tall[1]["rect"]
+	assert_almost_eq(_label_baseline(caption), tall_cap.position.y
+		+ ChromeRhythm.row_baseline(tall_cap.size.y, UiTheme.bold(),
+			InterestBoard.CAPTION_SIZE), 0.01,
+		"a pooled caption kept the old baseline")
+	assert_almost_eq(_label_baseline(note), tall_note.position.y
+		+ ChromeRhythm.row_baseline(tall_note.size.y, UiTheme.medium(),
+			InterestBoard.NOTE_SIZE), 0.01,
+		"a pooled note kept the old baseline")
+	assert_gt(_label_baseline(caption), low_baseline,
+		"the caption baseline did not follow density")
+	var cap_box := _glyph_box(caption, UiTheme.bold(), InterestBoard.CAPTION_SIZE)
+	assert_gte(cap_box.position.y, tall_cap.position.y + 4.0 - 0.01,
+		"a caption clipped its band top")
+	assert_lte(cap_box.end.y, tall_cap.end.y - 4.0 + 0.01,
+		"a caption clipped its band bottom")
+	host.queue_free()
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
 
 
 func test_calendar_day_numbers_and_day_headings_use_the_shared_rhythm() -> void:
@@ -1087,8 +1266,8 @@ func test_sold_outcome_card_scales_metrics_and_contains_its_labels() -> void:
 			card.size.x - pad * 2.0, MarketBoardLayout.outcome_route_h(touch))
 		var metrics := Rect2(card.position.x + pad, route.end.y + 2.0,
 			card.size.x - pad * 2.0, MarketBoardLayout.outcome_metrics_h(touch))
-		var panel := MarketBoardChrome.make_outcome(focus, 0)
-		MarketBoardChrome.outcome_at(panel, card, {"sold": true,
+		var panel := MarketBoardOutcome.make_outcome(focus, 0)
+		MarketBoardOutcome.outcome_at(panel, card, {"sold": true,
 			"seller_name": long_seller, "buyer_name": long_buyer,
 			"seller_flag": seller_flag, "buyer_flag": buyer_flag,
 			"metrics": "ASK £123.4M   FEE £123.4M", "delta": "−£0.6M (−3%)",
@@ -1178,8 +1357,8 @@ func test_package_card_scales_centres_and_fits_every_line() -> void:
 		var height: float = MarketBoardLayout.deal_card_height(bool(profile["touch"]))
 		for extra in [0.0, 20.0]:
 			var rect := Rect2(24.0, 80.0, 420.0, height + extra)
-			var panel := MarketBoardChrome.make_package(focus, 0)
-			MarketBoardChrome.package_at(panel, rect, {"caption": "FEE",
+			var panel := MarketBoardOutcome.make_package(focus, 0)
+			MarketBoardOutcome.package_at(panel, rect, {"caption": "FEE",
 				"fee": "£123,456,789", "line": long_line, "foot": long_foot})
 			var bold := UiTheme.bold()
 			var bases: Array = MarketBoardLayout.package_baselines(rect.size.y)
@@ -1495,6 +1674,7 @@ func test_market_sheet_lines_scale_with_the_readable_text_floor() -> void:
 			var helper: Dictionary = {}
 			var timeline: Dictionary = {}
 			var first_bubble: Rect2 = Rect2()
+			var first_button := Rect2()
 			for item in items:
 				var kind := str((item as Dictionary).get("kind", ""))
 				var label := str((item as Dictionary).get("label", ""))
@@ -1504,12 +1684,15 @@ func test_market_sheet_lines_scale_with_the_readable_text_floor() -> void:
 					status = item
 				elif kind == "caption" and label.begins_with("LIVE BIDS"):
 					header = item
-				elif kind == "note" and label.begins_with("SELECT A BID"):
+				elif kind == "note" and label.begins_with("SELECT A LIVE BID"):
 					helper = item
 				elif kind == "caption" and label == "TIMELINE":
 					timeline = item
 				elif kind == "bubble" and first_bubble == Rect2():
 					first_bubble = (item as Dictionary)["rect"]
+				if str((item as Dictionary).get("id", "")).begins_with(MarketMenu.ACT) \
+						and first_button == Rect2():
+					first_button = (item as Dictionary)["rect"]
 			for need in [[title, "title"], [status, "status"], [header, "header"],
 					[helper, "helper"], [timeline, "timeline"]]:
 				assert_false((need[0] as Dictionary).is_empty(),
@@ -1523,13 +1706,21 @@ func test_market_sheet_lines_scale_with_the_readable_text_floor() -> void:
 				"the title does not clear the status line at %s %s" % [tag, str(vp)])
 			assert_gte(timeline_ink.position.y - helper_ink.end.y, ChromeRhythm.CLEAR - 0.01,
 				"the helper does not clear TIMELINE at %s %s" % [tag, str(vp)])
+			assert_false(first_button == Rect2(), "the war lost its action strip at %s %s"
+				% [tag, str(vp)])
+			assert_almost_eq(first_button.position.y, (helper["rect"] as Rect2).end.y
+				+ MarketMenu.LINE_AFTER, 0.01,
+				"the action strip does not sit under its text line at %s %s" % [tag, str(vp)])
+			assert_gte((timeline["rect"] as Rect2).position.y,
+				first_button.end.y + ChromeRhythm.CLEAR - 0.01,
+				"the action strip does not clear TIMELINE at %s %s" % [tag, str(vp)])
 			if density > 1.0:
 				assert_gte(first_bubble.position.y - header_ink.end.y,
 					ChromeRhythm.CLEAR - 0.01,
 					"the bid heading does not clear the next row at %s %s" % [tag, str(vp)])
 			var title_step: float = (status["rect"] as Rect2).position.y \
 				- (title["rect"] as Rect2).position.y
-			var tail_step: float = (timeline["rect"] as Rect2).position.y \
+			var tail_step: float = first_button.position.y \
 				- (helper["rect"] as Rect2).position.y
 			assert_almost_eq(title_step, want_title_step, 0.01,
 				"the title step is not the shared step at %s %s" % [tag, str(vp)])
@@ -1577,3 +1768,136 @@ func test_market_sheet_lines_scale_with_the_readable_text_floor() -> void:
 			ChromeRhythm.box_h(UiTheme.medium(), 10) + ChromeRhythm.CLEAR)
 		assert_almost_eq(lane.y, 10.0 + want_caption_step + want_note_step, 0.01,
 			"the closed footer step ignored the readable text at %s" % tag)
+
+
+func _strip_war_view() -> Dictionary:
+	var bids: Array = []
+	for i in range(3):
+		bids.append({"id": "bid:%d" % i, "state": MarketWars.ACTIVE,
+			"buyer_name": "Buyer %d" % i, "buyer_id": "ENG-C%d" % i,
+			"buyer_country": "ENG", "fee": 8_000_000 - i * 100_000,
+			"score": 0.9 - float(i) * 0.1, "lead": i == 0, "live": true,
+			"weight": 1.0 - float(i) * 0.12})
+	return {"empty": false, "layout": "open", "state": MarketWars.OPEN, "can_act": true,
+		"touch": false, "player_name": "Probe", "player_id": "p1", "seller_id": "ENG-LIV1",
+		"seller_name": "Liverpool", "seller_country": "ENG", "ask": 8_000_000,
+		"total": 3, "top": bids, "rest": [], "bids": bids, "timeline": [],
+		"closes_on": "2026-08-31", "opens_on": "2026-08-20", "date": "2026-08-20"}
+
+
+func _strip_deal_view(state: String, touch: bool) -> Dictionary:
+	return {"empty": false, "deal_id": "deal:strip:1", "deal": {"kind": "permanent"},
+		"player_id": "P-1", "player_name": "Ada", "from_name": "Arsenal",
+		"to_name": "Chelsea", "from_id": "ENG-ARS1", "to_id": "ENG-CHE1",
+		"from_country": "ENG", "to_country": "ENG", "fee_text": "£5.0M",
+		"wage_text": "£20K/WK", "agent_text": "£0", "bonus_text": "£0",
+		"sell_on_text": "0%", "years": 3, "date": "2026-08-20", "state": state,
+		"reason": "", "clears_on": "", "details": false, "trail": false, "can_act": true,
+		"touch": touch, "window": {"open": true}, "free_agent": false, "timeline": [],
+		"checks": []}
+
+
+func _strip_hub_view(loan: Dictionary, touch: bool) -> Dictionary:
+	return {"windows": [], "any_open": true, "wars": [], "recent_wars": [], "news": [],
+		"free_agents": [], "movers": [], "pipelines": [], "corridors": [],
+		"loans": [loan], "loans_page": {}, "loan_pick": "loan:probe", "touch": touch,
+		"date": "2026-08-20"}
+
+
+func _assert_strip_buttons(items: Array, vp: Vector2, touch: bool, tag: String) -> void:
+	var buttons: Array = []
+	for item in items:
+		var entry: Dictionary = item
+		var full: Rect2 = entry.get("rect", Rect2())
+		assert_gte(full.position.x, -0.01, "a sheet row starts left of the screen %s" % tag)
+		assert_lte(full.end.x, vp.x + 0.01, "a sheet row runs past the right edge %s" % tag)
+		if str(entry.get("id", "")).begins_with(MarketMenu.ACT):
+			buttons.append(entry)
+	for entry in buttons:
+		var rect: Rect2 = entry["rect"]
+		var label := str(entry.get("label", ""))
+		var size := 15 if bool(entry.get("primary", false)) else 12
+		assert_false(bool(entry.get("pinned", false)), "a strip button is pinned %s" % tag)
+		assert_gte(rect.position.x, 24.0 - 0.01, "a strip button starts left of the margin %s" % tag)
+		assert_lte(rect.end.x, vp.x - 24.0 + 0.01, "a strip button runs past the margin %s" % tag)
+		if touch:
+			assert_gte(rect.size.y, 44.0, "a touch strip button is under 44 %s" % tag)
+		assert_gte(rect.size.y, 44.0, "a strip button is under 44 %s" % tag)
+		assert_true(ChromeRhythm.holds(label, UiTheme.bold(), size,
+			rect.size.x - ChromeRhythm.INSET_X * 2.0),
+			"a strip button cuts its label %s %s" % [label, tag])
+	for i in range(buttons.size()):
+		for j in range(i + 1, buttons.size()):
+			var a: Rect2 = (buttons[i] as Dictionary)["rect"]
+			var b: Rect2 = (buttons[j] as Dictionary)["rect"]
+			assert_lte(a.intersection(b).get_area(), 0.01,
+				"two strip buttons overlap %s" % tag)
+	for i in range(1, buttons.size()):
+		var first: Rect2 = (buttons[0] as Dictionary)["rect"]
+		var other: Rect2 = (buttons[i] as Dictionary)["rect"]
+		if is_equal_approx(first.position.y, other.position.y):
+			assert_almost_eq(other.size.x, first.size.x, 0.01,
+				"buttons in one row differ in width %s" % tag)
+
+
+func _assert_strip_line(items: Array, label: String, vp: Vector2, tag: String) -> void:
+	var found := false
+	for item in items:
+		var entry: Dictionary = item
+		if str(entry.get("kind", "")) != "note" or str(entry.get("label", "")) != label:
+			continue
+		found = true
+		var rect: Rect2 = entry["rect"]
+		assert_gte(rect.position.x, 24.0 - 0.01, "a strip line starts left of the margin %s" % tag)
+		assert_lte(rect.end.x, vp.x - 24.0 + 0.01, "a strip line runs past the margin %s" % tag)
+		assert_true(ChromeRhythm.holds(label, UiTheme.medium(), SheetLane.NOTE_TEXT_SIZE,
+			rect.size.x), "a strip line clips its words %s %s" % [label, tag])
+	assert_true(found, "the strip lost its line %s %s" % [label, tag])
+
+
+func test_market_strips_fit_every_size_and_readable_floor() -> void:
+	for density in [1.0, 2.0, 2.5]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		for raw_vp in [Vector2(1600, 900), Vector2(1000, 700), Vector2(999, 700),
+				Vector2(913, 411), Vector2(411, 914), Vector2(360, 640)]:
+			var vp: Vector2 = raw_vp
+			for touch in [false, true]:
+				var tag := "density %s at %s touch %s" % [str(density), str(vp), str(touch)]
+				var war := _strip_war_view()
+				war["touch"] = touch
+				var war_items: Array = LeagueWarSheet.new().layout(vp, war)
+				_assert_strip_buttons(war_items, vp, touch, "war idle " + tag)
+				_assert_strip_line(war_items, "SELECT A LIVE BID TO FORCE A WINNER", vp,
+					"war idle " + tag)
+				war["pick"] = "bid:0"
+				var selected_items: Array = LeagueWarSheet.new().layout(vp, war)
+				_assert_strip_buttons(selected_items, vp, touch, "war selected " + tag)
+				_assert_strip_line(selected_items,
+					"SELECTED · BUYER 0 · %s" % MarketCurrency.format(8_000_000), vp,
+					"war selected " + tag)
+				var deal := _strip_deal_view("proposed", touch)
+				var deal_items: Array = LeagueDealSheet.new().layout(vp, deal)
+				_assert_strip_buttons(deal_items, vp, touch, "deal " + tag)
+				_assert_strip_line(deal_items, "STEP IN ON THIS DEAL", vp, "deal " + tag)
+				var stopped := _strip_deal_view("failed", touch)
+				var stopped_items: Array = LeagueDealSheet.new().layout(vp, stopped)
+				_assert_strip_buttons(stopped_items, vp, touch, "deal failed " + tag)
+				_assert_strip_line(stopped_items, "REWRITE TERMS TO RE-OPEN THIS DEAL", vp,
+					"deal failed " + tag)
+				var shut := _strip_deal_view("clearance_pending", touch)
+				shut["window"] = {"open": false, "opens_on": "2027-01-01"}
+				shut["free_agent"] = false
+				var shut_items: Array = LeagueDealSheet.new().layout(vp, shut)
+				_assert_strip_buttons(shut_items, vp, touch, "deal shut " + tag)
+				_assert_strip_line(shut_items, "WINDOW SHUT · TERMS CANNOT CHANGE", vp,
+					"deal shut " + tag)
+				var loan := {"id": "loan:probe", "player_id": "p1", "player_name": "Player",
+					"loanee_name": "Arsenal", "loanee_club_id": "ENG-ARS1",
+					"loanee_country": "ENG", "end_date": "2027-05-31", "exercise_deal": "",
+					"can_recall": true, "can_exercise": false}
+				var hub := _strip_hub_view(loan, touch)
+				var hub_items: Array = LeagueTransferSheet.new().layout(vp, hub)
+				_assert_strip_buttons(hub_items, vp, touch, "hub " + tag)
+				_assert_strip_line(hub_items, "RECALL ONLY · NO OPTION TO BUY", vp,
+					"hub " + tag)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)

@@ -234,6 +234,7 @@ static func open_hub(screen) -> void:
 static func go(screen, next: String) -> void:
 	if next != screen.mode:
 		screen.pages.push_page()
+		LeagueMarketNotice.clear(screen)
 	screen.mode = next
 
 

@@ -4,6 +4,7 @@ extends Node
 
 const SCENARIOS := ["all-leagues-create", "busy-continue", "market-window", "match-watch",
 	"goal-clip", "live"]
+const EPOCHS := ["europe", "south_america"]
 const BUSY_DUE := 40
 const BUSY_WALK := 90
 const MARKET_DAYS := 21
@@ -15,6 +16,7 @@ var scenario := ""
 var perf_hud := false
 var enabled := false
 var seed_value := 1200
+var profile_epoch := "europe"
 
 var save_dir := ""
 var cache_dir := ""
@@ -36,6 +38,13 @@ func parse(args: Array = OS.get_cmdline_user_args()) -> void:
 					scenario, ", ".join(PackedStringArray(SCENARIOS))])
 		elif a.begins_with("--profile-seed="):
 			seed_value = int(a.substr(15))
+		elif a.begins_with("--profile-epoch="):
+			var chosen := str(a.substr(16)).strip_edges()
+			if EPOCHS.has(chosen):
+				profile_epoch = chosen
+			else:
+				printerr("PROFILE unknown epoch '%s' (want %s)" % [
+					chosen, ", ".join(PackedStringArray(EPOCHS))])
 		elif a == "--perf-hud":
 			perf_hud = true
 

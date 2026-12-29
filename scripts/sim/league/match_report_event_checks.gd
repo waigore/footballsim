@@ -15,6 +15,7 @@ static func collect() -> Array:
 	found.append_array(_goal_count())
 	found.append_array(_own_goal())
 	found.append_array(_own_goal_persisted())
+	found.append_array(_summary_only())
 	return found
 
 
@@ -140,7 +141,9 @@ static func _defender_goals(rows: Array) -> Dictionary:
 	if players.is_empty():
 		return out
 	for row in PLDatabase.select_in(
-			"SELECT player_id, club_id, competition_id, COALESCE(SUM(goals), 0) AS goals "
+			"SELECT player_id, club_id, competition_id, "
+			+ "COALESCE(SUM(CASE WHEN goals > COALESCE(summary_goals, 0) "
+			+ "THEN goals - COALESCE(summary_goals, 0) ELSE 0 END), 0) AS goals "
 			+ "FROM league_player_stat WHERE", "player_id", players,
 			" GROUP BY player_id, club_id, competition_id"):
 		out[_slot_key(str(row["player_id"]), str(row["club_id"]),
@@ -184,7 +187,8 @@ static func _goal_count() -> Array:
 	sql += "SUM(CASE WHEN e.club_id = f.home_club_id THEN 1 ELSE 0 END) AS home_events, "
 	sql += "SUM(CASE WHEN e.club_id = f.away_club_id THEN 1 ELSE 0 END) AS away_events "
 	sql += "FROM league_fixture f LEFT JOIN match_event e ON e.fixture_id = f.id "
-	sql += "AND e.kind = 'goal' WHERE f.status = 'played' GROUP BY f.id LIMIT 4000;"
+	sql += "AND e.kind = 'goal' WHERE f.status = 'played' "
+	sql += "AND COALESCE(f.summary_only, 0) = 0 GROUP BY f.id LIMIT 4000;"
 	for row in PLDatabase.rows(sql):
 		var fixture := str(row.get("fixture_id", ""))
 		var home := int(row.get("home_goals", 0))
@@ -197,6 +201,33 @@ static func _goal_count() -> Array:
 			found.append(breach(MatchReportConstraints.ID_GOAL_COUNT,
 				"the away score %d has %d goal events (%s)" % [away,
 				int(row.get("away_events", 0)), fixture]))
+	return found
+
+
+static func _summary_only() -> Array:
+	var found: Array = []
+	if not PLDatabase.table_exists("save_meta") or not PLDatabase.table_exists("league_fixture"):
+		return found
+	var opening := str(PLDatabase.row(
+		"SELECT value FROM save_meta WHERE key = 'opening_date';").get("value", ""))
+	var sql := "SELECT f.id AS fixture_id, f.kickoff, "
+	sql += "(SELECT COUNT(*) FROM match_event e WHERE e.fixture_id = f.id) AS events, "
+	sql += "(SELECT COUNT(*) FROM goal_highlight g WHERE g.fixture_id = f.id) AS clips "
+	sql += "FROM league_fixture f WHERE f.status = 'played' "
+	sql += "AND COALESCE(f.summary_only, 0) = 1 LIMIT 4000;"
+	for row in PLDatabase.rows(sql):
+		var fixture := str(row.get("fixture_id", ""))
+		if opening == "" or str(row.get("kickoff", "")) >= opening:
+			found.append(breach(MatchReportConstraints.ID_SUMMARY_ONLY,
+				"a summary-only fixture is dated on or after opening_date (%s)" % fixture))
+		if int(row.get("events", 0)) != 0:
+			found.append(breach(MatchReportConstraints.ID_SUMMARY_ONLY,
+				"a summary-only fixture holds %d match_event rows (%s)"
+				% [int(row.get("events", 0)), fixture]))
+		if int(row.get("clips", 0)) != 0:
+			found.append(breach(MatchReportConstraints.ID_SUMMARY_ONLY,
+				"a summary-only fixture holds %d goal_highlight rows (%s)"
+				% [int(row.get("clips", 0)), fixture]))
 	return found
 
 

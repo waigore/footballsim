@@ -143,6 +143,31 @@ static func post_in_season(club_id: String, date: String, season_index: int, kin
 		[amount, date, club_id])
 
 
+static func credit_cash_many(cash: Dictionary) -> bool:
+	if cash.is_empty():
+		return true
+	var cash_cases := PackedStringArray()
+	var date_cases := PackedStringArray()
+	var binds: Array = []
+	var marks := PackedStringArray()
+	for club in cash.keys():
+		cash_cases.append("WHEN ? THEN ?")
+		binds.append(str(club))
+		binds.append(int((cash[club] as Dictionary)["amount"]))
+	for club in cash.keys():
+		date_cases.append("WHEN ? THEN ?")
+		binds.append(str(club))
+		binds.append(str((cash[club] as Dictionary)["date"]))
+	for club in cash.keys():
+		marks.append("?")
+		binds.append(str(club))
+	return PLDatabase.execute(
+		"UPDATE club_finance SET cash = cash + CASE club_id "
+		+ " ".join(cash_cases) + " ELSE 0 END, updated_on = CASE club_id "
+		+ " ".join(date_cases) + " ELSE updated_on END WHERE club_id IN ("
+		+ ", ".join(marks) + ");", binds)
+
+
 static func can_afford(club_id: String, amount: int) -> bool:
 	return cash(club_id) >= amount
 

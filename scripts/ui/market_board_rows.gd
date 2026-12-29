@@ -126,7 +126,9 @@ static func _bid_spec(item: Dictionary) -> Dictionary:
 		right = "%s · HIGHEST" % right
 	var style := {"body": true, "left_ink": UiTheme.color(&"text") if live \
 		else UiTheme.color(&"dim"), "right_ink": UiTheme.color(&"gold") if live \
-		else UiTheme.color(&"dim"), "right_bold": true}
+		else UiTheme.color(&"dim"), "right_bold": true,
+		"pickable": live and bool(item.get("pickable", false)),
+		"selected": bool(item.get("selected", false))}
 	if not live:
 		var shown_state := str(bid.get("state", "")).to_upper()
 		if shown_state != "":

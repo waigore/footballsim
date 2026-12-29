@@ -63,26 +63,15 @@ func settle(items: Array) -> void:
 
 
 func _caption(index: int) -> Label:
-	while _captions.size() <= index:
-		var label := WikiText.label(self, "Caption%d" % _captions.size(), 10, true,
-			UiTheme.color(&"gold"))
-		_captions.append(label)
-	return _captions[index] as Label
+	return WikiNodePool.borrow(_captions, self, "Caption", index, func() -> Control:
+		return WikiText.new_label(10, true, UiTheme.color(&"gold"))) as Label
 
 
 func _card(index: int) -> CupCard:
-	while _cards.size() <= index:
-		var card := CupCard.new()
-		card.name = "Card%d" % _cards.size()
-		add_child(card)
-		_cards.append(card)
-	return _cards[index] as CupCard
+	return WikiNodePool.borrow(_cards, self, "Card", index,
+		func() -> Control: return CupCard.new()) as CupCard
 
 
 func _chip(index: int) -> ChipPill:
-	while _chips.size() <= index:
-		var chip := ChipPill.new()
-		chip.name = "Chip%d" % _chips.size()
-		add_child(chip)
-		_chips.append(chip)
-	return _chips[index] as ChipPill
+	return WikiNodePool.borrow(_chips, self, "Chip", index,
+		func() -> Control: return ChipPill.new()) as ChipPill

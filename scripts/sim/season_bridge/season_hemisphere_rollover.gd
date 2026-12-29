@@ -26,19 +26,18 @@ static func archive(season: LeagueSeason, hemisphere: String, played_index: int)
 	var comps := SeasonHemisphere.competitions(season, hemisphere)
 	var written := 0
 	var rows: Array = []
-	for row in season.record.standings.table():
-		var cid := str(row.get("competition_id", ""))
-		if not comps.has(cid):
-			continue
-		rows.append([played_index, cid, str(row.get("club_id", "")),
-			str(row.get("club_name", "")), int(row.get("position", 0)),
-			int(row.get("played", 0)), int(row.get("won", 0)), int(row.get("drawn", 0)),
-			int(row.get("lost", 0)), int(row.get("gf", 0)), int(row.get("ga", 0)),
-			int(row.get("points", 0))])
-		written += 1
+	for cid in comps:
+		for raw in season.record.standings.table(str(cid)):
+			var row: Dictionary = raw
+			rows.append([played_index, str(cid), str(row.get("club_id", "")),
+				str(row.get("club_name", "")), int(row.get("position", 0)),
+				int(row.get("played", 0)), int(row.get("won", 0)), int(row.get("drawn", 0)),
+				int(row.get("lost", 0)), int(row.get("gf", 0)), int(row.get("ga", 0)),
+				int(row.get("points", 0)), str(row.get("group", ""))])
+			written += 1
 	PLDatabase.insert_many("season_archive", ["season_index", "competition_id", "club_id",
-		"club_name", "position", "played", "won", "drawn", "lost", "gf", "ga", "points"],
-		rows, "REPLACE")
+		"club_name", "position", "played", "won", "drawn", "lost", "gf", "ga", "points",
+		"group_id"], rows, "REPLACE")
 	return written
 
 
@@ -62,6 +61,8 @@ static func install_fixtures(season: LeagueSeason, hemisphere_comps: Array, inde
 		rules["season_end"] = FixtureCalendar.add_years(str(rules.get("season_end", "")), 1)
 		LeagueRules.write(str(cid), rules)
 		season.save.rules_by[str(cid)] = LeagueRules.normalize(rules)
+		if LeagueGroups.regional(str(cid)):
+			LeagueGroups.write_regional(str(cid), rules)
 		var built := LeagueSeasonBoot.build_fixtures("generated", rules, seed + index * 7919,
 			str(cid))
 		if not built.is_empty() and season.record.fixtures.install(built, str(cid), false):

@@ -26,7 +26,9 @@ var _switch_rows := StartSwitches.new()
 
 var _countries: Array = []
 var _country_rules: Array = []
+var _region_heads: Array = []
 var _captions: Array = []
+var _notes: Array = []
 var _fields: Array = []
 var _choices: Array = []
 var _floors: Array = []
@@ -56,7 +58,9 @@ func controls(kind: String) -> Array:
 func _publish() -> void:
 	_countries = _pool("country")
 	_country_rules = _pool("country_rule")
+	_region_heads = _pool("region_head")
 	_captions = _pool("caption")
+	_notes = _pool("note")
 	_fields = _pool("field")
 	_choices = _pool("choice")
 	_floors = _pool("floor")
@@ -68,9 +72,9 @@ func _publish() -> void:
 
 func settle(items: Array, live: bool) -> void:
 	hints.clear()
-	var used := {"country": 0, "caption": 0, "field": 0, "choice": 0, "button": 0,
-		"switch": 0, "nation": 0, "floor": 0, "tick": 0, "region": 0, "continental": 0,
-		"cue": 0}
+	var used := {"country": 0, "caption": 0, "note": 0, "field": 0, "choice": 0, "button": 0,
+		"switch": 0, "nation": 0, "floor": 0, "tick": 0, "region": 0, "region_head": 0,
+		"continental": 0, "cue": 0}
 	var rows: Array = []
 	var switches: Array = []
 	for item in items:
@@ -87,6 +91,8 @@ func settle(items: Array, live: bool) -> void:
 				_country_at(used["country"], rect, item)
 			"caption":
 				_caption_at(used["caption"], rect, item)
+			"note":
+				_note_at(used["note"], rect, item)
 			"field":
 				_field_at(used["field"], rect, item, live)
 			"choice":
@@ -99,6 +105,8 @@ func settle(items: Array, live: bool) -> void:
 				_tick_at(used["tick"], rect, item)
 			"region":
 				_region_at(used["region"], rect, item)
+			"region_head":
+				_region_head_at(used["region_head"], rect, item)
 			"continental":
 				_continental_at(used["continental"], rect, item)
 			"button":
@@ -118,6 +126,7 @@ func settle(items: Array, live: bool) -> void:
 func _country_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var label := BoardPool.leaf(_pool("country"), self, index, "Country",
 		ChromeDensity.read_size(COUNTRY_SIZE), true, &"gold")
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(COUNTRY_SIZE))
 	_label_at(label, rect, str(item.get("label", "")))
 	var rule := BoardPool.rule(_pool("country_rule"), self, index, "CountryRule")
 	rule.position = Vector2(rect.position.x, rect.end.y + COUNTRY_RULE_DROP)
@@ -134,6 +143,14 @@ func _label_at(label: Label, rect: Rect2, text: String) -> void:
 func _caption_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var label := BoardPool.leaf(_pool("caption"), self, index, "Caption",
 		ChromeDensity.read_size(CAPTION_SIZE), true, &"dim")
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CAPTION_SIZE))
+	_label_at(label, rect, str(item.get("label", "")))
+
+
+func _note_at(index: int, rect: Rect2, item: Dictionary) -> void:
+	var label := BoardPool.leaf(_pool("note"), self, index, "Note",
+		ChromeDensity.read_size(CAPTION_SIZE), false, &"dim")
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CAPTION_SIZE))
 	_label_at(label, rect, str(item.get("label", "")))
 
 
@@ -173,6 +190,8 @@ func _choice_at(index: int, rect: Rect2, item: Dictionary) -> void:
 		ChromeDensity.read_size(CHOICE_SIZE), true, &"text"), rect,
 		UiTheme.color(&"gold").darkened(0.1) if chosen else UiTheme.color(&"panel"), 6,
 		UiTheme.color(&"gold") if chosen else UiTheme.color(&"border"))
+	var label := panel.get_node("Text") as Label
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CHOICE_SIZE))
 	BoardPool.centred(panel, "Text", str(item.get("label", "")),
 		UiTheme.color(&"ink") if chosen else UiTheme.color(&"text"), CHOICE_SIZE)
 
@@ -192,6 +211,8 @@ func _button_at(index: int, rect: Rect2, item: Dictionary) -> void:
 		ink = UiTheme.color(&"ink")
 	var panel := BoardPool.at(BoardPool.texted(_pool("button"), self, index, "Button",
 		ChromeDensity.read_size(FIELD_SIZE), true, &"text"), rect, fill, 7, edge)
+	var label := panel.get_node("Text") as Label
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(FIELD_SIZE))
 	BoardPool.centred(panel, "Text", str(item.get("label", "")), ink, FIELD_SIZE)
 
 
@@ -200,6 +221,8 @@ func _cue_at(index: int, rect: Rect2, item: Dictionary) -> void:
 		rect, UiTheme.color(&"panel"), 7, UiTheme.color(&"border"))
 	var caption := panel.get_node("Caption") as Label
 	var value := panel.get_node("Value") as Label
+	caption.add_theme_font_size_override("font_size", ChromeDensity.read_size(CAPTION_SIZE))
+	value.add_theme_font_size_override("font_size", ChromeDensity.read_size(CUE_VALUE_SIZE))
 	var caption_text := str(item.get("caption", ""))
 	caption.visible = caption_text != ""
 	if caption.visible:
@@ -225,15 +248,18 @@ func _build_cue(panel: Panel) -> void:
 
 
 func _head_leaf(pool: Array, index: int, rect: Rect2, item: Dictionary) -> void:
-	var label := BoardPool.leaf(pool, self, index, "Nation",
-		ChromeDensity.read_size(COUNTRY_SIZE), true, &"text")
+	var px: int = ChromeDensity.read_size(COUNTRY_SIZE)
+	var label := BoardPool.leaf(pool, self, index, "Nation", px, true, &"text")
+	label.add_theme_font_size_override("font_size", px)
 	label.clip_text = true
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_label_at(label, rect, str(item.get("label", "")))
 
 
 func _floor_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var select := _floor_control(index)
+	var select: FloorSelect = _seat("floor", index, "Floor",
+		func() -> Control: return FloorSelect.new()) as FloorSelect
 	select.set_options(LeagueWizardNations.labels_of(item.get("options", [])), 0)
 	select.index = _floor_choice(item)
 	select.set_open(bool(item.get("open", false)))
@@ -242,33 +268,39 @@ func _floor_at(index: int, rect: Rect2, item: Dictionary) -> void:
 
 
 func _tick_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var tick := _tick_control(index, "tick")
+	var tick: TickButton = _seat("tick", index, "TickTick",
+		func() -> Control: return TickButton.new()) as TickButton
+	for leaf_name in ["Text", "Reason"]:
+		var leaf := tick.get_node_or_null(leaf_name) as Label
+		if leaf != null:
+			leaf.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	tick.setup(str(item.get("label", "")), bool(item.get("selected", false)),
 		bool(item.get("disabled", false)), str(item.get("reason", "")))
 	tick.settle(rect)
+	var hint := str(item.get("hint", ""))
+	if hint != "" and hints != null:
+		hints.add_text(rect, hint, true)
 
 
 func _region_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var tick := _region_control(index)
+	var tick: LeagueRegionTick = _seat("region", index, "RegionTick",
+		func() -> Control: return LeagueRegionTick.new()) as LeagueRegionTick
 	tick.setup(str(item.get("label", "")), bool(item.get("selected", false)),
 		bool(item.get("partial", false)))
 	tick.settle(rect)
 
 
-func _region_control(index: int) -> LeagueRegionTick:
-	var seats: Array = _pool("region")
-	while seats.size() <= index:
-		var tick := LeagueRegionTick.new()
-		tick.name = "RegionTick%d" % seats.size()
-		add_child(tick)
-		seats.append(tick)
-	var out: LeagueRegionTick = seats[index]
-	out.visible = true
-	return out
+func _region_head_at(index: int, rect: Rect2, item: Dictionary) -> void:
+	var head: LeagueRegionHead = _seat("region_head", index, "RegionHead",
+		func() -> Control: return LeagueRegionHead.new()) as LeagueRegionHead
+	head.setup(str(item.get("label", "")), str(item.get("summary", "")),
+		bool(item.get("expanded", true)))
+	head.settle(rect, float(item.get("rule_w", rect.size.x)))
 
 
 func _continental_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var tick := _tick_control(index, "continental")
+	var tick: TickButton = _seat("continental", index, "ContinentalTick",
+		func() -> Control: return TickButton.new()) as TickButton
 	tick.label = str(item.get("label", ""))
 	tick.reason = str(item.get("sub", ""))
 	tick.setup(str(item.get("label", "")), bool(item.get("selected", false)),
@@ -277,26 +309,8 @@ func _continental_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	tick.settle(rect)
 
 
-func _floor_control(index: int) -> FloorSelect:
-	var seats: Array = _pool("floor")
-	while seats.size() <= index:
-		var select := FloorSelect.new()
-		select.name = "Floor%d" % seats.size()
-		add_child(select)
-		seats.append(select)
-	var out: FloorSelect = seats[index]
-	out.visible = true
-	return out
-
-
-func _tick_control(index: int, kind: String = "tick") -> TickButton:
-	var seats: Array = _pool(kind)
-	while seats.size() <= index:
-		var tick := TickButton.new()
-		tick.name = "%sTick%d" % [kind.capitalize(), seats.size()]
-		add_child(tick)
-		seats.append(tick)
-	var out: TickButton = seats[index]
+func _seat(kind: String, index: int, prefix: String, make: Callable) -> Control:
+	var out := WikiNodePool.borrow(_pool(kind), self, prefix, index, make) as Control
 	out.visible = true
 	return out
 

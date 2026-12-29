@@ -52,6 +52,9 @@ static func turn_page(screen: Object, tail: String) -> bool:
 		index += 1
 	pages[key] = index
 	screen.state.market_pages = pages
+	if key == "loans":
+		screen.state.loan_pick = ""
+	LeagueMarketNotice.clear(screen)
 	screen.refresh()
 	return true
 
@@ -74,14 +77,20 @@ static func pick(screen: Object, bid_id: String) -> void:
 	if bid_id == "" or live_bid(screen, bid_id).is_empty():
 		return
 	screen.state.war_pick = "" if str(screen.state.war_pick) == bid_id else bid_id
+	LeagueMarketNotice.clear(screen)
 	screen.refresh()
+	if str(screen.state.war_pick) != "":
+		LeagueMarketScroll.reveal(screen, "war:pick:" + bid_id)
 
 
 static func pick_loan(screen: Object, loan_id: String) -> void:
 	if loan_id == "":
 		return
 	screen.state.loan_pick = "" if str(screen.state.loan_pick) == loan_id else loan_id
+	LeagueMarketNotice.clear(screen)
 	screen.refresh()
+	if str(screen.state.loan_pick) != "":
+		LeagueMarketScroll.reveal(screen, "loan:pick:" + loan_id)
 
 
 static func ask(screen: Object, verb: String) -> void:
@@ -90,6 +99,7 @@ static func ask(screen: Object, verb: String) -> void:
 	var script := ask_copy(screen, verb)
 	if script.is_empty():
 		return
+	LeagueMarketNotice.clear(screen)
 	screen.market_confirm.ask(verb, str(script.get("rest", "")),
 		str(script.get("title", "")), str(script.get("body", "")), str(script.get("ok", "")))
 	screen.refresh()
@@ -103,7 +113,7 @@ static func enabled(screen: Object, verb: String) -> bool:
 		"blockwar":
 			return bool(LeagueMarketWarView.war(screen).get("can_act", false))
 		"force", "forceback", "block", "rewrite":
-			return LeagueDealSheet.can_show_strip(LeagueMarketDealView.deal(screen))
+			return LeagueDealSheet.verb_enabled(LeagueMarketDealView.deal(screen), verb)
 		"recall":
 			var loan := loan_of(screen)
 			return not loan.is_empty() and bool(loan.get("can_recall", false))
@@ -228,6 +238,10 @@ static func god(screen: Object, rest: String) -> void:
 	var date := ""
 	if screen.season != null and screen.season.save != null:
 		date = screen.season.save.current_date()
+	var before_loan := {}
+	if verb == "recall" or verb == "exercise":
+		before_loan = _loan_row(screen, deal_id)
+	LeagueMarketNotice.clear(screen)
 	var out := {}
 	match verb:
 		"force":
@@ -256,9 +270,60 @@ static func god(screen: Object, rest: String) -> void:
 					date)
 		"blockwar":
 			out = MarketWars.block(deal_id, date)
+	_settle_notice(screen, verb, deal_id, out, before_loan, date)
 	if not out.is_empty():
 		screen.market_view = "%s:%s" % [str(out.get("state", "")), str(out.get("reason", ""))]
 	screen.refresh()
+
+
+static func _settle_notice(screen: Object, verb: String, target: String, out: Dictionary,
+		before_loan: Dictionary, date: String) -> void:
+	if out.is_empty():
+		return
+	var ok := bool(out.get("ok", false))
+	if verb == "recall":
+		if str(out.get("state", "")) == MarketLoanRecords.RETURNED:
+			LeagueMarketNotice.record(screen, _recall_done(before_loan), date)
+		elif not ok:
+			LeagueMarketNotice.record(screen, _not_done(out), date)
+		return
+	if verb == "exercise":
+		if not ok:
+			LeagueMarketNotice.record(screen, _not_done(out), date)
+		return
+	if verb == "forcewar" or verb == "blockwar":
+		if ok:
+			return
+		var war_id := _war_of(target)
+		if str(MarketWarRecords.load(war_id).get("state", "")) == MarketWars.OPEN:
+			if verb == "forcewar":
+				screen.state.war_pick = ""
+			LeagueMarketNotice.record(screen, _not_done(out), date)
+		return
+	if not ok and str(out.get("state", "")) == "":
+		LeagueMarketNotice.record(screen, _not_done(out), date)
+
+
+static func _war_of(target: String) -> String:
+	var cut := target.find(":bid:")
+	return target.substr(0, cut) if cut > 0 else target
+
+
+static func _not_done(out: Dictionary) -> String:
+	return "NOT DONE · %s" % MarketDealCopy.refusal(str(out.get("reason", "")))
+
+
+static func _recall_done(loan: Dictionary) -> String:
+	var player := str(loan.get("player_name", "THE PLAYER")).to_upper()
+	var club := str(loan.get("parent_name", "HIS CLUB")).to_upper()
+	return "DONE · %s IS BACK AT %s" % [player, club]
+
+
+static func _loan_row(screen: Object, loan_id: String) -> Dictionary:
+	for row in LeagueMarketView.hub(screen).get("loans", []):
+		if str((row as Dictionary).get("id", "")) == loan_id:
+			return row
+	return {}
 
 
 static func rewrite_terms(deal_id: String) -> Dictionary:

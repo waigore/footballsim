@@ -35,8 +35,8 @@ static func begin_create(name: String, calendar_mode: String, _advance_mode: Str
 
 
 static func build_fixtures(mode: String, rules: Dictionary, seed: int,
-		competition_id: String) -> Array:
-	return LeagueSeasonSteps.build_fixtures(mode, rules, seed, competition_id)
+		competition_id: String, align_years: int = 0) -> Array:
+	return LeagueSeasonSteps.build_fixtures(mode, rules, seed, competition_id, align_years)
 
 
 static func regions_of(competitions: Array) -> Dictionary:

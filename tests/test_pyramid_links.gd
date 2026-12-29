@@ -8,7 +8,7 @@ const SEED := 2416
 const FUZZ_ITERATIONS := 60
 const LEGACY_SWAPS := [["BSA", "BSB"], ["APD", "APN"], ["GSL", "GSL2"], ["ABL", "AL2"],
 	["DSL", "DSL2"], ["IPL", "IL2"], ["CPA", "CPB"], ["URU1", "URU2"], ["ECU1", "ECU2"],
-	["CHI1", "CHI2"]]
+	["CHI1", "CHI2"], ["SC3", "SD"]]
 const CUSTOM := {
 	"CUA": {"kind": "league", "clubs": 18, "split_after": 22,
 		"link": {"mode": "attach_below", "parent": "NL"}},
@@ -111,7 +111,7 @@ func test_custom_rows_link_into_the_registry_and_merge_their_rules() -> void:
 	var chains := LeaguePyramidLinks.chains()
 	assert_eq(chains["England"], ["PL", "CH", "L1", "L2", "NL", "CUA"],
 		"the attached tier did not hang below the National League")
-	assert_eq(chains["Italy"], ["SA", "CUD"], "the replacement did not take Serie B's slot")
+	assert_eq(chains["Italy"], ["SA", "CUD", "SC3", "SD"], "the replacement did not take Serie B's slot")
 	assert_eq(chains["Atlantis"], ["CUB", "CUC"], "the custom chain did not form")
 	var refused := LeaguePyramidLinks.unresolved()
 	assert_eq(refused.size(), 1, "refused: %s" % str(refused))

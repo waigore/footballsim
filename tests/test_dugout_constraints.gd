@@ -156,12 +156,12 @@ func test_momentum_alone_does_not_change_decisions() -> void:
 
 func test_the_toast_card_names_the_reason_cue() -> void:
 	var hud := HudManagers.new(Color.BLACK, Color.WHITE, Color.WHITE, Color.GRAY)
-	assert_eq(HudManagers.tactics_reason_cue("goal_against"), "CONCEDED",
+	assert_eq(HudManagersCopy.tactics_reason_cue("goal_against"), "CONCEDED",
 		"conceded cue drifted")
-	assert_eq(HudManagers.tactics_reason_cue("red_against"), "DOWN TO TEN",
+	assert_eq(HudManagersCopy.tactics_reason_cue("red_against"), "DOWN TO TEN",
 		"down-to-ten cue drifted")
-	assert_eq(HudManagers.tactics_reason_cue("et_break"), "EXTRA TIME",
+	assert_eq(HudManagersCopy.tactics_reason_cue("et_break"), "EXTRA TIME",
 		"extra-time cue drifted")
 	hud.card = {"type": "tactics", "reason": "chasing", "changes": ["more pressing"],
 		"formation": "4-3-3", "mentality": "attacking", "manager": "Pep", "team": 0, "minute": 78}
-	assert_eq(hud._heading(), "CHASING", "the toast heading lost its reason cue")
+	assert_eq(HudManagersCopy.heading(hud.card), "CHASING", "the toast heading lost its reason cue")

@@ -87,6 +87,16 @@ static func build(season: LeagueSeason) -> Dictionary:
 	}
 
 
+static func context(season: LeagueSeason) -> Dictionary:
+	if season == null or season.save == null:
+		return {}
+	var save: LeagueSave = season.save
+	var primary := str(save.actives[0]) if not save.actives.is_empty() else "PL"
+	var summary: Dictionary = season.summary() if save.status() == "complete" else {}
+	return {"name": save.name(), "season_label": _season_label(season, primary, summary),
+		"date": save.current_date()}
+
+
 static func _season_label(season: LeagueSeason, primary: String,
 		summary: Dictionary) -> String:
 	var save: LeagueSave = season.save

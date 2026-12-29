@@ -986,11 +986,28 @@ class negotiation_shots extends "res://tools/shots/scenario.gd":
 			MarketWars.join(war_id, str(clubs[i]), _terms(player, 6_000_000 + i * 2_000_000), day)
 		var loan_id := _loan(str(clubs[7]), str(clubs[8]), day)
 		LeagueDoors.go(league.screen, LeagueScreen.MODE_TRANSFERS)
+		league.screen.refresh()
+		_scroll_to("ON LOAN", 150.0)
 		await _shot_with("negotiation_hub", func() -> void: _report("hub"), 6)
 		if loan_id != "":
 			LeagueMarketDoors.press(league.screen, "loan:pick:" + loan_id)
 			_scroll_to("ON LOAN", 150.0)
 			await _shot_with("negotiation_hub_loan", func() -> void: _report("hub_loan"), 6)
+			scene.dev.ui_scale = scene.get_viewport_rect().size.y / 411.0
+			scene._sync_overlay_scale()
+			league.screen.refresh()
+			_scroll_to("ON LOAN", 80.0)
+			await _shot_with("negotiation_hub_loan_phone",
+				func() -> void: _report("hub_loan_phone"), 6)
+			scene.dev.ui_scale = 0.0
+			scene._sync_overlay_scale()
+			league.screen.refresh()
+			PLDatabase.execute("UPDATE club_finance SET cash = 0 WHERE club_id = ?;",
+				[str(clubs[8])])
+			LeagueMarketDoors.god(league.screen, "exercise:" + loan_id)
+			_scroll_to("ON LOAN", 150.0)
+			await _shot_with("negotiation_hub_refused", func() -> void:
+				_report("hub_refused"), 6)
 			league.screen.body.scroll_to(0.0)
 		LeagueMarketDoors.open_war(league.screen, war_id)
 		await _shot_with("negotiation_desktop", func() -> void: _report("desktop"), 6)
@@ -1013,10 +1030,17 @@ class negotiation_shots extends "res://tools/shots/scenario.gd":
 			await _shot_with("negotiation_deal_phone", func() -> void: _report("deal_phone"), 6)
 			scene.dev.ui_scale = 0.0
 			scene._sync_overlay_scale()
+			MarketDealRecords.set_state(deal, MarketDealRecords.FAILED, day,
+				MarketDealRules.CONSENT)
+			league.screen.refresh()
+			league.screen.body.scroll_to(0.0)
+			await _shot_with("negotiation_deal_failed",
+				func() -> void: _report("deal_failed"), 6)
 		LeagueMarketDoors.open_war(league.screen, war_id)
 		scene.dev.ui_scale = scene.get_viewport_rect().size.y / 411.0
 		scene._sync_overlay_scale()
 		league.screen.refresh()
+		_scroll_to_war_action()
 		await _shot_with("negotiation_phone", func() -> void: _report("phone"), 6)
 		scene.dev.ui_scale = 0.0
 		scene._sync_overlay_scale()
@@ -1092,6 +1116,16 @@ class negotiation_shots extends "res://tools/shots/scenario.gd":
 			league.screen.body.scroll_to(maxf(lowest - 220.0, 0.0))
 
 
+	func _scroll_to_war_action() -> void:
+		var lowest := 999999.0
+		for item in LeagueWarSheet.new().layout(league.screen.design_vp(),
+				LeagueView.build(league.screen)):
+			if str((item as Dictionary).get("id", "")).begins_with(MarketMenu.ACT):
+				lowest = minf(lowest, (item["rect"] as Rect2).position.y)
+		if lowest < 999999.0:
+			league.screen.body.scroll_to(maxf(lowest - 190.0, 0.0))
+
+
 	func _bubbles() -> Array:
 		var out: Array = []
 		for item in league.screen.sheets.war.layout(league.screen.design_vp(),
@@ -1104,22 +1138,41 @@ class negotiation_shots extends "res://tools/shots/scenario.gd":
 	func _report(pose: String) -> void:
 		var screen := league.screen
 		var vp: Vector2 = screen.design_vp()
-		var items: Array = LeagueWarSheet.new().layout(vp, LeagueView.build(screen))
+		var view: Dictionary = LeagueView.build(screen)
+		var items: Array = []
+		if screen.mode == LeagueScreen.MODE_WAR:
+			items = LeagueWarSheet.new().layout(vp, view)
+		elif screen.mode == LeagueScreen.MODE_DEAL:
+			items = LeagueDealSheet.new().layout(vp, view)
+		elif screen.mode == LeagueScreen.MODE_TRANSFERS:
+			items = LeagueTransferSheet.new().layout(vp, view)
 		var bubbles := 0
-		var force := Rect2()
-		var block := Rect2()
+		var lines: Array = []
+		var strip: Array = []
 		for item in items:
-			if str(item.get("kind", "")) == "bubble":
+			var entry: Dictionary = item
+			var id := str(entry.get("id", ""))
+			if str(entry.get("kind", "")) == "bubble":
 				bubbles += 1
-			if str(item.get("id", "")) == MarketMenu.ACT + "forcewar":
-				force = item["rect"]
-			if str(item.get("id", "")) == MarketMenu.ACT + "blockwar":
-				block = item["rect"]
-		print("POSE %s vp=%dx%d mode=%s bubbles=%d force=%s block=%s title=%s" % [pose,
-			int(vp.x), int(vp.y), str(screen.mode), bubbles, str(force), str(block),
-			"TRANSFER NEGOTIATIONS"])
+			if str(entry.get("kind", "")) == "note":
+				var label := str(entry.get("label", ""))
+				if label.begins_with("SELECT ") or label.begins_with("SELECTED") \
+						or label.begins_with("NOT DONE") or label in [
+							"STEP IN ON THIS DEAL", "REWRITE TERMS TO RE-OPEN THIS DEAL",
+							"WINDOW SHUT · TERMS CANNOT CHANGE",
+							"LOAN BACK NEEDS A PERMANENT SALE",
+							"RECALL ONLY · NO OPTION TO BUY",
+							"COMPULSORY BUY · CANNOT BE RECALLED"]:
+					lines.append(label)
+			if id.begins_with(MarketMenu.ACT):
+				strip.append("%s%s" % [id.substr(MarketMenu.ACT.length()),
+					" (off)" if bool(entry.get("disabled", false)) else ""])
+		print("POSE %s vp=%dx%d mode=%s bubbles=%d line=%s strip=[%s]" % [pose,
+			int(vp.x), int(vp.y), str(screen.mode), bubbles,
+			" | ".join(PackedStringArray(lines)), ", ".join(PackedStringArray(strip))])
 		print("CONFIRM open=%s verb=%s rest=%s" % [str(screen.market_confirm.is_open()),
 			screen.market_confirm.verb, screen.market_confirm.rest])
+
 
 class registration_shots extends "res://tools/shots/scenario.gd":
 

@@ -21,7 +21,7 @@ static func active_leagues() -> Array:
 
 static func clubs_in(competition_id: String) -> int:
 	return int(PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM club WHERE competition_id = ?;",
+		"SELECT COUNT(*) AS n FROM club WHERE competition_id = ? AND stub = 0;",
 		[competition_id]).get("n", 0))
 
 
@@ -36,6 +36,21 @@ static func membership_breaches() -> Array:
 		if have != want:
 			found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_MEMBERSHIP,
 				"%s holds %d clubs but the rules say %d" % [str(cid), have, want]))
+		if LeagueGroups.grouped(rules):
+			var want_groups := maxi(int(rules.get("groups", 1)), 1)
+			var groups := LeagueGroups.groups_of(str(cid))
+			if groups.size() != want_groups:
+				found.append(SeasonGeometryConstraints.breach(
+					SeasonGeometryConstraints.ID_MEMBERSHIP,
+					"%s holds %d groups but the rules say %d"
+					% [str(cid), groups.size(), want_groups]))
+			for group in groups:
+				var held := LeagueGroups.members(str(cid), str(group)).size()
+				if held != int(rules.get("clubs", 0)):
+					found.append(SeasonGeometryConstraints.breach(
+						SeasonGeometryConstraints.ID_MEMBERSHIP,
+						"%s group %s holds %d clubs but the rules say %d"
+						% [str(cid), str(group), held, int(rules.get("clubs", 0))]))
 	var known := {}
 	for cid in LeagueTiers.order():
 		known[str(cid)] = true

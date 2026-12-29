@@ -56,6 +56,7 @@ static func draw(season: LeagueSeason) -> bool:
 		for i in range(names.size()):
 			groups[_index(str(names[i]))] = placed[i]
 	_install(season, groups)
+	LeagueTieStore.QuietCache.note_stage(LeagueAfc.TWO, LeagueAfc.GROUP_STAGE)
 	return true
 
 

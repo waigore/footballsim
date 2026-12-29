@@ -38,6 +38,26 @@ func controls(kind: String) -> Array:
 	return []
 
 
+static func club_sizes() -> Vector2i:
+	return ChromeDensity.read_pair(CLUB_NAME_SIZE, CLUB_ABBR_SIZE)
+
+
+static func player_sizes() -> Vector2i:
+	return ChromeDensity.read_pair(PLAYER_NAME_SIZE, PLAYER_META_SIZE)
+
+
+static func club_height(min_h: float) -> float:
+	var sizes := club_sizes()
+	return ChromeRhythm.stack_pitch(min_h, ChromeRhythm.ROW_PAD, UiTheme.bold(), sizes.x,
+		sizes.y, ChromeRhythm.CLEAR)
+
+
+static func player_height(min_h: float) -> float:
+	var sizes := player_sizes()
+	return ChromeRhythm.stack_pitch(min_h, ChromeRhythm.ROW_PAD, UiTheme.bold(), sizes.x,
+		sizes.y, ChromeRhythm.CLEAR)
+
+
 func result_at(parent: Node, index: int, rect: Rect2, club: Dictionary) -> void:
 	var panel := _result(parent, index)
 	panel.visible = true
@@ -78,22 +98,26 @@ func player_result_at(parent: Node, index: int, rect: Rect2, player: Dictionary)
 		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), RESULT_DOOR_SIZE))
 
 
-func club_at(parent: Node, index: int, rect: Rect2, club: Dictionary) -> void:
+func club_at(parent: Node, index: int, rect: Rect2, club: Dictionary,
+		right_reserve: float = RESULT_DOOR_W) -> void:
 	var panel := _club(parent, index)
 	panel.visible = true
 	panel.position = rect.position
 	panel.size = rect.size
 	_swatch(panel, rect, club)
 	var lead := _flag_lead(panel, rect, club)
+	var sizes := club_sizes()
+	var bases := ChromeRhythm.stack_baselines(rect.size.y, ChromeRhythm.ROW_PAD,
+		UiTheme.bold(), sizes.x, sizes.y, ChromeRhythm.CLEAR)
+	var room := maxf(rect.size.x - (NAME_INSET + lead) - right_reserve, 0.0)
 	var name := panel.get_node("Name") as Label
-	name.add_theme_font_size_override("font_size", ChromeDensity.read_size(CLUB_NAME_SIZE))
-	WikiText.fill(name, str(club["name"]),
-		Vector2(NAME_INSET + lead,
-			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), CLUB_NAME_SIZE)),
-		maxf(rect.size.x - NAME_INSET - lead - RESULT_DOOR_W, 0.0))
+	name.add_theme_font_size_override("font_size", sizes.x)
+	WikiText.fill(name, ChromeRhythm.fit(str(club["name"]), UiTheme.bold(), sizes.x, room),
+		Vector2(NAME_INSET + lead, float(bases[0])), room)
 	var abbr := panel.get_node("Abbr") as Label
-	WikiText.fill(abbr, str(club["abbr"]), Vector2(NAME_INSET + lead, rect.size.y * 0.5 + 16.0),
-		maxf(rect.size.x - NAME_INSET - lead - RESULT_DOOR_W, 0.0))
+	abbr.add_theme_font_size_override("font_size", sizes.y)
+	WikiText.fill(abbr, ChromeRhythm.fit(str(club["abbr"]), UiTheme.medium(), sizes.y, room),
+		Vector2(NAME_INSET + lead, float(bases[1])), room)
 
 
 func player_at(parent: Node, index: int, rect: Rect2, player: Dictionary) -> void:
@@ -103,21 +127,33 @@ func player_at(parent: Node, index: int, rect: Rect2, player: Dictionary) -> voi
 	panel.size = rect.size
 	_swatch(panel, rect, player)
 	var lead := _flag_lead(panel, rect, player)
+	var sizes := player_sizes()
+	var bases := ChromeRhythm.stack_baselines(rect.size.y, ChromeRhythm.ROW_PAD,
+		UiTheme.bold(), sizes.x, sizes.y, ChromeRhythm.CLEAR)
 	var status := panel.get_node("Status") as Label
-	status.add_theme_font_size_override("font_size", ChromeDensity.read_size(PLAYER_STATUS_SIZE))
-	WikiText.right(status, str(player.get("status", "")), rect.size.x - 100.0,
-		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), PLAYER_STATUS_SIZE))
+	status.add_theme_font_size_override("font_size", sizes.y)
+	var status_text := str(player.get("status", ""))
+	var status_right := rect.size.x - 100.0
+	var status_room := maxf(status_right - (NAME_INSET + lead), 0.0)
+	var shown_status := ChromeRhythm.fit(status_text, UiTheme.bold(), sizes.y, status_room)
+	WikiText.right(status, shown_status, status_right, float(bases[0]))
+	var status_w := ChromeRhythm.width(UiTheme.bold(), shown_status, sizes.y)
+	var name_right := rect.size.x - 104.0
+	if shown_status != "":
+		name_right = status_right - status_w - 8.0
+	var name_room := maxf(name_right - (NAME_INSET + lead), 0.0)
 	var name := panel.get_node("Name") as Label
-	name.add_theme_font_size_override("font_size", ChromeDensity.read_size(PLAYER_NAME_SIZE))
+	name.add_theme_font_size_override("font_size", sizes.x)
 	var head := "%s · %s · %s" % [str(player.get("name", "")), str(player.get("pos", "")),
 		str(player.get("ovr", ""))]
-	WikiText.fill(name, head, Vector2(NAME_INSET + lead, 19.0),
-		maxf(rect.size.x - NAME_INSET - lead - 100.0, 0.0))
+	WikiText.fill(name, ChromeRhythm.fit(head, UiTheme.bold(), sizes.x, name_room),
+		Vector2(NAME_INSET + lead, float(bases[0])), name_room)
 	var meta := panel.get_node("Meta") as Label
-	meta.add_theme_font_size_override("font_size", ChromeDensity.read_size(PLAYER_META_SIZE))
+	meta.add_theme_font_size_override("font_size", sizes.y)
 	var tail := "%s · %s" % [str(player.get("club", "")), str(player.get("next", ""))]
-	WikiText.fill(meta, tail, Vector2(NAME_INSET + lead, rect.size.y - 8.0),
-		maxf(rect.size.x - NAME_INSET - lead - 12.0, 0.0))
+	var meta_room := maxf(rect.size.x - 104.0 - (NAME_INSET + lead), 0.0)
+	WikiText.fill(meta, ChromeRhythm.fit(tail, UiTheme.medium(), sizes.y, meta_room),
+		Vector2(NAME_INSET + lead, float(bases[1])), meta_room)
 
 
 func remove_at(parent: Node, index: int, rect: Rect2) -> void:
@@ -133,59 +169,49 @@ func remove_at(parent: Node, index: int, rect: Rect2) -> void:
 
 
 func _result(parent: Node, index: int) -> Panel:
-	while _results.size() <= index:
-		var panel := _plate(parent, "Result%d" % _results.size(), RESULT_RADIUS, _gold_edge())
+	return WikiNodePool.borrow(_results, parent, "Result", index, func() -> Control:
+		var panel := _plate(RESULT_RADIUS, _gold_edge())
 		WikiText.block(panel, "Swatch", UiTheme.color(&"gold"), Vector2.ZERO, Vector2(SWATCH_W, 1.0))
 		WikiText.label(panel, "Name", RESULT_NAME_SIZE, true, UiTheme.color(&"text"))
 		WikiText.label(panel, "Door", RESULT_DOOR_SIZE, true, UiTheme.color(&"gold"))
-		_results.append(panel)
-	return _results[index] as Panel
+		return panel) as Panel
 
 
 func _club(parent: Node, index: int) -> Panel:
-	while _clubs.size() <= index:
-		var panel := _plate(parent, "Club%d" % _clubs.size(), CLUB_RADIUS,
-			UiTheme.color(&"border"))
+	return WikiNodePool.borrow(_clubs, parent, "Club", index, func() -> Control:
+		var panel := _plate(CLUB_RADIUS, UiTheme.color(&"border"))
 		WikiText.block(panel, "Swatch", UiTheme.color(&"gold"), Vector2.ZERO, Vector2(SWATCH_W, 1.0))
 		WikiText.label(panel, "Name", CLUB_NAME_SIZE, true, UiTheme.color(&"gold"))
 		WikiText.label(panel, "Abbr", CLUB_ABBR_SIZE, false, UiTheme.color(&"dim"))
-		_clubs.append(panel)
-	return _clubs[index] as Panel
+		return panel) as Panel
 
 
 func _player(parent: Node, index: int) -> Panel:
-	while _players.size() <= index:
-		var panel := _plate(parent, "Player%d" % _players.size(), PLAYER_RADIUS,
-			UiTheme.color(&"border"))
+	return WikiNodePool.borrow(_players, parent, "Player", index, func() -> Control:
+		var panel := _plate(PLAYER_RADIUS, UiTheme.color(&"border"))
 		WikiText.block(panel, "Swatch", UiTheme.color(&"gold"), Vector2.ZERO, Vector2(SWATCH_W, 1.0))
 		WikiText.label(panel, "Name", PLAYER_NAME_SIZE, true, UiTheme.color(&"gold"))
 		WikiText.label(panel, "Meta", PLAYER_META_SIZE, false, UiTheme.color(&"dim"))
 		var status := WikiText.label(panel, "Status", PLAYER_STATUS_SIZE, true,
 			UiTheme.color(&"gold"))
 		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		_players.append(panel)
-	return _players[index] as Panel
+		return panel) as Panel
 
 
 func _remove(parent: Node, index: int) -> Panel:
-	while _removes.size() <= index:
-		var panel := _plate(parent, "Remove%d" % _removes.size(), REMOVE_RADIUS,
-			UiTheme.color(&"border"), &"panel_light")
+	return WikiNodePool.borrow(_removes, parent, "Remove", index, func() -> Control:
+		var panel := _plate(REMOVE_RADIUS, UiTheme.color(&"border"), &"panel_light")
 		var label := WikiText.label(panel, "Text", REMOVE_SIZE, true, UiTheme.color(&"soft"))
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_removes.append(panel)
-	return _removes[index] as Panel
+		return panel) as Panel
 
 
-static func _plate(parent: Node, node_name: String, radius: int, edge: Color,
-		fill: StringName = &"panel") -> Panel:
+static func _plate(radius: int, edge: Color, fill: StringName = &"panel") -> Panel:
 	var panel := Panel.new()
-	panel.name = node_name
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_theme_stylebox_override("panel",
 		BoardPool.plate(UiTheme.color(fill), radius, edge))
-	parent.add_child(panel)
 	return panel
 
 

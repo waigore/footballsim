@@ -13,6 +13,7 @@ const CHIP_GAP := 6.0
 const TICK_H := 34.0
 const AUTO_H := 42.0
 const MODE := "setup"
+const ROW_RESERVE := 198.0
 
 
 var hints := DateHints.new()
@@ -111,23 +112,25 @@ func _left(items: Array, box: Rect2, view: Dictionary, touch: bool) -> void:
 	var clubs: Array = view.get("clubs", [])
 	if clubs.is_empty():
 		items.append({"id": "", "kind": "note",
-			"label": "No teams selected yet. Pick clubs on the right or press SKIP.",
-			"rect": Rect2(x, y, w, 24.0)})
+			"label": "No teams selected yet.",
+			"rect": Rect2(x, y, w, InterestBoard.note_h())})
 		return
 	var auto_h: float = UiChrome.tap_h(AUTO_H, touch)
 	items.append({"id": "setup:auto", "kind": "tick", "label": "AUTO ADVANCE",
 		"sub": "SKIP TO FOLLOWED CLUBS", "checked": bool(view.get("auto", false)),
 		"rect": Rect2(x, y, w, auto_h)})
 	y += auto_h + 10.0
+	var caption_h: float = InterestBoard.caption_h()
 	items.append({"id": "", "kind": "caption", "label": "YOUR CLUBS",
-		"rect": Rect2(x, y, w, 20.0)})
-	y += 24.0
-	var row_h: float = 48.0 if touch else ROW_H + 6.0
+		"rect": Rect2(x, y, w, caption_h)})
+	y += caption_h + InterestBoard.BAND_GAP
+	var row_h: float = UiChrome.tap_h(
+		InterestRows.club_height(48.0 if touch else ROW_H + 6.0), touch)
 	var open := str(view.get("alerts", ""))
 	for club in clubs:
 		var cid := str(club["id"])
 		items.append({"id": EntityLabel.club_door(cid), "kind": "club", "club": club,
-			"rect": Rect2(x, y, w, row_h)})
+			"right_reserve": ROW_RESERVE, "rect": Rect2(x, y, w, row_h)})
 		var rem: float = UiChrome.tap_h(ROW_H - 8.0, touch)
 		items.append({"id": "setup:remove:" + cid, "kind": "remove",
 			"rect": Rect2(x + w - REMOVE_W, y + (row_h - rem) * 0.5, REMOVE_W, rem)})
@@ -160,10 +163,14 @@ func _right(items: Array, box: Rect2, view: Dictionary, touch: bool, vp: Vector2
 	items.append({"id": "setup:search", "kind": "field", "value": str(view.get("query", "")),
 		"placeholder": "QUICK SEARCH", "rect": Rect2(x, y, w, UiChrome.tap_h(FIELD_H, touch))})
 	y += UiChrome.tap_h(FIELD_H, touch) + 10.0
+	var fold: float = StatusBarLayout.content_bottom(vp, DisplayCaps.safe_bottom(vp),
+		UiTheme.medium(), bool(view.get("bar_shown", true)))
 	if str(view.get("query", "")) == "":
-		y = LeaguePicker.picker_panel(items, view, x, y, w, touch, vp, "setup:")
-	items.append({"id": "", "kind": "caption", "label": "CLUBS", "rect": Rect2(x, y, w, 20.0)})
-	y += 24.0
+		y = LeaguePicker.picker_panel(items, view, x, y, w, touch, vp, "setup:", fold)
+	var caption_h: float = InterestBoard.caption_h()
+	items.append({"id": "", "kind": "caption", "label": "CLUBS",
+		"rect": Rect2(x, y, w, caption_h)})
+	y += caption_h + InterestBoard.BAND_GAP
 	var row_h: float = 48.0 if touch else ROW_H + 4.0
 	for pick in view.get("picks", []):
 		var cid := str(pick["id"])

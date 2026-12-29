@@ -75,6 +75,38 @@ static func competition_label(competition_id: String) -> String:
 	return str(row.get("short_name", competition_id)).to_upper()
 
 
+static func cup_ids(country: String) -> Array:
+	var cups: Array = []
+	var supers: Array = []
+	for row in PLRepository.shared().cups():
+		if str(row.get("country", "")) != country:
+			continue
+		var cid := str(row.get("id", ""))
+		var rules: Variant = row.get("rules", {})
+		var kind := str((rules as Dictionary).get("kind", "cup")) if rules is Dictionary else "cup"
+		if kind == "supercup":
+			supers.append(cid)
+		else:
+			cups.append(cid)
+	return cups + supers
+
+
+static func cup_names(country: String) -> Array:
+	var out: Array = []
+	for cid in cup_ids(country):
+		out.append(competition_label(str(cid)))
+	return out
+
+
+static func cups_label(country: String) -> String:
+	var count := cup_ids(country).size()
+	if count <= 0:
+		return "CUPS"
+	if count == 1:
+		return "1 CUP"
+	return "%d CUPS" % count
+
+
 static func region_live(floors: Dictionary, region_id: String) -> bool:
 	for country in LeagueRegions.countries_in(region_id):
 		if str(floors.get(country, OFF)) != OFF:

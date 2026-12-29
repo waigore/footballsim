@@ -70,6 +70,11 @@ var f_body: FontFile
 var chrome: WikiChromeView = null
 var overlay: WikiChromeView = null
 
+var status_bar: StatusBar = null
+var bar_tip_full := ""
+var bar_tip_short := ""
+var bar_values := [false, "", "", ""]
+
 var ffp_clear: WikiFfpClear = null
 var promote: WikiPromote = null
 var confirm: ConfirmSheet = null
@@ -85,6 +90,8 @@ func _ready() -> void:
 	chrome = WikiChromeView.new()
 	chrome.name = "Chrome"
 	add_child(chrome)
+	status_bar = StatusBar.new()
+	add_child(status_bar)
 	body = WikiBody.new()
 	body.name = "Body"
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -200,8 +207,8 @@ func wheel(event: InputEventMouseButton) -> bool:
 	return input.wheel(event) if input != null else false
 
 
-func key(code: int) -> bool:
-	return input.key(code) if input != null else false
+func key(code: int, shift: bool = false) -> bool:
+	return input.key(code, shift) if input != null else false
 
 
 func button_at(p: Vector2) -> String:

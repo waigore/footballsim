@@ -5,6 +5,9 @@ const SEARCH_SIZE := 14
 const CAPTION_SIZE := 10
 const NOTE_SIZE := 11
 const FIELD_RADIUS := 6
+const CAPTION_H := 20.0
+const NOTE_H := 22.0
+const BAND_GAP := 4.0
 
 
 var _back: Control = null
@@ -57,6 +60,18 @@ func _layer(node_name: String) -> Control:
 	return layer
 
 
+static func band_h(design_h: float, font: Font, size: int) -> float:
+	return maxf(design_h, ChromeRhythm.box_h(font, size) + ChromeRhythm.CLEAR)
+
+
+static func caption_h() -> float:
+	return band_h(CAPTION_H, UiTheme.bold(), CAPTION_SIZE)
+
+
+static func note_h() -> float:
+	return band_h(NOTE_H, UiTheme.medium(), NOTE_SIZE)
+
+
 func settle(items: Array, live: bool) -> void:
 	var captions := 0
 	var notes := 0
@@ -89,7 +104,8 @@ func settle(items: Array, live: bool) -> void:
 				_rows.player_result_at(_back, results, rect, item["player"] as Dictionary)
 				results += 1
 			"club":
-				_rows.club_at(_back, clubs, rect, item["club"] as Dictionary)
+				_rows.club_at(_back, clubs, rect, item["club"] as Dictionary,
+					float(item.get("right_reserve", InterestRows.RESULT_DOOR_W)))
 				clubs += 1
 			"player":
 				_rows.player_at(_back, players, rect, item["player"] as Dictionary)
@@ -153,8 +169,14 @@ func _settle_fields(fields: int) -> void:
 
 func _caption_at(index: int, rect: Rect2, item: Dictionary) -> int:
 	var caption := BoardPool.leaf(_captions, _back, index, "Caption", CAPTION_SIZE, true, &"dim")
-	WikiText.fill(caption, str(item.get("label", "")),
-		Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
+	caption.add_theme_font_size_override("font_size",
+		ChromeDensity.read_size(CAPTION_SIZE))
+	var font := UiTheme.bold()
+	var label := ChromeRhythm.fit(str(item.get("label", "")), font, CAPTION_SIZE, rect.size.x)
+	WikiText.fill(caption, label,
+		Vector2(rect.position.x,
+			rect.position.y + ChromeRhythm.row_baseline(rect.size.y, font, CAPTION_SIZE)),
+		rect.size.x)
 	return 1
 
 
@@ -162,13 +184,19 @@ func _note_at(index: int, rect: Rect2, item: Dictionary) -> int:
 	var tone: StringName = item.get("tone", &"soft")
 	var note := BoardPool.leaf(_notes, _back, index, "Note", NOTE_SIZE, false, tone)
 	WikiText.fill_color(note, UiTheme.color(tone))
-	WikiText.fill(note, str(item.get("label", "")),
-		Vector2(rect.position.x, rect.position.y + 15.0), rect.size.x)
+	note.add_theme_font_size_override("font_size", ChromeDensity.read_size(NOTE_SIZE))
+	var font := UiTheme.medium()
+	var label := ChromeRhythm.fit(str(item.get("label", "")), font, NOTE_SIZE, rect.size.x)
+	WikiText.fill(note, label,
+		Vector2(rect.position.x,
+			rect.position.y + ChromeRhythm.row_baseline(rect.size.y, font, NOTE_SIZE)),
+		rect.size.x)
 	return 1
 
 
 func _floor_at(index: int, rect: Rect2, item: Dictionary) -> int:
-	var select := _select_control(index)
+	var select: FloorSelect = WikiNodePool.borrow(_selects, _back, "Select", index,
+		func() -> Control: return FloorSelect.new()) as FloorSelect
 	select.visible = true
 	select.set_options([str(item.get("label", ""))], 0, item.get("flag", null) as Texture2D)
 	select.set_open(bool(item.get("open", false)))
@@ -179,7 +207,8 @@ func _floor_at(index: int, rect: Rect2, item: Dictionary) -> int:
 
 
 func _list_at(index: int, rect: Rect2, item: Dictionary) -> FloorList:
-	var list := _list_control(index)
+	var list: FloorList = WikiNodePool.borrow(_lists, _popover, "FloorList", index,
+		func() -> Control: return FloorList.new()) as FloorList
 	list.visible = true
 	list.touch = bool(item.get("touch", false))
 	list.visible_cap = maxi(int(item.get("visible_cap", FloorList.VISIBLE_CAP)), 0)
@@ -190,49 +219,19 @@ func _list_at(index: int, rect: Rect2, item: Dictionary) -> FloorList:
 	return list
 
 
-func _select_control(index: int) -> FloorSelect:
-	while _selects.size() <= index:
-		var select := FloorSelect.new()
-		select.name = "Select%d" % _selects.size()
-		_back.add_child(select)
-		_selects.append(select)
-	return _selects[index] as FloorSelect
-
-
-func _list_control(index: int) -> FloorList:
-	while _lists.size() <= index:
-		var list := FloorList.new()
-		list.name = "FloorList%d" % _lists.size()
-		_popover.add_child(list)
-		_lists.append(list)
-	return _lists[index] as FloorList
-
-
 func _chip(index: int) -> ChipPill:
-	while _chips.size() <= index:
-		var chip := ChipPill.new()
-		chip.name = "Chip%d" % _chips.size()
-		_overlay.add_child(chip)
-		_chips.append(chip)
-	return _chips[index] as ChipPill
+	return WikiNodePool.borrow(_chips, _overlay, "Chip", index,
+		func() -> Control: return ChipPill.new()) as ChipPill
 
 
 func _tick(index: int) -> TickButton:
-	while _ticks.size() <= index:
-		var tick := TickButton.new()
-		tick.name = "Tick%d" % _ticks.size()
-		_back.add_child(tick)
-		_ticks.append(tick)
-	return _ticks[index] as TickButton
+	return WikiNodePool.borrow(_ticks, _back, "Tick", index,
+		func() -> Control: return TickButton.new()) as TickButton
 
 
 func _news_card(index: int) -> InterestNewsCard:
-	while _news_cards.size() <= index:
-		var card := InterestNewsCard.new()
-		card.name = "NewsCard%d" % _news_cards.size()
-		_back.add_child(card)
-		_news_cards.append(card)
-	return _news_cards[index] as InterestNewsCard
+	return WikiNodePool.borrow(_news_cards, _back, "NewsCard", index,
+		func() -> Control: return InterestNewsCard.new()) as InterestNewsCard
 
 
 func _field_slot(index: int) -> Dictionary:

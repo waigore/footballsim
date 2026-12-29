@@ -746,20 +746,40 @@ func test_the_unbound_encyclopedia_keeps_the_real_world_snapshot() -> void:
 	assert_not_null(season, "the save could not be reopened")
 
 
-func test_the_save_footer_names_the_clock_date_and_no_snapshot_date() -> void:
+func test_the_bar_names_the_save_its_clock_and_never_the_snapshot() -> void:
 	var current := _fresh("save_footer", DAY1)
 	wiki.open(WikiModel.LEAGUE, "")
 	await get_tree().process_frame
+	var context: String = wiki.status_bar._context.text
+	var want := "%s · %s · %s" % [current.save.name(), current.save.season_label(),
+		FixtureCalendar.day_label(current.save.current_date())]
+	assert_eq(context, want, "the save bar shows the wrong context")
+	assert_false(context.contains("SNAPSHOT"), "the save bar still shows snapshot copy")
+	assert_false(context.begins_with("SAVE"), "the save bar went back to the SAVE label")
 	var labels: Array = []
 	for node in wiki.chrome._labels.items:
 		var label := node as Label
 		if label.visible:
 			labels.append(label.text)
 	var joined := " ".join(PackedStringArray(labels))
-	var want := "SAVE  ·  %s" % FixtureCalendar.day_label(current.save.current_date())
-	assert_true(joined.contains(want), "the save footer did not show %s: %s" % [want, joined])
-	assert_false(joined.contains("DATA  ·"), "the save footer still shows the snapshot date")
-	assert_false(joined.contains("SNAPSHOT"), "the save chrome still shows snapshot copy")
+	assert_false(joined.contains("SAVE  ·"), "the old gold SAVE footer survived")
+	assert_false(joined.contains("DATA  ·"), "the old gold DATA footer survived")
+	assert_eq(wiki.status_bar._tip.text, "HOLD A CLUB NAME TO FOLLOW IT",
+		"a save-backed league page lost its follow tip")
+	wiki.body.scroll_to(140.0)
+	await get_tree().process_frame
+	assert_eq(wiki.status_bar._tip.text, "HOLD A CLUB NAME TO FOLLOW IT",
+		"the follow tip changed while scrolling")
+	wiki.touch = true
+	wiki.open(WikiModel.LEAGUE, "")
+	await get_tree().process_frame
+	assert_eq(wiki.status_bar._tip.text, "LONG-PRESS A CLUB NAME TO FOLLOW IT",
+		"the touch bar lost its long-press tip")
+	wiki.touch = false
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	assert_eq(wiki.status_bar._tip.text, "HOLD A CLUB OR PLAYER NAME TO FOLLOW",
+		"a club page with a squad lost its mixed follow tip")
 
 
 func _finish_by_hand(current: LeagueSeasonReport) -> void:

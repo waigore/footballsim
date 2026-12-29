@@ -10,6 +10,8 @@ var cache: Dictionary = {}
 
 var strip := PinnedStrip.new()
 
+var group_strip := PinnedStrip.new()
+
 var list: FloorList = null
 
 var _nation := ""
@@ -19,6 +21,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	strip.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	add_child(strip)
+	group_strip.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	add_child(group_strip)
 	_ensure_list()
 
 
@@ -34,7 +38,16 @@ func _ensure_list() -> FloorList:
 func _process(_delta: float) -> void:
 	if body == null:
 		return
-	strip.settle(body.pinned, size)
+	var main: Array = []
+	var groups: Array = []
+	for raw in body.pinned:
+		var item: Dictionary = raw
+		if bool(item.get("group_band", false)):
+			groups.append(item)
+		else:
+			main.append(item)
+	strip.settle(main, size)
+	group_strip.settle(groups, size)
 
 
 func show_list(item: Dictionary, nation: String) -> void:

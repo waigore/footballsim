@@ -40,7 +40,8 @@ const TAB_MIN_W := 44.0
 
 static func tabs(comps: Array, current: String, vp: Vector2, scroll := 0.0,
 		bring := false) -> Dictionary:
-	var view := Rect2(24.0, LeagueChrome.HEADER + 2.0, maxf(vp.x - 48.0, 1.0), TAB_CHIP_H)
+	var view := Rect2(24.0, LeagueTableChrome.header_h(vp) + 2.0,
+		maxf(vp.x - 48.0, 1.0), TAB_CHIP_H)
 	var blank := {"items": [], "scroll": 0.0, "max_scroll": 0.0, "view": Rect2(),
 		"content": 0.0, "cue_left": false, "cue_right": false}
 	if comps.size() <= 1:
@@ -100,10 +101,19 @@ static func current_tab(comps: Array, league_tab: String) -> String:
 	return str((comps[0] as Dictionary).get("id", "")) if not comps.is_empty() else ""
 
 
-static func mode_bar(reading: String, vp: Vector2, touch: bool) -> Array:
-	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
-	var bar_top := floor_y - LeagueChrome.BAR_H + 6.0
-	var bar_h := UiChrome.tap_h(LeagueChrome.BAR_H - 14.0, touch)
+static func mode_row_h(touch: bool) -> float:
+	return UiChrome.tap_h(LeagueChrome.BAR_H - 14.0, touch)
+
+
+static func mode_bar(reading: String, vp: Vector2, touch: bool,
+		bar_shown := true) -> Array:
+	var safe: float = DisplayCaps.safe_bottom(vp)
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, safe)
+	if bar_shown:
+		floor_y = StatusBarLayout.bar_rect(vp, safe, UiTheme.medium()).position.y \
+			- ChromeRhythm.CLEAR
+	var bar_h := mode_row_h(touch)
+	var bar_top := floor_y - bar_h
 	return [
 		{"id": "tbl:mode:" + COMPACT, "kind": "button", "label": "COMPACT",
 			"pinned": true, "primary": reading == COMPACT,
@@ -155,7 +165,8 @@ static func rows(rows_in: Array, places: Dictionary, interest: Dictionary, view:
 			})
 		var club_id := str(rows_in[i]["club_id"])
 		var zone := str(zones[club_id]) if zones.has(club_id) \
-			else LeagueTableChrome.zone_for(rows_in[i], view.get("rules", {}))
+			else LeagueTableChrome.zone_for(rows_in[i], view.get("rules", {}),
+				str(view.get("league_tab", "")))
 		items.append({
 			"id": "club:" + club_id, "kind": "table_row", "row": rows_in[i],
 			"zebra": full and i % 2 == 1,

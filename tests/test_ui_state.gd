@@ -670,33 +670,29 @@ func test_a_chip_drops_its_mark_before_it_cuts_the_word() -> void:
 	assert_eq(ChromeRhythm.mark(""), "", "a plain door invented a mark")
 
 
-func test_the_table_bar_stacks_its_hint_and_legend_clear_of_each_other() -> void:
-	var bold := _bold()
+func test_the_table_bar_stacks_the_legend_and_view_buttons_above_the_bar() -> void:
 	for vp in VIEWPORTS:
-		var sentence: Rect2 = LeagueTableChrome.sentence_rect(vp)
-		var legend: Rect2 = LeagueTableChrome.legend_rect(vp)
-		if sentence == Rect2():
-			assert_eq(LeagueTableChrome.narrow(vp) or vp.x < LeagueTableChrome.SENTENCE_VP,
-				true, "a wide table lost its sort hint at %s" % vp)
-			continue
-		assert_lte(sentence.end.y, vp.y - LeagueChrome.BAR_H + 0.01,
-			"the sort hint rides into the mode bar at %s" % vp)
-		assert_lte(sentence.end.y, vp.y - 0.01,
-			"the sort hint runs off the window at %s" % vp)
-		var baseline: float = sentence.position.y + ChromeRhythm.ascent(bold,
-			LeagueTableChrome.LEGEND_SIZE)
-		assert_almost_eq(legend.position.y, baseline, 1.0,
-			"the colour legend does not share the sort line at %s" % vp)
-		var legend_w: float = LeagueTableChrome.legend_width(bold,
-			LeagueTableChrome.labels_for(LeagueTableChrome.BANDS, false),
-			LeagueTableChrome.LEGEND_SIZE)
-		assert_gte(sentence.end.x - legend_w, legend.position.x + legend_w,
-			"the colour legend runs into the sort hint at %s" % vp)
-		assert_lte(legend.position.y + ChromeRhythm.descent(bold, LeagueTableChrome.LEGEND_SIZE),
-			vp.y - 0.01, "the colour legend runs off the window at %s" % vp)
-		assert_gte(LeagueTableChrome.legend_width(bold,
-			LeagueTableChrome.labels_for(LeagueTableChrome.BANDS, false),
-			LeagueTableChrome.LEGEND_SIZE), 0.0, "the legend measured empty at %s" % vp)
+		for touch in [false, true]:
+			var legend: Rect2 = LeagueTableChrome.legend_rect(vp, touch, true)
+			var band: Rect2 = BottomBandFixtures.status_bar_rect(vp, UiTheme.medium())
+			if LeagueTableChrome.narrow(vp):
+				assert_lt(legend.end.x, vp.x - 23.0 + 0.01,
+					"a phone legend runs off the sheet at %s" % vp)
+				assert_lte(legend.end.y, vp.y - 0.01,
+					"a phone legend runs off the window at %s" % vp)
+				continue
+			assert_lte(legend.end.y, vp.y - 0.01,
+				"the colour legend runs off the window at %s" % vp)
+			assert_lte(legend.end.y, band.position.y - 0.01,
+				"the colour legend enters the status bar at %s" % vp)
+			var doors: Array = LeagueTableLayout.mode_bar(LeagueTableLayout.FULL, vp, touch,
+				true)
+			var row_rect: Rect2 = doors[0]["rect"]
+			assert_lte(legend.end.y, row_rect.position.y + 0.01,
+				"the colour legend runs into the view buttons at %s" % vp)
+			assert_lte(row_rect.end.y, band.position.y - StatusBarLayout.CLEAR + 0.01,
+				"the view buttons enter the gap above the bar at %s" % vp)
+			assert_gte(row_rect.position.y, LeagueChrome.HEADER, "the view buttons left the sheet")
 
 
 func test_an_empty_market_section_prints_no_heading() -> void:
@@ -807,3 +803,22 @@ func test_the_handset_override_still_wins() -> void:
 		"the desktop chrome scale did not come back")
 	assert_almost_eq(game.chrome_scale, boot_scale, 0.001,
 		"the desktop chrome scale did not settle back to the boot scale")
+
+
+func test_auto_and_watch_read_as_switches_without_hover() -> void:
+	var chip := PlanChip.new()
+	add_child(chip)
+	chip.setup(false)
+	var auto_box := chip.get_theme_stylebox("normal") as StyleBoxFlat
+	var auto_ink := chip.get_theme_color("font_color")
+	chip.setup(true)
+	var watch_box := chip.get_theme_stylebox("normal") as StyleBoxFlat
+	var watch_ink := chip.get_theme_color("font_color")
+	assert_ne(auto_box.bg_color, watch_box.bg_color, "AUTO and WATCH share one fill")
+	assert_eq(watch_box.bg_color, UiTheme.color(&"gold").darkened(0.15),
+		"WATCH lost its gold fill")
+	assert_ne(auto_box.border_color, UiTheme.color(&"border"), "AUTO kept the faint border")
+	assert_gt(auto_box.border_color.a, 0.5, "AUTO lost its clear outline")
+	assert_eq(auto_ink, UiTheme.color(&"text"), "AUTO lost its readable ink")
+	assert_eq(watch_ink, UiTheme.color(&"ink"), "WATCH lost its dark ink")
+	chip.queue_free()

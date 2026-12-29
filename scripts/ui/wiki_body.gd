@@ -131,19 +131,6 @@ func content_height() -> float:
 	return ChromeRhythm.scroll_extent(_raw_height, size.y)
 
 
-func has_open_row_in_view() -> bool:
-	for row in _rows:
-		if str(row.get("k", "")) != "trow":
-			continue
-		if (row.get("target", {}) as Dictionary).is_empty():
-			continue
-		var rect: Rect2 = row["rect"]
-		var top: float = rect.position.y - scroll
-		if top + rect.size.y > 0.0 and top < size.y:
-			return true
-	return false
-
-
 func hit(p: Vector2) -> Dictionary:
 	var local := _content_point(p)
 	if local.x < 0.0:
@@ -181,7 +168,7 @@ func _action_hit(row: Dictionary, local: Vector2) -> bool:
 	if widths.is_empty():
 		return false
 	var rect: Rect2 = row["rect"]
-	var left := rect.position.x + (rect.size.x - 6.0) * float(widths[widths.size() - 1])
+	var left := WikiTableLayout.cell_start(row, widths.size() - 1, rect)
 	var right := rect.position.x + rect.size.x
 	return local.x >= left - 4.0 and local.x <= right
 

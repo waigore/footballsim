@@ -3,8 +3,41 @@ extends RefCounted
 
 
 static func hide_tail(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false
+	WikiNodePool.hide_tail(pool, used)
+
+
+const MARK_SIZE := 10.0
+
+
+static func make_mark(parent: Node, node_name: String = "Mark") -> Panel:
+	var out := Panel.new()
+	out.name = node_name
+	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	out.visible = false
+	parent.add_child(out)
+	return out
+
+
+static func mark_at(mark: Panel, centre: Vector2, filled: bool) -> void:
+	var gold := UiTheme.color(&"gold")
+	mark.position = centre - Vector2(MARK_SIZE, MARK_SIZE) * 0.5
+	mark.size = Vector2(MARK_SIZE, MARK_SIZE)
+	var fill: Color = gold if filled else Color(gold.r, gold.g, gold.b, 0.0)
+	mark.add_theme_stylebox_override("panel", plate(fill, 5,
+		Color(gold.r, gold.g, gold.b, 0.85 if filled else 0.5), 1))
+
+
+static func mark_lead(card: Dictionary, item: Dictionary, rect: Rect2, inset: float,
+		filled: bool) -> float:
+	var mark: Panel = card.get("mark", null) as Panel
+	if mark == null:
+		return 0.0
+	var pickable := bool(item.get("pickable", false))
+	mark.visible = pickable
+	if not pickable:
+		return 0.0
+	mark_at(mark, Vector2(inset + MARK_SIZE * 0.5, rect.size.y * 0.5), filled)
+	return MARK_SIZE + ChromeRhythm.CLEAR
 
 
 static func plate(fill: Color, radius: int, edge: Color, width: int = 1) -> StyleBoxFlat:
@@ -53,18 +86,23 @@ static func chip(pool: Array, parent: Node, index: int, px: int, ink: StringName
 	return pool[index] as Panel
 
 
-static func chip_at(panel: Panel, rect: Rect2, text: String, on: bool, radius: int) -> void:
+static func chip_at(panel: Panel, rect: Rect2, text: String, on: bool, radius: int,
+		disabled: bool = false) -> void:
 	panel.visible = true
 	panel.position = rect.position
 	panel.size = rect.size
 	var fill: Color = UiTheme.color(&"gold").darkened(0.1) if on else UiTheme.color(&"panel")
 	var edge: Color = UiTheme.color(&"gold") if on else UiTheme.color(&"border")
+	var ink: Color = UiTheme.color(&"ink") if on else UiTheme.color(&"soft")
+	if disabled:
+		fill = UiTheme.color(&"panel")
+		edge = UiTheme.color(&"border")
+		ink = Color(UiTheme.color(&"dim"), 0.55)
 	panel.add_theme_stylebox_override("panel", plate(fill, radius, edge))
 	var label := panel.get_node("Text") as Label
 	label.text = text
 	label.position = Vector2.ZERO
 	label.size = rect.size
-	var ink: Color = UiTheme.color(&"ink") if on else UiTheme.color(&"soft")
 	WikiText.fill_color(label, ink)
 
 

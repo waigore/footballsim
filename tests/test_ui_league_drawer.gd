@@ -170,18 +170,21 @@ func test_todays_fixtures_marks_the_fixtures_row() -> void:
 	assert_eq(marked, "nav:fixtures", "Today's Fixtures left its drawer row flat")
 
 
-func test_the_footer_speaks_the_verb_its_pointer_owns() -> void:
-	assert_eq(LeaguePanelView.footer_hint(false), "HOLD A TEAM OR PLAYER NAME TO MARK IT",
-		"a desktop footer told a mouse user to long-press")
-	assert_eq(LeaguePanelView.footer_hint(true),
-		"LONG-PRESS A TEAM OR PLAYER NAME TO MARK IT",
-		"a phone footer dropped its long-press word")
+func test_the_open_drawer_drops_its_hold_hint_and_keeps_rows_clear_of_the_band() -> void:
 	_open(DESKTOP)
-	assert_eq(view._footer.text, "HOLD A TEAM OR PLAYER NAME TO MARK IT",
-		"the open desktop drawer kept the long-press footer")
-	_open(PHONE, true)
-	assert_eq(view._footer.text, "LONG-PRESS A TEAM OR PLAYER NAME TO MARK IT",
-		"the open phone drawer lost its long-press footer")
+	var texts: Array = []
+	for child in view.get_children():
+		if child is Label and (child as Label).visible:
+			texts.append((child as Label).text)
+	var joined := " ".join(PackedStringArray(texts))
+	assert_false(joined.contains("HOLD A TEAM") or joined.contains("LONG-PRESS"),
+		"the drawer kept its hold hint: %s" % joined)
+	for vp in [DESKTOP, PHONE]:
+		var list: Array = panel.items()
+		var last: Rect2 = panel.item_rect(vp, list.size() - 1)
+		var floor_y: float = StatusBarLayout.content_bottom(vp, 0.0, UiTheme.medium(), false)
+		assert_lte(last.end.y, floor_y + 0.01,
+			"a drawer row entered the reserved band at %s" % vp)
 
 
 func test_a_shorter_nav_hides_the_rows_it_no_longer_needs() -> void:
@@ -371,14 +374,14 @@ func test_a_filter_leaves_continue_and_the_whole_day_hint() -> void:
 		"a watched game hidden by the filter stopped naming CONTINUE")
 	var quiet := _state([_fx("p1", "PL", "PL-A", "PL-B"), _fx("l1", "LL", "LL-A", "LL-B")],
 		{"filters": {"league": "LL", "interest": false}})
-	assert_eq(LeagueSheet.body_hint(quiet), "CLICK A GAME TO SWITCH AUTO / WATCH",
-		"a filtered hub with no watch lost its ordinary hint")
+	assert_eq(LeagueSheet.body_hint(quiet), "",
+		"a filtered hub with no watch kept an instruction line")
 
 
 func test_narrow_chip_labels_stay_distinct_across_every_competition() -> void:
 	var labels := {}
 	var rows := PLRepositoryCatalogue.shared().competitions()
-	assert_eq(rows.size(), 116, "the shipped seed carries every competition")
+	assert_eq(rows.size(), 118, "the shipped seed carries every competition")
 	for row in rows:
 		var cid := str(row.get("id", ""))
 		var label := LeagueCompetitionLabels.competition_chip_label(row, 66.0)

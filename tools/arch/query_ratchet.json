@@ -18,6 +18,22 @@
       "queries_per_club": 25.21,
       "queries_per_competition": 8895.25,
       "seed": 1200
+    },
+    "max_july": {
+      "catchup_queries": 367,
+      "competitions": 64,
+      "queries": 114480,
+      "queries_per_club": 49.95,
+      "queries_per_competition": 1788.74,
+      "seed": 1200
+    },
+    "max_january": {
+      "catchup_queries": 396,
+      "competitions": 64,
+      "queries": 119727,
+      "queries_per_club": 51.78,
+      "queries_per_competition": 1870.72,
+      "seed": 1200
     }
   }
 }

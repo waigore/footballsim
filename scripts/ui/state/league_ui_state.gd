@@ -7,6 +7,7 @@ signal changed(scope: String)
 var mode := "wizard"
 var wizard := {"name": "", "calendar_mode": "generated",
 	"competitions": ["PL"], "floors": {"England": "PL"}, "floor_open": "", "cups_off": [],
+	"regions_closed": ["south_america", "asia_oceania"],
 	"uefa": true, "conmebol": false, "season_start": "europe", "season_start_override": false,
 	"error": ""}
 var europe := {"comp": "", "tab": "", "round": ""}
@@ -42,6 +43,8 @@ var market_pages := {}
 var war_pick := ""
 var war_more := false
 var loan_pick := ""
+var market_notice := ""
+var market_notice_day := ""
 
 
 func clear_market() -> void:
@@ -49,6 +52,19 @@ func clear_market() -> void:
 	war_pick = ""
 	war_more = false
 	loan_pick = ""
+	market_notice = ""
+	market_notice_day = ""
+
+
+func set_market_notice(text: String, day: String) -> void:
+	market_notice = text
+	market_notice_day = day
+
+
+func market_notice_for(day: String) -> String:
+	if market_notice == "" or market_notice_day != day:
+		return ""
+	return market_notice
 
 
 func set_mode(next: String) -> void:
@@ -65,13 +81,17 @@ func mark(scope: String) -> void:
 func open_wizard(uefa_available: bool, conmebol_available: bool = false) -> void:
 	mode = "wizard"
 	var floors := LeagueFloors.default_floors()
+	var competitions := LeagueFloors.floor_set(floors)
 	wizard = {"name": "", "calendar_mode": "generated",
-		"competitions": LeagueFloors.floor_set(floors), "floors": floors, "floor_open": "",
+		"competitions": competitions, "floors": floors, "floor_open": "",
 		"uefa": uefa_available and LeagueFloors.region_live(floors, "europe"),
 		"conmebol": conmebol_available and LeagueFloors.region_live(floors, "south_america"),
-		"cups_off": [],
-		"season_start": LeagueWizardActions.default_start(floors),
-		"season_start_override": false, "error": ""}
+		"cups_off": [], "regions_closed": LeagueWizardRegions.initial_closed(floors),
+		"season_start": LeagueWizardActions.default_start(floors, competitions),
+		"season_start_override": false, "error": "",
+		"kickoff_note": "", "busy_step": ""}
+	wizard["kickoff_note"] = LeagueWizardActions.kickoff_note_for(
+		wizard["competitions"], str(wizard["season_start"]))
 	mark("wizard")
 
 

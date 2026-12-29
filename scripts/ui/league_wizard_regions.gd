@@ -9,7 +9,7 @@ const PARTIAL := 1
 const FULL := 2
 
 
-static func state(floors: Dictionary, countries: Array) -> int:
+static func active_counts(floors: Dictionary, countries: Array) -> Dictionary:
 	var on := 0
 	var playable := 0
 	for country in countries:
@@ -18,9 +18,51 @@ static func state(floors: Dictionary, countries: Array) -> int:
 		playable += 1
 		if str(floors.get(str(country), LeagueFloors.OFF)) != LeagueFloors.OFF:
 			on += 1
+	return {"active": on, "playable": playable}
+
+
+static func state(floors: Dictionary, countries: Array) -> int:
+	var counts := active_counts(floors, countries)
+	var on := int(counts["active"])
 	if on == 0:
 		return EMPTY
-	return FULL if on == playable else PARTIAL
+	return FULL if on == int(counts["playable"]) else PARTIAL
+
+
+static func summary(floors: Dictionary, countries: Array, continental: Dictionary,
+		region_id: String, on: bool) -> String:
+	var counts := active_counts(floors, countries)
+	var text := "%d/%d" % [int(counts["active"]), int(counts["playable"])]
+	if continental.is_empty() or not on:
+		return text
+	if not LeagueWizardNations.region_continental_ready(floors, region_id):
+		return text
+	return "%s · %s" % [text, str(continental.get("id", ""))]
+
+
+static func initial_closed(floors: Dictionary) -> Array:
+	var out: Array = []
+	for record in LeagueRegions.regions():
+		var region_id := str(record.get("id", ""))
+		if region_id == "" or region_id == LeagueRegions.UNGROUPED:
+			continue
+		if state(floors, LeagueRegions.countries_in(region_id)) == EMPTY:
+			out.append(region_id)
+	return out
+
+
+static func fold(screen: Object, region_id: String) -> void:
+	if region_id == "" or LeagueRegions.countries_in(region_id).is_empty():
+		return
+	var raw: Variant = screen.state.wizard.get("regions_closed", [])
+	var closed: Array = (raw as Array).duplicate() if raw is Array else []
+	if closed.has(region_id):
+		closed.erase(region_id)
+	else:
+		closed.append(region_id)
+	screen.state.wizard["regions_closed"] = closed
+	screen.state.wizard["floor_open"] = ""
+	screen.refresh()
 
 
 static func toggle_continental(screen: Object, door: String) -> void:

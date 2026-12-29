@@ -3,7 +3,7 @@ extends RefCounted
 
 
 const PREFIX := "place:"
-const NEED_PICK := "Select a custom club first, then tap the club it replaces."
+const NEED_PICK := "Choose a custom club first, then the club it replaces."
 
 static var ROUTES := {
 	"place:skip": Callable(LeaguePlaceDoors, "skip"),

@@ -18,6 +18,7 @@ const DROP_PROBES := [
 	{"meta": GRE_META, "label": GRE_LABEL},
 	{"meta": CZE_META, "label": CZE_LABEL},
 	{"meta": AUT_META, "label": AUT_LABEL},
+	{"meta": "ita_dropped", "label": "SENIOR ENTERED THE TIER"},
 ]
 
 

@@ -134,13 +134,15 @@ func test_the_seed_ships_the_italian_pair() -> void:
 
 
 func test_the_tier_graph_chains_italy() -> void:
-	assert_eq(LeagueTiers.chain("Italy"), ["SA", "SB"], "the Italian chain is not the top flight first")
+	assert_eq(LeagueTiers.chain("Italy"), ["SA", "SB", "SC3", "SD"],
+		"the Italian chain is not the top flight first")
 	assert_eq(LeagueTiers.country_of("SA"), "Italy", "Serie A is not Italian")
 	assert_eq(LeagueTiers.country_of("SB"), "Italy", "Serie B is not Italian")
 	assert_eq(LeagueTiers.above("SB"), "SA", "Serie B's tier above is wrong")
 	assert_eq(LeagueTiers.above("SA"), "", "Serie A has a tier above it")
 	assert_eq(LeagueTiers.below("SA"), "SB", "Serie A's tier below is wrong")
-	assert_eq(LeagueTiers.below("SB"), "", "Serie B has a tier below it")
+	assert_eq(LeagueTiers.below("SB"), "SC3", "Serie B's tier below is wrong")
+	assert_eq(LeagueTiers.below("SD"), "", "Serie D has a tier below it")
 	assert_eq(LeagueTiers.close_up(["SB"]), ["SA", "SB"], "Serie B did not close over its chain")
 	assert_eq(LeagueTiers.cascading_on([], "SB"), ["SA", "SB"], "Serie B did not bring Serie A")
 	assert_eq(LeagueTiers.cascading_off(["SA", "SB"], "SA"), [], "turning Serie A off kept Serie B")

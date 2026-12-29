@@ -166,8 +166,6 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	position = Vector2.ZERO
 	_scrim.position = Vector2.ZERO
 	_scrim.size = vp
-	_center.position = Vector2.ZERO
-	_center.size = vp
 	var wide: float = minf(WIDE, maxf(vp.x - 2.0 * EDGE, 1.0))
 	var inner: float = maxf(wide - 2.0 * EDGE, 1.0)
 	var title_h: float = _text_height(title, TITLE_ROLE, TITLE_SIZE, inner)
@@ -183,6 +181,8 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	_body_label.update_minimum_size()
 	_panel.update_minimum_size()
 	_center.update_minimum_size()
+	_center.position = Vector2.ZERO
+	_center.size = vp
 	_ok.custom_minimum_size = Vector2(0.0, DOOR_H)
 	_no.custom_minimum_size = Vector2(0.0, DOOR_H)
 	_sort(self)

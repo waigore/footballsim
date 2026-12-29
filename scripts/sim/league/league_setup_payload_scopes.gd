@@ -40,15 +40,200 @@ static func payload(floors: Dictionary, competitions: Array, cups: Array) -> Arr
 
 static func season_start(ctx: Dictionary) -> Array:
 	var found: Array = []
-	if not ctx.has("europe_tiers") and not ctx.has("south_tiers"):
+	var calendar_keys := ctx.has("calendar_year_tiers") or ctx.has("split_year_tiers")
+	var legacy_keys := ctx.has("europe_tiers") or ctx.has("south_tiers")
+	if not calendar_keys and not legacy_keys:
 		return found
-	var europe := int(ctx.get("europe_tiers", 0))
-	var south := int(ctx.get("south_tiers", 0))
-	var expected := "south_america" if south > europe else "europe"
+	var calendar := int(ctx.get("calendar_year_tiers", ctx.get("south_tiers", 0)))
+	var split := int(ctx.get("split_year_tiers", ctx.get("europe_tiers", 0)))
+	var expected := "south_america" if calendar > split else "europe"
 	if ctx.has("start") and not bool(ctx.get("override", false)):
 		if str(ctx["start"]) != expected:
-			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_START, "default start %s should be %s (EU %d, SA %d)"
-				% [str(ctx["start"]), expected, europe, south]))
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_START,
+				"default start %s should be %s (calendar-year %d, split-year %d)"
+				% [str(ctx["start"]), expected, calendar, split]))
+	return found
+
+
+static func season_alignment(ctx: Dictionary) -> Array:
+	var found: Array = []
+	for raw in ctx.get("alignment_cases", []):
+		if not (raw is Dictionary):
+			continue
+		var held: Dictionary = raw
+		var start := str(held.get("start", ""))
+		var raw_rules: Variant = held.get("rules", {})
+		var rules: Dictionary = raw_rules if raw_rules is Dictionary else {}
+		var expect: Variant = held.get("expect", {})
+		var wanted: Dictionary = expect if expect is Dictionary else {}
+		var info := SeasonStart.classify_rules(rules, start)
+		var mode := str(info.get("mode", ""))
+		var years := int(info.get("years", 0))
+		var aligned_start := str(info.get("start", ""))
+		var aligned_end := str(info.get("end", ""))
+		if mode != str(wanted.get("mode", "")) or years != int(wanted.get("years", 0)) \
+				or aligned_start != str(wanted.get("start", "")) \
+				or aligned_end != str(wanted.get("end", "")):
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_START_ALIGN,
+				"%s classified %s/%d/%s..%s, expected %s/%d/%s..%s" % [
+					start, mode, years, aligned_start, aligned_end,
+					str(wanted.get("mode", "")), int(wanted.get("years", 0)),
+					str(wanted.get("start", "")), str(wanted.get("end", ""))]))
+			continue
+		if mode == "opening" and aligned_start != "" and aligned_start < str(info.get("epoch", "")):
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_START_ALIGN,
+				"an opening competition starts on %s before epoch %s" % [
+					aligned_start, str(info.get("epoch", ""))]))
+		if years != 0:
+			var shifted := SeasonStart.shift_rules(rules, years)
+			if not _shift_matches(rules, shifted, years):
+				found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_START_ALIGN,
+					"a date-bearing field did not shift by %d years" % years))
+	return found
+
+
+static func _shift_matches(before: Variant, after: Variant, years: int) -> bool:
+	if before is Dictionary:
+		if not (after is Dictionary):
+			return false
+		var left: Dictionary = before
+		var right: Dictionary = after
+		if left.size() != right.size():
+			return false
+		for key in left.keys():
+			if not right.has(key) or not _shift_matches(left[key], right[key], years):
+				return false
+		return true
+	if before is Array:
+		if not (after is Array):
+			return false
+		var source: Array = before
+		var target: Array = after
+		if source.size() != target.size():
+			return false
+		for i in range(source.size()):
+			if not _shift_matches(source[i], target[i], years):
+				return false
+		return true
+	if SeasonStart.is_date(before):
+		return str(after) == FixtureCalendar.add_years(str(before), years)
+	return before == after
+
+
+static func midseason_notes(ctx: Dictionary) -> Array:
+	var found: Array = []
+	for raw in ctx.get("note_cases", []):
+		if not (raw is Dictionary):
+			continue
+		var held: Dictionary = raw
+		var start := str(held.get("start", ""))
+		var raw_comps: Variant = held.get("competitions", [])
+		var comps: Array = raw_comps if raw_comps is Array else []
+		var got := SeasonStart.midseason_note(start, comps)
+		var expected := str(held.get("expect", ""))
+		if got != expected:
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_NOTE,
+				"%s note read \"%s\", expected \"%s\"" % [start, got, expected]))
+	return found
+
+
+static func catchup(ctx: Dictionary) -> Array:
+	var found: Array = []
+	for raw in ctx.get("catchup_cases", []):
+		if not (raw is Dictionary):
+			continue
+		var held: Dictionary = raw
+		var opening := str(held.get("opening_date", ""))
+		found.append_array(_catchup_fixtures(held, opening))
+		found.append_array(_catchup_results(held, opening))
+	return found
+
+
+static func _catchup_fixtures(held: Dictionary, opening: String) -> Array:
+	var found: Array = []
+	for raw_fx in held.get("fixtures", []):
+		if not (raw_fx is Dictionary):
+			continue
+		var fx: Dictionary = raw_fx
+		var kickoff := str(fx.get("kickoff", ""))
+		var played := str(fx.get("status", "")) == "played"
+		var summary := bool(fx.get("summary_only", false))
+		var id := str(fx.get("id", ""))
+		if not played and opening != "" and kickoff != "" and kickoff < opening:
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+				"an unplayed fixture %s starts on %s before opening date %s" % [
+					id, kickoff, opening]))
+		if bool(fx.get("midseason", false)) and opening != "" and kickoff < opening \
+				and not (played and summary):
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+				"a mid-season fixture %s before opening date is not played summary-only" % id))
+		if played and summary:
+			if opening == "" or kickoff >= opening:
+				found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+					"a summary-only fixture %s is not before opening date" % id))
+			if int(fx.get("events", 0)) > 0:
+				found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+					"a summary-only fixture %s carries match events" % id))
+			if int(fx.get("clips", 0)) > 0:
+				found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+					"a summary-only fixture %s carries goal highlights" % id))
+	return found
+
+
+static func _catchup_results(held: Dictionary, opening: String) -> Array:
+	var found: Array = []
+	for raw_table in held.get("tables", []):
+		if not (raw_table is Dictionary):
+			continue
+		var table: Dictionary = raw_table
+		for key in ["played", "won", "drawn", "lost", "gf", "ga", "points"]:
+			if not table.has("expected_" + key):
+				continue
+			if int(table.get(key, 0)) != int(table.get("expected_" + key, 0)):
+				found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+					"league table row %s/%s has %s %d not %d" % [
+						str(table.get("club_id", "")), str(table.get("competition_id", "")),
+						key, int(table.get(key, 0)), int(table.get("expected_" + key, 0))]))
+	for raw_tie in held.get("ties", []):
+		if not (raw_tie is Dictionary):
+			continue
+		var tie: Dictionary = raw_tie
+		var round_date := str(tie.get("round_date", ""))
+		if opening == "" or round_date == "" or round_date >= opening:
+			continue
+		var comp := str(tie.get("competition_id", ""))
+		var rid := str(tie.get("round_id", ""))
+		if str(tie.get("winner_club_id", "")) == "":
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+				"cup tie %s %s is unsettled before opening date" % [comp, rid]))
+		if bool(tie.get("drawn", true)) and int(tie.get("ties", 1)) <= 0:
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+				"drawn round %s %s before opening date has no ties" % [comp, rid]))
+	for raw_stat in held.get("stats", []):
+		if not (raw_stat is Dictionary):
+			continue
+		var stat: Dictionary = raw_stat
+		var goals := int(stat.get("goals", 0))
+		var summary_goals := int(stat.get("summary_goals", 0))
+		var pid := str(stat.get("player_id", ""))
+		if stat.has("expected_goals") and goals != int(stat.get("expected_goals", 0)):
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+				"player stat %s goals %d not %d" % [pid, goals,
+					int(stat.get("expected_goals", 0))]))
+		if stat.has("expected_summary") and summary_goals != int(stat.get("expected_summary", 0)):
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+				"player stat %s summary goals %d not %d" % [pid, summary_goals,
+					int(stat.get("expected_summary", 0))]))
+		if summary_goals > goals:
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+				"player stat %s summary goals exceed goals" % pid))
+	if held.has("forms_max") and int(held["forms_max"]) > PlayerForm.LIMIT:
+		found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+			"a player holds %d form rows over the %d limit" % [
+				int(held["forms_max"]), PlayerForm.LIMIT]))
+	if held.has("deterministic") and not bool(held["deterministic"]):
+		found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+			"catch-up results changed under another frame slice budget"))
 	return found
 
 

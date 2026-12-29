@@ -29,7 +29,6 @@ static func _cache(club_id: String, data: Dictionary) -> Dictionary:
 		competition_id = PLRepository.competition_of(club_id)
 	var summary: Dictionary = data.get("summary", {})
 	var squad := WikiModel.repo().squad(club_id)
-	var show := SeasonCondition.enabled()
 	var roster := {}
 	if not summary.is_empty():
 		for raw in MarketRegistration.roster(club_id, competition_id):
@@ -39,8 +38,7 @@ static func _cache(club_id: String, data: Dictionary) -> Dictionary:
 		"club_id": club_id, "competition_id": competition_id, "squad": squad,
 		"stand_in": WikiTeamRoster.stand_in_id(club_id),
 		"absences": _merged_absences(club_id),
-		"conditions": SeasonCondition.map_all() if show else {},
-		"show_condition": show, "summary": summary, "roster": roster,
+		"show_condition": SeasonCondition.enabled(), "summary": summary, "roster": roster,
 		"registration": not summary.is_empty(), "save": LeagueLedger.bound(),
 		"batches": {},
 	}
@@ -94,14 +92,37 @@ static func _any_cell(id: String, cache: Dictionary) -> bool:
 	return false
 
 
+static func hint_of(id: String, cache: Dictionary, state: Dictionary) -> String:
+	if id == "cond":
+		var bound := bool(cache["show_condition"]) if cache.has("show_condition") \
+			else SeasonCondition.enabled()
+		return "" if bound else "SEASON ONLY"
+	if id == "note" or id == "status":
+		return "SHOWN WHEN PRESENT" if _auto_hidden(id, cache, state) else ""
+	return ""
+
+
+static func _auto_hidden(id: String, cache: Dictionary, state: Dictionary) -> bool:
+	if not bool(cache.get("registration", false)):
+		return false
+	if not (state.get("columns", []) as Array).has(id):
+		return false
+	if (state.get("forced", []) as Array).has(id):
+		return false
+	return not _any_cell(id, cache)
+
+
 static func _needed(columns: Array) -> Dictionary:
-	var need := {"avg5": false, "stats": false, "contract": false}
+	var need := {"avg5": false, "stats": false, "contract": false, "cond": false}
 	for id in columns:
-		if id == "avg5":
+		var key := str(id)
+		if key == "avg5":
 			need["avg5"] = true
-		elif WikiSquadColumns.SEASON_IDS.has(id):
+		elif key == "cond":
+			need["cond"] = true
+		elif WikiSquadColumns.SEASON_IDS.has(key):
 			need["stats"] = true
-		elif WikiSquadColumns.CONTRACT_IDS.has(id):
+		elif WikiSquadColumns.CONTRACT_IDS.has(key):
 			need["contract"] = true
 	return need
 
@@ -123,6 +144,9 @@ static func _ensure_batches(cache: Dictionary, columns: Array) -> void:
 			batches["stats"] = {}
 	if bool(need["contract"]) and not batches.has("contract"):
 		batches["contract"] = MarketContracts.active_by_player(club_id) if saved else {}
+	if bool(need["cond"]) and bool(cache.get("show_condition", false)) \
+			and not batches.has("cond"):
+		batches["cond"] = SeasonCondition.map_all()
 
 
 static func _table_block(cache: Dictionary, state: Dictionary) -> Dictionary:
@@ -186,7 +210,8 @@ static func _cell_text(id: String, raw: Variant, cache: Dictionary) -> String:
 		"cond":
 			if not bool(cache.get("show_condition", false)):
 				return "—"
-			var conditions: Dictionary = cache.get("conditions", {})
+			var batches: Dictionary = cache.get("batches", {})
+			var conditions: Dictionary = batches.get("cond", {})
 			return SeasonCondition.band(SeasonCondition.read_in(conditions, pid))
 		"avg5":
 			var averages: Dictionary = cache["batches"].get("avg5", {})
