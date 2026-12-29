@@ -16,7 +16,8 @@ const SEASON_TABLES := [
 const COMPETITION_TABLES := [
 	"CREATE TABLE IF NOT EXISTS save_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);",
 	"CREATE TABLE IF NOT EXISTS save_competition (competition_id TEXT PRIMARY KEY, "
-	+ "active INTEGER NOT NULL DEFAULT 1, position INTEGER NOT NULL DEFAULT 0);",
+	+ "active INTEGER NOT NULL DEFAULT 1, position INTEGER NOT NULL DEFAULT 0, "
+	+ "detail TEXT NOT NULL DEFAULT 'full', pending_detail TEXT NOT NULL DEFAULT '');",
 	"CREATE TABLE IF NOT EXISTS group_member (competition_id TEXT NOT NULL, "
 	+ "group_id TEXT NOT NULL DEFAULT '', club_id TEXT NOT NULL, "
 	+ "PRIMARY KEY (competition_id, club_id));",

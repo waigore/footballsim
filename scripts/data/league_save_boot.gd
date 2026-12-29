@@ -3,7 +3,8 @@ extends RefCounted
 
 
 static func create(name: String, rules: Dictionary, seed: int = 0,
-		competitions: Array = ["PL"], status: String = "in_progress") -> LeagueSave:
+		competitions: Array = ["PL"], status: String = "in_progress",
+		details: Dictionary = {}) -> LeagueSave:
 	if not FileAccess.file_exists(PLDatabase.SEED_PATH):
 		LeagueSave.last_error = "the shipped seed is missing"
 		return null
@@ -34,12 +35,18 @@ static func create(name: String, rules: Dictionary, seed: int = 0,
 	save.put_meta("season_index", "0")
 	save.actives = LeagueSaveSchema.valid(competitions)
 	save.put_meta("competitions", ",".join(PackedStringArray(save.actives)))
+	save.detail_by = {}
+	save.pending_by = {}
 	for i in range(save.actives.size()):
 		var cid := str(save.actives[i])
+		var detail := "fast" if str(details.get(cid, "full")) == "fast" else "full"
+		save.detail_by[cid] = detail
 		PLDatabase.execute(
-			"INSERT INTO save_competition (competition_id, active, position) VALUES (?, 1, ?) "
-			+ "ON CONFLICT(competition_id) DO UPDATE SET active = 1, position = excluded.position;",
-			[cid, i])
+			"INSERT INTO save_competition (competition_id, active, position, detail, "
+			+ "pending_detail) VALUES (?, 1, ?, ?, '') "
+			+ "ON CONFLICT(competition_id) DO UPDATE SET active = 1, "
+			+ "position = excluded.position, detail = excluded.detail, pending_detail = '';",
+			[cid, i, detail])
 	var primary_rules := _rules_for_input(rules,
 		str(save.actives[0]) if not save.actives.is_empty() else "PL")
 	save.put_meta("calendar_mode", str(primary_rules["calendar_mode"]))
@@ -108,6 +115,7 @@ static func open(slug_or_path: String) -> LeagueSave:
 	if version != LeagueSave.SCHEMA_VERSION:
 		LeagueSaveSchema.migrate()
 	save.actives = LeagueSaveSchema.valid(LeagueSaveSchema.active_from_disk())
+	save.load_details()
 	save.rules_by = LeagueRules.read_all()
 	save.rules = save.rules_by.get(str(save.actives[0]),
 		LeagueRules.read(str(save.actives[0])))

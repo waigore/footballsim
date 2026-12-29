@@ -1,0 +1,186 @@
+extends GdToolsTest
+
+
+var fx = null
+
+
+func before_all() -> void:
+	fx = FastDetailFixture.new()
+	fx.setup()
+	assert_true(bool(fx.ok), "the fast-detail fixture base was not created")
+
+
+func after_all() -> void:
+	if fx != null:
+		fx.teardown()
+		fx = null
+
+
+func test_the_schema_version_is_29_and_new_saves_default_full() -> void:
+	var season = fx.restore("schema_defaults")
+	assert_not_null(season, "the schema save did not restore")
+	var info: Dictionary = fx.schema_info(season)
+	assert_eq(str(info["db_version"]), "29", "the save did not stamp schema 29")
+	assert_eq(str(info["detail_pl"]), "full", "a selected league is not full")
+	assert_eq(str(info["detail_ch"]), "fast", "the marked league is not fast")
+	assert_eq(str(info["pending_pl"]), "", "a new save queued a switch")
+	assert_eq(str(info["detail_default"]), "'full'", "detail does not default full")
+	assert_eq(str(info["pending_default"]), "''", "pending_detail does not default empty")
+
+
+func test_the_save_api_splits_full_and_fast_leagues() -> void:
+	var season = fx.restore("api_split")
+	assert_not_null(season, "the split save did not restore")
+	var info: Dictionary = fx.schema_info(season)
+	assert_eq(info["full_ids"], ["PL"], "full_competition_ids kept the fast tier")
+	assert_eq(info["fast_ids"], ["CH"], "fast_competition_ids missed the fast tier")
+	assert_true(bool(info["is_full_pl"]) and bool(info["is_fast_ch"]),
+		"is_full / is_fast disagreed with detail_of")
+	assert_true((info["all_ids"] as Array).has("CH"),
+		"competition_ids dropped a simulated fast league")
+	assert_eq(fx.set_pending(season, "PL", "fast"), "fast",
+		"the pending switch was not read")
+	assert_eq(fx.set_pending(season, "PL", "bogus"), "",
+		"an invalid pending value was not cleared")
+
+
+func test_a_v28_save_migrates_to_v29_with_full_defaults() -> void:
+	var season = fx.restore("migrate_v28")
+	assert_not_null(season, "the migration save did not restore")
+	var reopened = fx.migrate_v28(season)
+	assert_not_null(reopened, "a v28 save did not migrate")
+	var info: Dictionary = fx.schema_info(reopened)
+	assert_eq(str(info["db_version"]), "29", "the migration did not stamp schema 29")
+	assert_true((info["columns"] as Dictionary).has("detail"),
+		"the migration did not add detail")
+	assert_true((info["columns"] as Dictionary).has("pending_detail"),
+		"the migration did not add pending_detail")
+	assert_eq(str(info["detail_pl"]), "full", "migrated rows did not default to full")
+	assert_eq(str(info["detail_ch"]), "full", "a migrated fast row did not default to full")
+	assert_eq(str(info["pending_pl"]), "", "migrated rows did not default pending empty")
+
+
+func test_a_fast_matchday_settles_summary_only_without_events_or_form() -> void:
+	var season = fx.restore("fast_day")
+	assert_not_null(season, "the fast day save did not restore")
+	fx.mark_fast(season, ["PL"])
+	var date: String = fx.next_date(season, "CH", str(season.save.current_date()))
+	assert_ne(date, "", "the save carries no pending Championship fixture")
+	var result: Dictionary = fx.play_day(season, date)
+	assert_false(bool(result.get("complete", true)), "a fast matchday completed the season")
+	var rows: Array = fx.fixtures_on(season, "CH", date)
+	assert_true(not rows.is_empty(), "no Championship fixture fell on %s" % date)
+	for raw in rows:
+		var row: Dictionary = raw
+		var fid := str(row["id"])
+		assert_eq(str(row["status"]), "played", "%s was not settled" % fid)
+		assert_eq(int(row["summary_only"]), 1, "%s was not marked summary-only" % fid)
+		var eff: Dictionary = fx.effects(fid)
+		assert_eq(int(eff["events"]), 0, "%s wrote match events" % fid)
+		assert_eq(int(eff["highlights"]), 0, "%s wrote goal highlights" % fid)
+		assert_eq(int(eff["forms"]), 0, "%s wrote player form" % fid)
+	assert_eq(fx.condition_count(), 0, "the fast batch wrote player condition")
+
+
+func test_fast_league_tables_and_stats_accumulate_additively() -> void:
+	var season = fx.restore("fast_accumulate")
+	assert_not_null(season, "the accumulate save did not restore")
+	fx.mark_fast(season, ["PL"])
+	var first: String = fx.next_date(season, "CH", str(season.save.current_date()))
+	assert_ne(first, "", "the save carries no pending Championship fixture")
+	fx.play_day(season, first)
+	var second: String = fx.next_date(season, "CH", fx.add_days(first, 1))
+	assert_ne(second, "", "the save carries no second Championship matchday")
+	fx.play_day(season, second)
+	for cid in ["PL", "CH"]:
+		assert_eq(fx.table_mismatches(str(cid)), [],
+			"%s tables drifted from the played fixtures" % cid)
+		assert_eq(fx.stat_mismatches(str(cid)), [],
+			"%s stats drifted from the played fixtures" % cid)
+
+
+func test_fast_results_are_deterministic_across_slice_budgets() -> void:
+	var a = fx.restore("det_a")
+	var b = fx.restore("det_b")
+	assert_not_null(a, "the first deterministic save did not restore")
+	assert_not_null(b, "the second deterministic save did not restore")
+	fx.mark_fast(a, ["PL"])
+	fx.mark_fast(b, ["PL"])
+	var date: String = fx.next_date(a, "CH", str(a.save.current_date()))
+	fx.play_day(a, date, -1)
+	var dump_a: Dictionary = fx.dump(a)
+	fx.play_day(b, date, 1)
+	var dump_b: Dictionary = fx.dump(b)
+	assert_eq(dump_a["fixtures"], dump_b["fixtures"],
+		"fixture results changed across slice budgets")
+	assert_eq(dump_a["tables"], dump_b["tables"], "tables changed across slice budgets")
+	assert_eq(dump_a["stats"], dump_b["stats"], "player stats changed across slice budgets")
+
+
+func test_a_watched_fast_fixture_runs_full_and_keeps_the_watch_flag() -> void:
+	var season = fx.restore("override_watch")
+	assert_not_null(season, "the watched override save did not restore")
+	fx.mark_fast(season, ["PL"])
+	var date: String = fx.next_date(season, "CH", str(season.save.current_date()))
+	var rows: Array = fx.fixtures_on(season, "CH", date)
+	assert_true(rows.size() >= 2, "the Championship day holds fewer than two fixtures")
+	var held: Dictionary = rows[0]
+	var fid := str(held["id"])
+	assert_true(fx.set_watch(season, fid, true), "the save refused to watch the fixture")
+	fx.set_date(season, date)
+	fx.advance_to(season, fx.add_days(date, 1))
+	var after: Dictionary = fx.fixture_row(season, fid)
+	assert_eq(str(after.get("status", "")), "played", "the watched fast fixture stayed unplayed")
+	assert_eq(int(after.get("summary_only", -1)), 0,
+		"the watched fast fixture did not run full detail")
+	assert_eq(int(after.get("watched", 0)), 1, "the run cleared the Watch flag")
+	assert_gt(int((fx.effects(fid) as Dictionary)["forms"]), 0,
+		"the full fast fixture wrote no player form")
+	for raw in rows.slice(1):
+		var other: Dictionary = fx.fixture_row(season, str((raw as Dictionary)["id"]))
+		assert_eq(int(other.get("summary_only", -1)), 1,
+			"a plain fast fixture ran full detail on a watched day")
+
+
+func test_a_followed_fast_club_runs_full_even_without_watch() -> void:
+	var season = fx.restore("override_follow")
+	assert_not_null(season, "the followed override save did not restore")
+	fx.mark_fast(season, ["PL"])
+	var date: String = fx.next_date(season, "CH", str(season.save.current_date()))
+	var rows: Array = fx.fixtures_on(season, "CH", date)
+	assert_true(rows.size() >= 2, "the Championship day holds fewer than two fixtures")
+	var held: Dictionary = rows[0]
+	var fid := str(held["id"])
+	var club := str(held["home_club_id"])
+	assert_true(fx.set_interest(season, club, true), "the save refused to follow the club")
+	assert_true(fx.clear_club_watch(season, club),
+		"the save refused to turn off the club watch preference")
+	assert_eq(fx.watch_flag(season, fid), 0, "the followed fixture kept a Watch flag")
+	fx.play_day(season, date)
+	var after: Dictionary = fx.fixture_row(season, fid)
+	assert_eq(str(after.get("status", "")), "played",
+		"the followed fast fixture was not played on %s" % date)
+	assert_eq(int(after.get("summary_only", -1)), 0,
+		"the followed fast fixture did not run full detail")
+	assert_gt(int((fx.effects(fid) as Dictionary)["forms"]), 0,
+		"the followed full fixture wrote no player form")
+	for raw in rows.slice(1):
+		var other: Dictionary = fx.fixture_row(season, str((raw as Dictionary)["id"]))
+		assert_eq(int(other.get("summary_only", -1)), 1,
+			"a plain fast fixture ran full detail beside a followed tie")
+
+
+func test_the_clock_advance_settles_fast_days_in_the_batch() -> void:
+	var season = fx.restore("clock_fast")
+	assert_not_null(season, "the clock save did not restore")
+	fx.mark_fast(season, ["PL"])
+	var date: String = fx.next_date(season, "CH", str(season.save.current_date()))
+	assert_ne(date, "", "the save carries no pending Championship fixture")
+	var rows: Array = fx.clock_advance(season, date)
+	assert_true(not rows.is_empty(), "the clock skipped the Championship day")
+	for raw in rows:
+		var row: Dictionary = raw
+		assert_eq(str(row.get("status", "")), "played",
+			"the clock left %s unplayed" % str(row["id"]))
+		assert_eq(int(row.get("summary_only", -1)), 1,
+			"the clock settled a fast fixture outside the fast batch")
