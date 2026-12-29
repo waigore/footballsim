@@ -57,7 +57,7 @@ func pending_detail_of(competition_id: String) -> String:
 	return ""
 
 
-func load_details() -> void:
-	var rows := LeagueSaveSchema.details()
-	detail_by = rows["detail"]
-	pending_by = rows["pending"]
+func load_details(rows: Dictionary = {}) -> void:
+	var data := rows if not rows.is_empty() else LeagueSaveSchema.active_details()
+	detail_by = data["detail"]
+	pending_by = data["pending"]
