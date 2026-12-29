@@ -57,7 +57,7 @@ static func _link_row_spec(item: Dictionary) -> Dictionary:
 	var kind_label := str(link.get("kind_label", ""))
 	var terms := str(link.get("terms", ""))
 	var style := {"body": true, "left_size": 12, "left_bold": true, "sub_size": 9,
-		"sub_bold": true, "sub_left_ink": UiTheme.color(&"gold"),
+		"sub_left_ink": UiTheme.color(&"gold"),
 		"sub_right_ink": UiTheme.color(&"dim")}
 	if bool(item.get("narrow", false)):
 		style["sub_left"] = "%s · %s" % [kind_label, terms]

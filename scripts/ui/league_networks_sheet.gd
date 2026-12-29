@@ -63,25 +63,38 @@ func _links(items: Array, lane: SheetLane, vp: Vector2, view: Dictionary,
 	var cols := int(grid["cols"])
 	var xs: Array = grid["xs"]
 	var cell_w := float(grid["cell_w"])
-	var narrow := cols == 1
-	var link_h := _link_height(narrow, touch)
 	var y := lane.y
-	var row_top := y
-	var col := 0
-	for i in range(links.size()):
-		var link: Dictionary = links[i]
-		if col == 0:
-			row_top = y
-		var box := Rect2(float(xs[col]), y, cell_w, link_h)
-		items.append({"id": "", "kind": "link_row", "row": link, "narrow": narrow,
-			"rect": box})
-		_club_hits(items, box, link, touch)
-		col += 1
-		if col >= cols or i == links.size() - 1:
-			y = row_top + link_h + lane.gap
-			col = 0
+	var index := 0
+	while index < links.size():
+		var row_links: Array = []
+		for col in range(cols):
+			if index + col < links.size():
+				row_links.append(links[index + col])
+		var wrap_row := cols == 1
+		if not wrap_row:
+			for raw in row_links:
+				if _needs_wrap(raw, cell_w):
+					wrap_row = true
+					break
+		var link_h := _link_height(wrap_row, touch)
+		for col in range(row_links.size()):
+			var link: Dictionary = row_links[col]
+			var box := Rect2(float(xs[col]), y, cell_w, link_h)
+			items.append({"id": "", "kind": "link_row", "row": link, "narrow": wrap_row,
+				"rect": box})
+			_club_hits(items, box, link, touch)
+		y += link_h + lane.gap
+		index += cols
 	lane.y = y
 	LeagueMarketPager.band(items, lane, view.get("page", {}), "tpage:networks", touch)
+
+
+static func _needs_wrap(link: Dictionary, cell_w: float) -> bool:
+	var medium := UiTheme.medium()
+	var kind_w := ChromeRhythm.width(medium, str(link.get("kind_label", "")), 9)
+	var terms_w := ChromeRhythm.width(medium, str(link.get("terms", "")), 9)
+	var room := cell_w - ChromeRhythm.INSET_X * 2.0 - ChromeRhythm.CLEAR * 2.0
+	return kind_w + terms_w > room
 
 
 static func _link_height(narrow: bool, touch: bool) -> float:
