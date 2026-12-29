@@ -184,3 +184,34 @@ func test_the_clock_advance_settles_fast_days_in_the_batch() -> void:
 			"the clock left %s unplayed" % str(row["id"]))
 		assert_eq(int(row.get("summary_only", -1)), 1,
 			"the clock settled a fast fixture outside the fast batch")
+
+
+func test_the_fast_cache_reuses_reloads_invalidates_and_handles_guards() -> void:
+	var season = fx.restore("cache_lifecycle")
+	assert_not_null(season, "the cache save did not restore")
+	var cache: Dictionary = fx.cache_lifecycle(season)
+	assert_true(bool(cache["first"]), "a valid save did not acquire a Fast cache")
+	assert_true(bool(cache["same"]), "the warm cache was rebuilt on the same signature")
+	assert_false(bool(cache["before_loaded"]), "a fresh cache started loaded")
+	assert_true(bool(cache["loaded"]), "the cache did not finish loading")
+	assert_true(bool(cache["ready_again"]), "a loaded cache was rebuilt")
+	assert_true(bool(cache["changed"]), "a roster generation change kept the stale cache")
+	assert_true(bool(cache["fresh"]), "the cache could not reacquire after invalidation")
+	assert_true(bool(cache["null"]), "acquire accepted a null save")
+	var guards: Dictionary = fx.fast_guards(season)
+	assert_true(bool(guards["null_begin"]), "begin accepted a null season")
+	assert_true(bool(guards["empty_begin"]), "begin accepted an empty fixture list")
+	assert_true(bool(guards["step_empty"]), "step refused an empty state")
+	assert_true(bool(guards["settle_empty"]), "settle_all accepted no fixtures")
+	assert_true(bool(guards["needs_finals"]), "a finals league was not flagged for splits")
+	assert_false(bool(guards["needs_split"]), "a plain league was flagged for splits")
+
+
+func test_a_fast_stage_tie_settles_through_the_fast_batch() -> void:
+	var season = fx.restore("stage_tie")
+	assert_not_null(season, "the stage save did not restore")
+	var out: Dictionary = fx.stage_tie(season)
+	assert_eq(int(out["reports"]), 1, "the stage tie produced no report")
+	assert_ne(str(out["winner"]), "", "the stage tie stayed unsettled")
+	assert_eq(str(out["status"]), "played", "the stage fixture stayed pending")
+	assert_eq(int(out["summary"]), 1, "the stage fixture lost its summary-only marker")

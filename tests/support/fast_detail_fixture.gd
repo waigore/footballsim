@@ -293,3 +293,76 @@ func clock_advance(season, date: String) -> Array:
 	set_date(clock, date)
 	clock.advance()
 	return fixtures_on(clock, "CH", date)
+
+
+func cache_lifecycle(season) -> Dictionary:
+	var save = season.save
+	var first = SeasonFastCache.acquire(save)
+	var again = SeasonFastCache.acquire(save)
+	var before := false
+	if first != null:
+		before = bool(first.loaded())
+		first.step_load(save, -1)
+	var loaded_after := bool(first.loaded()) if first != null else false
+	var ready_again = SeasonFastCache.acquire(save)
+	PLDatabase.execute(
+		"INSERT INTO save_meta (key, value) VALUES ('fast_roster_gen', '1') "
+		+ "ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT);")
+	var changed = SeasonFastCache.acquire(save)
+	SeasonFastCache.invalidate(save.path)
+	SeasonFastCache.invalidate("missing_path")
+	var fresh = SeasonFastCache.acquire(save)
+	SeasonFastCache.invalidate("")
+	var fresh2 = SeasonFastCache.acquire(save)
+	SeasonFastCache.reset()
+	var nothing = SeasonFastCache.acquire(null)
+	return {"first": first != null, "same": first == again,
+		"before_loaded": before, "loaded": loaded_after,
+		"ready_again": ready_again == first, "changed": changed != null and changed != first,
+		"fresh": fresh != null and fresh2 != null, "null": nothing == null}
+
+
+func fast_guards(season) -> Dictionary:
+	return {
+		"null_begin": SeasonFastDay.begin(null, []).is_empty(),
+		"empty_begin": SeasonFastDay.begin(season, []).is_empty(),
+		"step_empty": bool(SeasonFastDay.step({})),
+		"settle_empty": SeasonFastDay.settle_all(null, []).is_empty(),
+		"needs_finals": bool(SeasonFastDay._needs_split(season, "ALM")),
+		"needs_split": bool(SeasonFastDay._needs_split(season, "PL")),
+	}
+
+
+func stage_tie(season) -> Dictionary:
+	mark_fast(season, ["PL"])
+	var clubs: Array = PLDatabase.rows(
+		"SELECT id FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id LIMIT 2;")
+	var home := str((clubs[0] as Dictionary)["id"])
+	var away := str((clubs[1] as Dictionary)["id"])
+	var fid := "PL-FINALS_GF-00-1"
+	var kickoff := str(season.save.current_date())
+	var index := int(season.save.season_index())
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO cup_round (competition_id, round_id, position, status, "
+		+ "season_index) VALUES ('PL', 'FINALS_GF', 900, 'open', ?);", [index])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, home_club_id, "
+		+ "away_club_id, winner_club_id, home_goals, away_goals, pens_home, pens_away, "
+		+ "extra_time, season_index) VALUES ('PL', 'FINALS_GF', 0, ?, ?, '', 0, 0, -1, -1, "
+		+ "0, ?);", [home, away, index])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
+		+ "kickoff_time, home_club_id, away_club_id, status, stage, leg, season_index) "
+		+ "VALUES (?, 'PL', 900, ?, '15:00', ?, ?, 'pending', 'FINALS_GF', 1, ?);",
+		[fid, kickoff, home, away, index])
+	var fx := {"id": fid, "competition_id": "PL", "matchday": 900, "kickoff": kickoff,
+		"kickoff_time": "15:00", "stage": "FINALS_GF", "leg": 1, "home_club_id": home,
+		"away_club_id": away, "status": "pending"}
+	var reports: Array = LeagueSeasonSim.fast_day_settle_all(season, [fx])
+	var tie := PLDatabase.row(
+		"SELECT * FROM cup_tie WHERE competition_id = 'PL' AND round_id = 'FINALS_GF' "
+		+ "AND tie_index = 0;")
+	var row := PLDatabase.row(
+		"SELECT status, summary_only FROM league_fixture WHERE id = ?;", [fid])
+	return {"reports": reports.size(), "winner": str(tie.get("winner_club_id", "")),
+		"status": str(row.get("status", "")), "summary": int(row.get("summary_only", -1))}
