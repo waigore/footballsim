@@ -902,3 +902,289 @@ func test_kv_item_heights_follow_the_measured_bands() -> void:
 	assert_eq(str(fact_row.get("k", "")), "fact", "a facts block did not build a fact row")
 	assert_almost_eq((fact_row["rect"] as Rect2).size.y, WikiBodyLayout.KV_H, 0.01,
 		"a one-line facts row left its 34-unit floor")
+
+
+func _bars(page: Dictionary) -> Array:
+	for raw in page.get("blocks", []):
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "bars":
+			return block.get("items", []) as Array
+	return []
+
+
+func _sample_bar() -> Dictionary:
+	var ends := StyleProfileCopy.slider_ends("style_press")
+	return {
+		"label": "PRESS", "value": 0.74, "tag": "HIGH",
+		"low": str(ends[0]), "high": str(ends[1]),
+		"slot_key": "club:style_press",
+		"detail": StyleProfileCopy.club_note("style_press", {"press": 0.74}),
+		"header": "PRESS · HIGH · 74",
+	}
+
+
+func _label_in(node: Control, node_name: String) -> Label:
+	return node.get_node_or_null(node_name) as Label
+
+
+func _paint_row(row: Dictionary, row_size: Vector2,
+		palette: Dictionary = {}) -> WikiRow:
+	var node := WikiRow.new()
+	add_child(node)
+	node.size = row_size
+	node.show_row(row, false, palette)
+	return node
+
+
+func test_club_note_explains_every_style_with_live_figures() -> void:
+	var style := {"possession": 0.46, "tempo": 0.64, "press": 0.74, "line": 0.70,
+		"width": 0.4, "directness": 0.3, "crossing": 0.5, "aggression": 0.6}
+	for pair in [["possession", "POSSESSION"], ["tempo", "TEMPO"], ["press", "PRESS"],
+			["line", "LINE"], ["width", "WIDTH"], ["directness", "DIRECTNESS"],
+			["crossing", "CROSSING"], ["aggression", "AGGRESSION"]]:
+		var key := str(pair[0])
+		var full := "style_" + key
+		var note := StyleProfileCopy.club_note(full, style)
+		assert_true(note.begins_with(str(StyleProfileCopy.CLUB_EXPLAIN[full])),
+			"club note %s lost its explanation" % key)
+		assert_eq(StyleProfileCopy.club_note(key, style), note,
+			"club note %s ignored the bare key" % key)
+		assert_false(note.contains("your side"), "club note %s leaked editor wording" % key)
+		assert_false(note.contains("The Manager step"),
+			"club note %s leaked editor wording" % key)
+	var line_note := StyleProfileCopy.club_note("style_line", style)
+	var line_want := "Held line height: now %d m (%d m at 0, %d m at 100)." % [
+		roundi(MatchMovementParams.LINE_BASE + MatchMovementParams.LINE_PER * 0.70),
+		roundi(MatchMovementParams.LINE_BASE),
+		roundi(MatchMovementParams.LINE_BASE + MatchMovementParams.LINE_PER)]
+	assert_true(line_note.contains(line_want), "line note lost its live metres")
+	var press_note := StyleProfileCopy.club_note("style_press", style)
+	assert_true(press_note.contains(
+		"Press reach: now 19 m (5 m at 0, 18 m at 100; +4 m with high press trigger)."),
+		"press note lost its live reach")
+	assert_true(press_note.contains(
+		"Pressers: 1 below 35; 1–2 from 35 to 65 (2 on a press trigger); 2 outside their own third above 65."),
+		"press note lost its presser bands")
+	assert_true(press_note.contains(
+		"At 72 or above, matches start on the high press trigger (+4 m reach)."),
+		"press note lost its high-press floor")
+	var low_press := StyleProfileCopy.club_note("style_press", {"press": 0.4})
+	assert_true(low_press.contains("Press reach: now 10 m"), "low press reach drifted")
+	assert_true(low_press.contains(
+		"Matches start on the standard press trigger (high press activates automatically at 72 or above)."),
+		"low press note lost its fallback")
+	var explicit := StyleProfileCopy.club_note("style_press", {"press": 0.4},
+		{"name": "Pep", "press_trigger": "high"})
+	assert_true(explicit.contains("Press reach: now 14 m"),
+		"an explicit high trigger lost its bonus")
+	assert_true(explicit.contains("Manager (Pep) starts matches on high press trigger."),
+		"the explicit high trigger note drifted")
+	var unnamed := StyleProfileCopy.club_note("style_press", {"press": 0.8},
+		{"press_trigger": "standard"})
+	assert_true(unnamed.contains("Press reach: now 15 m"),
+		"an explicit standard trigger kept the high bonus")
+	assert_true(unnamed.contains("Manager starts matches on standard press trigger."),
+		"the unnamed manager trigger note drifted")
+	var aggro := StyleProfileCopy.club_note("style_aggression", {"aggression": 0.7})
+	assert_true(aggro.contains(
+		"League neutral point for tackle wins and foul risk is 53.5."),
+		"aggression note lost its neutral point")
+	assert_true(aggro.contains("At 62 or above, matches start on man marking."),
+		"aggression note lost its man-marking floor")
+	var calm := StyleProfileCopy.club_note("style_aggression", {"aggression": 0.5})
+	assert_true(calm.contains(
+		"Matches start on zonal marking (man marking activates automatically at 62 or above)."),
+		"calm aggression note lost its fallback")
+	var marked := StyleProfileCopy.club_note("style_aggression", {"aggression": 0.4},
+		{"name": "Anon", "marking": "man"})
+	assert_true(marked.contains("Manager (Anon) starts matches on man marking."),
+		"the explicit man marking note drifted")
+	var zonal := StyleProfileCopy.club_note("style_aggression", {"aggression": 0.8},
+		{"marking": "zonal"})
+	assert_true(zonal.contains("Manager starts matches on zonal marking."),
+		"the explicit zonal marking note drifted")
+
+
+func test_manager_encyclopedia_note_explains_temperament_and_patience() -> void:
+	var profile := {"reactive": 0.72, "stubborn": 0.68, "risk": 0.58, "patience": 0.7,
+		"sub_style": 0.64}
+	for key in ["reactive", "stubborn", "risk", "sub_style"]:
+		assert_eq(ManagerProfileCopy.encyclopedia_note(key, profile),
+			ManagerProfileCopy.explain(key), "manager note %s drifted" % key)
+	var patience := ManagerProfileCopy.encyclopedia_note("patience", profile)
+	assert_eq(patience,
+		"Shortest wait between tactical changes: %d min at %d or below, rising to %d min at 100 (now %d min)." % [
+			ManagerProfileCopy.low_minutes(),
+			roundi(MatchCadence.NEUTRAL_PATIENCE * 100.0),
+			ManagerProfileCopy.high_minutes(), ManagerProfileCopy.patience_minutes(profile)],
+		"the patience note drifted")
+	var fallback := ManagerProfileCopy.encyclopedia_note("patience")
+	assert_true(fallback.ends_with("(now %d min)." % ManagerProfileCopy.low_minutes()),
+		"an empty manager profile lost the neutral patience")
+
+
+func test_scale_bars_use_wide_and_stacked_heights() -> void:
+	var block := {"k": "bars", "items": [_sample_bar()]}
+	var desktop := WikiBodyLayout.build([block], 800.0, false, false)
+	assert_eq(desktop["rows"].size(), 1, "a closed bar laid out extra rows")
+	var bar: Dictionary = desktop["rows"][0]
+	assert_eq(str(bar["k"]), "bar", "the scale bar changed kind")
+	assert_almost_eq((bar["rect"] as Rect2).size.y, WikiBarLayout.SCALE_H, 0.01,
+		"the desktop bar height drifted")
+	assert_false(bool(bar["stack"]), "a wide desktop bar stacked")
+	assert_false(bool(bar["open"]), "a closed bar claimed to be open")
+	var touch := WikiBodyLayout.build([block], 800.0, false, true)
+	assert_almost_eq(((touch["rows"][0] as Dictionary)["rect"] as Rect2).size.y,
+		WikiBarLayout.SCALE_TOUCH_H, 0.01, "the touch bar height drifted")
+	var narrow := WikiBodyLayout.build([block], 400.0, false, false)
+	var narrow_bar: Dictionary = narrow["rows"][0]
+	assert_almost_eq((narrow_bar["rect"] as Rect2).size.y, WikiBarLayout.STACK_H, 0.01,
+		"the narrow bar height drifted")
+	assert_true(bool(narrow_bar["stack"]), "a narrow bar stayed wide")
+	var compact := WikiBodyLayout.build([block], 800.0, true, false)
+	var compact_bar: Dictionary = compact["rows"][0]
+	assert_almost_eq((compact_bar["rect"] as Rect2).size.y, WikiBarLayout.STACK_H, 0.01,
+		"the compact bar height drifted")
+	assert_true(bool(compact_bar["stack"]), "a compact bar stayed wide")
+
+
+func test_opening_a_bar_slot_inserts_one_drawer_beneath_it() -> void:
+	var line := _sample_bar()
+	line["label"] = "LINE"
+	line["value"] = 0.7
+	line["tag"] = "HIGH"
+	line["slot_key"] = "club:style_line"
+	line["header"] = "LINE · HIGH · 70"
+	var block := {"k": "bars", "items": [_sample_bar(), line]}
+	var built := WikiBodyLayout.build([block], 800.0, false, false, "club:style_press")
+	assert_eq(built["rows"].size(), 3, "an open bar should add exactly one drawer row")
+	var bar: Dictionary = built["rows"][0]
+	var drawer: Dictionary = built["rows"][1]
+	assert_true(bool(bar["open"]), "the requested bar did not open")
+	assert_eq(str(drawer["k"]), "drawer", "the drawer row went missing")
+	assert_almost_eq((drawer["rect"] as Rect2).position.y,
+		(bar["rect"] as Rect2).end.y, 0.01, "the drawer did not sit beneath its bar")
+	assert_eq(str(drawer["slot_key"]), "club:style_press", "the drawer lost its slot")
+	assert_eq(str(drawer["header"]), "PRESS · HIGH · 74", "the drawer lost its header")
+	assert_eq(str(drawer["detail"]), str((block["items"][0] as Dictionary)["detail"]),
+		"the drawer lost its detail")
+	var close: Rect2 = drawer["close"]
+	assert_almost_eq(close.size.x, WikiBarLayout.CLOSE_DESK, 0.01,
+		"the desktop close control drifted")
+	assert_true(close.position.x >= 0.0 and close.end.x <= 800.0,
+		"the close control left the drawer")
+	var second: Dictionary = built["rows"][2]
+	assert_eq(str(second["k"]), "bar", "the second bar left the block")
+	assert_false(bool(second["open"]), "an unrelated bar opened with the first")
+	var touch := WikiBodyLayout.build([block], 800.0, false, true, "club:style_press")
+	var touch_close: Rect2 = (touch["rows"][1] as Dictionary)["close"]
+	assert_almost_eq(touch_close.size.y, WikiBarLayout.CLOSE_TOUCH, 0.01,
+		"the touch close control lost its finger size")
+	var none := WikiBodyLayout.build([block], 800.0, false, false, "club:style_line")
+	assert_eq(none["rows"].size(), 3, "the requested second bar lost its drawer")
+	assert_false(bool((none["rows"][0] as Dictionary)["open"]),
+		"the first bar opened with another slot")
+	assert_true(bool((none["rows"][1] as Dictionary)["open"]),
+		"the requested second bar did not open")
+	assert_eq(str((none["rows"][2] as Dictionary)["k"]), "drawer",
+		"the second bar's drawer went missing")
+
+
+func test_plain_player_bars_keep_their_compact_rows() -> void:
+	var bars: Array = [["PACE", 0.9], ["SHOOTING", 0.84, {"value": 84, "cue": "P94"}]]
+	var built := WikiBodyLayout.build([{"k": "bars", "items": bars}], 800.0, false, false)
+	var rows: Array = built["rows"]
+	assert_eq(rows.size(), bars.size(), "the plain player bars added a row")
+	for raw in rows:
+		var row: Dictionary = raw
+		assert_eq(str(row["k"]), "bar", "a plain player bar changed kind")
+		assert_false(row.has("tag"), "a plain player bar gained a tag")
+		assert_false(row.has("slot_key"), "a plain player bar became interactive")
+		assert_almost_eq((row["rect"] as Rect2).size.y, WikiBodyLayout.BAR_H, 0.01,
+			"a plain player bar changed height")
+	assert_true((rows[1] as Dictionary).has("meta"),
+		"a plain player bar lost its metadata")
+
+
+func test_scale_bar_and_drawer_paint_tags_ends_and_controls() -> void:
+	var block := {"k": "bars", "items": [_sample_bar()]}
+	var built := WikiBodyLayout.build([block], 640.0, false, false, "club:style_press")
+	var bar: Dictionary = built["rows"][0]
+	var open_row := _paint_row(bar, Vector2(640.0, WikiBarLayout.SCALE_H))
+	assert_eq(_label_in(open_row, "Label").text, "PRESS", "the bar axis text drifted")
+	assert_eq(_label_in(open_row, "Tag").text, "HIGH · 74", "the bar readout drifted")
+	assert_eq(_label_in(open_row, "Glyph").text, "▴",
+		"an open bar lost its upward disclosure mark")
+	assert_eq(_label_in(open_row, "Low").text, "Stand off",
+		"the wide bar lost its low end label")
+	assert_eq(_label_in(open_row, "High").text, "High press",
+		"the wide bar lost its high end label")
+	var track := open_row.get_node_or_null("Track") as ColorRect
+	var low := _label_in(open_row, "Low")
+	var high := _label_in(open_row, "High")
+	assert_gt(track.size.x, 0.0, "the wide bar drew no track")
+	assert_true(low.position.y > track.position.y + track.size.y - 0.5,
+		"the low end label overlapped the track")
+	assert_true(high.position.y > track.position.y + track.size.y - 0.5,
+		"the high end label overlapped the track")
+	assert_lt(low.position.x, high.position.x, "the end labels swapped sides")
+	open_row.queue_free()
+	var closed_row := {"k": "bar", "label": "PRESS", "value": 0.74, "tag": "HIGH",
+		"low": "Stand off", "high": "High press", "slot_key": "club:style_press",
+		"stack": false, "open": false}
+	var closed := _paint_row(closed_row, Vector2(640.0, WikiBarLayout.SCALE_H))
+	assert_eq(_label_in(closed, "Glyph").text, "▾",
+		"a closed bar lost its downward disclosure mark")
+	assert_true(_label_in(closed, "Glyph").get_theme_color("font_color").is_equal_approx(
+		UiTheme.color(&"dim")), "a closed bar painted a loud disclosure mark")
+	closed.queue_free()
+	var stack_row := {"k": "bar", "label": "AGGRESSION", "value": 0.6,
+		"tag": "BALANCED", "low": "Cautious", "high": "Fierce",
+		"slot_key": "club:style_aggression", "stack": true, "open": false}
+	var stacked := _paint_row(stack_row, Vector2(400.0, WikiBarLayout.STACK_H))
+	assert_eq(_label_in(stacked, "Tag").text, "BALANCED · 60",
+		"the stacked bar readout drifted")
+	assert_eq(_label_in(stacked, "Tag").get_theme_font_size("font_size"), 11,
+		"the stacked readout size drifted")
+	var stack_track := stacked.get_node("Track") as ColorRect
+	assert_almost_eq(stack_track.size.x, 400.0, 0.01,
+		"the stacked track did not span its row")
+	var stack_low := _label_in(stacked, "Low")
+	var stack_high := _label_in(stacked, "High")
+	assert_true(stack_low.position.y > stack_track.position.y + stack_track.size.y,
+		"the stacked end labels overlapped their track")
+	assert_almost_eq(stack_high.position.x + stack_high.size.x, 400.0, 0.6,
+		"the stacked high end label lost its right edge")
+	stacked.queue_free()
+	var cue_item := _sample_bar()
+	cue_item["meta"] = {"cue": "P94"}
+	var cue_built := WikiBodyLayout.build([{"k": "bars", "items": [cue_item]}],
+		640.0, false, false)
+	var cue_row := _paint_row(cue_built["rows"][0], Vector2(640.0, WikiBarLayout.SCALE_H))
+	assert_not_null(_label_in(cue_row, "Cue"),
+		"a percentile cue was not painted beside the readout")
+	assert_eq(_label_in(cue_row, "Cue").text, "· P94",
+		"the percentile cue text drifted")
+	assert_eq(_label_in(cue_row, "Cue").get_theme_font_size("font_size"), 10,
+		"the percentile cue size drifted")
+	cue_row.queue_free()
+	var drawer_node := _paint_row(built["rows"][1],
+		Vector2(640.0, (built["rows"][1]["rect"] as Rect2).size.y))
+	assert_eq(_label_in(drawer_node, "Header").text, "PRESS · HIGH · 74",
+		"the drawer header text drifted")
+	assert_eq(_label_in(drawer_node, "Detail").text,
+		str((block["items"][0] as Dictionary)["detail"]),
+		"the drawer detail text drifted")
+	assert_true(_label_in(drawer_node, "Detail").autowrap_mode
+		== TextServer.AUTOWRAP_WORD_SMART, "the drawer detail did not wrap")
+	assert_false(_label_in(drawer_node, "Detail").clip_text,
+		"the drawer detail clipped its text")
+	var close := _label_in(drawer_node, "Close")
+	assert_eq(close.text, "✕", "the drawer close glyph drifted")
+	assert_almost_eq(close.size.x, WikiBarLayout.CLOSE_DESK, 0.01,
+		"the desktop close control lost its size")
+	var accent := drawer_node.get_node_or_null("Accent") as ColorRect
+	assert_not_null(accent, "the drawer lost its accent bar")
+	assert_almost_eq(accent.size.x, WikiBarLayout.DRAWER_ACCENT, 0.01,
+		"the drawer accent width drifted")
+	drawer_node.queue_free()

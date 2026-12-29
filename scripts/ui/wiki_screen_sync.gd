@@ -93,6 +93,7 @@ func relayout(keep_scroll: bool) -> void:
 		screen.body.touch = screen.touch
 		screen.body.position = box.position
 		screen.body.size = box.size
+		screen.body.open_slot = str(screen.state.open_bar)
 		screen.body.set_page(view_page, WikiHeader.compact(screen), keep_scroll)
 		_refresh_bar()
 		box = WikiHeader.body_for(screen)
@@ -118,6 +119,7 @@ func set_tab(tab: String) -> bool:
 	if not known:
 		return false
 	screen.current()["tab"] = tab
+	screen.state.open_bar = ""
 	relayout(false)
 	screen.queue_redraw()
 	return true
@@ -314,6 +316,39 @@ func _open_radar_picker() -> bool:
 	if screen.radar_picker == null:
 		return false
 	screen.radar_picker.open(screen, str(screen.current().get("id", "")))
+	screen.queue_redraw()
+	return true
+
+
+func set_bar(action: String) -> bool:
+	var page := str(screen.current().get("page", ""))
+	if page != WikiModel.TEAM and page != WikiModel.MANAGER:
+		return false
+	var slot := ""
+	var verb := action
+	if action != "close":
+		var cut := action.find(":")
+		if cut <= 0:
+			return false
+		verb = action.substr(0, cut)
+		slot = action.substr(cut + 1)
+		if slot == "" or (verb != "toggle" and verb != "close"):
+			return false
+	if verb == "toggle":
+		screen.state.open_bar = "" if str(screen.state.open_bar) == slot else slot
+	else:
+		screen.state.open_bar = ""
+	relayout(true)
+	if verb == "toggle" and str(screen.state.open_bar) == slot and screen.body != null:
+		for raw in screen.body.rows():
+			var row: Dictionary = raw
+			if str(row.get("k", "")) != "drawer" or str(row.get("slot_key", "")) != slot:
+				continue
+			var rect: Rect2 = row["rect"]
+			var bottom: float = screen.body.scroll + screen.body.size.y
+			if rect.end.y > bottom and rect.position.y < bottom:
+				screen.body.scroll_to(screen.body.scroll + rect.end.y - bottom)
+			break
 	screen.queue_redraw()
 	return true
 

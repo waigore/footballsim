@@ -43,9 +43,9 @@ const FACT_BOTTOM := 4.0
 
 
 static func build(blocks: Array, width: float, compact: bool = false,
-		touch: bool = false) -> Dictionary:
+		touch: bool = false, open_slot: String = "") -> Dictionary:
 	if WikiAttrsLayout.has_lanes(blocks):
-		return WikiAttrsLayout.build(blocks, width, compact, touch)
+		return WikiAttrsLayout.build(blocks, width, compact, touch, open_slot)
 	var rows: Array = []
 	var y := COMPACT_MARGIN if compact else MARGIN
 	var row_h := 24.0 if compact else 22.0
@@ -69,7 +69,7 @@ static func build(blocks: Array, width: float, compact: bool = false,
 			y = _append_curve_group(rows, group, width, compact, y)
 			y += COMPACT_GAP if compact else GAP
 			continue
-		y = _append_block(rows, block, width, compact, row_h, y, touch)
+		y = _append_block(rows, block, width, compact, row_h, y, touch, open_slot)
 		y += COMPACT_GAP if compact else GAP
 		index += 1
 	var bottom := 0.0
@@ -82,7 +82,8 @@ static func build(blocks: Array, width: float, compact: bool = false,
 
 
 static func _append_block(rows: Array, block: Dictionary, width: float,
-		compact: bool, row_h: float, y: float, touch: bool = false) -> float:
+		compact: bool, row_h: float, y: float, touch: bool = false,
+		open_slot: String = "") -> float:
 	match str(block.get("k", "")):
 		"section":
 			return _append_section(rows, block, width, compact, y)
@@ -93,7 +94,7 @@ static func _append_block(rows: Array, block: Dictionary, width: float,
 		"facts":
 			return _append_facts(rows, block, width, compact, y)
 		"bars":
-			return _append_bars(rows, block, width, y)
+			return _append_bars(rows, block, width, compact, y, touch, open_slot)
 		"grid":
 			return _append_grid(rows, block, width, compact, y)
 		"radar":
@@ -198,8 +199,14 @@ static func _append_facts(rows: Array, block: Dictionary, width: float,
 	return y
 
 
-static func _append_bars(rows: Array, block: Dictionary, width: float, y: float) -> float:
-	for item in block.get("items", []):
+static func _append_bars(rows: Array, block: Dictionary, width: float, compact: bool,
+		y: float, touch: bool = false, open_slot: String = "") -> float:
+	for raw in block.get("items", []):
+		if raw is Dictionary:
+			y = WikiBarLayout.append_bar(rows, raw as Dictionary, width, compact, touch,
+				y, open_slot)
+			continue
+		var item: Array = raw
 		var row := {"k": "bar", "rect": Rect2(0.0, y, width, BAR_H),
 			"label": str(item[0]), "value": float(item[1])}
 		if item.size() > 2 and item[2] is Dictionary:

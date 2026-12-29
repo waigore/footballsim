@@ -250,6 +250,10 @@ func key(code: int, shift: bool = false) -> bool:
 		return true
 	if _tab_key(code, shift):
 		return true
+	if str(screen.state.open_bar) != "" \
+			and (code == KEY_ESCAPE or code == KEY_BACKSPACE):
+		screen.sync.set_bar("close")
+		return true
 	if code == KEY_ESCAPE or code == KEY_BACKSPACE or code == KEY_LEFT:
 		screen.back()
 	elif code == KEY_UP or code == KEY_W:

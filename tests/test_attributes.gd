@@ -1897,3 +1897,101 @@ func test_the_full_grid_uses_full_names_at_every_supported_width() -> void:
 					assert_eq(value.text, str(int((cell[3] as Dictionary)["value"])),
 						"a compared grid value clipped at %s" % vp)
 			node.queue_free()
+
+
+func _bars(page: Dictionary) -> Array:
+	for raw in page.get("blocks", []):
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "bars":
+			return block.get("items", []) as Array
+	return []
+
+
+func test_club_page_bars_carry_tags_ends_and_drawer_copy() -> void:
+	var page := WikiTeam.page("ENG-MUN1")
+	var bars := _bars(page)
+	assert_eq(bars.size(), WikiTeam.STYLE_LABELS.size(), "the club page lost a tactical bar")
+	for i in range(bars.size()):
+		assert_true(bars[i] is Dictionary, "a tactical bar is not a scale bar item")
+		var item: Dictionary = bars[i]
+		var pair: Array = WikiTeam.STYLE_LABELS[i]
+		var key := str(pair[0])
+		var full := "style_" + key
+		var value := float(item["value"])
+		assert_between(float(item["value"]), 0.0, 1.0, "the %s value left 0..1" % key)
+		assert_eq(str(item["label"]), str(pair[1]), "the %s label drifted" % key)
+		assert_eq(str(item["tag"]), StyleProfileCopy.tag(full, value).to_upper(),
+			"the %s tag drifted" % key)
+		assert_eq(str(item["slot_key"]), "club:" + full, "the %s slot key drifted" % key)
+		var ends := StyleProfileCopy.slider_ends(full)
+		assert_eq(str(item["low"]), str(ends[0]), "the %s low end drifted" % key)
+		assert_eq(str(item["high"]), str(ends[1]), "the %s high end drifted" % key)
+		assert_eq(str(item["header"]), "%s · %s · %d" % [str(pair[1]),
+			str(item["tag"]), roundi(value * 100.0)], "the %s header drifted" % key)
+		assert_true(str(item["detail"]).begins_with(str(StyleProfileCopy.CLUB_EXPLAIN[full])),
+			"the %s detail lost its explanation" % key)
+	var persona := ManagerData.profile("ENG-BOU1")
+	var persona_bars := _bars(WikiTeam.page("ENG-BOU1"))
+	assert_true(str((persona_bars[2] as Dictionary)["detail"]).contains(
+		"Manager (%s) starts matches on high press trigger." % str(persona["name"])),
+		"the snapshot persona did not drive the press note")
+	assert_true(str((persona_bars[7] as Dictionary)["detail"]).contains(
+		"Manager (%s) starts matches on man marking." % str(persona["name"])),
+		"the snapshot persona did not drive the marking note")
+	var no_persona := _bars(WikiTeam.page("ESP-BAR1"))
+	assert_false(str((no_persona[2] as Dictionary)["detail"]).contains("Manager ("),
+		"a club without a persona claimed a manager press trigger")
+	assert_false(str((no_persona[7] as Dictionary)["detail"]).contains("Manager ("),
+		"a club without a persona claimed a manager marking trigger")
+
+
+func test_club_manager_profile_branches_stay_clean() -> void:
+	var vacant := WikiTeam._club_manager_profile({"id": "ENG-MUN1", "manager_id": "",
+		"seat_state": "vacant", "caretaker_id": ""})
+	assert_true(vacant.is_empty(), "a vacant seat borrowed a manager profile")
+	var snapshot := WikiTeam._club_manager_profile({"id": "ENG-BOU1", "manager_id": "",
+		"seat_state": "seated", "caretaker_id": ""})
+	assert_true(snapshot.has("name") and snapshot.has("press_trigger")
+		and snapshot.has("marking"), "the snapshot persona was not extracted")
+	var bare := WikiTeam._club_manager_profile({"id": "ESP-BAR1", "manager_id": "",
+		"seat_state": "seated", "caretaker_id": ""})
+	assert_true(bare.is_empty(), "a club without a persona borrowed a manager profile")
+	var row := WikiTeam._manager_dict({"name": "Pep", "press_trigger": "high",
+		"marking": "man", "status": "employed"})
+	assert_true(row == {"name": "Pep", "press_trigger": "high", "marking": "man"},
+		"the manager dict kept unexpected keys")
+	assert_true(WikiTeam._manager_dict({"press_trigger": "high"}) \
+		== {"press_trigger": "high"}, "the manager dict invented a name")
+	assert_true(WikiTeam._manager_dict({}).is_empty(),
+		"an empty manager row should stay empty")
+
+
+func test_manager_page_bars_carry_tags_ends_and_drawer_copy() -> void:
+	var page := WikiManager.page("ENG-MUN1")
+	var bars := _bars(page)
+	assert_eq(bars.size(), WikiManager.CHARACTER_LABELS.size(),
+		"the manager page lost a temperament bar")
+	var profile := ManagerData.profile("ENG-MUN1")
+	for i in range(bars.size()):
+		assert_true(bars[i] is Dictionary, "a temperament bar is not a scale bar item")
+		var item: Dictionary = bars[i]
+		var pair: Array = WikiManager.CHARACTER_LABELS[i]
+		var key := str(pair[0])
+		var value := float(profile.get(key, 0.5))
+		assert_eq(str(item["label"]), str(pair[1]), "the %s label drifted" % key)
+		assert_almost_eq(float(item["value"]), value, 0.0001,
+			"the %s value drifted" % key)
+		assert_eq(str(item["tag"]), ManagerProfileCopy.tag(key, value).to_upper(),
+			"the %s tag drifted" % key)
+		assert_eq(str(item["slot_key"]), "manager:" + key,
+			"the %s slot key drifted" % key)
+		var ends := ManagerProfileCopy.slider_ends(key)
+		assert_eq(str(item["low"]), str(ends[0]), "the %s low end drifted" % key)
+		assert_eq(str(item["high"]), str(ends[1]), "the %s high end drifted" % key)
+		assert_eq(str(item["header"]), "%s · %s · %d" % [str(pair[1]),
+			str(item["tag"]), roundi(value * 100.0)], "the %s header drifted" % key)
+		assert_eq(str(item["detail"]), ManagerProfileCopy.encyclopedia_note(key, profile),
+			"the %s detail drifted" % key)
+	assert_true(str((bars[3] as Dictionary)["detail"]).contains(
+		"Shortest wait between tactical changes:"),
+		"the patience bar lost its live minutes")

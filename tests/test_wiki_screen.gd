@@ -2729,3 +2729,157 @@ func test_the_nav_band_picker_and_jump_start_under_the_measured_header() -> void
 	wiki.open(WikiModel.LEAGUE, "")
 	wiki.touch = false
 	wiki.ui_scale = 1.0
+
+
+func _bar_row(slot: String) -> Dictionary:
+	for raw in wiki.body.rows():
+		var row: Dictionary = raw
+		if str(row.get("k", "")) == "bar" and str(row.get("slot_key", "")) == slot:
+			return row
+	return {}
+
+
+func _drawer_rows() -> Array:
+	var out: Array = []
+	for raw in wiki.body.rows():
+		if str((raw as Dictionary).get("k", "")) == "drawer":
+			out.append(raw)
+	return out
+
+
+func _drawer_for(slot: String) -> Dictionary:
+	for raw in _drawer_rows():
+		var row: Dictionary = raw
+		if str(row.get("slot_key", "")) == slot:
+			return row
+	return {}
+
+
+func test_a_scale_bar_toggles_one_drawer_without_sql_and_keeps_scroll() -> void:
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	var bar := _bar_row("club:style_press")
+	assert_false(bar.is_empty(), "the club page laid out no press bar")
+	var target: float = maxf((bar["rect"] as Rect2).position.y - 20.0, 0.0)
+	wiki.body.scroll_to(target)
+	PLDatabase.query_count = 0
+	var before: float = wiki.body.scroll
+	wiki.click("bar:toggle:club:style_press")
+	assert_eq(str(wiki.state.open_bar), "club:style_press",
+		"the bar toggle did not open the drawer")
+	assert_eq(PLDatabase.query_count, 0, "opening a bar drawer ran SQL")
+	var rows: Array = wiki.body.rows()
+	var index := -1
+	for i in range(rows.size()):
+		var row: Dictionary = rows[i]
+		if str(row.get("k", "")) == "bar" \
+				and str(row.get("slot_key", "")) == "club:style_press":
+			index = i
+			break
+	assert_gte(index, 0, "the open bar went missing from the layout")
+	assert_true(bool((rows[index] as Dictionary)["open"]),
+		"the bar did not mark itself open")
+	var drawers := _drawer_rows()
+	assert_eq(drawers.size(), 1, "the page did not keep exactly one drawer")
+	var drawer: Dictionary = drawers[0]
+	assert_eq(str(drawer["slot_key"]), "club:style_press",
+		"the drawer opened for another slot")
+	assert_almost_eq((drawer["rect"] as Rect2).position.y,
+		(rows[index]["rect"] as Rect2).end.y, 0.01,
+		"the drawer did not sit directly beneath the bar")
+	assert_true(str(drawer["detail"]).contains("Press reach:"),
+		"the drawer lost its live press note")
+	assert_almost_eq(wiki.body.scroll, before, 0.5,
+		"opening a visible drawer moved the scroll")
+	wiki.click("bar:toggle:club:style_line")
+	assert_eq(str(wiki.state.open_bar), "club:style_line",
+		"a second bar did not take over the drawer")
+	assert_eq(_drawer_rows().size(), 1, "two drawers opened at once")
+	wiki.click("bar:toggle:club:style_line")
+	assert_eq(str(wiki.state.open_bar), "", "toggling the bar again did not close it")
+	assert_eq(_drawer_rows().size(), 0, "the closed drawer stayed laid out")
+	assert_eq(PLDatabase.query_count, 0, "toggling bar drawers ran SQL")
+	wiki.open(WikiModel.LEAGUE, "")
+
+
+func test_a_tap_opens_the_bar_drawer_and_the_close_control_closes_it() -> void:
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	var bar := _bar_row("club:style_press")
+	assert_false(bar.is_empty(), "the club page lost its press bar")
+	var rect: Rect2 = bar["rect"]
+	wiki.body.scroll_to(maxf(rect.position.y - 12.0, 0.0))
+	var point: Vector2 = wiki.body.position + rect.position + Vector2(24.0, 10.0) \
+		- Vector2(0.0, wiki.body.scroll)
+	assert_true(wiki.tap(point), "the bar row did not answer a tap")
+	assert_eq(str(wiki.state.open_bar), "club:style_press",
+		"the tap did not open the press drawer")
+	var drawer := _drawer_for("club:style_press")
+	assert_false(drawer.is_empty(), "the tapped bar laid out no drawer")
+	var close: Rect2 = drawer["close"]
+	var close_point: Vector2 = wiki.body.position + (drawer["rect"] as Rect2).position \
+		+ close.position + close.size * 0.5 - Vector2(0.0, wiki.body.scroll)
+	assert_true(wiki.tap(close_point), "the drawer close control did not answer a tap")
+	assert_eq(str(wiki.state.open_bar), "", "the close control did not collapse the drawer")
+	wiki.open(WikiModel.LEAGUE, "")
+
+
+func test_escape_collapses_the_bar_drawer_before_stepping_back() -> void:
+	wiki.open(WikiModel.LEAGUE, "")
+	wiki.push(WikiModel.TEAM, "ENG-MUN1")
+	wiki.click("bar:toggle:club:style_press")
+	assert_eq(str(wiki.state.open_bar), "club:style_press", "the drawer did not open")
+	wiki.key(KEY_ESCAPE)
+	assert_eq(str(wiki.state.open_bar), "", "escape did not collapse the drawer")
+	assert_eq(wiki.stack.size(), 2, "escape stepped back while a drawer was open")
+	assert_eq(_drawer_rows().size(), 0, "the drawer stayed laid out after escape")
+	wiki.key(KEY_ESCAPE)
+	assert_eq(wiki.stack.size(), 1, "a second escape did not step back")
+	assert_eq(str(wiki.current()["page"]), "league",
+		"the second escape landed on another page")
+	wiki.open(WikiModel.MANAGER, "ENG-MUN1")
+	wiki.click("bar:toggle:manager:patience")
+	assert_eq(str(wiki.state.open_bar), "manager:patience",
+		"the manager bar did not open")
+	wiki.key(KEY_BACKSPACE)
+	assert_eq(str(wiki.state.open_bar), "", "backspace did not collapse the manager drawer")
+	assert_eq(str(wiki.current()["page"]), "manager",
+		"backspace closed the manager page instead of its drawer")
+	wiki.open(WikiModel.LEAGUE, "")
+
+
+func test_switching_tabs_and_pages_collapses_the_drawer() -> void:
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	if WikiTabs.desktop(wiki.design_vp()):
+		wiki.click("bar:toggle:club:style_press")
+		assert_eq(str(wiki.state.open_bar), "club:style_press",
+			"the drawer did not open")
+		wiki.click("tab:SQUAD")
+		assert_eq(str(wiki.state.open_bar), "", "a tab switch kept the drawer open")
+		assert_eq(_drawer_rows().size(), 0, "a tab switch left a drawer laid out")
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	wiki.click("bar:toggle:club:style_press")
+	wiki.push(WikiModel.MANAGER, "ENG-MUN1")
+	assert_eq(str(wiki.state.open_bar), "", "a page push kept the drawer open")
+	assert_eq(_drawer_rows().size(), 0, "a page push left a drawer laid out")
+	wiki.open(WikiModel.LEAGUE, "")
+
+
+func test_opening_a_drawer_below_the_viewport_nudges_scroll_just_enough() -> void:
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	var bar := _bar_row("club:style_press")
+	assert_false(bar.is_empty(), "the club page lost its press bar")
+	var rect: Rect2 = bar["rect"]
+	var bottom_scroll: float = rect.position.y + rect.size.y - wiki.body.size.y + 6.0
+	if bottom_scroll <= 0.0 or bottom_scroll > wiki.body.max_scroll():
+		wiki.open(WikiModel.LEAGUE, "")
+		return
+	wiki.body.scroll_to(bottom_scroll)
+	var before: float = wiki.body.scroll
+	wiki.click("bar:toggle:club:style_press")
+	var drawer := _drawer_for("club:style_press")
+	assert_false(drawer.is_empty(), "the pressed bar laid out no drawer")
+	assert_gt(wiki.body.scroll, before,
+		"a drawer below the viewport left the scroll unmoved")
+	assert_true((drawer["rect"] as Rect2).end.y
+		<= wiki.body.scroll + wiki.body.size.y + 0.5,
+		"the nudge left the drawer below the viewport")
+	wiki.open(WikiModel.LEAGUE, "")

@@ -7,6 +7,7 @@ signal changed(scope: String)
 var nav := WikiNav.new()
 var page_data: Dictionary = {}
 var radar: WikiRadarState = null
+var open_bar := ""
 
 
 func open(page: String, id: String) -> void:
@@ -47,6 +48,7 @@ func close() -> void:
 func _reset_radar() -> void:
 	if radar != null:
 		radar.reset()
+	open_bar = ""
 
 
 func set_page(data: Dictionary) -> void:

@@ -95,10 +95,49 @@ static func _append_position_race(out: Dictionary, club: Dictionary, club_id: St
 
 static func _append_tactical_profile(out: Dictionary, club: Dictionary) -> void:
 	out["blocks"].append({"k": "section", "text": "TACTICAL PROFILE"})
+	var style: Dictionary = club.get("style", {})
+	var manager := _club_manager_profile(club)
 	var bars: Array = []
 	for pair in STYLE_LABELS:
-		bars.append([str(pair[1]), float(club.get("style", {}).get(pair[0], 0.5))])
+		var key := str(pair[0])
+		var label := str(pair[1])
+		var full_key := "style_" + key
+		var value := float(style.get(key, 0.5))
+		var tag := StyleProfileCopy.tag(full_key, value).to_upper()
+		var ends := StyleProfileCopy.slider_ends(full_key)
+		bars.append({
+			"label": label, "value": value, "tag": tag,
+			"low": str(ends[0]), "high": str(ends[1]),
+			"slot_key": "club:" + full_key,
+			"detail": StyleProfileCopy.club_note(full_key, style, manager),
+			"header": "%s · %s · %d" % [label, tag, roundi(value * 100.0)],
+		})
 	out["blocks"].append({"k": "bars", "items": bars})
+
+
+static func _club_manager_profile(club: Dictionary) -> Dictionary:
+	var manager_id := str(club.get("manager_id", ""))
+	if manager_id != "":
+		return _manager_dict(JobPeople.manager(manager_id))
+	var vacant := str(club.get("seat_state", "")) == "vacant"
+	if vacant and str(club.get("caretaker_id", "")) == "":
+		return {}
+	var club_id := str(club.get("id", ""))
+	if ManagerData.has_persona(club_id):
+		return _manager_dict(ManagerData.profile(club_id))
+	return {}
+
+
+static func _manager_dict(source: Dictionary) -> Dictionary:
+	var out := {}
+	if source.is_empty():
+		return out
+	if source.has("name"):
+		out["name"] = str(source.get("name", ""))
+	for key in ["press_trigger", "marking"]:
+		if source.has(key):
+			out[key] = str(source.get(key, ""))
+	return out
 
 
 static func _append_coefficient(out: Dictionary, club_id: String, _club: Dictionary) -> void:

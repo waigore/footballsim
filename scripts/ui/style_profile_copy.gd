@@ -38,6 +38,16 @@ const EXPLAIN := {
 	"style_crossing": "How often your side crosses. Low keeps the ball on the ground; high puts in more crosses.",
 	"style_aggression": "How hard your players commit to tackles and duels. Low is cautious; high is fierce.",
 }
+const CLUB_EXPLAIN := {
+	"style_possession": "How much a club tries to keep the ball. Low looks to hit on the counter; high holds possession.",
+	"style_tempo": "How fast a club moves the ball. Low slows the game down; high speeds it up.",
+	"style_press": "How far up the pitch a club presses. Low stands off; high presses high up the field.",
+	"style_line": "How high a club's defensive line holds. Low sits deep; high pushes the line up.",
+	"style_width": "How wide a club spreads in attack. Narrow keeps play central; wide stretches the pitch.",
+	"style_directness": "How straight a club's passing is. Low plays short passes; high goes long and direct.",
+	"style_crossing": "How often a club crosses. Low keeps the ball on the ground; high puts in more crosses.",
+	"style_aggression": "How hard a club's players commit to tackles and duels. Low is cautious; high is fierce.",
+}
 const SUMMARY := {
 	"steady_hand": "balanced style on a 4-2-3-1",
 	"high_press": "high press, high line and quick tempo",
@@ -85,6 +95,78 @@ static func slider_note(key: String, draft: CustomClubDraft = null) -> String:
 	if key == "style_aggression":
 		return base + " " + _aggression_text(draft, _style(draft, key))
 	return base
+
+
+static func club_note(key: String, style: Dictionary, manager: Dictionary = {}) -> String:
+	var full_key := key if key.begins_with("style_") else "style_" + key
+	var base := str(CLUB_EXPLAIN.get(full_key, explain(full_key)))
+	var value := _club_style(full_key, style)
+	match full_key:
+		"style_line":
+			return base + " " + _club_line_text(value)
+		"style_press":
+			return base + " " + _club_press_text(value, manager)
+		"style_aggression":
+			return base + " " + _club_aggression_text(value, manager)
+	return base
+
+
+static func _club_style(full_key: String, style: Dictionary) -> float:
+	var short := full_key.substr(6) if full_key.begins_with("style_") else full_key
+	var raw: Variant = style.get(short, 0.5)
+	return float(raw) if raw is float or raw is int else 0.5
+
+
+static func _club_line_text(line: float) -> String:
+	var base := MatchMovementParams.LINE_BASE
+	var per := MatchMovementParams.LINE_PER
+	return "Held line height: now %d m (%d m at 0, %d m at 100)." % [
+		roundi(base + per * line), roundi(base), roundi(base + per)]
+
+
+static func _club_press_text(press: float, manager: Dictionary) -> String:
+	var trigger := _kickoff_press(manager, press)
+	var base := MatchMovementParams.PRESS_TRAVEL_BASE
+	var per := MatchMovementParams.PRESS_TRAVEL_PER
+	var bonus := MatchMovementParams.PRESS_TRIGGER_BONUS
+	var bonus_now := bonus if trigger == "high" else 0.0
+	var low := roundi(MatchPressBudget.LOW_PRESS * 100.0)
+	var high := roundi(MatchPressBudget.HIGH_PRESS * 100.0)
+	var cap := int(MatchPressBudget.ANTI_SWARM)
+	var text := "Press reach: now %d m (%d m at 0, %d m at 100; +%d m with high press trigger)." % [
+		roundi(base + per * press + bonus_now), roundi(base), roundi(base + per),
+		roundi(bonus)]
+	text += " Pressers: 1 below %d; 1–%d from %d to %d (%d on a press trigger); %d outside their own third above %d." % [
+		low, cap, low, high, cap, cap, high]
+	if manager.has("press_trigger"):
+		text += " " + _manager_phrase(manager, "starts matches on %s press trigger." % trigger)
+	elif press >= Tactics.HIGH_PRESS_FLOOR:
+		text += " At %d or above, matches start on the high press trigger (+%d m reach)." % [
+			roundi(Tactics.HIGH_PRESS_FLOOR * 100.0), roundi(bonus)]
+	else:
+		text += " Matches start on the standard press trigger (high press activates automatically at %d or above)." % roundi(Tactics.HIGH_PRESS_FLOOR * 100.0)
+	return text
+
+
+static func _club_aggression_text(aggression: float, manager: Dictionary) -> String:
+	var text := "League neutral point for tackle wins and foul risk is %.1f." % (MatchContact.NEUTRAL * 100.0)
+	var floor := roundi(Tactics.TIGHT_MARK_FLOOR * 100.0)
+	if manager.has("marking"):
+		var marking := Tactics.normalize_marking(manager.get("marking"))
+		var short := "man" if marking == "man" else "zonal"
+		text += " " + _manager_phrase(manager, "starts matches on %s marking." % short)
+	elif aggression >= Tactics.TIGHT_MARK_FLOOR:
+		text += " At %d or above, matches start on man marking." % floor
+	else:
+		text += " Matches start on zonal marking (man marking activates automatically at %d or above)." % floor
+	return text
+
+
+static func _manager_phrase(manager: Dictionary, tail: String) -> String:
+	var name := str(manager.get("name", "")).strip_edges()
+	if name == "":
+		return "Manager " + tail
+	return "Manager (%s) %s" % [name, tail]
 
 
 static func preset_match(draft: CustomClubDraft) -> String:
