@@ -8,34 +8,32 @@ const TABLE_FIELDS := ["played", "won", "drawn", "lost", "gf", "ga", "points",
 
 var save: LeagueSave = null
 var season_index := 0
+var stat_store: SeasonMidseasonStats = null
 var fixtures := {}
 var ties := {}
 var tables := {}
-var stats := {}
 var forms := {}
+var form_store: SeasonMidseasonFormStore = null
 var prizes := {}
 var rounds := {}
 var existing_prizes := {}
 var prizes_checked := false
 var prizes_invalidated := false
 var locks_applied := false
-var form_order: Array = []
-var form_order_pos := 0
-var stat_cache := {}
 
 
 func _init(owner: LeagueSave) -> void:
 	save = owner
 	season_index = owner.season_index() if owner != null else 0
+	stat_store = SeasonMidseasonStats.new(season_index)
+	form_store = SeasonMidseasonFormStore.new(season_index, owner != null, forms)
 
 
 func add_fixture(cid: String, stage: String, fixture_id: String, home_goals: int,
 		away_goals: int, pens_home: int = -1, pens_away: int = -1, extra_time: bool = false,
 		tie_winner: String = "", result_kind: String = "") -> void:
-	fixtures[fixture_id] = {"id": fixture_id, "cid": cid, "stage": stage,
-		"home_goals": home_goals, "away_goals": away_goals, "pens_home": pens_home,
-		"pens_away": pens_away, "extra_time": 1 if extra_time else 0,
-		"tie_winner": tie_winner, "result_kind": result_kind}
+	fixtures[fixture_id] = [fixture_id, cid, stage, home_goals, away_goals, pens_home,
+		pens_away, 1 if extra_time else 0, tie_winner, result_kind]
 
 
 func add_tie(cid: String, round_id: String, tie_index: int, home_goals: int,
@@ -58,42 +56,26 @@ func add_table_result(club_id: String, competition_id: String, goals_for: int,
 	LeagueStandingsRank.tally(tables, key, goals_for, goals_against, rules, side)
 
 
-func line_rows(club_id: String, competition_id: String, ids: PackedStringArray) -> Array:
-	var cache_key := "%s|%s" % [club_id, competition_id]
-	if stat_cache.has(cache_key):
-		return stat_cache[cache_key]
-	var rows: Array = []
-	for i in range(ids.size()):
-		var player_id := ids[i]
-		var key := "%s|%s|%s" % [player_id, competition_id, club_id]
-		if not stats.has(key):
-			stats[key] = {"player_id": player_id, "competition_id": competition_id,
-				"club_id": club_id, "season": season_index, "apps": 0, "goals": 0,
-				"assists": 0, "summary_goals": 0}
-		rows.append(stats[key])
-	stat_cache[cache_key] = rows
-	return rows
+func add_table_match(home_id: String, away_id: String, cid: String, home_goals: int,
+		away_goals: int, rules: Dictionary) -> void:
+	var hkey := "%s|%s" % [home_id, cid]
+	if not tables.has(hkey):
+		var hrow := {"club": home_id, "comp": cid, "season": season_index}
+		for field in TABLE_FIELDS:
+			hrow[field] = 0
+		tables[hkey] = hrow
+	var akey := "%s|%s" % [away_id, cid]
+	if not tables.has(akey):
+		var arow := {"club": away_id, "comp": cid, "season": season_index}
+		for field in TABLE_FIELDS:
+			arow[field] = 0
+		tables[akey] = arow
+	LeagueStandingsRank.tally_match(tables[hkey], tables[akey], home_goals, away_goals, rules)
 
 
 func add_form_line(player_id: String, fixture_id: String, kickoff: String, rating: float,
 		goals: int, assists: int, result: String) -> void:
-	var row := [player_id, fixture_id, kickoff, season_index, rating, goals, assists,
-		result]
-	var list: Array = forms.get(player_id, [])
-	if list.size() < PlayerForm.LIMIT:
-		list.append(row)
-		forms[player_id] = list
-		return
-	var weakest := 0
-	for i in range(1, list.size()):
-		if _form_key(list[i]) < _form_key(list[weakest]):
-			weakest = i
-	if _form_key(row) > _form_key(list[weakest]):
-		list[weakest] = row
-
-
-func _form_key(row: Array) -> String:
-	return "%s\u001f%s" % [str(row[2]), str(row[1])]
+	form_store.add(player_id, fixture_id, kickoff, rating, goals, assists, result)
 
 
 func add_prize(club_id: String, date: String, amount: int, counterparty: String) -> void:
@@ -113,8 +95,8 @@ func add_round(competition_id: String, round_id: String) -> void:
 
 func has_fixtures(cid: String, stage: String) -> bool:
 	for value in fixtures.values():
-		var row: Dictionary = value
-		if str(row.get("cid", "")) == cid and str(row.get("stage", "")) == stage:
+		var row: Array = value
+		if str(row[1]) == cid and str(row[2]) == stage:
 			return true
 	return false
 
@@ -171,10 +153,10 @@ func absorb_deferred(blob: Dictionary) -> void:
 func flush_fixtures(cid: String = "", stage: String = "", limit: int = 0) -> int:
 	var keys: Array = []
 	for key in fixtures.keys():
-		var row: Dictionary = fixtures[key]
-		if cid != "" and str(row.get("cid", "")) != cid:
+		var row: Array = fixtures[key]
+		if cid != "" and str(row[1]) != cid:
 			continue
-		if stage != "" and str(row.get("stage", "")) != stage:
+		if stage != "" and str(row[2]) != stage:
 			continue
 		keys.append(key)
 		if limit > 0 and keys.size() >= limit:
@@ -224,51 +206,23 @@ func flush_tables(cid: String = "", limit: int = 0) -> int:
 	var rows: Array = []
 	for key in keys:
 		rows.append(tables[key])
+		if limit > 0:
+			tables.erase(key)
 	SeasonMidseasonWrite.tables(rows, TABLE_FIELDS)
 	return rows.size()
 
 
-func flush_stats(limit: int = 0) -> int:
-	var keys: Array = stats.keys()
-	if limit > 0 and keys.size() > limit:
-		keys = keys.slice(0, limit)
-	if keys.is_empty():
-		return 0
-	var rows: Array = []
-	for key in keys:
-		rows.append(stats[key])
-		stats.erase(key)
-	SeasonMidseasonWrite.stats(rows)
-	return rows.size()
+func flush_stats(limit: int = 0, cid: String = "") -> int:
+	return stat_store.flush(limit, cid)
 
 
 func flush_forms(limit: int = 0) -> int:
-	var rows: Array = []
-	if form_order_pos >= form_order.size():
-		form_order = forms.keys()
-		form_order.sort()
-		form_order_pos = 0
-	while form_order_pos < form_order.size() and (limit <= 0 or rows.size() < limit):
-		var player_id := str(form_order[form_order_pos])
-		var list: Array = forms.get(player_id, [])
-		while not list.is_empty() and (limit <= 0 or rows.size() < limit):
-			rows.append(list.pop_back())
-		if list.is_empty():
-			forms.erase(player_id)
-		form_order_pos += 1
-	if rows.is_empty():
-		return 0
-	SeasonMidseasonWrite.forms(rows)
-	return rows.size()
+	return form_store.flush(limit)
 
 
 func prune_forms() -> void:
-	if not PLDatabase.table_exists("player_form"):
-		return
-	PLDatabase.execute(
-		"DELETE FROM player_form WHERE rowid IN (SELECT rowid FROM (SELECT rowid, "
-		+ "ROW_NUMBER() OVER (PARTITION BY player_id ORDER BY kickoff DESC, fixture_id DESC) "
-		+ "AS rn FROM player_form) WHERE rn > ?);", [PlayerForm.LIMIT])
+	if PLDatabase.table_exists("player_form"):
+		SeasonMidseasonWrite.prune_forms()
 
 
 func absorb_prizes(rows_in: Array) -> void:
@@ -384,11 +338,8 @@ func clear() -> void:
 	fixtures.clear()
 	ties.clear()
 	tables.clear()
-	stats.clear()
-	forms.clear()
-	stat_cache.clear()
-	form_order.clear()
-	form_order_pos = 0
+	stat_store.clear()
+	form_store.clear()
 	prizes.clear()
 	rounds.clear()
 	existing_prizes.clear()

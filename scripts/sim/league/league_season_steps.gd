@@ -173,24 +173,10 @@ static func _custom_fixtures(ctx: Dictionary, save: LeagueSave) -> Dictionary:
 
 
 static func _install(ctx: Dictionary, index: int) -> Dictionary:
-	var season: LeagueSeason = ctx["season"]
-	var entry: Dictionary = (ctx["built"] as Array)[index]
-	var competition_id := str(entry["competition_id"])
-	if not season.record.fixtures.install(entry["fixtures"], competition_id, false):
-		return _fail(ctx, "the fixtures could not be installed")
-	var rules: Dictionary = (ctx["rules_map"] as Dictionary).get(competition_id, {})
-	if LeagueGroups.grouped(rules):
-		if LeagueGroups.regional(competition_id):
-			LeagueGroups.write_regional(competition_id, rules)
-		else:
-			var groups: Array
-			if CustomCompetitionSchema.custom_id(competition_id) != "":
-				groups = CustomCompetitionFixtures.group_split(competition_id, rules)
-			else:
-				groups = LeagueGroups.build(competition_id, rules,
-					int(ctx["seed"]) + index * 97)["groups"]
-			LeagueGroups.write_groups(competition_id, groups)
-	return {"ok": true}
+	var out := LeagueSeasonStages.install(ctx, index)
+	if not bool(out.get("ok", true)):
+		return _fail(ctx, str(out.get("error", "the fixtures could not be installed")))
+	return out
 
 
 static func _write_groups(competition_id: String, groups: Array) -> void:
@@ -214,10 +200,7 @@ static func _clock(ctx: Dictionary) -> Dictionary:
 
 
 static func _xi(ctx: Dictionary) -> Dictionary:
-	var season: LeagueSeason = ctx["season"]
-	LineupSelection.apply_all()
-	_reload(season)
-	return {"ok": true}
+	return LeagueSeasonStages.xi(ctx)
 
 
 static func _meta(ctx: Dictionary) -> Dictionary:
@@ -307,18 +290,30 @@ static func _catchup(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 
 static func _friendlies(ctx: Dictionary) -> Dictionary:
 	var season: LeagueSeason = ctx["season"]
-	var minted := FriendliesMint.run(season)
-	if not bool(minted.get("ok", false)):
+	var state: Dictionary = ctx.get("friendlies_state", {})
+	if state.is_empty():
+		state = FriendliesMint.begin_state(season)
+		ctx["friendlies_state"] = state
+		if not bool(state.get("ok", true)):
+			ctx["friendlies_state"] = {}
+			return _fail(ctx, "the pre-season friendlies could not be built")
+		if not bool(state.get("pending", false)):
+			ctx["friendlies_state"] = {}
+			_reload(season)
+			return {"ok": true}
+		return {"ok": true, "again": true}
+	if not bool(state.get("ok", true)):
+		ctx["friendlies_state"] = {}
 		return _fail(ctx, "the pre-season friendlies could not be built")
+	if not FriendliesMint.step_state(state, LeagueBusyJob.BUDGET_USEC):
+		return {"ok": true, "again": true}
+	ctx["friendlies_state"] = {}
 	_reload(season)
 	return {"ok": true}
 
 
 static func _squads(ctx: Dictionary) -> Dictionary:
-	var season: LeagueSeason = ctx["season"]
-	SquadListBootstrap.bootstrap(season.save)
-	MarketLists.submit_all(str(ctx["first"]))
-	return {"ok": true}
+	return LeagueSeasonStages.squads(ctx)
 
 
 static func _finish(ctx: Dictionary) -> Dictionary:

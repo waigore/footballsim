@@ -159,13 +159,40 @@ static func next_submission_date(club_id: String) -> String:
 
 
 static func submit_all(date: String = "") -> Dictionary:
-	var out := {"ok": true, "submitted": 0, "provisional": 0, "frozen": 0, "shed": 0,
-		"relisted": 0}
+	var state := submit_all_state(date)
+	while bool(state.get("pending", true)):
+		submit_all_step(state, -1)
+	return state["out"]
+
+
+static func submit_all_state(date: String = "") -> Dictionary:
+	var rows: Array = []
 	for row in PLDatabase.rows(
 			"SELECT id, competition_id FROM club WHERE stub = 0 AND competition_id <> '' "
 			+ "ORDER BY id;"):
-		var club_id := str(row["id"])
-		var competition_id := str(row.get("competition_id", ""))
+		rows.append([str(row["id"]), str(row.get("competition_id", ""))])
+	return {"rows": rows, "index": 0, "date": date, "done": rows.is_empty(),
+		"pending": true, "out": {"ok": true, "submitted": 0, "provisional": 0, "frozen": 0,
+			"shed": 0, "relisted": 0}}
+
+
+static func submit_all_step(state: Dictionary, batch: int = 2) -> bool:
+	if bool(state.get("done", false)):
+		if bool(state.get("pending", true)):
+			_finish_submit_all(state)
+		return true
+	var rows: Array = state["rows"]
+	var start := int(state["index"])
+	if start >= rows.size():
+		_finish_submit_all(state)
+		return true
+	var stop := rows.size() if batch < 0 else mini(start + batch, rows.size())
+	var out: Dictionary = state["out"]
+	var date := str(state["date"])
+	for i in range(start, stop):
+		var entry: Array = rows[i]
+		var club_id := str(entry[0])
+		var competition_id := str(entry[1])
 		var submitted := submit(club_id, competition_id, date)
 		if not bool(submitted.get("ok", false)):
 			continue
@@ -181,9 +208,18 @@ static func submit_all(date: String = "") -> Dictionary:
 				continue
 			out["shed"] = int(out["shed"]) + int(other.get("shed", 0))
 			out["relisted"] = int(out["relisted"]) + int(other.get("relisted", 0))
+	state["index"] = stop
+	if stop >= rows.size():
+		_finish_submit_all(state)
+		return true
+	return false
+
+
+static func _finish_submit_all(state: Dictionary) -> void:
 	if LeagueSave.current != null:
 		LeagueSave.current.put_meta("lists_submitted", "1")
-	return out
+	state["done"] = true
+	state["pending"] = false
 
 
 static func submit(club_id: String, competition_id: String = "",

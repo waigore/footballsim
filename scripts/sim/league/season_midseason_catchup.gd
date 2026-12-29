@@ -55,41 +55,66 @@ static func begin(season: LeagueSeason, seed_scores: Dictionary = {}) -> Diction
 		"alignment": alignment, "midseason": midseason, "kinds": kinds,
 		"seed_scores": seed_scores if seed_scores is Dictionary else {},
 		"flush": SeasonMidseasonFlush.new(save), "cache": SeasonMidseasonCache.new(),
-		"phase": "preload", "quiet": true,
+		"phase": "preload", "setup": "lists", "quiet": true,
+		"season_seed": int(season.rng.seed),
+		"cond": FixtureConditions.multiplier("clear"),
 	}
 	LeagueInterest.quiet_installs = true
 	LeagueTieQuietCache.begin()
-	LeagueMembership.quiet_cache = true
-	LeagueMembership.prime_all()
 	MarketPrize.begin_defer()
-	var league_ids: Array = []
-	for cid in save.actives:
-		var key := str(cid)
-		if midseason.has(key) and str(kinds.get(key, "")) == "league":
-			league_ids.append(key)
-	state["league_ids"] = league_ids
-	var active_cups: Array = []
-	for raw_cup in LeagueCupActive.ids(save):
-		var cup_id := str(raw_cup)
-		if midseason.has(cup_id) and str(kinds.get(cup_id, "")) != "league":
-			active_cups.append(cup_id)
-	state["active_cups"] = active_cups
-	var active_cont: Array = []
-	for raw_cont in LeagueContinental.active_ids(save):
-		var cont_id := str(raw_cont)
-		if midseason.has(cont_id):
-			active_cont.append(cont_id)
-	state["active_continental"] = active_cont
-	var quiet_ids: Array = []
-	quiet_ids.append_array(active_cups)
-	quiet_ids.append_array(active_cont)
-	LeagueTieQuietCache.prime_competitions(quiet_ids)
-	LeagueTieQuietCache.preload_active(quiet_ids)
-	var clubs := SeasonMidseasonCache.club_ids(league_ids, save, quiet_ids)
+	if PLDatabase.transaction("BEGIN TRANSACTION;"):
+		state["in_txn"] = true
+		if PLDatabase.execute("DROP INDEX IF EXISTS player_form_recent_idx;"):
+			state["form_index_dropped"] = true
+	return state
+
+
+static func _step_setup(state: Dictionary) -> void:
+	var setup := str(state.get("setup", ""))
+	if setup == "lists":
+		var save: LeagueSave = state["save"]
+		var midseason: Dictionary = state["midseason"]
+		var kinds: Dictionary = state["kinds"]
+		var league_ids: Array = []
+		for cid in save.actives:
+			var key := str(cid)
+			if midseason.has(key) and str(kinds.get(key, "")) == "league":
+				league_ids.append(key)
+		var active_cups: Array = []
+		for raw_cup in LeagueCupActive.ids(save):
+			var cup_id := str(raw_cup)
+			if midseason.has(cup_id) and str(kinds.get(cup_id, "")) != "league":
+				active_cups.append(cup_id)
+		var active_cont: Array = []
+		for raw_cont in LeagueContinental.active_ids(save):
+			var cont_id := str(raw_cont)
+			if midseason.has(cont_id):
+				active_cont.append(cont_id)
+		var quiet_ids: Array = []
+		quiet_ids.append_array(active_cups)
+		quiet_ids.append_array(active_cont)
+		state["league_ids"] = league_ids
+		state["active_cups"] = active_cups
+		state["active_continental"] = active_cont
+		state["quiet_ids"] = quiet_ids
+		state["setup"] = "quiet" if not quiet_ids.is_empty() else "clubs"
+		return
+	if setup == "quiet":
+		LeagueMembership.quiet_cache = true
+		LeagueMembership.prime_all()
+		LeagueTieQuietCache.prime_competitions(state["quiet_ids"])
+		state["setup"] = "preload_active"
+		return
+	if setup == "preload_active":
+		LeagueTieQuietCache.preload_active(state["quiet_ids"])
+		state["setup"] = "clubs"
+		return
 	var cache: SeasonMidseasonCache = state["cache"]
+	var clubs := SeasonMidseasonCache.club_ids(state["league_ids"], state["save"],
+		state["quiet_ids"])
 	state["preload_chunks"] = cache.prepare(clubs)
 	state["preload_index"] = 0
-	return state
+	state["setup"] = "ready"
 
 
 static func slice(state: Dictionary, budget_usec: int = 0) -> void:
@@ -127,6 +152,9 @@ static func _step(state: Dictionary) -> void:
 
 
 static func _step_preload(state: Dictionary) -> void:
+	if str(state.get("setup", "")) != "ready":
+		_step_setup(state)
+		return
 	var cache: SeasonMidseasonCache = state["cache"]
 	if cache.has_pending():
 		cache.process_pending(SeasonMidseasonCache.PROCESS_STEP)
@@ -137,42 +165,14 @@ static func _step_preload(state: Dictionary) -> void:
 		cache.fetch_chunk(chunks[index])
 		state["preload_index"] = index + 1
 		return
-	if not state.has("preload_batches"):
+	if not state.has("preload_loaded"):
 		cache.process_pending(0)
 		cache.finish()
-		var league_ids: Array = state["league_ids"]
-		var batches: Array = []
-		if not league_ids.is_empty():
-			var per := maxi(1, int(ceil(float(league_ids.size()) / 3.0)))
-			var at := 0
-			while at < league_ids.size():
-				batches.append(league_ids.slice(at, mini(at + per, league_ids.size())))
-				at += per
-		state["preload_batches"] = batches
-		state["preload_batch_index"] = 0
-		state["league_pending"] = {}
-	if int(state["preload_batch_index"]) < (state["preload_batches"] as Array).size():
-		var batches2: Array = state["preload_batches"]
-		var bi := int(state["preload_batch_index"])
-		var batch: Array = batches2[bi]
-		var marks := ConstraintCommon.marks(batch.size())
-		var binds: Array = [str(state["epoch"])]
-		binds.append_array(batch)
-		var pending: Dictionary = state["league_pending"]
-		for row in PLDatabase.rows(
-				"SELECT id, competition_id, kickoff, kickoff_time, stage, leg, matchday, "
-				+ "home_club_id, away_club_id FROM league_fixture WHERE status <> 'played' "
-				+ "AND kickoff < ? AND competition_id IN (" + marks + ") "
-				+ "ORDER BY competition_id, kickoff, kickoff_time, id;", binds):
-			var cid := str(row["competition_id"])
-			if not pending.has(cid):
-				pending[cid] = []
-			(pending[cid] as Array).append(row)
-		state["preload_batch_index"] = bi + 1
+		state["preload_loaded"] = true
+		state["league_index"] = 0
+		state["league_current"] = ""
+		state["phase"] = "leagues"
 		return
-	state["league_index"] = 0
-	state["league_current"] = ""
-	state["phase"] = "leagues"
 
 
 static func _step_leagues(state: Dictionary) -> void:
@@ -180,15 +180,38 @@ static func _step_leagues(state: Dictionary) -> void:
 	var index := int(state["league_index"])
 	if index >= ids.size():
 		var flush: SeasonMidseasonFlush = state["flush"]
-		flush.apply_table_locks_and_penalties()
-		flush.flush_tables("", 0)
+		if not bool(state.get("tables_locked", false)):
+			state["tables_locked"] = true
+			flush.apply_table_locks_and_penalties()
+			return
+		if flush.flush_tables("", 250) > 0:
+			return
 		state["phase"] = "cups"
+		return
+	var cleanup: Dictionary = state.get("league_cleanup", {})
+	if not cleanup.is_empty():
+		var cleanup_flush: SeasonMidseasonFlush = state["flush"]
+		var cleanup_cid := str(cleanup["cid"])
+		if int(cleanup["fixtures"]) > 0:
+			if cleanup_flush.flush_fixtures(cleanup_cid, "", 500) > 0:
+				return
+			cleanup["fixtures"] = 0
+		if int(cleanup["stats"]) > 0:
+			if cleanup_flush.flush_stats(500, cleanup_cid) > 0:
+				return
+			cleanup["stats"] = 0
+		if int(cleanup["forms"]) > 0:
+			if cleanup_flush.flush_forms(500) > 0:
+				return
+			cleanup["forms"] = 0
+		state["league_cleanup"] = {}
+		state["league_index"] = index + 1
+		state["league_current"] = ""
 		return
 	var cid := str(ids[index])
 	if str(state.get("league_current", "")) != cid:
 		state["league_current"] = cid
-		var pending: Dictionary = state.get("league_pending", {})
-		state["league_fixtures"] = (pending.get(cid, []) as Array).duplicate()
+		state["league_fixtures"] = _load_league_rows(state, cid)
 		state["league_pos"] = 0
 		state["league_split_checked"] = false
 		state["league_ties"] = {}
@@ -196,29 +219,50 @@ static func _step_leagues(state: Dictionary) -> void:
 	var fixtures: Array = state["league_fixtures"]
 	var pos := int(state["league_pos"])
 	if pos < fixtures.size():
-		var fx: Dictionary = fixtures[pos]
+		var row: Array = fixtures[pos]
 		state["league_pos"] = pos + 1
-		_settle_league_fixture(state, cid, fx)
+		_settle_league_fixture(state, cid, row)
+		var burst: SeasonMidseasonFlush = state["flush"]
+		if burst.fixtures.size() >= 120:
+			burst.flush_fixtures(cid, "", 120)
 		return
 	if not bool(state["league_split_checked"]):
 		state["league_split_checked"] = true
 		_league_split(state, cid)
 		return
-	state["league_index"] = index + 1
-	state["league_current"] = ""
+	state["league_cleanup"] = {"cid": cid, "fixtures": 1, "stats": 1, "forms": 1}
+	return
 
 
-static func _settle_league_fixture(state: Dictionary, cid: String, fx: Dictionary) -> void:
-	var stage := str(fx.get("stage", ""))
+static func _load_league_rows(state: Dictionary, cid: String) -> Array:
+	var row := PLDatabase.row(
+		"SELECT json_group_array(json_array(id, kickoff, kickoff_time, stage, leg, "
+		+ "home_club_id, away_club_id)) AS rows FROM (SELECT id, kickoff, kickoff_time, "
+		+ "stage, leg, home_club_id, away_club_id FROM league_fixture WHERE status <> 'played' "
+		+ "AND kickoff < ? AND competition_id = ? ORDER BY kickoff, kickoff_time, id);",
+		[str(state["epoch"]), cid])
+	var raw := str(row.get("rows", "[]"))
+	if raw == "" or raw == "null":
+		return []
+	var parsed: Variant = JSON.parse_string(raw)
+	return parsed if parsed is Array else []
+
+
+static func _settle_league_fixture(state: Dictionary, cid: String, row: Array) -> void:
+	var stage := str(row[3])
 	if stage == "":
-		SeasonMidseasonPlay.simulate_plain(state, fx)
+		SeasonMidseasonPlay.simulate_league(state, cid, str(row[0]), str(row[5]), str(row[6]),
+			str(row[1]))
 		return
+	var fx := {"id": str(row[0]), "competition_id": cid, "kickoff": str(row[1]),
+		"kickoff_time": str(row[2]), "stage": stage, "leg": int(row[4]),
+		"home_club_id": str(row[5]), "away_club_id": str(row[6])}
 	if not bool(state.get("league_ties_loaded", false)):
 		var ties := {}
-		for row in PLDatabase.rows(
+		for tie_row in PLDatabase.rows(
 				"SELECT * FROM cup_tie WHERE competition_id = ? ORDER BY tie_index;", [cid]):
-			ties["%s\u001f%d" % [str(row.get("round_id", "")),
-				int(row.get("tie_index", 0))]] = row
+			ties["%s\u001f%d" % [str(tie_row.get("round_id", "")),
+				int(tie_row.get("tie_index", 0))]] = tie_row
 		state["league_ties"] = ties
 		state["league_ties_loaded"] = true
 	var tie_index := LeagueTieStore.tie_index_of(str(fx.get("id", "")))
@@ -244,12 +288,7 @@ static func _settle_league_fixture(state: Dictionary, cid: String, fx: Dictionar
 		LeagueFinalsSeries.after_played(state["season"], fx)
 		state["league_ties_loaded"] = false
 		state["league_ties"] = {}
-		var rows := PLDatabase.rows(
-			"SELECT id, competition_id, kickoff, kickoff_time, stage, leg, matchday, "
-			+ "home_club_id, away_club_id FROM league_fixture WHERE competition_id = ? "
-			+ "AND status <> 'played' AND kickoff < ? ORDER BY kickoff, kickoff_time, id;",
-			[cid, str(state["epoch"])])
-		(state["league_fixtures"] as Array).append_array(rows)
+		(state["league_fixtures"] as Array).append_array(_load_league_rows(state, cid))
 
 
 static func _league_split(state: Dictionary, cid: String) -> void:
@@ -267,12 +306,7 @@ static func _league_split(state: Dictionary, cid: String) -> void:
 		return
 	state["league_ties_loaded"] = false
 	state["league_ties"] = {}
-	var rows := PLDatabase.rows(
-		"SELECT id, competition_id, kickoff, kickoff_time, stage, leg, matchday, "
-		+ "home_club_id, away_club_id FROM league_fixture WHERE competition_id = ? "
-		+ "AND status <> 'played' AND kickoff < ? ORDER BY kickoff, kickoff_time, id;",
-		[cid, str(state["epoch"])])
-	(state["league_fixtures"] as Array).append_array(rows)
+	(state["league_fixtures"] as Array).append_array(_load_league_rows(state, cid))
 
 
 static func _step_flush(state: Dictionary) -> void:
@@ -285,19 +319,23 @@ static func _step_flush(state: Dictionary) -> void:
 		state["deferred_done"] = true
 		flush.absorb_deferred(LeagueTieQuietCache.take_deferred())
 		return
-	if flush.flush_fixtures("", "", 800) > 0:
+	if flush.flush_fixtures("", "", 400) > 0:
 		return
-	if flush.flush_ties("", "", 800) > 0:
+	if flush.flush_ties("", "", 400) > 0:
 		return
-	if flush.flush_rounds(600) > 0:
+	if flush.flush_rounds(300) > 0:
 		return
 	if not bool(state.get("tables_done", false)):
-		flush.flush_tables("", 0)
 		state["tables_done"] = true
-		return
-	if flush.flush_stats(1200) > 0:
+		if flush.flush_tables("", 0) > 0:
+			return
+	if flush.flush_stats(600) > 0:
 		return
 	if flush.flush_forms(1000) > 0:
+		return
+	if not bool(state.get("forms_pruned", false)):
+		state["forms_pruned"] = true
+		flush.prune_forms()
 		return
 	if not bool(state.get("prizes_absorbed", false)):
 		state["prizes_absorbed"] = true
@@ -309,6 +347,12 @@ static func _step_flush(state: Dictionary) -> void:
 
 
 static func _finish(state: Dictionary) -> void:
+	if bool(state.get("form_index_dropped", false)):
+		state["form_index_dropped"] = false
+		PLDatabase.execute(LeagueSaveDdlInterest.INDEXES[0])
+	if bool(state.get("in_txn", false)):
+		state["in_txn"] = false
+		PLDatabase.transaction("COMMIT;")
 	var summary := {"ok": true, "settled": int(state.get("settled", 0)),
 		"real_scores": int(state.get("real_scores", 0)),
 		"fast_sim": int(state.get("fast_sim", 0)),
