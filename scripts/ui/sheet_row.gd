@@ -49,8 +49,10 @@ func show_row(rect: Rect2, left: String, right: String, style: Dictionary) -> vo
 	if has_sub:
 		var main_box := ChromeRhythm.box_h(left_font, left_size)
 		var sub_box := ChromeRhythm.box_h(sub_font, sub_size)
-		var top := maxf((rect.size.y - main_box - ChromeRhythm.CLEAR - sub_box) * 0.5,
-			ChromeRhythm.INSET_Y)
+		var wrap_sub := bool(style.get("sub_wrap", false))
+		var top := ChromeRhythm.INSET_Y if wrap_sub \
+			else maxf((rect.size.y - main_box - ChromeRhythm.CLEAR - sub_box) * 0.5,
+				ChromeRhythm.INSET_Y)
 		base = top + ChromeRhythm.ascent(left_font, left_size)
 		sub_base = top + main_box + ChromeRhythm.CLEAR + ChromeRhythm.ascent(sub_font, sub_size)
 	else:

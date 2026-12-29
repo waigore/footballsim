@@ -64,7 +64,7 @@ func _links(items: Array, lane: SheetLane, vp: Vector2, view: Dictionary,
 	var xs: Array = grid["xs"]
 	var cell_w := float(grid["cell_w"])
 	var narrow := cols == 1
-	var link_h: float = UiChrome.tap_h(LINK_H_NARROW if narrow else LINK_H, touch)
+	var link_h := _link_height(narrow, touch)
 	var y := lane.y
 	var row_top := y
 	var col := 0
@@ -82,6 +82,15 @@ func _links(items: Array, lane: SheetLane, vp: Vector2, view: Dictionary,
 			col = 0
 	lane.y = y
 	LeagueMarketPager.band(items, lane, view.get("page", {}), "tpage:networks", touch)
+
+
+static func _link_height(narrow: bool, touch: bool) -> float:
+	var main_box := ChromeRhythm.box_h(UiTheme.bold(), 12)
+	var sub_box := ChromeRhythm.box_h(UiTheme.medium(), 9)
+	var lines := 2.0 if narrow else 1.0
+	var span := main_box + ChromeRhythm.CLEAR + sub_box * lines
+	var floor_h := LINK_H_NARROW if narrow else LINK_H
+	return UiChrome.tap_h(maxf(floor_h, span + ChromeRhythm.INSET_Y * 2.0 + 2.0), touch)
 
 
 func _club_hits(items: Array, box: Rect2, link: Dictionary, touch: bool) -> void:
