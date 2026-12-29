@@ -34,6 +34,12 @@ static func band(value: int) -> String:
 	return "weak"
 
 
+static func delta_text(delta: int) -> String:
+	if delta > 0:
+		return "+%d" % delta
+	return str(delta)
+
+
 static func other(mode: String) -> String:
 	return "SIMPLIFIED" if normalize(mode) == "FULL" else "FULL"
 
@@ -90,6 +96,37 @@ static func rows(role: String, subs: Dictionary) -> Array:
 		var cells: Array = []
 		for key in group[1]:
 			cells.append([short(str(key)), str(int(subs.get(str(key), 0))), title(str(key))])
+		out.append({"title": str(group[0]), "cells": cells})
+	return out
+
+
+static func player_bars(values: Array, role: String, compared: Array = []) -> Array:
+	var titles: Array = GLOVE_TITLES if role == "GK" else FACE_TITLES
+	var out: Array = []
+	for i in range(mini(titles.size(), values.size())):
+		var rounded := FCRatings.half_up(float(values[i]))
+		var meta := {"value": rounded, "band": band(rounded)}
+		if i < compared.size():
+			var other := FCRatings.half_up(float(compared[i]))
+			meta["compared"] = other
+			meta["delta"] = rounded - other
+		out.append([str(titles[i]), clampf(float(values[i]) / 100.0, 0.0, 1.0), meta])
+	return out
+
+
+static func grid_groups(role: String, subs: Dictionary, compared_subs: Dictionary = {},
+		has_compared: bool = false) -> Array:
+	var out: Array = []
+	for group in groups(role):
+		var cells: Array = []
+		for key in group[1]:
+			var raw := int(subs.get(str(key), 0))
+			var meta := {"metric": str(key), "value": raw, "band": band(raw)}
+			if has_compared:
+				var other := int(compared_subs.get(str(key), 0))
+				meta["compared"] = other
+				meta["delta"] = raw - other
+			cells.append([short(str(key)), str(raw), title(str(key)), meta])
 		out.append({"title": str(group[0]), "cells": cells})
 	return out
 

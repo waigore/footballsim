@@ -21,6 +21,10 @@ const CHIP_H := 34.0
 const GRID_HEAD := 20.0
 const GRID_ROW := 26.0
 const GRID_COMPACT_ROW := 22.0
+const GRID_CARD_PAD := 8.0
+const GRID_CARD_RULE := 1.0
+const GRID_CARD_GAP := 8.0
+const GRID_LINE_GAP := 12.0
 const DOOR_H := 34.0
 const TAP_ROW_H := 49.0
 const NOTE_TOP := 4.0
@@ -196,8 +200,11 @@ static func _append_facts(rows: Array, block: Dictionary, width: float,
 
 static func _append_bars(rows: Array, block: Dictionary, width: float, y: float) -> float:
 	for item in block.get("items", []):
-		rows.append({"k": "bar", "rect": Rect2(0.0, y, width, BAR_H),
-			"label": str(item[0]), "value": float(item[1])})
+		var row := {"k": "bar", "rect": Rect2(0.0, y, width, BAR_H),
+			"label": str(item[0]), "value": float(item[1])}
+		if item.size() > 2 and item[2] is Dictionary:
+			row["meta"] = item[2]
+		rows.append(row)
 		y += BAR_H
 	return y + 4.0
 
@@ -214,12 +221,14 @@ static func _append_grid(rows: Array, block: Dictionary, width: float,
 		var deepest := 0
 		for group in chunk:
 			deepest = maxi(deepest, (group as Dictionary).get("cells", []).size())
-		var h: float = GRID_HEAD + float(deepest) * grid_row_h + 6.0
+		var h: float = GRID_CARD_PAD + GRID_HEAD + GRID_CARD_RULE + GRID_CARD_GAP + float(deepest) * grid_row_h
 		rows.append({
 			"k": "gridrow", "rect": Rect2(0.0, y, width, h), "groups": chunk,
 			"cols": grid_cols, "rows": deepest, "row_h": grid_row_h,
 		})
 		y += h
+		if line < lines - 1:
+			y += GRID_LINE_GAP
 	return y + 4.0
 
 

@@ -1420,3 +1420,401 @@ func _radar_built_row(built: Dictionary, kind: String) -> Dictionary:
 			return row
 	return {}
 
+
+
+func _full_subs(player_id: String) -> Dictionary:
+	var row := PLDatabase.row("SELECT subs FROM player WHERE id = ?;", [player_id])
+	var parsed: Variant = JSON.parse_string(str(row.get("subs", "{}")))
+	return parsed if parsed is Dictionary else {}
+
+
+func _full_grid_row(groups: Array, cols: int, width: float, height: float,
+		row_h: float = 26.0, palette: Dictionary = {}) -> WikiRow:
+	var row := WikiRow.new()
+	add_child(row)
+	row.size = Vector2(width, height)
+	row.show_row({"k": "gridrow", "groups": groups, "cols": cols, "row_h": row_h}, false,
+		palette if not palette.is_empty() else WikiClubPalette.neutral())
+	return row
+
+
+func _full_bar_row(row: Dictionary, width: float) -> WikiRow:
+	var node := WikiRow.new()
+	add_child(node)
+	node.size = Vector2(width, WikiBodyLayout.BAR_H)
+	node.show_row(row, false)
+	return node
+
+
+func test_the_rating_bands_and_delta_formatting_match_the_boundaries() -> void:
+	assert_eq(AttrView.band(85), "elite", "85 should be elite")
+	assert_eq(AttrView.band(99), "elite", "99 should be elite")
+	assert_eq(AttrView.band(84), "strong", "84 should be strong")
+	assert_eq(AttrView.band(75), "strong", "75 should be strong")
+	assert_eq(AttrView.band(74), "solid", "74 should be solid")
+	assert_eq(AttrView.band(60), "solid", "60 should be solid")
+	assert_eq(AttrView.band(59), "weak", "59 should be weak")
+	assert_eq(AttrView.band(0), "weak", "0 should be weak")
+	assert_true(WikiRowPaint.band_colour(85).is_equal_approx(UiTheme.color(&"gold")),
+		"elite is not gold")
+	assert_true(WikiRowPaint.band_colour(80).is_equal_approx(UiTheme.color(&"live")),
+		"strong is not live green")
+	assert_true(WikiRowPaint.band_colour(70).is_equal_approx(UiTheme.color(&"text")),
+		"solid is not white")
+	assert_true(WikiRowPaint.band_colour(50).is_equal_approx(UiTheme.color(&"danger")),
+		"weak is not danger red")
+	assert_eq(AttrView.delta_text(-7), "-7", "a negative delta lost its minus")
+	assert_eq(AttrView.delta_text(0), "0", "a zero delta drifted")
+	assert_eq(AttrView.delta_text(4), "+4", "a positive delta lost its plus")
+	assert_true(WikiRowPaint.delta_colour(3).is_equal_approx(UiTheme.color(&"live")),
+		"a positive delta is not green")
+	assert_true(WikiRowPaint.delta_colour(-3).is_equal_approx(UiTheme.color(&"danger")),
+		"a negative delta is not red")
+	assert_true(WikiRowPaint.delta_colour(0).is_equal_approx(UiTheme.color(&"dim")),
+		"a zero delta is not dim")
+
+
+func test_the_full_grid_sizes_cards_and_configures_columns_by_width() -> void:
+	_radar_seed()
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var page := WikiPlayer.page(outfield, "FULL", WikiRadarState.new())
+	var grid := _radar_first(page, "grid")
+	var groups: Array = grid.get("groups", [])
+	assert_eq(groups.size(), 6, "the full grid lost a group")
+	var expected := [[Vector2(1600, 900), 3], [Vector2(1649, 900), 3], [Vector2(1280, 720), 2],
+		[Vector2(1024, 600), 2], [Vector2(913, 411), 1], [Vector2(411, 914), 1]]
+	for pair in expected:
+		var width: float = ResponsiveGrid.usable_width(pair[0])
+		var cols_want := int(pair[1])
+		var built := WikiBodyLayout.build([{"k": "grid", "cols": 3, "groups": groups}],
+			width, false, false)
+		var grid_rows: Array = []
+		for raw in built["rows"]:
+			if str((raw as Dictionary).get("k", "")) == "gridrow":
+				grid_rows.append(raw)
+		assert_eq(grid_rows.size(), int(ceil(6.0 / float(cols_want))),
+			"the grid lines drifted at %s" % pair[0])
+		for li in range(grid_rows.size()):
+			var row: Dictionary = grid_rows[li]
+			assert_eq(int(row.get("cols", 0)), cols_want,
+				"the grid columns drifted at %s" % pair[0])
+			var deepest: int = int(row.get("rows", 0))
+			var h_want: float = 8.0 + 20.0 + 1.0 + 8.0 + float(deepest) * 26.0
+			var rect: Rect2 = row["rect"]
+			assert_almost_eq(rect.size.y, h_want, 0.01,
+				"a grid card height drifted at %s line %d" % [pair[0], li])
+			if li > 0:
+				var prev: Rect2 = (grid_rows[li - 1] as Dictionary)["rect"]
+				assert_almost_eq(rect.position.y - prev.end.y, 12.0, 0.01,
+					"the grid line gap drifted at %s" % pair[0])
+	assert_eq(str(grid["groups"][0]["cells"][0][0]), "CRO",
+		"the grid cell short label drifted")
+	assert_eq(str(grid["groups"][0]["cells"][0][2]), "CROSSING",
+		"the grid cell full title drifted")
+	var meta: Dictionary = grid["groups"][0]["cells"][0][3]
+	var subs: Dictionary = _full_subs(outfield)
+	assert_eq(str(meta.get("metric", "")), "crossing", "the grid metric key drifted")
+	assert_eq(int(meta.get("value", -1)), int(subs.get("crossing", -2)),
+		"the grid cell value drifted")
+	assert_eq(str(meta.get("band", "")), AttrView.band(int(subs.get("crossing", 0))),
+		"the grid cell band drifted")
+	assert_false(meta.has("compared"), "an uncompared grid cell carried a comparison")
+
+
+func test_the_full_grid_paints_framed_cards_with_bands_and_full_names() -> void:
+	_radar_seed()
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var page := WikiPlayer.page(outfield, "FULL", WikiRadarState.new())
+	var groups: Array = _radar_first(page, "grid").get("groups", [])
+	var row := _full_grid_row([groups[0], groups[1], groups[2]], 3, 1552.0, 167.0, 26.0,
+		page["palette"])
+	var card_w: float = ResponsiveGrid.cell_width(1552.0, 3, ResponsiveGrid.GUTTER)
+	var card := row.get_node_or_null("Card0") as Panel
+	assert_not_null(card, "the grid painted no group card")
+	assert_almost_eq(card.size.x, card_w, 0.01, "the card width drifted")
+	assert_almost_eq(card.size.y, 167.0, 0.01, "the card height drifted")
+	var style := card.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_not_null(style, "the group card lost its stylebox")
+	assert_true(style.bg_color.is_equal_approx(Color(1, 1, 1, 0.02)), "the card fill drifted")
+	assert_eq(style.corner_radius_top_left, 6, "the card radius drifted")
+	assert_eq(style.border_width_left, 1, "the card border width drifted")
+	var card1 := row.get_node_or_null("Card1") as Panel
+	assert_almost_eq(card1.position.x, card_w + 12.0, 0.01, "the cards lost their gutter")
+	assert_eq((row.get_node("Group0") as Label).text, "ATTACKING", "the card title drifted")
+	assert_not_null(row.get_node_or_null("Rule0"), "the card lost its header rule")
+	assert_not_null(row.get_node_or_null("Stripe0_1"), "an odd row lost its stripe")
+	assert_not_null(row.get_node_or_null("Stripe0_3"), "a later odd row lost its stripe")
+	assert_null(row.get_node_or_null("Stripe0_0"), "a header row carried a stripe")
+	var key_label := row.get_node_or_null("GKey0_0") as Label
+	assert_not_null(key_label, "a grid row lost its label")
+	assert_eq(key_label.text, "CROSSING", "a full attribute name did not fit")
+	assert_true(key_label.get_theme_color("font_color").is_equal_approx(
+		UiTheme.color(&"soft")), "the grid label left the soft ink")
+	var value_label := row.get_node_or_null("GVal0_0") as Label
+	assert_not_null(value_label, "a grid row lost its value")
+	var meta: Dictionary = groups[0]["cells"][0][3]
+	assert_eq(value_label.text, str(int(meta["value"])), "the painted value drifted")
+	assert_true(value_label.get_theme_color("font_color").is_equal_approx(
+		WikiRowPaint.band_colour(int(meta["value"]))), "the grid value lost its band")
+	assert_gte(value_label.position.x, card.position.x, "a value left its card")
+	assert_lte(value_label.position.x + value_label.size.x, card.position.x + card_w + 0.01,
+		"a value passed its card edge")
+	row.queue_free()
+	var cell: Array = groups[5]["cells"][1]
+	assert_eq(str(cell[2]), "STANDING TACKLE", "the long-title fixture drifted")
+	var value_items := WikiRowPaint.value_items(cell[3], str(cell[1]), 13)
+	var right_w := WikiRowPaint.items_width(value_items)
+	var short_w: float = WikiText.width(UiTheme.bold(), str(cell[0]), 10)
+	var full_w: float = WikiText.width(UiTheme.bold(), str(cell[2]), 10)
+	assert_gt(full_w, short_w + 2.0, "the long-title fixture is not wider than its short code")
+	var narrow_w: float = 24.0 + right_w + 8.0 + short_w + 1.0
+	var narrow_row := _full_grid_row([groups[5]], 1, narrow_w, 37.0 + 3.0 * 26.0, 26.0,
+		page["palette"])
+	var narrow_key := narrow_row.get_node_or_null("GKey0_1") as Label
+	assert_not_null(narrow_key, "the narrow card lost its label")
+	assert_eq(narrow_key.text, str(cell[0]), "a title that did not fit did not fall back to its code")
+	var narrow_val := narrow_row.get_node_or_null("GVal0_1") as Label
+	assert_not_null(narrow_val, "a narrow card clipped its value")
+	assert_eq(narrow_val.text, str(cell[1]), "a narrow card changed its value")
+	narrow_row.queue_free()
+
+
+func test_the_full_grid_adds_inline_comparison_values_and_deltas() -> void:
+	_radar_seed()
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var other := TestSquad.id_of("ENG-MUN1", "Casemiro")
+	var state := WikiRadarState.new()
+	state.compare_id = other
+	var page := WikiPlayer.page(outfield, "FULL", state)
+	var groups: Array = _radar_first(page, "grid").get("groups", [])
+	var cell: Array = groups[0]["cells"][0]
+	var meta: Dictionary = cell[3]
+	var other_subs := _full_subs(other)
+	assert_eq(int(meta.get("compared", -1)), int(other_subs.get("crossing", -2)),
+		"the compared value drifted")
+	assert_eq(int(meta.get("delta", 99)),
+		int(meta["value"]) - int(other_subs.get("crossing", 0)), "the delta drifted")
+	var custom := [
+		{"title": "ONE", "cells": [
+			["A", "86", "CARD A", {"metric": "a", "value": 86, "compared": 80, "delta": 6}],
+			["B", "79", "CARD B", {"metric": "b", "value": 79, "compared": 86, "delta": -7}],
+			["C", "70", "CARD C", {"metric": "c", "value": 70, "compared": 70, "delta": 0}],
+		]},
+		{"title": "TWO", "cells": [
+			["D", "90", "CARD D", {"metric": "d", "value": 90, "compared": 84, "delta": 6,
+				"cue": "P94"}],
+		]},
+	]
+	var painted := _full_grid_row(custom, 2, 1040.0, 37.0 + 3.0 * 26.0, 26.0)
+	for i in range(3):
+		var val := painted.get_node_or_null("GVal0_%d" % i) as Label
+		var cmp := painted.get_node_or_null("GCmp0_%d" % i) as Label
+		var delta := painted.get_node_or_null("GDelta0_%d" % i) as Label
+		assert_not_null(val, "grid row %d lost its viewed value" % i)
+		assert_not_null(cmp, "grid row %d lost its compared value" % i)
+		assert_not_null(delta, "grid row %d lost its delta" % i)
+	var order := [painted.get_node("GVal0_0"), painted.get_node("GCmp0_0"),
+		painted.get_node("GDelta0_0")]
+	assert_lt((order[0] as Label).position.x, (order[1] as Label).position.x,
+		"the viewed value is not left of the comparison")
+	assert_lt((order[1] as Label).position.x, (order[2] as Label).position.x,
+		"the comparison is not left of the delta")
+	assert_eq((painted.get_node("GCmp0_0") as Label).text, "vs 80",
+		"the compared value text drifted")
+	assert_true((painted.get_node("GCmp0_0") as Label).get_theme_color("font_color")
+		.is_equal_approx(UiTheme.color(&"soft")), "the compared value colour drifted")
+	assert_eq((painted.get_node("GDelta0_0") as Label).text, "+6",
+		"a positive delta lost its sign")
+	assert_true((painted.get_node("GDelta0_0") as Label).get_theme_color("font_color")
+		.is_equal_approx(UiTheme.color(&"live")), "a positive delta is not green")
+	assert_eq((painted.get_node("GDelta0_1") as Label).text, "-7",
+		"a negative delta text drifted")
+	assert_true((painted.get_node("GDelta0_1") as Label).get_theme_color("font_color")
+		.is_equal_approx(UiTheme.color(&"danger")), "a negative delta is not red")
+	assert_eq((painted.get_node("GDelta0_2") as Label).text, "0",
+		"a zero delta text drifted")
+	assert_true((painted.get_node("GDelta0_2") as Label).get_theme_color("font_color")
+		.is_equal_approx(UiTheme.color(&"dim")), "a zero delta is not dim")
+	assert_true((painted.get_node("GVal0_0") as Label).get_theme_color("font_color")
+		.is_equal_approx(UiTheme.color(&"gold")), "an elite grid value is not gold")
+	assert_eq((painted.get_node("GVal0_1") as Label).get_theme_color("font_color"),
+		UiTheme.color(&"live"), "a strong grid value is not green")
+	assert_eq((painted.get_node("GVal0_2") as Label).get_theme_color("font_color"),
+		UiTheme.color(&"text"), "a solid grid value is not white")
+	assert_null(painted.get_node_or_null("GCue0_0"), "a cue appeared without metadata")
+	var cue := painted.get_node_or_null("GCue1_0") as Label
+	assert_not_null(cue, "a supplied cue was not painted")
+	assert_eq(cue.text, "· P94", "the cue text drifted")
+	assert_eq(cue.get_theme_font_size("font_size"), 10, "the cue size drifted")
+	assert_true(cue.get_theme_color("font_color").is_equal_approx(UiTheme.color(&"dim")),
+		"the cue colour drifted")
+	painted.queue_free()
+	var plain := _full_grid_row([{"title": "T", "cells": [
+		["A", "80", "ROW A"]]}], 1, 500.0, 37.0 + 26.0, 26.0)
+	assert_not_null(plain.get_node_or_null("GVal0_0"), "a legacy grid cell lost its value")
+	assert_null(plain.get_node_or_null("GCmp0_0"), "a legacy grid cell gained a comparison")
+	assert_null(plain.get_node_or_null("GDelta0_0"), "a legacy grid cell gained a delta")
+	assert_eq((plain.get_node("GVal0_0") as Label).get_theme_color("font_color"),
+		UiTheme.color(&"text"), "a legacy grid value changed colour")
+	plain.queue_free()
+	var cleared := WikiPlayer.page(outfield, "FULL", WikiRadarState.new())
+	for raw in _radar_first(cleared, "grid").get("groups", []):
+		for cell_raw in (raw as Dictionary).get("cells", []):
+			assert_false((cell_raw as Array)[3].has("compared"),
+				"clearing the comparison kept a compared value")
+
+
+func test_the_simplified_bars_show_banded_values_and_inline_comparisons() -> void:
+	_radar_seed()
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var other := TestSquad.id_of("ENG-MUN1", "Casemiro")
+	var state := WikiRadarState.new()
+	state.compare_id = other
+	var page := WikiPlayer.page(outfield, "SIMPLIFIED", state)
+	var bars := _radar_first(page, "bars").get("items", [])
+	assert_eq(bars.size(), 6, "the simplified bars lost an axis")
+	var meta: Dictionary = (bars[0] as Array)[2]
+	assert_true(meta.has("compared"), "the bar lost its compared value")
+	assert_eq(int(meta["delta"]), int(meta["value"]) - int(meta["compared"]),
+		"the bar delta drifted")
+	var built := WikiBodyLayout.build([_radar_first(page, "bars")], 800.0, false, false)
+	var first_row: Dictionary = _radar_built_row(built, "bar")
+	var painted := _full_bar_row(first_row, 800.0)
+	var val := painted.get_node_or_null("Val") as Label
+	var cmp := painted.get_node_or_null("Cmp") as Label
+	var delta := painted.get_node_or_null("Delta") as Label
+	assert_not_null(val, "the bar lost its viewed value")
+	assert_not_null(cmp, "the bar lost its compared value")
+	assert_not_null(delta, "the bar lost its delta")
+	assert_eq(val.text, str(int(first_row["meta"]["value"])), "the bar value text drifted")
+	assert_true(val.get_theme_color("font_color").is_equal_approx(
+		WikiRowPaint.band_colour(int(first_row["meta"]["value"]))), "the bar value lost its band")
+	assert_eq(val.get_theme_font_size("font_size"), 12, "the bar value size drifted")
+	assert_eq(cmp.text, "vs %d" % int(first_row["meta"]["compared"]),
+		"the bar comparison text drifted")
+	assert_eq(cmp.get_theme_font_size("font_size"), 11, "the bar comparison size drifted")
+	assert_true(cmp.get_theme_color("font_color").is_equal_approx(UiTheme.color(&"soft")),
+		"the bar comparison colour drifted")
+	assert_eq(delta.text, AttrView.delta_text(int(first_row["meta"]["delta"])),
+		"the bar delta text drifted")
+	assert_true(delta.get_theme_color("font_color").is_equal_approx(
+		WikiRowPaint.delta_colour(int(first_row["meta"]["delta"]))), "the bar delta colour drifted")
+	assert_null(painted.get_node_or_null("Cue"), "a cue appeared without metadata")
+	var track := painted.get_node("Track") as ColorRect
+	assert_almost_eq(track.position.x + track.size.x, val.position.x - 10.0, 0.6,
+		"the bar track did not stop 10 units before the value block")
+	assert_lt(val.position.x, cmp.position.x, "the bar order drifted")
+	assert_lt(cmp.position.x, delta.position.x, "the bar delta order drifted")
+	painted.queue_free()
+	var no_compare := WikiPlayer.page(outfield, "SIMPLIFIED", WikiRadarState.new())
+	for raw in _radar_first(no_compare, "bars").get("items", []):
+		assert_false(((raw as Array)[2] as Dictionary).has("compared"),
+			"clearing the comparison kept a compared bar value")
+	var plain_built := WikiBodyLayout.build([_radar_first(no_compare, "bars")], 800.0, false,
+		false)
+	var plain_row: Dictionary = _radar_built_row(plain_built, "bar")
+	var plain := _full_bar_row(plain_row, 800.0)
+	assert_not_null(plain.get_node_or_null("Val"), "an uncompared bar lost its value")
+	assert_true((plain.get_node("Val") as Label).get_theme_color("font_color").is_equal_approx(
+		WikiRowPaint.band_colour(int(plain_row["meta"]["value"]))),
+		"an uncompared bar value lost its band")
+	var plain_track := plain.get_node("Track") as ColorRect
+	assert_almost_eq(plain_track.position.x + plain_track.size.x,
+		(plain.get_node("Val") as Label).position.x - 10.0, 0.6,
+		"an uncompared bar track did not stop before its value")
+	plain.queue_free()
+	var cue_row := {"k": "bar", "label": "PACE", "value": 0.9,
+		"meta": {"value": 90, "compared": 80, "delta": 10, "cue": "P94"}}
+	var cue_painted := _full_bar_row(cue_row, 800.0)
+	var cue := cue_painted.get_node_or_null("Cue") as Label
+	assert_not_null(cue, "a bar cue was not painted")
+	assert_eq(cue.text, "· P94", "the bar cue text drifted")
+	assert_eq(cue.get_theme_font_size("font_size"), 10, "the bar cue size drifted")
+	assert_true(cue.get_theme_color("font_color").is_equal_approx(UiTheme.color(&"dim")),
+		"the bar cue colour drifted")
+	cue_painted.queue_free()
+	var legacy := _full_bar_row({"k": "bar", "label": "PRESS", "value": 0.6}, 600.0)
+	var legacy_val := legacy.get_node_or_null("Value") as Label
+	assert_not_null(legacy_val, "a legacy bar lost its value label")
+	assert_eq(legacy_val.text, "60", "a legacy bar value changed")
+	assert_true(legacy_val.get_theme_color("font_color").is_equal_approx(
+		UiTheme.color(&"text")), "a legacy bar value changed colour")
+	assert_null(legacy.get_node_or_null("Cmp"), "a legacy bar gained a comparison")
+	assert_almost_eq((legacy.get_node("Track") as ColorRect).size.x,
+		600.0 - minf(150.0, 600.0 * 0.30) - 46.0, 0.01, "a legacy bar track changed width")
+	legacy.queue_free()
+
+
+func test_the_simplified_and_full_doors_clip_labels_inside_their_buttons() -> void:
+	_radar_seed()
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var page := WikiPlayer.page(outfield, "SIMPLIFIED", WikiRadarState.new())
+	var door_block := {}
+	for raw in page.get("blocks", []):
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "door" and str(block.get("id", "")).begins_with("attrs:"):
+			door_block = block
+			break
+	if door_block.is_empty():
+		for raw in _radar_all(page, "door"):
+			door_block = raw
+			break
+	assert_false(door_block.is_empty(), "the fixture lost its view door")
+	var built := WikiBodyLayout.build([door_block], 400.0, false, false)
+	var rows: Array = []
+	for raw in built["rows"]:
+		if str((raw as Dictionary).get("k", "")) == "door":
+			rows.append(raw)
+	assert_eq(rows.size(), 2, "the view door row lost a button")
+	for density in [1.0, 2.0]:
+		TestPanelGrid.sync(density)
+		for raw in rows:
+			var row: Dictionary = raw
+			var rect: Rect2 = row["rect"]
+			var node := WikiRow.new()
+			add_child(node)
+			node.size = rect.size
+			node.show_row(row, false)
+			var label := node.get_node_or_null("Label") as Label
+			assert_not_null(label, "a view door lost its label at %s" % density)
+			assert_true(label.clip_text, "a door label stopped clipping at %s" % density)
+			assert_eq(label.text_overrun_behavior,
+				TextServer.OVERRUN_TRIM_ELLIPSIS, "a door label lost its ellipsis")
+			assert_gte(label.position.x, 0.0, "a door label starts left of its button")
+			assert_lte(label.position.y, node.size.y - label.size.y + 0.01,
+				"a door label runs out of its button")
+			assert_lte(label.position.x + label.size.x, node.size.x + 0.01,
+				"a door label crossed into its neighbour at %s" % density)
+			assert_lte(label.size.x, node.size.x, "a door label is wider than its button")
+			node.queue_free()
+	TestPanelGrid.sync(1.0)
+	var wide := WikiBodyLayout.build(page["blocks"], 1552.0, false, false)
+	var checked := 0
+	for raw in wide["rows"]:
+		var row: Dictionary = raw
+		if str(row.get("k", "")) != "door":
+			continue
+		var node := WikiRow.new()
+		add_child(node)
+		node.size = (row["rect"] as Rect2).size
+		node.show_row(row, false)
+		var label := node.get_node_or_null("Label") as Label
+		if label != null:
+			assert_gte(label.position.x, 0.0, "a page door label left its button")
+			assert_lte(label.position.x + label.size.x, node.size.x + 0.01,
+				"a page door label crossed its button edge")
+			assert_lte(label.position.y + label.size.y, node.size.y + 0.01,
+				"a page door label dropped below its button")
+		node.queue_free()
+		checked += 1
+	assert_gte(checked, 4, "the page did not paint enough doors to check")
+	var long_row := WikiRow.new()
+	add_child(long_row)
+	long_row.size = Vector2(60.0, 34.0)
+	long_row.show_row({"k": "door", "text": "SIMPLIFIED ATTRIBUTES", "on": true}, false)
+	var long_label := long_row.get_node_or_null("Label") as Label
+	assert_not_null(long_label, "a crowded door painted no label")
+	assert_lte(long_label.position.x + long_label.size.x, long_row.size.x + 0.01,
+		"a crowded door label crossed its button edge")
+	assert_true(long_label.text.ends_with("…"), "a crowded door label did not ellipsize")
+	long_row.queue_free()

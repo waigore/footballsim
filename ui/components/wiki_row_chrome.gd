@@ -160,9 +160,21 @@ static func _bar(parent: Control, row: Dictionary, palette: Dictionary) -> void:
 	WikiRowPaint.text(parent, "Label", 10, true, UiTheme.color(&"dim"), label,
 		Vector2(0.0, 16.0), minf(150.0, parent.size.x))
 	var bar_x: float = minf(150.0, parent.size.x * 0.30)
-	var bar_w: float = maxf(parent.size.x - bar_x - 46.0, 1.0)
 	var fill_color: Color = palette.get("bar", WikiRowPaint.fill()) \
 		if bool(palette.get("themed", false)) else WikiRowPaint.fill()
+	var meta: Variant = row.get("meta", null)
+	if meta is Dictionary and not (meta as Dictionary).is_empty():
+		var items := WikiRowPaint.value_items(meta, str(int(round(value * 100.0))), 12)
+		var right_w := WikiRowPaint.items_width(items)
+		var track_end: float = maxf(parent.size.x - right_w - 10.0, bar_x + 1.0)
+		var bar_w: float = maxf(track_end - bar_x, 1.0)
+		WikiText.block(parent, "Track", Color(1, 1, 1, 0.07),
+			Vector2(bar_x, 8.0), Vector2(bar_w, 6.0))
+		WikiText.block(parent, "Fill", fill_color,
+			Vector2(bar_x, 8.0), Vector2(bar_w * value, 6.0))
+		WikiRowPaint.draw_items(parent, items, parent.size.x, 16.0, "", "")
+		return
+	var bar_w: float = maxf(parent.size.x - bar_x - 46.0, 1.0)
 	WikiText.block(parent, "Track", Color(1, 1, 1, 0.07),
 		Vector2(bar_x, 8.0), Vector2(bar_w, 6.0))
 	WikiText.block(parent, "Fill", fill_color,
@@ -203,6 +215,15 @@ static func _door(parent: Control, row: Dictionary, hovered: bool,
 	var ink: Color = accent if on or hovered else Color(0.62, 0.71, 0.76)
 	var font: Font = UiTheme.bold()
 	var text := str(row.get("text", ""))
-	var w: float = WikiText.width(font, text, 11)
-	WikiRowPaint.text(parent, "Label", 11, true, ink, text,
-		Vector2((parent.size.x - w) * 0.5, parent.size.y * 0.66), parent.size.x)
+	var room: float = maxf(parent.size.x - 8.0, 1.0)
+	var shown := WikiChrome.fit(font, text, 11, room)
+	var w: float = font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	w = minf(w, maxf(parent.size.x - 8.0, 1.0))
+	var font_h: float = font.get_height(11)
+	var label := WikiText.label(parent, "Label", 11, true, ink)
+	label.text = shown
+	label.clip_text = true
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.position = Vector2(clampf((parent.size.x - w) * 0.5, 0.0,
+		maxf(parent.size.x - w, 0.0)), maxf((parent.size.y - font_h) * 0.5, 0.0))
+	label.size = Vector2(w, font_h)
