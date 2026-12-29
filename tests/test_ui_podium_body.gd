@@ -306,7 +306,7 @@ func test_the_honours_grid_uses_responsive_columns_at_both_densities() -> void:
 	var expected := [3, 3, 2, 2, 1, 1]
 	var seen: Array = []
 	for density in [1.0, 2.0]:
-		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		TestUiGridProbe.sync(density)
 		var row: Array = []
 		for i in range(viewports.size()):
 			var vp: Vector2 = viewports[i]
@@ -314,7 +314,7 @@ func test_the_honours_grid_uses_responsive_columns_at_both_densities() -> void:
 			var extent: Rect2 = items[0]["rect"]
 			assert_almost_eq(sheet.frame_height(view, vp), extent.size.y, 0.51,
 				"frame_height disagreed with the layout at %s density %s" % [vp, density])
-			var grid := ResponsiveGrid.layout(vp)
+			var grid := TestUiGridProbe.layout(vp)
 			var cols := int(grid["cols"])
 			var cell_w := float(grid["cell_w"])
 			assert_eq(cols, expected[i], "honours chose the wrong columns at %s" % vp)
@@ -326,12 +326,12 @@ func test_the_honours_grid_uses_responsive_columns_at_both_densities() -> void:
 				assert_almost_eq(rect.size.x, cell_w, 0.01,
 					"an honour cell width drifted at %s" % vp)
 				assert_almost_eq(rect.position.x, LeaguePodiumBody.EDGE
-					+ ResponsiveGrid.cell_x(local % cols, cols, cell_w,
-						ResponsiveGrid.GUTTER, 0.0), 0.01,
+					+ TestUiGridProbe.cell_x(local % cols, cols, cell_w,
+						TestUiGridProbe.GUTTER, 0.0), 0.01,
 					"an honour cell left its column at %s" % vp)
-				assert_gte(rect.position.x, ResponsiveGrid.MARGIN - 0.01,
+				assert_gte(rect.position.x, TestUiGridProbe.MARGIN - 0.01,
 					"an honour cell crossed the left margin at %s" % vp)
-				assert_lte(rect.end.x, vp.x - ResponsiveGrid.MARGIN + 0.01,
+				assert_lte(rect.end.x, vp.x - TestUiGridProbe.MARGIN + 0.01,
 					"an honour cell crossed the right margin at %s" % vp)
 			for a in range(zones.size()):
 				for b in range(a + 1, zones.size()):
@@ -341,7 +341,7 @@ func test_the_honours_grid_uses_responsive_columns_at_both_densities() -> void:
 			row.append([cols, cell_w, (zones[0] as Dictionary)["rect"].size.x,
 				(zones[0] as Dictionary)["rect"].position.x])
 		seen.append(row)
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	TestUiGridProbe.sync(1.0)
 	assert_eq(seen[0], seen[1], "the honour columns moved with display density")
 
 

@@ -274,13 +274,13 @@ func test_the_player_grid_uses_responsive_columns_and_clamps_name_zones() -> voi
 	var expected := [3, 3, 2, 2, 1, 1]
 	var seen: Array = []
 	for density in [1.0, 2.0]:
-		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		TestUiGridProbe.sync(density)
 		var row: Array = []
 		for i in range(viewports.size()):
 			var vp: Vector2 = viewports[i]
 			var items := _open(vp, _view({"players": players, "results": results,
 				"total": players.size()}))
-			var grid := ResponsiveGrid.layout(vp)
+			var grid := TestUiGridProbe.layout(vp)
 			var cols := int(grid["cols"])
 			var cell_w := float(grid["cell_w"])
 			assert_eq(cols, expected[i], "players chose the wrong columns at %s" % vp)
@@ -292,9 +292,9 @@ func test_the_player_grid_uses_responsive_columns_and_clamps_name_zones() -> voi
 					assert_almost_eq(rect.size.x, cell_w, 0.01,
 						"a %s cell width drifted at %s" % [kind, vp])
 					assert_almost_eq(rect.position.x,
-						ResponsiveGrid.cell_x(j % cols, cols, cell_w), 0.01,
+						TestUiGridProbe.cell_x(j % cols, cols, cell_w), 0.01,
 						"a %s cell left its column at %s" % [kind, vp])
-					assert_lte(rect.end.x, vp.x - ResponsiveGrid.MARGIN + 0.01,
+					assert_lte(rect.end.x, vp.x - TestUiGridProbe.MARGIN + 0.01,
 						"a %s cell ran off the sheet at %s" % [kind, vp])
 			var player_cells := _of_kind(items, "player")
 			var removes := _of_kind(items, "remove")
@@ -311,7 +311,7 @@ func test_the_player_grid_uses_responsive_columns_and_clamps_name_zones() -> voi
 			row.append([cols, cell_w,
 				((player_cells[0] as Dictionary)["rect"] as Rect2).position.x])
 		seen.append(row)
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	TestUiGridProbe.sync(1.0)
 	assert_eq(seen[0], seen[1], "the player grid columns moved with display density")
 
 

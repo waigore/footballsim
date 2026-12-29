@@ -204,12 +204,12 @@ func test_the_matchday_and_leader_grids_follow_the_responsive_grid() -> void:
 	var expected := [3, 3, 2, 2, 1, 1]
 	var seen: Array = []
 	for density in [1.0, 2.0]:
-		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		TestUiGridProbe.sync(density)
 		var row: Array = []
 		for i in range(viewports.size()):
 			var vp: Vector2 = viewports[i]
 			var items := _open(vp, view)
-			var grid := ResponsiveGrid.layout(vp)
+			var grid := TestUiGridProbe.layout(vp)
 			var cols := int(grid["cols"])
 			var cell_w := float(grid["cell_w"])
 			assert_eq(cols, expected[i], "stats chose the wrong columns at %s" % vp)
@@ -221,9 +221,9 @@ func test_the_matchday_and_leader_grids_follow_the_responsive_grid() -> void:
 					assert_almost_eq(rect.size.x, cell_w, 0.01,
 						"a %s row width drifted at %s" % [kind, vp])
 					assert_almost_eq(rect.position.x,
-						ResponsiveGrid.cell_x(j % cols, cols, cell_w), 0.01,
+						TestUiGridProbe.cell_x(j % cols, cols, cell_w), 0.01,
 						"a %s row left its column at %s" % [kind, vp])
-					assert_lte(rect.end.x, vp.x - ResponsiveGrid.MARGIN + 0.01,
+					assert_lte(rect.end.x, vp.x - TestUiGridProbe.MARGIN + 0.01,
 						"a %s row ran off the sheet at %s" % [kind, vp])
 				for a in range(cells.size()):
 					for b in range(a + 1, cells.size()):
@@ -249,7 +249,7 @@ func test_the_matchday_and_leader_grids_follow_the_responsive_grid() -> void:
 				assert_true(box.encloses(club_rect), "a leader club door left its cell at %s" % vp)
 			row.append([cols, cell_w, (_of_kind(items, "day")[0] as Dictionary)["rect"].position.x])
 		seen.append(row)
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	TestUiGridProbe.sync(1.0)
 	assert_eq(seen[0], seen[1], "the stats grid columns moved with display density")
 
 
@@ -271,7 +271,7 @@ func test_matchday_marks_clear_the_result_count_and_hide_when_short() -> void:
 			"the narrow matchday marks ran into the result count")
 	else:
 		assert_almost_eq((_of_kind(narrow, "day")[0] as Dictionary)["rect"].size.x,
-			ResponsiveGrid.cell_width(ResponsiveGrid.usable_width(Vector2(300, 600)), 1),
+			TestUiGridProbe.cell_width(TestUiGridProbe.usable_width(Vector2(300, 600)), 1),
 			0.01, "the narrow day row left its cell")
 	var wide_bands := StatsBoard.leader_bands(500.0)
 	assert_almost_eq(float(wide_bands["name_w"]), 220.0, 0.01, "the leader name band drifted")

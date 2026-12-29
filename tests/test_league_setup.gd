@@ -673,7 +673,7 @@ func test_setup_uses_the_responsive_split_and_pane_grids() -> void:
 	var view := _sheet_view([club], picks)
 	var seen: Array = []
 	for density in [1.0, 2.0]:
-		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		TestUiGridProbe.sync(density)
 		var row: Array = []
 		for pair in [[Vector2(1600, 900), 2], [Vector2(1280, 720), 1],
 				[Vector2(1024, 600), 1]]:
@@ -684,12 +684,12 @@ func test_setup_uses_the_responsive_split_and_pane_grids() -> void:
 				"the wide setup kept its tabs at %s" % vp)
 			assert_false(_item(items, "setup:search").is_empty(),
 				"the wide setup lost its search at %s" % vp)
-			var usable := ResponsiveGrid.usable_width(vp)
+			var usable := TestUiGridProbe.usable_width(vp)
 			var left_w := clampf(usable * 0.4, 360.0, 540.0)
-			var right_x := ResponsiveGrid.MARGIN + left_w + ResponsiveGrid.GUTTER
-			var right_w := maxf(usable - left_w - ResponsiveGrid.GUTTER, 1.0)
-			var cols := ResponsiveGrid.columns(right_w)
-			var cell_w := ResponsiveGrid.cell_width(right_w, cols)
+			var right_x := TestUiGridProbe.MARGIN + left_w + TestUiGridProbe.GUTTER
+			var right_w := maxf(usable - left_w - TestUiGridProbe.GUTTER, 1.0)
+			var cols := TestUiGridProbe.columns(right_w)
+			var cell_w := TestUiGridProbe.cell_width(right_w, cols)
 			assert_eq(cols, want_cols, "the setup pick grid chose the wrong columns at %s" % vp)
 			var cells: Array = []
 			var following := Rect2()
@@ -704,26 +704,28 @@ func test_setup_uses_the_responsive_split_and_pane_grids() -> void:
 				assert_almost_eq(cells[i].size.x, cell_w, 0.01,
 					"a setup pick width drifted at %s" % vp)
 				assert_almost_eq(cells[i].position.x,
-					ResponsiveGrid.cell_x(i % cols, cols, cell_w, ResponsiveGrid.GUTTER, right_x),
+					TestUiGridProbe.cell_x(i % cols, cols, cell_w, TestUiGridProbe.GUTTER, right_x),
 					0.01, "a setup pick left its column at %s" % vp)
-				assert_lte(cells[i].end.x, vp.x - ResponsiveGrid.MARGIN + 0.01,
+				assert_lte(cells[i].end.x, vp.x - TestUiGridProbe.MARGIN + 0.01,
 					"a setup pick ran off the sheet at %s" % vp)
 			assert_true(cells[0].encloses(following),
 				"the FOLLOWING badge left its setup cell at %s" % vp)
 			row.append([cols, cell_w, cells[0].position.x])
 		seen.append(row)
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	TestUiGridProbe.sync(1.0)
 	assert_eq(seen[0], seen[1], "the setup pick columns moved with display density")
 	var below := sheet.layout(Vector2(979, 600), view)
 	assert_false(_item(below, "setup:tab:pick").is_empty(),
 		"the 979-wide setup skipped its tabs")
-	assert_true(_item(below, "setup:search").is_empty(),
-		"the 979-wide setup opened both panes")
+	assert_true(_item(below, "setup:auto").is_empty(),
+		"the 979-wide setup drew the second pane")
 	var edge := sheet.layout(Vector2(980, 600), view)
 	assert_true(_item(edge, "setup:tab:pick").is_empty(),
 		"the 980-wide setup kept its tabs")
 	assert_false(_item(edge, "setup:search").is_empty(),
 		"the 980-wide setup lost its two-pane split")
+	assert_false(_item(edge, "setup:auto").is_empty(),
+		"the 980-wide setup lost its first pane")
 
 
 func test_setup_open_alerts_flush_below_the_grid_row() -> void:
@@ -735,7 +737,7 @@ func test_setup_open_alerts_flush_below_the_grid_row() -> void:
 	var items: Array = sheet.layout(vp, view)
 	var first: Rect2 = _item(items, "club:ENG-C0")["rect"]
 	var second: Rect2 = _item(items, "club:ENG-C1")["rect"]
-	var usable := ResponsiveGrid.usable_width(vp)
+	var usable := TestUiGridProbe.usable_width(vp)
 	var left_w := clampf(usable * 0.4, 360.0, 540.0)
 	var ticks := 0
 	for raw in items:
@@ -743,7 +745,7 @@ func test_setup_open_alerts_flush_below_the_grid_row() -> void:
 		var id := str(item.get("id", ""))
 		if id.begins_with("setup:alert:ENG-C0:"):
 			var tick: Rect2 = item["rect"]
-			assert_eq(tick.position.x, ResponsiveGrid.MARGIN,
+			assert_eq(tick.position.x, TestUiGridProbe.MARGIN,
 				"a setup alert tick left the left pane margin")
 			assert_almost_eq(tick.size.x, left_w, 0.01,
 				"a setup alert tick is not pane width")
@@ -754,7 +756,7 @@ func test_setup_open_alerts_flush_below_the_grid_row() -> void:
 			ticks += 1
 		elif id == "setup:alertreset:ENG-C0":
 			var reset: Rect2 = item["rect"]
-			assert_lte(reset.position.x + reset.size.x, ResponsiveGrid.MARGIN + left_w + 0.01,
+			assert_lte(reset.position.x + reset.size.x, TestUiGridProbe.MARGIN + left_w + 0.01,
 				"RESET DEFAULTS escaped its setup pane")
 			assert_lte(reset.end.y, second.position.y + 0.01,
 				"the next setup club row rose into RESET DEFAULTS")

@@ -311,7 +311,7 @@ func test_the_card_grid_uses_responsive_columns_at_both_densities() -> void:
 	var expected := [3, 3, 2, 2, 1, 1]
 	var seen: Array = []
 	for density in [1.0, 2.0]:
-		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		TestUiGridProbe.sync(density)
 		var row: Array = []
 		for i in range(viewports.size()):
 			var vp: Vector2 = viewports[i]
@@ -321,7 +321,7 @@ func test_the_card_grid_uses_responsive_columns_at_both_densities() -> void:
 				if str((item as Dictionary).get("kind", "")) == "interest_card":
 					cards.append((item as Dictionary)["rect"] as Rect2)
 			assert_eq(cards.size(), 6, "the sheet dropped a card at %s" % vp)
-			var grid := ResponsiveGrid.layout(vp)
+			var grid := TestUiGridProbe.layout(vp)
 			var cols := int(grid["cols"])
 			var cell_w := float(grid["cell_w"])
 			assert_eq(cols, expected[i], "news chose the wrong columns at %s" % vp)
@@ -330,11 +330,11 @@ func test_the_card_grid_uses_responsive_columns_at_both_densities() -> void:
 				assert_almost_eq(rect.size.x, cell_w, 0.01,
 					"a news card width drifted at %s" % vp)
 				assert_almost_eq(rect.position.x,
-					ResponsiveGrid.cell_x(j % cols, cols, cell_w), 0.01,
+					TestUiGridProbe.cell_x(j % cols, cols, cell_w), 0.01,
 					"a news card left its column at %s" % vp)
-				assert_gte(rect.position.x, ResponsiveGrid.MARGIN - 0.01,
+				assert_gte(rect.position.x, TestUiGridProbe.MARGIN - 0.01,
 					"a news card crossed the left margin at %s" % vp)
-				assert_lte(rect.end.x, vp.x - ResponsiveGrid.MARGIN + 0.01,
+				assert_lte(rect.end.x, vp.x - TestUiGridProbe.MARGIN + 0.01,
 					"a news card crossed the right margin at %s" % vp)
 			for a in range(cards.size()):
 				for b in range(a + 1, cards.size()):
@@ -342,7 +342,7 @@ func test_the_card_grid_uses_responsive_columns_at_both_densities() -> void:
 						"two news cards overlap at %s" % vp)
 			row.append([cols, cell_w, cards[0].position.x])
 		seen.append(row)
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	TestUiGridProbe.sync(1.0)
 	assert_eq(seen[0], seen[1], "the news card columns moved with display density")
 	var phone_view: Dictionary = view.duplicate(true)
 	phone_view["touch"] = true
@@ -350,7 +350,7 @@ func test_the_card_grid_uses_responsive_columns_at_both_densities() -> void:
 		phone_view)
 	for item in phone_items:
 		if str((item as Dictionary).get("kind", "")) == "interest_card":
-			assert_gte(((item as Dictionary)["rect"] as Rect2).size.y, UiChrome.TAP_H,
+			assert_gte(((item as Dictionary)["rect"] as Rect2).size.y, TestUiGridProbe.TAP_H,
 				"a phone news card is under a finger")
 			break
 

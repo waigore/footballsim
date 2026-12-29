@@ -485,12 +485,12 @@ func test_the_interest_grid_uses_responsive_columns_and_keeps_controls_in_cells(
 	var expected := [3, 3, 2, 2, 1, 1]
 	var seen: Array = []
 	for density in [1.0, 2.0]:
-		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		TestUiGridProbe.sync(density)
 		var row: Array = []
 		for i in range(viewports.size()):
 			var vp: Vector2 = viewports[i]
 			var items: Array = sheet.layout(vp, view)
-			var grid := ResponsiveGrid.layout(vp)
+			var grid := TestUiGridProbe.layout(vp)
 			var cols := int(grid["cols"])
 			var cell_w := float(grid["cell_w"])
 			assert_eq(cols, expected[i], "interest chose the wrong columns at %s" % vp)
@@ -502,9 +502,9 @@ func test_the_interest_grid_uses_responsive_columns_and_keeps_controls_in_cells(
 					assert_almost_eq(rect.size.x, cell_w, 0.01,
 						"a %s cell width drifted at %s" % [kind, vp])
 					assert_almost_eq(rect.position.x,
-						ResponsiveGrid.cell_x(j % cols, cols, cell_w), 0.01,
+						TestUiGridProbe.cell_x(j % cols, cols, cell_w), 0.01,
 						"a %s cell left its column at %s" % [kind, vp])
-					assert_lte(rect.end.x, vp.x - ResponsiveGrid.MARGIN + 0.01,
+					assert_lte(rect.end.x, vp.x - TestUiGridProbe.MARGIN + 0.01,
 						"a %s cell ran off the sheet at %s" % [kind, vp])
 			var controls: Array = []
 			controls.append_array(_of_kind(items, "remove"))
@@ -522,7 +522,7 @@ func test_the_interest_grid_uses_responsive_columns_and_keeps_controls_in_cells(
 						"a club control left its cell at %s" % vp)
 			row.append([cols, cell_w, (_of_kind(items, "club")[0] as Dictionary)["rect"].position.x])
 		seen.append(row)
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	TestUiGridProbe.sync(1.0)
 	assert_eq(seen[0], seen[1], "the interest grid columns moved with display density")
 
 
@@ -550,9 +550,9 @@ func test_an_open_alert_panel_flushes_full_width_below_its_grid_row() -> void:
 			reset = item["rect"] as Rect2
 	assert_eq(ticks.size(), LeagueInterestAlerts.CATEGORIES.size(),
 		"the open alert panel dropped a category")
-	var usable := ResponsiveGrid.usable_width(vp)
+	var usable := TestUiGridProbe.usable_width(vp)
 	for rect in ticks:
-		assert_eq((rect as Rect2).position.x, ResponsiveGrid.MARGIN,
+		assert_eq((rect as Rect2).position.x, TestUiGridProbe.MARGIN,
 			"an alert tick left the sheet margin")
 		assert_almost_eq((rect as Rect2).size.x, usable, 0.01,
 			"an alert tick is not full width")
@@ -561,7 +561,7 @@ func test_an_open_alert_panel_flushes_full_width_below_its_grid_row() -> void:
 		assert_lte((rect as Rect2).end.y, (clubs[3]["rect"] as Rect2).position.y + 0.01,
 			"the next club row rose into the alert panel")
 	assert_gt(reset.size.x, 0.0, "the alert panel lost RESET DEFAULTS")
-	assert_eq(reset.position.x, ResponsiveGrid.MARGIN,
+	assert_eq(reset.position.x, TestUiGridProbe.MARGIN,
 		"RESET DEFAULTS left the sheet margin")
 	assert_almost_eq(reset.size.x, usable, 0.01, "RESET DEFAULTS is not full width")
 	assert_lte(reset.end.y, (clubs[3]["rect"] as Rect2).position.y + 0.01,

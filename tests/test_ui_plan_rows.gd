@@ -318,10 +318,10 @@ func test_the_hub_grid_matches_the_responsive_grid_at_both_densities() -> void:
 	var plan: Array = [_fixture(1), _fixture(2), _fixture(3), _fixture(4)]
 	var seen: Array = []
 	for density in [1.0, 2.0]:
-		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		TestUiGridProbe.sync(density)
 		var row: Array = []
 		for vp in viewports:
-			var grid := ResponsiveGrid.layout(vp)
+			var grid := TestUiGridProbe.layout(vp)
 			var cols := int(grid["cols"])
 			var cell_w := float(grid["cell_w"])
 			var cells := _cells(_grid_items(plan, vp))
@@ -329,11 +329,11 @@ func test_the_hub_grid_matches_the_responsive_grid_at_both_densities() -> void:
 			for i in range(cells.size()):
 				var rect: Rect2 = cells[i]["rect"]
 				assert_almost_eq(rect.position.x,
-					ResponsiveGrid.cell_x(i % cols, cols, cell_w), 0.01,
+					TestUiGridProbe.cell_x(i % cols, cols, cell_w), 0.01,
 					"a hub cell left its column at %s density %s" % [vp, density])
 				assert_almost_eq(rect.size.x, cell_w, 0.01,
 					"a hub cell width drifted at %s density %s" % [vp, density])
-				assert_lte(rect.end.x, vp.x - ResponsiveGrid.MARGIN + 0.01,
+				assert_lte(rect.end.x, vp.x - TestUiGridProbe.MARGIN + 0.01,
 					"a hub cell runs off the sheet at %s density %s" % [vp, density])
 			for i in range(cells.size()):
 				for j in range(i + 1, cells.size()):
@@ -341,7 +341,7 @@ func test_the_hub_grid_matches_the_responsive_grid_at_both_densities() -> void:
 						"two hub cells overlap at %s density %s" % [vp, density])
 			row.append([cols, cell_w, cells[0]["rect"].position.x])
 		seen.append(row)
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	TestUiGridProbe.sync(1.0)
 	assert_eq(seen[0], seen[1], "the hub column choice moved with display density")
 
 

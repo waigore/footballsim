@@ -550,7 +550,7 @@ func test_place_two_pane_and_right_pane_grid_follow_the_responsive_grid() -> voi
 	view["touch"] = false
 	var seen: Array = []
 	for density in [1.0, 2.0]:
-		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		TestUiGridProbe.sync(density)
 		var row: Array = []
 		for pair in [[Vector2(1600, 900), 2], [Vector2(1280, 720), 1],
 				[Vector2(1024, 600), 1]]:
@@ -562,25 +562,25 @@ func test_place_two_pane_and_right_pane_grid_follow_the_responsive_grid() -> voi
 				var id := str((raw as Dictionary).get("id", ""))
 				if id.begins_with("place:swap:") or id.begins_with("place:undo:"):
 					cells.append((raw as Dictionary)["rect"] as Rect2)
-			var usable := ResponsiveGrid.usable_width(vp)
+			var usable := TestUiGridProbe.usable_width(vp)
 			var left_w := clampf(usable * 0.4, 360.0, 540.0)
-			var right_x := ResponsiveGrid.MARGIN + left_w + ResponsiveGrid.GUTTER
-			var right_w := maxf(usable - left_w - ResponsiveGrid.GUTTER, 1.0)
-			var cols := ResponsiveGrid.columns(right_w)
-			var cell_w := ResponsiveGrid.cell_width(right_w, cols)
+			var right_x := TestUiGridProbe.MARGIN + left_w + TestUiGridProbe.GUTTER
+			var right_w := maxf(usable - left_w - TestUiGridProbe.GUTTER, 1.0)
+			var cols := TestUiGridProbe.columns(right_w)
+			var cell_w := TestUiGridProbe.cell_width(right_w, cols)
 			assert_eq(cols, want_cols, "the right-pane grid chose the wrong columns at %s" % vp)
 			assert_gte(cells.size(), 2, "the right pane drew too few club rows at %s" % vp)
 			for i in range(cells.size()):
 				assert_almost_eq(cells[i].size.x, cell_w, 0.01,
 					"a right-pane club row width drifted at %s" % vp)
 				assert_almost_eq(cells[i].position.x,
-					ResponsiveGrid.cell_x(i % cols, cols, cell_w, ResponsiveGrid.GUTTER, right_x),
+					TestUiGridProbe.cell_x(i % cols, cols, cell_w, TestUiGridProbe.GUTTER, right_x),
 					0.01, "a right-pane club row left its column at %s" % vp)
-				assert_lte(cells[i].end.x, vp.x - ResponsiveGrid.MARGIN + 0.01,
+				assert_lte(cells[i].end.x, vp.x - TestUiGridProbe.MARGIN + 0.01,
 					"a right-pane club row ran off the sheet at %s" % vp)
 			row.append([cols, cell_w, cells[0].position.x])
 		seen.append(row)
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	TestUiGridProbe.sync(1.0)
 	assert_eq(seen[0], seen[1], "the plane grid columns moved with display density")
 
 
