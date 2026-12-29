@@ -6,14 +6,14 @@ static func fixtures(rows: Array) -> void:
 	var sql := "UPDATE league_fixture SET home_goals = j.home_goals, away_goals = j.away_goals, "
 	sql += "status = 'played', summary_only = 1, pens_home = j.pens_home, "
 	sql += "pens_away = j.pens_away, extra_time = j.extra_time, tie_winner = j.tie_winner, "
-	sql += "result_kind = j.result_kind FROM (SELECT json_extract(value,'$.id') AS id, "
-	sql += "json_extract(value,'$.home_goals') AS home_goals, "
-	sql += "json_extract(value,'$.away_goals') AS away_goals, "
-	sql += "json_extract(value,'$.pens_home') AS pens_home, "
-	sql += "json_extract(value,'$.pens_away') AS pens_away, "
-	sql += "json_extract(value,'$.extra_time') AS extra_time, "
-	sql += "json_extract(value,'$.tie_winner') AS tie_winner, "
-	sql += "json_extract(value,'$.result_kind') AS result_kind FROM json_each(?)) AS j "
+	sql += "result_kind = j.result_kind FROM (SELECT json_extract(value,'$[0]') AS id, "
+	sql += "json_extract(value,'$[3]') AS home_goals, "
+	sql += "json_extract(value,'$[4]') AS away_goals, "
+	sql += "json_extract(value,'$[5]') AS pens_home, "
+	sql += "json_extract(value,'$[6]') AS pens_away, "
+	sql += "json_extract(value,'$[7]') AS extra_time, "
+	sql += "json_extract(value,'$[8]') AS tie_winner, "
+	sql += "json_extract(value,'$[9]') AS result_kind FROM json_each(?)) AS j "
 	sql += "WHERE league_fixture.id = j.id;"
 	PLDatabase.execute(sql, [JSON.stringify(rows)])
 
@@ -73,17 +73,15 @@ static func rounds(fresh: Array, updates: Array) -> void:
 static func stats(rows: Array) -> void:
 	var sql := "INSERT INTO league_player_stat (player_id, competition_id, club_id, "
 	sql += "season_index, apps, goals, assists, yellow, red, summary_goals) SELECT "
-	sql += "json_extract(value,'$.player_id'), json_extract(value,'$.competition_id'), "
-	sql += "json_extract(value,'$.club_id'), json_extract(value,'$.season'), "
-	sql += "json_extract(value,'$.apps'), json_extract(value,'$.goals'), "
-	sql += "json_extract(value,'$.assists'), 0, 0, json_extract(value,'$.summary_goals') "
+	sql += "json_extract(value,'$[0]'), json_extract(value,'$[1]'), "
+	sql += "json_extract(value,'$[2]'), json_extract(value,'$[3]'), "
+	sql += "json_extract(value,'$[4]'), json_extract(value,'$[5]'), "
+	sql += "json_extract(value,'$[6]'), 0, 0, json_extract(value,'$[7]') "
 	sql += "FROM json_each(?) WHERE true ON CONFLICT(player_id, competition_id, club_id) "
 	sql += "DO UPDATE SET season_index = excluded.season_index, "
 	sql += "apps = league_player_stat.apps + excluded.apps, "
 	sql += "goals = league_player_stat.goals + excluded.goals, "
 	sql += "assists = league_player_stat.assists + excluded.assists, "
-	sql += "yellow = league_player_stat.yellow + excluded.yellow, "
-	sql += "red = league_player_stat.red + excluded.red, "
 	sql += "summary_goals = league_player_stat.summary_goals + excluded.summary_goals;"
 	PLDatabase.execute(sql, [JSON.stringify(rows)])
 
@@ -102,3 +100,10 @@ static func forms(rows: Array) -> void:
 	sql += "yellow = excluded.yellow, red = excluded.red, own_goal = excluded.own_goal, "
 	sql += "result = excluded.result;"
 	PLDatabase.execute(sql, [JSON.stringify(rows)])
+
+
+static func prune_forms() -> void:
+	PLDatabase.execute(
+		"DELETE FROM player_form WHERE rowid IN (SELECT rowid FROM (SELECT rowid, "
+		+ "ROW_NUMBER() OVER (PARTITION BY player_id ORDER BY kickoff DESC, fixture_id DESC) "
+		+ "AS rn FROM player_form) WHERE rn > ?);", [PlayerForm.LIMIT])

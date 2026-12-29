@@ -6,11 +6,30 @@ const LEGACY_WINDOW_DAYS := 14
 
 
 static func run(season: LeagueSeason, cycle: String = "") -> Dictionary:
+	var state := begin_state(season, cycle)
+	if not bool(state.get("ok", false)):
+		return state.get("result", {"ok": false, "reason": str(state.get("reason", ""))})
+	while bool(state.get("pending", false)):
+		if step_state(state, -1):
+			break
+	return state.get("result", {"ok": true})
+
+
+static func begin_state(season: LeagueSeason, cycle: String = "") -> Dictionary:
 	if season == null or season.save == null or season.record == null:
-		return {"ok": false, "reason": "no_season"}
+		return {"ok": false, "pending": false, "reason": "no_season",
+			"result": {"ok": false, "reason": "no_season"}}
 	if FriendliesWindows.is_modern(season.save):
-		return FriendliesWindows.run(season, cycle)
-	return _run_legacy(season)
+		return FriendliesWindowFlow.begin(season, cycle)
+	var result := _run_legacy(season)
+	return {"ok": bool(result.get("ok", false)), "pending": false,
+		"reason": str(result.get("reason", "")), "result": result}
+
+
+static func step_state(state: Dictionary, budget_usec: int = -1) -> bool:
+	if not bool(state.get("pending", false)):
+		return true
+	return FriendliesWindowFlow.step(state, budget_usec)
 
 
 static func _run_legacy(season: LeagueSeason) -> Dictionary:

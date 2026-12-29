@@ -3,7 +3,7 @@ extends RefCounted
 
 
 const CHUNK_CLUBS := 64
-const PROCESS_STEP := 32
+const PROCESS_STEP := 8
 
 var clubs := {}
 var stubs := {}
@@ -15,6 +15,7 @@ var _pending_players := {}
 var _pending_index := 0
 var _sums := {}
 var _comps := {}
+var means := {}
 var _repo_ready := false
 
 
@@ -73,22 +74,38 @@ func fetch_chunk(ids: Array) -> void:
 	if ids.is_empty():
 		return
 	var marks := ConstraintCommon.marks(ids.size())
-	for row in PLDatabase.rows(
-			"SELECT id, name, short, abbr, country, competition_id, formation, stub, region "
-			+ "FROM club WHERE id IN (" + marks + ");", ids):
-		_pending_info[str(row["id"])] = row
-	for row in PLDatabase.rows(
-			"SELECT id, club_id, role, pos, sho, pas, dri, def, phy, ovr, gk_div, gk_han, "
-			+ "gk_kic, gk_ref, gk_spd, squad, ord FROM player WHERE club_id IN (" + marks + ")"
-			+ PlayerRoster.senior() + " AND squad <> 'bench' ORDER BY club_id, ord;", ids):
-		var club_id := str(row["club_id"])
-		if not _pending_players.has(club_id):
-			_pending_players[club_id] = []
-		(_pending_players[club_id] as Array).append(row)
+	var raw := str(PLDatabase.row(
+		"SELECT json_group_array(json_array(id, name, short, abbr, country, "
+		+ "competition_id, formation, stub, region)) AS rows FROM (SELECT id, name, short, "
+		+ "abbr, country, competition_id, formation, stub, region FROM club WHERE id IN ("
+		+ marks + "));", ids).get("rows", "[]"))
+	if raw != "" and raw != "null":
+		var parsed: Variant = JSON.parse_string(raw)
+		if parsed is Array:
+			for item in (parsed as Array):
+				if item is Array:
+					_pending_info[str((item as Array)[0])] = item
+	var raw_players := str(PLDatabase.row(
+		"SELECT json_group_array(json_array(id, club_id, role, pos, sho, pas, dri, def, "
+		+ "phy, ovr, gk_div, gk_han, gk_ref)) AS rows FROM (SELECT id, club_id, role, pos, "
+		+ "sho, pas, dri, def, phy, ovr, gk_div, gk_han, gk_ref FROM player WHERE club_id IN ("
+		+ marks + ")" + PlayerRoster.senior() + " AND squad <> 'bench' "
+		+ "ORDER BY club_id, ord);", ids).get("rows", "[]"))
+	if raw_players != "" and raw_players != "null":
+		var parsed_players: Variant = JSON.parse_string(raw_players)
+		if parsed_players is Array:
+			for item in (parsed_players as Array):
+				if not item is Array:
+					continue
+				var arr: Array = item
+				var club_id := str(arr[1])
+				if not _pending_players.has(club_id):
+					_pending_players[club_id] = []
+				(_pending_players[club_id] as Array).append(arr)
 
 
 func process_pending(limit: int = 0) -> void:
-	var stop := _pending_ids.size() if limit <= 0 else mini(_pending_index + limit,
+	var stop: int = _pending_ids.size() if limit <= 0 else mini(_pending_index + limit,
 		_pending_ids.size())
 	while _pending_index < stop:
 		_build_club(str(_pending_ids[_pending_index]))
@@ -106,68 +123,63 @@ func load_chunk(ids: Array) -> void:
 
 
 func _build_club(club_id: String) -> void:
-	var info: Dictionary = _pending_info.get(club_id, {})
+	var info_v: Variant = _pending_info.get(club_id)
+	var info: Array = info_v if info_v is Array else []
 	var raws: Array = _pending_players.get(club_id, [])
-	var ids := PackedStringArray()
-	var poses := PackedStringArray()
-	var gws := PackedFloat64Array()
-	var aws := PackedFloat64Array()
 	var outfield := 0
 	for raw in raws:
-		var row: Dictionary = raw
-		var role := str(row.get("role", ""))
-		var pos := str(row.get("pos", role))
-		if role != "GK" and pos != "GK":
+		var arr: Array = raw
+		if str(arr[2]) != "GK" and str(arr[3]) != "GK":
 			outfield += 1
-	for raw in raws:
-		var row: Dictionary = raw
-		var role := str(row.get("role", ""))
-		var pos := str(row.get("pos", role))
-		var gw := 0.0
-		var aw := 0.0
-		if not (outfield > 0 and (role == "GK" or pos == "GK")):
-			gw = float(MatchEvents.GOAL_SHARE.get(role, 0.01)) \
-				* (0.55 + float(row.get("sho", 50)) / 100.0)
-			aw = float(MatchEvents.ASSIST_SHARE.get(role, 0.01)) \
-				* (0.55 + float(row.get("pas", 50)) / 100.0)
-		ids.append(str(row.get("id", "")))
-		poses.append(pos)
-		gws.append(gw)
-		aws.append(aw)
+	var metrics := _squad_metrics(raws, outfield)
+	var ids: PackedStringArray = metrics["ids"]
+	var poses: PackedStringArray = metrics["poses"]
+	var defs: PackedByteArray = metrics["defs"]
+	var gws: PackedFloat64Array = metrics["gw"]
+	var aws: PackedFloat64Array = metrics["aw"]
+	var gw_cum: PackedFloat64Array = metrics["gw_cum"]
+	var aw_cum: PackedFloat64Array = metrics["aw_cum"]
+	var strength: Dictionary = metrics["strength"]
 	var count := ids.size()
 	var lineup: Array = []
 	lineup.resize(count)
-	var strength := _strength_of(raws)
-	var team := {"id": club_id, "name": str(info.get("name", "")),
-		"short": str(info.get("short", "")), "abbr": str(info.get("abbr", "")),
-		"country": str(info.get("country", "")),
-		"region": str(info.get("region", "")),
-		"competition_id": str(info.get("competition_id", "")),
-		"formation": str(info.get("formation", TeamData.DEFAULT_FORMATION)),
+	var eff := PoissonModel.effective(strength)
+	var comp: String = str(info[5]) if info.size() > 5 else ""
+	if comp == "":
+		comp = "PL"
+	var team := {"id": club_id, "name": str(info[1]) if info.size() > 1 else "",
+		"short": str(info[2]) if info.size() > 2 else "",
+		"abbr": str(info[3]) if info.size() > 3 else "",
+		"country": str(info[4]) if info.size() > 4 else "",
+		"region": str(info[8]) if info.size() > 8 else "",
+		"competition_id": comp,
+		"formation": str(info[6]) if info.size() > 6 and str(info[6]) != ""
+			else TeamData.DEFAULT_FORMATION,
 		"starters": lineup, "strength": strength, "bench": []}
 	clubs[club_id] = team
-	attrs[club_id] = {"ids": ids, "pos": poses, "gw": gws, "aw": aws,
-		"outfield": outfield, "lineup": lineup}
-	stubs[club_id] = int(info.get("stub", 0)) if not info.is_empty() else 0
+	attrs[club_id] = [ids, gws, aws, gw_cum, aw_cum, float(metrics["gw_total"]),
+		float(metrics["aw_total"]), defs, eff, comp, count, lineup, outfield]
+	stubs[club_id] = int(info[7]) if info.size() > 7 and info[7] != null else 0
 	if not _repo_ready:
 		PLRepository.shared().competitions()
 		_repo_ready = true
 	_install_one(club_id)
-	var comp := str(team.get("competition_id", ""))
-	if comp == "":
-		comp = "PL"
 	_comps[comp] = true
 	if int(stubs[club_id]) == 0:
 		if not _sums.has(comp):
 			_sums[comp] = {"attack": 0.0, "defence": 0.0, "clubs": 0}
-		var eff := PoissonModel.effective(strength)
 		var row: Dictionary = _sums[comp]
 		row["attack"] = float(row["attack"]) + eff.x
 		row["defence"] = float(row["defence"]) + eff.y
 		row["clubs"] = int(row["clubs"]) + 1
 
 
-func _strength_of(raws: Array) -> Dictionary:
+func _squad_metrics(raws: Array, outfield: int) -> Dictionary:
+	var ids := PackedStringArray()
+	var poses := PackedStringArray()
+	var defs := PackedByteArray()
+	var gws := PackedFloat64Array()
+	var aws := PackedFloat64Array()
 	var attack_num := 0.0
 	var attack_w := 0.0
 	var mid_sum := 0.0
@@ -175,19 +187,30 @@ func _strength_of(raws: Array) -> Dictionary:
 	var def_num := 0.0
 	var def_w := 0.0
 	for raw in raws:
-		var row: Dictionary = raw
-		var role := str(row.get("role", ""))
-		var sho := float(row.get("sho", 50))
-		var pas := float(row.get("pas", 50))
-		var dri := float(row.get("dri", 50))
-		var dfn := float(row.get("def", 50))
-		var phy := float(row.get("phy", 50))
-		var ovr := float(row.get("ovr", 50))
+		var arr: Array = raw
+		var role := str(arr[2])
+		var pos := str(arr[3])
+		var sho: float = float(arr[4]) if arr[4] != null else 50.0
+		var pas: float = float(arr[5]) if arr[5] != null else 50.0
+		var dri: float = float(arr[6]) if arr[6] != null else 50.0
+		var dfn: float = float(arr[7]) if arr[7] != null else 50.0
+		var phy: float = float(arr[8]) if arr[8] != null else 50.0
+		var ovr: float = float(arr[9]) if arr[9] != null else 50.0
+		var gw := 0.0
+		var aw := 0.0
+		if not (outfield > 0 and (role == "GK" or pos == "GK")):
+			gw = float(MatchEvents.GOAL_SHARE.get(role, 0.01)) * (0.55 + sho / 100.0)
+			aw = float(MatchEvents.ASSIST_SHARE.get(role, 0.01)) * (0.55 + pas / 100.0)
+		ids.append(str(arr[0]))
+		poses.append(pos)
+		defs.append(1 if pos == "GK" or TeamData.DEFENDER_JOBS.has(pos) else 0)
+		gws.append(gw)
+		aws.append(aw)
 		if role == "GK":
-			var div := float(row.get("gk_div", 30) if row.get("gk_div", null) != null else 30)
-			var ref := float(row.get("gk_ref", 30) if row.get("gk_ref", null) != null else 30)
-			var han := float(row.get("gk_han", 30) if row.get("gk_han", null) != null else 30)
-			var keeper := div * 0.40 + ref * 0.35 + han * 0.25
+			var div: float = float(arr[10]) if arr[10] != null else 30.0
+			var han: float = float(arr[11]) if arr[11] != null else 30.0
+			var ref: float = float(arr[12]) if arr[12] != null else 30.0
+			var keeper: float = div * 0.40 + ref * 0.35 + han * 0.25
 			def_num += keeper * 1.6
 			def_w += 1.6
 			continue
@@ -198,14 +221,23 @@ func _strength_of(raws: Array) -> Dictionary:
 			mid_sum += pas * 0.45 + dri * 0.30 + dfn * 0.25
 			mid_n += 1
 		if AttrRoles.is_defender(role) or role in ["RDM", "LDM", "CDM"]:
-			def_num += (dfn * 0.70 + phy * 0.20 + ovr * 0.10) * (1.15 if AttrRoles.is_defender(role) else 0.65)
+			def_num += (dfn * 0.70 + phy * 0.20 + ovr * 0.10) 				* (1.15 if AttrRoles.is_defender(role) else 0.65)
 			def_w += 1.15 if AttrRoles.is_defender(role) else 0.65
-	var midfield := mid_sum / float(mid_n) if mid_n > 0 else (attack_num / maxf(attack_w, 0.01) + def_num / maxf(def_w, 0.01)) * 0.5
-	return {
-		"attack": attack_num / maxf(attack_w, 0.01),
-		"midfield": midfield,
-		"defence": def_num / maxf(def_w, 0.01),
-	}
+	var midfield: float = mid_sum / float(mid_n) if mid_n > 0 else (
+		attack_num / maxf(attack_w, 0.01) + def_num / maxf(def_w, 0.01)) * 0.5
+	var gw_cum := PackedFloat64Array()
+	var aw_cum := PackedFloat64Array()
+	var gw_total := 0.0
+	var aw_total := 0.0
+	for i in range(gws.size()):
+		gw_total += gws[i]
+		aw_total += aws[i]
+		gw_cum.append(gw_total)
+		aw_cum.append(aw_total)
+	return {"ids": ids, "poses": poses, "defs": defs, "gw": gws, "aw": aws,
+		"gw_cum": gw_cum, "aw_cum": aw_cum, "gw_total": gw_total, "aw_total": aw_total,
+		"strength": {"attack": attack_num / maxf(attack_w, 0.01), "midfield": midfield,
+			"defence": def_num / maxf(def_w, 0.01)}}
 
 
 func ensure_club(club_id: String) -> bool:
@@ -220,7 +252,8 @@ func ensure_club(club_id: String) -> bool:
 func xi(club_id: String) -> Array:
 	if not ensure_club(club_id):
 		return []
-	return attrs.get(club_id, {}).get("lineup", [])
+	var data: Variant = attrs.get(club_id)
+	return (data as Array)[11] if data is Array and (data as Array).size() > 11 else []
 
 
 func attr(club_id: String) -> Dictionary:
@@ -237,9 +270,12 @@ func finish() -> void:
 	for comp in _comps.keys():
 		var row: Dictionary = _sums.get(comp, {"attack": 0.0, "defence": 0.0, "clubs": 0})
 		var count := int(row["clubs"])
+		var attack := float(row["attack"]) / maxf(float(count), 1.0)
+		var defence := float(row["defence"]) / maxf(float(count), 1.0)
+		means[str(comp)] = Vector2(attack, defence)
 		PoissonModel._means_cache[path + "|" + str(comp)] = {
-			"attack": float(row["attack"]) / maxf(float(count), 1.0),
-			"defence": float(row["defence"]) / maxf(float(count), 1.0),
+			"attack": attack,
+			"defence": defence,
 			"clubs": count,
 		}
 

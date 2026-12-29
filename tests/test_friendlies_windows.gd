@@ -259,3 +259,16 @@ func test_scoped_cycle_remint_keeps_other_cycle_fixtures() -> void:
 		ids.append(str((item as Dictionary).get("id", "")))
 	assert_false(ids.has("C-FRIEND-10"),
 		"the scoped remint broke the cycle tags: %s" % JSON.stringify(ids))
+
+
+func test_the_resumable_flow_rejects_a_missing_season() -> void:
+	var state := FriendliesWindowFlow.begin(null)
+	assert_false(bool(state.get("ok", true)), "the window flow accepted a null season")
+	assert_eq(str(state.get("reason", "")), "no_season", "the window flow named another reason")
+	assert_eq(str(FriendliesWindowFlow.run(null).get("reason", "")), "no_season",
+		"the synchronous flow lost its missing-season reason")
+	var legacy := FriendliesMint.begin_state(null)
+	assert_false(bool(legacy.get("ok", true)), "the mint step accepted a null season")
+	assert_false(bool(legacy.get("pending", true)), "a failed mint stayed pending")
+	assert_eq(str(FriendliesMint.run(null).get("reason", "")), "no_season",
+		"the synchronous mint lost its missing-season reason")

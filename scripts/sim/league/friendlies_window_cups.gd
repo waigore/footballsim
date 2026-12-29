@@ -4,18 +4,18 @@ extends RefCounted
 
 static func install_cups(ctx: Dictionary) -> void:
 	for raw in ctx["top_ids"]:
-		_install_nation(ctx, str(raw))
+		install_nation(ctx, str(raw))
 	if not bool(ctx.get("tours_on", false)):
 		return
-	_install_tour(ctx, Friendlies.TOUR_AUDI, "Audi Cup", "AUDI CUP",
+	install_tour(ctx, Friendlies.TOUR_AUDI, "Audi Cup", "AUDI CUP",
 		Friendlies.FORMAT_AUDI)
-	_install_tour(ctx, Friendlies.TOUR_EMIRATES, "Emirates Cup", "EMIRATES CUP",
+	install_tour(ctx, Friendlies.TOUR_EMIRATES, "Emirates Cup", "EMIRATES CUP",
 		Friendlies.FORMAT_EMIRATES)
-	_install_tour(ctx, Friendlies.TOUR_ICC, "International Champions Cup",
+	install_tour(ctx, Friendlies.TOUR_ICC, "International Champions Cup",
 		"INT CHAMPIONS CUP", Friendlies.FORMAT_ICC)
 
 
-static func _install_nation(ctx: Dictionary, top: String) -> void:
+static func install_nation(ctx: Dictionary, top: String) -> void:
 	var win: Dictionary = ctx["windows"].get(top, {})
 	if win.is_empty() or str(win["start"]) > str(win["end"]):
 		return
@@ -73,10 +73,10 @@ static func _hosted_dates(ctx: Dictionary, win: Dictionary, host_id: String) -> 
 	return []
 
 
-static func _install_tour(ctx: Dictionary, cid: String, name: String, short: String,
+static func install_tour(ctx: Dictionary, cid: String, name: String, short: String,
 		style: String) -> void:
-	var size := 8 if style == Friendlies.FORMAT_ICC else 4
-	var games := 3 if style == Friendlies.FORMAT_ICC else 2
+	var size: int = 8 if style == Friendlies.FORMAT_ICC else 4
+	var games: int = 3 if style == Friendlies.FORMAT_ICC else 2
 	var anchor := str(ctx.get("tour_anchor", ""))
 	var win: Dictionary = ctx["windows"].get(anchor, {})
 	if win.is_empty():
