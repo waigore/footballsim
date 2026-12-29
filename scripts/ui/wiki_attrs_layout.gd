@@ -33,6 +33,21 @@ static func build(blocks: Array, width: float, compact: bool, touch: bool) -> Di
 	while index < blocks.size():
 		var block: Dictionary = blocks[index]
 		if str(block.get("lane", "")) == "":
+			var kind := str(block.get("k", ""))
+			if kind == "chips" and bool(block.get("strip", false)) and compact:
+				index += 1
+				continue
+			if kind == "curve" and bool(block.get("mini", false)):
+				var group: Array = []
+				while index < blocks.size():
+					var next: Dictionary = blocks[index]
+					if str(next.get("k", "")) != "curve" or not bool(next.get("mini", false)):
+						break
+					group.append(next)
+					index += 1
+				y = WikiBodyLayout._append_curve_group(rows, group, width, compact, y)
+				y += gap
+				continue
 			y = WikiBodyLayout._append_block(rows, block, width, compact, row_h, y, touch)
 			y += gap
 			index += 1
