@@ -35,10 +35,11 @@ static func active_ids(save: LeagueSave) -> Array:
 static func _active(save: LeagueSave, cup_id: String, row: Dictionary, country: String) -> bool:
 	var rules: Variant = row.get("rules", {})
 	var held: Dictionary = rules if rules is Dictionary else {}
+	var full := save.full_actives()
 	if not CupEntrantSources.sources(cup_id, held).is_empty():
-		return CupEntrantSources.active(save.actives, cup_id, held)
+		return CupEntrantSources.active(full, cup_id, held)
 	for league_id in LeagueTiers.chain(country):
-		if save.actives.has(str(league_id)):
+		if full.has(str(league_id)):
 			return true
 	return false
 

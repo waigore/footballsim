@@ -376,3 +376,15 @@ func scoping(season) -> Dictionary:
 		openings.append(str(raw))
 	return {"job": job, "lists": lists, "lineup": lineup, "dev": dev,
 		"openings": openings}
+
+
+func cup_activation() -> Dictionary:
+	var built = LeagueSeason.create("Cup Detail Split", "generated", "", SEED,
+		["PL", "LL"], true, ["England", "Spain"])
+	if built == null:
+		return {}
+	opened.append(built)
+	var before := LeagueCup.active_ids(built.save)
+	mark_fast(built, ["LL"])
+	var after := LeagueCup.active_ids(built.save)
+	return {"before": before, "after": after}

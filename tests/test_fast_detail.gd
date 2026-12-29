@@ -215,3 +215,15 @@ func test_full_only_bootstrap_and_tick_readers_skip_fast_leagues() -> void:
 		assert_ne(str(comp), "CH", "DevelopmentTick ticked fast-league players")
 	assert_true((report["openings"] as Array).has("PL"), "opening friendlies dropped the full league")
 	assert_false((report["openings"] as Array).has("CH"), "opening friendlies kept the fast league")
+
+
+func test_cup_activation_reads_only_full_leagues() -> void:
+	var cup: Dictionary = fx.cup_activation()
+	assert_false(cup.is_empty(), "the cup split save was not created")
+	var before: Array = cup["before"]
+	assert_true(before.has("FAC"), "the FA Cup did not start in a full English league")
+	assert_true(before.has("CDR"), "the Copa del Rey did not start in a full Spanish league")
+	var after: Array = cup["after"]
+	assert_true(after.has("FAC"), "marking La Liga fast turned off the FA Cup")
+	assert_false(after.has("CDR"), "a fast nation kept its domestic cup active")
+	assert_false(after.has("SCE"), "a fast nation kept its supercup active")

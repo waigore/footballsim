@@ -28,7 +28,7 @@ static func sourced(save: LeagueSave) -> Array:
 		var cid := str(row.get("id", ""))
 		if not LeagueCup.country_cups_enabled(save, str(row.get("country", ""))):
 			continue
-		if CupEntrantSources.active(save.actives, cid):
+		if CupEntrantSources.active(save.full_actives(), cid):
 			out.append(cid)
 	return out
 
@@ -39,7 +39,7 @@ static func _attach(out: Array, save: LeagueSave, country: String,
 		return
 	var active := false
 	for league_id in leagues:
-		if save.actives.has(league_id):
+		if save.full_actives().has(league_id):
 			active = true
 			break
 	if not active:
