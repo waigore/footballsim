@@ -341,3 +341,54 @@ func test_player_form_keeps_the_latest_five_by_kickoff() -> void:
 	tied_kept.sort()
 	assert_eq(tied_kept, ["fx_b", "fx_c", "fx_d", "fx_e", "fx_f"],
 		"player form tie-break must use the fixture id")
+
+
+func test_persistent_form_store_keeps_latest_five_matches_and_touched_goals() -> void:
+	var store = SeasonMidseasonFormStore.new(3, true, {})
+	var ids := PackedStringArray(["p1", "p2", "", "p3"])
+	var defs := PackedByteArray([1, 0, 0, 1])
+	var goals := PackedInt32Array([0, 0, 0, 0])
+	goals[0] = 2
+	goals[3] = 1
+	var assists := PackedInt32Array([0, 0, 0, 0])
+	assists[1] = 1
+	for raw in [["fx_b", "2026-01-02"], ["fx_a", "2026-01-01"],
+			["fx_d", "2026-01-04"], ["fx_c", "2026-01-03"], ["fx_e", "2026-01-05"],
+			["fx_f", "2026-01-06"], ["fx_g", "2026-01-07"]]:
+		store.add_team("club-a", ids, defs, str(raw[0]), str(raw[1]),
+			PlayerForm.RESULT_WIN, true, goals, [0, 3], assists, [1])
+	store.add_team("club-a", ids, defs, "fx_old", "2025-12-31",
+		PlayerForm.RESULT_LOSS, false, goals, [0], assists, [])
+	var matches: Array = store.clubs["club-a"]["matches"]
+	assert_eq(matches.size(), PlayerForm.LIMIT, "the form store kept the wrong match count")
+	var kept: Array = []
+	for entry in matches:
+		kept.append(str(entry[0]))
+	assert_eq(kept, ["fx_c", "fx_d", "fx_e", "fx_f", "fx_g"],
+		"the form store kept the wrong latest five matches")
+	var latest: Array = matches[matches.size() - 1]
+	assert_eq(Array(latest[5]), [0, 2, 3, 1],
+		"the form store lost the touched goal pairs")
+	assert_eq(Array(latest[6]), [1, 1],
+		"the form store lost the touched assist pairs")
+
+
+func test_stats_store_accumulates_goals_from_touched_indices() -> void:
+	var stats = SeasonMidseasonStats.new(2)
+	var ids := PackedStringArray(["p1", "p2", "p3"])
+	var goals := PackedInt32Array([0, 0, 0])
+	goals[0] = 2
+	var assists := PackedInt32Array([0, 0, 0])
+	assists[1] = 1
+	stats.add_side("club-a", "BSA", ids, goals, [0], assists, [1])
+	stats.add_side("club-a", "BSA", ids, goals, [0], assists, [1])
+	stats.add_side("club-b", "BSA", ids, goals, [], assists, [])
+	var line: Array = stats.lines["club-a|BSA"]
+	assert_eq(int(line[3]), 2, "the stats store lost the appearance count")
+	var totals: PackedInt32Array = line[4]
+	var assist_totals: PackedInt32Array = line[5]
+	assert_eq(int(totals[0]), 4, "the stats store lost the accumulated goals")
+	assert_eq(int(totals[2]), 0, "the stats store counted an untouched player")
+	assert_eq(int(assist_totals[1]), 2, "the stats store lost the accumulated assists")
+	assert_eq(int((stats.lines["club-b|BSA"] as Array)[3]), 1,
+		"the stats store lost a separate club line")
