@@ -855,11 +855,23 @@ func test_the_boot_facade_routes_through_the_steps_module() -> void:
 
 
 func test_the_boot_steps_cover_custom_refs_and_group_routes() -> void:
-	assert_true(LeagueSeasonSteps._is_custom_ref("custom:abc"), "a custom prefix was not custom")
-	assert_false(LeagueSeasonSteps._is_custom_ref("PL"), "a shipped league looked custom")
-	assert_false(LeagueSeasonSteps._is_custom_ref("NOPE"), "an unknown id looked custom")
-	assert_true(LeagueSeasonSteps._is_custom_ref({"doc": {}}), "a document was not custom")
-	assert_false(LeagueSeasonSteps._is_custom_ref({}), "an empty row looked custom")
+	assert_true(LeagueSeasonCustom.is_custom_ref("custom:abc"), "a custom prefix was not custom")
+	assert_false(LeagueSeasonCustom.is_custom_ref("PL"), "a shipped league looked custom")
+	assert_false(LeagueSeasonCustom.is_custom_ref("NOPE"), "an unknown id looked custom")
+	assert_true(LeagueSeasonCustom.is_custom_ref({"doc": {}}), "a document was not custom")
+	assert_false(LeagueSeasonCustom.is_custom_ref({}), "an empty row looked custom")
+	var missing_rules := LeagueSeasonCustom.rules_for({}, "custom:missing", "generated")
+	assert_eq(int(missing_rules.get("clubs", -1)),
+		int(LeagueRules.defaults("generated", "", "custom:missing").get("clubs", -2)),
+		"a custom league without a document lost its default rules")
+	var doc := {"id": "doc-only", "rules": {"clubs": 7}}
+	var doc_rules := LeagueSeasonCustom.rules_for(
+		{"custom_docs": [{"id": "doc-only", "doc": doc}]}, "custom:doc-only", "generated")
+	assert_eq(int(doc_rules.get("clubs", 0)), 7,
+		"a custom league document was not applied to its rules")
+	var prepared := LeagueSeasonCustom.prepare(
+		{"competitions": ["PL", "custom:missing"], "custom_competitions": []})
+	assert_false(bool(prepared.get("ok", true)), "a missing custom league was accepted")
 	var every := LeagueSeasonSteps._off_countries(["__none__"])
 	assert_gt(every.size(), 1, "the cup countries were not listed")
 	var first := str(every[0])

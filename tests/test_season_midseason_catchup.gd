@@ -277,6 +277,26 @@ func test_real_scores_are_used_only_for_aligned_seasons() -> void:
 		"a shifted-back season ran no fast simulation")
 
 
+func test_the_catch_up_step_owner_syncs_slice_metrics() -> void:
+	var state := {"summary": {"queries": 0, "wall_ms": 0, "worst_slice_ms": 0}}
+	SeasonMidseasonCatchupStep.sync_metrics(state, 11, 22, 33)
+	assert_eq(int(state.get("queries", 0)), 11, "the catch-up step lost the slice query count")
+	assert_eq(int(state.get("wall_ms", 0)), 22, "the catch-up step lost the slice wall time")
+	assert_eq(int(state.get("worst_slice_ms", 0)), 33, "the catch-up step lost the worst slice")
+	var summary: Dictionary = state["summary"]
+	assert_eq(int(summary.get("queries", 0)), 11, "the catch-up summary lost the query count")
+	assert_eq(int(summary.get("wall_ms", 0)), 22, "the catch-up summary lost the wall time")
+	assert_eq(int(summary.get("worst_slice_ms", 0)), 33,
+		"the catch-up summary lost the worst slice")
+	assert_eq(int(SeasonMidseasonCatchup.last_summary.get("queries", 0)), 11,
+		"the catch-up last summary lost the query count")
+	var bare := {}
+	SeasonMidseasonCatchupStep.sync_metrics(bare, 4, 5, 6)
+	assert_eq(int(bare.get("queries", 0)), 4, "a bare catch-up state lost the query count")
+	assert_eq(int(SeasonMidseasonCatchup.last_summary.get("worst_slice_ms", 0)), 6,
+		"the last summary lost the worst slice")
+
+
 func test_player_form_keeps_the_latest_five_by_kickoff() -> void:
 	var flush = SeasonMidseasonFlush.new(null)
 	var player := "player-form-date"
