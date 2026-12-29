@@ -16,6 +16,8 @@ func after_all() -> void:
 const DESKTOP := Vector2(1600, 900)
 const PHONE := Vector2(913, 411)
 const VIEWPORTS := [DESKTOP, PHONE]
+const KV_GEOMETRY_VIEWPORTS := [Vector2(1600, 900), Vector2(1280, 720), Vector2(1024, 600),
+	Vector2(913, 411), Vector2(411, 914)]
 const WIKI := "scripts/ui/wiki_text.gd"
 
 const REUSERS := [
@@ -723,3 +725,180 @@ func test_the_kv_painter_places_columns_on_the_grid() -> void:
 			assert_almost_eq(label.position.x, float(i) * (wrap_cell + 12.0), 0.01,
 				"a wrapped kv column left its grid edge")
 	wrap.queue_free()
+
+
+func _kv_geometry_items() -> Array:
+	return [
+		["STATE", "REGISTERED", true],
+		["SLOTS", "20 / 25", false],
+		["HOMEGROWN", "20 / 8", false],
+		["ASSOCIATION", "20 / 4", false],
+		["NON-EU", "5 / 6", false],
+		["FOREIGN", "12 / 14", false],
+		["DOMESTIC", "10 / 8", false],
+	]
+
+
+func _kv_glyph(label: Label) -> Rect2:
+	var px: int = label.get_theme_font_size("font_size")
+	var font: Font = label.get_theme_font("font")
+	return Rect2(label.position.x, label.position.y, label.size.x,
+		font.get_ascent(px) + font.get_descent(px))
+
+
+func _paint_kv_row(row: Dictionary) -> WikiRow:
+	var node := WikiRow.new()
+	add_child(node)
+	node.size = (row["rect"] as Rect2).size
+	node.show_row(row, false)
+	return node
+
+
+func _kv_rows(built: Dictionary) -> Array:
+	var rows: Array = []
+	for raw in built["rows"]:
+		var row: Dictionary = raw
+		if str(row.get("k", "")) == "kv":
+			rows.append(row)
+	return rows
+
+
+func _assert_kv_lines(vp: Vector2, wrap: bool) -> void:
+	var tag := "%s wrap=%s" % [vp, str(wrap)]
+	var width: float = ResponsiveGrid.usable_width(vp)
+	var cols: int = ResponsiveGrid.columns(width)
+	var block := {"k": "kv", "items": _kv_geometry_items()}
+	if wrap:
+		block["wrap"] = true
+	var built := WikiBodyLayout.build([block], width, HudLayout.is_compact(vp), false)
+	var rows := _kv_rows(built)
+	assert_eq(rows.size(), int(ceil(7.0 / float(cols))), "the kv block lost a line at %s" % tag)
+	var painted: Array = []
+	for raw in rows:
+		var row: Dictionary = raw
+		var rect: Rect2 = row["rect"]
+		assert_almost_eq(rect.size.y, 48.0, 0.01,
+			"a single-line kv line lost its 48-unit height at %s" % tag)
+		painted.append(_paint_kv_row(row))
+	var summaries: Array = []
+	for i in range(rows.size()):
+		var row: Dictionary = rows[i]
+		var rect: Rect2 = row["rect"]
+		var node: WikiRow = painted[i]
+		var items: Array = row["items"]
+		var key_top := INF
+		var val_bottom := -INF
+		var key_glyph_top := INF
+		var val_glyph_bottom := -INF
+		var label_bottom := -INF
+		var own_gaps: Array = []
+		for k in range(items.size()):
+			var key := node.get_node_or_null("Key%d" % k) as Label
+			var val := node.get_node_or_null("Val%d" % k) as Label
+			assert_not_null(key, "kv line %d lost key %d at %s" % [i, k, tag])
+			assert_not_null(val, "kv line %d lost value %d at %s" % [i, k, tag])
+			if key == null or val == null:
+				continue
+			for label in [key, val]:
+				assert_gte(label.position.y, -0.01,
+					"a kv label starts above its row at %s" % tag)
+				assert_lte(label.position.y + label.size.y, rect.size.y + 0.01,
+					"a kv label runs out of its row at %s" % tag)
+				label_bottom = maxf(label_bottom,
+					rect.position.y + label.position.y + label.size.y)
+			var key_glyph := _kv_glyph(key)
+			var val_glyph := _kv_glyph(val)
+			key_top = minf(key_top, rect.position.y + key.position.y)
+			val_bottom = maxf(val_bottom,
+				rect.position.y + val.position.y + val.size.y)
+			key_glyph_top = minf(key_glyph_top, rect.position.y + key_glyph.position.y)
+			val_glyph_bottom = maxf(val_glyph_bottom, rect.position.y + val_glyph.end.y)
+			var own_gap := val_glyph.position.y - key_glyph.end.y
+			own_gaps.append(own_gap)
+			var big: bool = (items[k] as Array).size() > 2 and bool((items[k] as Array)[2])
+			var want_gap: float = 4.0 if wrap else (1.0 if big else 5.0)
+			assert_almost_eq(own_gap, want_gap, 0.01,
+				"the own label-to-value gap drifted at %s" % tag)
+		assert_lte(val_bottom + 8.0, rect.end.y + 0.01,
+			"a kv line lost its 8-unit bottom clear at %s" % tag)
+		if i > 0:
+			var prev_rect: Rect2 = (rows[i - 1] as Dictionary)["rect"]
+			assert_lte(prev_rect.end.y, rect.position.y + 0.01,
+				"consecutive kv lines overlap at %s" % tag)
+			var prev_summary: Dictionary = summaries[i - 1]
+			assert_gte(key_top, float(prev_summary["label_bottom"]) - 0.01,
+				"consecutive kv labels overlap at %s" % tag)
+			assert_gte(key_top, float(prev_summary["val_bottom"]) + 8.0 - 0.01,
+				"a kv line lost its interline 8-unit clear at %s" % tag)
+			var prev_gap: float = key_glyph_top - float(prev_summary["val_glyph_bottom"])
+			assert_gte(prev_gap, 10.0 - 0.01,
+				"the previous kv value sits too close at %s" % tag)
+			for gap in own_gaps:
+				assert_lt(float(gap), prev_gap,
+					"a kv label sits nearer the previous value at %s" % tag)
+		summaries.append({"val_bottom": val_bottom, "val_glyph_bottom": val_glyph_bottom,
+			"label_bottom": label_bottom})
+	for raw in painted:
+		(raw as WikiRow).queue_free()
+
+
+func test_kv_lines_measure_content_without_overlap_at_every_viewport() -> void:
+	for vp in KV_GEOMETRY_VIEWPORTS:
+		for wrap in [false, true]:
+			_assert_kv_lines(vp, wrap)
+
+
+func test_kv_item_heights_follow_the_measured_bands() -> void:
+	assert_eq(WikiBodyLayout.KV_H, 34.0, "the kv floor moved")
+	assert_eq(WikiBodyLayout.KV_LABEL_H, 16.0, "the kv label band moved")
+	assert_eq(WikiBodyLayout.KV_VALUE_LINE, 24.0, "the kv value line moved")
+	assert_eq(WikiBodyLayout.KV_DESC_LINE, 14.0, "the kv description line moved")
+	assert_eq(WikiBodyLayout.KV_BOTTOM, 8.0, "the kv bottom clear moved")
+	var plain := WikiBodyLayout.build([{"k": "kv",
+		"items": [["STATE", "REGISTERED", true], ["ASSOCIATION", "20 / 4", false]]}],
+		300.0, false, false)
+	var plain_rows := _kv_rows(plain)
+	assert_eq(plain_rows.size(), 2, "the non-wrapping kv probe lost a line")
+	for raw in plain_rows:
+		assert_almost_eq(((raw as Dictionary)["rect"] as Rect2).size.y, 48.0, 0.01,
+			"a single-line non-wrapping kv item left its 48-unit height")
+	var long_value := "20 / 25 · REGISTERED · FULL LIST · AN EXTRA LONG VALUE THAT WRAPS"
+	var cell := 260.0
+	var value_lines := WikiWrap.lines(UiTheme.bold(), long_value, 17, cell)
+	assert_gt(value_lines, 1, "the wrapped kv probe value did not wrap")
+	var wrapped := WikiBodyLayout.build([{"k": "kv", "wrap": true,
+		"items": [["STATE", long_value, true]]}], cell, false, false)
+	var wrapped_row: Dictionary = wrapped["rows"][0]
+	assert_almost_eq((wrapped_row["rect"] as Rect2).size.y,
+		WikiBodyLayout.KV_LABEL_H + float(value_lines) * WikiBodyLayout.KV_VALUE_LINE
+		+ WikiBodyLayout.KV_BOTTOM, 0.01,
+		"a wrapped kv value did not grow by its measured lines")
+	var desc := "A description that wraps across more than one line inside its cell"
+	var desc_lines := WikiWrap.lines(UiTheme.medium(), desc, 10, cell)
+	var described := WikiBodyLayout.build([{"k": "kv", "wrap": true,
+		"items": [["STATE", long_value, true, desc]]}], cell, false, false)
+	var described_row: Dictionary = described["rows"][0]
+	assert_almost_eq((described_row["rect"] as Rect2).size.y,
+		(wrapped_row["rect"] as Rect2).size.y
+		+ float(desc_lines) * WikiBodyLayout.KV_DESC_LINE, 0.01,
+		"a kv description did not add 14 units per measured line")
+	var stack_cell := 200.0
+	var stack_desc := "A description that wraps across more than one line on a compact phone"
+	var stacked := WikiBodyLayout.build([{"k": "kv", "wrap": true, "stack_compact": true,
+		"items": [["FACILITIES", "4 / 5 · GOOD", true, stack_desc]]}],
+		stack_cell, true, false)
+	var stacked_row: Dictionary = stacked["rows"][0]
+	var title := "FACILITIES · 4 / 5 · GOOD"
+	var title_lines := WikiWrap.lines(UiTheme.bold(), title, 10, stack_cell)
+	var stack_desc_lines := WikiWrap.lines(UiTheme.medium(), stack_desc, 10, stack_cell)
+	assert_almost_eq((stacked_row["rect"] as Rect2).size.y,
+		maxf(WikiBodyLayout.KV_H, float(title_lines) * WikiBodyLayout.KV_LABEL_H
+			+ float(stack_desc_lines) * WikiBodyLayout.KV_DESC_LINE
+			+ WikiBodyLayout.KV_BOTTOM), 0.01,
+		"a stacked compact kv item lost its measured title or description height")
+	var facts := WikiBodyLayout.build([{"k": "facts", "items": [
+		{"label": "CAPACITY", "value": "74,310"}]}], 640.0, false, false)
+	var fact_row: Dictionary = facts["rows"][0]
+	assert_eq(str(fact_row.get("k", "")), "fact", "a facts block did not build a fact row")
+	assert_almost_eq((fact_row["rect"] as Rect2).size.y, WikiBodyLayout.KV_H, 0.01,
+		"a one-line facts row left its 34-unit floor")
