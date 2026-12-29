@@ -114,11 +114,13 @@ func lay(wide: bool, squad: bool, kits: Array) -> void:
 	var w := size.x
 	(get_node("HomeCap") as Control).visible = true
 	(get_node("KeeperCap") as Control).visible = true
+	var pair_x := (w - 200.0) * 0.5
 	_place(crest, Vector2((w - 96.0) * 0.5, 12.0), Vector2(96.0, 108.0))
-	_place(home, Vector2(50.0, 132.0), Vector2(88.0, 88.0))
-	_place(keeper, Vector2(162.0, 132.0), Vector2(88.0, 88.0))
-	_place(get_node("HomeCap") as Control, Vector2(50.0, 220.0), Vector2(88.0, 18.0))
-	_place(get_node("KeeperCap") as Control, Vector2(162.0, 220.0), Vector2(88.0, 18.0))
+	_place(home, Vector2(pair_x, 132.0), Vector2(88.0, 88.0))
+	_place(keeper, Vector2(pair_x + 112.0, 132.0), Vector2(88.0, 88.0))
+	_place(get_node("HomeCap") as Control, Vector2(pair_x, 220.0), Vector2(88.0, 18.0))
+	_place(get_node("KeeperCap") as Control, Vector2(pair_x + 112.0, 220.0),
+		Vector2(88.0, 18.0))
 	var total := 76.0 * kits.size() + 8.0 * maxf(kits.size() - 1, 0)
 	var start_x := (w - total) * 0.5
 	for i in range(CustomClubAwayKits.MAX):
