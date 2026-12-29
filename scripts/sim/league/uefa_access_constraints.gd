@@ -211,7 +211,9 @@ static func _check_window(ctx: Dictionary) -> Array:
 		return []
 	var season_index := int(ctx.get("season_index", 0))
 	var settled := bool(ctx.get("settled", false))
-	var expected_end := season_index if season_index < 0 or settled else season_index - 1
+	var expected_end := season_index - 1
+	if season_index < 0 or settled:
+		expected_end = season_index
 	var expected_start := expected_end - LeagueUefaTable.WINDOW
 	var found: Array = []
 	for key in ["association_window", "club_window"]:
@@ -232,15 +234,30 @@ static func _check_club_priors(ctx: Dictionary) -> Array:
 	if not (raw is Dictionary) or (raw as Dictionary).is_empty():
 		return []
 	var data: Dictionary = raw
-	var assoc_five: Dictionary = data.get("association_five", {}) \
-		if data.get("association_five", {}) is Dictionary else {}
-	var club_totals: Dictionary = data.get("club_totals", {}) \
-		if data.get("club_totals", {}) is Dictionary else {}
-	var club_assoc: Dictionary = data.get("club_association", {}) \
-		if data.get("club_association", {}) is Dictionary else {}
-	var direct: Array = data.get("direct", []) if data.get("direct", []) is Array else []
-	var weak: Array = data.get("weak", []) if data.get("weak", []) is Array else []
-	var reserve: Array = data.get("reserve", []) if data.get("reserve", []) is Array else []
+	var assoc_five: Dictionary = {}
+	var raw_assoc: Variant = data.get("association_five", {})
+	if raw_assoc is Dictionary:
+		assoc_five = raw_assoc
+	var club_totals: Dictionary = {}
+	var raw_totals: Variant = data.get("club_totals", {})
+	if raw_totals is Dictionary:
+		club_totals = raw_totals
+	var club_assoc: Dictionary = {}
+	var raw_assoc_of: Variant = data.get("club_association", {})
+	if raw_assoc_of is Dictionary:
+		club_assoc = raw_assoc_of
+	var direct: Array = []
+	var raw_direct: Variant = data.get("direct", [])
+	if raw_direct is Array:
+		direct = raw_direct
+	var weak: Array = []
+	var raw_weak: Variant = data.get("weak", [])
+	if raw_weak is Array:
+		weak = raw_weak
+	var reserve: Array = []
+	var raw_reserve: Variant = data.get("reserve", [])
+	if raw_reserve is Array:
+		reserve = raw_reserve
 	var found: Array = []
 	for raw_club in club_totals.keys():
 		var club_id := str(raw_club)
