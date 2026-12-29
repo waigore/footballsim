@@ -47,7 +47,7 @@ static func _check_trace(ctx: Dictionary) -> Array:
 	if not trace is Array:
 		return [breach(ID_ORDER, "the rollover wrote no step trace")]
 	var rows: Array = trace
-	var declared := steps()
+	var declared := fast_steps() if bool(ctx.get("fast", false)) else steps()
 	if rows.size() != declared.size():
 		return [breach(ID_ORDER, "the trace holds %d rows for %d steps" % [rows.size(),
 			declared.size()])]
@@ -60,12 +60,20 @@ static func _check_trace(ctx: Dictionary) -> Array:
 
 
 static func steps() -> Array:
+	return _declared("steps")
+
+
+static func fast_steps() -> Array:
+	return _declared("fast_steps")
+
+
+static func _declared(key: String) -> Array:
 	var out: Array = []
 	var text := FileAccess.get_file_as_string("res://data/rollover_constraints.json")
 	var parsed: Variant = JSON.parse_string(text)
 	if not parsed is Dictionary:
 		return out
-	for step in (parsed as Dictionary).get("steps", []):
+	for step in (parsed as Dictionary).get(key, []):
 		out.append(str(step))
 	return out
 
