@@ -4099,17 +4099,19 @@ func test_a_touch_full_table_still_pans_to_its_last_column() -> void:
 	body.free()
 
 
-func test_settings_field_cards_ignore_display_density() -> void:
+func test_settings_single_card_ignores_display_density() -> void:
 	var boxes: Array = []
 	for density in [1.0, 2.0]:
 		ChromeDensity.sync(ChromeDensity.BASE, null, density)
 		var sheet := SettingsScreen.new()
 		add_child(sheet)
 		sheet.open(0.7, true, Prefs.DEFAULT_MODE, Prefs.DEFAULT_CURRENCY, false, Vector2(1600, 900))
-		var row: Array = []
-		for id in ["card:audio", "card:match", "card:display"]:
-			var rect: Rect2 = sheet.rect_for(id)
-			row.append([rect.position, rect.size])
+		var card_rect: Rect2 = sheet.rect_for("card")
+		assert_almost_eq(card_rect.size.x, SettingsScreen.CARD_MAX_W, 0.5,
+			"the settings card lost its 560-unit cap at density %s" % str(density))
+		assert_almost_eq(card_rect.position.x, (1600.0 - card_rect.size.x) * 0.5, 0.5,
+			"the settings card is not centred at density %s" % str(density))
+		var row: Array = [[card_rect.position, card_rect.size]]
 		for mode in Prefs.MODES:
 			assert_gte(sheet.rect_for("mode:" + str(mode)).size.y, 44.0,
 				"mode segment fell under the tap floor at density %s" % str(density))
@@ -4117,12 +4119,12 @@ func test_settings_field_cards_ignore_display_density() -> void:
 			var rect: Rect2 = sheet.rect_for("currency:%s" % str(code))
 			assert_gte(rect.size.y, 44.0,
 				"currency segment fell under the tap floor at density %s" % str(density))
-			assert_gte(rect.size.x, 102.0,
+			assert_gte(rect.size.x, SettingsPrefsLayout.MIN_BUTTON_W,
 				"currency segment clipped at density %s" % str(density))
 		boxes.append(row)
 		sheet.queue_free()
 	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
-	assert_eq(boxes[0], boxes[1], "the settings card boxes moved with display density")
+	assert_eq(boxes[0], boxes[1], "the settings card box moved with display density")
 
 
 func test_the_board_sheets_flow_on_the_responsive_grid() -> void:

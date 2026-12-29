@@ -88,9 +88,10 @@ static func _kv(parent: Control, row: Dictionary, palette: Dictionary) -> void:
 		var x: float = ResponsiveGrid.cell_x(i, cols, cw, gutter, 0.0)
 		var big: bool = item.size() > 2 and bool(item[2])
 		WikiRowPaint.text(parent, "Key%d" % i, 10, true, UiTheme.color(&"dim"),
-			str(item[0]), Vector2(x, 10.0), cw - 4.0)
+			str(item[0]), Vector2(x, WikiBodyLayout.KV_LABEL_BASE), cw - 4.0)
 		WikiRowPaint.text(parent, "Val%d" % i, 17 if big else 13, true,
-			big_ink if big else UiTheme.color(&"text"), str(item[1]), Vector2(x, 30.0), cw - 4.0)
+			big_ink if big else UiTheme.color(&"text"), str(item[1]),
+			Vector2(x, WikiBodyLayout.KV_VALUE_BASE), cw - 4.0)
 
 
 static func _kv_wrap(parent: Control, row: Dictionary) -> void:
@@ -120,7 +121,7 @@ static func _kv_wrap(parent: Control, row: Dictionary) -> void:
 					Vector2(room, float(desc_lines) * WikiBodyLayout.KV_DESC_LINE))
 			continue
 		WikiRowPaint.text(parent, "Key%d" % i, 10, true, UiTheme.color(&"dim"), label,
-			Vector2(x, 10.0), room)
+			Vector2(x, WikiBodyLayout.KV_LABEL_BASE), room)
 		var value_px := 17 if big else 13
 		var value_lines := WikiWrap.lines(UiTheme.bold(), value, value_px, room)
 		var value_h := float(value_lines) * WikiBodyLayout.KV_VALUE_LINE

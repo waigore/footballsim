@@ -29,7 +29,9 @@ const NOTE_BOTTOM := 6.0
 const KV_LABEL_H := 16.0
 const KV_VALUE_LINE := 24.0
 const KV_DESC_LINE := 14.0
-const KV_BOTTOM := 4.0
+const KV_BOTTOM := 8.0
+const KV_LABEL_BASE := 10.0
+const KV_VALUE_BASE := 30.0
 const FACT_LABEL_H := 15.0
 const FACT_VALUE_LINE := 17.0
 const FACT_LABEL_SHARE := 0.32
@@ -129,9 +131,8 @@ static func _append_kv(rows: Array, block: Dictionary, width: float,
 	for line in range(lines):
 		var slice: Array = items.slice(line * cols, mini((line + 1) * cols, items.size()))
 		var h := KV_H
-		if wrap:
-			for raw in slice:
-				h = maxf(h, _kv_item_height(raw, cell_w, stack))
+		for raw in slice:
+			h = maxf(h, _kv_item_height(raw, cell_w, stack, wrap))
 		rows.append({"k": "kv", "rect": Rect2(0.0, y, width, h), "items": slice,
 			"cols": cols, "gutter": gutter, "wrap": wrap, "stack": stack, "card": card,
 			"card_first": card and line == 0, "card_last": card and line == lines - 1})
@@ -139,18 +140,25 @@ static func _append_kv(rows: Array, block: Dictionary, width: float,
 	return y
 
 
-static func _kv_item_height(item: Variant, col_w: float, stack: bool) -> float:
+static func _kv_item_height(item: Variant, col_w: float, stack: bool,
+		wrap: bool) -> float:
 	var parts: Array = item
 	var label := str(parts[0])
 	var value := str(parts[1])
 	var big: bool = parts.size() > 2 and bool(parts[2])
 	var desc := str(parts[3]) if parts.size() > 3 else ""
-	var desc_lines := WikiWrap.lines(UiTheme.medium(), desc, 10, col_w) if desc != "" else 0
 	if stack:
 		var title_lines := WikiWrap.lines(UiTheme.bold(), "%s · %s" % [label, value], 10, col_w)
+		var title_desc_lines := WikiWrap.lines(UiTheme.medium(), desc, 10, col_w) \
+			if desc != "" else 0
 		return maxf(KV_H, float(title_lines) * KV_LABEL_H
-			+ float(desc_lines) * KV_DESC_LINE + KV_BOTTOM)
-	var value_lines := WikiWrap.lines(UiTheme.bold(), value, 17 if big else 13, col_w)
+			+ float(title_desc_lines) * KV_DESC_LINE + KV_BOTTOM)
+	var value_lines := 1
+	if wrap:
+		value_lines = WikiWrap.lines(UiTheme.bold(), value, 17 if big else 13, col_w)
+	var desc_lines := 0
+	if wrap and desc != "":
+		desc_lines = WikiWrap.lines(UiTheme.medium(), desc, 10, col_w)
 	return maxf(KV_H, KV_LABEL_H + float(value_lines) * KV_VALUE_LINE
 		+ float(desc_lines) * KV_DESC_LINE + KV_BOTTOM)
 

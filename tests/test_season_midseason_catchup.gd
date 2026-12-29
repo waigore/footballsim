@@ -301,12 +301,29 @@ func test_the_catch_up_step_owner_syncs_slice_metrics() -> void:
 		"the last summary lost the worst slice")
 
 
+func test_the_preload_and_league_stage_owners_advance_their_phases() -> void:
+	var preload_state := {"setup": "ready", "cache": SeasonMidseasonCache.new(),
+		"preload_chunks": [], "preload_index": 0}
+	SeasonMidseasonPreload.step(preload_state)
+	assert_true(bool(preload_state.get("preload_loaded", false)),
+		"the preload owner did not finish loading its chunks")
+	assert_eq(str(preload_state.get("phase", "")), "leagues",
+		"the preload owner did not hand off to the league stage")
+	assert_eq(int(preload_state.get("league_index", -1)), 0,
+		"the preload owner did not reset the league stage index")
+	var league_state := {"league_ids": [], "league_index": 0,
+		"flush": SeasonMidseasonFlush.new(null), "tables_locked": true}
+	SeasonMidseasonLeagueStage.step(league_state)
+	assert_eq(str(league_state.get("phase", "")), "cups",
+		"the league stage owner did not hand off to the cups stage")
+
+
 func test_a_finished_league_advances_without_a_cleanup_flush_round() -> void:
 	var state := {
 		"league_ids": ["L1", "L2"], "league_index": 0, "league_current": "L1",
 		"league_fixtures": [], "league_pos": 0, "league_split_checked": true,
 	}
-	SeasonMidseasonCatchup._step_leagues(state)
+	SeasonMidseasonLeagueStage.step(state)
 	assert_eq(int(state.get("league_index", -1)), 1,
 		"a finished league did not advance to the next competition")
 	assert_eq(str(state.get("league_current", "stale")), "",
