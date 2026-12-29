@@ -326,3 +326,36 @@ func test_an_overflowing_competitions_list_leaves_one_exact_gap() -> void:
 	assert_almost_eq(screen._body.position.y + last_bottom - screen.scroll,
 		screen.size.y - reserve - 24.0,
 		0.01, "the last competition card did not scroll above the reserved band")
+
+
+func test_the_saved_cards_follow_the_shared_grid() -> void:
+	_write(example)
+	for i in range(3):
+		var comp := CustomCompetitionDefaults.blank("league", i)
+		comp["identity"]["name"] = "League %d" % i
+		_write(comp)
+	var grid := ResponsiveGrid.layout(DESK, ResponsiveGrid.MIN_COL_W, ResponsiveGrid.MAX_COLS)
+	var cols: int = int(grid["cols"])
+	var cell_w: float = float(grid["cell_w"])
+	var gutter: float = float(grid["gutter"])
+	var screen := _open()
+	var cards: Array = []
+	for child in screen._body.get_children():
+		var node := child as Control
+		if node.name.begins_with("Card_"):
+			cards.append(node)
+	assert_eq(cards.size(), 4, "the grid lost a competition card")
+	for i in range(cards.size()):
+		var card := cards[i] as Control
+		var col: int = i % cols
+		var row: int = i / cols
+		assert_almost_eq(card.position.x,
+			24.0 + float(col) * (cell_w + gutter), 0.01,
+			"card %d left its column" % i)
+		assert_almost_eq(card.size.x, cell_w, 0.01,
+			"card %d lost its cell width" % i)
+		assert_almost_eq(float(card.get_meta("rest_y", -1.0)),
+			float(row) * (CustomClubsScreenLayout.CARD_H + CustomClubsScreenLayout.GAP),
+			0.01, "card %d started its row wrong" % i)
+		assert_lte(card.position.x + card.size.x, DESK.x - 24.0 + 0.01,
+			"card %d crossed the right margin" % i)

@@ -96,6 +96,44 @@ func test_the_doors_sit_inside_the_viewport() -> void:
 				assert_lte(r.end.y, vp.y + 0.01, "the %s door runs off the bottom at %s" % [id, vp])
 
 
+func test_the_menu_doors_follow_the_shared_grid() -> void:
+	var cases := [
+		[Vector2(1600, 900), 3],
+		[Vector2(1649, 900), 3],
+		[Vector2(1280, 720), 3],
+		[Vector2(1024, 600), 3],
+		[Vector2(913, 411), 2],
+		[Vector2(411, 914), 1],
+	]
+	for entry in cases:
+		var vp: Vector2 = entry[0]
+		var cols: int = int(entry[1])
+		var grid := ResponsiveGrid.layout(vp, MenuLayout.MIN_COL_W, MenuLayout.MAX_COLS)
+		assert_eq(int(grid["cols"]), cols,
+			"the menu chose the wrong column count at %s" % vp)
+		var cell_w: float = float(grid["cell_w"])
+		_open(vp, false)
+		var ids := MenuLayout.door_ids(false, false)
+		for i in range(ids.size()):
+			var r: Rect2 = sheet.rect_for(str(ids[i]))
+			assert_almost_eq(r.position.x,
+				ResponsiveGrid.cell_x(i, cols, cell_w, ResponsiveGrid.GUTTER, 24.0), 0.01,
+				"door %d left its column at %s" % [i, vp])
+			assert_almost_eq(r.size.x, cell_w, 0.01,
+				"door %d lost its cell width at %s" % [i, vp])
+			assert_lte(r.end.x, vp.x - 24.0 + 0.01,
+				"door %d crossed the right margin at %s" % [i, vp])
+			if i % cols == 0:
+				continue
+			var prior: Rect2 = sheet.rect_for(str(ids[i - 1]))
+			assert_almost_eq(r.position.y, prior.position.y, 0.01,
+				"door %d wrapped early at %s" % [i, vp])
+		var first: Rect2 = sheet.rect_for(str(ids[0]))
+		var last: Rect2 = sheet.rect_for(str(ids[cols - 1]))
+		assert_almost_eq(first.position.x, 24.0, 0.01, "the first door lost the left margin")
+		assert_almost_eq(last.end.x, vp.x - 24.0, 0.01, "the last column lost the right margin")
+
+
 func test_the_doors_do_not_overlap() -> void:
 	for vp in VIEWPORTS:
 		_open(vp, true)

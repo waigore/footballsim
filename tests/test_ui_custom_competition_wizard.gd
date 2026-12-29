@@ -515,9 +515,43 @@ func test_every_step_keeps_doors_tappable_on_phones() -> void:
 			shell.confirm.press("confirm")
 
 
+func test_the_competition_editor_panes_follow_the_shared_grid() -> void:
+	for entry in [[Vector2(1600, 900), true], [Vector2(980, 900), true],
+			[Vector2(979, 900), false], [Vector2(913, 411), false],
+			[Vector2(411, 914), false]]:
+		var vp: Vector2 = entry[0]
+		var wide: bool = bool(entry[1])
+		shell.size = vp
+		shell.touch = vp.y < 620.0
+		_edit()
+		var wizard := shell.comp_wizard
+		assert_eq(wizard.wide_layout(), wide, "competition panes drifted at %s" % vp)
+		var usable := ResponsiveGrid.usable_width(vp)
+		if wide:
+			var pane_w: float = clampf(usable * CustomClubWizardLayout.PREVIEW_SHARE,
+				CustomClubWizardLayout.PANE_MIN_W, CustomClubWizardLayout.PANE_MAX_W)
+			assert_almost_eq(wizard._sheet.position.x, 24.0, 0.5,
+				"sheet left margin at %s" % vp)
+			assert_almost_eq(wizard._sheet.size.x, usable - 12.0 - pane_w, 0.5,
+				"sheet width at %s" % vp)
+			assert_almost_eq(wizard._pane.size.x, pane_w, 0.5,
+				"preview width at %s" % vp)
+			assert_almost_eq(wizard._pane.position.x
+				- wizard._sheet.get_global_rect().end.x, 12.0, 0.5,
+				"pane gutter at %s" % vp)
+			assert_almost_eq(wizard._pane.get_global_rect().end.x, vp.x - 24.0, 0.5,
+				"preview right margin at %s" % vp)
+		else:
+			assert_almost_eq(wizard._sheet.position.x, 24.0, 0.5,
+				"narrow sheet left margin at %s" % vp)
+			assert_almost_eq(wizard._sheet.size.x, usable, 0.5,
+				"narrow sheet width at %s" % vp)
+		_flow_discard()
+
+
 func test_the_wide_wizard_keeps_the_sheet_clear_of_every_band() -> void:
 	shell.ui_scale = 1.0
-	for vp in [DESK, Vector2(960, 900)]:
+	for vp in [DESK, Vector2(1024, 900)]:
 		shell.size = vp
 		_edit()
 		_assert_wizard_bands(shell.comp_wizard, shell.design_vp(), true, "wide %s" % vp)
