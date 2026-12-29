@@ -365,8 +365,7 @@ func test_save_club_metrics_match_their_accessors() -> void:
 			"continent").get("value", 0.0)), float(five[uefa_club]), 0.001,
 			"five-season matches")
 		var assoc_map := LeagueUefaCoefficients.five_year(save, season_index)
-		var club_row := PLDatabase.row("SELECT * FROM club WHERE id = ?;", [uefa_club])
-		var iso := MarketWindows.country_of_club(club_row)
+		var iso := index.scope_id_of("club.uefa_five_year", uefa_club, "country")
 		assert_true(iso != "" and assoc_map.has(iso),
 			"the association window holds %s" % iso)
 		assert_almost_eq(float(index.reading("club.uefa_association", uefa_club,
