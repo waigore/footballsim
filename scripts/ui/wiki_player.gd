@@ -101,12 +101,26 @@ static func _attributes(out: Dictionary, p: Dictionary, view: String,
 			"on": view == "FULL"},
 	]})
 	out["blocks"].append_array(WikiPlayerRadar.blocks(p, club, radar))
+	var role := str(p["role"])
+	var compared_subs: Dictionary = {}
+	var compared_face: Array = []
+	var compare_id := str(radar.compare_id)
+	if compare_id != "":
+		if view == "FULL":
+			var other := WikiModel.repo().player(compare_id)
+			if not other.is_empty():
+				compared_subs = other.get("subs", {})
+		else:
+			var profile := StatRadar.shared().profile(compare_id, StatRadar.FACE, role)
+			if not profile.is_empty():
+				compared_face = profile.get("values", [])
 	if view != "FULL":
-		out["blocks"].append({"k": "bars", "items": AttrView.face_bars(p), "lane": "body"})
+		out["blocks"].append({"k": "bars", "items": AttrView.face_bars(p, compared_face),
+			"lane": "body"})
 		return
 	out["blocks"].append({
 		"k": "grid", "cols": 3, "lane": "body",
-		"groups": AttrView.rows(str(p["role"]), p.get("subs", {})),
+		"groups": AttrView.rows(role, p.get("subs", {}), compared_subs),
 	})
 	var extras := AttrView.extras(p)
 	if not extras.is_empty():

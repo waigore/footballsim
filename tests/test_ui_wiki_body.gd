@@ -691,6 +691,133 @@ func test_the_kv_grid_and_curves_follow_the_responsive_grid() -> void:
 			"a stacked grade block did not stay one column")
 
 
+func test_the_grid_cards_measure_and_space_the_responsive_columns() -> void:
+	var groups: Array = []
+	for i in range(6):
+		var cells: Array = []
+		var count := 5 if i == 4 else 3
+		for j in range(count):
+			cells.append(["A%d" % j, "%d" % (50 + j), "TITLE",
+				{"metric": "crossing", "value": 50.0}])
+		groups.append({"title": "GROUP %d" % i, "cells": cells})
+	var viewports := [Vector2(1600, 900), Vector2(1280, 720), Vector2(1024, 600),
+		Vector2(913, 411), Vector2(411, 914)]
+	var expected := [3, 2, 2, 1, 1]
+	for vi in range(viewports.size()):
+		var grid := TestPanelGrid.layout(viewports[vi])
+		var width: float = grid["usable_w"]
+		var cols: int = expected[vi]
+		assert_eq(int(grid["cols"]), cols, "the grid columns drifted at %s" % viewports[vi])
+		var built := WikiBodyLayout.build([{"k": "grid", "cols": 3, "groups": groups}],
+			width, false, false)
+		var grid_rows: Array = []
+		for raw in built["rows"]:
+			if str((raw as Dictionary).get("k", "")) == "gridrow":
+				grid_rows.append(raw)
+		assert_eq(grid_rows.size(), int(ceil(6.0 / float(cols))),
+			"the grid lost a card line at %s" % viewports[vi])
+		for idx in range(grid_rows.size()):
+			var row: Dictionary = grid_rows[idx]
+			assert_eq(int(row.get("cols", 0)), cols,
+				"a card line chose the wrong column count at %s" % viewports[vi])
+			var chunk: Array = row.get("groups", [])
+			var deepest := 0
+			for raw in chunk:
+				deepest = maxi(deepest, ((raw as Dictionary).get("cells", []) as Array).size())
+			var want_h: float = WikiBodyLayout.GRID_CARD_TOP + WikiBodyLayout.GRID_HEAD \
+				+ 1.0 + WikiBodyLayout.GRID_CARD_HEAD_GAP \
+				+ float(deepest) * WikiBodyLayout.GRID_ROW
+			var rect: Rect2 = row["rect"]
+			assert_almost_eq(rect.size.y, want_h, 0.01,
+				"the card line height drifted at %s" % viewports[vi])
+			if idx > 0:
+				var prev: Rect2 = (grid_rows[idx - 1] as Dictionary)["rect"]
+				assert_almost_eq(rect.position.y, prev.end.y + WikiBodyLayout.GRID_LINE_GAP, 0.01,
+					"the card lines lost their 12-unit gap at %s" % viewports[vi])
+			var cell_w: float = ResponsiveGrid.cell_width(width, cols, ResponsiveGrid.GUTTER)
+			for gi in range(chunk.size()):
+				var x: float = ResponsiveGrid.cell_x(gi, cols, cell_w, ResponsiveGrid.GUTTER, 0.0)
+				assert_gte(x, 0.0, "a card started left of the body")
+				assert_lte(x + cell_w, width + 0.01,
+					"a card ran past the body edge at %s" % viewports[vi])
+	var compact := WikiBodyLayout.build([{"k": "grid", "cols": 3,
+		"groups": groups.slice(0, 1)}], 500.0, true, false)
+	var compact_row: Dictionary = compact["rows"][0]
+	var compact_h: float = WikiBodyLayout.GRID_CARD_TOP + WikiBodyLayout.GRID_HEAD + 1.0 \
+		+ WikiBodyLayout.GRID_CARD_HEAD_GAP \
+		+ 3.0 * WikiBodyLayout.GRID_COMPACT_ROW
+	assert_almost_eq((compact_row["rect"] as Rect2).size.y, compact_h, 0.01,
+		"the compact card line lost its 22-unit row height")
+
+
+func test_the_grid_cards_choose_full_names_or_short_codes_at_every_viewport() -> void:
+	var groups: Array = []
+	for group in AttrDefs.GROUPS:
+		var cells: Array = []
+		for key in (group as Array)[1]:
+			var metric := str(key)
+			cells.append([AttrDefs.short(metric), "60", AttrDefs.title(metric),
+				{"metric": metric, "value": 60.0, "compared": 55.0}])
+		groups.append({"title": str((group as Array)[0]), "cells": cells})
+	var full_seen := {}
+	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(913, 411), Vector2(411, 914)]:
+		var grid := TestPanelGrid.layout(vp)
+		var width: float = grid["usable_w"]
+		var built := WikiBodyLayout.build([{"k": "grid", "cols": 3, "groups": groups}],
+			width, false, false)
+		var grid_row: Dictionary = {}
+		for raw in built["rows"]:
+			if str((raw as Dictionary).get("k", "")) == "gridrow":
+				grid_row = raw
+				break
+		assert_false(grid_row.is_empty(), "the grid laid out no card row at %s" % vp)
+		var node := WikiRow.new()
+		add_child(node)
+		node.size = (grid_row["rect"] as Rect2).size
+		node.show_row(grid_row, false)
+		var cols := int(grid_row["cols"])
+		var cell_w: float = ResponsiveGrid.cell_width(width, cols, ResponsiveGrid.GUTTER)
+		var chunk: Array = grid_row["groups"]
+		for gi in range(chunk.size()):
+			var group: Dictionary = chunk[gi]
+			var cells: Array = group.get("cells", [])
+			for ri in range(cells.size()):
+				var cell: Array = cells[ri]
+				var meta: Dictionary = cell[3]
+				var items := WikiRowValues.items(meta, 13)
+				WikiRowValues.measure(items)
+				var room: float = cell_w - 2.0 * WikiBodyLayout.GRID_CARD_PAD \
+					- WikiRowValues.block_width(items) - 8.0
+				var full := str(cell[2]).to_upper()
+				var short := str(cell[0])
+				var want: String = full if WikiText.width(UiTheme.bold(), full, 10) <= room \
+					else short
+				var label := node.get_node_or_null("GKey%d_%d" % [gi, ri]) as Label
+				assert_not_null(label, "the card lost its label at %s" % vp)
+				if label != null:
+					assert_eq(label.text, WikiText.fit(UiTheme.bold(), want, 10, room),
+						"the measured name rule drifted at %s" % vp)
+					if label.text == full:
+						full_seen[full] = true
+		node.queue_free()
+	assert_true(full_seen.has("CROSSING"), "no full attribute name fit at any desktop width")
+	assert_gt(full_seen.size(), 10, "the full names did not render on the wide layouts")
+
+
+func test_bar_rows_carry_optional_player_metadata() -> void:
+	var built := WikiBodyLayout.build([{"k": "bars", "items": [
+		["PRESS", 0.7],
+		["PACE", 0.79, {"metric": "pac", "value": 79.0}],
+	]}], 400.0, false, false)
+	var rows: Array = built["rows"]
+	assert_eq(rows.size(), 2, "the bar block lost a row")
+	assert_false((rows[0] as Dictionary).has("meta"), "a plain bar gained metadata")
+	var meta: Dictionary = (rows[1] as Dictionary).get("meta", {})
+	assert_eq(str(meta.get("metric", "")), "pac", "the player bar lost its metric")
+	assert_almost_eq(float(meta.get("value", 0.0)), 79.0, 0.01,
+		"the player bar lost its raw value")
+
+
 func test_the_kv_painter_places_columns_on_the_grid() -> void:
 	var row := WikiRow.new()
 	add_child(row)

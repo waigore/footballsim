@@ -823,6 +823,8 @@ screens:
   - scripts/ui/wiki_radar_state.gd
   - scripts/ui/wiki_radar_picker.gd
   - ui/components/wiki_row_radar.gd
+  - ui/components/wiki_row_grid.gd
+  - ui/components/wiki_row_values.gd
   - scripts/ui/wiki_manager.gd
   - scripts/ui/wiki_absence.gd
   - scripts/ui/wiki_ledger.gd

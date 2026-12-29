@@ -34,6 +34,16 @@ static func band(value: int) -> String:
 	return "weak"
 
 
+static func delta(viewed: float, compared: float) -> int:
+	return FCRatings.half_up(viewed) - FCRatings.half_up(compared)
+
+
+static func delta_text(value: int) -> String:
+	if value > 0:
+		return "+%d" % value
+	return str(value)
+
+
 static func other(mode: String) -> String:
 	return "SIMPLIFIED" if normalize(mode) == "FULL" else "FULL"
 
@@ -75,21 +85,35 @@ static func face_values(player: Dictionary) -> Array:
 	return out
 
 
-static func face_bars(player: Dictionary) -> Array:
+static func face_bars(player: Dictionary, compared: Array = []) -> Array:
 	var values := face_values(player)
 	var titles: Array = GLOVE_TITLES if is_keeper(player) else FACE_TITLES
+	var keys: Array = GLOVE_KEYS if is_keeper(player) else FACE_KEYS
 	var out: Array = []
 	for i in range(titles.size()):
-		out.append([str(titles[i]), float(values[i]) / 100.0])
+		var raw := float(values[i])
+		var meta := {"metric": str(keys[i]), "value": raw}
+		if compared.size() == titles.size():
+			var other := float(compared[i])
+			meta["compared"] = other
+			meta["delta"] = delta(raw, other)
+		out.append([str(titles[i]), raw / 100.0, meta])
 	return out
 
 
-static func rows(role: String, subs: Dictionary) -> Array:
+static func rows(role: String, subs: Dictionary, compared: Dictionary = {}) -> Array:
 	var out: Array = []
 	for group in groups(role):
 		var cells: Array = []
 		for key in group[1]:
-			cells.append([short(str(key)), str(int(subs.get(str(key), 0))), title(str(key))])
+			var metric := str(key)
+			var value := float(int(subs.get(metric, 0)))
+			var meta := {"metric": metric, "value": value}
+			if not compared.is_empty():
+				var other := float(int(compared.get(metric, 0)))
+				meta["compared"] = other
+				meta["delta"] = delta(value, other)
+			cells.append([short(metric), str(int(value)), title(metric), meta])
 		out.append({"title": str(group[0]), "cells": cells})
 	return out
 

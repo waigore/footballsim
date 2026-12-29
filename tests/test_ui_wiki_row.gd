@@ -4,8 +4,10 @@ extends GdToolsTest
 const VIEWS := [
 	"res://ui/components/wiki_row_chart.gd",
 	"res://ui/components/wiki_row_chrome.gd",
+	"res://ui/components/wiki_row_grid.gd",
 	"res://ui/components/wiki_row_paint.gd",
 	"res://ui/components/wiki_row_table.gd",
+	"res://ui/components/wiki_row_values.gd",
 ]
 
 
@@ -341,3 +343,368 @@ func test_the_now_label_flips_left_and_the_legend_wraps_on_a_phone() -> void:
 	assert_almost_eq(peak.position.y, now.position.y, 0.01,
 		"the wide legend did not stay on one row")
 	phone.queue_free()
+
+
+func _grid_row(groups: Array, width: float, cols: int, row_h: float) -> WikiRow:
+	var row := WikiRow.new()
+	add_child(row)
+	var deepest := 0
+	for raw in groups:
+		deepest = maxi(deepest, ((raw as Dictionary).get("cells", []) as Array).size())
+	var height: float = WikiBodyLayout.GRID_CARD_TOP + WikiBodyLayout.GRID_HEAD + 1.0 \
+		+ WikiBodyLayout.GRID_CARD_HEAD_GAP + float(deepest) * row_h
+	row.size = Vector2(width, height)
+	row.show_row({"k": "gridrow", "groups": groups, "cols": cols, "row_h": row_h}, false)
+	return row
+
+
+func _card_groups() -> Array:
+	return [
+		{"title": "ATTACKING", "cells": [
+			["CRO", "56", "CROSSING",
+				{"metric": "crossing", "value": 56.0, "compared": 62.0, "cue": "P94"}],
+			["FIN", "81", "FINISHING",
+				{"metric": "finishing", "value": 81.0, "compared": 77.0}],
+			["HEA", "82", "HEADING", {"metric": "heading_accuracy", "value": 82.0}],
+		]},
+		{"title": "DEFENDING", "cells": [
+			["MRK", "45", "MARKING",
+				{"metric": "marking_awareness", "value": 45.0, "compared": 45.0}],
+			["STT", "42", "STANDING TACKLE", {"metric": "standing_tackle", "value": 42.0}],
+			["SLT", "35", "SLIDING TACKLE", {"metric": "sliding_tackle", "value": 35.0}],
+		]},
+	]
+
+
+func test_the_rating_bands_and_delta_colours_match_the_rules() -> void:
+	var bands := {85: "elite", 84: "strong", 75: "strong", 74: "solid",
+		60: "solid", 59: "weak", 0: "weak"}
+	for value in bands:
+		assert_eq(AttrView.band(int(value)), str(bands[value]),
+			"band %d left the published thresholds" % int(value))
+	assert_true(WikiRowPaint.band_colour(85).is_equal_approx(UiTheme.color(&"gold")),
+		"85 did not read gold")
+	assert_true(WikiRowPaint.band_colour(84).is_equal_approx(UiTheme.color(&"live")),
+		"84 did not read live green")
+	assert_true(WikiRowPaint.band_colour(74).is_equal_approx(UiTheme.color(&"text")),
+		"74 did not read text white")
+	assert_true(WikiRowPaint.band_colour(59).is_equal_approx(UiTheme.color(&"danger")),
+		"59 did not read danger red")
+	assert_eq(AttrView.delta(78.6, 72.4), 7, "delta did not round half up first")
+	assert_eq(AttrView.delta(70.0, 70.4), 0, "equal half-up values made a delta")
+	assert_eq(AttrView.delta(60.4, 60.6), -1, "a half-up drop did not read -1")
+	assert_eq(AttrView.delta_text(4), "+4", "a positive delta lost its sign")
+	assert_eq(AttrView.delta_text(-7), "-7", "a negative delta lost its sign")
+	assert_eq(AttrView.delta_text(0), "0", "a zero delta did not read 0")
+	assert_true(WikiRowValues.delta_colour(4).is_equal_approx(UiTheme.color(&"live")),
+		"a positive delta did not read live green")
+	assert_true(WikiRowValues.delta_colour(-7).is_equal_approx(UiTheme.color(&"danger")),
+		"a negative delta did not read danger red")
+	assert_true(WikiRowValues.delta_colour(0).is_equal_approx(UiTheme.color(&"dim")),
+		"a zero delta did not read dim")
+
+
+func test_a_grid_group_paints_a_framed_card_stripes_full_names_and_value_cues() -> void:
+	var row := _grid_row(_card_groups(), 500.0, 1, WikiBodyLayout.GRID_ROW)
+	var card := row.get_node_or_null("Card0") as Panel
+	assert_not_null(card, "the grid group painted no card")
+	if card != null:
+		assert_almost_eq(card.position.x, 0.0, 0.01, "the card left the left edge")
+		assert_almost_eq(card.size.x, 500.0, 0.01, "the card lost the cell width")
+		assert_almost_eq(card.size.y, row.size.y, 0.01, "the card lost the row height")
+		var box := card.get_theme_stylebox("panel") as StyleBoxFlat
+		assert_not_null(box, "the card painted no StyleBoxFlat")
+		if box != null:
+			assert_true(box.bg_color.is_equal_approx(Color(1, 1, 1, 0.02)),
+				"the card fill drifted")
+			assert_eq(box.border_width_left, 1, "the card border lost its 1-unit width")
+			assert_true(box.border_color.is_equal_approx(Color(1, 1, 1, 0.07)),
+				"the card border drifted")
+			assert_eq(box.corner_radius_top_left, 6, "the card corners lost their 6-unit radius")
+	var title := row.get_node_or_null("Group0") as Label
+	assert_not_null(title, "the card painted no group title")
+	if title != null:
+		assert_eq(title.text, "ATTACKING", "the group title drifted")
+		assert_eq(title.get_theme_font_size("font_size"), 10, "the group title left 10 units")
+		assert_true(title.get_theme_color("font_color").is_equal_approx(
+			UiTheme.color(&"gold")), "the neutral group title lost its gold ink")
+	var rule := row.get_node_or_null("Rule0") as ColorRect
+	assert_not_null(rule, "the card painted no header rule")
+	if rule != null:
+		assert_almost_eq(rule.size.x, 476.0, 0.01, "the rule lost its inner width")
+		assert_almost_eq(rule.size.y, 1.0, 0.01, "the rule lost its 1-unit weight")
+		assert_true(rule.color.is_equal_approx(Color(1, 1, 1, 0.10)), "the rule colour drifted")
+	var stripe := row.get_node_or_null("Stripe0_1") as ColorRect
+	assert_not_null(stripe, "the second row lost its stripe")
+	if stripe != null:
+		assert_true(stripe.color.is_equal_approx(Color(1, 1, 1, 0.022)),
+			"the row stripe colour drifted")
+		assert_almost_eq(stripe.size.x, 498.0, 0.01, "the stripe did not span the card")
+		var want_y: float = WikiBodyLayout.GRID_CARD_TOP + WikiBodyLayout.GRID_HEAD + 1.0 \
+			+ WikiBodyLayout.GRID_CARD_HEAD_GAP + WikiBodyLayout.GRID_ROW
+		assert_almost_eq(stripe.position.y, want_y, 0.01, "the second row stripe moved")
+	assert_null(row.get_node_or_null("Stripe0_0"), "the first row painted a stripe")
+	assert_null(row.get_node_or_null("Stripe0_2"), "an even row painted a stripe")
+	var key := row.get_node_or_null("GKey0_0") as Label
+	assert_not_null(key, "the first cell painted no label")
+	if key != null:
+		assert_eq(key.text, "CROSSING", "a wide card did not print the full attribute name")
+		assert_eq(key.get_theme_font_size("font_size"), 10, "the label left 10 units")
+		assert_true(key.get_theme_color("font_color").is_equal_approx(
+			UiTheme.color(&"soft")), "the label lost soft ink")
+	var value := row.get_node_or_null("GVal0_0") as Label
+	assert_not_null(value, "the first cell painted no value")
+	if value != null:
+		assert_eq(value.text, "56", "the viewed value drifted")
+		assert_eq(value.get_theme_font_size("font_size"), 13, "the grid value left 13 units")
+		assert_true(value.get_theme_color("font_color").is_equal_approx(
+			UiTheme.color(&"danger")), "a 56 value did not read danger red")
+		assert_gte(value.size.x, WikiText.width(UiTheme.bold(), "56", 13) - 0.01,
+			"a viewed value clipped")
+	var cmp := row.get_node_or_null("GCmp0_0") as Label
+	assert_not_null(cmp, "the compared cell painted no compared value")
+	if cmp != null:
+		assert_eq(cmp.text, "vs 62", "the compared value drifted")
+		assert_eq(cmp.get_theme_font_size("font_size"), 11, "the compared value left 11 units")
+		assert_true(cmp.get_theme_color("font_color").is_equal_approx(
+			UiTheme.color(&"soft")), "the compared value lost soft ink")
+	var delta := row.get_node_or_null("GDelta0_0") as Label
+	assert_not_null(delta, "the compared cell painted no delta")
+	if delta != null:
+		assert_eq(delta.text, "-6", "the negative delta drifted")
+		assert_true(delta.get_theme_color("font_color").is_equal_approx(
+			UiTheme.color(&"danger")), "a negative delta did not read danger red")
+		assert_gte(delta.size.x, WikiText.width(UiTheme.bold(), "-6", 11) - 0.01,
+			"a delta clipped")
+	var cue := row.get_node_or_null("GCue0_0") as Label
+	assert_not_null(cue, "the cell with a percentile painted no cue")
+	if cue != null:
+		assert_eq(cue.text, "· P94", "the percentile cue drifted")
+		assert_eq(cue.get_theme_font_size("font_size"), 10, "the cue left 10 units")
+		assert_true(cue.get_theme_color("font_color").is_equal_approx(
+			UiTheme.color(&"dim")), "the cue lost dim ink")
+	var pos_delta := row.get_node_or_null("GDelta0_1") as Label
+	assert_not_null(pos_delta, "the positive comparison painted no delta")
+	if pos_delta != null:
+		assert_eq(pos_delta.text, "+4", "a positive delta lost its plus sign")
+		assert_true(pos_delta.get_theme_color("font_color").is_equal_approx(
+			UiTheme.color(&"live")), "a positive delta did not read live green")
+	var zero_delta := row.get_node_or_null("GDelta1_0") as Label
+	assert_not_null(zero_delta, "the equal comparison painted no delta")
+	if zero_delta != null:
+		assert_eq(zero_delta.text, "0", "an equal comparison did not read 0")
+		assert_true(zero_delta.get_theme_color("font_color").is_equal_approx(
+			UiTheme.color(&"dim")), "a zero delta did not read dim")
+	assert_null(row.get_node_or_null("GCmp0_2"), "an uncompared cell painted a compared value")
+	assert_null(row.get_node_or_null("GDelta0_2"), "an uncompared cell painted a delta")
+	assert_null(row.get_node_or_null("GCue0_1"), "a cell without a cue painted a cue")
+	row.queue_free()
+
+
+func test_a_narrow_grid_card_falls_back_to_short_codes_and_keeps_values_whole() -> void:
+	var groups := [{"title": "DEFENDING", "cells": [
+		["STT", "42", "STANDING TACKLE",
+			{"metric": "standing_tackle", "value": 42.0, "compared": 45.0}],
+	]}]
+	var row := _grid_row(groups, 150.0, 1, WikiBodyLayout.GRID_ROW)
+	var items := WikiRowValues.items((groups[0]["cells"] as Array)[0][3], 13)
+	WikiRowValues.measure(items)
+	var block_w := WikiRowValues.block_width(items)
+	var room: float = 150.0 - 2.0 * WikiBodyLayout.GRID_CARD_PAD - block_w - 8.0
+	var key := row.get_node_or_null("GKey0_0") as Label
+	assert_not_null(key, "the narrow card painted no label")
+	if key != null:
+		assert_gt(WikiText.width(UiTheme.bold(), "STANDING TACKLE", 10), room,
+			"the narrow card's room still fitted the full title")
+		assert_eq(key.text, WikiText.fit(UiTheme.bold(), "STT", 10, room),
+			"the narrow card did not fall back to the short code")
+		assert_lte(key.size.x, maxf(room, 1.0) + 0.01, "the label overflowed its room")
+	var cmp := row.get_node_or_null("GCmp0_0") as Label
+	assert_not_null(cmp, "the narrow card lost the compared value")
+	if cmp != null:
+		assert_gte(cmp.size.x, WikiText.width(UiTheme.medium(), "vs 45", 11) - 0.01,
+			"the compared value clipped on a narrow card")
+	var delta := row.get_node_or_null("GDelta0_0") as Label
+	assert_not_null(delta, "the narrow card lost the delta")
+	if delta != null:
+		assert_eq(delta.text, "-3", "the narrow card delta drifted")
+		assert_gte(delta.size.x, WikiText.width(UiTheme.bold(), "-3", 11) - 0.01,
+			"the delta clipped on a narrow card")
+	row.queue_free()
+
+
+func test_a_legacy_grid_cell_without_metadata_keeps_its_plain_white_value() -> void:
+	var row := _grid_row([{"title": "TECHNIQUE", "cells": [["PASSING", "80"]]}],
+		400.0, 1, WikiBodyLayout.GRID_COMPACT_ROW)
+	var key := row.get_node_or_null("GKey0_0") as Label
+	assert_not_null(key, "the legacy grid painted no key")
+	if key != null:
+		assert_eq(key.text, "PASSING", "the legacy grid key drifted")
+	var value := row.get_node_or_null("GVal0_0") as Label
+	assert_not_null(value, "the legacy grid painted no value")
+	if value != null:
+		assert_eq(value.text, "80", "the legacy grid value drifted")
+		assert_eq(value.get_theme_font_size("font_size"), 12, "the legacy value left 12 units")
+		assert_true(value.get_theme_color("font_color").is_equal_approx(
+			UiTheme.color(&"text")), "the legacy value lost its white ink")
+	assert_null(row.get_node_or_null("GCmp0_0"), "a legacy grid painted a compared value")
+	assert_null(row.get_node_or_null("GDelta0_0"), "a legacy grid painted a delta")
+	assert_null(row.get_node_or_null("GCue0_0"), "a legacy grid painted a cue")
+	row.queue_free()
+
+
+func test_a_grid_cell_with_partial_metadata_still_reads_its_title_short_code_and_cue() -> void:
+	var groups := [{"title": "ATTACKING", "cells": [
+		["CRO", "56", "", {"metric": "crossing", "value": 56.0, "cue": "P90"}],
+		["FIN", "81", "FINISHING", {"value": 81.0}],
+	]}]
+	var row := _grid_row(groups, 500.0, 1, WikiBodyLayout.GRID_ROW)
+	var first := row.get_node_or_null("GKey0_0") as Label
+	assert_not_null(first, "the metric-only cell painted no label")
+	if first != null:
+		assert_eq(first.text, "CROSSING", "the cell did not derive its title from the metric")
+	var cue := row.get_node_or_null("GCue0_0") as Label
+	assert_not_null(cue, "a cue without a comparison did not render")
+	assert_null(row.get_node_or_null("GCmp0_0"), "a cue without a comparison painted one")
+	var second := row.get_node_or_null("GKey0_1") as Label
+	assert_not_null(second, "the title-only cell painted no label")
+	if second != null:
+		assert_eq(second.text, "FINISHING", "the title-only cell lost its full title")
+	var legacy_short := _grid_row([{"title": "DEFENDING", "cells": [
+		["STT", "42", "STANDING TACKLE", {"value": 42.0}],
+	]}], 500.0, 1, WikiBodyLayout.GRID_ROW)
+	var short_key := legacy_short.get_node_or_null("GKey0_0") as Label
+	assert_not_null(short_key, "the metric-less cell painted no label")
+	if short_key != null:
+		assert_eq(short_key.text, "STANDING TACKLE",
+			"a wide metric-less cell lost its full title")
+	legacy_short.queue_free()
+	row.queue_free()
+
+
+func test_a_player_bar_uses_a_measured_value_block_and_band_colours() -> void:
+	var row := _row({"k": "bar", "label": "PACE", "value": 0.79,
+		"meta": {"metric": "pac", "value": 79.0, "compared": 86.0}})
+	row.size = Vector2(420.0, 24.0)
+	row.show_row(row.row, false)
+	assert_null(row.get_node_or_null("Value"), "a player bar kept the legacy Value label")
+	var val := row.get_node_or_null("Val") as Label
+	assert_not_null(val, "a player bar painted no viewed value")
+	if val != null:
+		assert_eq(val.text, "79", "the bar viewed value drifted")
+		assert_eq(val.get_theme_font_size("font_size"), 12, "the bar value left 12 units")
+		assert_true(val.get_theme_color("font_color").is_equal_approx(
+			UiTheme.color(&"live")), "a 79 bar value did not read live green")
+	var cmp := row.get_node_or_null("Cmp") as Label
+	assert_not_null(cmp, "a compared bar painted no compared value")
+	if cmp != null:
+		assert_eq(cmp.text, "vs 86", "the bar compared value drifted")
+		assert_eq(cmp.get_theme_font_size("font_size"), 11, "the bar compared value left 11 units")
+		assert_true(cmp.get_theme_color("font_color").is_equal_approx(
+			UiTheme.color(&"soft")), "the bar compared value lost soft ink")
+	var delta := row.get_node_or_null("Delta") as Label
+	assert_not_null(delta, "a compared bar painted no delta")
+	if delta != null:
+		assert_eq(delta.text, "-7", "the bar delta drifted")
+		assert_true(delta.get_theme_color("font_color").is_equal_approx(
+			UiTheme.color(&"danger")), "a negative bar delta did not read danger red")
+	var w_val: float = WikiText.width(UiTheme.bold(), "79", 12)
+	var w_cmp: float = WikiText.width(UiTheme.medium(), "vs 86", 11)
+	var w_delta: float = WikiText.width(UiTheme.bold(), "-7", 11)
+	var block_w: float = w_val + 8.0 + w_cmp + 8.0 + w_delta
+	var track := row.get_node_or_null("Track") as ColorRect
+	assert_not_null(track, "the bar painted no track")
+	if track != null:
+		assert_almost_eq(track.position.x + track.size.x, 420.0 - block_w - 10.0, 0.01,
+			"the bar track did not end 10 units before the value block")
+	if val != null:
+		assert_almost_eq(val.position.x, 420.0 - block_w, 0.01,
+			"the value block did not start at the measured left edge")
+		assert_gte(val.size.x, w_val - 0.01, "the bar viewed value clipped")
+	assert_null(row.get_node_or_null("Cue"), "a bar without a cue painted one")
+	row.queue_free()
+	var cue_row := _row({"k": "bar", "label": "SHOOTING", "value": 0.81,
+		"meta": {"metric": "sho", "value": 81.0, "compared": 77.0, "cue": "P88"}})
+	cue_row.size = Vector2(420.0, 24.0)
+	cue_row.show_row(cue_row.row, false)
+	var cue := cue_row.get_node_or_null("Cue") as Label
+	assert_not_null(cue, "a bar with a percentile painted no cue")
+	if cue != null:
+		assert_eq(cue.text, "· P88", "the bar percentile cue drifted")
+		assert_eq(cue.get_theme_font_size("font_size"), 10, "the bar cue left 10 units")
+		assert_true(cue.get_theme_color("font_color").is_equal_approx(
+			UiTheme.color(&"dim")), "the bar cue lost dim ink")
+	var plus := cue_row.get_node_or_null("Delta") as Label
+	assert_not_null(plus, "the positive bar comparison painted no delta")
+	if plus != null:
+		assert_eq(plus.text, "+4", "the positive bar delta lost its plus sign")
+		assert_true(plus.get_theme_color("font_color").is_equal_approx(
+			UiTheme.color(&"live")), "a positive bar delta did not read live green")
+	cue_row.queue_free()
+
+
+func test_a_bar_without_metadata_keeps_the_legacy_reserved_value() -> void:
+	var row := _row({"k": "bar", "label": "PRESS", "value": 0.7})
+	row.size = Vector2(640.0, 24.0)
+	row.show_row(row.row, false)
+	var value := row.get_node_or_null("Value") as Label
+	assert_not_null(value, "a club or manager bar lost its Value label")
+	assert_null(row.get_node_or_null("Val"), "a club or manager bar gained a player value label")
+	if value != null:
+		assert_eq(value.text, "70", "the legacy bar value drifted")
+		assert_true(value.get_theme_color("font_color").is_equal_approx(
+			UiTheme.color(&"text")), "the legacy bar value lost white ink")
+	var track := row.get_node_or_null("Track") as ColorRect
+	assert_not_null(track, "the legacy bar painted no track")
+	if track != null:
+		assert_almost_eq(track.size.x, 640.0 - minf(150.0, 640.0 * 0.30) - 46.0, 0.01,
+			"the legacy bar lost its 46-unit reserve")
+	row.queue_free()
+
+
+func test_every_door_label_fits_strictly_inside_its_button_at_both_densities() -> void:
+	for density in [1.0, 2.0]:
+		TestPanelGrid.sync(density)
+		for width in [240.0, 120.0]:
+			var built := WikiBodyLayout.build([{"k": "door", "items": [
+				{"text": "SIMPLIFIED", "id": "attrs:SIMPLIFIED", "on": true},
+				{"text": "FULL", "id": "attrs:FULL"},
+			]}], width, false, false)
+			var rows: Array = built["rows"]
+			assert_eq(rows.size(), 2, "the door row lost a button")
+			var last_right := -1.0
+			for raw in rows:
+				var row: Dictionary = raw
+				var rect: Rect2 = row["rect"]
+				var node := WikiRow.new()
+				add_child(node)
+				node.size = rect.size
+				node.show_row(row, false)
+				var label := node.get_node_or_null("Label") as Label
+				assert_not_null(label, "a door painted no label at %s density %s" % [width, density])
+				if label != null:
+					assert_true(label.clip_text, "a door label lost its clip at density %s" % density)
+					assert_eq(label.text_overrun_behavior, TextServer.OVERRUN_TRIM_ELLIPSIS,
+						"a door label lost its ellipsis trim")
+					var want_text := WikiChrome.fit(UiTheme.bold(), str(row["text"]), 11,
+						maxf(rect.size.x - 8.0, 1.0))
+					assert_eq(label.text, want_text,
+						"a door label did not fit its button at density %s" % density)
+					var left: float = label.position.x
+					var top: float = label.position.y
+					var right: float = left + label.size.x
+					var bottom: float = top + label.size.y
+					assert_gte(left, 0.0, "a door label left its button's left edge")
+					assert_gte(top, 0.0, "a door label left its button's top edge")
+					assert_lte(right, rect.size.x + 0.01,
+						"a door label crossed into the next button at density %s" % density)
+					assert_lte(bottom, rect.size.y + 0.01,
+						"a door label ran out of its button at density %s" % density)
+					assert_lte(label.size.x, maxf(rect.size.x - 8.0, 0.0) + 0.01,
+						"a door label kept a wider rect than its fitted slot")
+				if last_right >= 0.0:
+					assert_almost_eq(rect.position.x - last_right, 8.0, 0.01,
+						"the 8-unit gap between doors drifted")
+				last_right = rect.position.x + rect.size.x
+				node.queue_free()
+	TestPanelGrid.sync(1.0)

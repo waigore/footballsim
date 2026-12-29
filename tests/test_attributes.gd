@@ -1420,3 +1420,145 @@ func _radar_built_row(built: Dictionary, kind: String) -> Dictionary:
 			return row
 	return {}
 
+
+func test_player_bars_carry_band_and_compared_metadata() -> void:
+	_radar_seed()
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var other := TestSquad.id_of("ENG-MUN1", "Casemiro")
+	var p := PLRepositoryPlayers.shared().player(outfield)
+	var role := str(p.get("role", ""))
+	var state := WikiRadarState.new()
+	var plain := _radar_first(WikiPlayer.page(outfield, "SIMPLIFIED", state), "bars")
+	var plain_items: Array = plain.get("items", [])
+	assert_eq(plain_items.size(), AttrView.FACE_TITLES.size(), "the face bars lost a bar")
+	var values := AttrView.face_values(p)
+	for i in range(plain_items.size()):
+		var item: Array = plain_items[i]
+		assert_eq(item.size(), 3, "a simplified bar did not carry its metadata")
+		var meta: Dictionary = item[2]
+		assert_eq(str(meta.get("metric", "")), str(AttrView.FACE_KEYS[i]),
+			"the bar metric drifted from the face keys")
+		assert_almost_eq(float(meta.get("value", -1.0)), float(values[i]), 0.01,
+			"the bar metadata did not carry the raw viewed value")
+		assert_false(meta.has("compared"), "a bar without a comparison carried a compared value")
+		assert_false(meta.has("delta"), "a bar without a comparison carried a delta")
+	state.compare_id = other
+	var compared := _radar_first(WikiPlayer.page(outfield, "SIMPLIFIED", state), "bars")
+	var profile := StatRadar.shared().profile(other, StatRadar.FACE, role)
+	var compared_values: Array = profile.get("values", [])
+	assert_eq(compared_values.size(), AttrView.FACE_TITLES.size(),
+		"the compared profile did not match the viewed face axes")
+	var compared_items: Array = compared.get("items", [])
+	for i in range(compared_items.size()):
+		var meta: Dictionary = (compared_items[i] as Array)[2]
+		var viewed_int := FCRatings.half_up(float(meta.get("value", 0.0)))
+		var other_int := FCRatings.half_up(float(compared_values[i]))
+		assert_almost_eq(float(meta.get("compared", -1.0)), float(compared_values[i]), 0.01,
+			"the bar compared value drifted")
+		assert_eq(int(meta.get("delta", 999)), viewed_int - other_int,
+			"the bar delta did not use half-up values")
+	state.compare_id = ""
+	var cleared := _radar_first(WikiPlayer.page(outfield, "SIMPLIFIED", state), "bars")
+	for raw in cleared.get("items", []):
+		var meta: Dictionary = (raw as Array)[2]
+		assert_false(meta.has("compared"), "clearing the comparison left a compared bar value")
+		assert_false(meta.has("delta"), "clearing the comparison left a bar delta")
+
+
+func test_player_full_grid_carries_compared_cells_and_clears_them() -> void:
+	_radar_seed()
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var other := TestSquad.id_of("ENG-MUN1", "Casemiro")
+	var viewed := PLRepositoryPlayers.shared().player(outfield)
+	var compared := PLRepositoryPlayers.shared().player(other)
+	var subs: Dictionary = viewed.get("subs", {})
+	var other_subs: Dictionary = compared.get("subs", {})
+	var state := WikiRadarState.new()
+	state.compare_id = other
+	var grid := _radar_first(WikiPlayer.page(outfield, "FULL", state), "grid")
+	assert_eq((grid.get("groups", []) as Array).size(), 6, "the full grid lost a group")
+	for raw_group in grid.get("groups", []):
+		var group: Dictionary = raw_group
+		for raw_cell in group.get("cells", []):
+			var cell: Array = raw_cell
+			assert_eq(cell.size(), 4, "a full grid cell lost its trailing metadata")
+			var meta: Dictionary = cell[3]
+			var metric := str(meta.get("metric", ""))
+			var value := float(int(subs.get(metric, 0)))
+			var other_value := float(int(other_subs.get(metric, 0)))
+			assert_almost_eq(float(meta.get("value", -1.0)), value, 0.01,
+				"the grid cell metadata lost its viewed value")
+			assert_almost_eq(float(meta.get("compared", -1.0)), other_value, 0.01,
+				"the grid cell metadata lost its compared value")
+			assert_eq(int(meta.get("delta", 999)), int(value - other_value),
+				"the grid delta drifted from the raw values")
+	state.compare_id = ""
+	var cleared := _radar_first(WikiPlayer.page(outfield, "FULL", state), "grid")
+	for raw_group in cleared.get("groups", []):
+		for raw_cell in (raw_group as Dictionary).get("cells", []):
+			var meta: Dictionary = (raw_cell as Array)[3]
+			assert_false(meta.has("compared"), "clearing the comparison left a compared grid cell")
+			assert_false(meta.has("delta"), "clearing the comparison left a grid delta")
+
+
+func test_a_compare_active_renders_compared_values_on_bars_and_full_rows() -> void:
+	_radar_seed()
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var other := TestSquad.id_of("ENG-MUN1", "Casemiro")
+	var state := WikiRadarState.new()
+	state.compare_id = other
+	var page := WikiPlayer.page(outfield, "SIMPLIFIED", state)
+	var bar_row := _radar_built_row(WikiBodyLayout.build(page["blocks"], 600.0, false, false), "bar")
+	assert_false(bar_row.is_empty(), "the simplified page laid out no bar row")
+	var bar := WikiRow.new()
+	add_child(bar)
+	bar.size = (bar_row["rect"] as Rect2).size
+	bar.show_row(bar_row, false)
+	assert_not_null(bar.get_node_or_null("Val"), "the active comparison lost the bar value")
+	assert_not_null(bar.get_node_or_null("Cmp"), "the active comparison lost the bar compared value")
+	assert_not_null(bar.get_node_or_null("Delta"), "the active comparison lost the bar delta")
+	bar.queue_free()
+	var full := WikiPlayer.page(outfield, "FULL", state)
+	var grid_row := _radar_built_row(WikiBodyLayout.build(full["blocks"], 600.0, false, false),
+		"gridrow")
+	assert_false(grid_row.is_empty(), "the full page laid out no grid row")
+	var grid := WikiRow.new()
+	add_child(grid)
+	grid.size = (grid_row["rect"] as Rect2).size
+	grid.show_row(grid_row, false)
+	assert_not_null(grid.get_node_or_null("GVal0_0"), "the full row lost its viewed value")
+	assert_not_null(grid.get_node_or_null("GCmp0_0"), "the full row lost its compared value")
+	assert_not_null(grid.get_node_or_null("GDelta0_0"), "the full row lost its delta")
+	grid.queue_free()
+	state.compare_id = ""
+	var cleared := WikiPlayer.page(outfield, "SIMPLIFIED", state)
+	var cleared_row := _radar_built_row(
+		WikiBodyLayout.build(cleared["blocks"], 600.0, false, false), "bar")
+	var cleared_bar := WikiRow.new()
+	add_child(cleared_bar)
+	cleared_bar.size = (cleared_row["rect"] as Rect2).size
+	cleared_bar.show_row(cleared_row, false)
+	assert_not_null(cleared_bar.get_node_or_null("Val"), "clearing the comparison lost the bar value")
+	assert_null(cleared_bar.get_node_or_null("Cmp"),
+		"clearing the comparison left a compared bar value")
+	assert_null(cleared_bar.get_node_or_null("Delta"), "clearing the comparison left a bar delta")
+	cleared_bar.queue_free()
+
+
+func test_an_unknown_compare_id_leaves_no_compared_metadata() -> void:
+	_radar_seed()
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var state := WikiRadarState.new()
+	state.compare_id = TestSquad.none()
+	var bars := _radar_first(WikiPlayer.page(outfield, "SIMPLIFIED", state), "bars")
+	for raw in bars.get("items", []):
+		var meta: Dictionary = (raw as Array)[2]
+		assert_false(meta.has("compared"), "an unknown compare id left a compared bar value")
+		assert_false(meta.has("delta"), "an unknown compare id left a bar delta")
+	var grid := _radar_first(WikiPlayer.page(outfield, "FULL", state), "grid")
+	for raw_group in grid.get("groups", []):
+		for raw_cell in (raw_group as Dictionary).get("cells", []):
+			var meta: Dictionary = (raw_cell as Array)[3]
+			assert_false(meta.has("compared"), "an unknown compare id left a compared grid cell")
+			assert_false(meta.has("delta"), "an unknown compare id left a grid delta")
+
