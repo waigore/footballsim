@@ -174,3 +174,35 @@ func test_a_rank_row_names_both_horizons_and_a_special_case() -> void:
 	assert_eq(root.get_child_count(), width, "a second rank row rebuilt its cells")
 	assert_eq(_label(root, "Cell1"), "LIE · CUP ONLY", "the special case lost its note")
 	root.queue_free()
+
+
+func test_the_entrant_paint_keeps_its_bands_apart() -> void:
+	for width in [363.0, 482.0, 509.33, 865.0]:
+		var entrant := EuropeChromeParts.entrant()
+		add_child(entrant)
+		var rect := Rect2(24.0, 200.0, width, 22.0)
+		EuropeStageEntrantView.paint(entrant, rect, {"row": {
+			"club": "ENG-ARS1",
+			"name": "A Very Long Club Name That Keeps Going And Going",
+			"association": "ENG", "band": 1,
+			"source": "A Very Long Source Line That Keeps Going", "kind": "cup"}})
+		var name := entrant.get_node("Text") as Label
+		var assoc := entrant.get_node("Assoc") as Label
+		var tail := entrant.get_node("Tail") as Label
+		assert_true(name.visible and assoc.visible and tail.visible,
+			"an entrant hid a text band at width %s" % width)
+		assert_lte(name.position.x + name.size.x, assoc.position.x - 8.0 + 0.01,
+			"the entrant name runs into its association at width %s" % width)
+		assert_gte(assoc.position.x, name.position.x - 0.01,
+			"the association left its card at width %s" % width)
+		assert_lte(assoc.position.x + assoc.size.x, tail.position.x - 8.0 + 0.01,
+			"the association runs into the source tail at width %s" % width)
+		assert_gte(assoc.size.x, 32.0 - 0.01,
+			"the association narrowed below 32 at width %s" % width)
+		assert_lte(assoc.size.x, 48.0 + 0.01,
+			"the association grew past 48 at width %s" % width)
+		assert_lte(tail.position.x + tail.size.x, rect.end.x + 0.01,
+			"the source tail ran past its card at width %s" % width)
+		assert_lte(tail.size.x, maxf(rect.size.x * 0.42, 40.0) + 0.01,
+			"the source tail passed its share cap at width %s" % width)
+		entrant.queue_free()

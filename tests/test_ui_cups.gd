@@ -66,9 +66,14 @@ func test_a_card_per_cup_lands_on_its_layout_rect() -> void:
 		assert_eq(cards.size(), 2, "a cup lost its card at %s" % vp)
 		for i in range(2):
 			var card := cards[i] as CupCard
-			assert_eq(card.position, (rects[i] as Dictionary)["rect"].position,
+			var rect: Rect2 = (rects[i] as Dictionary)["rect"]
+			assert_almost_eq(card.position.x, rect.position.x, 0.01,
 				"card %d left its layout rect at %s" % [i, vp])
-			assert_eq(card.size, (rects[i] as Dictionary)["rect"].size,
+			assert_almost_eq(card.position.y, rect.position.y, 0.01,
+				"card %d left its layout rect at %s" % [i, vp])
+			assert_almost_eq(card.size.x, rect.size.x, 0.01,
+				"card %d lost its layout size at %s" % [i, vp])
+			assert_almost_eq(card.size.y, rect.size.y, 0.01,
 				"card %d lost its layout size at %s" % [i, vp])
 
 
@@ -285,3 +290,242 @@ func test_the_column_bracket_extent_ends_at_the_last_tie_without_trailing_gaps()
 		"the column extent kept a trailing column gap")
 	assert_almost_eq(box.end.y, bottom, 0.01,
 		"the column extent kept a trailing tie gap")
+
+
+func _grid_cups() -> Array:
+	var out: Array = []
+	for i in range(5):
+		out.append(_cup("C%d" % i, i % 2 == 0, false))
+	return out
+
+
+func _grid_preseason() -> Array:
+	var out: Array = []
+	for i in range(4):
+		out.append(_cup("P%d" % i, false, true))
+	return out
+
+
+func _grid_viewports() -> Array:
+	return [Vector2(1600, 900), Vector2(1649, 900), Vector2(1280, 720),
+		Vector2(1024, 600), Vector2(913, 411), Vector2(411, 914)]
+
+
+func test_the_cup_hub_cards_and_reveal_chips_flow_on_the_grid() -> void:
+	var viewports := _grid_viewports()
+	var expected := [3, 3, 2, 2, 1, 1]
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestPanelGrid.sync(density)
+		var row: Array = []
+		for vi in range(viewports.size()):
+			var vp: Vector2 = viewports[vi]
+			var touch := vp.x < 1000.0
+			var items: Array = sheet.cups_layout(vp, {"cups": _grid_cups(),
+				"preseason": _grid_preseason(), "touch": touch})
+			var grid := TestPanelGrid.layout(vp)
+			var cols := int(grid["cols"])
+			var cell_w := float(grid["cell_w"])
+			assert_eq(cols, int(expected[vi]), "cup hub columns drifted at %s" % vp)
+			var cards := _of_kind(items, "cup_card")
+			assert_eq(cards.size(), 9, "the cup hub lost a card at %s" % vp)
+			var cup_rects: Array = cards.slice(0, 5)
+			var pre_rects: Array = cards.slice(5)
+			var card_h: float = maxf(LeagueCupsSheet.CARD_H, 44.0) if touch \
+				else LeagueCupsSheet.CARD_H
+			for i in range(cup_rects.size()):
+				var rect: Rect2 = (cup_rects[i] as Dictionary)["rect"]
+				assert_almost_eq(rect.position.x,
+					TestPanelGrid.cell_x(i % cols, cols, cell_w), 0.01,
+					"a cup card left its column at %s" % vp)
+				assert_almost_eq(rect.size.x, cell_w, 0.01,
+					"a cup card width drifted at %s" % vp)
+				assert_almost_eq(rect.size.y, card_h, 0.01,
+					"a cup card height drifted at %s" % vp)
+				assert_lte(rect.end.x, vp.x - 24.0 + 0.01,
+					"a cup card ran past the margin at %s" % vp)
+				if i % cols > 0:
+					assert_almost_eq(rect.position.y,
+						((cup_rects[i - 1] as Dictionary)["rect"] as Rect2).position.y,
+						0.01, "a cup card row split at %s" % vp)
+				elif i > 0:
+					assert_gte(rect.position.y,
+						((cup_rects[i - cols] as Dictionary)["rect"] as Rect2).end.y
+						+ 12.0 - 0.01, "a cup card row overlapped at %s" % vp)
+			for i in range(pre_rects.size()):
+				var rect: Rect2 = (pre_rects[i] as Dictionary)["rect"]
+				assert_almost_eq(rect.position.x,
+					TestPanelGrid.cell_x(i % cols, cols, cell_w), 0.01,
+					"a pre-season card left its column at %s" % vp)
+				assert_almost_eq(rect.size.x, cell_w, 0.01,
+					"a pre-season card width drifted at %s" % vp)
+			var caption: Dictionary = {}
+			for raw in items:
+				var item: Dictionary = raw
+				if str(item.get("kind", "")) == "caption" \
+						and str(item.get("label", "")) == "PRE-SEASON":
+					caption = item
+			assert_false(caption.is_empty(),
+				"the cup hub lost its PRE-SEASON caption at %s" % vp)
+			var cap_rect: Rect2 = caption["rect"]
+			assert_almost_eq(cap_rect.position.x, 24.0, 0.01,
+				"the PRE-SEASON caption left the margin at %s" % vp)
+			assert_almost_eq(cap_rect.size.x, vp.x - 48.0, 0.01,
+				"the PRE-SEASON caption lost its width at %s" % vp)
+			for raw in items:
+				var item: Dictionary = raw
+				if str(item.get("kind", "")) != "chip":
+					continue
+				var chip: Rect2 = item["rect"]
+				var index := int(str(item.get("id", "")).trim_prefix("cupdraw:")
+					.trim_prefix("C"))
+				var host: Rect2 = (cup_rects[index] as Dictionary)["rect"]
+				assert_gte(chip.position.x, host.position.x - 0.01,
+					"a REVEAL DRAW chip left its card at %s" % vp)
+				assert_lte(chip.end.x, host.end.x + 0.01,
+					"a REVEAL DRAW chip spilled past its card at %s" % vp)
+				assert_gte(chip.position.y, host.position.y - 0.01,
+					"a REVEAL DRAW chip rose above its card at %s" % vp)
+				assert_lte(chip.end.y, host.end.y + 0.01,
+					"a REVEAL DRAW chip crossed its card bottom at %s" % vp)
+				if touch:
+					assert_gte(chip.size.y, 44.0,
+						"a touch REVEAL DRAW chip is under 44 tall at %s" % vp)
+			var first: Rect2 = (cup_rects[0] as Dictionary)["rect"]
+			row.append([cols, cell_w, first.position.x])
+		seen.append(row)
+	TestPanelGrid.sync(1.0)
+	assert_eq(seen[0], seen[1], "the cup hub grid moved with display density")
+
+
+func test_the_round_ties_and_cup_draw_pairs_flow_on_the_grid() -> void:
+	var viewports := _grid_viewports()
+	var expected := [3, 3, 2, 2, 1, 1]
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestPanelGrid.sync(density)
+		var row: Array = []
+		for vi in range(viewports.size()):
+			var vp: Vector2 = viewports[vi]
+			var touch := vp.x < 1000.0
+			var grid := TestPanelGrid.layout(vp)
+			var cols := int(grid["cols"])
+			var cell_w := float(grid["cell_w"])
+			assert_eq(cols, int(expected[vi]), "tie columns drifted at %s" % vp)
+			var round_view := {"id": "FAC", "name": "FA CUP", "rounds": [_round()],
+				"ties": [_tie(0), _tie(1), _tie(2), _tie(3), _tie(4)],
+				"field": "80 CLUBS IN", "inactive": false, "touch": touch}
+			var items := _round_open(vp, round_view)
+			var ties := _of_kind(items, "tie")
+			assert_eq(ties.size(), 5, "the round lost a tie at %s" % vp)
+			var tie_h: float = LeagueCupSheet.row_height(touch)
+			for i in range(ties.size()):
+				var rect: Rect2 = (ties[i] as Dictionary)["rect"]
+				assert_almost_eq(rect.position.x,
+					TestPanelGrid.cell_x(i % cols, cols, cell_w), 0.01,
+					"a tie left its column at %s" % vp)
+				assert_almost_eq(rect.size.x, cell_w, 0.01,
+					"a tie width drifted at %s" % vp)
+				assert_almost_eq(rect.size.y, tie_h, 0.01,
+					"a tie height drifted at %s" % vp)
+				assert_lte(rect.end.x, vp.x - 24.0 + 0.01,
+					"a tie ran past the margin at %s" % vp)
+			round_sheet.strip.settle(items)
+			for zone in round_sheet.strip.name_zones():
+				var zrect: Rect2 = zone["rect"]
+				var host := Rect2()
+				for raw in ties:
+					var trect: Rect2 = (raw as Dictionary)["rect"]
+					if trect.position.x <= zrect.position.x + 0.01 \
+							and trect.end.x >= zrect.end.x - 0.01 \
+							and trect.position.y <= zrect.position.y + 0.01 \
+							and trect.end.y >= zrect.end.y - 0.01:
+						host = trect
+				assert_ne(host, Rect2(), "a tie name zone spilled past its cell at %s" % vp)
+			row.append([cols, cell_w, ((ties[0] as Dictionary)["rect"] as Rect2).position.x])
+			var pairs: Array = []
+			for i in range(5):
+				pairs.append({"pot": "NORTH" if i % 2 == 0 else "SOUTH",
+					"home": "H%d" % i, "home_name": "Home %d" % i,
+					"away": "A%d" % i, "away_name": "Away %d" % i})
+			var draw := LeagueCupDrawSheet.new()
+			var draw_items: Array = draw.draw_layout(vp, {"touch": touch, "pairs": pairs,
+				"shown": 5, "round_name": "FIRST ROUND", "date": "2026-11-07",
+				"regional": true, "venue": "", "name": "FA CUP"})
+			var pair_rects: Array = []
+			for raw in draw_items:
+				if str((raw as Dictionary).get("kind", "")) == "pair":
+					pair_rects.append((raw as Dictionary)["rect"])
+			assert_eq(pair_rects.size(), 5, "the draw lost a pair at %s" % vp)
+			var row_h: float = maxf(LeagueCupDrawSheet.ROW_H, 44.0) if touch \
+				else LeagueCupDrawSheet.ROW_H
+			for i in range(pair_rects.size()):
+				var rect: Rect2 = pair_rects[i]
+				assert_almost_eq(rect.position.x,
+					TestPanelGrid.cell_x(i % cols, cols, cell_w), 0.01,
+					"a draw pair left its column at %s" % vp)
+				assert_almost_eq(rect.size.x, cell_w, 0.01,
+					"a draw pair width drifted at %s" % vp)
+				assert_almost_eq(rect.size.y, row_h, 0.01,
+					"a draw pair height drifted at %s" % vp)
+			for raw in draw_items:
+				var item: Dictionary = raw
+				if str(item.get("kind", "")) != "":
+					continue
+				var id := str(item.get("id", ""))
+				if not id.begins_with("club:"):
+					continue
+				var zrect: Rect2 = item["rect"]
+				var host := Rect2()
+				for rect in pair_rects:
+					if (rect as Rect2).position.x <= zrect.position.x + 0.01 \
+							and (rect as Rect2).end.x >= zrect.end.x - 0.01 \
+							and (rect as Rect2).position.y <= zrect.position.y + 0.01 \
+							and (rect as Rect2).end.y >= zrect.end.y - 0.01:
+						host = rect
+				assert_ne(host, Rect2(), "a draw club zone spilled past its cell at %s" % vp)
+			var extent: Dictionary = {}
+			for raw in draw_items:
+				var item: Dictionary = raw
+				if str(item.get("kind", "")) == "extent":
+					extent = item
+			assert_false(extent.is_empty(), "the draw lost its extent at %s" % vp)
+			var rows := int(ceil(5.0 / float(cols)))
+			assert_almost_eq((extent["rect"] as Rect2).position.y,
+				(pair_rects[0] as Rect2).position.y
+				+ float(rows) * (row_h + LeagueCupDrawSheet.ROW_GAP) + 10.0, 0.01,
+				"the draw extent ignored the grid row count at %s" % vp)
+		seen.append(row)
+	TestPanelGrid.sync(1.0)
+	assert_eq(seen[0], seen[1], "the tie and draw grids moved with display density")
+
+
+func test_cup_card_keeps_its_name_full_and_hint_clear_of_the_pill_and_chip() -> void:
+	var card := CupCard.new()
+	add_child(card)
+	card.size = Vector2(240.0, 84.0)
+	card.show_cup({"id": "X", "name": "A VERY LONG CUP NAME THAT KEEPS GOING",
+		"full": "A Very Long Cup Name", "pending_draw": true,
+		"stage_name": "FIRST ROUND", "next_date": "2026-11-07", "clubs": 80})
+	var pill_left: float = card._pill.position.x
+	assert_lte(card._name.position.x + card._name.size.x, pill_left - 8.0 + 0.01,
+		"the cup name runs under its stage pill")
+	assert_false(card._full.visible,
+		"a long cup name kept the long-name caption beside it")
+	var chip_w: float = minf(LeagueCupsSheet.DRAW_W, card.size.x * 0.34)
+	var chip_left: float = card.size.x - chip_w - 10.0
+	assert_lte(card._hint.position.x + card._hint.size.x, chip_left - 8.0 + 0.01,
+		"the pending hint runs under the REVEAL DRAW chip")
+	card.size = Vector2(509.33, 84.0)
+	card.show_cup({"id": "X", "name": "FAC CUP", "full": "Fac Cup", "pending_draw": false,
+		"stage_name": "FIRST ROUND", "next_date": "2026-11-07", "clubs": 80})
+	assert_true(card._full.visible, "the wide card lost its long-name caption")
+	var name_text_w: float = minf(UiTheme.bold().get_string_size(card._name.text,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, CupCard.NAME_SIZE).x, card._name.size.x)
+	var name_right: float = card._name.position.x + name_text_w
+	assert_gte(card._full.position.x, name_right - 0.01,
+		"the long-name caption overlaps the cup name")
+	assert_lte(card._full.position.x + card._full.size.x,
+		card._pill.position.x - 8.0 + 0.01,
+		"the long-name caption overlaps the stage pill")
+	card.queue_free()

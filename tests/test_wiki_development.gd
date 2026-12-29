@@ -274,6 +274,35 @@ func test_the_overview_shows_four_archetype_examples_after_promote() -> void:
 		ys[snappedf(rect.position.y, 0.1)] = true
 	assert_eq(xs.size(), 2, "the desktop examples are not two columns")
 	assert_eq(ys.size(), 2, "the desktop examples are not two rows")
+	var wide := WikiBodyLayout.build(blocks, 1552.0, false)
+	var wide_cells: Array = []
+	for row in wide["rows"]:
+		if str(row.get("k", "")) == "curve" and bool(row.get("mini", false)):
+			wide_cells.append(row["rect"])
+	assert_eq(wide_cells.size(), 4, "the wide examples lost a curve")
+	var wide_xs := {}
+	var wide_ys := {}
+	for raw in wide_cells:
+		var rect: Rect2 = raw
+		wide_xs[snappedf(rect.position.x, 0.1)] = true
+		wide_ys[snappedf(rect.position.y, 0.1)] = true
+	assert_eq(wide_xs.size(), 3, "the wide examples are not three columns")
+	assert_eq(wide_ys.size(), 2, "the wide examples are not 3 + 1 rows")
+	var wide_w: float = (1552.0 - 24.0) / 3.0
+	for i in range(wide_cells.size()):
+		var rect: Rect2 = wide_cells[i]
+		assert_almost_eq(rect.position.x, float(i % 3) * (wide_w + 12.0), 0.01,
+			"a wide example left its grid column")
+	var grades: Array = [{"k": "kv", "wrap": true, "stack_compact": true, "items": [
+		["FACILITIES", "4 / 5", true, "Training ground quality."],
+		["COACHING", "3 / 5", true, "Coaching quality."],
+		["MENTORING", "2 / 5", true, "Mentoring quality."]]}]
+	var wide_grades := WikiBodyLayout.build(grades, 1552.0, false)
+	assert_eq(int((wide_grades["rows"][0] as Dictionary).get("cols", 0)), 3,
+		"the wide grade block is not three columns")
+	var stacked_grades := WikiBodyLayout.build(grades, 363.0, true)
+	assert_eq(int((stacked_grades["rows"][0] as Dictionary).get("cols", 0)), 1,
+		"the compact grade block did not stay one column")
 	var compact := WikiBodyLayout.build(blocks, 400.0, true)
 	mini.clear()
 	ys.clear()
