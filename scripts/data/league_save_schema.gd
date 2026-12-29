@@ -20,7 +20,7 @@ static func active_from_disk() -> Array:
 
 static func details() -> Dictionary:
 	var out := {"detail": {}, "pending": {}}
-	if PLDatabase.get_db() == null:
+	if PLDatabase.get_db() == null or not table_exists("save_competition"):
 		return out
 	var detail: Dictionary = out["detail"]
 	var pending: Dictionary = out["pending"]
