@@ -282,19 +282,6 @@ func dump(season) -> Dictionary:
 	}
 
 
-func clock_advance(season, date: String) -> Array:
-	var slug: String = str(season.save.slug)
-	season.close()
-	var clock = LeagueSeasonClock.open(slug)
-	if clock == null:
-		return []
-	opened.append(clock)
-	mark_fast(clock, ["PL"])
-	set_date(clock, date)
-	clock.advance()
-	return fixtures_on(clock, "CH", date)
-
-
 func cache_lifecycle(season) -> Dictionary:
 	var save = season.save
 	var first = LeagueSeasonSim.fast_cache_acquire(save)

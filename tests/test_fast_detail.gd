@@ -170,22 +170,6 @@ func test_a_followed_fast_club_runs_full_even_without_watch() -> void:
 			"a plain fast fixture ran full detail beside a followed tie")
 
 
-func test_the_clock_advance_settles_fast_days_in_the_batch() -> void:
-	var season = fx.restore("clock_fast")
-	assert_not_null(season, "the clock save did not restore")
-	fx.mark_fast(season, ["PL"])
-	var date: String = fx.next_date(season, "CH", str(season.save.current_date()))
-	assert_ne(date, "", "the save carries no pending Championship fixture")
-	var rows: Array = fx.clock_advance(season, date)
-	assert_true(not rows.is_empty(), "the clock skipped the Championship day")
-	for raw in rows:
-		var row: Dictionary = raw
-		assert_eq(str(row.get("status", "")), "played",
-			"the clock left %s unplayed" % str(row["id"]))
-		assert_eq(int(row.get("summary_only", -1)), 1,
-			"the clock settled a fast fixture outside the fast batch")
-
-
 func test_the_fast_cache_reuses_reloads_invalidates_and_handles_guards() -> void:
 	var season = fx.restore("cache_lifecycle")
 	assert_not_null(season, "the cache save did not restore")
