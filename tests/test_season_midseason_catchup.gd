@@ -301,6 +301,18 @@ func test_the_catch_up_step_owner_syncs_slice_metrics() -> void:
 		"the last summary lost the worst slice")
 
 
+func test_a_finished_league_advances_without_a_cleanup_flush_round() -> void:
+	var state := {
+		"league_ids": ["L1", "L2"], "league_index": 0, "league_current": "L1",
+		"league_fixtures": [], "league_pos": 0, "league_split_checked": true,
+	}
+	SeasonMidseasonCatchup._step_leagues(state)
+	assert_eq(int(state.get("league_index", -1)), 1,
+		"a finished league did not advance to the next competition")
+	assert_eq(str(state.get("league_current", "stale")), "",
+		"a finished league kept its current competition id")
+
+
 func test_player_form_keeps_the_latest_five_by_kickoff() -> void:
 	var flush = SeasonMidseasonFlush.new(null)
 	var player := "player-form-date"
