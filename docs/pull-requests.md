@@ -41,7 +41,7 @@ Over cap: split stacked PRs or remap domains before coding the whole slice.
 
 Code paths: `scenes/`, `scripts/`, `ui/`, `autoload/`, `tests/`, `addons/`, `project.godot`, `icon.svg` (+ `tools/e2e/**`). Skills: `.agents/skills/`, `.cursor/skills/`, `.opencode/skill/`, `.grok/skills/`. Title/body edits rerun only `pr-metadata`.
 
-**UI paths (`ux-vlm`):** `scenes/`, `ui/`, `scripts/ui/`, `assets/ui/`, `fonts/`. Unmapped `scripts/ui` fails. Live PNGs graded in place; cap = catalogue size (37). [Rubrics](https://github.com/waigore/footballsim/wiki/ux-visual-rubrics).
+**UI paths (`ux-vlm`):** `scenes/`, `ui/`, `scripts/ui/`, `assets/ui/`, `fonts/`. Unmapped `scripts/ui` fails. Live PNGs graded in place; cap = catalogue size (38). [Rubrics](https://github.com/waigore/footballsim/wiki/ux-visual-rubrics).
 
 **Tier 2** ([ci-tier2](../.github/workflows/tier2.yml)): **4h** when `main` changed — full + 90% + live UX VLM. Sticky `ci-tier2`+`todo` → fix-tests; skip elucidation.
 

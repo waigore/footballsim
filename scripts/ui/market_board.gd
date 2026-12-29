@@ -47,7 +47,7 @@ func settle(items: Array, vp: Vector2) -> void:
 				MarketBoardOutcome.package_at(_package(used["package"]), rect, item)
 				used["package"] += 1
 			"window", "market_row", "war", "war_closed", "free_agent", "loan", "mover", \
-					"bid", "term", "verdict", "check", "step":
+					"bid", "term", "verdict", "check", "step", "link_row":
 				MarketBoardRows.paint(_row(used["row"]), rect, kind, item)
 				used["row"] += 1
 	BoardPool.hide_tail(_labels, used["label"])

@@ -109,7 +109,8 @@ func layout(vp: Vector2) -> Dictionary:
 	if _screen != null and _screen.get("strip") != null:
 		has_strip = not (_screen.strip as WikiPageStrip).chips.is_empty()
 	var nav_h: float = WikiNavBand.height_at(_screen, vp)
-	var body := WikiHeader.body_rect(vp, compact, touch, has_strip, nav_h)
+	var body := WikiHeader.body_rect(vp, compact, touch, has_strip, nav_h, true,
+		WikiHeader.crumbs_present(_screen))
 	var panel_w: float = minf(body.size.x, MAX_PANEL_W)
 	var content_h: float = float(rows.size()) * (row_h + GAP) - GAP if not rows.is_empty() \
 		else 0.0
