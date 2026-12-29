@@ -8,6 +8,8 @@ static func drain(season: LeagueSeason) -> Array:
 		return out
 	if season.save.status() == "complete":
 		return out
+	if season.save.fast_competition_ids().is_empty():
+		return out
 	var guard := 0
 	while guard < SeasonHemisphere.CYCLES.size() * 2:
 		guard += 1
