@@ -339,3 +339,111 @@ func test_the_keeper_page_draws_the_glove_grid() -> void:
 	await get_tree().process_frame
 	Prefs.save_attrs("SIMPLIFIED")
 	game.wiki_host.close()
+
+
+func _squad_registration_blocks() -> Array:
+	var data := {
+		"competition_id": "PL",
+		"summary": {
+			"competition_id": "PL", "state": "registered", "association": 20,
+			"association_min": 4, "non_local_cap": -1, "non_eu_cap": -1,
+			"foreign_cap": -1, "foreign": 0, "domestic_min": -1,
+			"matchday_foreign_cap": -1, "matchday_non_eu_cap": -1,
+		},
+		"reading": {"state": "REGISTERED", "used": 20, "slots": 25,
+			"homegrown": 20, "homegrown_min": 8, "projection": {}},
+		"blocking": "",
+	}
+	return WikiTeamRoster.summary_blocks("ENG-MUN1", data)
+
+
+func _kv_glyph(label: Label) -> Rect2:
+	var px: int = label.get_theme_font_size("font_size")
+	var font: Font = label.get_theme_font("font")
+	return Rect2(label.position.x, label.position.y, label.size.x,
+		font.get_ascent(px) + font.get_descent(px))
+
+
+func _assert_squad_registration(vp: Vector2, want_cols: int) -> void:
+	var tag := "%s" % vp
+	var width: float = ResponsiveGrid.usable_width(vp)
+	var built := WikiBodyLayout.build(_squad_registration_blocks(), width,
+		HudLayout.is_compact(vp), false)
+	var rows: Array = []
+	for raw in built["rows"]:
+		var row: Dictionary = raw
+		if str(row.get("k", "")) == "kv":
+			rows.append(row)
+	assert_eq(rows.size(), int(ceil(4.0 / float(want_cols))),
+		"the SQUAD registration summary lost a line at %s" % tag)
+	assert_eq(int((rows[0] as Dictionary).get("cols", 0)), want_cols,
+		"the SQUAD registration summary chose the wrong columns at %s" % tag)
+	var summaries: Array = []
+	for i in range(rows.size()):
+		var row: Dictionary = rows[i]
+		var rect: Rect2 = row["rect"]
+		assert_almost_eq(rect.size.y, 48.0, 0.01,
+			"a SQUAD registration summary line lost its 48-unit height at %s" % tag)
+		var node := WikiRow.new()
+		add_child(node)
+		node.size = rect.size
+		node.show_row(row, false)
+		var items: Array = row["items"]
+		var key_top := INF
+		var key_glyph_top := INF
+		var val_bottom := -INF
+		var val_glyph_bottom := -INF
+		var own_gaps: Array = []
+		for k in range(items.size()):
+			var key := node.get_node_or_null("Key%d" % k) as Label
+			var val := node.get_node_or_null("Val%d" % k) as Label
+			assert_not_null(key, "the SQUAD summary lost key %d at %s" % [k, tag])
+			assert_not_null(val, "the SQUAD summary lost value %d at %s" % [k, tag])
+			if key == null or val == null:
+				continue
+			assert_eq(key.text, str((items[k] as Array)[0]),
+				"a SQUAD summary key drifted at %s" % tag)
+			assert_eq(val.text, str((items[k] as Array)[1]),
+				"a SQUAD summary value drifted at %s" % tag)
+			for label in [key, val]:
+				assert_gte(label.position.y, -0.01,
+					"a SQUAD summary label starts above its row at %s" % tag)
+				assert_lte(label.position.y + label.size.y, rect.size.y + 0.01,
+					"a SQUAD summary label runs out of its row at %s" % tag)
+			var key_glyph := _kv_glyph(key)
+			var val_glyph := _kv_glyph(val)
+			key_top = minf(key_top, rect.position.y + key.position.y)
+			key_glyph_top = minf(key_glyph_top, rect.position.y + key_glyph.position.y)
+			val_bottom = maxf(val_bottom,
+				rect.position.y + val.position.y + val.size.y)
+			val_glyph_bottom = maxf(val_glyph_bottom, rect.position.y + val_glyph.end.y)
+			own_gaps.append(val_glyph.position.y - key_glyph.end.y)
+		if i > 0:
+			var prev_rect: Rect2 = (rows[i - 1] as Dictionary)["rect"]
+			assert_lte(prev_rect.end.y, rect.position.y + 0.01,
+				"consecutive SQUAD summary lines overlap at %s" % tag)
+			var prev: Dictionary = summaries[i - 1]
+			assert_gte(key_top, float(prev["val_bottom"]) + 8.0 - 0.01,
+				"the SQUAD summary lost its interline 8-unit clear at %s" % tag)
+			var prev_gap: float = key_glyph_top - float(prev["val_glyph_bottom"])
+			assert_gte(prev_gap, 10.0 - 0.01,
+				"the previous SQUAD summary value sits too close at %s" % tag)
+			for gap in own_gaps:
+				assert_lt(float(gap), prev_gap,
+					"a SQUAD summary label sits nearer the previous value at %s" % tag)
+		summaries.append({"val_bottom": val_bottom, "val_glyph_bottom": val_glyph_bottom})
+		node.queue_free()
+
+
+func test_the_club_squad_registration_summary_keeps_its_rows_apart() -> void:
+	var blocks := _squad_registration_blocks()
+	assert_eq(str((blocks[0] as Dictionary).get("k", "")), "kv",
+		"the SQUAD registration summary is not a kv block")
+	var labels: Array = []
+	for raw in (blocks[0] as Dictionary).get("items", []):
+		labels.append(str((raw as Array)[0]))
+	assert_eq(labels, ["STATE", "SLOTS", "HOMEGROWN", "ASSOCIATION"],
+		"the SQUAD registration summary lost its lines")
+	_assert_squad_registration(Vector2(1600, 900), 3)
+	_assert_squad_registration(Vector2(411, 914), 1)
+	_assert_squad_registration(Vector2(913, 411), 1)
