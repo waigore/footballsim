@@ -482,7 +482,7 @@ func test_cell_text_reads_season_contract_notes_and_status() -> void:
 	assert_eq(WikiSquadCells.cell_text("wage", p1, cache), MarketWages.weekly(12000),
 		"WAGE did not format the weekly pay")
 	assert_eq(WikiSquadCells.cell_text("expires", p1, cache),
-		FixtureCalendar.day_label("2028-06-30"), "EXPIRES lost the contract date")
+		"30/JUN/2028", "EXPIRES lost the contract date")
 	assert_eq(WikiSquadCells.cell_text("expires", p3, cache), "—",
 		"an empty contract date did not read a dash")
 	assert_eq(WikiSquadCells.cell_text("expires", missing, cache), "—",
