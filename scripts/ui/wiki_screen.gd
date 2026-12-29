@@ -10,7 +10,11 @@ signal interest_toggled(club_id: String)
 
 signal player_interest_toggled(player_id: String)
 
+
+signal stat_hub_requested(metric: String, scope: String, position: String)
+
 var ui_scale := 1.0
+var stat_hub_available := false
 var search := SearchFocus.new()
 var touch := false:
 	set(value):

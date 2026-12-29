@@ -202,6 +202,8 @@ func tap(p: Vector2) -> bool:
 		return false
 	if screen.body == null:
 		return false
+	if WikiStatBlock.tap(screen, p):
+		return true
 	var door: String = screen.body.button_id(p)
 	if door != "":
 		screen.click(door)

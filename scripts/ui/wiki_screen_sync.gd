@@ -85,7 +85,8 @@ func relayout(keep_scroll: bool) -> void:
 	if desktop and tab != "":
 		screen.current()["tab"] = tab
 	var view_page: Dictionary = screen.state.page_data.duplicate()
-	view_page["blocks"] = WikiTabs.blocks_for(screen.state.page_data, tab)
+	view_page["blocks"] = WikiStatBlock.inject(
+		WikiTabs.blocks_for(screen.state.page_data, tab), screen)
 	var band: Rect2 = WikiHeader.strip_band(vp, screen.touch)
 	screen.strip.rebuild(screen.state.page_data, screen.f_bold, band.size.x, band.size.y)
 	if screen.body != null:
@@ -94,6 +95,7 @@ func relayout(keep_scroll: bool) -> void:
 		screen.body.position = box.position
 		screen.body.size = box.size
 		screen.body.open_slot = str(screen.state.open_bar)
+		screen.body.open_stat = str(screen.state.stat_expanded.get("metric", ""))
 		screen.body.set_page(view_page, WikiHeader.compact(screen), keep_scroll)
 		_refresh_bar()
 		box = WikiHeader.body_for(screen)
@@ -120,6 +122,7 @@ func set_tab(tab: String) -> bool:
 		return false
 	screen.current()["tab"] = tab
 	screen.state.open_bar = ""
+	screen.state.stat_expanded = {}
 	relayout(false)
 	screen.queue_redraw()
 	return true

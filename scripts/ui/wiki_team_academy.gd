@@ -20,6 +20,8 @@ static func append_academy(out: Dictionary, club_id: String, club: Dictionary) -
 		grades.append([str(key).to_upper(),
 			AcademyGradeEffects.dashboard_value(row, str(key)), true,
 			AcademyGradeEffects.description(str(key))])
+	grades = WikiStatCues.attach_kv(grades, ["club.academy_facilities",
+		"club.academy_coaching", "club.academy_mentoring"], club_id)
 	out["blocks"].append({"k": "kv", "wrap": true, "stack_compact": true, "items": grades})
 	var day := ""
 	if LeagueSave.current != null:

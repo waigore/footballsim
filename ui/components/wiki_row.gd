@@ -34,5 +34,7 @@ func show_row(row: Dictionary, hovered: bool, pal: Dictionary = {}) -> void:
 		WikiRowChart.paint(self, kind, row, palette)
 	elif RADAR.has(kind):
 		WikiRowRadar.paint(self, row, palette)
+	elif kind == "statcard":
+		WikiRowStatCard.paint(self, row, palette)
 	else:
 		WikiRowChrome.paint(self, kind, row, hovered, followed, palette)

@@ -2,6 +2,12 @@ class_name WikiPlayer
 extends RefCounted
 
 
+const FACE_METRICS := ["player.pac", "player.sho", "player.pas", "player.dri",
+	"player.def", "player.phy"]
+const GK_METRICS := ["player.gk_div", "player.gk_han", "player.gk_kic",
+	"player.gk_ref", "player.gk_spd"]
+
+
 static func page(player_id: String, mode: String = "SIMPLIFIED", radar: WikiRadarState = null) -> Dictionary:
 	var p := WikiModel.repo().player(player_id)
 	if p.is_empty():
@@ -71,6 +77,7 @@ static func _summary(out: Dictionary, p: Dictionary, player_id: String) -> void:
 		["HEIGHT", "%d CM" % int(p["height"]), false],
 		["SQUAD", _squad_label(p), false],
 	]
+	items = WikiStatCues.attach_kv(items, ["player.overall", "", "", "", ""], player_id)
 	if SeasonCondition.enabled():
 		var condition := SeasonCondition.read(player_id)
 		items.append(["CONDITION", SeasonCondition.band(condition), false])
@@ -101,8 +108,10 @@ static func _attributes(out: Dictionary, p: Dictionary, view: String,
 			"on": view == "FULL"},
 	]})
 	out["blocks"].append_array(WikiPlayerRadar.blocks(p, club, radar))
+	var player_id := str(p.get("id", ""))
 	if view != "FULL":
-		out["blocks"].append({"k": "bars", "items": _bar_items(p, radar), "lane": "body"})
+		var bars := _stat_bars(_bar_items(p, radar), player_id, str(p.get("role", "")))
+		out["blocks"].append({"k": "bars", "items": bars, "lane": "body"})
 		return
 	var role := str(p["role"])
 	var compared_subs: Dictionary = {}
@@ -114,14 +123,26 @@ static func _attributes(out: Dictionary, p: Dictionary, view: String,
 			if not other_row.is_empty():
 				compared_subs = other_row.get("subs", {})
 				has_compared = true
+	var groups := WikiStatCues.attach_grid(AttrView.grid_groups(role, p.get("subs", {}),
+		compared_subs, has_compared), player_id)
 	out["blocks"].append({
-		"k": "grid", "cols": 3, "lane": "body",
-		"groups": AttrView.grid_groups(role, p.get("subs", {}), compared_subs, has_compared),
+		"k": "grid", "cols": 3, "lane": "body", "groups": groups,
 	})
 	var extras := AttrView.extras(p)
 	if not extras.is_empty():
 		out["blocks"].append({"k": "section", "text": "CARD"})
 		out["blocks"].append({"k": "kv", "items": extras})
+
+
+static func _stat_bars(items: Array, player_id: String, role: String) -> Array:
+	var ids: Array = GK_METRICS if role == "GK" else FACE_METRICS
+	var out: Array = []
+	for i in range(items.size()):
+		var item: Variant = items[i]
+		if i < ids.size():
+			item = WikiStatCues.attach_bar(item, str(ids[i]), player_id)
+		out.append(item)
+	return out
 
 
 static func _bar_items(p: Dictionary, radar: WikiRadarState) -> Array:
@@ -161,6 +182,7 @@ static func _form(out: Dictionary, player_id: String) -> void:
 	for row in rows:
 		labels.append("%.1f" % float((row as Dictionary).get("rating", 0.0)))
 	items.append(["LAST %d" % rows.size(), " · ".join(labels), false])
+	items = WikiStatCues.attach_kv(items, ["player.form", ""], player_id)
 	out["blocks"].append({"k": "kv", "items": items})
 
 
@@ -175,15 +197,17 @@ static func form_band(rating: float) -> String:
 static func _stats(out: Dictionary, p: Dictionary) -> void:
 	var season: Dictionary = p.get("season", {})
 	var career: Dictionary = p.get("career", {})
+	var player_id := str(p.get("id", ""))
 	if LeagueLedger.bound():
-		_save_season_stats(out, season)
-		_save_career_stats(out, career)
+		_save_season_stats(out, season, player_id)
+		_save_career_stats(out, career, player_id)
 		return
-	_season_stats(out, season)
-	_career_stats(out, career)
+	_season_stats(out, season, player_id)
+	_career_stats(out, career, player_id)
 
 
-static func _save_season_stats(out: Dictionary, season: Dictionary) -> void:
+static func _save_season_stats(out: Dictionary, season: Dictionary,
+		player_id: String) -> void:
 	var head := "SEASON"
 	var label := str(season.get("season_label", ""))
 	if label != "":
@@ -193,35 +217,37 @@ static func _save_season_stats(out: Dictionary, season: Dictionary) -> void:
 		out["blocks"].append({"k": "note",
 			"text": "NO APPEARANCES YET  ·  HE HAS NOT PLAYED IN THIS SAVE"})
 		return
-	out["blocks"].append({
-		"k": "kv",
-		"items": [
-			["APPS", str(int(season.get("matches", 0))), true],
-			["GOALS", count(season, "goals"), true],
-			["ASSISTS", count(season, "assists"), false],
-			["CARDS", "%d / %d" % [int(season.get("yellow", 0)), int(season.get("red", 0))], false],
-		],
-	})
+	var items: Array = [
+		["APPS", str(int(season.get("matches", 0))), true],
+		["GOALS", count(season, "goals"), true],
+		["ASSISTS", count(season, "assists"), false],
+		["CARDS", "%d / %d" % [int(season.get("yellow", 0)), int(season.get("red", 0))], false],
+	]
+	items = WikiStatCues.attach_kv(items, ["player.season_apps", "player.season_goals",
+		"player.season_assists", "player.season_cards"], player_id)
+	out["blocks"].append({"k": "kv", "items": items})
 
 
-static func _save_career_stats(out: Dictionary, career: Dictionary) -> void:
+static func _save_career_stats(out: Dictionary, career: Dictionary,
+		player_id: String) -> void:
 	out["blocks"].append({"k": "section", "text": "CAREER"})
 	if int(career.get("matches", 0)) <= 0:
 		out["blocks"].append({"k": "note",
 			"text": "NO CAREER TOTALS YET  ·  HE HAS NOT PLAYED IN THIS SAVE"})
 		return
-	out["blocks"].append({
-		"k": "kv",
-		"items": [
-			["APPS", str(int(career.get("matches", 0))), true],
-			["GOALS", count(career, "goals"), true],
-			["ASSISTS", count(career, "assists"), false],
-			["CARDS", "%d / %d" % [int(career.get("yellow", 0)), int(career.get("red", 0))], false],
-		],
-	})
+	var items: Array = [
+		["APPS", str(int(career.get("matches", 0))), true],
+		["GOALS", count(career, "goals"), true],
+		["ASSISTS", count(career, "assists"), false],
+		["CARDS", "%d / %d" % [int(career.get("yellow", 0)), int(career.get("red", 0))], false],
+	]
+	items = WikiStatCues.attach_kv(items, ["player.career_apps", "player.career_goals",
+		"player.career_assists", "player.career_cards"], player_id)
+	out["blocks"].append({"k": "kv", "items": items})
 
 
-static func _season_stats(out: Dictionary, season: Dictionary) -> void:
+static func _season_stats(out: Dictionary, season: Dictionary,
+		player_id: String) -> void:
 	var head := "SEASON"
 	var label := str(season.get("season_label", ""))
 	if label != "":
@@ -230,32 +256,34 @@ static func _season_stats(out: Dictionary, season: Dictionary) -> void:
 	if int(season.get("matches", 0)) <= 0:
 		out["blocks"].append({"k": "note", "text": "NO SEASON STATISTICS YET"})
 		return
-	out["blocks"].append({
-		"k": "kv",
-		"items": [
-			["APPS", str(int(season["matches"])), true],
-			["STARTS", str(int(season["starts"])), false],
-			["GOALS", count(season, "goals"), true],
-			["ASSISTS", count(season, "assists"), false],
-			["MINUTES", str(int(season["minutes"])), false],
-			["CARDS", "%d / %d" % [int(season["yellow"]), int(season["red"])], false],
-		],
-	})
+	var items: Array = [
+		["APPS", str(int(season["matches"])), true],
+		["STARTS", str(int(season["starts"])), false],
+		["GOALS", count(season, "goals"), true],
+		["ASSISTS", count(season, "assists"), false],
+		["MINUTES", str(int(season["minutes"])), false],
+		["CARDS", "%d / %d" % [int(season["yellow"]), int(season["red"])], false],
+	]
+	items = WikiStatCues.attach_kv(items, ["player.season_apps", "player.season_starts",
+		"player.season_goals", "player.season_assists", "player.season_minutes",
+		"player.season_cards"], player_id)
+	out["blocks"].append({"k": "kv", "items": items})
 
 
-static func _career_stats(out: Dictionary, career: Dictionary) -> void:
+static func _career_stats(out: Dictionary, career: Dictionary,
+		player_id: String) -> void:
 	out["blocks"].append({"k": "section", "text": "CAREER"})
 	if int(career.get("matches", 0)) <= 0:
 		out["blocks"].append({"k": "note", "text": "NO CAREER TOTALS YET"})
 		return
-	out["blocks"].append({
-		"k": "kv",
-		"items": [
-			["APPS", str(int(career["matches"])), true],
-			["GOALS", count(career, "goals"), true],
-			["ASSISTS", count(career, "assists"), false],
-		],
-	})
+	var items: Array = [
+		["APPS", str(int(career["matches"])), true],
+		["GOALS", count(career, "goals"), true],
+		["ASSISTS", count(career, "assists"), false],
+	]
+	items = WikiStatCues.attach_kv(items, ["player.career_apps", "player.career_goals",
+		"player.career_assists"], player_id)
+	out["blocks"].append({"k": "kv", "items": items})
 
 
 static func _ledger(out: Dictionary, p: Dictionary, player_id: String,
