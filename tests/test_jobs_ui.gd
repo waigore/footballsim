@@ -1054,3 +1054,58 @@ func test_the_appoint_picker_grids_rows_and_lifts_the_filter_on_touch() -> void:
 				"a picker cell left its column %s" % tag)
 			assert_lte(rect.end.x, vp.x - 24.0 + 0.01,
 				"a picker cell ran past the margin %s" % tag)
+
+
+func test_the_club_tactical_bars_carry_tags_and_the_seated_manager() -> void:
+	var season := _fresh("club_tactical_bars")
+	var club_id := _club(season, 11)
+	var page := WikiTeam.page(club_id)
+	var bars := _block(page, "bars")
+	assert_eq(bars.size(), 8, "the club page lost a tactical bar")
+	for raw in bars:
+		var item: Dictionary = raw
+		assert_true(item.has("slot_key") and item.has("detail")
+			and item.has("tag"), "a tactical bar lost its drawer data")
+	var manager_id := str(JobSeat.row(club_id).get("manager_id", ""))
+	var manager := JobPeople.manager(manager_id)
+	var press: Dictionary = bars[2]
+	assert_true(str(press["detail"]).contains("Press reach:"),
+		"the seated club bar lost its press note")
+	assert_false(str(press["detail"]).contains("Manager (%s)"
+		% str(manager.get("name", ""))),
+		"the manager row overrode a press trigger it does not store")
+	assert_eq(str(press["slot_key"]), "club:style_press", "the press slot key drifted")
+	JobAppoint.sack(season.save, club_id, season.save.current_date(), "performance")
+	PLDatabase.invalidate_caches()
+	WikiModel.repo().invalidate()
+	var vacant_bars := _block(WikiTeam.page(club_id), "bars")
+	assert_eq(vacant_bars.size(), 8, "the vacant club kept its bars")
+	var seat := JobSeat.row(club_id)
+	if str(seat.get("caretaker_id", "")) == "":
+		assert_false(str((vacant_bars[2] as Dictionary)["detail"]).contains("Manager ("),
+			"a vacant club claimed a manager press trigger")
+
+
+func test_the_manager_temperament_bars_carry_live_drawer_copy() -> void:
+	var season := _fresh("manager_temperament_bars")
+	var club_id := _club(season, 11)
+	var manager_id := str(JobSeat.row(club_id).get("manager_id", ""))
+	var page := WikiManager.page(manager_id)
+	var bars := _block(page, "bars")
+	assert_eq(bars.size(), 5, "the manager page lost a temperament bar")
+	var profile := JobPersona.for_manager(manager_id)
+	for i in range(bars.size()):
+		var item: Dictionary = bars[i]
+		var pair: Array = WikiManager.CHARACTER_LABELS[i]
+		var key := str(pair[0])
+		assert_eq(str(item["slot_key"]), "manager:" + key,
+			"the %s slot key drifted" % key)
+		assert_eq(str(item["tag"]), ManagerProfileCopy.tag(key,
+			float(item["value"])).to_upper(), "the %s tag drifted" % key)
+		assert_eq(str(item["detail"]),
+			ManagerProfileCopy.encyclopedia_note(key, profile),
+			"the %s drawer copy drifted" % key)
+	var patience: Dictionary = bars[3]
+	assert_true(str(patience["detail"]).contains(
+		"(now %d min)." % ManagerProfileCopy.patience_minutes(profile)),
+		"the patience bar lost its live minutes")

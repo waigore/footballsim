@@ -70,7 +70,18 @@ static func _append_profile(out: Dictionary, profile: Dictionary) -> void:
 	out["blocks"].append({"k": "section", "text": "TEMPERAMENT"})
 	var bars: Array = []
 	for pair in CHARACTER_LABELS:
-		bars.append([str(pair[1]), float(profile.get(pair[0], 0.5))])
+		var key := str(pair[0])
+		var label := str(pair[1])
+		var value := float(profile.get(key, 0.5))
+		var tag := ManagerProfileCopy.tag(key, value).to_upper()
+		var ends := ManagerProfileCopy.slider_ends(key)
+		bars.append({
+			"label": label, "value": value, "tag": tag,
+			"low": str(ends[0]), "high": str(ends[1]),
+			"slot_key": "manager:" + key,
+			"detail": ManagerProfileCopy.encyclopedia_note(key, profile),
+			"header": "%s · %s · %d" % [label, tag, roundi(value * 100.0)],
+		})
 	out["blocks"].append({"k": "bars", "items": bars})
 	out["blocks"].append({"k": "note", "text": str(profile.get("trait", "")).to_upper()})
 	out["blocks"].append({"k": "section", "text": "PREFERRED LEVERS"})
