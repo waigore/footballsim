@@ -3,6 +3,10 @@ extends RefCounted
 
 
 const HEADER_ROW := 22.0
+const TOUCH_HEADER := UiTokens.TAP_H
+const HEAD_PX := 10
+const HEAD_LINE := 14.0
+const ARROW_GAP := 3.0
 const HSCROLL_H := 12.0
 const ROW_LEAD := 6.0
 const OPEN_PAD := 16.0
@@ -19,7 +23,7 @@ static func inner_width(row: Dictionary, rect: Rect2) -> float:
 
 
 static func append_table(rows: Array, block: Dictionary, width: float,
-		row_h: float, y: float) -> float:
+		row_h: float, y: float, touch: bool = false) -> float:
 	var cols: Array = block.get("cols", [])
 	var fixed := bool(block.get("fixed", false))
 	var table_rows: Array = block.get("rows", [])
@@ -41,15 +45,30 @@ static func append_table(rows: Array, block: Dictionary, width: float,
 		widths = _widths(block, cols.size())
 	var pinned := int(block.get("pinned", 0))
 	var view_w: float = maxf(width - pad, 0.0)
+	var sort_col := str(block.get("sort_col", ""))
+	var sort_dir := str(block.get("sort_dir", ""))
+	var col_ids: Array = block.get("col_ids", [])
+	var sortable: Array = block.get("sortable", [])
+	var head_h: float = TOUCH_HEADER if touch else HEADER_ROW
+	var active := col_ids.find(sort_col) if sort_col != "" else -1
+	if not touch and active >= 0 and active < cols.size() and active < sortable.size() \
+			and bool(sortable[active]) and (sort_dir == WikiTableSort.DIR_ASC
+				or sort_dir == WikiTableSort.DIR_DESC):
+		var cw := _column_width(fixed, widths, active, view_w)
+		if head_arrow_below(str(cols[active]), cw, sort_dir):
+			head_h += HEAD_LINE
 	var head_index := rows.size()
 	rows.append({
-		"k": "thead", "rect": Rect2(0.0, y, width, HEADER_ROW), "cols": cols,
+		"k": "thead", "rect": Rect2(0.0, y, width, head_h), "cols": cols,
 		"widths": widths, "text_cols": block.get("text_cols", [1]), "index": -1,
 		"sticky": true, "open_pad": open_pad, "abs": fixed, "pinned": pinned,
 		"overflow": overflow, "content_w": total_w,
 		"hscroll_max": maxf(total_w - view_w, 0.0) if overflow else 0.0,
+		"table_id": str(block.get("table_id", "")), "col_ids": col_ids,
+		"sortable": sortable, "sort_dirs": block.get("sort_dirs", {}),
+		"sort_col": sort_col, "sort_dir": sort_dir, "touch": touch,
 	})
-	y += HEADER_ROW
+	y += head_h
 	for i in range(table_rows.size()):
 		var tr: Dictionary = table_rows[i]
 		rows.append({
@@ -127,6 +146,73 @@ static func date_zones(row: Dictionary, top: float) -> Array:
 					cell_width(row, i, rect), rect.size.y - 4.0),
 				"date": str(dates[i]),
 			})
+	return out
+
+
+static func head_arrow_below(label: String, cw: float, dir: String) -> bool:
+	if dir != WikiTableSort.DIR_ASC and dir != WikiTableSort.DIR_DESC:
+		return false
+	var room: float = maxf(cw - 8.0, 0.0)
+	var font := UiTheme.bold()
+	var text_w: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, HEAD_PX).x
+	var glyph: String = WikiTableSort.ARROW_UP if dir == WikiTableSort.DIR_ASC \
+		else WikiTableSort.ARROW_DOWN
+	var arrow_w: float = font.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, HEAD_PX).x
+	return text_w + ARROW_GAP + arrow_w > room
+
+
+static func head_column(row: Dictionary, x: float) -> int:
+	var cols: Array = row.get("cols", [])
+	var widths: Array = row.get("widths", [])
+	if cols.is_empty() or widths.is_empty():
+		return -1
+	if bool(row.get("abs", false)):
+		return _abs_head_column(row, x)
+	var rect: Rect2 = row.get("rect", Rect2())
+	var base_w: float = maxf(rect.size.x - open_space(row), 0.0)
+	var cursor := 0.0
+	for i in range(cols.size()):
+		var cw: float = base_w * float(widths[i])
+		if x >= cursor and x < cursor + cw:
+			return i
+		cursor += cw
+	return -1
+
+
+static func _abs_head_column(row: Dictionary, x: float) -> int:
+	var cols: Array = row.get("cols", [])
+	var widths: Array = row.get("widths", [])
+	var prefix := _prefix(widths)
+	var pinned := mini(int(row.get("pinned", 0)), cols.size())
+	for i in range(pinned):
+		var left := float(prefix[i])
+		if x >= left and x < left + float(widths[i]):
+			return i
+	var pin_w: float = float(prefix[pinned]) if pinned < prefix.size() else 0.0
+	var rect: Rect2 = row.get("rect", Rect2())
+	var limit: float = maxf(rect.size.x - open_space(row), 0.0)
+	if x < pin_w or x >= limit:
+		return -1
+	var sx := float(row.get("scroll_x", 0.0))
+	for i in range(pinned, cols.size()):
+		var left := float(prefix[i]) - sx
+		if x >= left and x < left + float(widths[i]):
+			return i
+	return -1
+
+
+static func _column_width(fixed: bool, widths: Array, index: int, base_w: float) -> float:
+	if index < 0 or index >= widths.size():
+		return 0.0
+	if fixed:
+		return float(widths[index])
+	return base_w * float(widths[index])
+
+
+static func _prefix(widths: Array) -> Array:
+	var out := [0.0]
+	for raw in widths:
+		out.append(float(out[out.size() - 1]) + float(raw))
 	return out
 
 

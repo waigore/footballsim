@@ -61,7 +61,7 @@ static func build(blocks: Array, width: float, compact: bool = false,
 			y = _append_curve_group(rows, group, width, compact, y)
 			y += COMPACT_GAP if compact else GAP
 			continue
-		y = _append_block(rows, block, width, compact, row_h, y)
+		y = _append_block(rows, block, width, compact, row_h, y, touch)
 		y += COMPACT_GAP if compact else GAP
 		index += 1
 	var bottom := 0.0
@@ -74,7 +74,7 @@ static func build(blocks: Array, width: float, compact: bool = false,
 
 
 static func _append_block(rows: Array, block: Dictionary, width: float,
-		compact: bool, row_h: float, y: float) -> float:
+		compact: bool, row_h: float, y: float, touch: bool = false) -> float:
 	match str(block.get("k", "")):
 		"section":
 			return _append_section(rows, block, width, compact, y)
@@ -97,7 +97,7 @@ static func _append_block(rows: Array, block: Dictionary, width: float,
 		"chips":
 			return _append_chips(rows, block, width, compact, y)
 		"table":
-			return WikiTableLayout.append_table(rows, block, width, row_h, y)
+			return WikiTableLayout.append_table(rows, block, width, row_h, y, touch)
 	return y
 
 
