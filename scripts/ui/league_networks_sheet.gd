@@ -9,6 +9,7 @@ const CHIP_GAP := 4.0
 const WIDE_CHIPS := 4
 const NARROW_CHIPS := 2
 const WIDE_MIN := 720.0
+const MIN_HIT_W := 28.0
 
 const EMPTY_LINKS := "No active club links yet. Clubs form affiliations and scouting pacts on their own at season rollover."
 const EMPTY_AFFILIATIONS := "No strategic affiliations yet."
@@ -121,12 +122,15 @@ func _club_hits(items: Array, box: Rect2, link: Dictionary, touch: bool) -> void
 	var hit_h := 44.0 if touch else maxf(box.size.y - 8.0, 1.0)
 	var y := box.position.y + 2.0
 	if parent_id != "":
-		var width := minf(parent_w, maxf(right_edge - x0, 1.0))
+		var width := minf(maxf(parent_w, MIN_HIT_W), maxf(right_edge - x0, 1.0))
+		if feeder_id != "":
+			width = minf(width, maxf(feeder_x - x0, 1.0))
 		items.append({"id": "club:" + parent_id, "kind": "",
 			"rect": Rect2(x0, y, width, hit_h)})
 	if feeder_id != "":
 		var start_x := minf(feeder_x, maxf(right_edge - 1.0, x0))
-		var width := minf(ChromeRhythm.width(bold, feeder_text, 12), maxf(right_edge - start_x, 1.0))
+		var width := minf(maxf(ChromeRhythm.width(bold, feeder_text, 12), MIN_HIT_W),
+			maxf(right_edge - start_x, 1.0))
 		items.append({"id": "club:" + feeder_id, "kind": "",
 			"rect": Rect2(start_x, y, width, hit_h)})
 
