@@ -121,6 +121,10 @@ func _assert_catchup_green(season, opening: String) -> void:
 		"SELECT COALESCE(MAX(n), 0) AS n FROM (SELECT COUNT(*) AS n FROM player_form "
 		+ "GROUP BY player_id);")
 	assert_true(form_max <= PlayerForm.LIMIT, "a player kept more than five form rows")
+	assert_false(PLDatabase.row(
+		"SELECT name FROM sqlite_master WHERE type = 'index' "
+		+ "AND name = 'player_form_recent_idx';").is_empty(),
+		"the catch-up left the player form index missing")
 	var case := _fixture_case(season, opening)
 	var report := LeagueSetupConstraints.scan("catchup", {"catchup_cases": [case]})
 	assert_true(bool(report.get("ok", false)),
