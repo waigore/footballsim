@@ -64,6 +64,7 @@ func refresh() -> void:
 		mode = Prefs.load_attrs()
 	var read_mode: String = mode if mode != "" else "SIMPLIFIED"
 	screen.state.page_data = WikiModel.page(page, str(top.get("id", "")), read_mode)
+	_apply_saved_sorts()
 	relayout(false)
 	if screen.body != null:
 		screen.body.followed = WikiInterest.followed_set(screen.current_season())
@@ -154,9 +155,36 @@ func apply_squad_columns(state: Dictionary) -> bool:
 	if page != WikiModel.TEAM or screen.state.page_data.is_empty():
 		return false
 	WikiSquad.refresh(screen.state.page_data, state)
+	_apply_saved_sorts()
 	relayout(true)
 	screen.queue_redraw()
 	return true
+
+
+func set_table_sort(rest: String) -> bool:
+	var cut := rest.find(":")
+	if cut <= 0:
+		return false
+	var table_id := rest.substr(0, cut)
+	var col_id := rest.substr(cut + 1)
+	if col_id == "":
+		return false
+	var blocks: Array = screen.state.page_data.get("blocks", [])
+	var sorts := Prefs.load_table_sorts()
+	var choice := WikiTableSort.next(sorts, blocks, table_id, col_id)
+	if choice.is_empty():
+		return false
+	sorts[table_id] = choice
+	Prefs.save_table_sorts(sorts)
+	WikiTableSort.apply_blocks(blocks, sorts)
+	relayout(true)
+	screen.queue_redraw()
+	return true
+
+
+func _apply_saved_sorts() -> void:
+	var blocks: Array = screen.state.page_data.get("blocks", [])
+	WikiTableSort.apply_blocks(blocks, Prefs.load_table_sorts())
 
 
 func _bar_values() -> Array:

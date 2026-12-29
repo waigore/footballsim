@@ -143,6 +143,9 @@ func hit(p: Vector2) -> Dictionary:
 
 
 func button_id(p: Vector2) -> String:
+	var head := _head_door(p - position)
+	if head != "":
+		return head
 	var local := _content_point(p)
 	if local.x < 0.0:
 		return ""
@@ -160,6 +163,28 @@ func button_id(p: Vector2) -> String:
 		if (row["rect"] as Rect2).has_point(local) \
 				and _action_hit(row, local):
 			return str(action.get("id", ""))
+	return ""
+
+
+func _head_door(local: Vector2) -> String:
+	if not Rect2(Vector2.ZERO, size).has_point(local):
+		return ""
+	for i in range(_rows.size() - 1, -1, -1):
+		var row: Dictionary = _rows[i]
+		if not bool(row.get("sticky", false)):
+			continue
+		var table_id := str(row.get("table_id", ""))
+		if table_id == "":
+			continue
+		var head := head_rect(row)
+		if head.end.y <= 0.0 or head.position.y > size.y:
+			continue
+		if not head.has_point(local):
+			continue
+		var col := WikiTableLayout.head_column(row, local.x)
+		var cols: Array = row.get("col_ids", [])
+		var col_id := str(cols[col]) if col >= 0 and col < cols.size() else ""
+		return "wikisort:%s:%s" % [table_id, col_id]
 	return ""
 
 

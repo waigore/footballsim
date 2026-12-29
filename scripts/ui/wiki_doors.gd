@@ -54,6 +54,8 @@ static var ROUTES := {
 		return screen.sync.set_tab(rest),
 	"jump:": func(screen: Object, rest: String) -> bool:
 		return jump(screen, rest),
+	"wikisort:": func(screen: Object, rest: String) -> bool:
+		return screen.sync.set_table_sort(rest),
 }
 
 
