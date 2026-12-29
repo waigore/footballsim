@@ -8,64 +8,12 @@ const FULL_HEAD_H := 76.0
 const GROUP_X := 132.0
 const MIN_BUTTON_W := 60.0
 const EDGE := 24.0
-const CARD_PAD := 14.0
-const CARD_HEAD_H := 22.0
-const CARD_HEAD_GAP := 6.0
 
 var view = null
 
 
 func _init(host: Control) -> void:
 	view = host
-
-
-static func audio_group_h(compact: bool) -> float:
-	if compact:
-		return CARD_HEAD_H + CARD_HEAD_GAP + COMPACT_HEAD_H + 4.0 + ROW_H
-	return CARD_HEAD_H + CARD_HEAD_GAP + FULL_HEAD_H + 8.0 + ROW_H + 4.0 + 18.0 + 18.0
-
-
-static func match_group_h(compact: bool) -> float:
-	if compact:
-		return CARD_HEAD_H + CARD_HEAD_GAP + ROW_H + 4.0 + 1.0 + 4.0 + ROW_H
-	return CARD_HEAD_H + CARD_HEAD_GAP + ROW_H + 8.0 + 8.0 + 1.0 + 8.0 + ROW_H + 8.0
-
-
-static func display_group_h(compact: bool, inner: float) -> float:
-	return CARD_HEAD_H + CARD_HEAD_GAP + currency_row_h(inner) + (0.0 if compact else 8.0)
-
-
-static func grid_cards(viewport_h: float, grid: Dictionary) -> Array:
-	var compact := viewport_h < COMPACT_H
-	var cols: int = maxi(int(grid["cols"]), 1)
-	var cell_w: float = float(grid["cell_w"])
-	var gutter: float = float(grid["gutter"])
-	var inner: float = cell_w - 2.0 * CARD_PAD
-	var heights := [audio_group_h(compact), match_group_h(compact),
-		display_group_h(compact, inner)]
-	var out: Array = []
-	var y := 0.0
-	var idx := 0
-	while idx < heights.size():
-		var row_h := 0.0
-		for c in range(cols):
-			if idx >= heights.size():
-				break
-			var card_h: float = float(heights[idx]) + 2.0 * CARD_PAD
-			out.append({"index": idx, "x": float(c) * (cell_w + gutter), "y": y,
-				"w": cell_w, "h": card_h})
-			row_h = maxf(row_h, card_h)
-			idx += 1
-		y += row_h + gutter
-	return out
-
-
-static func grid_height(viewport_h: float, grid: Dictionary) -> float:
-	var bottom := 0.0
-	for raw in grid_cards(viewport_h, grid):
-		var card: Dictionary = raw
-		bottom = maxf(bottom, float(card["y"]) + float(card["h"]))
-	return maxf(bottom, 1.0)
 
 
 static func currency_inline(inner: float) -> bool:
@@ -231,80 +179,3 @@ func _place_currency(left: float, y: float, inner: float, row_h: float, offset_y
 		var seg: SegmentButton = view.currency_segments[i]
 		seg.position = Vector2(float(i) * (each + SegmentButton.GAP), 26.0)
 		seg.size = Vector2(each, ROW_H)
-
-
-func lay_grid(viewport_h: float, grid: Dictionary) -> void:
-	var compact := viewport_h < COMPACT_H
-	var cards := grid_cards(viewport_h, grid)
-	if cards.size() < 3:
-		return
-	_lay_audio_card(cards[0] as Dictionary, compact)
-	_lay_match_card(cards[1] as Dictionary, compact)
-	_lay_display_card(cards[2] as Dictionary, compact)
-
-
-func _lay_audio_card(card: Dictionary, compact: bool) -> void:
-	var cx: float = float(card["x"])
-	var cy: float = float(card["y"])
-	var cw: float = float(card["w"])
-	view._audio_card.position = Vector2(cx, cy)
-	view._audio_card.size = Vector2(cw, float(card["h"]))
-	var left := cx + CARD_PAD
-	var inner := cw - 2.0 * CARD_PAD
-	view._audio_head.position = Vector2(left, cy + CARD_PAD)
-	view._audio_head.size = Vector2(inner, CARD_HEAD_H)
-	var y := cy + CARD_PAD + CARD_HEAD_H + CARD_HEAD_GAP
-	var head_h: float = COMPACT_HEAD_H if compact else FULL_HEAD_H
-	_place_head(left, y, inner, head_h, 18.0 if compact else 22.0)
-	y += head_h + (4.0 if compact else 8.0)
-	_place_music(left, y, inner)
-	y += ROW_H + 4.0
-	view._ascale_row.visible = not compact
-	if compact:
-		return
-	view._ascale_row.position = Vector2(left, y)
-	view._ascale_row.size = Vector2(inner, 18.0)
-	view.scale_low.position = Vector2.ZERO
-	view.scale_low.size = Vector2(inner * 0.5, 18.0)
-	view.scale_high.position = Vector2(inner * 0.5, 0.0)
-	view.scale_high.size = Vector2(inner * 0.5, 18.0)
-	y += 18.0
-	view.audio_hint.position = Vector2(left, y)
-	view.audio_hint.size = Vector2(inner, 18.0)
-
-
-func _lay_match_card(card: Dictionary, compact: bool) -> void:
-	var cx: float = float(card["x"])
-	var cy: float = float(card["y"])
-	var cw: float = float(card["w"])
-	view._match_card.position = Vector2(cx, cy)
-	view._match_card.size = Vector2(cw, float(card["h"]))
-	var left := cx + CARD_PAD
-	var inner := cw - 2.0 * CARD_PAD
-	view._match_head.position = Vector2(left, cy + CARD_PAD)
-	view._match_head.size = Vector2(inner, CARD_HEAD_H)
-	var y := cy + CARD_PAD + CARD_HEAD_H + CARD_HEAD_GAP
-	var row_h: float = ROW_H if compact else ROW_H + 8.0
-	var gap: float = 4.0 if compact else 8.0
-	_place_hud(left, y, inner, row_h, 0.0 if compact else 22.0, 0.0 if compact else 4.0)
-	y += row_h + gap
-	_place_divider(view._mid_divider, left, y, inner)
-	y += 1.0 + gap
-	_place_mode(left, y, inner, row_h, 0.0 if compact else 4.0)
-	view._top_divider.visible = false
-	view._currency_divider.visible = false
-
-
-func _lay_display_card(card: Dictionary, compact: bool) -> void:
-	var cx: float = float(card["x"])
-	var cy: float = float(card["y"])
-	var cw: float = float(card["w"])
-	view._display_card.position = Vector2(cx, cy)
-	view._display_card.size = Vector2(cw, float(card["h"]))
-	var left := cx + CARD_PAD
-	var inner := cw - 2.0 * CARD_PAD
-	view._display_head.position = Vector2(left, cy + CARD_PAD)
-	view._display_head.size = Vector2(inner, CARD_HEAD_H)
-	var y := cy + CARD_PAD + CARD_HEAD_H + CARD_HEAD_GAP
-	var row_h: float = currency_row_h(inner) + (0.0 if compact else 8.0)
-	_place_currency(left, y, inner, row_h, 0.0 if compact else 4.0)

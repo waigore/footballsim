@@ -3,27 +3,11 @@ extends RefCounted
 
 
 static func is_custom_ref(raw: Variant) -> bool:
-	if raw is Dictionary:
-		var row: Dictionary = raw
-		return row.has("format") or row.has("doc") or row.has("competition") \
-			or str(row.get("id", "")).begins_with("custom:")
-	var text := str(raw)
-	if text.begins_with("custom:"):
-		return true
-	if PLDatabase.row("SELECT 1 AS n FROM competition WHERE id = ?;", [text]).is_empty() \
-			and FileAccess.file_exists(CustomCompetitionStore.path_for(text)):
-		return true
-	return false
+	return LeagueSeasonCustom.is_custom_ref(raw)
 
 
 static func build_for_context(ctx: Dictionary, cid: String, index: int) -> Dictionary:
-	var comp_rules := LeagueRules.defaults(str(ctx["saved_mode"]), "", cid)
-	if CustomCompetitionSchema.custom_id(cid) != "":
-		for raw in ctx.get("custom_docs", []):
-			if str((raw as Dictionary).get("id", "")) == CustomCompetitionSchema.custom_id(cid):
-				comp_rules = CustomCompetitionInstall.build_league_rules(
-					(raw as Dictionary)["doc"], str(ctx["saved_mode"]), cid)
-				break
+	var comp_rules := LeagueSeasonCustom.rules_for(ctx, cid, str(ctx["saved_mode"]))
 	var info := {"mode": "opening", "years": 0}
 	var start := str(ctx.get("season_start", ""))
 	if SeasonStart.valid(start):
@@ -71,12 +55,7 @@ static func custom_fixtures(ctx: Dictionary, save: LeagueSave) -> Dictionary:
 		var cid := CustomCompetitionInstall.internal_id(id)
 		var rules: Dictionary = save.rules_for(cid)
 		if rules.is_empty():
-			var doc: Dictionary = {}
-			for raw in ctx.get("custom_docs", []):
-				if str((raw as Dictionary).get("id", "")) == id:
-					doc = (raw as Dictionary)["doc"]
-			rules = CustomCompetitionInstall.build_league_rules(doc,
-				str(ctx["saved_mode"]), cid)
+			rules = LeagueSeasonCustom.rules_for(ctx, cid, str(ctx["saved_mode"]))
 		var fixtures := CustomCompetitionFixtures.custom_fixtures(str(ctx["saved_mode"]), rules,
 			int(ctx["seed"]) + (base_index + j) * 97, cid)
 		if fixtures.is_empty():

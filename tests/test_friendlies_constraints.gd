@@ -124,6 +124,70 @@ func test_the_corpus_holds_a_must_miss_control() -> void:
 	assert_true(not controls.is_empty(), "the corpus holds no must-miss control plant")
 
 
+func test_an_all_midseason_modern_save_stays_green_and_runs_modern_checks() -> void:
+	var season = _fresh("midseason_oracle")
+	assert_not_null(season, "the save did not open")
+	PLDatabase.execute("UPDATE save_meta SET value = ? WHERE key = 'season_alignment';",
+		[JSON.stringify({"PL": {"mode": "midseason"}, "LL": {"mode": "midseason"}})])
+	PLDatabase.execute(
+		"DELETE FROM save_meta WHERE key IN ('friendly_windows', 'friendly_tour_cycle');")
+	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
+	assert_true(FriendliesCalendarScopes.modern_windows() is Dictionary,
+		"a modern all-mid-season save fell back to legacy mode")
+	var report := FriendliesConstraints.scan("friendlies")
+	assert_true(_ids(report).has("C-FRIEND-09"),
+		"mid-season club friendlies were not reported: %s" % JSON.stringify(_ids(report)))
+	FriendliesWindows.clear_friendlies("")
+	var earliest := str(PLDatabase.row(
+		"SELECT MIN(kickoff) AS d FROM league_fixture WHERE status <> 'played';").get("d", ""))
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO save_meta (key, value) VALUES ('current_date', ?);", [earliest])
+	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
+	report = FriendliesConstraints.scan("friendlies")
+	assert_true(bool(report.get("ok", false)),
+		"the all-mid-season save tripped the oracle: %s"
+		% JSON.stringify(report.get("breaches")))
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO save_meta (key, value) VALUES ('current_date', '2099-01-01');")
+	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
+	report = FriendliesConstraints.scan("friendlies")
+	assert_true(_ids(report).has("C-FRIEND-11"),
+		"the opening clock check was skipped for an all-mid-season save: %s"
+		% JSON.stringify(_ids(report)))
+
+
+func test_the_oracle_reads_the_stored_tour_cycle() -> void:
+	var season = _fresh("stored_tour_cycle")
+	assert_not_null(season, "the save did not open")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO save_meta (key, value) VALUES ('friendly_windows', "
+		+ "'{\"PL\": {\"start\": \"2026-07-25\", \"end\": \"2026-08-14\", \"mw1\": "
+		+ "\"2026-08-15\"}, \"LL\": {\"start\": \"2026-07-25\", \"end\": \"2026-08-14\", "
+		+ "\"mw1\": \"2026-08-15\"}}');")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO save_meta (key, value) VALUES ('friendly_tour_cycle', "
+		+ "'south_america');")
+	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
+	assert_true(FriendliesCalendarScopes.modern_windows() is Dictionary,
+		"the stored-cycle test did not enter the modern branch")
+	assert_eq(FriendliesCalendarScopes.tour_cycle(), "south_america",
+		"the oracle ignored the stored tour cycle")
+	var report := FriendliesConstraints.scan("friendlies")
+	assert_true(_ids(report).has("C-FRIEND-08"),
+		"the stored tour cycle did not drive the tour cup check: %s"
+		% JSON.stringify(_ids(report)))
+	PLDatabase.execute(
+		"UPDATE save_meta SET value = 'moon' WHERE key = 'friendly_tour_cycle';")
+	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
+	assert_eq(FriendliesCalendarScopes.tour_cycle(), "europe",
+		"an unknown stored tour cycle was not ignored")
+
+
 func test_an_unknown_scope_fails_closed() -> void:
 	var report := FriendliesConstraints.scan("moon")
 	assert_false(bool(report.get("ok", true)), "an unknown scope passed")

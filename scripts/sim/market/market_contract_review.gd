@@ -106,6 +106,9 @@ static func _expire(row: Dictionary, season_index: int) -> void:
 			str(row["end_date"])])
 	PLDatabase.execute("DELETE FROM league_absence WHERE player_id = ?;", [player_id])
 	PLDatabase.execute("DELETE FROM league_discipline WHERE player_id = ?;", [player_id])
+	PLDatabase.execute(
+		"INSERT INTO save_meta (key, value) VALUES ('fast_roster_gen', '1') "
+		+ "ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT);")
 
 
 static func _forget_missing() -> int:

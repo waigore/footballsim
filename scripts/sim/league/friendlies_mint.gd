@@ -41,7 +41,7 @@ static func _run_legacy(season: LeagueSeason) -> Dictionary:
 	if str(save.meta.get(Friendlies.META_KEY, "")) == str(season_index) \
 			and not _friendly_ids().is_empty():
 		return {"ok": true, "skipped": true}
-	var league_ids: Array = save.actives.duplicate()
+	var league_ids: Array = save.full_actives()
 	var first_league := _first_league_date(league_ids)
 	if first_league == "":
 		return {"ok": false, "reason": "no_league_fixtures"}

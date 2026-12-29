@@ -1,4 +1,4 @@
-class_name SeasonMidseasonPreloadStep
+class_name SeasonMidseasonPreload
 extends RefCounted
 
 

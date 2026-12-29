@@ -5,7 +5,6 @@ extends RefCounted
 const HEADER := LeagueChrome.HEADER
 
 const CARD_H := 84.0
-const CARD_GAP := 8.0
 const NOTE_TOP := 22.0
 
 const DRAW_W := 150.0
@@ -51,6 +50,11 @@ func cups_layout(vp: Vector2, view: Dictionary) -> Array:
 	var y := HEADER + NOTE_TOP
 	var w := vp.x - 48.0
 	var card_h: float = UiChrome.tap_h(CARD_H, touch)
+	var grid := ResponsiveGrid.layout(vp)
+	var cols := int(grid["cols"])
+	var xs: Array = grid["xs"]
+	var cell_w := float(grid["cell_w"])
+	var gutter := float(grid["gutter"])
 	var winners: Array = []
 	for cup in view.get("cups", []):
 		var wid := str((cup as Dictionary).get("winner_id", ""))
@@ -67,33 +71,46 @@ func cups_layout(vp: Vector2, view: Dictionary) -> Array:
 		items.append({"id": "", "kind": "note", "label": note,
 			"rect": Rect2(24.0, y, w, 24.0)})
 		y += 30.0
-	for cup in view.get("cups", []):
-		var row: Dictionary = cup
-		var rect := Rect2(24.0, y, w, card_h)
-		var winner_id := str(row.get("winner_id", ""))
-		items.append({"id": "cup:" + str(row["id"]), "kind": "cup_card", "cup": row,
-			"club": EntityLabel.club(winner_id, str(row.get("winner", ""))), "rect": rect})
-		if bool(row.get("pending_draw", false)):
-			var chip_w: float = minf(DRAW_W, w * 0.34)
-			var chip_h: float = UiChrome.tap_h(24.0, touch)
-			items.append({"id": "cupdraw:" + str(row["id"]), "kind": "chip", "label": "REVEAL DRAW",
-				"rect": Rect2(rect.end.x - chip_w - 10.0, rect.end.y - chip_h - 6.0,
-					chip_w, chip_h)})
-		y += card_h + CARD_GAP
+	var cups: Array = view.get("cups", [])
+	for start in range(0, cups.size(), cols):
+		var top := y
+		for offset in range(cols):
+			var index := start + offset
+			if index >= cups.size():
+				break
+			var row: Dictionary = cups[index]
+			var rect := Rect2(float(xs[offset]), top, cell_w, card_h)
+			var winner_id := str(row.get("winner_id", ""))
+			items.append({"id": "cup:" + str(row["id"]), "kind": "cup_card", "cup": row,
+				"club": EntityLabel.club(winner_id, str(row.get("winner", ""))), "rect": rect})
+			if bool(row.get("pending_draw", false)):
+				var chip_w: float = minf(DRAW_W, cell_w * 0.34)
+				var chip_h: float = UiChrome.tap_h(24.0, touch)
+				items.append({"id": "cupdraw:" + str(row["id"]), "kind": "chip",
+					"label": "REVEAL DRAW",
+					"rect": Rect2(rect.end.x - chip_w - 10.0, rect.end.y - chip_h - 6.0,
+						chip_w, chip_h)})
+		y = top + card_h + gutter
 	var preseason: Array = view.get("preseason", [])
 	if not preseason.is_empty():
 		y += 6.0
 		items.append({"id": "", "kind": "caption", "label": "PRE-SEASON",
 			"rect": Rect2(24.0, y, w, 18.0)})
 		y += 24.0
-		for raw in preseason:
-			var row: Dictionary = raw
-			var rect := Rect2(24.0, y, w, card_h)
-			var winner_id := str(row.get("winner_id", ""))
-			items.append({"id": LeagueCompDoors.PREFIX + str(row["id"]),
-				"kind": "cup_card", "cup": row,
-				"club": EntityLabel.club(winner_id, str(row.get("winner", ""))), "rect": rect})
-			y += card_h + CARD_GAP
+		for start in range(0, preseason.size(), cols):
+			var top := y
+			for offset in range(cols):
+				var index := start + offset
+				if index >= preseason.size():
+					break
+				var row: Dictionary = preseason[index]
+				var rect := Rect2(float(xs[offset]), top, cell_w, card_h)
+				var winner_id := str(row.get("winner_id", ""))
+				items.append({"id": LeagueCompDoors.PREFIX + str(row["id"]),
+					"kind": "cup_card", "cup": row,
+					"club": EntityLabel.club(winner_id, str(row.get("winner", ""))),
+					"rect": rect})
+			y = top + card_h + gutter
 	items.append(LeagueExtra.back_item(touch))
 	items.append({"id": "continue", "kind": "button", "label": "CONTINUE", "primary": true,
 		"pinned": true, "rect": LeagueExtra.primary_rect(vp, 140.0, touch)})

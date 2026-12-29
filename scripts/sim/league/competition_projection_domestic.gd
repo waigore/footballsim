@@ -37,7 +37,7 @@ static func outcomes(season: LeagueSeason, competition_id: String, rules: Dictio
 	if LeagueTiers.country_of(competition_id) == "Italy" and LeagueGroups.grouped(rules) \
 			and season != null and season.save != null:
 		parent_tiers = LeagueItalyPyramid.parent_tiers(season, season.save.actives)
-	var plan := promotion_plan(rules, rows, competition_id, parent_tiers)
+	var plan := CompetitionProjectionPlan.build(rules, rows, competition_id, parent_tiers)
 	var size: int = int(rules.get("clubs", rows.size())) if LeagueGroups.grouped(rules) \
 		else rows.size()
 	var context := _outcome_context(season, competition_id, rules, size, plan, parent_tiers)
@@ -86,7 +86,7 @@ static func _banded_row(row: Dictionary, index: int, context: Dictionary) -> Dic
 		"club_id": str(row.get("club_id", "")),
 		"position": int(row.get("position", index + 1)),
 		"group": str(row.get("group", "")),
-		"filial": is_filial(row),
+		"filial": CompetitionProjectionPlan.is_filial(row),
 		"band": "",
 		"label": "",
 		"reason": "",
@@ -173,117 +173,6 @@ static func fill(entry: Dictionary, band: String, label: String, reason: String)
 	entry["band"] = band
 	entry["label"] = label
 	entry["reason"] = reason
-
-
-static func promotion_plan(rules: Dictionary, rows: Array,
-		competition_id: String = "", parent_tiers: Dictionary = {}) -> Dictionary:
-	if LeagueGroups.grouped(rules):
-		return _grouped_plan(rules, rows, competition_id, parent_tiers)
-	var up := int(rules.get("promotion_places", 0))
-	var up_playoff := int(rules.get("promotion_playoff_places", 0))
-	var eligible: Array = []
-	for index in range(rows.size()):
-		if is_filial(rows[index]):
-			continue
-		eligible.append(index)
-	var automatic_indexes: Array = eligible.slice(0, up)
-	var playoff_indexes: Array = []
-	if playoff_open(rules, rows):
-		playoff_indexes = eligible.slice(up, up + up_playoff)
-	var automatic := club_ids(rows, automatic_indexes)
-	var playoff := club_ids(rows, playoff_indexes)
-	var last_by_group := {}
-	_note_last(rows, automatic_indexes, last_by_group)
-	_note_last(rows, playoff_indexes, last_by_group)
-	return {"automatic": automatic, "playoff": playoff,
-		"last_by_group": last_by_group, "window": up + up_playoff}
-
-
-static func _grouped_plan(rules: Dictionary, rows: Array,
-		competition_id: String, parent_tiers: Dictionary = {}) -> Dictionary:
-	var up := int(rules.get("promotion_places", 0))
-	var up_playoff := int(rules.get("promotion_playoff_places", 0))
-	var italy := LeagueTiers.country_of(competition_id) == "Italy"
-	var target := LeagueTiers.above(competition_id)
-	var groups: Array = []
-	for raw in rows:
-		var group := str((raw as Dictionary).get("group", ""))
-		if not groups.has(group):
-			groups.append(group)
-	var automatic: Array = []
-	var playoff: Array = []
-	var last_by_group := {}
-	for group in groups:
-		var eligible: Array = []
-		for index in range(rows.size()):
-			var row: Dictionary = rows[index]
-			if str(row.get("group", "")) != str(group):
-				continue
-			var club := str(row.get("club_id", ""))
-			if italy:
-				var senior := str(row.get("club_reserve_of", ""))
-				var parent_tier: String = str(parent_tiers.get(senior, "")) \
-					if senior != "" else ""
-				if not LeagueItalyPyramid.eligible(club, target, parent_tier):
-					continue
-			elif is_filial(row):
-				continue
-			eligible.append(index)
-		var auto_indexes: Array = eligible.slice(0, up)
-		var playoff_indexes: Array = []
-		if playoff_open(rules, rows):
-			playoff_indexes = eligible.slice(up, up + up_playoff)
-		automatic.append_array(club_ids(rows, auto_indexes))
-		playoff.append_array(club_ids(rows, playoff_indexes))
-		_note_last(rows, auto_indexes, last_by_group)
-		_note_last(rows, playoff_indexes, last_by_group)
-	return {"automatic": automatic, "playoff": playoff,
-		"last_by_group": last_by_group, "window": up + up_playoff}
-
-
-static func _note_last(rows: Array, indexes: Array, out: Dictionary) -> void:
-	for raw in indexes:
-		var index := int(raw)
-		var row: Dictionary = rows[index]
-		var group := str(row.get("group", ""))
-		var position := int(row.get("position", index + 1))
-		out[group] = maxi(int(out.get(group, 0)), position)
-
-
-static func club_ids(rows: Array, indexes: Array) -> Array:
-	var out: Array = []
-	for index in indexes:
-		out.append(str((rows[int(index)] as Dictionary).get("club_id", "")))
-	return out
-
-
-static func playoff_open(rules: Dictionary, rows: Array) -> bool:
-	var gap := int(rules.get("promotion_skip_gap", 0))
-	var at := int(rules.get("promotion_places", 0))
-	if gap <= 0 or rows.size() <= at + 1:
-		return true
-	return int((rows[at] as Dictionary).get("points", 0)) \
-		- int((rows[at + 1] as Dictionary).get("points", 0)) < gap
-
-
-static func eligible_positions(rows: Array, count: int, from: int) -> Array:
-	var out: Array = []
-	if count <= 0:
-		return out
-	for index in range(from, rows.size()):
-		if out.size() >= count:
-			break
-		var row: Dictionary = rows[index]
-		if is_filial(row):
-			continue
-		out.append(str(row.get("club_id", "")))
-	return out
-
-
-static func is_filial(row: Dictionary) -> bool:
-	if bool(row.get("filial", false)):
-		return true
-	return str(row.get("club_reserve_of", "")) != ""
 
 
 static func entry_label(rules: Dictionary) -> String:

@@ -5,6 +5,7 @@ const EDGE := 24.0
 const ROW_H := 44.0
 const GAP := 12.0
 const PAD := 12.0
+const CARD_MAX_W := 720.0
 const CARD_H := 150.0
 const BAD_H := 104.0
 const BANNER_H := 48.0
@@ -37,10 +38,10 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 		view._title.size = Vector2(maxf(vp.x - 2.0 * EDGE, 1.0), 32.0)
 		_fit_title(22)
 		top += 32.0 + GAP * 0.5
-	var content_w: float = ResponsiveGrid.usable_width(vp)
+	var content_w := minf(CARD_MAX_W, vp.x - 2.0 * EDGE)
 	view._banner.visible = view.banner_text != ""
 	if view._banner.visible:
-		view._banner.position = Vector2(EDGE, top)
+		view._banner.position = Vector2((vp.x - content_w) * 0.5, top)
 		view._banner.size = Vector2(content_w, BANNER_H)
 		view._banner_text.position = Vector2(PAD, 0.0)
 		view._banner_text.size = Vector2(maxf(content_w - ROW_H - 2.0 * PAD, 1.0), BANNER_H)
@@ -49,7 +50,7 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 		top += BANNER_H + GAP
 	view._body.position = Vector2(0.0, top)
 	view._body.size = Vector2(vp.x, maxf(vp.y - top, 1.0))
-	_lay_body(vp)
+	_lay_body(minf(CARD_MAX_W, vp.x - 2.0 * EDGE))
 	view.scroll = clampf(view.scroll, 0.0, view.max_scroll())
 	view._shift()
 
@@ -69,68 +70,36 @@ func _fit_title(px: int) -> bool:
 		text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= view._title.size.x
 
 
-func _lay_body(vp: Vector2) -> void:
-	var grid := ResponsiveGrid.layout(vp, ResponsiveGrid.MIN_COL_W, ResponsiveGrid.MAX_COLS)
-	var x0: float = float(grid["x0"])
-	var usable: float = float(grid["usable_w"])
-	var cell_w: float = float(grid["cell_w"])
-	var cols: int = int(grid["cols"])
-	var gutter: float = float(grid["gutter"])
-	var children: Array = view._body.get_children()
+func _lay_body(wide: float) -> void:
+	var x: float = (view.size.x - wide) * 0.5
 	var y := 0.0
-	var i := 0
-	while i < children.size():
-		var node := children[i] as Control
-		if _in_grid(node):
-			var run: Array = []
-			while i < children.size() and _in_grid(children[i] as Control):
-				run.append(children[i] as Control)
-				i += 1
-			y = _lay_run(run, x0, cell_w, cols, gutter, y)
-			continue
-		node.set_meta("rest_y", y)
-		node.position = Vector2(x0, y)
-		if node is DoorButton:
-			node.size = Vector2(usable, ROW_H)
-			y += ROW_H + GAP * 2.0
-		else:
-			node.size = Vector2(usable, 32.0)
-			y += 32.0 + GAP * 0.5
-		i += 1
 	var bottom := 0.0
-	for child in children:
+	for child in view._body.get_children():
 		var node := child as Control
-		bottom = maxf(bottom, float(node.get_meta("rest_y", 0.0)) + node.size.y)
+		node.set_meta("rest_y", y)
+		node.position = Vector2(x, y)
+		var step := GAP
+		if node.name.begins_with("Card_"):
+			node.size = Vector2(wide, CARD_H)
+			_lay_card(node, wide)
+			bottom = maxf(bottom, y + CARD_H)
+			step = CARD_H + GAP
+		elif node.name.begins_with("Bad_"):
+			node.size = Vector2(wide, BAD_H)
+			_lay_bad(node, wide)
+			bottom = maxf(bottom, y + BAD_H)
+			step = BAD_H + GAP
+		elif node is DoorButton:
+			node.size = Vector2(minf(wide, 300.0), ROW_H)
+			node.position.x = (view.size.x - node.size.x) * 0.5
+			bottom = maxf(bottom, y + ROW_H)
+			step = ROW_H + GAP * 2.0
+		else:
+			node.size = Vector2(wide, 32.0)
+			bottom = maxf(bottom, y + 32.0)
+			step = 32.0 + GAP * 0.5
+		y += step
 	view._content_h = bottom
-
-
-static func _in_grid(node: Control) -> bool:
-	return node.name.begins_with("Card_") or node.name.begins_with("Bad_")
-
-
-func _lay_run(run: Array, x0: float, cell_w: float, cols: int, gutter: float,
-		y: float) -> float:
-	var at := 0
-	while at < run.size():
-		var end: int = mini(at + cols, run.size())
-		var row_h := 0.0
-		for index in range(at, end):
-			var item := run[index] as Control
-			row_h = maxf(row_h, CARD_H if item.name.begins_with("Card_") else BAD_H)
-		for index in range(at, end):
-			var item := run[index] as Control
-			var col: int = index - at
-			var item_h: float = CARD_H if item.name.begins_with("Card_") else BAD_H
-			item.set_meta("rest_y", y)
-			item.position = Vector2(x0 + float(col) * (cell_w + gutter), y)
-			item.size = Vector2(cell_w, item_h)
-			if item.name.begins_with("Card_"):
-				_lay_card(item, cell_w)
-			else:
-				_lay_bad(item, cell_w)
-		y += row_h + GAP
-		at = end
-	return y
 
 
 func _lay_card(card: Control, wide: float) -> void:

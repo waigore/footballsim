@@ -96,42 +96,55 @@ func test_the_doors_sit_inside_the_viewport() -> void:
 				assert_lte(r.end.y, vp.y + 0.01, "the %s door runs off the bottom at %s" % [id, vp])
 
 
-func test_the_menu_doors_follow_the_shared_grid() -> void:
+func test_the_classic_menu_columns_and_door_widths() -> void:
 	var cases := [
-		[Vector2(1600, 900), 3],
-		[Vector2(1649, 900), 3],
-		[Vector2(1280, 720), 3],
-		[Vector2(1024, 600), 3],
-		[Vector2(913, 411), 2],
-		[Vector2(411, 914), 1],
+		[DESKTOP, 1, 340.0, 96.0],
+		[Vector2(1649, 900), 1, 340.0, 96.0],
+		[Vector2(1280, 720), 1, 340.0, 89.6],
+		[TABLET, 1, 340.0, 71.68],
+		[Vector2(960, 900), 1, 340.0, 67.2],
+		[PHONE, 2, 300.0, 63.91],
+		[Vector2(640, 360), 2, 269.2, 44.8],
+		[Vector2(640, 300), 2, 269.2, 44.8],
+		[PORTRAIT, 1, 340.0, 28.77],
+		[Vector2(375, 812), 1, 322.5, 26.25],
 	]
 	for entry in cases:
 		var vp: Vector2 = entry[0]
 		var cols: int = int(entry[1])
-		var grid := ResponsiveGrid.layout(vp, MenuLayout.MIN_COL_W, MenuLayout.MAX_COLS)
-		assert_eq(int(grid["cols"]), cols,
-			"the menu chose the wrong column count at %s" % vp)
-		var cell_w: float = float(grid["cell_w"])
-		_open(vp, false)
-		var ids := MenuLayout.door_ids(false, false)
-		for i in range(ids.size()):
-			var r: Rect2 = sheet.rect_for(str(ids[i]))
-			assert_almost_eq(r.position.x,
-				ResponsiveGrid.cell_x(i, cols, cell_w, ResponsiveGrid.GUTTER, 24.0), 0.01,
-				"door %d left its column at %s" % [i, vp])
-			assert_almost_eq(r.size.x, cell_w, 0.01,
-				"door %d lost its cell width at %s" % [i, vp])
-			assert_lte(r.end.x, vp.x - 24.0 + 0.01,
-				"door %d crossed the right margin at %s" % [i, vp])
-			if i % cols == 0:
-				continue
-			var prior: Rect2 = sheet.rect_for(str(ids[i - 1]))
-			assert_almost_eq(r.position.y, prior.position.y, 0.01,
-				"door %d wrapped early at %s" % [i, vp])
-		var first: Rect2 = sheet.rect_for(str(ids[0]))
-		var last: Rect2 = sheet.rect_for(str(ids[cols - 1]))
-		assert_almost_eq(first.position.x, 24.0, 0.01, "the first door lost the left margin")
-		assert_almost_eq(last.end.x, vp.x - 24.0, 0.01, "the last column lost the right margin")
+		var w: float = float(entry[2])
+		var mx: float = float(entry[3])
+		var doors: Array = MenuLayout.layout(vp, false, false)["doors"]
+		var first: Rect2 = (doors[0] as Dictionary)["rect"]
+		var second: Rect2 = (doors[1] as Dictionary)["rect"]
+		assert_almost_eq(first.position.x, mx, 0.01, "the menu margin drifted at %s" % vp)
+		assert_almost_eq(first.size.x, w, 0.01, "the door width drifted at %s" % vp)
+		if cols == 2:
+			assert_almost_eq(second.position.y, first.position.y, 0.01,
+				"the menu did not fall back to two columns at %s" % vp)
+			assert_almost_eq(second.position.x, mx + w + MenuLayout.COL_GAP, 0.01,
+				"the second menu column drifted at %s" % vp)
+		else:
+			assert_gt(second.position.y, first.position.y,
+				"the menu wrapped early at %s" % vp)
+
+
+func test_the_classic_menu_layout_ignores_display_density() -> void:
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestPanelGrid.sync(density)
+		var row: Array = []
+		for vp in VIEWPORTS + [Vector2(640, 360)]:
+			_open(vp, false)
+			for id in MenuLayout.door_ids(false):
+				var r: Rect2 = sheet.rect_for(str(id))
+				row.append([r.position.x, r.size.x])
+			var first: Rect2 = sheet.rect_for("start")
+			var second: Rect2 = sheet.rect_for("new_league")
+			row.append(is_equal_approx(first.position.y, second.position.y))
+		seen.append(row)
+	TestPanelGrid.sync(1.0)
+	assert_eq(seen[0], seen[1], "the menu layout moved with display density")
 
 
 func test_the_doors_do_not_overlap() -> void:

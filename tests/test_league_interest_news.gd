@@ -295,6 +295,66 @@ func _item(items: Array, id: String) -> Dictionary:
 	return {}
 
 
+func test_the_card_grid_uses_responsive_columns_at_both_densities() -> void:
+	var events: Array = []
+	for i in range(6):
+		events.append({"id": i, "badge": "INJURY", "date": "2026-08-14",
+			"club_id": "C%d" % i, "club_name": "Club %d" % i,
+			"headline": "Headline %d" % i, "detail": "Detail %d" % i,
+			"new": true, "door": "club:C%d" % i, "saga": false})
+	var view := {"touch": false, "date": "2026-08-14", "filter": "", "club": "",
+		"groups": LeagueInterestNewsView.GROUPS,
+		"counts": {"all": 6, "transfers": 0, "injuries": 6, "suspensions": 0, "jobs": 0},
+		"new_count": 6, "clubs": [], "events": events}
+	var viewports := [Vector2(1600, 900), Vector2(1649, 900), Vector2(1280, 720),
+		Vector2(1024, 600), Vector2(913, 411), Vector2(411, 914)]
+	var expected := [3, 3, 2, 2, 1, 1]
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestUiGridProbe.sync(density)
+		var row: Array = []
+		for i in range(viewports.size()):
+			var vp: Vector2 = viewports[i]
+			var items: Array = LeagueInterestNewsSheet.new().layout(vp, view)
+			var cards: Array = []
+			for item in items:
+				if str((item as Dictionary).get("kind", "")) == "interest_card":
+					cards.append((item as Dictionary)["rect"] as Rect2)
+			assert_eq(cards.size(), 6, "the sheet dropped a card at %s" % vp)
+			var grid := TestUiGridProbe.layout(vp)
+			var cols := int(grid["cols"])
+			var cell_w := float(grid["cell_w"])
+			assert_eq(cols, expected[i], "news chose the wrong columns at %s" % vp)
+			for j in range(cards.size()):
+				var rect: Rect2 = cards[j]
+				assert_almost_eq(rect.size.x, cell_w, 0.01,
+					"a news card width drifted at %s" % vp)
+				assert_almost_eq(rect.position.x,
+					TestUiGridProbe.cell_x(j % cols, cols, cell_w), 0.01,
+					"a news card left its column at %s" % vp)
+				assert_gte(rect.position.x, TestUiGridProbe.MARGIN - 0.01,
+					"a news card crossed the left margin at %s" % vp)
+				assert_lte(rect.end.x, vp.x - TestUiGridProbe.MARGIN + 0.01,
+					"a news card crossed the right margin at %s" % vp)
+			for a in range(cards.size()):
+				for b in range(a + 1, cards.size()):
+					assert_false((cards[a] as Rect2).intersects(cards[b] as Rect2),
+						"two news cards overlap at %s" % vp)
+			row.append([cols, cell_w, cards[0].position.x])
+		seen.append(row)
+	TestUiGridProbe.sync(1.0)
+	assert_eq(seen[0], seen[1], "the news card columns moved with display density")
+	var phone_view: Dictionary = view.duplicate(true)
+	phone_view["touch"] = true
+	var phone_items: Array = LeagueInterestNewsSheet.new().layout(Vector2(411, 914),
+		phone_view)
+	for item in phone_items:
+		if str((item as Dictionary).get("kind", "")) == "interest_card":
+			assert_gte(((item as Dictionary)["rect"] as Rect2).size.y, TestUiGridProbe.TAP_H,
+				"a phone news card is under a finger")
+			break
+
+
 class FakeNewsScreen:
 	const MODE_INTEREST_NEWS := "interest_news"
 	const MODE_REPORT := "report"

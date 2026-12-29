@@ -56,6 +56,18 @@ func test_a_grown_name_door_slides_off_a_neighbouring_toggle() -> void:
 	assert_true(rect.encloses(name_rect), "sliding right uncovered the name")
 
 
+func test_a_grown_name_door_slides_under_a_toggle_above() -> void:
+	var card := Rect2(24, 90, 700, 108)
+	var name_rect := Rect2(400, 150, 40, 16)
+	var toggle := Rect2(360, 100, 74, 44)
+	var out := NameTapFit.fit([_door("club:A", name_rect)],
+		[_door("fixture:x", card), _door("toggle:x", toggle)])
+	var rect: Rect2 = out[0]["rect"]
+	assert_false(rect.intersects(toggle), "the grown door still covers the toggle above")
+	assert_true(rect.encloses(name_rect), "moving the door down uncovered the name")
+	assert_true(card.encloses(rect), "the moved door spilled out of its card")
+
+
 func test_pinned_doors_never_host_or_push_a_name_door() -> void:
 	var name_rect := Rect2(100, 200, 40, 16)
 	var pinned := {"id": "back", "pinned": true, "rect": Rect2(0, 180, 300, 60)}

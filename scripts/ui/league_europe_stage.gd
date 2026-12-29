@@ -5,9 +5,6 @@ extends RefCounted
 const HEADER := LeagueChrome.HEADER
 const CHIP_H := 24.0
 const TAB_H := 24.0
-const COL_W := 300.0
-const COL_MIN := 256.0
-const COL_GAP := 10.0
 const TIE_H := 62.0
 const TIE_TOUCH_H := 68.0
 const ROW_H := 18.0
@@ -25,9 +22,9 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var items: Array = []
 	var y := HEADER + 6.0
 	items.append_array(_comps(vp, view, y, touch))
-	y += CHIP_H + 6.0
+	y += UiChrome.tap_h(CHIP_H, touch) + 6.0
 	items.append_array(_tabs(vp, view, y, touch))
-	y += TAB_H + 8.0
+	y += UiChrome.tap_h(TAB_H, touch) + 8.0
 	var draw_round := str(view.get("draw_round", ""))
 	var comp := str(view.get("comp", ""))
 	var chip_y := y
@@ -102,30 +99,44 @@ func _rounds(vp: Vector2, view: Dictionary, rounds: Array, empty_label: String, 
 		out.append({"id": "", "kind": "note", "label": "NO %s TIES YET" % empty_label,
 			"rect": Rect2(24.0, y, width, 20.0)})
 		return out
+	var grid := ResponsiveGrid.layout(vp)
+	var cols := int(grid["cols"])
+	var xs: Array = grid["xs"]
+	var cell_w := float(grid["cell_w"])
+	var gutter := float(grid["gutter"])
 	var show := rounds
-	var selected := ""
 	if touch:
-		selected = str(view.get("round", ""))
+		var selected := str(view.get("round", ""))
 		if not _has_round(rounds, selected):
 			selected = str((rounds[0] as Dictionary).get("id", ""))
 		var gap := 6.0
-		var w: float = minf(120.0, (width - gap * float(maxi(rounds.size() - 1, 1))) / float(maxi(rounds.size(), 1)))
+		var w: float = minf(120.0, (width - gap * float(maxi(rounds.size() - 1, 1)))
+			/ float(maxi(rounds.size(), 1)))
 		for i in range(rounds.size()):
 			var row: Dictionary = rounds[i]
 			out.append({"id": "europe:round:" + str(row.get("id", "")), "kind": "tab",
 				"label": LeagueEurope.badge(str(row.get("id", ""))),
 				"selected": str(row.get("id", "")) == selected,
-				"rect": Rect2(24.0 + float(i) * (w + gap), y, w, UiChrome.tap_h(TAB_H, touch))})
+				"rect": Rect2(24.0 + float(i) * (w + gap), y, w,
+					UiChrome.tap_h(TAB_H, touch))})
 		y += UiChrome.tap_h(TAB_H, touch) + 8.0
 		for row in rounds:
 			if str(row.get("id", "")) == selected:
 				show = [row]
-	var col_w: float = minf(vp.x - 48.0, 380.0) if touch \
-		else clampf((width - COL_GAP * float(maxi(rounds.size() - 1, 0))) / float(maxi(rounds.size(), 1)), COL_MIN, COL_W)
-	var x := 24.0
-	for round in show:
-		out.append_array(_column(x, y, col_w, round, touch))
-		x += col_w + COL_GAP
+		out.append_array(_column(float(xs[0]), y, cell_w, show[0] as Dictionary, touch))
+		return out
+	var tie_h: float = TIE_TOUCH_H if touch else TIE_H
+	var start := 0
+	while start < show.size():
+		var count := mini(cols, show.size() - start)
+		var tallest := 0.0
+		for j in range(count):
+			var round: Dictionary = show[start + j]
+			out.append_array(_column(float(xs[j]), y, cell_w, round, touch))
+			tallest = maxf(tallest, 24.0 + float((round.get("ties", []) as Array).size())
+				* (tie_h + 6.0))
+		y += tallest + gutter
+		start += cols
 	return out
 
 
@@ -170,19 +181,37 @@ func _entrants(vp: Vector2, view: Dictionary, y: float, touch: bool) -> Array:
 		out.append({"id": "", "kind": "eu_caption", "label": caption,
 			"rect": Rect2(24.0, y, width, 18.0)})
 		y += 22.0
-	var row_h: float = ROW_TOUCH_H if touch else ROW_H
+	var grid := ResponsiveGrid.layout(vp)
+	var cols := int(grid["cols"])
+	var xs: Array = grid["xs"]
+	var cell_w := float(grid["cell_w"])
+	var row_h: float = UiChrome.tap_h(ROW_H, touch)
 	var round := ""
+	var col := 0
+	var row_top := y
 	for row in rows:
 		var rid := str((row as Dictionary).get("round", ""))
 		if rid != round:
+			if col > 0:
+				y = row_top + row_h + 6.0
+				col = 0
 			round = rid
 			out.append({"id": "", "kind": "eu_group",
 				"label": "%s · %d CLUBS" % [LeagueEurope.badge(rid), _in_round(rows, rid)],
 				"rect": Rect2(24.0, y, width, 18.0)})
 			y += 22.0
+			row_top = y
+		if col == 0:
+			row_top = y
 		out.append({"id": EntityLabel.club_door(str((row as Dictionary).get("club", ""))),
-			"kind": "eu_entrant", "row": row, "rect": Rect2(24.0, y, width, row_h)})
-		y += row_h
+			"kind": "eu_entrant", "row": row,
+			"rect": Rect2(float(xs[col]), row_top, cell_w, row_h)})
+		col += 1
+		if col >= cols:
+			col = 0
+			y = row_top + row_h + 6.0
+	if col > 0:
+		y = row_top + row_h + 6.0
 	for raw_note in view.get("entrants_notes", []):
 		out.append({"id": "", "kind": "note", "label": str(raw_note),
 			"rect": Rect2(24.0, y, width, 18.0)})
@@ -235,11 +264,11 @@ func _names(rect: Rect2, tie: Dictionary, touch: bool) -> Array:
 		if club == "":
 			continue
 		var name := str(tie.get(side + "_name", club))
-		var room: float = rect.size.x - 80.0
+		var room: float = maxf(rect.size.x - 80.0, 40.0)
 		var sized: String = LeagueColumns.fit_name(name, UiChrome.fonts()["bold"], 11, room)
 		var w: float = UiChrome.text_width(UiChrome.fonts()["bold"], sized, 11)
 		out.append({"id": EntityLabel.club_door(club), "kind": "eu_name", "club": club,
-			"rect": Rect2(rect.position.x + 8.0, line - 11.0, w + 20.0, 13.0)})
+			"rect": Rect2(rect.position.x + 8.0, line - 11.0, minf(w + 20.0, room), 13.0)})
 		line += step
 	return out
 

@@ -256,6 +256,97 @@ func test_an_undrawn_stage_says_so() -> void:
 	assert_gte(_of_kind(bracket, "note").size(), 1, "an undrawn Finals section does not say so")
 
 
+func test_the_afc_bracket_rounds_follow_the_grid() -> void:
+	var fake := _fake("afc_bracket_grid", DONE_SNAP)
+	fake.state.europe = {"comp": "ACLE", "tab": "bracket", "round": ""}
+	var view: Dictionary = LeagueAfcView.stage(fake)
+	var viewports := [Vector2(1600, 900), Vector2(1649, 900), Vector2(1280, 720),
+		Vector2(1024, 600), Vector2(913, 411), Vector2(411, 914)]
+	var expected := [3, 3, 2, 2, 1, 1]
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestPanelGrid.sync(density)
+		var row: Array = []
+		for vi in range(viewports.size()):
+			var vp: Vector2 = viewports[vi]
+			var touch := vp.x < 1000.0
+			view["touch"] = touch
+			var items: Array = LeagueAfcStage.layout(vp, view, 80.0)
+			var grid := TestPanelGrid.layout(vp)
+			var cols := int(grid["cols"])
+			var cell_w := float(grid["cell_w"])
+			assert_eq(cols, int(expected[vi]), "AFC bracket columns drifted at %s" % vp)
+			var sections: Array = []
+			var current: Array = []
+			for raw in items:
+				var item: Dictionary = raw
+				var kind := str(item.get("kind", ""))
+				if kind == "eu_group":
+					if not current.is_empty():
+						sections.append(current)
+					current = []
+				elif kind == "eu_col":
+					current.append(item["rect"])
+			if not current.is_empty():
+				sections.append(current)
+			assert_eq(sections.size(), 3, "the AFC bracket lost a section at %s" % vp)
+			for round_index in range(sections.size()):
+				var rounds: Array = sections[round_index]
+				for i in range(rounds.size()):
+					var rect: Rect2 = rounds[i]
+					assert_almost_eq(rect.position.x,
+						TestPanelGrid.cell_x(i % cols, cols, cell_w), 0.01,
+						"an AFC round column left its column at %s" % vp)
+					assert_almost_eq(rect.size.x, cell_w, 0.01,
+						"an AFC round column width drifted at %s" % vp)
+					assert_lte(rect.end.x, vp.x - 24.0 + 0.01,
+						"an AFC round column ran past the margin at %s" % vp)
+					if i % cols > 0:
+						assert_almost_eq(rect.position.y, (rounds[i - 1] as Rect2).position.y,
+							0.01, "an AFC round column row split at %s" % vp)
+					elif i > 0:
+						assert_gt(rect.position.y, (rounds[i - cols] as Rect2).position.y,
+							"an AFC round column row overlaps at %s" % vp)
+			var finals: Array = sections[2]
+			assert_eq(finals.size(), 3, "the AFC Finals lost a round at %s" % vp)
+			var f0: Rect2 = finals[0]
+			var f1: Rect2 = finals[1]
+			var f2: Rect2 = finals[2]
+			if cols == 3:
+				assert_eq(f0.position.y, f1.position.y,
+					"the Finals quarter-final and semi-final did not share a row at %s" % vp)
+				assert_eq(f1.position.y, f2.position.y,
+					"the Finals did not sit on one row at %s" % vp)
+			elif cols == 2:
+				assert_eq(f0.position.y, f1.position.y,
+					"the Finals lost their two-column row at %s" % vp)
+				assert_gt(f2.position.y, f1.position.y,
+					"the Finals final did not wrap at %s" % vp)
+				assert_almost_eq(f2.position.x, f0.position.x, 0.01,
+					"the wrapped Finals final left column zero at %s" % vp)
+			else:
+				assert_gt(f1.position.y, f0.position.y,
+					"the phone Finals did not stack at %s" % vp)
+				assert_gt(f2.position.y, f1.position.y,
+					"the phone Finals did not stack at %s" % vp)
+			for raw in items:
+				var item: Dictionary = raw
+				var kind := str(item.get("kind", ""))
+				if kind == "eu_group" or kind == "note":
+					var band: Rect2 = item["rect"]
+					assert_almost_eq(band.position.x, 24.0, 0.01,
+						"an AFC bracket band left the margin at %s" % vp)
+					assert_almost_eq(band.size.x, vp.x - 48.0, 0.01,
+						"an AFC bracket band lost its width at %s" % vp)
+				if touch and kind == "eu_tie":
+					assert_gte((item["rect"] as Rect2).size.y, 44.0,
+						"a phone AFC tie is under 44 tall at %s" % vp)
+			row.append([cols, cell_w, f0.position.x])
+		seen.append(row)
+	TestPanelGrid.sync(1.0)
+	assert_eq(seen[0], seen[1], "the AFC bracket grid moved with display density")
+
+
 func test_the_actions_route_the_hub_stage_and_tabs() -> void:
 	var fake := _fake("afc_hub_actions", FRESH_SNAP)
 	LeagueAfcActions.open(fake)

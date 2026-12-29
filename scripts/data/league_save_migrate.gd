@@ -6,6 +6,9 @@ static func run() -> void:
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for sql in LeagueSaveDdl.TABLES:
 		PLDatabase.execute(sql)
+	LeagueSaveSchema.add_column("save_competition", "detail", "TEXT NOT NULL DEFAULT 'full'")
+	LeagueSaveSchema.add_column("save_competition", "pending_detail",
+		"TEXT NOT NULL DEFAULT ''")
 	for table in ["league_fixture", "league_table", "league_player_stat"]:
 		LeagueSaveSchema.add_column(table, "competition_id", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("league_fixture", "stage", "TEXT NOT NULL DEFAULT ''")
@@ -75,6 +78,9 @@ static func ensure(save: LeagueSave) -> void:
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for sql in LeagueSaveDdl.TABLES:
 		PLDatabase.execute(sql)
+	LeagueSaveSchema.add_column("save_competition", "detail", "TEXT NOT NULL DEFAULT 'full'")
+	LeagueSaveSchema.add_column("save_competition", "pending_detail",
+		"TEXT NOT NULL DEFAULT ''")
 	for column in LeagueSaveDdl.SIDE_COLUMNS:
 		LeagueSaveSchema.add_column("league_table", column)
 	for table in ["league_fixture", "league_table", "league_player_stat"]:

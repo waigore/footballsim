@@ -82,17 +82,26 @@ func test_every_kind_lands_on_its_layout_rect() -> void:
 			var rect: Rect2 = (results[i] as Dictionary)["rect"]
 			var panel := _shown(sheet.strip._results)[i] as Control
 			assert_eq(panel.position, rect.position, "result %d left its rect at %s" % [i, vp])
-			assert_eq(panel.size, rect.size, "result %d lost its size at %s" % [i, vp])
+			assert_almost_eq(panel.size.x, rect.size.x, 0.01,
+				"result %d lost its width at %s" % [i, vp])
+			assert_almost_eq(panel.size.y, rect.size.y, 0.01,
+				"result %d lost its height at %s" % [i, vp])
 		for i in range(clubs.size()):
 			var rect: Rect2 = (clubs[i] as Dictionary)["rect"]
 			var panel := _shown(sheet.strip._clubs)[i] as Control
 			assert_eq(panel.position, rect.position, "club %d left its rect at %s" % [i, vp])
-			assert_eq(panel.size, rect.size, "club %d lost its size at %s" % [i, vp])
+			assert_almost_eq(panel.size.x, rect.size.x, 0.01,
+				"club %d lost its width at %s" % [i, vp])
+			assert_almost_eq(panel.size.y, rect.size.y, 0.01,
+				"club %d lost its height at %s" % [i, vp])
 		for i in range(removes.size()):
 			var rect: Rect2 = (removes[i] as Dictionary)["rect"]
 			var panel := _shown(sheet.strip._removes)[i] as Control
 			assert_eq(panel.position, rect.position, "REMOVE %d left its rect at %s" % [i, vp])
-			assert_eq(panel.size, rect.size, "REMOVE %d lost its size at %s" % [i, vp])
+			assert_almost_eq(panel.size.x, rect.size.x, 0.01,
+				"REMOVE %d lost its width at %s" % [i, vp])
+			assert_almost_eq(panel.size.y, rect.size.y, 0.01,
+				"REMOVE %d lost its height at %s" % [i, vp])
 		var field: Rect2 = (_of_kind(items, "field")[0] as Dictionary)["rect"]
 		assert_eq(sheet.strip._field.position, field.position, "the field left its rect at %s" % vp)
 		assert_eq(sheet.strip._field.size, field.size, "the field lost its size at %s" % vp)
@@ -456,6 +465,109 @@ func test_a_chip_minted_before_the_rows_still_paints_above_their_plates() -> voi
 		board._lists.size(), board.get_child_count()], counts,
 		"a second identical settle grew the pools")
 	board.queue_free()
+
+
+func _grid_view(alerts: String = "") -> Dictionary:
+	var clubs: Array = []
+	var results: Array = []
+	for i in range(5):
+		clubs.append(_club("ENG-C%d" % i, "Club %d" % i, "C%d" % i))
+		results.append(_club("ENG-R%d" % i, "Result %d" % i, "R%d" % i))
+	return {"query": "x", "clubs": clubs, "results": results, "touch": false,
+		"focus": "", "auto": false, "alerts": alerts, "mask": 0,
+		"categories": LeagueInterestAlerts.CATEGORIES}
+
+
+func test_the_interest_grid_uses_responsive_columns_and_keeps_controls_in_cells() -> void:
+	var view := _grid_view()
+	var viewports := [Vector2(1600, 900), Vector2(1649, 900), Vector2(1280, 720),
+		Vector2(1024, 600), Vector2(913, 411), Vector2(411, 914)]
+	var expected := [3, 3, 2, 2, 1, 1]
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestUiGridProbe.sync(density)
+		var row: Array = []
+		for i in range(viewports.size()):
+			var vp: Vector2 = viewports[i]
+			var items: Array = sheet.layout(vp, view)
+			var grid := TestUiGridProbe.layout(vp)
+			var cols := int(grid["cols"])
+			var cell_w := float(grid["cell_w"])
+			assert_eq(cols, expected[i], "interest chose the wrong columns at %s" % vp)
+			for kind in ["result", "club"]:
+				var cells := _of_kind(items, kind)
+				assert_eq(cells.size(), 5, "the %s grid lost a row at %s" % [kind, vp])
+				for j in range(cells.size()):
+					var rect: Rect2 = (cells[j] as Dictionary)["rect"]
+					assert_almost_eq(rect.size.x, cell_w, 0.01,
+						"a %s cell width drifted at %s" % [kind, vp])
+					assert_almost_eq(rect.position.x,
+						TestUiGridProbe.cell_x(j % cols, cols, cell_w), 0.01,
+						"a %s cell left its column at %s" % [kind, vp])
+					assert_lte(rect.end.x, vp.x - TestUiGridProbe.MARGIN + 0.01,
+						"a %s cell ran off the sheet at %s" % [kind, vp])
+			var controls: Array = []
+			controls.append_array(_of_kind(items, "remove"))
+			controls.append_array(_of_kind(items, "chip"))
+			for j in range(5):
+				var cell: Rect2 = (_of_kind(items, "club")[j] as Dictionary)["rect"]
+				for raw in controls:
+					var item: Dictionary = raw
+					var id := str(item.get("id", ""))
+					if id != "interest:remove:ENG-C%d" % j \
+							and id != "interest:alerts:ENG-C%d" % j \
+							and id != "interest:watchall:ENG-C%d" % j:
+						continue
+					assert_true(cell.encloses(item["rect"] as Rect2),
+						"a club control left its cell at %s" % vp)
+			row.append([cols, cell_w, (_of_kind(items, "club")[0] as Dictionary)["rect"].position.x])
+		seen.append(row)
+	TestUiGridProbe.sync(1.0)
+	assert_eq(seen[0], seen[1], "the interest grid columns moved with display density")
+
+
+func test_an_open_alert_panel_flushes_full_width_below_its_grid_row() -> void:
+	var vp := Vector2(1600, 900)
+	var cards: Array = []
+	for i in range(4):
+		cards.append(_club("ENG-C%d" % i, "Club %d" % i, "C%d" % i))
+	var view := {"query": "x", "clubs": cards, "results": [], "touch": false,
+		"focus": "", "auto": false, "alerts": "ENG-C1", "mask": 0,
+		"categories": LeagueInterestAlerts.CATEGORIES}
+	var items: Array = sheet.layout(vp, view)
+	var clubs := _of_kind(items, "club")
+	assert_eq(clubs.size(), 4, "the grid lost a club row")
+	var first_row_bottom := maxf((clubs[0]["rect"] as Rect2).end.y,
+		maxf((clubs[1]["rect"] as Rect2).end.y, (clubs[2]["rect"] as Rect2).end.y))
+	var ticks: Array = []
+	var reset := Rect2()
+	for raw in items:
+		var item: Dictionary = raw
+		var id := str(item.get("id", ""))
+		if id.begins_with("interest:alert:ENG-C1:"):
+			ticks.append(item["rect"] as Rect2)
+		elif id == "interest:alertreset:ENG-C1":
+			reset = item["rect"] as Rect2
+	assert_eq(ticks.size(), LeagueInterestAlerts.CATEGORIES.size(),
+		"the open alert panel dropped a category")
+	var usable := TestUiGridProbe.usable_width(vp)
+	for rect in ticks:
+		assert_eq((rect as Rect2).position.x, TestUiGridProbe.MARGIN,
+			"an alert tick left the sheet margin")
+		assert_almost_eq((rect as Rect2).size.x, usable, 0.01,
+			"an alert tick is not full width")
+		assert_gte((rect as Rect2).position.y, first_row_bottom - 0.01,
+			"an alert tick rose into its club row")
+		assert_lte((rect as Rect2).end.y, (clubs[3]["rect"] as Rect2).position.y + 0.01,
+			"the next club row rose into the alert panel")
+	assert_gt(reset.size.x, 0.0, "the alert panel lost RESET DEFAULTS")
+	assert_eq(reset.position.x, TestUiGridProbe.MARGIN,
+		"RESET DEFAULTS left the sheet margin")
+	assert_almost_eq(reset.size.x, usable, 0.01, "RESET DEFAULTS is not full width")
+	assert_lte(reset.end.y, (clubs[3]["rect"] as Rect2).position.y + 0.01,
+		"the next club row rose into RESET DEFAULTS")
+	assert_true(ticks.size() > 0 and (ticks[0] as Rect2).position.y >= first_row_bottom - 0.01,
+		"the alert panel did not flush under its own visual row")
 
 
 func test_every_shared_surface_paints_overlays_above_plates_and_cards() -> void:
