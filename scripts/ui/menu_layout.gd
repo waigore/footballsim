@@ -9,10 +9,8 @@ const DOOR_SLACK := 0.05
 const DOOR_FLOOR := 36.0
 const DOOR_MAX := 56.0
 const DOOR_GAP_MAX := 12.0
-const COL_GAP := 12.0
-const COL_MIN := 200.0
-const COL_MAX := 300.0
-const TITLE_ROOM := 120.0
+const MIN_COL_W := 300.0
+const MAX_COLS := 3
 
 const TAGLINE_DROP := 25.0
 const TAGLINE_SIZE := 13
@@ -101,52 +99,55 @@ static func layout(vp: Vector2, has_match_now: bool, has_season_now: bool = fals
 static func _fit(vp: Vector2, has_match_now: bool, has_season_now: bool, font: Font,
 		floor_y: float, bar_shown: bool) -> Dictionary:
 	var compact: bool = vp.y < 620.0
-	var mx: float = clampf(vp.x * 0.07, 24.0, 96.0)
+	var mx: float = ResponsiveGrid.MARGIN
 	var ids := door_ids(has_match_now, has_season_now)
 	var bottom_pad: float = 18.0 if compact else 60.0
-	var cols := columns(vp, ids.size(), bottom_pad, mx, floor_y)
-	var n: float = ceilf(float(ids.size()) / float(cols))
-	var w: float = minf(340.0, vp.x - 2.0 * mx) if cols == 1 \
-		else minf(COL_MAX, (vp.x - 2.0 * mx - COL_GAP) * 0.5)
-
-	var top: float = clampf(minf(vp.y * (0.40 if compact else 0.50),
-		floor_y - bottom_pad - DOOR_MIN * n), 8.0, maxf(floor_y, 8.0))
-	var avail: float = maxf(floor_y - top - bottom_pad, 0.0)
-
-	var min_h: float = DOOR_MIN + DOOR_SLACK
-	var gap: float = clampf((avail - min_h * n) / maxf(n - 1.0, 1.0), 0.0, DOOR_GAP_MAX)
-	var h: float = clampf((avail - gap * (n - 1.0)) / n, min_h, DOOR_MAX)
+	var usable: float = ResponsiveGrid.usable_width(vp)
+	var grid := ResponsiveGrid.layout(vp, MIN_COL_W, MAX_COLS)
+	var cols: int = int(grid["cols"])
+	var w: float = float(grid["cell_w"])
+	var n := 1.0
+	var top := 8.0
+	var gap := 0.0
+	var h := DOOR_MIN
 	var squeezed := false
-	if h * n + gap * maxf(n - 1.0, 0.0) > avail:
-		gap = 0.0
-		if avail / n >= DOOR_MIN:
-			h = min_h
-		else:
-			h = clampf(avail / n, DOOR_FLOOR, DOOR_MAX)
-			squeezed = true
+	for try_cols in range(cols, MAX_COLS + 1):
+		var count := float(try_cols)
+		w = (usable - ResponsiveGrid.GUTTER * (count - 1.0)) / count
+		n = ceilf(float(ids.size()) / count)
+		top = clampf(minf(vp.y * (0.40 if compact else 0.50),
+			floor_y - bottom_pad - DOOR_MIN * n), 8.0, maxf(floor_y, 8.0))
+		var avail: float = maxf(floor_y - top - bottom_pad, 0.0)
+		var min_h: float = DOOR_MIN + DOOR_SLACK
+		gap = clampf((avail - min_h * n) / maxf(n - 1.0, 1.0), 0.0, DOOR_GAP_MAX)
+		h = clampf((avail - gap * (n - 1.0)) / n, min_h, DOOR_MAX)
+		squeezed = false
+		if h * n + gap * maxf(n - 1.0, 0.0) > avail:
+			gap = 0.0
+			if avail / n >= DOOR_MIN:
+				h = min_h
+			else:
+				h = clampf(avail / n, DOOR_FLOOR, DOOR_MAX)
+				squeezed = true
+		cols = try_cols
+		if h >= DOOR_MIN or try_cols >= MAX_COLS:
+			break
 	gap = maxf(gap, DOOR_SLACK)
 	var span_h: float = h * n + gap * maxf(n - 1.0, 0.0)
-	if span_h > avail:
+	if top + span_h > floor_y - bottom_pad:
 		top = maxf(floor_y - bottom_pad - span_h, 0.0)
 	var doors: Array = []
 	for i in range(ids.size()):
-		var col := float(i % cols)
-		var row := floorf(float(i) / float(cols))
+		var col: int = i % cols
+		var row: float = floorf(float(i) / float(cols))
 		doors.append({"id": ids[i],
-			"rect": Rect2(mx + col * (w + COL_GAP), top + row * (h + gap), w, h)})
-	var span: float = w if cols == 1 else 2.0 * w + COL_GAP
+			"rect": Rect2(mx + float(col) * (w + ResponsiveGrid.GUTTER),
+				top + row * (h + gap), w, h)})
+	var span: float = usable
 	return {"doors": doors, "title": title_pose(vp, top, compact, font),
 		"bar_shown": bar_shown, "squeezed": squeezed,
+		"cols": cols, "cell_w": w,
 		"bar_column": Rect2(mx, 0.0, span, 0.0)}
-
-
-static func columns(vp: Vector2, count: int, bottom_pad: float, mx: float,
-		floor_y: float) -> int:
-	if floor_y - bottom_pad - DOOR_MIN * float(count) >= TITLE_ROOM:
-		return 1
-	if vp.x - 2.0 * mx < 2.0 * COL_MIN + COL_GAP:
-		return 1
-	return 2
 
 
 static func title_pose(vp: Vector2, doors_top: float, compact: bool,
@@ -156,7 +157,7 @@ static func title_pose(vp: Vector2, doors_top: float, compact: bool,
 	var ideal: int = 48 if short else (64 if compact else 96)
 
 	var bold: Font = font if font != null else UiChrome.fonts()["bold"]
-	var room: float = vp.x - 2.0 * clampf(vp.x * 0.07, 24.0, 96.0)
+	var room: float = ResponsiveGrid.usable_width(vp)
 	for candidate in SIZES:
 		var size := int(candidate)
 		if size > ideal or UiChrome.wordmark_width(size, bold) > room:
