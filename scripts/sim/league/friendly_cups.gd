@@ -4,7 +4,7 @@ extends RefCounted
 
 static func install(ctx: Dictionary) -> void:
 	var season: LeagueSeason = ctx["season"]
-	for cid in season.save.full_actives():
+	for cid in season.save.actives:
 		var top := str(cid)
 		if LeagueTiers.tier_of(top) != 0:
 			continue
