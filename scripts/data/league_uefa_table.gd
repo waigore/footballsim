@@ -82,29 +82,53 @@ static func _discipline(competition_id: String, season_index: int) -> Dictionary
 	return out
 
 
+static func window_end(season_index: int) -> int:
+	if season_index < 0:
+		return season_index
+	return season_index if season_settled(season_index) else season_index - 1
+
+
+static func season_settled(season_index: int) -> bool:
+	if season_index < 0:
+		return true
+	var found := PLDatabase.row(
+		"SELECT (EXISTS(SELECT 1 FROM uefa_association_coefficient WHERE season_index = ?) "
+		+ "OR EXISTS(SELECT 1 FROM uefa_club_coefficient WHERE season_index = ?)) AS settled;",
+		[season_index, season_index])
+	return int(found.get("settled", 0)) != 0
+
+
+static func window_span(season_index: int) -> Array:
+	var end := window_end(season_index)
+	return [end - WINDOW, end]
+
+
 static func club_five_year(save: LeagueSave, season_index: int) -> Dictionary:
 	if save == null or not save.ensure_open():
 		return {}
+	var span := window_span(season_index)
+	var start := int(span[0])
+	var end := int(span[1])
 	var out: Dictionary = {}
-	var by_season := _club_window(season_index)
+	var by_season := _club_window(start, end)
 	for offset in range(WINDOW + 1):
-		for row in (by_season.get(season_index - offset, []) as Array):
+		for row in (by_season.get(end - offset, []) as Array):
 			var club_id := str(row["club_id"])
 			out[club_id] = snappedf(float(out.get(club_id, 0.0)) + float(row["total"]), 0.001)
 	for row in PLDatabase.rows(
 			"SELECT club_id, coefficient FROM uefa_club_prior "
 			+ "WHERE season_index BETWEEN ? AND ?;",
-			[season_index - WINDOW, mini(season_index, -1)]):
+			[start, mini(end, -1)]):
 		var club_id := str(row["club_id"])
 		out[club_id] = snappedf(float(out.get(club_id, 0.0)) + float(row["coefficient"]), 0.001)
 	return out
 
 
-static func _club_window(season_index: int) -> Dictionary:
+static func _club_window(start: int, end: int) -> Dictionary:
 	var out: Dictionary = {}
 	for row in PLDatabase.rows(
 			"SELECT season_index, club_id, total FROM uefa_club_coefficient "
-			+ "WHERE season_index BETWEEN ? AND ?;", [season_index - WINDOW, season_index]):
+			+ "WHERE season_index BETWEEN ? AND ?;", [start, end]):
 		var at := int(row["season_index"])
 		var bucket: Array = out.get(at, [])
 		bucket.append(row)

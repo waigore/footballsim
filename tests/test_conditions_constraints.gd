@@ -193,7 +193,7 @@ func test_every_family_shares_one_count() -> void:
 		"availability": 14, "fixtures": 2, "interest": 11, "knockout": 7,
 		"lineup": 13, "market": 84, "match_clock": 4, "match_phase": 40,
 		"match_report": 29, "rollover": 2, "season_geometry": 31, "substitutions": 14,
-		"handball": 3, "fouls": 4, "stamina": 8, "uefa_access": 11, "match_shape": 5,
+		"handball": 3, "fouls": 4, "stamina": 8, "uefa_access": 13, "match_shape": 5,
 		"live_attrs": 4,
 	}
 	for slug in expected:

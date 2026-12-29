@@ -4,7 +4,7 @@ extends ConstraintDomain
 
 const DEFERRED := []
 const SCOPES := ["access", "composition", "pots", "ledger", "lag", "reserve", "priors",
-	"projection", "read_only"]
+	"projection", "read_only", "window", "club_priors"]
 const DOMAIN := "uefa-access"
 
 const ID_PLACES := "C-UEFA-01"
@@ -18,6 +18,8 @@ const ID_RESERVE := "C-UEFA-08"
 const ID_PRIORS := "C-UEFA-09"
 const ID_PROJECTION := "C-UEFA-10"
 const ID_READ_ONLY := "C-UEFA-11"
+const ID_WINDOW := "C-UEFA-12"
+const ID_CLUB_PRIORS := "C-UEFA-13"
 
 static var assert_on_breach := true
 
@@ -32,6 +34,8 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 		"access":
 			found.append_array(_check_places(ctx))
 			found.append_array(_check_eps(ctx))
+			found.append_array(_check_window(ctx))
+			found.append_array(_check_club_priors(ctx))
 		"composition":
 			found.append_array(_check_holders(ctx))
 			found.append_array(_check_closure(ctx))
@@ -49,6 +53,10 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 			found.append_array(_check_projection(ctx))
 		"read_only":
 			found.append_array(_check_read_only(ctx))
+		"window":
+			found.append_array(_check_window(ctx))
+		"club_priors":
+			found.append_array(_check_club_priors(ctx))
 	return _finish(scope, found)
 
 
@@ -198,9 +206,98 @@ static func _check_read_only(ctx: Dictionary) -> Array:
 	return [breach(ID_READ_ONLY, "the projection wrote %d rows to the save" % writes)]
 
 
+static func _check_window(ctx: Dictionary) -> Array:
+	if not ctx.has("season_index") or not ctx.has("settled"):
+		return []
+	var season_index := int(ctx.get("season_index", 0))
+	var settled := bool(ctx.get("settled", false))
+	var expected_end := season_index if season_index < 0 or settled else season_index - 1
+	var expected_start := expected_end - LeagueUefaTable.WINDOW
+	var found: Array = []
+	for key in ["association_window", "club_window"]:
+		var raw: Variant = ctx.get(key, {})
+		if not (raw is Dictionary):
+			continue
+		var start := int((raw as Dictionary).get("start", 0))
+		var end := int((raw as Dictionary).get("end", 0))
+		if start != expected_start or end != expected_end:
+			found.append(breach(ID_WINDOW,
+				"%s reads seasons %d..%d, not the five completed seasons %d..%d"
+				% [str(key), start, end, expected_start, expected_end]))
+	return found
+
+
+static func _check_club_priors(ctx: Dictionary) -> Array:
+	var raw: Variant = ctx.get("seeded_priors", {})
+	if not (raw is Dictionary) or (raw as Dictionary).is_empty():
+		return []
+	var data: Dictionary = raw
+	var assoc_five: Dictionary = data.get("association_five", {}) \
+		if data.get("association_five", {}) is Dictionary else {}
+	var club_totals: Dictionary = data.get("club_totals", {}) \
+		if data.get("club_totals", {}) is Dictionary else {}
+	var club_assoc: Dictionary = data.get("club_association", {}) \
+		if data.get("club_association", {}) is Dictionary else {}
+	var direct: Array = data.get("direct", []) if data.get("direct", []) is Array else []
+	var weak: Array = data.get("weak", []) if data.get("weak", []) is Array else []
+	var reserve: Array = data.get("reserve", []) if data.get("reserve", []) is Array else []
+	var found: Array = []
+	for raw_club in club_totals.keys():
+		var club_id := str(raw_club)
+		var iso := str(club_assoc.get(club_id, ""))
+		var association := float(assoc_five.get(iso, 0.0))
+		var total := float(club_totals[raw_club])
+		if total > association * 0.90 + 0.001:
+			found.append(breach(ID_CLUB_PRIORS,
+				"%s holds %.3f, over 0.90 x %s's %.3f" % [club_id, total, iso, association]))
+	var seen: Dictionary = {}
+	var min_direct := 1.0e30
+	for raw_club in direct:
+		var club_id := str(raw_club)
+		var iso := str(club_assoc.get(club_id, ""))
+		var association := float(assoc_five.get(iso, 0.0))
+		var total := float(club_totals.get(club_id, 0.0))
+		if total <= association * 0.20 + 0.0001:
+			found.append(breach(ID_CLUB_PRIORS,
+				"direct entrant %s holds %.3f, at or under the %.3f association floor"
+				% [club_id, total, association * 0.20]))
+		var key := snappedf(total, 0.001)
+		if seen.has(key):
+			found.append(breach(ID_CLUB_PRIORS,
+				"direct entrants %s and %s share a %.3f total"
+				% [str(seen[key]), club_id, total]))
+		seen[key] = club_id
+		min_direct = minf(min_direct, total)
+	var max_weak := -1.0e30
+	var weak_below := 0
+	for raw_club in weak:
+		var club_id := str(raw_club)
+		var iso := str(club_assoc.get(club_id, ""))
+		var total := float(club_totals.get(club_id, 0.0))
+		max_weak = maxf(max_weak, total)
+		if total < float(assoc_five.get(iso, 0.0)) * 0.20:
+			weak_below += 1
+	if not direct.is_empty() and not weak.is_empty() and min_direct <= max_weak + 0.0001:
+		found.append(breach(ID_CLUB_PRIORS,
+			"a weaker entrant holds %.3f, not under the direct minimum %.3f"
+			% [max_weak, min_direct]))
+	if not weak.is_empty() and weak_below == 0:
+		found.append(breach(ID_CLUB_PRIORS, "no weaker entrant sits below its association floor"))
+	var reserve_below := 0
+	for raw_club in reserve:
+		var club_id := str(raw_club)
+		var iso := str(club_assoc.get(club_id, ""))
+		if float(club_totals.get(club_id, 0.0)) < float(assoc_five.get(iso, 0.0)) * 0.20:
+			reserve_below += 1
+	if not reserve.is_empty() and reserve_below == 0:
+		found.append(breach(ID_CLUB_PRIORS, "no reserve stub sits below its association floor"))
+	return found
+
+
 static func checked_ids() -> Array:
 	return [ID_PLACES, ID_EPS, ID_HOLDERS, ID_POTS, ID_ASSOCIATION, ID_LAG,
-		ID_CLOSURE, ID_RESERVE, ID_PRIORS, ID_PROJECTION, ID_READ_ONLY]
+		ID_CLOSURE, ID_RESERVE, ID_PRIORS, ID_PROJECTION, ID_READ_ONLY, ID_WINDOW,
+		ID_CLUB_PRIORS]
 
 
 static func context(save: LeagueSave, played_season: int) -> Dictionary:
@@ -228,6 +325,8 @@ static func context(save: LeagueSave, played_season: int) -> Dictionary:
 				bound_slots[slot_key] = int(bound_slots.get(slot_key, 0)) \
 					+ int(entry.get("slots", 0))
 	var readings := LeagueUefaCoefficients.single_season(save, played_season)
+	var span := LeagueUefaTable.window_span(played_season)
+	var window := {"start": int(span[0]), "end": int(span[1])}
 	var title_holders: Dictionary = {}
 	var eps: Array = []
 	for row in PLDatabase.rows(
@@ -240,6 +339,10 @@ static func context(save: LeagueSave, played_season: int) -> Dictionary:
 		"played": played_season,
 		"base_season": played_season + 2, "honour_season": played_season + 1,
 		"readings": readings,
+		"season_index": played_season,
+		"settled": LeagueUefaTable.season_settled(played_season),
+		"association_window": window,
+		"club_window": window.duplicate(),
 	}
 
 
