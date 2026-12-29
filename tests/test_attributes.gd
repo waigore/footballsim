@@ -708,9 +708,13 @@ func test_grouped_rows_cover_the_sheet_in_six_bands() -> void:
 
 func test_the_player_page_offers_both_modes_as_a_door() -> void:
 	var page := WikiPlayer.page(TestSquad.id_of("ENG-MUN1", "B. Fernandes"), "SIMPLIFIED")
-	var doors := _doors(page)
-	assert_eq(doors.size(), 1, "the player page has no view door")
-	var ids := (doors[0]["items"] as Array).map(func(d): return str(d["id"]))
+	var items: Array = []
+	for door in _doors(page):
+		for item in door.get("items", []):
+			if str((item as Dictionary).get("id", "")).begins_with("attrs:"):
+				items.append(item)
+	assert_false(items.is_empty(), "the player page has no view door")
+	var ids := items.map(func(d): return str(d["id"]))
 	assert_true(ids.has("attrs:SIMPLIFIED"), "the page cannot go back to Simplified")
 	assert_true(ids.has("attrs:FULL"), "the page cannot open the Full sheet")
 
@@ -1070,3 +1074,349 @@ func test_a_seeded_sheet_fuzz_stays_clean() -> void:
 			var report := AttrLiveConstraints.audit_record(rec)
 			assert_true(bool(report.get("ok", false)),
 				"seed %d failed %s: %s" % [4400 + i, scope, JSON.stringify(_ids(report))])
+
+
+
+func _radar_seed() -> void:
+	PLDatabase.close()
+	PLDatabase.invalidate_caches()
+	PlayerRoster.forget()
+	StatRadar.shared().invalidate()
+	PLDatabase.rows("SELECT 1;")
+
+
+func _radar_open_copy(name: String) -> String:
+	var folder := TestScratch.new_dir("wiki_radar_%s" % name)
+	var path := folder.path_join("world.sqlite")
+	var out := FileAccess.open(path, FileAccess.WRITE)
+	out.store_buffer(FileAccess.get_file_as_bytes("res://data/pl_seed.sqlite"))
+	out.close()
+	assert_true(PLDatabase.open_path(path), "%s did not open" % name)
+	PlayerRoster.forget()
+	StatRadar.shared().invalidate()
+	return path
+
+
+func _radar_first(page: Dictionary, kind: String) -> Dictionary:
+	for raw in page.get("blocks", []):
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == kind:
+			return block
+	return {}
+
+
+func _radar_all(page: Dictionary, kind: String) -> Array:
+	var out: Array = []
+	for raw in page.get("blocks", []):
+		if str((raw as Dictionary).get("k", "")) == kind:
+			out.append(raw)
+	return out
+
+
+func _radar_door_ids(page: Dictionary) -> Array:
+	var out: Array = []
+	for raw in _radar_all(page, "door"):
+		for item in (raw as Dictionary).get("items", []):
+			out.append(str((item as Dictionary).get("id", "")))
+	return out
+
+
+func _radar_legend(page: Dictionary) -> Array:
+	var out: Array = []
+	for raw in _radar_first(page, "radar").get("legend", []):
+		out.append(str((raw as Dictionary).get("label", "")))
+	return out
+
+
+func _radar_polygon_ids(page: Dictionary) -> Array:
+	var out: Array = []
+	for raw in _radar_first(page, "radar").get("polygons", []):
+		out.append(str((raw as Dictionary).get("id", "")))
+	return out
+
+
+func _radar_assert_close(got: Array, want: Array, label: String) -> void:
+	assert_eq(got.size(), want.size(), "%s: axis count drifted" % label)
+	for i in range(mini(got.size(), want.size())):
+		assert_almost_eq(float(got[i]), float(want[i]), 0.0001,
+			"%s: axis %d drifted" % [label, i])
+
+
+
+
+func test_the_radar_block_sits_in_attributes_for_both_roles_and_modes() -> void:
+	_radar_seed()
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var keeper := TestSquad.id_of("ENG-MUN1", "S. Lammens")
+	var state := WikiRadarState.new()
+	var page := WikiPlayer.page(outfield, "SIMPLIFIED", state)
+	var radar := _radar_first(page, "radar")
+	assert_false(radar.is_empty(), "the player page lost its radar block")
+	assert_eq(str(radar.get("lane", "")), "radar", "the radar left the radar lane")
+	assert_eq(str(radar.get("mode", "")), StatRadar.FACE, "the radar did not open on FACE")
+	assert_eq(radar.get("labels", []), AttrDefs.FACE_HEADS, "the outfield face labels drifted")
+	assert_eq((radar.get("values", []) as Array).size(), 6, "an outfield radar lost an axis")
+	var profile := StatRadar.shared().profile(outfield, StatRadar.FACE)
+	_radar_assert_close(radar.get("values", []), profile.get("values", []), "you face")
+	assert_eq(_radar_polygon_ids(page), ["you"], "the default radar drew an overlay")
+	assert_eq(_radar_legend(page), ["YOU"], "the default legend listed another polygon")
+	var kinds := (page.get("blocks", []) as Array).map(func(b): return str(b.get("k", "")))
+	var radar_at := kinds.find("radar")
+	assert_gt(radar_at, kinds.find("section"), "the radar came before the ATTRIBUTES head")
+	assert_lt(radar_at, kinds.find("bars"), "the radar came after the bars")
+	state.mode = WikiRadarState.GROUPS
+	var grouped := _radar_first(WikiPlayer.page(outfield, "SIMPLIFIED", state), "radar")
+	var group_labels: Array = []
+	for group in AttrDefs.GROUPS:
+		group_labels.append(str((group as Array)[0]))
+	assert_eq(grouped.get("labels", []), group_labels, "the outfield group labels drifted")
+	assert_eq(str(grouped.get("mode", "")), StatRadar.GROUPS, "the group mode drifted")
+	assert_eq((grouped.get("values", []) as Array).size(), 6, "the group radar lost an axis")
+	var keeper_page := WikiPlayer.page(keeper, "SIMPLIFIED", WikiRadarState.new())
+	var keeper_radar := _radar_first(keeper_page, "radar")
+	assert_eq(keeper_radar.get("labels", []), AttrDefs.GLOVE_LABELS,
+		"the keeper face labels drifted")
+	assert_eq((keeper_radar.get("values", []) as Array).size(), 5,
+		"a keeper radar carried six axes")
+	state.mode = WikiRadarState.GROUPS
+	var keeper_groups := _radar_first(WikiPlayer.page(keeper, "SIMPLIFIED", state), "radar")
+	assert_eq(keeper_groups.get("labels", []), AttrDefs.KEEPER_GROUP_LABELS,
+		"the keeper group labels drifted")
+	assert_eq((keeper_groups.get("values", []) as Array).size(), 5,
+		"a keeper group radar carried six axes")
+	var full := WikiPlayer.page(outfield, "FULL", WikiRadarState.new())
+	assert_false(_radar_first(full, "radar").is_empty(), "the FULL view lost its radar")
+	assert_gt((full.get("blocks", []) as Array).map(func(b): return str(b.get("k", ""))).find("radar"),
+		(full.get("blocks", []) as Array).map(func(b): return str(b.get("k", ""))).find("section"),
+		"the FULL radar came before the attributes head")
+
+
+func test_radar_axis_math_and_polygon_painting() -> void:
+	_radar_seed()
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var centre := Vector2(40.0, 60.0)
+	var top := WikiRowRadar._vertex(centre, 100.0, 0, 6, 100.0)
+	assert_true(top.is_equal_approx(centre + Vector2(0.0, -100.0)), "axis 0 is not at 12 o'clock")
+	var right := WikiRowRadar._vertex(Vector2.ZERO, 100.0, 1, 6, 100.0)
+	assert_true(right.is_equal_approx(Vector2(86.6025, -50.0)), "axis 1 drifted from the clockwise angle")
+	var half := WikiRowRadar._vertex(Vector2.ZERO, 100.0, 0, 6, 50.0)
+	assert_true(half.is_equal_approx(Vector2(0.0, -50.0)), "a half value did not halve the radius")
+	assert_true(WikiRowRadar._vertex(Vector2.ZERO, 100.0, 0, 5, 0.0).is_equal_approx(Vector2.ZERO),
+		"a zero value did not collapse to the centre")
+	assert_true(WikiRowRadar._vertex(Vector2.ZERO, 100.0, 0, 5, 140.0).is_equal_approx(
+		Vector2(0.0, -100.0)), "an oversized value passed the outer ring")
+	var page := WikiPlayer.page(outfield, "SIMPLIFIED", WikiRadarState.new())
+	var block := _radar_first(page, "radar")
+	var row := WikiRow.new()
+	add_child(row)
+	row.size = Vector2(360.0, 320.0)
+	row.show_row(block, false, page["palette"])
+	var fill := row.get_node_or_null("Polyyou") as Polygon2D
+	assert_not_null(fill, "the radar painted no viewed polygon")
+	assert_eq(fill.polygon.size(), 6, "the viewed polygon lost an edge")
+	var radius: float = clampf(minf((360.0 - 128.0) * 0.5, (320.0 - 64.0) * 0.5), 60.0, 120.0)
+	var values: Array = block.get("values", [])
+	assert_true(fill.polygon[0].is_equal_approx(
+		WikiRowRadar._vertex(Vector2(180.0, 160.0), radius, 0, 6, float(values[0]))),
+		"the first vertex left the radius formula")
+	assert_almost_eq(fill.color.a, 0.28, 0.001, "the viewed fill lost its alpha")
+	for i in range(6):
+		assert_not_null(row.get_node_or_null("Edgeyou_%d" % i), "a viewed outline edge is missing")
+		assert_not_null(row.get_node_or_null("Dotyou_%d" % i), "a viewed vertex marker is missing")
+	for ring in range(1, 5):
+		assert_not_null(row.get_node_or_null("Ring%d_0" % ring), "a guide ring is missing")
+	assert_not_null(row.get_node_or_null("Spoke0"), "a spoke is missing")
+	var name_label := row.get_node_or_null("AxisName0") as Label
+	var value_label := row.get_node_or_null("AxisValue0") as Label
+	assert_not_null(name_label, "the first axis lost its name label")
+	assert_not_null(value_label, "the first axis lost its value label")
+	var rounded := FCRatings.half_up(float(values[0]))
+	assert_eq(value_label.text, str(rounded), "the axis value is not half-up rounded")
+	assert_eq(name_label.text, str(AttrDefs.FACE_HEADS[0]), "the axis name drifted")
+	assert_true(name_label.get_theme_color("font_color").is_equal_approx(UiTheme.color(&"soft")),
+		"the axis name left the soft ink")
+	assert_true(value_label.get_theme_color("font_color").is_equal_approx(
+		WikiRowPaint.band_colour(rounded)), "the axis value left its rating band")
+	row.queue_free()
+
+
+func test_overlays_layer_and_legend_lists_only_active_polygons() -> void:
+	_radar_seed()
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var other := TestSquad.id_of("ENG-MUN1", "Casemiro")
+	var state := WikiRadarState.new()
+	state.squad = true
+	state.league = true
+	state.compare_id = other
+	var page := WikiPlayer.page(outfield, "SIMPLIFIED", state)
+	var ids := _radar_polygon_ids(page)
+	assert_eq(ids, ["you", "squad", "league", "compare"], "the overlay order drifted")
+	var legend := _radar_legend(page)
+	assert_eq(legend, ["YOU", "SQUAD AVG", "LEAGUE AVG", "vs CASEMIRO"],
+		"the legend did not list the active polygons")
+	var radar := _radar_first(page, "radar")
+	var polygons: Array = radar.get("polygons", [])
+	var by_id := {}
+	for raw in polygons:
+		by_id[str((raw as Dictionary).get("id", ""))] = (raw as Dictionary).get("values", [])
+	_radar_assert_close(by_id["squad"], StatRadar.shared().squad_average("ENG-MUN1", "CM",
+		StatRadar.FACE).get("values", []), "squad overlay")
+	_radar_assert_close(by_id["league"], StatRadar.shared().league_average("PL", "CM",
+		StatRadar.FACE).get("values", []), "league overlay")
+	_radar_assert_close(by_id["compare"], StatRadar.shared().profile(other, StatRadar.FACE,
+		"CM").get("values", []), "compare overlay")
+	var row := WikiRow.new()
+	add_child(row)
+	row.size = Vector2(360.0, 320.0)
+	row.show_row(radar, false, page["palette"])
+	for id in ["league", "squad", "compare", "you"]:
+		assert_not_null(row.get_node_or_null("Poly" + id), "the %s polygon was not painted" % id)
+		assert_not_null(row.get_node_or_null("Edge%s_0" % id), "the %s outline is missing" % id)
+		assert_not_null(row.get_node_or_null("Dot%s_0" % id), "the %s vertex marker is missing" % id)
+	var children := row.get_children()
+	var index_league: int = children.find(row.get_node("Polyleague"))
+	var index_squad: int = children.find(row.get_node("Polysquad"))
+	var index_compare: int = children.find(row.get_node("Polycompare"))
+	var index_you: int = children.find(row.get_node("Polyyou"))
+	assert_true(index_league < index_squad and index_squad < index_compare
+		and index_compare < index_you, "the polygons did not layer back to front")
+	assert_almost_eq((row.get_node("Polyleague") as Polygon2D).color.a, 0.12, 0.001,
+		"the league fill lost its alpha")
+	assert_almost_eq((row.get_node("Polycompare") as Polygon2D).color.a, 0.16, 0.001,
+		"the compare fill lost its alpha")
+	row.queue_free()
+	var legend_block := _radar_first(page, "radarlegend")
+	assert_false(legend_block.is_empty(), "the page lost its legend row")
+	var legend_row := WikiRow.new()
+	add_child(legend_row)
+	legend_row.size = Vector2(300.0, 24.0)
+	legend_row.show_row(legend_block, false, page["palette"])
+	for id in ["you", "squad", "league", "compare"]:
+		assert_not_null(legend_row.get_node_or_null("Swatch" + id),
+			"the legend lost its %s swatch" % id)
+		assert_not_null(legend_row.get_node_or_null("Legend" + id),
+			"the legend lost its %s label" % id)
+	var compare_label := legend_row.get_node("Legendcompare") as Label
+	assert_eq(compare_label.text, "vs CASEMIRO", "the compare legend label drifted")
+	legend_row.queue_free()
+	state.compare_id = ""
+	var cleared := WikiPlayer.page(outfield, "SIMPLIFIED", state)
+	assert_eq(_radar_polygon_ids(cleared), ["you", "squad", "league"],
+		"clearing the compare kept its polygon")
+	assert_eq(_radar_legend(cleared), ["YOU", "SQUAD AVG", "LEAGUE AVG"],
+		"clearing the compare kept its legend entry")
+
+
+func test_cross_role_compare_keeps_the_viewed_axes() -> void:
+	_radar_seed()
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var keeper := TestSquad.id_of("ENG-MUN1", "S. Lammens")
+	var state := WikiRadarState.new()
+	state.compare_id = keeper
+	var page := WikiPlayer.page(outfield, "SIMPLIFIED", state)
+	var radar := _radar_first(page, "radar")
+	assert_eq((radar.get("labels", []) as Array).size(), 6,
+		"an outfield viewer lost his six axes")
+	for raw in radar.get("polygons", []):
+		var polygon: Dictionary = raw
+		if str(polygon.get("id", "")) == "compare":
+			assert_eq((polygon.get("values", []) as Array).size(), 6,
+				"the keeper comparison did not take six outfield values")
+	var keeper_state := WikiRadarState.new()
+	keeper_state.compare_id = outfield
+	var keeper_page := WikiPlayer.page(keeper, "SIMPLIFIED", keeper_state)
+	var keeper_radar := _radar_first(keeper_page, "radar")
+	assert_eq((keeper_radar.get("labels", []) as Array).size(), 5,
+		"a keeper viewer lost his five axes")
+	for raw in keeper_radar.get("polygons", []):
+		var polygon: Dictionary = raw
+		if str(polygon.get("id", "")) == "compare":
+			assert_eq((polygon.get("values", []) as Array).size(), 5,
+				"the outfield comparison did not take five keeper values")
+	assert_eq(_radar_legend(keeper_page), ["YOU", "vs B. FERNANDES"],
+		"the cross-role legend drifted")
+
+
+func test_free_agents_omit_average_toggles_and_keep_compare() -> void:
+	_radar_seed()
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var other := TestSquad.id_of("ENG-MUN1", "Casemiro")
+	_radar_open_copy("free_agent")
+	assert_true(PLDatabase.execute(
+		"UPDATE player SET club_id = '' WHERE id IN (?, ?);", [outfield, other]),
+		"the fixture could not free the agents")
+	StatRadar.shared().invalidate()
+	var state := WikiRadarState.new()
+	state.squad = true
+	state.league = true
+	state.compare_id = other
+	var page := WikiPlayer.page(outfield, "SIMPLIFIED", state)
+	var doors := _radar_door_ids(page)
+	assert_false(doors.has("radar:SQUAD"), "a free agent kept the squad toggle")
+	assert_false(doors.has("radar:LEAGUE"), "a free agent kept the league toggle")
+	assert_true(doors.has("radar:COMPARE"), "a free agent lost the compare door")
+	assert_eq(_radar_polygon_ids(page), ["you", "compare"],
+		"a free agent drew a squad or league overlay")
+	assert_eq(_radar_legend(page), ["YOU", "vs CASEMIRO"],
+		"a free agent's legend listed an unavailable averaging polygon")
+
+	_radar_seed()
+
+func test_layout_splits_lanes_on_wide_screens_and_stacks_narrow() -> void:
+	_radar_seed()
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var state := WikiRadarState.new()
+	state.squad = true
+	var page := WikiPlayer.page(outfield, "SIMPLIFIED", state)
+	var wide := WikiBodyLayout.build(page["blocks"], 1552.0, false, false)
+	var radar_row := _radar_built_row(wide, "radar")
+	var bar_row := _radar_built_row(wide, "bar")
+	var legend_row := _radar_built_row(wide, "radarlegend")
+	assert_false(radar_row.is_empty(), "the wide page lost its radar row")
+	var radar_rect: Rect2 = radar_row["rect"]
+	assert_almost_eq(radar_rect.size.x, clampf(1552.0 * 0.36, 320.0, 420.0), 0.01,
+		"the wide radar lane width drifted")
+	assert_almost_eq((radar_row["rect"] as Rect2).size.y, 320.0, 0.01,
+		"the wide radar lane height drifted")
+	assert_almost_eq((bar_row["rect"] as Rect2).position.x,
+		clampf(1552.0 * 0.36, 320.0, 420.0) + 12.0, 0.01,
+		"the body lane did not sit beside the radar lane")
+	assert_almost_eq((bar_row["rect"] as Rect2).size.x,
+		1552.0 - clampf(1552.0 * 0.36, 320.0, 420.0) - 12.0, 0.01,
+		"the body lane lost its width")
+	assert_almost_eq((legend_row["rect"] as Rect2).position.x, 0.0, 0.01,
+		"the legend left the radar lane")
+	var medium := WikiBodyLayout.build(page["blocks"], 900.0, false, false)
+	var radar_medium := _radar_built_row(medium, "radar")
+	var bar_medium := _radar_built_row(medium, "bar")
+	assert_almost_eq((radar_medium["rect"] as Rect2).size.x, 324.0, 0.01,
+		"the 900-unit radar lane drifted")
+	assert_almost_eq((bar_medium["rect"] as Rect2).position.x, 336.0, 0.01,
+		"the 900-unit body lane drifted")
+	assert_gte((bar_medium["rect"] as Rect2).size.x, 460.0, "the body lane fell under 460 units")
+	for width in [899.0, 363.0]:
+		var stacked := WikiBodyLayout.build(page["blocks"], width, false, false)
+		var radar_stack := _radar_built_row(stacked, "radar")
+		var bar_stack := _radar_built_row(stacked, "bar")
+		assert_almost_eq((radar_stack["rect"] as Rect2).size.x, width, 0.01,
+			"the stacked radar did not fill the width at %s" % width)
+		assert_almost_eq((radar_stack["rect"] as Rect2).size.y, 300.0, 0.01,
+			"the stacked radar height drifted at %s" % width)
+		assert_gt((bar_stack["rect"] as Rect2).position.y,
+			(radar_stack["rect"] as Rect2).end.y, "the bars did not stack under the radar")
+		assert_almost_eq((bar_stack["rect"] as Rect2).position.x, 0.0, 0.01,
+			"the stacked bars left the left edge")
+	var full := WikiPlayer.page(outfield, "FULL", WikiRadarState.new())
+	var full_wide := WikiBodyLayout.build(full["blocks"], 1552.0, false, false)
+	var grid_row := _radar_built_row(full_wide, "gridrow")
+	assert_almost_eq((grid_row["rect"] as Rect2).position.x, 432.0, 0.01,
+		"the Full grid did not stay in the body lane")
+
+
+func _radar_built_row(built: Dictionary, kind: String) -> Dictionary:
+	for raw in built.get("rows", []):
+		var row: Dictionary = raw
+		if str(row.get("k", "")) == kind:
+			return row
+	return {}
+

@@ -15,6 +15,12 @@ static var ROUTES := {
 	"attrs:": func(screen: Object, rest: String) -> bool:
 		screen.sync.set_attr_view(rest)
 		return true,
+	"radar:": func(screen: Object, rest: String) -> bool:
+		return screen.sync.set_radar(rest),
+	"radar_pick:": func(screen: Object, rest: String) -> bool:
+		if screen.radar_picker == null:
+			return false
+		return screen.radar_picker.press(screen, rest),
 	"dev_view:": func(screen: Object, rest: String) -> bool:
 		screen.sync.set_dev_view(rest)
 		return true,
@@ -68,6 +74,9 @@ static func press(screen: Object, id: String) -> bool:
 
 
 static func _intercept(screen: Object, id: String) -> bool:
+	var radar_picker = screen.get("radar_picker")
+	if radar_picker != null and radar_picker.is_open():
+		return not id.begins_with("radar_pick:")
 	var promote_flow = screen.get("promote")
 	if promote_flow != null and promote_flow.is_open():
 		answer_promote(screen, id)

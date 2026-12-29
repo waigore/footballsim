@@ -40,6 +40,8 @@ const FACT_BOTTOM := 4.0
 
 static func build(blocks: Array, width: float, compact: bool = false,
 		touch: bool = false) -> Dictionary:
+	if WikiAttrsLayout.has_lanes(blocks):
+		return WikiAttrsLayout.build(blocks, width, compact, touch)
 	var rows: Array = []
 	var y := COMPACT_MARGIN if compact else MARGIN
 	var row_h := 24.0 if compact else 22.0
@@ -90,8 +92,12 @@ static func _append_block(rows: Array, block: Dictionary, width: float,
 			return _append_bars(rows, block, width, y)
 		"grid":
 			return _append_grid(rows, block, width, compact, y)
+		"radar":
+			return _append_radar(rows, block, width, y)
+		"radarlegend":
+			return _append_radarlegend(rows, block, width, y)
 		"door":
-			return _append_door(rows, block, width, y)
+			return _append_door(rows, block, width, y, touch)
 		"spark":
 			return _append_spark(rows, block, width, compact, y)
 		"curve":
@@ -217,17 +223,52 @@ static func _append_grid(rows: Array, block: Dictionary, width: float,
 	return y + 4.0
 
 
-static func _append_door(rows: Array, block: Dictionary, width: float, y: float) -> float:
+static func _append_door(rows: Array, block: Dictionary, width: float, y: float,
+		touch: bool = false) -> float:
 	var items: Array = block.get("items", [])
-	var door_w: float = width / float(maxi(items.size(), 1))
+	var total := 0.0
+	for raw in items:
+		total += maxf(float((raw as Dictionary).get("weight", 1.0)), 0.0)
+	if total <= 0.0:
+		total = float(maxi(items.size(), 1))
+	var h: float = maxf(DOOR_H, 44.0) if touch else DOOR_H
+	var x := 0.0
 	for i in range(items.size()):
 		var door: Dictionary = items[i]
+		var share: float = maxf(float(door.get("weight", 1.0)), 0.001) / total
+		var door_w: float = width * share
 		rows.append({
-			"k": "door", "rect": Rect2(door_w * float(i), y, door_w - 8.0, DOOR_H),
+			"k": "door", "rect": Rect2(x, y, maxf(door_w - 8.0, 1.0), h),
 			"text": str(door.get("text", "")), "id": str(door.get("id", "")),
 			"accent": str(door.get("accent", "")), "on": bool(door.get("on", false)),
 		})
-	return y + DOOR_H
+		x += door_w
+	return y + h
+
+
+static func _append_radar(rows: Array, block: Dictionary, width: float, y: float) -> float:
+	var h: float = float(block.get("height", WikiAttrsLayout.RADAR_H))
+	var row: Dictionary = block.duplicate(true)
+	row["k"] = "radar"
+	row["rect"] = Rect2(0.0, y, width, h)
+	rows.append(row)
+	return y + h
+
+
+static func _append_radarlegend(rows: Array, block: Dictionary, width: float, y: float) -> float:
+	var legend: Array = block.get("legend", [])
+	var x := 0.0
+	var lines := 1
+	for raw in legend:
+		var label := str((raw as Dictionary).get("label", ""))
+		var item_w: float = WikiText.width(UiTheme.bold(), label, 10) + 10.0 + 4.0 + 12.0
+		if x > 0.0 and x + item_w > width:
+			lines += 1
+			x = 0.0
+		x += item_w
+	var h := maxf(float(lines) * 16.0 + 4.0, 20.0)
+	rows.append({"k": "radarlegend", "rect": Rect2(0.0, y, width, h), "legend": legend})
+	return y + h
 
 
 static func _append_spark(rows: Array, block: Dictionary, width: float,

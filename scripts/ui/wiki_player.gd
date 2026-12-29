@@ -2,7 +2,7 @@ class_name WikiPlayer
 extends RefCounted
 
 
-static func page(player_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
+static func page(player_id: String, mode: String = "SIMPLIFIED", radar: WikiRadarState = null) -> Dictionary:
 	var p := WikiModel.repo().player(player_id)
 	if p.is_empty():
 		return WikiLeague.page()
@@ -10,7 +10,8 @@ static func page(player_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 	var club := WikiModel.repo().club(str(p["club_id"]))
 	var out := _frame(p, player_id, club, view)
 	_summary(out, p, player_id)
-	_attributes(out, p, view, club)
+	var state: WikiRadarState = radar if radar is WikiRadarState else WikiRadarState.new()
+	_attributes(out, p, view, club, state)
 	out["blocks"].append_array(WikiPlayerDevelopment.blocks(player_id, str(p.get("club_id", "")),
 		Prefs.load_dev_view(), club))
 	_deals(out, p, player_id, _club_name(club))
@@ -91,7 +92,7 @@ static func _status_parts(club_id: String, player_id: String) -> Array:
 
 
 static func _attributes(out: Dictionary, p: Dictionary, view: String,
-		_club: Dictionary) -> void:
+		club: Dictionary, radar: WikiRadarState) -> void:
 	out["blocks"].append({"k": "section", "text": "ATTRIBUTES"})
 	out["blocks"].append({"k": "door", "items": [
 		{"text": "SIMPLIFIED", "id": "attrs:SIMPLIFIED",
@@ -99,11 +100,12 @@ static func _attributes(out: Dictionary, p: Dictionary, view: String,
 		{"text": "FULL", "id": "attrs:FULL",
 			"on": view == "FULL"},
 	]})
+	out["blocks"].append_array(WikiPlayerRadar.blocks(p, club, radar))
 	if view != "FULL":
-		out["blocks"].append({"k": "bars", "items": AttrView.face_bars(p)})
+		out["blocks"].append({"k": "bars", "items": AttrView.face_bars(p), "lane": "body"})
 		return
 	out["blocks"].append({
-		"k": "grid", "cols": 3,
+		"k": "grid", "cols": 3, "lane": "body",
 		"groups": AttrView.rows(str(p["role"]), p.get("subs", {})),
 	})
 	var extras := AttrView.extras(p)

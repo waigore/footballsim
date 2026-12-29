@@ -27,13 +27,13 @@ static func has_page(page: String, id: String) -> bool:
 	return false
 
 
-static func page(page: String, id: String, mode: String = "SIMPLIFIED") -> Dictionary:
+static func page(page: String, id: String, mode: String = "SIMPLIFIED", radar: WikiRadarState = null) -> Dictionary:
 	if page == CUP:
 		return WikiCup.page(id)
 	if page == TEAM:
 		return team_page(id, mode)
 	if page == PLAYER:
-		return player_page(id, mode)
+		return player_page(id, mode, radar)
 	if page == MANAGER:
 		return WikiManager.page(id)
 	return league_page(id)
@@ -63,8 +63,8 @@ static func team_page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionar
 	return WikiTeam.page(club_id, mode)
 
 
-static func player_page(player_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
-	return WikiPlayer.page(player_id, mode)
+static func player_page(player_id: String, mode: String = "SIMPLIFIED", radar: WikiRadarState = null) -> Dictionary:
+	return WikiPlayer.page(player_id, mode, radar)
 
 
 static func hex(col: Variant) -> String:

@@ -2036,3 +2036,227 @@ class _SortTapScreen:
 
 	func push(_page: String, _id: String) -> void:
 		pushed += 1
+
+
+
+func _radar_seed() -> void:
+	PLDatabase.close()
+	PLDatabase.cache_dir = TestScratch.dir("cache_test_screen")
+	PLDatabase.invalidate_caches()
+	PlayerRoster.forget()
+	StatRadar.shared().invalidate()
+	PLDatabase.rows("SELECT 1;")
+
+
+func _radar_screen_open(player_id: String, touch: bool = false):
+	PLDatabase.close()
+	PLDatabase.cache_dir = TestScratch.dir("cache_test_screen")
+	PLDatabase.invalidate_caches()
+	PlayerRoster.forget()
+	StatRadar.shared().invalidate()
+	PLDatabase.rows("SELECT 1;")
+	var sheet := Control.new()
+	sheet.set_script(load("res://scripts/ui/wiki_screen.gd"))
+	sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(sheet)
+	await get_tree().process_frame
+	sheet.ui_scale = 2.0
+	sheet.touch = touch
+	sheet.open(WikiModel.PLAYER, player_id)
+	await get_tree().process_frame
+	if str(sheet.page_data.get("view", "")) != "SIMPLIFIED":
+		sheet.click("attrs:SIMPLIFIED")
+		await get_tree().process_frame
+	return sheet
+
+
+func _radar_first(page: Dictionary, kind: String) -> Dictionary:
+	for raw in page.get("blocks", []):
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == kind:
+			return block
+	return {}
+
+
+func _radar_legend(page: Dictionary) -> Array:
+	var out: Array = []
+	for raw in _radar_first(page, "radar").get("legend", []):
+		out.append(str((raw as Dictionary).get("label", "")))
+	return out
+
+
+func _radar_polygon_ids(page: Dictionary) -> Array:
+	var out: Array = []
+	for raw in _radar_first(page, "radar").get("polygons", []):
+		out.append(str((raw as Dictionary).get("id", "")))
+	return out
+
+
+func test_radar_controls_keep_scroll_and_transient_state() -> void:
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var other := TestSquad.id_of("ENG-MUN1", "Casemiro")
+	var sheet = await _radar_screen_open(outfield)
+	assert_true(sheet.body.max_scroll() > 80.0, "the player page cannot scroll to test position: vp=%s body=%s content=%s" % [sheet.design_vp(), sheet.body.size, sheet.body.content_height()])
+	var travel := minf(180.0, sheet.body.max_scroll())
+	sheet.body.scroll_to(travel)
+	var stamp := PLDatabase.write_stamp
+	var prefs_before := FileAccess.get_file_as_string("user://prefs.cfg")
+	sheet.click("radar:GROUPS")
+	assert_eq(str(sheet.radar.mode), WikiRadarState.GROUPS, "the mode door did not switch")
+	assert_almost_eq(sheet.body.scroll, travel, 0.5, "switching mode reset the scroll")
+	assert_eq(str(_radar_first(sheet.page_data, "radar").get("mode", "")), StatRadar.GROUPS,
+		"the page did not rebuild on the group axes")
+	sheet.click("radar:FACE")
+	assert_eq(str(sheet.radar.mode), WikiRadarState.FACE, "the face door did not switch back")
+	sheet.click("radar:SQUAD")
+	assert_true(bool(sheet.radar.squad), "the squad door did not toggle on")
+	assert_true(_radar_polygon_ids(sheet.page_data).has("squad"), "the squad overlay did not paint")
+	assert_almost_eq(sheet.body.scroll, travel, 0.5, "the squad toggle reset the scroll")
+	sheet.click("radar:LEAGUE")
+	assert_true(bool(sheet.radar.league), "the league door did not toggle on")
+	assert_true(_radar_polygon_ids(sheet.page_data).has("league"), "the league overlay did not paint")
+	sheet.click("radar:SQUAD")
+	assert_false(bool(sheet.radar.squad), "the squad door did not toggle off")
+	assert_false(_radar_polygon_ids(sheet.page_data).has("squad"), "the squad polygon survived the toggle")
+	sheet.click("attrs:FULL")
+	assert_eq(str(sheet.page_data.get("view", "")), "FULL", "the view door did not flip the reading")
+	assert_almost_eq(sheet.body.scroll, travel, 0.5, "the view toggle reset the scroll")
+	sheet.click("attrs:SIMPLIFIED")
+	assert_eq(str(sheet.page_data.get("view", "")), "SIMPLIFIED", "the view door did not flip back")
+	assert_almost_eq(sheet.body.scroll, travel, 0.5, "the view toggle reset the scroll")
+	sheet.sync.refresh()
+	assert_true(bool(sheet.radar.league), "a refresh reset the transient radar state")
+	sheet.sync.set_tab("PROFILE")
+	assert_true(bool(sheet.radar.league), "a tab switch reset the transient radar state")
+	assert_true(sheet.radar.compare_id == "", "a fresh page carried a compare player")
+	sheet.body.scroll_to(travel)
+	await get_tree().process_frame
+	sheet.click("radar:COMPARE")
+	sheet.radar_picker.set_query("casemiro")
+	sheet.radar_picker.key(KEY_ENTER)
+	assert_eq(sheet.radar.compare_id, other, "the compare selection did not stick")
+	assert_almost_eq(sheet.body.scroll, travel, 0.5, "the compare selection reset the scroll")
+	sheet.click("radar:COMPARE_CLEAR")
+	assert_eq(sheet.radar.compare_id, "", "the clear door did not clear the comparison")
+	assert_false(_radar_polygon_ids(sheet.page_data).has("compare"),
+		"the compare polygon survived clearing")
+	assert_eq(PLDatabase.write_stamp, stamp, "radar controls wrote to SQLite")
+	assert_eq(FileAccess.get_file_as_string("user://prefs.cfg"), prefs_before,
+		"radar controls wrote to prefs.cfg")
+	sheet.push(WikiModel.TEAM, "ENG-MUN1")
+	sheet.back()
+	assert_true(sheet.is_open(), "the back step closed the sheet")
+	sheet.open(WikiModel.PLAYER, outfield)
+	assert_false(bool(sheet.radar.squad) or bool(sheet.radar.league)
+		or sheet.radar.compare_id != "", "a new page entry kept transient radar state")
+	sheet.state.truncate_to(0)
+	assert_eq(str(sheet.radar.mode), WikiRadarState.FACE, "a crumb truncation kept the mode")
+	sheet.close()
+	assert_eq(str(sheet.radar.mode), WikiRadarState.FACE, "closing kept the transient mode")
+	sheet.free()
+
+
+func test_compare_picker_filters_and_picks_with_escape() -> void:
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var other := TestSquad.id_of("ENG-MUN1", "Casemiro")
+	var sheet = await _radar_screen_open(outfield)
+	var travel := minf(120.0, sheet.body.max_scroll())
+	sheet.body.scroll_to(travel)
+	sheet.click("radar:COMPARE")
+	var picker: WikiRadarPicker = sheet.radar_picker
+	assert_true(picker.is_open(), "the compare door did not open the picker")
+	var field := picker.field_control()
+	assert_not_null(field, "the picker has no LineEdit")
+	assert_eq(field.placeholder_text, "SEARCH PLAYERS", "the search placeholder drifted")
+	assert_true(field.has_focus(), "the search field did not take keyboard focus")
+	var empty := picker.layout(sheet.design_vp())
+	assert_true(empty["rows"].is_empty(), "an empty query returned rows")
+	picker.set_query("zzzznobody")
+	assert_true(picker.items.is_empty(), "a nonsense query matched a player")
+	picker.set_query("fernandes")
+	var wanted := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	for raw in picker.items:
+		assert_ne(str((raw as Dictionary).get("id", "")), wanted,
+			"the picker offered the viewed player")
+	picker.set_query("casemiro")
+	assert_false(picker.items.is_empty(), "the picker found no matching player: count=%d path=%s q=%s" % [EntitySearch.count(), PLDatabase.current_path(), picker.query])
+	assert_gte(picker.highlight, 0, "the first match was not highlighted")
+	assert_eq(str((picker.items[0] as Dictionary).get("id", "")), other,
+		"the picker chose another player")
+	assert_ne(str((picker.items[0] as Dictionary).get("caption", "")), "",
+		"a picker row lost its caption")
+	await get_tree().process_frame
+	var built := picker.layout(sheet.design_vp())
+	var row: Dictionary = built["rows"][0]
+	var hit: Vector2 = (row["rect"] as Rect2).get_center()
+	assert_eq(picker.button_at(hit), "radar_pick:pick:%s" % other,
+		"the picker row did not answer its own hit")
+	picker.key(KEY_DOWN)
+	picker.key(KEY_UP)
+	picker.key(KEY_ENTER)
+	assert_eq(sheet.radar.compare_id, other, "Enter did not select the highlighted row")
+	assert_false(picker.is_open(), "Enter did not close the picker")
+	assert_true(_radar_legend(sheet.page_data).has("vs CASEMIRO"),
+		"the selected comparison did not reach the legend")
+	assert_almost_eq(sheet.body.scroll, travel, 0.5, "the picker selection reset the scroll")
+	sheet.click("radar:COMPARE")
+	picker.set_query("casemiro")
+	sheet.key(KEY_ESCAPE)
+	assert_false(picker.is_open(), "Escape did not close the picker")
+	assert_eq(sheet.radar.compare_id, other, "Escape changed the current comparison")
+	sheet.click("radar:COMPARE")
+	assert_true(picker.is_open(), "the compare door could not reopen the picker")
+	picker.set_query("casemiro")
+	sheet.click("radar_pick:close")
+	assert_false(picker.is_open(), "the close door did not close the picker")
+	assert_eq(sheet.radar.compare_id, other, "the close door changed the comparison")
+	sheet.click("radar:COMPARE")
+	assert_eq(sheet.button_at(Vector2(1.0, 1.0)), "radar_pick:outside",
+		"an outside tap did not report the outside door")
+	sheet.click("radar_pick:outside")
+	assert_false(picker.is_open(), "an outside tap did not close the picker")
+	assert_eq(sheet.radar.compare_id, other, "an outside tap changed the comparison")
+	sheet.click("radar:COMPARE")
+	var again := picker.layout(sheet.design_vp())
+	var again_row: Dictionary = again["rows"][0] if not picker.items.is_empty() else {}
+	if not again_row.is_empty():
+		sheet.click(str(picker.button_at((again_row["rect"] as Rect2).get_center())))
+		assert_false(picker.is_open(), "a row tap did not close the picker")
+	sheet.free()
+
+
+func test_compare_picker_blocks_body_and_meets_touch_targets() -> void:
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var sheet = await _radar_screen_open(outfield, true)
+	sheet.sync.relayout(false)
+	await get_tree().process_frame
+	sheet.click("radar:COMPARE")
+	var picker: WikiRadarPicker = sheet.radar_picker
+	assert_true(picker.is_open(), "the compare door did not open on touch")
+	picker.set_query("casemiro")
+	var built := picker.layout(sheet.design_vp())
+	assert_almost_eq(float(built["row_h"]), 44.0, 0.01, "a touch row is under 44 units")
+	assert_almost_eq((built["field"] as Rect2).size.y, 44.0, 0.01,
+		"the touch search field is under 44 units")
+	assert_almost_eq((built["close"] as Rect2).size.y, 44.0, 0.01,
+		"the touch close door is under 44 units")
+	assert_gte((built["panel"] as Rect2).position.y,
+		WikiHeader.body_for(sheet).position.y - 0.01, "the panel left the body top")
+	assert_lte((built["panel"] as Rect2).end.y, WikiHeader.body_for(sheet).end.y + 0.01,
+		"the panel ran past the body bottom")
+	assert_lte((built["panel"] as Rect2).size.x, 560.01, "the panel passed its width cap")
+	var before: float = sheet.body.scroll
+	sheet.scroll_by(-80.0)
+	assert_eq(sheet.body.scroll, before, "the picker let the body scroll while open")
+	var point: Vector2 = sheet.body.position + Vector2(20.0, 20.0)
+	assert_false(sheet.tap(point), "the picker let a body tap through")
+	sheet.click("attrs:FULL")
+	assert_eq(str(sheet.page_data.get("view", "")), "SIMPLIFIED", "the picker let a page door fire")
+	picker.scroll_by(-40.0)
+	sheet.click("radar_pick:field")
+	assert_true(picker.is_open(), "focusing the field closed the picker")
+	await get_tree().process_frame
+	picker.close()
+	assert_eq(str(sheet.page_data.get("view", "")), "SIMPLIFIED",
+		"the touch picker changed the view preference")
+	sheet.free()
