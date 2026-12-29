@@ -2338,6 +2338,16 @@
       "id": "C-UEFA-13",
       "owner": "uefa-access",
       "cited_by": []
+    },
+    {
+      "id": "C-STAT-06",
+      "owner": "stat-cohorts",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAT-07",
+      "owner": "stat-cohorts",
+      "cited_by": []
     }
   ]
 }

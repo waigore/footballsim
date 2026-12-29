@@ -112,13 +112,13 @@ func _probe(name: String) -> void:
 				"the plant did not report %s (got %s)" % [str(raw_id), str(_ids(after))])
 
 
-func test_the_registry_reads_five_predicates_with_no_deferral() -> void:
+func test_the_registry_reads_seven_predicates_with_no_deferral() -> void:
 	var counts := StatCohortConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 5, "five predicates")
-	assert_eq(int(counts["checked"]), 5, "all carry a tier")
+	assert_eq(int(counts["total"]), 7, "seven predicates")
+	assert_eq(int(counts["checked"]), 7, "all carry a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(StatCohortConstraints.checked_ids().size(), 5, "all are checked")
-	assert_eq(StatCohortConstraints.SCOPES.size(), 5, "every predicate has a scope")
+	assert_eq(StatCohortConstraints.checked_ids().size(), 7, "all are checked")
+	assert_eq(StatCohortConstraints.SCOPES.size(), 7, "every predicate has a scope")
 	assert_true(StatCohortConstraints.DEFERRED.is_empty(), "the oracle defers nothing")
 
 
@@ -128,7 +128,7 @@ func test_every_scope_is_green_on_a_clean_save() -> void:
 		var report := StatCohortConstraints.scan(str(scope))
 		assert_true(bool(report.get("ok", false)),
 			"the clean %s scan reported %s" % [str(scope), JSON.stringify(report.get("breaches"))])
-		assert_eq(int(report.get("checked", 0)), 5, "%s ran every predicate" % str(scope))
+		assert_eq(int(report.get("checked", 0)), 7, "%s ran every predicate" % str(scope))
 
 
 func test_the_read_plant_trips_the_write_predicate() -> void:
@@ -151,6 +151,22 @@ func test_the_cache_plant_trips_the_coherence_predicate() -> void:
 	_probe("cohort_stale_cache")
 
 
+func test_the_profile_plant_trips_the_profile_predicate() -> void:
+	_probe("radar_profile_drift")
+
+
+func test_the_profile_axes_plant_trips_the_profile_predicate() -> void:
+	_probe("radar_profile_axes_drift")
+
+
+func test_the_average_plant_trips_the_average_predicate() -> void:
+	_probe("radar_average_drift")
+
+
+func test_the_average_count_plant_trips_the_average_predicate() -> void:
+	_probe("radar_average_count_drift")
+
+
 func test_the_corpus_holds_a_must_miss_control() -> void:
 	_load_plants()
 	var controls: Array = []
@@ -168,7 +184,7 @@ func test_the_corpus_matches_the_registry() -> void:
 	if registry is Dictionary:
 		for entry in (registry as Dictionary).get("predicates", []):
 			known.append(str((entry as Dictionary).get("id", "")))
-	assert_eq(known.size(), 5, "the registry file holds five predicates")
+	assert_eq(known.size(), 7, "the registry file holds seven predicates")
 	var problems: Array = []
 	var names: Array = []
 	for raw in plants:
