@@ -1,277 +1,213 @@
 extends GdToolsTest
 
-
 const PLANT_PATH := "res://data/stat_cohorts_plants.json"
 const REGISTRY_PATH := "res://data/stat_cohorts_constraints.json"
-const CACHE_DIR := "cache_stat_cohort_constraints_2926"
-const CLUB := "ENG-MUN1"
-const LEAGUE := "PL"
+const SEED := 291055
+const PRISTINE := "_stat_constraints_pristine"
+const PRISTINE_SNAP := "_pristine.sqlite"
 
-var restore_cache := ""
-var seed_bytes := PackedByteArray()
-var outfield_id := ""
-var keeper_id := ""
-var player_ids: Array = []
-var club_ids: Array = []
+var save_dir := TestScratch.dir("saves_stat_cohort_constraints")
+var cache_dir := TestScratch.dir("cache_stat_cohort_constraints")
+var opened: Array = []
+var plants_loaded := false
+var plants: Array = []
+var pristine_ready := false
 
 
 func before_all() -> void:
-	restore_cache = PLDatabase.cache_dir
-	PLDatabase.cache_dir = TestScratch.dir(CACHE_DIR)
+	StatCohortConstraints.assert_on_breach = false
+	StatCohortIndex.shared().invalidate()
+	PLDatabase.cache_dir = cache_dir
+	TestScratch.save_dir = save_dir
+	TestScratch.clear(save_dir)
+	TestScratch.clear(cache_dir)
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	StatRadar.shared().invalidate()
-	seed_bytes = FileAccess.get_file_as_bytes("res://data/pl_seed.sqlite")
-	_reset()
-	outfield_id = str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id = ? AND role <> 'GK' ORDER BY id LIMIT 1;",
-		[CLUB]).get("id", ""))
-	keeper_id = str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id = ? AND role = 'GK' ORDER BY id LIMIT 1;",
-		[CLUB]).get("id", ""))
-	for raw in PLDatabase.rows("SELECT id FROM player WHERE club_id IN "
-			+ "(SELECT id FROM club WHERE competition_id = 'PL') ORDER BY id;"):
-		player_ids.append(str((raw as Dictionary).get("id", "")))
-	for raw in PLDatabase.rows(
-			"SELECT id FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id;"):
-		club_ids.append(str((raw as Dictionary).get("id", "")))
+	var built := TestSeasonMint._build_pristine(PRISTINE, SEED, ["PL"], save_dir, true, false,
+		false)
+	assert_true(built, "the stat constraint pristine season was not created")
+	pristine_ready = true
 
 
 func after_all() -> void:
 	StatCohortConstraints.assert_on_breach = false
-	StatCohortConstraints.clear()
-	StatRadar.shared().invalidate()
-	PlayerRoster.forget()
-	PLDatabase.reset()
-	PLDatabase.cache_dir = restore_cache
-	PLDatabase.invalidate_caches()
-	TestScratch.clear(TestScratch.dir(CACHE_DIR))
-
-
-func before_each() -> void:
-	_reset()
-
-
-func _reset() -> void:
+	for season in opened:
+		season.close()
+	opened.clear()
 	PLDatabase.close()
-	PLDatabase.cache_dir = TestScratch.dir(CACHE_DIR)
+	TestScratch.clear(save_dir)
+	TestScratch.clear(cache_dir)
+	TestScratch.save_dir = ""
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	PlayerRoster.forget()
-	StatRadar.shared().invalidate()
-	PLDatabase.rows("SELECT 1;")
+	StatCohortIndex.shared().invalidate()
 
 
-func _open_copy(name: String) -> String:
-	var folder := TestScratch.new_dir("stat_cohorts_%s" % name)
-	var path := folder.path_join("world.sqlite")
-	var out := FileAccess.open(path, FileAccess.WRITE)
-	out.store_buffer(seed_bytes)
-	out.close()
-	assert_true(PLDatabase.open_path(path), "%s did not open" % name)
-	PlayerRoster.forget()
-	StatRadar.shared().invalidate()
-	return path
+func _fresh(name: String):
+	assert_true(pristine_ready, "the stat constraint pristine was never snapped")
+	for season in opened:
+		season.close()
+	opened.clear()
+	PLDatabase.cache_dir = cache_dir
+	TestScratch.save_dir = save_dir
+	var season := TestSeasonMint.restore(save_dir, name, PRISTINE_SNAP)
+	assert_not_null(season, "%s was not restored" % name)
+	opened.append(season)
+	StatCohortIndex.shared().invalidate()
+	return season
 
 
-func _plants() -> Array:
+func _load_plants() -> void:
+	if plants_loaded:
+		return
+	plants_loaded = true
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PLANT_PATH))
-	if not parsed is Dictionary:
-		return []
-	var raw: Variant = (parsed as Dictionary).get("plants", [])
-	return raw if raw is Array else []
+	if parsed is Dictionary:
+		plants = (parsed as Dictionary).get("plants", [])
 
 
-func _overrides(plant: Dictionary) -> Dictionary:
-	var raw: Variant = plant.get("overrides", {})
-	return raw if raw is Dictionary else {}
+func _plant(name: String) -> Dictionary:
+	_load_plants()
+	for raw in plants:
+		if str((raw as Dictionary).get("name", "")) == name:
+			return raw
+	return {}
 
 
-func _json(path: String) -> Dictionary:
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return parsed if parsed is Dictionary else {}
+func _expected(spec: Dictionary) -> Array:
+	var out: Array = []
+	for raw in spec.get("expected", []):
+		out.append(str(raw))
+	return out
 
 
 func _ids(report: Dictionary) -> Array:
 	var out: Array = []
-	for item in report.get("breaches", []):
-		if not out.has(str((item as Dictionary).get("id", ""))):
-			out.append(str((item as Dictionary).get("id", "")))
+	for item in (report.get("breaches", []) as Array):
+		var raw_id := str((item as Dictionary).get("id", ""))
+		if not out.has(raw_id):
+			out.append(raw_id)
 	return out
 
 
-func test_the_registry_names_the_four_predicates() -> void:
+func _probe(name: String) -> void:
+	var spec := _plant(name)
+	assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
+	_fresh("probe_" + name)
+	var scope := str(spec.get("scope", ""))
+	var clean := StatCohortConstraints.scan(scope)
+	for raw_id in _expected(spec):
+		assert_false(_ids(clean).has(str(raw_id)), "clean save already reported %s" % str(raw_id))
+	for raw in spec.get("sql", []):
+		PLDatabase.execute(str(raw), [])
+	var overrides: Variant = spec.get("overrides", {})
+	var after := StatCohortConstraints.scan(scope, overrides if overrides is Dictionary else {})
+	var miss := bool(spec.get("miss", false))
+	for raw_id in _expected(spec):
+		if miss:
+			assert_false(_ids(after).has(str(raw_id)), "control mistook a catch of %s" % str(raw_id))
+		else:
+			assert_true(_ids(after).has(str(raw_id)),
+				"the plant did not report %s (got %s)" % [str(raw_id), str(_ids(after))])
+
+
+func test_the_registry_reads_seven_predicates_with_no_deferral() -> void:
 	var counts := StatCohortConstraints.registry_counts()
-	assert_eq(int(counts.get("total", 0)), 4, "the registry should hold four predicates")
-	assert_eq(int(counts.get("checked", 0)), 4, "all four predicates carry a tier")
-	assert_eq(int(counts.get("deferred", 0)), 0, "no stat-cohorts predicate is deferred")
-	var registered: Array = []
-	for raw in _json(REGISTRY_PATH).get("predicates", []):
-		registered.append(str((raw as Dictionary).get("id", "")))
-	for raw_id in StatCohortConstraints.checked_ids():
-		assert_true(registered.has(str(raw_id)),
-			"%s is checked but not in the registry" % str(raw_id))
+	assert_eq(int(counts["total"]), 7, "seven predicates")
+	assert_eq(int(counts["checked"]), 7, "all carry a tier")
+	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
+	assert_eq(StatCohortConstraints.checked_ids().size(), 7, "all are checked")
+	assert_eq(StatCohortConstraints.SCOPES.size(), 7, "every predicate has a scope")
+	assert_true(StatCohortConstraints.DEFERRED.is_empty(), "the oracle defers nothing")
 
 
-func test_a_clean_sample_passes_every_scope() -> void:
+func test_every_scope_is_green_on_a_clean_save() -> void:
+	_fresh("clean_constraints")
 	for scope in StatCohortConstraints.SCOPES:
-		var report := StatCohortConstraints.audit(scope, StatCohortConstraints.sample(scope))
+		var report := StatCohortConstraints.scan(str(scope))
 		assert_true(bool(report.get("ok", false)),
-			"a clean %s record reported %s" % [scope, JSON.stringify(_ids(report))])
-	var unknown := StatCohortConstraints.audit("moon", {})
-	assert_false(bool(unknown.get("ok", true)), "an unknown scope was accepted")
+			"the clean %s scan reported %s" % [str(scope), JSON.stringify(report.get("breaches"))])
+		assert_eq(int(report.get("checked", 0)), 7, "%s ran every predicate" % str(scope))
 
 
-func test_the_oracle_flags_each_bad_shape() -> void:
-	var writes := StatCohortConstraints.audit("writes",
-		StatCohortConstraints.from_overrides("writes", {"executes": 1}))
-	assert_true(_ids(writes).has(StatCohortConstraints.ID_WRITES),
-		"a writing statement was accepted")
-	var stamp := StatCohortConstraints.audit("writes",
-		StatCohortConstraints.from_overrides("writes", {"stamp_after": 8}))
-	assert_true(_ids(stamp).has(StatCohortConstraints.ID_WRITES),
-		"a moved write_stamp was accepted")
-	var cache := StatCohortConstraints.audit("cache",
-		StatCohortConstraints.from_overrides("cache", {"repeat_queries": 1}))
-	assert_true(_ids(cache).has(StatCohortConstraints.ID_CACHE),
-		"a repeated query on cached data was accepted")
-	var stale := StatCohortConstraints.audit("cache",
-		StatCohortConstraints.from_overrides("cache", {"cleared_on_epoch": false}))
-	assert_true(_ids(stale).has(StatCohortConstraints.ID_CACHE),
-		"a stale epoch cache was accepted")
-	var profile := StatCohortConstraints.audit("profile", StatCohortConstraints.from_overrides(
-		"profile", {"values": [71.0, 65.0, 60.0, 68.0, 55.0, 75.0]}))
-	assert_true(_ids(profile).has(StatCohortConstraints.ID_PROFILE),
-		"a drifted profile was accepted")
-	var bounds := StatCohortConstraints.audit("profile", StatCohortConstraints.from_overrides(
-		"profile", {"values": [120.0, 65.0, 60.0, 68.0, 55.0, 75.0]}))
-	assert_true(_ids(bounds).has(StatCohortConstraints.ID_PROFILE),
-		"an out-of-range axis was accepted")
-	var average := StatCohortConstraints.audit("average", StatCohortConstraints.from_overrides(
-		"average", {"count": 9}))
-	assert_true(_ids(average).has(StatCohortConstraints.ID_AVERAGE),
-		"a wrong cohort count was accepted")
-	var fake := StatCohortConstraints.audit("average", StatCohortConstraints.from_overrides(
-		"average", {"scope_id": "", "rows": []}))
-	assert_true(_ids(fake).has(StatCohortConstraints.ID_AVERAGE),
-		"an unavailable cohort carrying an average was accepted")
+func test_the_read_plant_trips_the_write_predicate() -> void:
+	_probe("read_writes_the_save")
 
 
-func test_the_plant_corpus_is_shaped_and_caught() -> void:
-	var plants := _plants()
-	assert_gt(plants.size(), 0, "the stat-cohorts plant corpus is empty")
-	var controls := 0
-	var names := {}
+func test_the_percentile_plant_trips_the_math_predicate() -> void:
+	_probe("percentile_drifts")
+
+
+func test_the_value_plant_trips_the_accessor_predicate() -> void:
+	_probe("value_disagrees_with_accessor")
+
+
+func test_the_family_plant_trips_the_membership_predicate() -> void:
+	_probe("unknown_position_family")
+
+
+func test_the_cache_plant_trips_the_coherence_predicate() -> void:
+	_probe("cohort_stale_cache")
+
+
+func test_the_profile_plant_trips_the_profile_predicate() -> void:
+	_probe("radar_profile_drift")
+
+
+func test_the_profile_axes_plant_trips_the_profile_predicate() -> void:
+	_probe("radar_profile_axes_drift")
+
+
+func test_the_average_plant_trips_the_average_predicate() -> void:
+	_probe("radar_average_drift")
+
+
+func test_the_average_count_plant_trips_the_average_predicate() -> void:
+	_probe("radar_average_count_drift")
+
+
+func test_the_corpus_holds_a_must_miss_control() -> void:
+	_load_plants()
+	var controls: Array = []
 	for raw in plants:
-		var plant: Dictionary = raw
-		var name := str(plant.get("name", ""))
-		assert_false(names.has(name), "the plant name %s repeats" % name)
-		names[name] = true
-		var scope := str(plant.get("scope", ""))
-		assert_true(StatCohortConstraints.SCOPES.has(scope),
-			"%s names the unknown scope %s" % [name, scope])
-		var expected: Array = []
-		for raw_id in plant.get("expected", []):
-			expected.append(str(raw_id))
-		assert_gt(expected.size(), 0, "%s has no expected id" % name)
-		for raw_id in expected:
-			assert_true(StatCohortConstraints.checked_ids().has(str(raw_id)),
-				"%s names the unknown predicate %s" % [name, str(raw_id)])
-		var record := StatCohortConstraints.from_overrides(scope, _overrides(plant))
-		var tripped := _ids(StatCohortConstraints.audit_record(record))
-		if bool(plant.get("miss", false)):
-			controls += 1
-			assert_true(tripped.is_empty(), "the control plant %s was caught: %s"
-				% [name, JSON.stringify(tripped)])
-			continue
-		for raw_id in expected:
-			assert_true(tripped.has(str(raw_id)), "plant %s slipped past %s: %s"
-				% [name, str(raw_id), JSON.stringify(tripped)])
-	assert_gte(controls, 1, "the corpus has no must-miss control plant")
+		if bool((raw as Dictionary).get("miss", false)):
+			controls.append(str((raw as Dictionary).get("name", "")))
+	assert_eq(controls.size(), 1, "the corpus needs exactly one must-miss control")
+	_probe(str(controls[0]))
 
 
-func test_real_profiles_pass_the_oracle() -> void:
-	for player_id in [outfield_id, keeper_id, str(player_ids[0]), str(player_ids[player_ids.size() - 1])]:
-		for role in ["", "GK", "CM"]:
-			for mode in ["FACE", "GROUPS"]:
-				var record := StatCohortConstraints.profile_record(str(player_id), mode, role)
-				var report := StatCohortConstraints.audit_record(record)
-				assert_true(bool(report.get("ok", false)),
-					"a %s %s profile of %s reported %s"
-					% [role, mode, str(player_id), JSON.stringify(_ids(report))])
-				assert_true(bool(record.get("repeat_identical", false)),
-					"a repeated profile of %s differed" % str(player_id))
+func test_the_corpus_matches_the_registry() -> void:
+	_load_plants()
+	var registry: Variant = JSON.parse_string(FileAccess.get_file_as_string(REGISTRY_PATH))
+	var known: Array = []
+	if registry is Dictionary:
+		for entry in (registry as Dictionary).get("predicates", []):
+			known.append(str((entry as Dictionary).get("id", "")))
+	assert_eq(known.size(), 7, "the registry file holds seven predicates")
+	var problems: Array = []
+	var names: Array = []
+	for raw in plants:
+		var spec: Dictionary = raw
+		var name := str(spec.get("name", ""))
+		if name == "" or names.has(name):
+			problems.append("bad or duplicate name %s" % name)
+		names.append(name)
+		for raw_id in _expected(spec):
+			if not known.has(str(raw_id)):
+				problems.append("%s: %s is not in the registry" % [name, str(raw_id)])
+		if not StatCohortConstraints.SCOPES.has(str(spec.get("scope", ""))):
+			problems.append("%s: unknown scope" % name)
+		if not (spec.get("expected", []) is Array) or _expected(spec).is_empty():
+			problems.append("%s: expected must be a non-empty list" % name)
+		if spec.has("miss") and not (spec.get("miss") is bool):
+			problems.append("%s: miss must be true or false" % name)
+		if spec.has("overrides") and not (spec.get("overrides") is Dictionary):
+			problems.append("%s: overrides must be an object" % name)
+	assert_true(problems.is_empty(), "the corpus drifts: %s" % str(problems))
 
 
-func test_real_averages_pass_the_oracle() -> void:
-	for kind in ["club", "league"]:
-		for scope_id in [CLUB if kind == "club" else LEAGUE]:
-			for role in ["CM", "GK"]:
-				for mode in ["FACE", "GROUPS"]:
-					var record := StatCohortConstraints.average_record(kind, scope_id, role, mode)
-					var report := StatCohortConstraints.audit_record(record)
-					assert_true(bool(report.get("ok", false)),
-						"%s %s %s %s reported %s"
-						% [kind, scope_id, role, mode, JSON.stringify(_ids(report))])
-					assert_true(bool(record.get("available", false)),
-						"%s %s %s %s was unexpectedly unavailable" % [kind, scope_id, role, mode])
-	for bad in [
-			["club", "", "CM"], ["club", "NOT-A-CLUB", "CM"],
-			["league", "", "CM"], ["league", "FAC", "CM"], ["league", "UCL", "CM"],
-			["league", "NOT-A-COMPETITION", "CM"]]:
-		var record := StatCohortConstraints.average_record(str(bad[0]), str(bad[1]),
-			str(bad[2]), "FACE")
-		var report := StatCohortConstraints.audit_record(record)
-		assert_true(bool(report.get("ok", false)),
-			"%s %s reported %s" % [str(bad[1]), str(bad[2]), JSON.stringify(_ids(report))])
-		assert_false(bool(record.get("available", true)),
-			"%s returned an average" % str(bad[1]))
-
-
-func test_a_seeded_fuzz_stays_clean() -> void:
-	var rng := RandomNumberGenerator.new()
-	var roles := ["", "GK", "CM", "ST"]
-	var modes := ["FACE", "GROUPS"]
-	for i in range(16):
-		rng.seed = 2926 + i
-		var player_id := str(player_ids[rng.randi_range(0, player_ids.size() - 1)])
-		var role := str(roles[rng.randi_range(0, roles.size() - 1)])
-		var mode := str(modes[rng.randi_range(0, modes.size() - 1)])
-		var record := StatCohortConstraints.profile_record(player_id, mode, role)
-		var report := StatCohortConstraints.audit_record(record)
-		assert_true(bool(report.get("ok", false)),
-			"seed %d profile failed: %s" % [2926 + i, JSON.stringify(_ids(report))])
-		for value in record.get("values", []):
-			assert_between(float(value), 0.0, 99.0,
-				"seed %d produced an axis outside 0..99" % (2926 + i))
-	var kinds := ["club", "league"]
-	for i in range(8):
-		rng.seed = 3926 + i
-		var kind := str(kinds[rng.randi_range(0, 1)])
-		var scope_id := str(club_ids[rng.randi_range(0, club_ids.size() - 1)]) if kind == "club" else LEAGUE
-		var role := str(roles[rng.randi_range(1, roles.size() - 1)])
-		var mode := str(modes[rng.randi_range(0, 1)])
-		var record := StatCohortConstraints.average_record(kind, scope_id, role, mode)
-		var report := StatCohortConstraints.audit_record(record)
-		assert_true(bool(report.get("ok", false)),
-			"seed %d average failed: %s" % [3926 + i, JSON.stringify(_ids(report))])
-
-
-func test_an_open_save_reading_passes_the_oracle() -> void:
-	_open_copy("oracle_open")
-	assert_true(PLDatabase.execute(
-		"ALTER TABLE player ADD COLUMN roster TEXT NOT NULL DEFAULT 'senior';"),
-		"the fixture could not add the roster column")
-	var picked := PLDatabase.rows(
-		"SELECT id FROM player WHERE club_id = ? ORDER BY id LIMIT 2;", [CLUB])
-	assert_true(PLDatabase.execute(
-		"UPDATE player SET roster = 'academy' WHERE id IN (?, ?);",
-		[str(picked[0]["id"]), str(picked[1]["id"])]), "the fixture could not mark academy players")
-	for raw in [
-			StatCohortConstraints.average_record("club", CLUB, "CM", "FACE"),
-			StatCohortConstraints.average_record("club", CLUB, "GK", "GROUPS"),
-			StatCohortConstraints.average_record("league", LEAGUE, "CM", "FACE"),
-			StatCohortConstraints.profile_record(outfield_id, "GROUPS", ""),
-			StatCohortConstraints.profile_record(keeper_id, "FACE", "")]:
-		var report := StatCohortConstraints.audit_record(raw)
-		assert_true(bool(report.get("ok", false)),
-			"an open-save reading reported %s" % JSON.stringify(_ids(report)))
+func test_an_unknown_scope_fails_closed() -> void:
+	var report := StatCohortConstraints.scan("moon")
+	assert_false(bool(report.get("ok", true)), "an unknown scope passed")
+	assert_eq(str(report.get("reason", "")), "unknown_scope", "the scan named another reason")

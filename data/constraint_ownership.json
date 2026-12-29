@@ -1856,6 +1856,31 @@
       "cited_by": []
     },
     {
+      "id": "C-STAT-01",
+      "owner": "stat-cohorts",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAT-02",
+      "owner": "stat-cohorts",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAT-03",
+      "owner": "stat-cohorts",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAT-04",
+      "owner": "stat-cohorts",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAT-05",
+      "owner": "stat-cohorts",
+      "cited_by": []
+    },
+    {
       "id": "C-SUB-01",
       "owner": "substitutions",
       "cited_by": [
@@ -2312,16 +2337,6 @@
     {
       "id": "C-UEFA-13",
       "owner": "uefa-access",
-      "cited_by": []
-    },
-    {
-      "id": "C-STAT-01",
-      "owner": "stat-cohorts",
-      "cited_by": []
-    },
-    {
-      "id": "C-STAT-05",
-      "owner": "stat-cohorts",
       "cited_by": []
     },
     {

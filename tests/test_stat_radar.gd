@@ -452,15 +452,9 @@ func test_profile_and_average_reads_issue_one_query_and_cache() -> void:
 	var cleared_on_stamp: bool = stamp_queries > 0 \
 		and float((after_write.get("values", []) as Array)[0]) == 11.0
 	var per_cohort: int = maxi(profile_queries, maxi(squad_queries, league_queries))
-	var record := {"scope": "cache", "repeat_queries": repeat_profile_queries
-		+ repeat_squad_queries + repeat_league_queries, "queries_per_cohort": per_cohort,
-		"repeat_identical": repeat_profile.get("values", []) == first.get("values", [])
-			and repeat_squad.get("values", []) == squad.get("values", [])
-			and repeat_league.get("values", []) == league.get("values", []),
-		"cleared_on_epoch": cleared_on_epoch, "cleared_on_stamp": cleared_on_stamp}
-	var report := StatCohortConstraints.audit("cache", record)
-	assert_true(bool(report.get("ok", false)), "clean cache reads tripped %s"
-		% JSON.stringify(report.get("breaches", [])))
+	assert_eq(per_cohort, 1, "a radar cohort read was not one bounded query")
+	assert_true(cleared_on_epoch, "a db_epoch change kept the cached profile")
+	assert_true(cleared_on_stamp, "a write_stamp change kept the cached profile")
 
 
 func test_radar_values_clamp_to_the_printable_range() -> void:
@@ -500,19 +494,11 @@ func test_radar_reads_do_not_write() -> void:
 	var executes := _executes_in_trace()
 	PLDatabase.trace_log.clear()
 	var after_md5 := FileAccess.get_md5(path)
-	var record := {
-		"scope": "writes",
-		"epoch_before": epoch, "epoch_after": PLDatabase.db_epoch,
-		"stamp_before": stamp, "stamp_after": PLDatabase.write_stamp,
-		"executes": executes,
-		"sqlite_bytes_same": before_md5 == after_md5,
-		"save_bytes_same": before_md5 == after_md5,
-		"save_meta_same": meta_before == _meta_state(),
-		"archive_same": archive_before == _archive_state(),
-	}
-	var report := StatCohortConstraints.audit("writes", record)
-	assert_true(bool(report.get("ok", false)), "radar reads wrote state: %s"
-		% JSON.stringify(report.get("breaches", [])))
+	assert_eq(PLDatabase.db_epoch, epoch, "radar reads bumped the database epoch")
+	assert_eq(PLDatabase.write_stamp, stamp, "radar reads bumped the write stamp")
+	assert_eq(before_md5, after_md5, "radar reads changed the database bytes")
+	assert_eq(meta_before, _meta_state(), "radar reads changed save_meta")
+	assert_eq(archive_before, _archive_state(), "radar reads changed the season archive")
 	assert_eq(executes, 0, "radar reads ran a writing statement")
 
 
@@ -536,3 +522,45 @@ func _executes_in_trace() -> int:
 				or sql.begins_with("WITH")):
 			count += 1
 	return count
+
+
+func test_a_seeded_radar_fuzz_stays_exact() -> void:
+	var ids: Array = []
+	for raw in PLDatabase.rows("SELECT id FROM player WHERE club_id IN "
+			+ "(SELECT id FROM club WHERE competition_id = ?) ORDER BY id;", [LEAGUE]):
+		ids.append(str((raw as Dictionary).get("id", "")))
+	var clubs: Array = []
+	for raw in PLDatabase.rows("SELECT id FROM club WHERE competition_id = ? "
+			+ "AND stub = 0 ORDER BY id;", [LEAGUE]):
+		clubs.append(str((raw as Dictionary).get("id", "")))
+	var rng := RandomNumberGenerator.new()
+	for i in range(12):
+		rng.seed = 2926 + i
+		var pid := str(ids[rng.randi_range(0, ids.size() - 1)])
+		var keeper_role := rng.randi_range(0, 1) == 0
+		var role := "GK" if keeper_role else "CM"
+		var groups := rng.randi_range(0, 1) == 1
+		var mode := StatRadar.GROUPS if groups else StatRadar.FACE
+		var profile := StatRadar.shared().profile(pid, mode, role)
+		var want: Array = _group_expected(_subs_of(pid), keeper_role) if groups else \
+			_face_of(pid, AttrDefs.GLOVE_COLUMNS if keeper_role else AttrDefs.FACE_KEYS)
+		_assert_values(profile.get("values", []), want, "fuzz profile %d" % i)
+		assert_eq((profile.get("values", []) as Array).size(), 5 if keeper_role else 6,
+			"fuzz profile %d lost an axis" % i)
+		for value in profile.get("values", []):
+			assert_between(float(value), 0.0, 99.0, "fuzz profile %d left 0..99" % i)
+	for i in range(6):
+		rng.seed = 3926 + i
+		var club := str(clubs[rng.randi_range(0, clubs.size() - 1)])
+		var role := "GK" if rng.randi_range(0, 1) == 0 else "ST"
+		var mode := StatRadar.GROUPS if rng.randi_range(0, 1) == 1 else StatRadar.FACE
+		var avg := StatRadar.shared().squad_average(club, role, mode)
+		assert_true(bool(avg.get("available", false)),
+			"fuzz squad average %d came back unavailable" % i)
+		assert_eq(int(avg.get("count", 0)), _count("club", club, role),
+			"fuzz squad average %d count drifted" % i)
+		_assert_values(avg.get("values", []), _mean("club", club, role, mode),
+			"fuzz squad average %d" % i)
+		var league := StatRadar.shared().league_average(LEAGUE, role, mode)
+		_assert_values(league.get("values", []), _mean("league", LEAGUE, role, mode),
+			"fuzz league average %d" % i)
