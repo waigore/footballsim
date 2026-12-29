@@ -2,15 +2,12 @@ class_name SeasonHemisphereRollover
 extends RefCounted
 
 
-const KEY_INDEX := "season_index_%s"
+const KEY_INDEX := SeasonHemisphere.KEY_INDEX
 const KEY_LABEL := SeasonHemisphere.KEY_LABEL
 
 
 static func index_of(save: LeagueSave, hemisphere: String) -> int:
-	var key := KEY_INDEX % hemisphere
-	if save.meta.has(key):
-		return int(str(save.meta[key]))
-	return save.season_index()
+	return SeasonHemisphere.index_of(save, hemisphere)
 
 
 static func label_of(save: LeagueSave, hemisphere: String) -> String:
