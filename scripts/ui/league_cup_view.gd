@@ -79,17 +79,24 @@ static func card(season: LeagueSeason, competition_id: String) -> Dictionary:
 		"winner": str(honour.get("winner_name", "")),
 		"winner_id": str(honour.get("winner", "")),
 		"complete": not honour.is_empty(),
+		"detail": LeagueCup.detail_of(season.save, competition_id),
 		"pending_draw": pending_draw(season, competition_id, stage),
 	}
 
 
 static func cups(season: LeagueSeason) -> Array:
-	var out: Array = []
+	var full_rows: Array = []
+	var fast_rows: Array = []
 	if season == null or season.save == null:
-		return out
+		return full_rows
 	for cid in LeagueCupActive.ids(season.save):
-		out.append(card(season, str(cid)))
-	return out
+		var row := card(season, str(cid))
+		if str(row.get("detail", "full")) == "fast":
+			fast_rows.append(row)
+		else:
+			full_rows.append(row)
+	full_rows.append_array(fast_rows)
+	return full_rows
 
 
 static func cup(season: LeagueSeason, competition_id: String, round_id: String) -> Dictionary:
@@ -98,6 +105,7 @@ static func cup(season: LeagueSeason, competition_id: String, round_id: String) 
 		"full": long_name(competition_id), "rounds": [], "ties": [], "chosen": "",
 		"stage": "", "stage_name": "", "next_date": "", "clubs": 0, "winner": "",
 		"pending_draw": false, "inactive": true, "draw": {}, "field": "",
+		"detail": LeagueCup.detail_of(season.save if season != null else null, competition_id),
 	}
 	var active := LeagueCupActive.ids(season.save) if season != null and season.save != null else []
 	var finals := not active.has(competition_id) and LeagueFinalsRules.has_finals(competition_id)

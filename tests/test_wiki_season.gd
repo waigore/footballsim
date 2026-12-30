@@ -115,7 +115,7 @@ func test_the_club_page_reads_the_live_row() -> void:
 	assert_ne(club_id, "", "the first day scored no home goal")
 	var page := WikiModel.page(WikiModel.TEAM, club_id)
 	var text := _flatten(page)
-	assert_true(text.contains("SEASON  ·  IN PLAY"), "the season block is not labelled as the season in play")
+	assert_true(text.contains("SEASON  ·  FULL SIM"), "the season block is not labelled as the season in play")
 	assert_false(text.contains("RESULTS  ·  SNAPSHOT"), "the club page still shows the snapshot's results")
 	assert_eq(_kv_value(page, "PLAYED"), "1", "the club page shows the snapshot's played count, not the season's")
 	var row: Dictionary = current.record.standings.table()[_place_of(club_id)]
