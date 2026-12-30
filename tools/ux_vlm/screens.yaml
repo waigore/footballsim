@@ -851,6 +851,7 @@ screens:
   - scripts/ui/wiki_squad_picker.gd
   - scripts/ui/wiki_squad_picker_layout.gd
   - scripts/ui/wiki_squad_picker_paint.gd
+  - scripts/ui/wiki_picker_chrome.gd
   - scripts/ui/wiki_table_layout.gd
   - scripts/ui/wiki_table_sort.gd
   - scripts/ui/wiki_tabs.gd
