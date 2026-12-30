@@ -3,73 +3,21 @@ extends RefCounted
 
 
 static func run() -> void:
-	PLDatabase.transaction("BEGIN TRANSACTION;")
+	var state := LeagueSaveMigrateRun.begin()
+	while not LeagueSaveMigrateRun.step(state, -1):
+		pass
+
+
+static func run_tables() -> void:
 	for sql in LeagueSaveDdl.TABLES:
 		PLDatabase.execute(sql)
-	LeagueSaveSchema.add_column("save_competition", "detail", "TEXT NOT NULL DEFAULT 'full'")
-	LeagueSaveSchema.add_column("save_competition", "pending_detail",
-		"TEXT NOT NULL DEFAULT ''")
-	for table in ["league_fixture", "league_table", "league_player_stat"]:
-		LeagueSaveSchema.add_column(table, "competition_id", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("league_fixture", "stage", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("league_fixture", "leg", "INTEGER NOT NULL DEFAULT 0")
-	LeagueSaveSchema.add_column("league_fixture", "extra_time", "INTEGER NOT NULL DEFAULT 0")
-	LeagueSaveSchema.add_column("league_fixture", "pens_home", "INTEGER NOT NULL DEFAULT -1")
-	LeagueSaveSchema.add_column("league_fixture", "pens_away", "INTEGER NOT NULL DEFAULT -1")
-	LeagueSaveSchema.add_column("league_fixture", "tie_winner", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("league_fixture", "result_kind", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("league_fixture", "home_manager_id", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("league_fixture", "away_manager_id", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("league_fixture", "job_accrued", "INTEGER NOT NULL DEFAULT 0")
-	LeagueSaveSchema.add_column("league_fixture", "watch_choice", "TEXT NOT NULL DEFAULT 'unset'")
-	LeagueSaveSchema.add_column("league_fixture", "venue", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("league_fixture", "summary_only", "INTEGER NOT NULL DEFAULT 0")
-	LeagueSaveSchema.add_column("league_player_stat", "summary_goals",
-		"INTEGER NOT NULL DEFAULT 0")
-	var hint_rows := LeagueSaveSchema.hint()
-	var owner := str(hint_rows[0]) if not hint_rows.is_empty() else "PL"
-	for table in ["league_fixture", "league_table", "league_player_stat"]:
-		LeagueSaveSchema.backfill(table, owner)
-	_rebuild_table_for_two_tables()
-	_rebuild_player_stat_for_season()
-	_rebuild_absence_for_competition()
-	_rebuild_discipline_for_competition()
-	for table in LeagueSaveDdl.SEASON_TABLES:
-		LeagueSaveSchema.add_column(table, "season_index", "INTEGER NOT NULL DEFAULT 0")
-	LeagueSaveSchema.add_column("season_archive", "group_id", "TEXT NOT NULL DEFAULT ''")
-	for sql in LeagueSaveDdl.INDEXES:
-		PLDatabase.execute(sql)
-	create_two_table_index()
-	LeagueRules.migrate(owner)
-	LeagueSaveSchema.add_column("club", "reserve_of", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("uefa_access_binding", "slot_kind", "TEXT NOT NULL DEFAULT 'place'")
-	LeagueSaveSchema.add_column("club", "preferred_formation", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("club", "second_formation", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("club", "formation_source", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("club", "formation_note", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("club", "formation_profile", "TEXT NOT NULL DEFAULT '{}'")
-	LeagueSaveSchema.add_column("club", "away_kits", "TEXT NOT NULL DEFAULT '[]'")
-	LeagueSaveSchema.add_column("player", "homegrown_club_id", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("player", "roster", "TEXT NOT NULL DEFAULT 'senior'")
-	LeagueSaveSchema.add_column("player_registration", "u21_exempt", "INTEGER NOT NULL DEFAULT 0")
-	LeagueSaveSchema.add_column("player_loan", "years", "INTEGER NOT NULL DEFAULT 3")
-	LeagueSaveSchema.add_column("player_loan", "return_reason", "TEXT NOT NULL DEFAULT ''")
-	PLDatabase.execute(
-		"UPDATE player SET homegrown_club_id = club_id WHERE homegrown_club_id = '';")
-	LeagueSaveSchema.add_column("player_registration", "homegrown_club_id", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("player_registration", "association", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("player_registration", "permit_state", "TEXT NOT NULL DEFAULT 'ok'")
-	LeagueSaveSchema.add_column("player_registration", "permit_reason", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("deal", "war_id", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("market_news", "war_id", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("club_finance", "in_arrears")
-	LeagueSaveSchema.add_column("club_finance", "ffp_state", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("season_penalty", "voided")
-	LeagueSaveSchema.add_column("season_penalty", "voided_on", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("season_penalty", "god", "TEXT NOT NULL DEFAULT ''")
-	LeagueSaveSchema.add_column("market_news", "points")
-	PLDatabase.transaction("COMMIT;")
-	LeagueSaveIsolation.strip()
+
+
+static func run_sqls(sqls: Array) -> void:
+	for raw in sqls:
+		var sql := str(raw)
+		if sql != "":
+			PLDatabase.execute(sql)
 
 
 static func ensure(save: LeagueSave) -> void:

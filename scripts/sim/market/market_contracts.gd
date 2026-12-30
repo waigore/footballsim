@@ -9,51 +9,10 @@ const RENEWED := "renewed"
 
 
 static func bootstrap(save: LeagueSave, start_date: String = "") -> Dictionary:
-	if save == null or not save.ensure_open() or not available():
-		return {"ok": false, "reason": "no_save", "contracts": 0}
-	var existing := active_count()
-	if existing > 0:
-		return {"ok": true, "skipped": true, "contracts": existing, "clubs": 0}
-	var start := start_date
-	if start == "":
-		start = save.current_date()
-	if start == "":
-		start = str(save.rules.get("season_start", ""))
-	if start == "":
-		start = "2026-08-15"
-	var seed := int(str(save.meta.get("seed", "0")))
-	var clubs := PLDatabase.rows("SELECT id, competition_id, capacity FROM club ORDER BY id;")
-	var squads := _squads_by_club()
-	var count := 0
-	var filled := 0
-	PLDatabase.transaction("BEGIN TRANSACTION;")
-	for club in clubs:
-		var club_id := str(club["id"])
-		var squad: Array = squads.get(club_id, [])
-		if squad.is_empty():
-			continue
-		var wages := MarketSalaryCap.fit(str(club.get("competition_id", "")),
-			MarketWages.allocate(squad, MarketWages.wage_budget(club)))
-		count += _insert_squad(club_id, squad, wages, seed, start)
-		filled += 1
-	PLDatabase.transaction("COMMIT;")
-	PLDatabase.execute(
-		"UPDATE player SET homegrown_club_id = club_id WHERE homegrown_club_id = '' "
-		+ "AND club_id <> '';")
-	var full := save.full_actives()
-	var registrations: Array = []
-	for cid in full:
-		registrations.append([save.season_index(), str(cid)])
-	PLDatabase.update_many(
-		"INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, "
-		+ "kind, state, reason, deal_id, season_index, u21_exempt, homegrown_club_id) "
-		+ "SELECT p.id, c.competition_id, p.club_id, 'permanent', 'registered', '', '', ?, "
-		+ "CASE WHEN p.age > 0 AND p.age < 21 THEN 1 ELSE 0 END, p.homegrown_club_id "
-		+ "FROM player p JOIN club c ON c.id = p.club_id WHERE c.competition_id = ?"
-		+ PlayerRoster.senior() + ";", registrations)
-	MarketAustralia.comply(full, start)
-	MarketFinance.invalidate()
-	return {"ok": true, "skipped": false, "contracts": count, "clubs": filled, "start": start}
+	var state := MarketContractsRun.begin(save, start_date)
+	while not MarketContractsRun.step(state, -1):
+		pass
+	return state["result"]
 
 
 static func _squads_by_club() -> Dictionary:

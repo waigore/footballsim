@@ -65,6 +65,31 @@ func test_the_development_bootstrap_batches_its_writes() -> void:
 		"the bootstrap spent %d queries for %d players" % [spent, written])
 
 
+func test_a_sliced_creation_opens_the_same_season() -> void:
+	var job := LeagueSeasonBoot.begin_create("Slice Budget", "generated", "", SEASON_SEED,
+		["PL"], false, [], false, false, "")
+	var slices := 0
+	while not job.finished():
+		job.step(1000)
+		slices += 1
+	assert_false(job.failed, "the sliced creation failed: %s" % job.error)
+	assert_gt(slices, 100, "the creation did not yield across frames")
+	var season := job.result as LeagueSeasonCore
+	assert_not_null(season, "the sliced creation returned no season")
+	if season != null:
+		held.append(season)
+		assert_gt(season.record.fixtures.unplayed(), 0,
+			"the sliced creation installed no fixtures")
+		assert_eq(season.save.status(), "in_progress",
+			"the sliced creation left the wrong status")
+		assert_eq(FixtureScheduler.apply_calls, 1,
+			"the sliced creation applied the calendar more than once")
+		assert_eq(FixturesConstraints.scan_calls, 1,
+			"the sliced creation scanned the fixtures more than once")
+		assert_eq(LeagueInterest.resync_calls, 1,
+			"the sliced creation re-synced interest more than once")
+
+
 func test_the_table_cache_survives_an_unrelated_write() -> void:
 	_open("Write Budget", WRITE_SEED, ["PL"])
 	assert_true(PLDatabase.table_exists("club"), "the save lost its club table")

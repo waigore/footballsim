@@ -8,6 +8,13 @@ const BANNED_META := ["snapshot_date", "source", "ratings_source"]
 
 
 static func strip() -> bool:
+	var changed := drop()
+	if changed:
+		PLDatabase.execute("VACUUM;")
+	return changed
+
+
+static func drop() -> bool:
 	var changed := false
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for table in BANNED_TABLES:
@@ -23,8 +30,6 @@ static func strip() -> bool:
 				+ "('snapshot_date', 'source', 'ratings_source');")
 			changed = true
 	PLDatabase.transaction("COMMIT;")
-	if changed:
-		PLDatabase.execute("VACUUM;")
 	return changed
 
 
