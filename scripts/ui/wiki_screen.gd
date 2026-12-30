@@ -237,7 +237,7 @@ func _process(d: float) -> void:
 	if promote != null and promote.is_open():
 		promote.sync()
 	if chrome != null and is_open():
-		WikiHeader.paint(self)
+		WikiHeaderPaint.paint(self)
 	if overlay != null:
 		overlay.begin()
 		if is_open() and radar_picker != null and radar_picker.is_open():
