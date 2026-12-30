@@ -38,6 +38,20 @@ static func potential(player_id: String, fallback: int = 0) -> int:
 	return int(found.get("potential", fallback))
 
 
+static func card(player_id: String) -> Dictionary:
+	if player_id == "":
+		return {}
+	if not available():
+		var plain := PLDatabase.row("SELECT pos, age, ovr FROM player WHERE id = ?;",
+			[player_id])
+		if not plain.is_empty():
+			plain["pot"] = 0
+		return plain
+	return PLDatabase.row(
+		"SELECT p.pos, p.age, p.ovr, COALESCE(d.potential, 0) AS pot FROM player p "
+		+ "LEFT JOIN player_development d ON d.player_id = p.id WHERE p.id = ?;", [player_id])
+
+
 static func peak_age(player_id: String, fallback: float = 27.0) -> float:
 	var found := row(player_id)
 	if found.is_empty():
