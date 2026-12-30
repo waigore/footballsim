@@ -1,7 +1,7 @@
 # Profiling
 
 Find which game functions burn CPU and cause hitches, on desktop and Android.
-Stock Godot 4.7 needs no custom build; the deeper tiers are optional.
+Stock Godot 4.8 needs no custom build; the deeper tiers are optional.
 
 ## Symptom → scenario → command
 
@@ -24,7 +24,7 @@ tools/profile/android.sh busy-continue                  # Perfetto, tier 1
 tools/profile/android.sh busy-continue --mode scripting # GDScript attribution
 ```
 
-Android downloads the official Godot 4.7.x Perfetto APK template once into
+Android downloads the official Godot 4.8.x Perfetto APK template once into
 `~/.cache/footballsim-profile`, exports with a temporary `export_presets.cfg`
 (the committed `Android Debug` preset and the CI pipeline stay untouched) and
 keeps the `.pftrace` next to the summary. `--backend remote` falls back to the

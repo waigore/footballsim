@@ -80,7 +80,7 @@ jobs:
         if: steps.project.outputs.ready == 'true'
         uses: chickensoft-games/setup-godot@v2
         with:
-          version: 4.7.2
+          version: 4.8.0
           use-dotnet: false
           include-templates: false
 
@@ -145,7 +145,7 @@ jobs:
         if: steps.project.outputs.ready == 'true'
         uses: chickensoft-games/setup-godot@v2
         with:
-          version: 4.7.2
+          version: 4.8.0
           use-dotnet: false
           include-templates: false
 

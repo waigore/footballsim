@@ -1,7 +1,7 @@
 name: iOS debug
 
 # Debug IPA for a pull request into the long-lived ios-debug branch.
-# Exports that pull request's head commit with Godot 4.7.2 on macOS and publishes a
+# Exports that pull request's head commit with Godot 4.8 on macOS and publishes a
 # GitHub Release tagged ios-debug/<YYYY-MM-DD>/<sha>. A push to the branch does not build.
 # Requires Apple signing secrets (see docs/ios-debug.md); fails loudly when they are missing.
 
@@ -25,7 +25,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 60
     env:
-      GODOT_VERSION: "4.7.2"
+      GODOT_VERSION: "4.8"
     steps:
       - name: Checkout pull request head
         uses: actions/checkout@v4
@@ -80,7 +80,12 @@ jobs:
       - name: Install Godot
         run: |
           set -euo pipefail
-          zip="Godot_v${GODOT_VERSION}-stable_macos.universal.zip"
+          case "$(uname -m)" in
+            arm64) mac_arch=arm64 ;;
+            x86_64) mac_arch=x86_64 ;;
+            *) echo "unsupported macOS arch $(uname -m)" >&2; exit 1 ;;
+          esac
+          zip="Godot_v${GODOT_VERSION}-stable_macos.${mac_arch}.zip"
           url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/${zip}"
           curl -fsSL -o "$zip" "$url"
           unzip -q "$zip"
