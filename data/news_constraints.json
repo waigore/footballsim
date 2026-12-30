@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-NHUB-01",
+      "text": "Every news_article row has a non-empty unique dedupe_key, a category in transfers/competitions/managers/players, a visual kind in transfer/match/manager/medical/trophy/milestone, importance in 0-100 equal to NewsScoring.score for its stored inputs, seed equal to NewsSeed.of(save_seed, season_index, dedupe_key), and facts_json parsing to a JSON object carrying every contract key; re-ingesting an existing dedupe key inserts no row and changes no column.",
+      "tiers": ["A", "B"],
+      "scope": "store",
+      "owner": "news"
+    },
+    {
+      "id": "C-NHUB-02",
+      "text": "After insert the only column that ever changes is viewed (0 to 1); facts_json, date, category, kind, saga_key, ref_kind, ref_id, importance, seed, visual_kind and dedupe_key are immutable; every news_article_entity row points to an existing article and uses entity_kind club, player, competition or manager.",
+      "tiers": ["A", "B"],
+      "scope": "store",
+      "owner": "news"
+    },
+    {
+      "id": "C-NHUB-03",
+      "text": "Each season_index holds at most NewsStore.SEASON_CAP (240) articles, no article with season_index older than current minus four remains, and zero orphan news_article_entity rows remain after pruning.",
+      "tiers": ["A", "B"],
+      "scope": "store",
+      "owner": "news"
+    },
+    {
+      "id": "C-NHUB-04",
+      "text": "NewsQuery.unread_followed_count(save, date) equals the number of distinct unread articles linked to a followed club whose alert mask allows the kind or to a followed player, and is 0 for articles linked only to unfollowed clubs.",
+      "tiers": ["A", "B"],
+      "scope": "store",
+      "owner": "news"
+    }
+  ]
+}

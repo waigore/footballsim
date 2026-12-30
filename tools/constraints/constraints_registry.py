@@ -123,6 +123,8 @@ DOMAINS = {
                        "oracle": "scripts/sim/market/feeder_network_constraints.gd"},
     "stat-cohorts": {"slug": "stat_cohorts", "family": "STAT",
                      "oracle": "scripts/sim/league/stat_cohort_constraints.gd"},
+    "news": {"slug": "news", "family": "NHUB",
+             "oracle": "scripts/sim/news/news_constraints.gd"},
 }
 
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"

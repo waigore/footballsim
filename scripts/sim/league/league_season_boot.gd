@@ -11,6 +11,7 @@ static func create(name: String, calendar_mode: String, _advance_mode: String = 
 		cup_countries, uefa, conmebol, season_start, placements, afc, custom_competitions)
 	var out: Variant = job.run_to_end()
 	if job.failed:
+		NewsIngest.quiet = false
 		LeagueSave.last_error = job.error
 		return null
 	return out as LeagueSeasonCore

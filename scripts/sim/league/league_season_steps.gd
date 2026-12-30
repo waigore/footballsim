@@ -19,6 +19,7 @@ static func begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	var custom := LeagueSeasonCustom.prepare(ctx)
 	if not bool(custom.get("ok", false)):
 		return {"ok": false, "error": str(custom.get("error", ""))}
+	NewsIngest.quiet = true
 	var wanted: Array = known_competitions(custom["shipped"])
 	ctx["wanted"] = wanted
 	var regions := regions_of(wanted)
@@ -189,12 +190,14 @@ static func _finish(ctx: Dictionary) -> Dictionary:
 			save.set_matchday(season.matchday_of(str(earliest["d"])))
 	save.set_status("in_progress")
 	PLDatabase.transaction("COMMIT;")
+	NewsIngest.quiet = false
 	LeagueSeasonCore.active = season
 	return {"ok": true, "result": season}
 
 
 static func abort_create(ctx: Dictionary) -> void:
 	PLDatabase.defer_schedule = false
+	NewsIngest.quiet = false
 	LeagueSave.close()
 	if str(ctx.get("slug", "")) != "":
 		LeagueSaveCatalog.remove(str(ctx["slug"]))

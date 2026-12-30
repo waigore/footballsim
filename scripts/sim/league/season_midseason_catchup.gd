@@ -63,6 +63,8 @@ static func begin(season: LeagueSeason, seed_scores: Dictionary = {}) -> Diction
 		"forms_empty": forms_empty,
 	}
 	LeagueInterest.quiet_installs = true
+	state["news_quiet_before"] = NewsIngest.quiet
+	NewsIngest.quiet = true
 	LeagueTieQuietCache.begin()
 	MarketPrize.begin_defer()
 	if PLDatabase.transaction("BEGIN TRANSACTION;"):
@@ -163,6 +165,7 @@ static func _finish(state: Dictionary) -> void:
 		"worst_slice_ms": int(state.get("worst_slice_ms", 0))}
 	last_summary = summary
 	LeagueInterest.quiet_installs = false
+	NewsIngest.quiet = bool(state.get("news_quiet_before", false))
 	LeagueTieQuietCache.end()
 	LeagueMembership.quiet_cache = false
 	LeagueMembership.clear_quiet_cache()

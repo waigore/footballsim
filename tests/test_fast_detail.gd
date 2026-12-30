@@ -16,11 +16,11 @@ func after_all() -> void:
 		fx = null
 
 
-func test_the_schema_version_is_29_and_new_saves_default_full() -> void:
+func test_the_schema_version_is_30_and_new_saves_default_full() -> void:
 	var season = fx.restore("schema_defaults")
 	assert_not_null(season, "the schema save did not restore")
 	var info: Dictionary = fx.schema_info(season)
-	assert_eq(str(info["db_version"]), "29", "the save did not stamp schema 29")
+	assert_eq(str(info["db_version"]), "30", "the save did not stamp schema 30")
 	assert_eq(str(info["detail_pl"]), "full", "a selected league is not full")
 	assert_eq(str(info["detail_ch"]), "fast", "the marked league is not fast")
 	assert_eq(str(info["pending_pl"]), "", "a new save queued a switch")
@@ -44,13 +44,13 @@ func test_the_save_api_splits_full_and_fast_leagues() -> void:
 		"an invalid pending value was not cleared")
 
 
-func test_a_v28_save_migrates_to_v29_with_full_defaults() -> void:
+func test_a_v28_save_migrates_to_v30_with_full_defaults() -> void:
 	var season = fx.restore("migrate_v28")
 	assert_not_null(season, "the migration save did not restore")
 	var reopened = fx.migrate_v28(season)
 	assert_not_null(reopened, "a v28 save did not migrate")
 	var info: Dictionary = fx.schema_info(reopened)
-	assert_eq(str(info["db_version"]), "29", "the migration did not stamp schema 29")
+	assert_eq(str(info["db_version"]), "30", "the migration did not stamp schema 30")
 	assert_true((info["columns"] as Dictionary).has("detail"),
 		"the migration did not add detail")
 	assert_true((info["columns"] as Dictionary).has("pending_detail"),

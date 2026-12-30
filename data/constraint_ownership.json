@@ -39,7 +39,8 @@
     "match-narrative",
     "match-trace",
     "feeder-network",
-    "stat-cohorts"
+    "stat-cohorts",
+    "news"
   ],
   "facts": [
     {
@@ -2352,6 +2353,26 @@
     {
       "id": "C-STAT-07",
       "owner": "stat-cohorts",
+      "cited_by": []
+    },
+    {
+      "id": "C-NHUB-01",
+      "owner": "news",
+      "cited_by": []
+    },
+    {
+      "id": "C-NHUB-02",
+      "owner": "news",
+      "cited_by": []
+    },
+    {
+      "id": "C-NHUB-03",
+      "owner": "news",
+      "cited_by": []
+    },
+    {
+      "id": "C-NHUB-04",
+      "owner": "news",
       "cited_by": []
     }
   ]
