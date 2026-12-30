@@ -36,7 +36,7 @@ class CoverageUnionTest(unittest.TestCase):
             run = Path(tmp) / "run"
             native = run / "native"
             native.mkdir(parents=True)
-            plan = {"version": 9, "files": [
+            plan = {"version": 10, "files": [
                 {"file_id": 0, "path": "res://a.gd",
                  "lines": [{"line": 1, "id": 0, "type": "line"}]},
                 {"file_id": 1, "path": "res://b.gd",

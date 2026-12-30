@@ -2,7 +2,7 @@
 # Export the project as a debug-signed Android APK (Godot preset "Android Debug").
 #
 # CI only. Refuses to run elsewhere because it rewrites
-# ~/.config/godot/editor_settings-4.7.tres for this Godot 4.7 export.
+# ~/.config/godot/editor_settings-4.8.tres for this Godot 4.8 export.
 #
 # Required environment:
 #   ANDROID_EXPORT_CI=1
@@ -46,7 +46,7 @@ name="${ANDROID_VERSION_NAME:-}"
 [[ ${#name} -le 12 ]] || name="${name:0:12}"
 
 config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
-settings="$config_home/godot/editor_settings-4.7.tres"
+settings="$config_home/godot/editor_settings-4.8.tres"
 mkdir -p "$(dirname "$settings")"
 cat >"$settings" <<EOF
 [gd_resource type="EditorSettings" format=3]

@@ -1004,6 +1004,33 @@ func test_simulation_detail_cancel_competition_all_and_pending_summary() -> void
 	assert_eq(str(null_all["code"]), "unknown_competition", "cancelling everything on null passed")
 
 
+func test_simulation_detail_owners_back_the_facade() -> void:
+	var save := _sd_world("sd-owners")
+	_sd_mark(save, ["CH"], "fast")
+	assert_eq(SimulationDetail.FULL, SimulationDetailReads.FULL,
+		"the facade drifted from the reads FULL constant")
+	assert_eq(SimulationDetail.FAST, SimulationDetailReads.FAST,
+		"the facade drifted from the reads FAST constant")
+	assert_eq(SimulationDetail.LAST_FULL_REASON, SimulationDetailQueue.LAST_FULL_REASON,
+		"the facade drifted from the queue last-Full reason")
+	var ids: Array = SimulationDetailReads.active_chain(save, "England")
+	assert_eq(ids, ["PL", "CH"], "the reads owner listed the wrong England chain")
+	assert_eq(SimulationDetailReads.nation_of("PL"), "England",
+		"the reads owner resolved the wrong nation")
+	var hosts: Dictionary = SimulationDetailReads.hosts_of(save)
+	assert_false(bool(SimulationDetailReads.lock_against("PL", hosts)["locked"]),
+		"the reads owner locked a plain league")
+	var queued: Dictionary = SimulationDetailQueue.queue_competition(save, "CH", "full")
+	assert_true(bool(queued["ok"]), "the queue owner rejected a valid switch")
+	assert_eq(SimulationDetailReads.effective_detail(save, "CH"), "full",
+		"the reads owner missed the queued switch")
+	var summary: Dictionary = SimulationDetailReads.summary(save)
+	assert_eq(int(summary["pending_count"]), 1, "the reads owner dropped the queued switch")
+	var cleared: Dictionary = SimulationDetailQueue.cancel_all(save)
+	assert_true(bool(cleared["ok"]), "the queue owner failed to cancel")
+	assert_eq(int(cleared["changed"]), 1, "the queue owner cleared the wrong rows")
+
+
 class FakeNewsScreen:
 	const MODE_INTEREST_NEWS := "interest_news"
 	const MODE_REPORT := "report"
