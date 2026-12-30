@@ -59,13 +59,28 @@ static func hub(screen: Object) -> Dictionary:
 		var date := str(state.get("date", ""))
 		var stories := MatchStorylines.day(date)
 		var plan: Array = season.plan()
+		var save: LeagueSave = season.save
+		var marks := LeagueInterestMark.set_of(state.get("interests", []))
+		var full_rows: Array = []
+		var fast_rows: Array = []
 		for item in plan:
+			var fx: Dictionary = item
 			var entry: Dictionary = (stories.get("entries", {}) as Dictionary).get(
-				str((item as Dictionary).get("id", "")), {})
+				str(fx.get("id", "")), {})
 			if not entry.is_empty():
-				(item as Dictionary)["storyline_tag"] = str(entry.get("tag", ""))
-				(item as Dictionary)["storyline_hook"] = str(entry.get("hook", ""))
-		view["plan"] = plan
+				fx["storyline_tag"] = str(entry.get("tag", ""))
+				fx["storyline_hook"] = str(entry.get("hook", ""))
+			var detail := save.detail_of(str(fx.get("competition_id", ""))) \
+				if save != null else "full"
+			var auto_full: bool = detail == "fast" and (int(fx.get("watched", 0)) == 1 \
+				or LeagueInterestMark.follows(marks, fx))
+			fx["detail"] = detail
+			fx["auto_full"] = auto_full
+			if detail != "fast" or auto_full:
+				full_rows.append(fx)
+			else:
+				fast_rows.append(fx)
+		view["plan"] = full_rows + fast_rows
 		view["storylines"] = stories
 		view["can_suggest"] = bool(stories.get("has_suggestions", false))
 		view["settling"] = season.finishing
@@ -84,6 +99,7 @@ static func hub(screen: Object) -> Dictionary:
 		view["storylines"] = {}
 	LeagueHubFilters.sync(screen.state, str(state.get("date", "")))
 	view["filters"] = screen.state.hub_filter
+	view["scope"] = str(screen.state.get_meta("hub_scope", ""))
 	view["hub_scroll"] = float(screen.state.hub_scroll)
 	var doors := LeagueCompDoors.doors(screen)
 	for raw in view.get("plan", []):
