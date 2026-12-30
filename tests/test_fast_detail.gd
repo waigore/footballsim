@@ -802,3 +802,140 @@ func test_fast_development_guards_a_missing_save() -> void:
 	var result := FastDevelopment.apply(null, 0, "2026-07-01", ["CH"], "europe", true)
 	assert_false(bool(result.get("ok", true)), "a null save was accepted")
 	assert_eq(str(result.get("reason", "")), "no_save", "a null save lost its reason")
+
+
+func test_a_queued_fast_to_full_upgrade_applies_at_the_silent_rollover() -> void:
+	var season = fx.world("detail_upgrade")
+	assert_not_null(season, "the upgrade world save did not restore")
+	fx.finish_competition(season, "BSA")
+	var clubs: Array = fx.standings_ids(season, "BSA")
+	var club_id := str(clubs[0])
+	var queued: Dictionary = SimulationDetail.queue_competition(season.save, "BSA", "full")
+	assert_true(bool(queued.get("ok", false)), "queueing BSA to Full failed")
+	assert_eq(season.save.pending_detail_of("BSA"), "full", "BSA did not store its upgrade")
+	var cycle: String = fx.south_america_cycle()
+	var result: Dictionary = fx.rollover_fast(season, cycle)
+	assert_true(bool(result.get("ok", false)), "the upgrade fast rollover refused")
+	var switched: Dictionary = result.get("detail_switch", {})
+	assert_true((switched.get("upgraded", []) as Array).has("BSA"),
+		"the upgrade rollover did not apply BSA's transition")
+	assert_true(season.save.is_full("BSA"), "BSA stayed in Fast detail after the rollover")
+	assert_eq(season.save.pending_detail_of("BSA"), "", "BSA kept its pending transition")
+	assert_eq(season.save.full_competition_ids(), ["PL", "BSA"], "full ids drifted")
+	assert_eq(season.save.fast_competition_ids(), ["CH"], "fast ids drifted")
+	var order: Array = []
+	for raw in season.save.actives:
+		order.append(str(raw))
+	assert_lt(order.find("PL"), order.find("CH"), "a Full league followed a Fast league")
+	assert_lt(order.find("BSA"), order.find("CH"), "the upgraded league followed a Fast league")
+	assert_false(fx.finance_row(club_id).is_empty(),
+		"the upgraded club has no club_finance row")
+	assert_gt(fx.academy_rows(club_id), 0, "the upgraded club has no academy row")
+	assert_gt(fx.job_seats(club_id), 0, "the upgraded club has no manager seat")
+	assert_gt(fx.development_rows(club_id), 0, "the upgraded club has no development rows")
+	assert_gt(fx.registration_rows(club_id, "BSA"), 0,
+		"the upgraded club has no BSA registrations")
+	assert_ne(fx.club_formation(club_id), "", "the upgraded club has no chosen lineup")
+	assert_gt(fx.starters(club_id), 0, "the upgraded club seeded no starters")
+	assert_true((switched.get("missing_bootstrap", []) as Array).is_empty(),
+		"the upgrade rollover reported a missing bootstrap")
+
+
+func test_a_queued_full_to_fast_downgrade_applies_and_preserves_history() -> void:
+	var season = fx.restore("detail_downgrade")
+	assert_not_null(season, "the downgrade save did not restore")
+	PLDatabase.execute("UPDATE save_competition SET detail = 'full' WHERE competition_id = 'CH';")
+	season.save.reload()
+	season.rules_by = season.save.rules_by
+	season.rules = season.save.rules
+	assert_true(season.save.is_full("CH"), "CH did not start Full for the downgrade")
+	var queued: Dictionary = SimulationDetail.queue_competition(season.save, "CH", "fast")
+	assert_true(bool(queued.get("ok", false)), "queueing CH to Fast failed")
+	assert_eq(season.save.pending_detail_of("CH"), "fast", "CH did not store its downgrade")
+	var club_id := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'CH' AND stub = 0 ORDER BY id LIMIT 1;")
+		.get("id", ""))
+	assert_ne(club_id, "", "the downgrade save carries no Championship club")
+	var player_id := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? ORDER BY id LIMIT 1;", [club_id])
+		.get("id", ""))
+	assert_ne(player_id, "", "the downgrade club carries no player")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
+		+ "club_name, position, played, won, drawn, lost, gf, ga, points, group_id) "
+		+ "VALUES (0, 'CH', 'ARCHIVE-CH', 'Archive Club', 1, 1, 1, 0, 0, 1, 0, 3, '');")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_history (player_id, season_index, club_id, "
+		+ "competition_id, kind, from_date, to_date) "
+		+ "VALUES (?, 0, ?, 'CH', 'spell', '2026-08-15', '2027-05-01');",
+		[player_id, club_id])
+	var contracts: int = fx.count(
+		"SELECT COUNT(*) AS n FROM player_contract WHERE club_id = ?;", [club_id])
+	var members: int = fx.count(
+		"SELECT COUNT(*) AS n FROM club WHERE competition_id = 'CH';")
+	TestSeasonMint.mark_finished(season)
+	var result: Dictionary = SimulationDetail.apply_rollover(season, "", [], 1,
+		str(season.save.current_date()))
+	assert_true(bool(result.get("ok", false)), "the downgrade rollover refused")
+	var switched: Dictionary = result
+	assert_true((switched.get("downgraded", []) as Array).has("CH"),
+		"the rollover did not apply CH's downgrade")
+	assert_true(season.save.is_fast("CH"), "CH stayed in Full detail after the downgrade")
+	assert_eq(season.save.pending_detail_of("CH"), "", "CH kept its pending downgrade")
+	assert_eq(season.save.full_competition_ids(), ["PL"], "full ids drifted")
+	assert_eq(season.save.fast_competition_ids(), ["CH"], "fast ids drifted")
+	assert_eq(fx.count("SELECT COUNT(*) AS n FROM season_archive WHERE competition_id = 'CH' "
+		+ "AND club_id = 'ARCHIVE-CH';"), 1, "the downgrade dropped a season archive row")
+	assert_eq(fx.count("SELECT COUNT(*) AS n FROM player_history WHERE player_id = ? "
+		+ "AND competition_id = 'CH';", [player_id]), 1,
+		"the downgrade dropped a player history row")
+	assert_eq(fx.count("SELECT COUNT(*) AS n FROM player_contract WHERE club_id = ?;", [club_id]),
+		contracts, "the downgrade dropped contract rows")
+	assert_eq(fx.count("SELECT COUNT(*) AS n FROM club WHERE competition_id = 'CH';"), members,
+		"the downgrade moved clubs")
+
+
+func test_a_fast_host_of_a_custom_club_auto_promotes_and_bootstraps() -> void:
+	var season = fx.world("custom_relegate")
+	assert_not_null(season, "the custom club world save did not restore")
+	var ch_order: Array = fx.standings_ids(season, "CH")
+	var host := str(ch_order[0])
+	assert_true(season.save.is_fast("CH"), "CH did not start Fast")
+	season.save.put_meta(CustomClubLoadCheck.META_KEY, JSON.stringify([
+		{"slot_id": host, "custom_club_id": "club-1", "club_name": "Redbridge FC"}]))
+	var result: Dictionary = SimulationDetail.apply_rollover(season, "europe",
+		["PL", "CH"], 1, str(season.save.current_date()))
+	assert_true(bool(result.get("ok", false)), "the custom host rollover refused")
+	assert_true((result.get("custom_promoted", []) as Array).has("CH"),
+		"the Fast host league of a custom club was not promoted")
+	assert_true((result.get("upgraded", []) as Array).has("CH"), "CH was not upgraded")
+	assert_true(season.save.is_full("CH"), "CH stayed Fast under a custom club")
+	assert_true((result.get("missing_bootstrap", []) as Array).is_empty(),
+		"the custom host upgrade reported a missing bootstrap")
+	assert_false(fx.finance_row(host).is_empty(), "the custom host club lost finance")
+	assert_gt(fx.academy_rows(host), 0, "the custom host club lost its academy")
+	assert_gt(fx.job_seats(host), 0, "the custom host club lost its manager seat")
+	assert_gt(fx.development_rows(host), 0, "the custom host club lost development rows")
+	assert_gt(fx.registration_rows(host, "CH"), 0, "the custom host club lost registrations")
+	assert_ne(fx.club_formation(host), "", "the custom host club lost its lineup")
+	assert_gt(fx.starters(host), 0, "the custom host club seeded no starters")
+
+
+func test_detail_rollover_rejects_the_last_full_league_and_null_seasons() -> void:
+	var null_result := SimulationDetail.apply_rollover(null, "", [], 1, "")
+	assert_false(bool(null_result.get("ok", true)), "a null season was accepted")
+	assert_eq(str(null_result.get("code", "")), "no_season", "a null season used the wrong code")
+	var season = fx.restore("last_full_guard")
+	assert_not_null(season, "the last-full save did not restore")
+	PLDatabase.execute(
+		"UPDATE save_competition SET pending_detail = 'fast' WHERE competition_id = 'PL';")
+	season.save.reload()
+	var refused: Dictionary = SimulationDetail.apply_rollover(season, "", [], 1,
+		str(season.save.current_date()))
+	assert_false(bool(refused.get("ok", true)), "the last Full league was downgraded")
+	assert_eq(str(refused.get("code", "")), "last_full_league", "the refusal used the wrong code")
+	assert_eq(str(refused.get("reason", "")), SimulationDetail.LAST_FULL_REASON,
+		"the refusal lost its reason")
+	assert_true(season.save.is_full("PL"), "a refused rollover still flipped PL")
+	assert_eq(season.save.pending_detail_of("PL"), "fast",
+		"a refused rollover cleared the pending switch")

@@ -156,6 +156,8 @@ func _ctx() -> Dictionary:
 		"expected_label": "2027-28",
 		"others_before": {"norway": "0|2026"}, "others_after": {"norway": "0|2026"},
 		"trace": RolloverConstraints.steps().duplicate(),
+		"detail_switch": {"ok": true, "full_count": 1, "full_first": true,
+			"pending_left": 0, "missing_bootstrap": []},
 	}
 
 
@@ -184,16 +186,20 @@ func _mutate(ctx: Dictionary, spec: Dictionary) -> Dictionary:
 					var held: Variant = trace[first]
 					trace[first] = trace[second]
 					trace[second] = held
+			"detail_full_count":
+				(ctx["detail_switch"] as Dictionary)["full_count"] = int(override)
+			"detail_pending_left":
+				(ctx["detail_switch"] as Dictionary)["pending_left"] = int(override)
 	ctx["trace"] = trace
 	return ctx
 
 
 func test_the_clean_registry_reads_two_predicates_and_the_declared_order() -> void:
 	var counts := RolloverConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 2, "the registry should hold two predicates")
-	assert_eq(int(counts["checked"]), 2, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 3, "the registry should hold three predicates")
+	assert_eq(int(counts["checked"]), 3, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(RolloverConstraints.checked_ids().size(), 2, "every tiered predicate needs a check")
+	assert_eq(RolloverConstraints.checked_ids().size(), 3, "every tiered predicate needs a check")
 	var steps := RolloverConstraints.steps()
 	assert_gt(steps.size(), 10, "the declared rollover order is too short")
 	assert_eq(str(steps[0]), "settle", "the order does not start with settle")
@@ -226,7 +232,7 @@ func test_a_real_rollover_writes_one_row_per_declared_step() -> void:
 	})
 	assert_true(bool(report.get("ok", false)),
 		"a clean rollover reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 2, "the clean scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 3, "the clean scan did not run every predicate")
 
 
 func test_the_oracle_reports_a_wrong_bump_and_a_broken_trace() -> void:
@@ -242,7 +248,7 @@ func test_the_oracle_reports_a_wrong_bump_and_a_broken_trace() -> void:
 
 func test_a_planted_bump_or_order_breach_trips_its_predicate() -> void:
 	for name in ["bump_two", "label_wrong", "dropped_step", "swapped_steps",
-			"duplicated_step"]:
+			"duplicated_step", "detail_switch_loses_full", "detail_switch_leaves_pending"]:
 		_probe(name)
 
 
