@@ -68,14 +68,18 @@ static func _load_rows(save: LeagueSave, fast: Array, europe: bool) -> Array:
 		return []
 	var has_dev := PLDatabase.table_exists("player_development")
 	var has_fin := PLDatabase.table_exists("club_finance")
-	var dev_join := " LEFT JOIN player_development d ON d.player_id = p.id" if has_dev else ""
-	var fin_join := " LEFT JOIN club_finance f ON f.club_id = p.club_id" if has_fin else ""
+	var dev_join: String = ""
+	if has_dev:
+		dev_join = " LEFT JOIN player_development d ON d.player_id = p.id"
+	var fin_join: String = ""
+	if has_fin:
+		fin_join = " LEFT JOIN club_finance f ON f.club_id = p.club_id"
 	var dev_cols := ("NULL AS dev_id, 0 AS potential, 0.0 AS peak_age, 0 AS curve_seed, "
 		+ "'{}' AS sub_exact, '{}' AS sub_ceiling, '{}' AS sub_floor, '' AS dob_fallback, ")
 	if has_dev:
 		dev_cols = ("d.player_id AS dev_id, d.potential, d.peak_age, d.curve_seed, "
 			+ "d.sub_exact, d.sub_ceiling, d.sub_floor, d.dob_fallback, ")
-	var rep_col := "COALESCE(f.reputation, 0)" if has_fin else "0"
+	var rep_col: String = "COALESCE(f.reputation, 0)" if has_fin else "0"
 	var clauses := PackedStringArray()
 	var binds: Array = []
 	if not fast.is_empty():
@@ -85,7 +89,7 @@ static func _load_rows(save: LeagueSave, fast: Array, europe: bool) -> Array:
 			binds.append(str(raw))
 	if europe:
 		clauses.append("p.club_id = ''" + (" AND d.player_id IS NULL" if has_dev else ""))
-	var sql := ("SELECT p.id, p.club_id, p.role, p.age, p.date_of_birth, p.ovr, p.subs, "
+	var sql: String = ("SELECT p.id, p.club_id, p.role, p.age, p.date_of_birth, p.ovr, p.subs, "
 		+ "p.extras, c.capacity, COALESCE(c.competition_id, '') AS competition_id, "
 		+ rep_col + " AS reputation, " + dev_cols + "1 AS _one FROM player p "
 		+ "LEFT JOIN club c ON c.id = p.club_id" + dev_join + fin_join + " WHERE ("
