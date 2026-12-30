@@ -315,6 +315,109 @@ func test_ffp_penalties_apply_only_to_the_given_competitions() -> void:
 		+ "AND applied = 1;", [ch_club]), 1, "an unfiltered FFP apply missed the penalty")
 
 
+func test_the_synchronous_clock_settles_fast_fixtures_summary_only() -> void:
+	var season = fx.restore("sync_fast")
+	assert_not_null(season, "the synchronous save did not restore")
+	fx.mark_fast(season, ["PL"])
+	var date: String = fx.next_date(season, "CH", str(season.save.current_date()))
+	assert_ne(date, "", "the save carries no pending Championship fixture")
+	var rows: Array = fx.fixtures_on(season, "", date)
+	assert_false(rows.is_empty(), "the fast matchday holds no fixtures")
+	var result: Dictionary = fx.sync_advance(season, date)
+	assert_false(bool(result.get("complete", true)), "a fast matchday completed the season")
+	var reported: Array = []
+	for raw in (result.get("played", []) as Array):
+		reported.append(str((raw as Dictionary).get("fixture", {}).get("id", "")))
+	for raw in rows:
+		var row: Dictionary = raw
+		var fid := str(row["id"])
+		assert_true(reported.has(fid), "%s was not reported by the clock" % fid)
+		var after: Dictionary = fx.fixture_row(season, fid)
+		assert_eq(str(after.get("status", "")), "played", "%s was not settled" % fid)
+		assert_eq(int(after.get("summary_only", -1)), 1, "%s was not summary-only" % fid)
+		var eff: Dictionary = fx.effects(fid)
+		assert_eq(int(eff["events"]), 0, "%s wrote match events" % fid)
+		assert_eq(int(eff["highlights"]), 0, "%s wrote goal highlights" % fid)
+		assert_eq(int(eff["forms"]), 0, "%s wrote player form" % fid)
+	assert_eq(fx.condition_count(), 0, "the fast batch wrote player condition")
+	for cid in ["PL", "CH"]:
+		assert_eq(fx.table_mismatches(str(cid)), [],
+			"%s tables drifted from the played fixtures" % cid)
+		assert_eq(fx.stat_mismatches(str(cid)), [],
+			"%s stats drifted from the played fixtures" % cid)
+
+
+func test_the_synchronous_clock_matches_the_stepped_path() -> void:
+	var a = fx.restore("sync_parity_a")
+	var b = fx.restore("sync_parity_b")
+	assert_not_null(a, "the first parity save did not restore")
+	assert_not_null(b, "the second parity save did not restore")
+	fx.mark_fast(a, ["PL"])
+	fx.mark_fast(b, ["PL"])
+	var date: String = fx.next_date(a, "CH", str(a.save.current_date()))
+	assert_ne(date, "", "the parity save carries no pending Championship fixture")
+	fx.sync_advance(a, date)
+	fx.play_day(b, date)
+	var dump_a: Dictionary = fx.dump(a)
+	var dump_b: Dictionary = fx.dump(b)
+	assert_eq(dump_a["fixtures"], dump_b["fixtures"],
+		"the synchronous clock changed fixture results")
+	assert_eq(dump_a["tables"], dump_b["tables"], "the synchronous clock changed tables")
+	assert_eq(dump_a["stats"], dump_b["stats"], "the synchronous clock changed player stats")
+
+
+func test_the_synchronous_clock_pauses_a_watched_fast_fixture() -> void:
+	var season = fx.restore("sync_watch")
+	assert_not_null(season, "the watched sync save did not restore")
+	fx.mark_fast(season, ["PL"])
+	var date: String = fx.next_date(season, "CH", str(season.save.current_date()))
+	var rows: Array = fx.fixtures_on(season, "CH", date)
+	assert_true(rows.size() >= 2, "the Championship day holds fewer than two fixtures")
+	var held: Dictionary = rows[0]
+	var fid := str(held["id"])
+	assert_true(fx.set_watch(season, fid, true), "the save refused to watch the fixture")
+	var result: Dictionary = fx.sync_advance(season, date)
+	var after: Dictionary = fx.fixture_row(season, fid)
+	assert_eq(str(after.get("status", "")), "pending", "the watched fast fixture played on")
+	assert_eq(int(after.get("watched", 0)), 1, "the sync run cleared the Watch flag")
+	var pending_ids: Array = []
+	for raw in (result.get("pending", []) as Array):
+		pending_ids.append(str((raw as Dictionary).get("id", "")))
+	assert_true(pending_ids.has(fid), "the watched fast fixture was not paused")
+	for raw in rows.slice(1):
+		var other: Dictionary = fx.fixture_row(season, str((raw as Dictionary)["id"]))
+		assert_eq(str(other.get("status", "")), "played", "a plain fast fixture stayed pending")
+		assert_eq(int(other.get("summary_only", -1)), 1,
+			"a plain fast fixture ran full detail on a watched day")
+
+
+func test_the_synchronous_clock_runs_a_followed_fast_fixture_full() -> void:
+	var season = fx.restore("sync_follow")
+	assert_not_null(season, "the followed sync save did not restore")
+	fx.mark_fast(season, ["PL"])
+	var date: String = fx.next_date(season, "CH", str(season.save.current_date()))
+	var rows: Array = fx.fixtures_on(season, "CH", date)
+	assert_true(rows.size() >= 2, "the Championship day holds fewer than two fixtures")
+	var held: Dictionary = rows[0]
+	var fid := str(held["id"])
+	var club := str(held["home_club_id"])
+	assert_true(fx.set_interest(season, club, true), "the save refused to follow the club")
+	assert_true(fx.clear_club_watch(season, club),
+		"the save refused to turn off the club watch preference")
+	fx.sync_advance(season, date)
+	var after: Dictionary = fx.fixture_row(season, fid)
+	assert_eq(str(after.get("status", "")), "played",
+		"the followed fast fixture was not played on %s" % date)
+	assert_eq(int(after.get("summary_only", -1)), 0,
+		"the followed fast fixture did not run full detail")
+	assert_gt(int((fx.effects(fid) as Dictionary)["forms"]), 0,
+		"the followed full fixture wrote no player form")
+	for raw in rows.slice(1):
+		var other: Dictionary = fx.fixture_row(season, str((raw as Dictionary)["id"]))
+		assert_eq(int(other.get("summary_only", -1)), 1,
+			"a plain fast fixture ran full detail beside a followed tie")
+
+
 func test_a_fast_club_promoted_into_a_full_league_is_bootstrapped() -> void:
 	var season = fx.world("promote")
 	assert_not_null(season, "the promotion rollover save did not restore")

@@ -185,6 +185,11 @@ func play_day(season, date: String, budget: int = -1) -> Dictionary:
 	return result
 
 
+func sync_advance(season, date: String) -> Dictionary:
+	set_date(season, date)
+	return season.advance()
+
+
 func advance_to(season, target: String, budget: int = -1) -> Dictionary:
 	LeagueSeasonSim.fast_budget_usec = budget if budget >= 0 else -1
 	var job: LeagueBusyJob = LeagueSeasonAdvance.to_date(season, target)
