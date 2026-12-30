@@ -1930,28 +1930,49 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 
 	func _audit_screen_geometry(screen_id: String) -> void:
 		var ctrl := _active_ui_root()
-		if ctrl == null:
-			return
-		_geom_checked += 1
-		_append_geom_findings(UiRobotAudit.check_label_containment(screen_id, ctrl), "1x")
-		_append_geom_findings(UiRobotAudit.check_clipped_labels(screen_id, ctrl), "1x")
-		_append_geom_findings(UiRobotAudit.check_scroll_end_gap(screen_id, ctrl), "1x")
-		_append_geom_findings(_wizard_band_findings(screen_id), "1x")
-		if screen_id == "match-hud" or screen_id == "match-hud-hidden":
-			return
-		ChromeDensity.sync(1.0, null, 2.0)
+		var match_screen := screen_id == "match-hud" or screen_id == "match-hud-hidden"
+		var surface: StringName = &"hud" if match_screen else &"chrome"
+		var prev_audit := UiTypography.audit_enabled()
+		UiTypography.set_audit(true)
+		UiTypography.clear_records()
+		await _frames(1)
+		RenderingServer.force_draw(false)
+		if ctrl != null:
+			_geom_checked += 1
+			_append_geom_findings(UiRobotAudit.check_typography(screen_id, ctrl, surface), "1x")
+		if ctrl != null and not match_screen:
+			_append_geom_findings(UiRobotAudit.check_label_containment(screen_id, ctrl), "1x")
+			_append_geom_findings(UiRobotAudit.check_clipped_labels(screen_id, ctrl), "1x")
+			_append_geom_findings(UiRobotAudit.check_scroll_end_gap(screen_id, ctrl), "1x")
+			_append_geom_findings(_wizard_band_findings(screen_id), "1x")
+		_append_geom_findings(UiRobotAudit.check_typography_records(screen_id,
+			Rect2(Vector2.ZERO, _design_vp_for(match_screen)), surface), "1x")
+		ChromeDensity.sync(1.0, null, 2.0, 1.0)
 		_refresh_active_ui()
 		await _frames(2)
+		UiTypography.clear_records()
+		RenderingServer.force_draw(false)
 		ctrl = _active_ui_root()
 		if ctrl != null:
+			_append_geom_findings(UiRobotAudit.check_typography(screen_id, ctrl, surface),
+				"2x_retina")
+		if ctrl != null and not match_screen:
 			_append_geom_findings(UiRobotAudit.check_label_containment(screen_id, ctrl), "2x_retina")
 			_append_geom_findings(UiRobotAudit.check_clipped_labels(screen_id, ctrl), "2x_retina")
 			_append_geom_findings(UiRobotAudit.check_scroll_end_gap(screen_id, ctrl),
 				"2x_retina")
 			_append_geom_findings(_wizard_band_findings(screen_id), "2x_retina")
+		_append_geom_findings(UiRobotAudit.check_typography_records(screen_id,
+			Rect2(Vector2.ZERO, _design_vp_for(match_screen)), surface), "2x_retina")
 		scene._sync_overlay_scale()
 		_refresh_active_ui()
 		await _frames(1)
+		UiTypography.set_audit(prev_audit)
+
+	func _design_vp_for(hud: bool) -> Vector2:
+		var vp: Vector2 = scene.get_viewport_rect().size
+		var scale := maxf(float(scene.hud_scale if hud else scene.chrome_scale), 0.001)
+		return vp / scale
 
 	func _wizard_band_findings(screen_id: String) -> Array:
 		if scene.menus == null or scene.menus.shell == null:

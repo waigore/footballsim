@@ -83,11 +83,11 @@ static func font_size(theme_type: StringName = &"Body") -> int:
 
 
 static func bold() -> Font:
-	return font(&"Band")
+	return font(&"TypeHero")
 
 
 static func medium() -> Font:
-	return font(&"Body")
+	return font(&"TypeBody")
 
 
 static func body() -> Font:
@@ -101,7 +101,9 @@ static func fonts() -> Dictionary:
 
 
 static func roles() -> PackedStringArray:
-	return PackedStringArray([&"Title", &"Band", &"Body", &"Dim", &"Caption", &"Gold"])
+	return PackedStringArray([&"TypeHero", &"TypeDisplay", &"TypeHeadline", &"TypeTitle",
+		&"TypeSection", &"TypeSubhead", &"TypeLead", &"TypeBody", &"TypeMeta",
+		&"TypeLabel", &"TypeCaption"])
 
 
 static func color_keys() -> PackedStringArray:

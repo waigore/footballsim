@@ -31,9 +31,17 @@ static func tap_h(base: float, touch: bool) -> float:
 	return maxf(base, TAP_H) if touch else base
 
 
+static func _px(role: Variant) -> int:
+	if role is StringName or role is String:
+		return UiTypography.size(StringName(role))
+	return UiTypography.legacy_size(int(role))
+
+
 static func button(c: CanvasItem, cache: Dictionary, r: Rect2, label: String, font: Font,
-		primary: bool, size: int = -1, hint: String = "", enabled: bool = true) -> void:
-	var px: int = size if size > 0 else (15 if primary else 12)
+		primary: bool, role: Variant = -1, hint: String = "", enabled: bool = true) -> void:
+	var chosen: Variant = role
+	if not (role is StringName or role is String) and (role == null or int(role) <= 0):
+		chosen = &"lead" if primary else &"meta"
 	var cx: float = r.get_center().x
 	var middle: float = r.position.y + r.size.y * 0.5
 
@@ -42,22 +50,23 @@ static func button(c: CanvasItem, cache: Dictionary, r: Rect2, label: String, fo
 	var ink: Color = Color(0.06, 0.06, 0.05) if primary else C_TEXT
 	if not enabled:
 		HudPrimitives.panel(c, cache, r, C_PANEL, 7, C_BORDER, 1)
-		HudPrimitives.text_c(c, cx, mid, label, px, Color(C_DIM.r, C_DIM.g, C_DIM.b, 0.55), font)
+		HudPrimitives.text_c(c, cx, mid, label, chosen,
+			Color(C_DIM.r, C_DIM.g, C_DIM.b, 0.55), font)
 		return
 	if primary:
 		HudPrimitives.panel(c, cache, r, C_GOLD, 7, Color(0.96, 0.78, 0.30, 0.85), 1)
 	else:
 		HudPrimitives.panel(c, cache, r, C_PANEL_LIGHT, 7)
-	HudPrimitives.text_c(c, cx, mid, label, px, ink, font)
+	HudPrimitives.text_c(c, cx, mid, label, chosen, ink, font)
 	if hint != "":
 		var hint_ink: Color = Color(0.06, 0.06, 0.05, 0.65) if primary else C_DIM
-		HudPrimitives.text_c(c, cx, middle + HINT_DROP, hint, 10, hint_ink, font)
+		HudPrimitives.text_c(c, cx, middle + HINT_DROP, hint, &"caption", hint_ink, font)
 
 
 static func chip(c: CanvasItem, cache: Dictionary, r: Rect2, label: String, font: Font) -> void:
 	HudPrimitives.panel(c, cache, r, C_PANEL_LIGHT, 5)
-	HudPrimitives.text_c(c, r.get_center().x, r.position.y + r.size.y * 0.5 + RISE, label, 13,
-		C_TEXT, font)
+	HudPrimitives.text_c(c, r.get_center().x, r.position.y + r.size.y * 0.5 + RISE, label,
+		&"body", C_TEXT, font)
 
 
 static func fonts() -> Dictionary:
@@ -98,38 +107,47 @@ static func panel(c: CanvasItem, cache: Dictionary, r: Rect2, fill: Color, radiu
 	HudPrimitives.panel(c, cache, r, fill, radius, border, width)
 
 
-static func text(c: CanvasItem, pos: Vector2, s: String, size: int, color: Color = C_TEXT,
+static func text_px(c: CanvasItem, pos: Vector2, s: String, px: int, color: Color = C_TEXT,
 		font: Font = null, outline: int = 0,
 		outline_col: Color = Color(0, 0, 0, 0.5)) -> void:
 	if c is LeagueChromeView:
-		(c as LeagueChromeView).text(pos, s, size, color, font)
+		(c as LeagueChromeView).text(pos, s, px, color, font)
+		return
+	HudPrimitives.text_px(c, pos, s, px, color, font, outline, outline_col)
+
+
+static func text(c: CanvasItem, pos: Vector2, s: String, size: Variant, color: Color = C_TEXT,
+		font: Font = null, outline: int = 0,
+		outline_col: Color = Color(0, 0, 0, 0.5)) -> void:
+	if c is LeagueChromeView:
+		(c as LeagueChromeView).text(pos, s, _px(size), color, font)
 		return
 	HudPrimitives.text(c, pos, s, size, color, font, outline, outline_col)
 
 
-static func text_width(font: Font, s: String, size: int) -> float:
-	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, ChromeDensity.read_size(size)).x
+static func text_width(font: Font, s: String, size: Variant) -> float:
+	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, _px(size)).x
 
 
-static func text_c(c: CanvasItem, center_x: float, y: float, s: String, size: int,
+static func text_c(c: CanvasItem, center_x: float, y: float, s: String, size: Variant,
 		color: Color = C_TEXT, font: Font = null) -> void:
 	if c is LeagueChromeView:
-		(c as LeagueChromeView).text_center(center_x, y, s, size, color,
+		(c as LeagueChromeView).text_center(center_x, y, s, _px(size), color,
 			font if font != null else UiTheme.medium())
 		return
 	HudPrimitives.text_c(c, center_x, y, s, size, color, font)
 
 
-static func text_r(c: CanvasItem, right_x: float, y: float, s: String, size: int,
+static func text_r(c: CanvasItem, right_x: float, y: float, s: String, size: Variant,
 		color: Color = C_TEXT, font: Font = null) -> void:
 	if c is LeagueChromeView:
-		(c as LeagueChromeView).text_right(right_x, y, s, size, color,
+		(c as LeagueChromeView).text_right(right_x, y, s, _px(size), color,
 			font if font != null else UiTheme.medium())
 		return
 	HudPrimitives.text_r(c, right_x, y, s, size, color, font)
 
 
-static func wordmark(c: CanvasItem, pos: Vector2, size: int, font: Font) -> float:
+static func wordmark(c: CanvasItem, pos: Vector2, size: Variant, font: Font) -> float:
 	return HudPrimitives.wordmark(c, pos, size, font)
 
 
@@ -146,11 +164,12 @@ static func make_scrim() -> GradientTexture2D:
 	return tex
 
 
-static func wordmark_width(size: int, font: Font) -> float:
+static func wordmark_width(size: Variant, font: Font) -> float:
 	return float(HudPrimitives.wordmark_span(size, font)["total"])
 
 
-static func wordmark_c(c: CanvasItem, center_x: float, y: float, size: int, font: Font) -> void:
+static func wordmark_c(c: CanvasItem, center_x: float, y: float, size: Variant,
+		font: Font) -> void:
 	HudPrimitives.wordmark_c(c, center_x, y, size, font)
 
 

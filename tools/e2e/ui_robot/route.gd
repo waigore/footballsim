@@ -60,6 +60,10 @@ func _audit_current_surface() -> String:
 	_record(UiRobotAudit.check_label_containment(sid, root_ctrl))
 	_record(UiRobotAudit.check_overlaps(sid, doors, UiRobotAudit.collect_sibling_labels(root_ctrl)))
 	_record(UiRobotAudit.check_touch_ergonomics(sid, doors, driver.is_touch, is_match))
+	var type_surface: StringName = &"hud" if is_match else &"chrome"
+	_record(UiRobotAudit.check_typography(sid, root_ctrl, type_surface))
+	_record(UiRobotAudit.check_typography_records(sid, Rect2(Vector2.ZERO, dvp), type_surface))
+	UiTypography.clear_records()
 	await _audit_scroll_if_overflowed(sid, surface)
 	return sid
 
