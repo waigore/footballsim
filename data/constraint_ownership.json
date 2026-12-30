@@ -2420,6 +2420,21 @@
       "id": "C-SEED-04",
       "owner": "seed-ratings",
       "cited_by": []
+    },
+    {
+      "id": "C-NHUB-05",
+      "owner": "news",
+      "cited_by": []
+    },
+    {
+      "id": "C-NHUB-06",
+      "owner": "news",
+      "cited_by": []
+    },
+    {
+      "id": "C-NHUB-07",
+      "owner": "news",
+      "cited_by": []
     }
   ]
 }

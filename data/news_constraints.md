@@ -10,6 +10,9 @@ so both move in the same change.
 | C-NHUB-02 | After insert the only column that ever changes is viewed (0 to 1); the snapshot columns are immutable; every news_article_entity row points to an existing article and uses an allowed entity_kind. | A, B |
 | C-NHUB-03 | Each season_index holds at most NewsStore.SEASON_CAP (240) articles, no article with season_index older than current minus four remains, and zero orphan news_article_entity rows remain after pruning. | A, B |
 | C-NHUB-04 | NewsQuery.unread_followed_count(save, date) equals the number of distinct unread articles linked to a followed club whose alert mask allows the kind or to a followed player, and is 0 for articles linked only to unfollowed clubs. | A, B |
+| C-NHUB-05 | NewsCopy.compose(article, stages) returns the complete output contract with a non-empty headline, a non-empty deck and body.size() >= 3 for every article category; repeated calls and save/load return byte-identical JSON; the global RNG state is unchanged before and after the call. | A, B |
+| C-NHUB-06 | No generated string (headline, deck, any body paragraph, any Key Facts label/value or any timeline text) contains "<null>", "null", "None", an empty string, or a raw snake_case reason code; every proper name and number in the copy appears in the article's facts_json (or is a static template word). | A, B |
+| C-NHUB-07 | A transfer saga's timeline contains every news_article row sharing that saga_key exactly once, in (date ASC, id ASC) order, with no 5-stage cap, and every stage expresses seller → buyer (from the snapshot's seller club to the snapshot's buyer club). | A, B |
 
 ## Checker
 
@@ -18,8 +21,10 @@ python tools/constraints/check.py --domain news --check --print-summary
 python tools/constraints/check.py --domain news --oracle scripts/sim/news/news_constraints.gd
 ```
 
-Tier A is `NewsConstraints.scan("store")`; Tier B is the seeded fuzz in
-`tests/test_news_constraints.gd`. No Alloy tier is declared.
+Tier A is `NewsConstraints.scan("store")` for `C-NHUB-01..04` and
+`NewsConstraints.scan("copy")` for `C-NHUB-05..07`; Tier B is the seeded fuzz in
+`tests/test_news_constraints.gd` and the unit suite in `tests/test_news_copy.gd`.
+No Alloy tier is declared.
 
 ## For agents
 
