@@ -1,0 +1,58 @@
+name: macOS sqlite rebuild
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  rebuild:
+    name: macOS sqlite rebuild
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Build universal frameworks
+        run: |
+          set -euo pipefail
+          python -m pip install scons
+          work="${RUNNER_TEMP}/godot-sqlite"
+          git clone --depth 1 --branch v4.9 --recurse-submodules https://github.com/2shady4u/godot-sqlite.git "$work"
+          curl -fsSL -o "${RUNNER_TEMP}/sqlite.zip" https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip
+          echo "c3408626159420e3096ff78825648787eb92e3e1250ecbae1ea096cfeb1fd782  ${RUNNER_TEMP}/sqlite.zip" | shasum -a 256 -c
+          unzip -q "${RUNNER_TEMP}/sqlite.zip" -d "${RUNNER_TEMP}"
+          cp "${RUNNER_TEMP}/sqlite-amalgamation-3550000/sqlite3.c" "$work/src/sqlite/sqlite3.c"
+          cp "${RUNNER_TEMP}/sqlite-amalgamation-3550000/sqlite3.h" "$work/src/sqlite/sqlite3.h"
+          cp "${RUNNER_TEMP}/sqlite-amalgamation-3550000/sqlite3ext.h" "$work/src/sqlite/sqlite3ext.h"
+          out="${RUNNER_TEMP}/macos-sqlite"
+          mkdir -p "$out"
+          (
+            cd "$work"
+            scons platform=macos arch=universal target=template_debug target_path="$out/" target_name=libgdsqlite -j3 enable_fts5=no enable_rtree=no enable_math_functions=no
+            scons platform=macos arch=universal target=template_release target_path="$out/" target_name=libgdsqlite -j3 enable_fts5=no enable_rtree=no enable_math_functions=no
+          )
+          for kind in template_debug template_release; do
+            bin="$out/libgdsqlite.macos.${kind}.framework/libgdsqlite.macos.${kind}"
+            test -f "$bin"
+            strings "$bin" | grep -F "3.55.0"
+            lipo -info "$bin"
+          done
+          mkdir -p artifact/debug artifact/release
+          cp "$out/libgdsqlite.macos.template_debug.framework/libgdsqlite.macos.template_debug" artifact/debug/
+          cp "$out/libgdsqlite.macos.template_release.framework/libgdsqlite.macos.template_release" artifact/release/
+
+      - name: Upload frameworks
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-sqlite-355
+          path: artifact/
+          if-no-files-found: error
