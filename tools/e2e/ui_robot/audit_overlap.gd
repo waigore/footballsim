@@ -1,0 +1,155 @@
+class_name UiRobotAuditOverlap
+extends RefCounted
+
+const OVERLAP_EPS := 1.5
+const SKIP_NAME_PARTS := ["ScrollBar", "ScrollCue", "HeadBg"]
+
+
+static func check_global_overlaps(screen_id: String, root_control: Control,
+		doors: Array = []) -> Array:
+	var out: Array = []
+	if root_control == null:
+		return out
+	out.append_array(_label_pairs(screen_id, _label_items(root_control)))
+	out.append_array(_control_pairs(screen_id, _control_items(root_control, doors)))
+	return out
+
+
+static func _label_items(root_control: Control) -> Array:
+	var out: Array = []
+	for raw in UiRobotAuditGeom.visible_controls(root_control):
+		if not (raw is Label):
+			continue
+		var lbl := raw as Label
+		if lbl.text.strip_edges().is_empty():
+			continue
+		if lbl.size.x <= 0.5 or lbl.size.y <= 0.5:
+			continue
+		if UiRobotAuditGeom.effective_alpha(lbl) <= UiRobotAuditGeom.ALPHA_FLOOR:
+			continue
+		var ink := UiRobotAuditGeom.label_ink_rect(lbl)
+		if not bool(ink.get("ok", false)):
+			continue
+		var rect := _clipped(UiRobotAuditGeom.clip_rect_for(root_control, lbl), ink["rect"] as Rect2)
+		if rect.size.x <= OVERLAP_EPS or rect.size.y <= OVERLAP_EPS:
+			continue
+		out.append({"id": str(lbl.name), "rect": rect, "node": lbl})
+	return out
+
+
+static func _control_items(root_control: Control, doors: Array) -> Array:
+	var out: Array = []
+	var seen: Dictionary = {}
+	for raw in doors:
+		if not (raw is Dictionary):
+			continue
+		var d: Dictionary = raw
+		if not bool(d.get("visible", true)):
+			continue
+		var rect := Rect2()
+		var node: Variant = d.get("node", null)
+		var node_id := 0
+		if node is Control:
+			var nc := node as Control
+			if not nc.is_visible_in_tree():
+				continue
+			if UiRobotAuditGeom.effective_alpha(nc) <= UiRobotAuditGeom.ALPHA_FLOOR:
+				continue
+			node_id = nc.get_instance_id()
+			rect = UiRobotAuditGeom.clip_rect_for(root_control, nc)
+		else:
+			rect = d.get("rect", Rect2())
+			var clip: Variant = d.get("clip", null)
+			if clip is Rect2:
+				rect = rect.intersection(clip as Rect2)
+		if rect.size.x <= OVERLAP_EPS or rect.size.y <= OVERLAP_EPS:
+			continue
+		if node_id != 0:
+			if seen.has(node_id):
+				continue
+			seen[node_id] = true
+		out.append({"id": str(d.get("id", "")), "rect": rect,
+			"node": node if node is Control else null})
+	for raw in UiRobotAuditGeom.visible_controls(root_control):
+		if not (raw is BaseButton):
+			continue
+		var btn := raw as BaseButton
+		var nm := str(btn.name)
+		if _skipped_name(nm):
+			continue
+		if UiRobotAuditGeom.effective_alpha(btn) <= UiRobotAuditGeom.ALPHA_FLOOR:
+			continue
+		var id := btn.get_instance_id()
+		if seen.has(id):
+			continue
+		var rect := UiRobotAuditGeom.clip_rect_for(root_control, btn)
+		if rect.size.x <= OVERLAP_EPS or rect.size.y <= OVERLAP_EPS:
+			continue
+		seen[id] = true
+		out.append({"id": nm, "rect": rect, "node": btn})
+	return out
+
+
+static func _skipped_name(nm: String) -> bool:
+	for part in SKIP_NAME_PARTS:
+		if nm.contains(str(part)):
+			return true
+	return false
+
+
+static func _label_pairs(screen_id: String, items: Array) -> Array:
+	var out: Array = []
+	for i in range(items.size()):
+		var a: Dictionary = items[i]
+		var ra: Rect2 = a["rect"]
+		var na: Node = a["node"]
+		for j in range(i + 1, items.size()):
+			var b: Dictionary = items[j]
+			var nb: Node = b["node"]
+			if na.is_ancestor_of(nb) or nb.is_ancestor_of(na):
+				continue
+			var rb: Rect2 = b["rect"]
+			var inter := ra.intersection(rb)
+			if inter.size.x <= OVERLAP_EPS or inter.size.y <= OVERLAP_EPS:
+				continue
+			out.append(UiRobotAudit.make_finding(
+				screen_id, "overlapping_labels",
+				"%s+%s" % [str(a["id"]), str(b["id"])],
+				"labels collide by %s" % str(inter.size)))
+	return out
+
+
+static func _control_pairs(screen_id: String, items: Array) -> Array:
+	var out: Array = []
+	for i in range(items.size()):
+		var a: Dictionary = items[i]
+		var ra: Rect2 = a["rect"]
+		for j in range(i + 1, items.size()):
+			var b: Dictionary = items[j]
+			if _related(a.get("node", null), b.get("node", null)):
+				continue
+			var rb: Rect2 = b["rect"]
+			if ra.encloses(rb) or rb.encloses(ra):
+				continue
+			var inter := ra.intersection(rb)
+			if inter.size.x <= OVERLAP_EPS or inter.size.y <= OVERLAP_EPS:
+				continue
+			out.append(UiRobotAudit.make_finding(
+				screen_id, "overlapping_controls",
+				"%s+%s" % [str(a["id"]), str(b["id"])],
+				"controls intersect by %s" % str(inter.size)))
+	return out
+
+
+static func _related(a: Variant, b: Variant) -> bool:
+	if not (a is Node) or not (b is Node):
+		return false
+	var na := a as Node
+	var nb := b as Node
+	return na.is_ancestor_of(nb) or nb.is_ancestor_of(na)
+
+
+static func _clipped(clip: Rect2, rect: Rect2) -> Rect2:
+	if clip.size.x <= 0.0 or clip.size.y <= 0.0:
+		return Rect2()
+	return rect.intersection(clip)
