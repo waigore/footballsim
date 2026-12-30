@@ -105,6 +105,34 @@ def synthesize(
     return clamped(out)
 
 
+def synthesize_for(
+    target: int,
+    role: str,
+    wobble: int = 0,
+    model: dict | None = None,
+) -> dict[str, int]:
+    """Sub-stats calibrated so the derived overall equals the target.
+
+    Mirrors `FCRatings.synthesize_for` in `scripts/data/fc_ratings.gd`: start at
+    the target, allow at most six correction steps, and keep the trial with the
+    smallest gap to the target.
+    """
+    model = model or load_model()
+    base = float(target)
+    best = synthesize(base, role, wobble, model)
+    best_gap = abs(overall(best, role, 1, model) - target)
+    for _step in range(6):
+        if best_gap == 0:
+            break
+        base += float(target - overall(synthesize(base, role, wobble, model), role, 1, model))
+        trial = synthesize(base, role, wobble, model)
+        gap = abs(overall(trial, role, 1, model) - target)
+        if gap < best_gap:
+            best = trial
+            best_gap = gap
+    return best
+
+
 def card_of(
     sub: dict[str, int],
     role: str,
