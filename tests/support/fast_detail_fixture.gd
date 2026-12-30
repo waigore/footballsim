@@ -657,6 +657,123 @@ func apply_replenish(season, season_index: int, date: String, competitions: Arra
 	return FastSquadReplenish.apply(season.save, season_index, date, competitions)
 
 
+func apply_develop(season, played_index: int, date: String, competitions: Array,
+		cycle: String = "", scoped: bool = false) -> Dictionary:
+	return FastDevelopment.apply(season.save, played_index, date, competitions, cycle, scoped)
+
+
+func seed_development_row(player_id: String, seed: int, ceiling_cap: String = "") -> Dictionary:
+	var player := player_row(player_id)
+	var subs := subs_of(player)
+	var role := str(player.get("role", ""))
+	var ovr := int(player.get("ovr", 1))
+	var exact := {}
+	var ceiling := {}
+	var floor_map := {}
+	for key in subs.keys():
+		var value := float(subs[key])
+		exact[str(key)] = value
+		ceiling[str(key)] = value if str(key) == ceiling_cap \
+			else clampf(value + 12.0, value, 99.0)
+		floor_map[str(key)] = clampf(0.55 * value, 20.0, 55.0)
+	var peak := DevelopmentSeed.peak_age(player_id, role, seed)
+	var curve := DevelopmentSeed.curve_seed(player_id, seed)
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_development (player_id, potential, peak_age, "
+		+ "curve_seed, dob_fallback, base_ovr, sub_exact, sub_ceiling, sub_floor, "
+		+ "last_tick_month) VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, '2026-05');",
+		[player_id, ovr + 12, peak, curve, ovr, JSON.stringify(exact), JSON.stringify(ceiling),
+			JSON.stringify(floor_map)])
+	return {"exact": exact, "ceiling": ceiling, "floor": floor_map}
+
+
+func dev_row(player_id: String) -> Dictionary:
+	return PLDatabase.row("SELECT * FROM player_development WHERE player_id = ?;", [player_id])
+
+
+func player_row(player_id: String) -> Dictionary:
+	return PLDatabase.row("SELECT * FROM player WHERE id = ?;", [player_id])
+
+
+func pick_player(club_id: String, min_age: int, max_age: int) -> String:
+	return str(PLDatabase.row(
+		"SELECT p.id FROM player p WHERE p.club_id = ? AND p.age >= ? AND p.age <= ? "
+		+ "AND p.role <> 'GK'" + PlayerRoster.senior() + " ORDER BY p.age, p.id LIMIT 1;",
+		[club_id, min_age, max_age]).get("id", ""))
+
+
+func pick_veteran(club_id: String, seed: int) -> String:
+	for raw in PLDatabase.rows(
+			"SELECT p.id, p.role, p.age FROM player p WHERE p.club_id = ? AND p.age >= 30 "
+			+ "AND p.age < 35" + PlayerRoster.senior() + " ORDER BY p.age DESC, p.id;",
+			[club_id]):
+		var row: Dictionary = raw
+		var peak := DevelopmentSeed.peak_age(str(row["id"]), str(row["role"]), seed)
+		if float(int(row["age"])) > peak + 3.0:
+			return str(row["id"])
+	return ""
+
+
+func development_count(club_id: String) -> int:
+	return count(
+		"SELECT COUNT(*) AS n FROM player_development d JOIN player p ON p.id = d.player_id "
+		+ "WHERE p.club_id = ?;", [club_id])
+
+
+func squad_snapshot(club_id: String) -> String:
+	return JSON.stringify(PLDatabase.rows(
+		"SELECT id, ovr, pac, sho, pas, dri, def, phy, gk_div, gk_han, gk_kic, gk_ref, "
+		+ "gk_spd, subs, extras FROM player WHERE club_id = ? ORDER BY id;", [club_id]))
+
+
+func insert_free_agent(id: String, age: int, date: String) -> void:
+	var born := "%04d-01-01" % (int(date.left(4)) - age)
+	var subs: Dictionary = FCRatings.synthesize(70.0, "ST", 0)
+	PLDatabase.execute(
+		"INSERT INTO player (id, club_id, name, number, role, pos, ovr, pac, sho, pas, dri, "
+		+ "def, phy, height, gk_div, gk_han, gk_kic, gk_ref, gk_spd, squad, ord, age, "
+		+ "nationality, date_of_birth, subs, extras, roster) VALUES "
+		+ "(?, '', 'Free Agent', 0, 'ST', 'ST', 70, 70, 70, 70, 70, 70, 70, 180, 0, 0, 0, 0, "
+		+ "0, 'sub', 0, ?, 'England', ?, ?, '{}', 'senior');",
+		[id, age, born, JSON.stringify(subs)])
+	PLRepository.shared().invalidate()
+
+
+func dev_guard(season, cycle: String) -> String:
+	return str(season.save.meta.get("fast_dev_season_%s" % (cycle if cycle != "" \
+		else "single"), ""))
+
+
+func _int(value: Variant, fallback: int = 0) -> int:
+	return fallback if value == null else int(value)
+
+
+func card_matches(player: Dictionary) -> bool:
+	var extras: Dictionary = JSON.parse_string(str(player.get("extras", "{}")))
+	var intl := int(extras.get("international_reputation", 1))
+	var subs: Dictionary = JSON.parse_string(str(player.get("subs", "{}")))
+	var card := FCRatings.card(subs, str(player.get("role", "")), intl)
+	var face: Dictionary = card["face"]
+	var gk: Dictionary = card["gk"]
+	return int(card["ovr"]) == _int(player.get("ovr", -1), -1) \
+		and int(face.get("pace", -1)) == _int(player.get("pac", -2), -2) \
+		and int(face.get("shooting", -1)) == _int(player.get("sho", -2), -2) \
+		and int(face.get("passing", -1)) == _int(player.get("pas", -2), -2) \
+		and int(face.get("dribbling", -1)) == _int(player.get("dri", -2), -2) \
+		and int(face.get("defending", -1)) == _int(player.get("def", -2), -2) \
+		and int(face.get("physic", -1)) == _int(player.get("phy", -2), -2) \
+		and int(gk.get("div", -1)) == _int(player.get("gk_div", 0), 0) \
+		and int(gk.get("han", -1)) == _int(player.get("gk_han", 0), 0) \
+		and int(gk.get("kic", -1)) == _int(player.get("gk_kic", 0), 0) \
+		and int(gk.get("ref", -1)) == _int(player.get("gk_ref", 0), 0) \
+		and int(gk.get("spd", -1)) == _int(player.get("gk_spd", 0), 0)
+
+
+func subs_of(player: Dictionary) -> Dictionary:
+	var parsed: Variant = JSON.parse_string(str(player.get("subs", "{}")))
+	return parsed if parsed is Dictionary else {}
+
+
 func card_ovr(subs: Dictionary, role: String) -> int:
 	return int(FCRatings.card(subs, role, 1)["ovr"])
 

@@ -516,8 +516,10 @@ func test_a_fast_only_cycle_rollover_replenishes_its_clubs() -> void:
 		fx.cycle_trace_key(season, cycle), "[]")))
 	var trace: Array = parsed if parsed is Array else []
 	var step_at := trace.find("fast_replenish")
-	assert_eq(step_at, trace.find("contracts") + 1,
-		"fast_replenish is not declared right after contracts")
+	assert_eq(trace.find("fast_dev"), trace.find("contracts") + 1,
+		"fast_dev is not declared right after contracts")
+	assert_eq(step_at, trace.find("fast_dev") + 1,
+		"fast_replenish is not declared right after fast_dev")
 	assert_lt(step_at, trace.find("clear_live"), "fast_replenish ran after clear_live")
 
 
@@ -589,3 +591,214 @@ func _replenish_probe(season) -> Array:
 			"end": str(contract.get("end_date", "")),
 		})
 	return out
+
+
+func test_a_fast_only_cycle_rollover_develops_fast_players_only() -> void:
+	var season = fx.world("dev_fast")
+	assert_not_null(season, "the fast development save did not restore")
+	fx.finish_competition(season, "BSA")
+	var seed := int(str(season.save.meta.get("seed", "0")))
+	var bsa_club := ""
+	var young_id := ""
+	var vet_id := ""
+	for raw in PLDatabase.rows(
+			"SELECT DISTINCT c.id FROM club c JOIN player p ON p.club_id = c.id "
+			+ "WHERE c.competition_id = 'BSA' AND c.stub = 0 ORDER BY c.id;"):
+		var cid := str((raw as Dictionary)["id"])
+		var young: String = fx.pick_player(cid, 16, 18)
+		if young == "":
+			continue
+		var vet: String = fx.pick_veteran(cid, seed)
+		if vet == "":
+			continue
+		bsa_club = cid
+		young_id = young
+		vet_id = vet
+		break
+	assert_ne(young_id, "", "the fast world has no young Brazilian outfield player")
+	assert_ne(vet_id, "", "the fast world has no declining Brazilian veteran")
+	var young_before: Dictionary = fx.player_row(young_id)
+	var vet_before: Dictionary = fx.player_row(vet_id)
+	var ch_club := str(fx.standings_ids(season, "CH")[0])
+	var ch_player: String = fx.pick_player(ch_club, 16, 33)
+	var ch_before: Dictionary = fx.player_row(ch_player)
+	var pl_club := str(fx.standings_ids(season, "PL")[0])
+	var pl_player: String = fx.pick_player(pl_club, 16, 33)
+	var pl_before: Dictionary = fx.player_row(pl_player)
+	var cycle: String = fx.south_america_cycle()
+	var result: Dictionary = fx.rollover_fast(season, cycle)
+	assert_true(bool(result.get("ok", false)), "the fast development rollover refused")
+	var young_after: Dictionary = fx.player_row(young_id)
+	var vet_after: Dictionary = fx.player_row(vet_id)
+	assert_ne(str(young_after.get("subs", "")), str(young_before.get("subs", "")),
+		"the young fast player did not develop")
+	assert_true(fx.card_matches(young_after), "the young fast player card drifted")
+	assert_true(fx.card_matches(vet_after), "the veteran fast player card drifted")
+	assert_lt(int(vet_after.get("ovr", 0)), int(vet_before.get("ovr", 0)),
+		"the veteran fast player did not decline")
+	var after_subs: Dictionary = fx.subs_of(young_after)
+	var before_subs: Dictionary = fx.subs_of(young_before)
+	assert_eq(after_subs.size(), 34, "the young fast player lost sub-stats")
+	for key in after_subs.keys():
+		assert_between(int(after_subs[key]), 1, 99, "a fast sub-stat left 1..99")
+	var extras: Dictionary = JSON.parse_string(str(young_after.get("extras", "{}")))
+	assert_true(extras.has("potential"), "the fast player lost its anchored potential")
+	for key in DevelopmentFamilies.MEMBERS[DevelopmentFamilies.GLOVES]:
+		assert_eq(int(after_subs.get(key, -1)), int(before_subs.get(key, -2)),
+			"the fast development moved an outfield glove")
+	assert_eq(fx.development_count(bsa_club), 0,
+		"fast development created player_development rows for a fast-only club")
+	var ch_after: Dictionary = fx.player_row(ch_player)
+	assert_eq(str(ch_after.get("subs", "")), str(ch_before.get("subs", "")),
+		"the fast development moved another cycle's fast league")
+	assert_eq(int(ch_after.get("ovr", 0)), int(ch_before.get("ovr", 0)),
+		"the fast development moved another cycle's fast overall")
+	var pl_after: Dictionary = fx.player_row(pl_player)
+	assert_eq(str(pl_after.get("subs", "")), str(pl_before.get("subs", "")),
+		"the fast development moved a full league")
+	assert_eq(fx.dev_guard(season, cycle), "0", "the fast development guard was not recorded")
+	var young_subs := str(young_after.get("subs", ""))
+	var again: Dictionary = fx.apply_develop(season, 0, str(season.save.current_date()),
+		["BSA"], cycle, true)
+	assert_true(bool(again.get("ok", false)), "a repeat fast development refused")
+	assert_true(bool(again.get("skipped", false)), "a repeat fast development was not a no-op")
+	assert_eq(str(fx.player_row(young_id).get("subs", "")), young_subs,
+		"a repeat fast development moved the young player")
+
+
+func test_a_mixed_cycle_rollover_develops_only_its_fast_leagues() -> void:
+	var season = fx.world("dev_mixed")
+	assert_not_null(season, "the mixed development save did not restore")
+	TestSeasonMint.mark_finished(season)
+	var date := str(season.save.current_date())
+	var ch_order: Array = fx.standings_ids(season, "CH")
+	var ch_club := ""
+	var ch_young := ""
+	for raw in ch_order.slice(5, ch_order.size() - 5):
+		var cid := str(raw)
+		var young: String = fx.pick_player(cid, 16, 18)
+		if young != "":
+			ch_club = cid
+			ch_young = young
+			break
+	assert_ne(ch_young, "", "the world has no mid-table young Championship player")
+	var ch_before: Dictionary = fx.player_row(ch_young)
+	var pl_club := str(fx.standings_ids(season, "PL")[0])
+	var pl_player: String = fx.pick_player(pl_club, 16, 33)
+	var pl_before: Dictionary = fx.player_row(pl_player)
+	var bsa_club := str(fx.standings_ids(season, "BSA")[0])
+	var bsa_player: String = fx.pick_player(bsa_club, 16, 33)
+	var bsa_before: Dictionary = fx.player_row(bsa_player)
+	fx.insert_free_agent("FREE-YOUNG", 20, date)
+	fx.insert_free_agent("FREE-OLD", 40, date)
+	var free_young_before: Dictionary = fx.player_row("FREE-YOUNG")
+	var free_old_before: Dictionary = fx.player_row("FREE-OLD")
+	var result: Dictionary = fx.rollover(season)
+	assert_true(bool(result.get("ok", false)), "the mixed development rollover refused")
+	var ch_after: Dictionary = fx.player_row(ch_young)
+	assert_ne(str(ch_after.get("subs", "")), str(ch_before.get("subs", "")),
+		"the mixed rollover did not develop its fast league")
+	assert_true(fx.card_matches(ch_after), "the mixed rollover card drifted")
+	var pl_after: Dictionary = fx.player_row(pl_player)
+	assert_eq(str(pl_after.get("subs", "")), str(pl_before.get("subs", "")),
+		"the mixed rollover moved a full league's player")
+	assert_eq(int(pl_after.get("ovr", 0)), int(pl_before.get("ovr", 0)),
+		"the mixed rollover moved a full league's overall")
+	var bsa_after: Dictionary = fx.player_row(bsa_player)
+	assert_eq(str(bsa_after.get("subs", "")), str(bsa_before.get("subs", "")),
+		"the mixed rollover moved a fast league outside its cycle")
+	assert_eq(fx.development_count(ch_club), 0,
+		"the mixed rollover gave a fast club player_development rows")
+	var free_young_after: Dictionary = fx.player_row("FREE-YOUNG")
+	var free_old_after: Dictionary = fx.player_row("FREE-OLD")
+	assert_eq(JSON.stringify(fx.subs_of(free_young_after)),
+		JSON.stringify(fx.subs_of(free_young_before)),
+		"a young free agent grew before its peak")
+	assert_true(fx.card_matches(free_young_after), "the young free agent card drifted")
+	assert_true(fx.card_matches(free_old_after), "the old free agent card drifted")
+	assert_lt(int(free_old_after.get("ovr", 0)), int(free_old_before.get("ovr", 0)),
+		"an old free agent did not decline")
+	assert_eq(fx.dev_guard(season, "europe"), "0",
+		"the europe development guard was not recorded")
+
+
+func test_fast_development_is_deterministic_and_idempotent() -> void:
+	var first = fx.world("dev_det_a")
+	assert_not_null(first, "the first deterministic development save did not restore")
+	var out_a: Dictionary = _develop_probe(first)
+	var probe_club := str(fx.standings_ids(first, "CH")[0])
+	var snapshot_a: String = fx.squad_snapshot(probe_club)
+	var repeat: Dictionary = fx.apply_develop(first, 1, str(first.save.current_date()),
+		["CH"], "", true)
+	assert_true(bool(repeat.get("ok", false)), "a repeated fast development refused")
+	assert_true(bool(repeat.get("skipped", false)),
+		"a repeated fast development was not a no-op")
+	assert_eq(fx.squad_snapshot(probe_club), snapshot_a,
+		"a repeated fast development moved the squad")
+	fx.close_world(first)
+	var second = fx.world("dev_det_b")
+	assert_not_null(second, "the second deterministic development save did not restore")
+	var out_b: Dictionary = _develop_probe(second)
+	assert_eq(JSON.stringify(out_a), JSON.stringify(out_b),
+		"fast development changed for the same seed and club")
+	var probe_club_b := str(fx.standings_ids(second, "CH")[0])
+	assert_eq(fx.squad_snapshot(probe_club_b), snapshot_a,
+		"fast development moved players differently for the same seed and club")
+
+
+func _develop_probe(season) -> Dictionary:
+	var date := str(season.save.current_date())
+	var result: Dictionary = fx.apply_develop(season, 1, date, ["CH"], "", true)
+	assert_true(bool(result.get("ok", false)), "the development probe refused")
+	return {"players": int(result.get("players", -1)),
+		"evaluated": int(result.get("evaluated", -1))}
+
+
+func test_fast_development_respects_an_existing_development_row() -> void:
+	var season = fx.world("dev_existing")
+	assert_not_null(season, "the downgrade development save did not restore")
+	var ch_club := ""
+	var player_id := ""
+	for raw in fx.standings_ids(season, "CH"):
+		var cid := str(raw)
+		var candidate: String = fx.pick_player(cid, 16, 18)
+		if candidate != "":
+			ch_club = cid
+			player_id = candidate
+			break
+	assert_ne(player_id, "", "the world has no young Championship player")
+	var seed := int(str(season.save.meta.get("seed", "0")))
+	var before: Dictionary = fx.player_row(player_id)
+	var before_subs: Dictionary = fx.subs_of(before)
+	fx.seed_development_row(player_id, seed, "acceleration")
+	var exact_before := str(fx.dev_row(player_id).get("sub_exact", ""))
+	var result: Dictionary = fx.apply_develop(season, 0, str(season.save.current_date()),
+		["CH"], "", true)
+	assert_true(bool(result.get("ok", false)), "the downgrade development refused")
+	assert_gt(int(result.get("players", 0)), 0, "the downgrade development wrote no player")
+	var after: Dictionary = fx.player_row(player_id)
+	var after_subs: Dictionary = fx.subs_of(after)
+	assert_true(fx.card_matches(after), "the downgrade development card drifted")
+	assert_eq(fx.development_count(ch_club), 1, "the downgrade development added dev rows")
+	var row: Dictionary = fx.dev_row(player_id)
+	assert_ne(str(row.get("sub_exact", "")), exact_before,
+		"the downgrade development did not sync sub_exact")
+	assert_eq(str(row.get("last_tick_month", "")), "2026-05",
+		"the downgrade development moved last_tick_month")
+	var ceiling: Dictionary = JSON.parse_string(str(row.get("sub_ceiling", "{}")))
+	assert_lte(int(after_subs["acceleration"]), int(ceiling["acceleration"]),
+		"the downgrade development broke the stored ceiling")
+	assert_lte(int(after_subs["acceleration"]), int(before_subs["acceleration"]),
+		"the downgrade development grew a capped sub-stat")
+	assert_gt(int(after_subs["finishing"]), int(before_subs["finishing"]),
+		"the downgrade development skipped a growable sub-stat")
+	var repeat: Dictionary = fx.apply_develop(season, 0, str(season.save.current_date()),
+		["CH"], "", true)
+	assert_true(bool(repeat.get("skipped", false)),
+		"a repeat downgrade development was not a no-op")
+
+
+func test_fast_development_guards_a_missing_save() -> void:
+	var result := FastDevelopment.apply(null, 0, "2026-07-01", ["CH"], "europe", true)
+	assert_false(bool(result.get("ok", true)), "a null save was accepted")
+	assert_eq(str(result.get("reason", "")), "no_save", "a null save lost its reason")
