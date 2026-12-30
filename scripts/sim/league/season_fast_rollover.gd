@@ -24,16 +24,9 @@ static func drain(season: LeagueSeason) -> Array:
 
 
 static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
-	if season == null or season.save == null or season.record == null:
-		return {"ok": false, "reason": "no_season"}
-	if not SeasonHemisphere.CYCLES.has(hemisphere):
-		return {"ok": false, "reason": "no_cycle"}
-	if not season.save.ensure_open():
-		return {"ok": false, "reason": "no_save"}
-	if not SeasonHemisphere.fast_only(season, hemisphere):
-		return {"ok": false, "reason": "full_cycle"}
-	if not SeasonHemisphere.finished(season, hemisphere):
-		return {"ok": false, "reason": "cycle_open"}
+	var blocked := _blocked_reason(season, hemisphere)
+	if blocked != "":
+		return {"ok": false, "reason": blocked}
 	season.save.reload()
 	season.rules_by = season.save.rules_by
 	season.rules = season.save.rules
@@ -44,79 +37,74 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 	var label := _next_label(hemisphere, played_label)
 	var from_date := str(season.save.current_date())
 	var others_before := _other_cycles(season, hemisphere)
-	var trace: Array = []
 	var outcome := {}
+	var trace := _apply_steps(season, hemisphere, comps, index, played_index, from_date, label,
+		outcome)
+	var switched: Dictionary = outcome.get("detail_switch", {})
+	_seal(season, hemisphere, played_index, index, played_label, label, others_before, trace,
+		switched)
+	_reload(season)
+	return _result(season, hemisphere, index, label, outcome)
 
 
+static func _blocked_reason(season: LeagueSeason, hemisphere: String) -> String:
+	if season == null or season.save == null or season.record == null:
+		return "no_season"
+	if not SeasonHemisphere.CYCLES.has(hemisphere):
+		return "no_cycle"
+	if not season.save.ensure_open():
+		return "no_save"
+	if not SeasonHemisphere.fast_only(season, hemisphere):
+		return "full_cycle"
+	if not SeasonHemisphere.finished(season, hemisphere):
+		return "cycle_open"
+	return ""
+
+
+static func _apply_steps(season: LeagueSeason, hemisphere: String, comps: Array, index: int,
+		played_index: int, from_date: String, label: String, outcome: Dictionary) -> Array:
+	var trace: Array = []
 	outcome["settled"] = SeasonSettle.apply_hemisphere(season, comps)
 	trace.append("settle")
 	if hemisphere == SeasonHemisphere.EUROPE:
 		outcome["links"] = ClubLinkSeason.rollover(season.save, index, from_date)
-
-
 	outcome["archived"] = SeasonArchive.archive_cycle(season, comps, played_index)
 	outcome["archived_players"] = SeasonArchive.archive_players(season, comps, played_index)
 	trace.append("archive")
-
-
 	outcome["coefficients"] = _coefficients(season, hemisphere, played_index)
 	trace.append("coefficients")
-
-
 	trace.append("calendar")
-
-
 	outcome["aged"] = SeasonAgeing.apply_hemisphere(season, index, comps)
 	trace.append("age")
-
-
 	outcome["contracts"] = MarketContracts.review(season.save, index, from_date, comps)
 	trace.append("contracts")
-
-
 	outcome["developed"] = FastDevelopment.apply(season.save, played_index, from_date,
 		comps, hemisphere, true)
 	trace.append("fast_dev")
-
-
 	outcome["replenished"] = FastSquadReplenish.apply(season.save, index, from_date, comps)
 	trace.append("fast_replenish")
-
-
 	outcome["cleared"] = _clear_live(season, hemisphere, comps)
 	trace.append("clear_live")
-
-
 	_bump(season, hemisphere, index, label)
 	trace.append("season_bump")
-
-
 	var switched := SimulationDetail.apply_rollover(season, hemisphere, comps, index,
 		from_date)
 	outcome["detail_switch"] = switched
 	trace.append("detail_switch")
-
-
 	outcome["pools"] = _cup_pools_reset(season, hemisphere)
 	trace.append("cup_pools_reset")
-
-
 	outcome["continental"] = _continental_entries(season, hemisphere)
 	trace.append("continental_entries")
-
-
 	outcome["cup_pools"] = _cup_pools(season, hemisphere)
 	trace.append("cup_pools")
-
-
 	outcome["fixtures"] = _install_fixtures(season, comps, index)
 	_upgrade_friendlies(season, hemisphere, switched)
 	trace.append("fixtures")
+	return trace
 
 
-	_seal(season, hemisphere, played_index, index, played_label, label, others_before, trace,
-		switched)
-	_reload(season)
+static func _result(season: LeagueSeason, hemisphere: String, index: int, label: String,
+		outcome: Dictionary) -> Dictionary:
 	return {
 		"ok": true, "season_index": index, "season_label": label, "fast": true,
 		"date": str(season.save.current_date()), "hemisphere": hemisphere,
