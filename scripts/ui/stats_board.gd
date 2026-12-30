@@ -22,6 +22,8 @@ var _captions: Array = []
 var _notes: Array = []
 var _days: Array = []
 var _leaders: Array = []
+var _hubheads: Array = []
+var _hubrows: Array = []
 var _field: Panel = null
 
 
@@ -46,6 +48,8 @@ func settle(items: Array) -> void:
 	var notes := 0
 	var days := 0
 	var leaders := 0
+	var hubheads := 0
+	var hubrows := 0
 	var fielded := false
 	for item in items:
 		var rect: Rect2 = item["rect"]
@@ -64,7 +68,8 @@ func settle(items: Array) -> void:
 				doors += 1
 			"field":
 				fielded = true
-				_field_at(rect, str(item.get("value", "")))
+				_field_at(rect, str(item.get("value", "")),
+					str(item.get("placeholder", "")))
 			"caption":
 				var caption := BoardPool.leaf(_captions, self, captions, "Caption",
 					CAPTION_SIZE, true, &"dim")
@@ -83,6 +88,12 @@ func settle(items: Array) -> void:
 			"leader":
 				_leader_at(_leader(leaders), rect, item["row"] as Dictionary, int(item["rank"]))
 				leaders += 1
+			"hubhead":
+				_hub_head_at(_hub_head(hubheads), rect, item)
+				hubheads += 1
+			"hubrow":
+				_hub_row_at(_hub_row(hubrows), rect, item)
+				hubrows += 1
 	_field.visible = fielded
 	BoardPool.hide_tail(_chips, chips)
 	BoardPool.hide_tail(_doors, doors)
@@ -92,6 +103,10 @@ func settle(items: Array) -> void:
 		(_days[i] as Dictionary)["panel"].visible = false
 	for i in range(leaders, _leaders.size()):
 		(_leaders[i] as Dictionary)["root"].visible = false
+	for i in range(hubheads, _hubheads.size()):
+		(_hubheads[i] as Dictionary)["root"].visible = false
+	for i in range(hubrows, _hubrows.size()):
+		(_hubrows[i] as Dictionary)["root"].visible = false
 
 
 func _door(index: int) -> Panel:
@@ -153,13 +168,14 @@ func _door_at(panel: Panel, rect: Rect2, text: String, primary: bool) -> void:
 	WikiText.fill_color(label, ink)
 
 
-func _field_at(rect: Rect2, value: String) -> void:
+func _field_at(rect: Rect2, value: String, placeholder: String = "") -> void:
 	_field.position = rect.position
 	_field.size = rect.size
 	_field.add_theme_stylebox_override("panel",
 		BoardPool.plate(UiTheme.color(&"panel"), CHIP_RADIUS, UiTheme.color(&"gold")))
 	var typed := _field.get_node("Value") as Label
-	typed.text = value if value != "" else "FILTER TEAMS (TYPE A CLUB)"
+	var hint := placeholder if placeholder != "" else "FILTER TEAMS (TYPE A CLUB)"
+	typed.text = value if value != "" else hint
 	var ink: Color = UiTheme.color(&"text") if value != "" else UiTheme.color(&"dim")
 	WikiText.fill_color(typed, ink)
 	WikiText.fill(typed, typed.text, Vector2(12.0, 25.0 + _lift(rect, LeagueExtra.FIELD_H)),
@@ -252,3 +268,126 @@ static func league_marks(leagues: Array) -> String:
 static func competition_short(competition_id: String) -> String:
 	var row := PLRepository.shared().competition(competition_id)
 	return str(row.get("short_name", competition_id))
+
+
+static func hub_bands(width: float, player: bool) -> Dictionary:
+	var pct_right := width - 8.0
+	var value_right := pct_right - 44.0
+	var name_x := 44.0 if player else 66.0
+	return {"rank_w": 22.0, "dot_cx": 34.0, "flag_x": 44.0, "name_x": name_x,
+		"name_w": maxf(value_right - 80.0 - 8.0 - name_x, 40.0),
+		"value_right": value_right, "pct_right": pct_right}
+
+
+func _hub_head(index: int) -> Dictionary:
+	while _hubheads.size() <= index:
+		var root := Control.new()
+		root.name = "HubHead%d" % _hubheads.size()
+		root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(root)
+		var rule := ColorRect.new()
+		rule.name = "Rule"
+		rule.color = UiTheme.color(&"border")
+		rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(rule)
+		_hubheads.append({
+			"root": root, "rule": rule,
+			"rank": WikiText.label(root, "Rank", CAPTION_SIZE, true, UiTheme.color(&"dim")),
+			"name": WikiText.label(root, "Name", CAPTION_SIZE, true, UiTheme.color(&"dim")),
+			"value": WikiText.label(root, "Value", CAPTION_SIZE, true, UiTheme.color(&"dim")),
+			"pct": WikiText.label(root, "Pct", CAPTION_SIZE, true, UiTheme.color(&"dim")),
+		})
+	return _hubheads[index] as Dictionary
+
+
+func _hub_head_at(head: Dictionary, rect: Rect2, item: Dictionary) -> void:
+	var root: Control = head["root"]
+	root.visible = true
+	root.position = rect.position
+	root.size = rect.size
+	var rule: ColorRect = head["rule"]
+	rule.position = Vector2(0.0, rect.size.y - 1.0)
+	rule.size = Vector2(rect.size.x, 1.0)
+	var player := str(item.get("name_label", "")) == "PLAYER"
+	var bands := hub_bands(rect.size.x, player)
+	var base: float = rect.size.y * 0.5 + 4.0
+	WikiText.fill(head["rank"] as Label, "#", Vector2(0.0, base), 22.0)
+	WikiText.fill(head["name"] as Label, str(item.get("name_label", "")),
+		Vector2(float(bands["name_x"]), base), float(bands["name_w"]))
+	WikiText.right(head["value"] as Label, str(item.get("value_label", "")),
+		float(bands["value_right"]), base)
+	WikiText.right(head["pct"] as Label, "PCT", float(bands["pct_right"]), base)
+
+
+func _hub_row(index: int) -> Dictionary:
+	while _hubrows.size() <= index:
+		var root := Control.new()
+		root.name = "HubRow%d" % _hubrows.size()
+		root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(root)
+		_hubrows.append({
+			"root": root, "mark": BoardPool.make_mark(root, "Focus"),
+			"rank": WikiText.label(root, "Rank", RANK_SIZE, false, UiTheme.color(&"dim")),
+			"name": WikiText.label(root, "Name", NAME_SIZE, true, UiTheme.color(&"text")),
+			"sub": WikiText.label(root, "Sub", CLUB_SIZE, false, UiTheme.color(&"dim")),
+			"value": WikiText.label(root, "Value", VALUE_SIZE, true, UiTheme.color(&"gold")),
+			"pct": WikiText.label(root, "Pct", RANK_SIZE, false, UiTheme.color(&"soft")),
+		})
+	return _hubrows[index] as Dictionary
+
+
+func _hub_row_at(row_node: Dictionary, rect: Rect2, item: Dictionary) -> void:
+	var root: Control = row_node["root"]
+	root.visible = true
+	root.position = rect.position
+	root.size = rect.size
+	var row: Dictionary = item["row"]
+	var player := bool(item.get("player", false))
+	var bands := hub_bands(rect.size.x, player)
+	var focus := bool(row.get("focus", false))
+	var mark: Panel = row_node["mark"] as Panel
+	mark.visible = focus
+	if focus:
+		BoardPool.mark_at(mark, Vector2(float(bands["dot_cx"]), rect.size.y * 0.5), true)
+	var flag: Texture2D = item.get("flag", null) as Texture2D
+	if player:
+		EntityLabel.settle_flags(root, 0)
+	else:
+		var flag_h := float(CLUB_SIZE)
+		EntityLabel.flag_at(root, 0,
+			Vector2(float(bands["flag_x"]), rect.size.y * 0.5 - flag_h * 0.5), flag_h, flag)
+		EntityLabel.settle_flags(root, 1 if flag != null else 0)
+	var value_label: Label = row_node["value"] as Label
+	var value_text := str(row.get("value_text", ""))
+	var value_w: float = WikiText.width(value_label.get_theme_font("font"), value_text,
+		VALUE_SIZE)
+	var name_x := float(bands["name_x"])
+	var name_w: float = maxf(float(bands["value_right"]) - value_w - 8.0 - name_x, 40.0)
+	var center: float = rect.size.y * 0.5 + 4.0
+	WikiText.fill(row_node["rank"] as Label, "%d" % int(row.get("rank", 0)),
+		Vector2(0.0, center), float(bands["rank_w"]))
+	WikiText.fill_color(row_node["rank"] as Label,
+		UiTheme.color(&"gold") if focus else UiTheme.color(&"dim"))
+	var name_label: Label = row_node["name"] as Label
+	var name_text := str(row.get("name", ""))
+	var sub: Label = row_node["sub"] as Label
+	if player:
+		var line1: float = rect.size.y * 0.44
+		var line2: float = line1 + (15.0 if rect.size.y >= 40.0 else 14.0)
+		WikiText.fill(name_label, WikiText.fit(name_label.get_theme_font("font"), name_text,
+			NAME_SIZE, name_w), Vector2(name_x, line1), name_w)
+		sub.visible = true
+		var club_line := str(row.get("club_name", ""))
+		if club_line == "":
+			club_line = str(row.get("abbr", ""))
+		WikiText.fill(sub, WikiText.fit(sub.get_theme_font("font"), club_line, CLUB_SIZE,
+			name_w), Vector2(name_x, line2), name_w)
+	else:
+		sub.visible = false
+		WikiText.fill(name_label, WikiText.fit(name_label.get_theme_font("font"), name_text,
+			NAME_SIZE, name_w), Vector2(name_x, center), name_w)
+	WikiText.fill_color(name_label,
+		UiTheme.color(&"gold") if focus else UiTheme.color(&"text"))
+	WikiText.right(value_label, value_text, float(bands["value_right"]), center)
+	WikiText.right(row_node["pct"] as Label, str(row.get("pct_text", "")),
+		float(bands["pct_right"]), center)

@@ -79,7 +79,7 @@
     {
       "path": "scripts/ui/stats_board.gd",
       "clubs": true,
-      "players": false
+      "players": true
     },
     {
       "path": "scripts/ui/league_jobs_sheet.gd",

@@ -912,6 +912,7 @@ func test_a_report_returns_to_the_page_that_opened_it() -> void:
 	assert_true(played != "", "there is no played fixture to open")
 	screen.mode = LeagueScreen.MODE_STATS
 	screen.nav.clear()
+	screen.state.stats_filter["tab"] = "matchdays"
 	screen.refresh()
 	var day := ""
 	for item in screen.buttons:

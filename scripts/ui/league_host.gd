@@ -54,6 +54,7 @@ func build() -> void:
 	screen.manager_requested.connect(_on_manager_requested)
 	screen.entity_requested.connect(_on_entity_requested)
 	screen.goal_highlight_requested.connect(watch.on_goal_highlight)
+	screen.wiki_return_requested.connect(_on_wiki_return_requested)
 	screen.quit_requested.connect(_on_quit_requested)
 	pointer = SheetPointer.new(screen)
 
@@ -148,7 +149,7 @@ func _on_entity_requested(page: String, id: String) -> void:
 	var wiki = menu_port.wiki()
 	if wiki == null:
 		return
-	if wiki.is_open():
+	if wiki.is_showing():
 		var top: Dictionary = wiki.screen.current()
 		if str(top.get("page", "")) == page and str(top.get("id", "")) == id:
 			return
@@ -174,6 +175,78 @@ func cover_for_wiki(hidden: bool) -> void:
 	screen.refresh()
 
 
+func open_stat_hub_from_wiki(metric: String, scope: String, position: String) -> void:
+	if screen == null or layer == null:
+		return
+	var wiki = menu_port.wiki()
+	if wiki == null or wiki.screen == null or not bool(wiki.from_league):
+		return
+	var top: Dictionary = wiki.screen.current()
+	var entity_id := str(top.get("id", ""))
+	if entity_id == "":
+		return
+	if screen.state.stats_return.is_empty():
+		screen.state.stats_return = {"mode": screen.mode,
+			"nav": screen.nav.entries.duplicate(true)}
+	screen.nav.clear()
+	screen.mode = LeagueScreen.MODE_STATS
+	var entry := StatMetricCatalog.entry(metric)
+	var kind := str(entry.get("kind", StatMetrics.kind_of(metric)))
+	var filters: Dictionary = screen.state.stats_filter
+	var resolved := str(scope)
+	if resolved == "" or resolved == StatMetrics.POSITION_LEAGUE:
+		resolved = StatMetrics.LEAGUE
+	if not StatCohortIndex.SCOPES.has(resolved):
+		resolved = StatMetrics.LEAGUE
+	var focus_page := str(top.get("page", ""))
+	if focus_page != "team" and focus_page != "player":
+		focus_page = "player" if kind == StatMetrics.PLAYER else "team"
+	if kind == StatMetrics.PLAYER:
+		filters["tab"] = "players"
+		filters["player_family"] = str(entry.get("hub_family", StatMetrics.family(metric)))
+		filters["player_metric"] = metric
+		filters["position"] = str(position)
+	else:
+		filters["tab"] = "clubs"
+		filters["club_family"] = str(entry.get("hub_family", StatMetrics.family(metric)))
+		filters["club_metric"] = metric
+		filters["position"] = ""
+	filters["scope"] = resolved
+	filters["scope_id"] = ""
+	if resolved != StatMetrics.WORLD:
+		filters["scope_id"] = StatCohortIndex.shared().scope_id_of(metric, entity_id, resolved)
+	filters["query"] = ""
+	filters["sort_desc"] = true
+	filters["focus"] = {"page": focus_page, "id": entity_id}
+	filters["focus_scroll"] = true
+	if wiki.layer != null:
+		wiki.layer.visible = false
+	layer.visible = true
+	var scale := port.chrome_scale()
+	layer.transform = Transform2D.IDENTITY.scaled(Vector2(scale, scale))
+	screen.ui_scale = scale
+	screen.touch = port.touch()
+	screen.visible = true
+	screen.refresh()
+
+
+func _on_wiki_return_requested() -> void:
+	if screen == null or screen.state.stats_return.is_empty():
+		return
+	var back: Dictionary = screen.state.stats_return
+	screen.state.stats_return = {}
+	screen.state.stats_filter["focus"] = {}
+	screen.state.stats_filter["focus_scroll"] = false
+	screen.mode = str(back.get("mode", screen.MODE_HUB))
+	screen.nav.entries = (back.get("nav", []) as Array).duplicate(true)
+	var wiki = menu_port.wiki()
+	if wiki != null and wiki.is_open() and bool(wiki.from_league):
+		layer.visible = false
+		wiki.reveal_from_stat_hub()
+		return
+	screen.refresh()
+
+
 func detach_season() -> void:
 	if season != null and season.match_recorded.is_connected(_on_recorded):
 		season.match_recorded.disconnect(_on_recorded)
@@ -185,6 +258,7 @@ func detach_season() -> void:
 		watch.clear()
 	if screen != null:
 		screen.season = null
+		screen.state.stats_return = {}
 	season = null
 	if bus != null:
 		bus.unbind_season()

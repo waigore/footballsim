@@ -151,20 +151,25 @@ func _rankings(vp: Vector2, view: Dictionary, y: float, touch: bool) -> Array:
 	var out: Array = []
 	var width := vp.x - 48.0
 	var rows: Array = view.get("rankings", [])
+	y += 22.0
 	if rows.is_empty():
 		out.append({"id": "", "kind": "note", "label": "NO COEFFICIENT LEDGER YET",
 			"rect": Rect2(24.0, y, width, 20.0)})
-		return out
-	out.append({"id": "", "kind": "eu_group",
-		"label": "RANK · ASSOCIATION · FIVE-SEASON · THIS SEASON · PLACES N+1 · N+2",
-		"rect": Rect2(24.0, y, width, 18.0)})
-	y += 22.0
-	var row_h: float = ROW_TOUCH_H if touch else ROW_H
-	for i in range(rows.size()):
-		var row: Dictionary = rows[i]
-		out.append({"id": "europe:rank:" + str(row.get("association", "")),
-			"kind": "eu_rank", "row": row,
-			"rect": Rect2(24.0, y + float(i) * row_h, width, row_h - 1.0)})
+		y += 22.0
+	else:
+		out.append({"id": "", "kind": "eu_group",
+			"label": "RANK · ASSOCIATION · FIVE-SEASON · THIS SEASON · PLACES N+1 · N+2",
+			"rect": Rect2(24.0, y, width, 18.0)})
+		y += 22.0
+		var row_h: float = ROW_TOUCH_H if touch else ROW_H
+		for i in range(rows.size()):
+			var row: Dictionary = rows[i]
+			out.append({"id": "europe:rank:" + str(row.get("association", "")),
+				"kind": "eu_rank", "row": row,
+				"rect": Rect2(24.0, y + float(i) * row_h, width, row_h - 1.0)})
+		y += float(rows.size()) * row_h
+	out.append({"id": "statjump:club.uefa_five_year:continent", "kind": "door",
+		"label": "VIEW LEADERBOARD", "rect": Rect2(24.0, y + 12.0, minf(280.0, width), 44.0)})
 	return out
 
 
