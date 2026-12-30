@@ -14,6 +14,14 @@ const HEAD_PAD := 4.0
 const TITLE_SIZE := 13
 const BAND_LEAD := 12.0
 const CLOSE_W := 44.0
+const TOP_MIN := 44.0
+const BAND_CLEAR := 8.0
+const TITLE_SWATCH_BOTTOM := 4.0
+const HEAD_BOTTOM_PAD := 14.0
+const CRUMB_PILL_H := 24.0
+const CRUMB_TITLE_SIZE := 10
+const CRUMB_TITLE_MIN := 40.0
+const SNAP_GAP := 8.0
 
 
 static func _backdrop() -> Color:
@@ -24,14 +32,42 @@ static func _edge() -> Color:
 	return Color(0, 0, 0, 0.5)
 
 
-static func metrics(vp: Vector2, compact: bool, touch: bool, has_strip: bool) -> Dictionary:
+static func crumbs_present(screen: Object) -> bool:
+	if screen == null or not screen.has_method("crumb_pages"):
+		return false
+	var trail: Array = screen.crumb_pages()
+	return not trail.is_empty()
+
+
+static func metrics(vp: Vector2, compact: bool, touch: bool, has_strip: bool,
+		has_crumbs := false) -> Dictionary:
 	var width: float = ResponsiveGrid.usable_width(vp)
 	if not compact:
+		var bold_font: Font = UiTheme.bold()
+		var med_font: Font = UiTheme.medium()
+		var door_h: float = UiChrome.TAP_H if touch else DESKTOP_DOOR_H
+		var top_end: float = maxf(DOOR_Y + door_h, TOP_MIN)
+		var eyebrow_top: float = top_end + BAND_CLEAR
+		var eyebrow_y: float = eyebrow_top + ChromeRhythm.ascent(bold_font, 10)
+		var eyebrow_bottom: float = eyebrow_y + ChromeRhythm.descent(bold_font, 10)
+		var title_top: float = eyebrow_bottom + BAND_CLEAR
+		var title_y: float = title_top + ChromeRhythm.ascent(bold_font, 34)
+		var title_bottom: float = maxf(title_y + ChromeRhythm.descent(bold_font, 34),
+			title_y + TITLE_SWATCH_BOTTOM)
+		var sub_top: float = title_bottom + BAND_CLEAR
+		var sub_y: float = sub_top + ChromeRhythm.ascent(med_font, 10)
+		var sub_bottom: float = sub_y + ChromeRhythm.descent(med_font, 10)
+		var crumb_top: float = sub_bottom + BAND_CLEAR
+		var crumb_h: float = WikiHeaderCrumbs.pill_height(CRUMB_PILL_H, touch)
+		var content_bottom: float = crumb_top + crumb_h if has_crumbs else sub_bottom
 		return {
-			"compact": false, "head": HEADER, "width": width,
-			"door_y": DOOR_Y, "door_h": UiChrome.TAP_H if touch else DESKTOP_DOOR_H,
-			"title_y": 108.0, "eyebrow_gap": 38.0, "sub_gap": 18.0, "title": true,
-			"strip_y": 0.0,
+			"compact": false, "head": maxf(HEADER, ceilf(content_bottom + HEAD_BOTTOM_PAD)),
+			"width": width, "door_y": DOOR_Y, "door_h": door_h, "top_end": top_end,
+			"eyebrow_top": eyebrow_top, "eyebrow_y": eyebrow_y, "eyebrow_bottom": eyebrow_bottom,
+			"title_y": title_y, "title_top": title_top, "title_bottom": title_bottom,
+			"sub_top": sub_top, "sub_y": sub_y, "sub_bottom": sub_bottom,
+			"crumb_top": crumb_top, "crumb_h": crumb_h, "content_bottom": content_bottom,
+			"title": true, "strip_y": 0.0,
 		}
 	var door_h: float = UiChrome.TAP_H if touch else COMPACT_DOOR_H
 	var door_bottom: float = COMPACT_DOOR_Y + door_h
@@ -56,8 +92,8 @@ static func strip_band(vp: Vector2, touch: bool) -> Rect2:
 
 
 static func body_rect(vp: Vector2, compact: bool, touch := false, has_strip := false,
-		nav_h := 0.0, bar_shown := true) -> Rect2:
-	var m := metrics(vp, compact, touch, has_strip)
+		nav_h := 0.0, bar_shown := true, has_crumbs := false) -> Rect2:
+	var m := metrics(vp, compact, touch, has_strip, has_crumbs)
 	var w: float = m["width"]
 	var head: float = float(m["head"]) + nav_h
 	var safe: float = DisplayCaps.safe_bottom(vp)
@@ -74,7 +110,8 @@ static func compact(screen: WikiScreen) -> bool:
 static func body_for(screen: WikiScreen) -> Rect2:
 	var bar_shown: bool = screen.status_bar == null or screen.status_bar.shown()
 	return body_rect(screen.design_vp(), compact(screen), screen.touch,
-		not screen.strip.chips.is_empty(), WikiNavBand.height(screen), bar_shown)
+		not screen.strip.chips.is_empty(), WikiNavBand.height(screen), bar_shown,
+		crumbs_present(screen))
 
 
 static func page_column(vp: Vector2) -> Rect2:
@@ -100,7 +137,7 @@ static func paint(screen: WikiScreen) -> void:
 	var chips: Array = strip.chips
 	var trail: Array = screen.crumb_pages()
 	var followed: Dictionary = screen.body.followed if screen.body != null else {}
-	var m := metrics(vp, is_phone, screen.touch, not chips.is_empty())
+	var m := metrics(vp, is_phone, screen.touch, not chips.is_empty(), not trail.is_empty())
 	screen.buttons.clear()
 	screen.hints.clear()
 	screen.names.clear()
@@ -141,8 +178,11 @@ static func paint(screen: WikiScreen) -> void:
 	var reading_right: float = (follow["rect"] as Rect2).position.x - 12.0 if not follow.is_empty() \
 		else close_rect.position.x - 12.0
 	if not is_phone:
-		_title_block(screen, view, 24.0, m, palette)
-		_crumbs(screen, view, trail, float(m["title_y"]) + 16.0)
+		var column_right: float = vp.x - ResponsiveGrid.MARGIN
+		_title_block(screen, view, 24.0, column_right, m, palette)
+		if not trail.is_empty():
+			_crumbs(screen, view, trail, column_right, float(m["crumb_top"]),
+				float(m["crumb_h"]))
 	elif not chips.is_empty():
 		for door in WikiPageStrip.doors(band.position, strip.rects, chips, strip.scroll,
 				band.size.x):
@@ -204,12 +244,12 @@ static func _reading(screen: WikiScreen, view: WikiChromeView, left: float, righ
 		size, true, ink)
 
 
-static func _title_block(screen: WikiScreen, view: WikiChromeView, x: float, m: Dictionary,
-		palette: Dictionary) -> void:
+static func _title_block(screen: WikiScreen, view: WikiChromeView, x: float, right_x: float,
+		m: Dictionary, palette: Dictionary) -> void:
 	var title_y: float = m["title_y"]
 	var themed := bool(palette.get("themed", false))
 	var ink: Color = palette.get("ink", UiTokens.C_GOLD)
-	view.label(Vector2(x, title_y - float(m["eyebrow_gap"])),
+	view.label(Vector2(x, float(m["eyebrow_y"])),
 		str(screen.page_data.get("eyebrow", "")), 10, true, ink)
 	var tex: Texture2D = screen.page_data.get("flag", null) as Texture2D
 	var lead := 0.0
@@ -234,40 +274,80 @@ static func _title_block(screen: WikiScreen, view: WikiChromeView, x: float, m: 
 		screen.names.add_player(
 			InterestNames.strip(screen.f_bold, title, x + lead + title_offset, title_y, 34),
 			str(screen.current().get("id", "")))
-	_subtitle(screen, view, x + lead + title_offset, title_y + float(m["sub_gap"]))
+	_subtitle(screen, view, x + lead + title_offset, right_x, float(m["sub_y"]))
 
 
-static func _subtitle(screen: WikiScreen, view: WikiChromeView, sub_x: float, y: float) -> void:
+static func _subtitle(screen: WikiScreen, view: WikiChromeView, sub_x: float, right_x: float,
+		y: float) -> void:
 	var sub := str(screen.page_data.get("subtitle", ""))
-	view.label(Vector2(sub_x, y), sub, 10, false, WikiChrome.DIM)
-	if LeagueLedger.bound():
-		return
 	var snap := str(screen.page_data.get("snapshot", ""))
-	if snap == "":
+	var date_label := ""
+	if snap != "" and not LeagueLedger.bound():
+		date_label = FixtureCalendar.day_label(snap)
+	var date_w: float = DateHints.width(screen.f_med, date_label, 10) if date_label != "" else 0.0
+	var reserve: float = date_w + SNAP_GAP if date_label != "" else 0.0
+	var room: float = maxf(right_x - sub_x - reserve, 0.0)
+	var fitted: String = ChromeRhythm.fit(sub, screen.f_med, 10, room)
+	view.label(Vector2(sub_x, y), fitted, 10, false, WikiChrome.DIM)
+	if date_label == "" or fitted == "" and sub != "":
 		return
-	var label := FixtureCalendar.day_label(snap)
-	var at := Vector2(sub_x + DateHints.width(screen.f_med, sub, 10), y)
-	view.label(at, label, 10, false, WikiChrome.DIM)
-	screen.hints.add(DateHints.strip(screen.f_med, label, at, 10), snap)
+	var gap: float = SNAP_GAP if fitted != "" else 0.0
+	var text_w: float = ChromeRhythm.width(screen.f_med, fitted, 10)
+	var at := Vector2(sub_x + text_w + gap, y)
+	var shown: String = ChromeRhythm.fit(date_label, screen.f_med, 10, maxf(right_x - at.x, 0.0))
+	if shown == "":
+		return
+	view.label(at, shown, 10, false, WikiChrome.DIM)
+	screen.hints.add(DateHints.strip(screen.f_med, shown, at, 10), snap)
 
 
-static func _crumbs(screen: WikiScreen, view: WikiChromeView, trail: Array, y: float) -> void:
-	var x := 24.0
-	for i in range(trail.size()):
-		var entry: Dictionary = trail[i]
-		var label := WikiModel.label(str(entry["page"]), str(entry["id"]))
-		var w: float = maxf(46.0, screen.f_bold.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 22.0)
-		var r := Rect2(x, y - 18.0, w, 24.0)
+static func _crumbs(screen: WikiScreen, view: WikiChromeView, trail: Array, right: float,
+		top: float, h: float) -> void:
+	if trail.is_empty():
+		return
+	var font: Font = UiTheme.bold()
+	var plan: Dictionary = WikiHeaderCrumbs.plan(trail, font,
+		maxf(right - ResponsiveGrid.MARGIN, 0.0))
+	var sep: float = float(plan["sep"])
+	var x: float = ResponsiveGrid.MARGIN
+	var label_base: float = top + WikiHeaderCrumbs.row_base(h, WikiHeaderCrumbs.SIZE)
+	if bool(plan["cue"]):
+		view.label(Vector2(x, label_base), ChromeRhythm.ELLIPSIS, WikiHeaderCrumbs.SIZE, true,
+			WikiChrome.DIM)
+		x += ChromeRhythm.width(font, ChromeRhythm.ELLIPSIS, WikiHeaderCrumbs.SIZE) \
+			+ WikiHeaderCrumbs.GAP
+		view.label(Vector2(x, label_base), ChromeRhythm.PLAY, WikiHeaderCrumbs.SIZE, true,
+			WikiChrome.DIM)
+		x += ChromeRhythm.width(font, ChromeRhythm.PLAY, WikiHeaderCrumbs.SIZE) \
+			+ WikiHeaderCrumbs.GAP
+	var pills: Array = plan["pills"]
+	for j in range(pills.size()):
+		if j > 0:
+			view.label(Vector2(x + WikiHeaderCrumbs.GAP, label_base), ChromeRhythm.PLAY,
+				WikiHeaderCrumbs.SIZE, true, WikiChrome.DIM)
+			x += sep
+		var item: Dictionary = pills[j]
+		var w: float = float(item["width"])
+		var r := Rect2(x, top, w, h)
 		var hovered := r.has_point(screen.mouse)
 		view.panel(r, WikiChrome.PANEL_LIGHT if hovered else WikiChrome.PANEL, 6,
 			Color(1, 1, 1, 0.12 if hovered else 0.06), 1)
-		view.label(Vector2(x + 11.0, y - 1.0), label, 11, true,
-			WikiChrome.TEXT if hovered else WikiChrome.DIM)
-		_door(screen, "crumb:%d" % i, r)
-		x += w + 6.0
-	if not trail.is_empty():
-		view.label(Vector2(x + 2.0, y - 1.0), str(screen.page_data.get("title", "")), 10, true,
-			WikiChrome.GOLD)
+		view.label(Vector2(x + 11.0, label_base), str(item["label"]), WikiHeaderCrumbs.SIZE,
+			true, WikiChrome.TEXT if hovered else WikiChrome.DIM)
+		_door(screen, "crumb:%d" % int(item["index"]), r)
+		x += w
+	var has_pills: bool = not pills.is_empty()
+	var title_room: float = right - x - (sep if has_pills else 0.0)
+	if title_room < CRUMB_TITLE_MIN:
+		return
+	if has_pills:
+		view.label(Vector2(x + WikiHeaderCrumbs.GAP, label_base), ChromeRhythm.PLAY,
+			WikiHeaderCrumbs.SIZE, true, WikiChrome.DIM)
+		x += sep
+	var title := str(screen.page_data.get("title", ""))
+	var fitted: String = ChromeRhythm.fit(title, font, CRUMB_TITLE_SIZE, title_room)
+	var title_base: float = top + WikiHeaderCrumbs.row_base(h, CRUMB_TITLE_SIZE)
+	view.label(Vector2(x, title_base), fitted, CRUMB_TITLE_SIZE, true, WikiChrome.GOLD)
 
 
 static func _add_bar_hint(screen: WikiScreen) -> void:

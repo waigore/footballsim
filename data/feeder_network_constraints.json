@@ -69,6 +69,17 @@
       ],
       "scope": "network",
       "owner": "feeder-network"
+    },
+    {
+      "id": "C-FEED-07",
+      "text": "Autonomous links obey their limits: every active AI-made club link (origin ai) joins clubs not in the same division when both are in the same country (the parent must be in a higher division), has a parent whose reputation is at least the configured minimum gap above its feeder, and does not re-join a pair whose previous AI link ended inside the cooldown window; and every club's active AI links never push it above two links as parent or one link as feeder, counting pre-existing seeded or god links toward those caps and never ending them to meet a cap.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "network",
+      "owner": "feeder-network"
     }
   ]
 }

@@ -123,9 +123,10 @@ static func _exercise(index: StatCohortIndex) -> void:
 	var scope_id := _first_scope(index, "league")
 	if scope_id == "":
 		return
+	var club := ""
 	var clubs := index.leaderboard("club.capacity", "league", scope_id)
 	if not clubs.is_empty():
-		var club := str((clubs[0] as Dictionary).get("id", ""))
+		club = str((clubs[0] as Dictionary).get("id", ""))
 		index.reading("club.capacity", club, "league")
 		index.reading("club.cash", club, "league")
 		index.reading("club.uefa_five_year", club, "continent")
@@ -135,6 +136,15 @@ static func _exercise(index: StatCohortIndex) -> void:
 		index.reading("player.overall", pid)
 		index.reading("player.market_value", pid, "league")
 	index.leaderboard("player.season_goals", "league", scope_id)
+	var radar := StatRadar.shared()
+	if not players.is_empty():
+		var radar_pid := str((players[0] as Dictionary).get("id", ""))
+		radar.profile(radar_pid, "FACE")
+		radar.profile(radar_pid, "GROUPS")
+	if club != "":
+		radar.squad_average(club, "CM", "FACE")
+	radar.league_average(scope_id, "CM", "FACE")
+	radar.league_average(scope_id, "GK", "GROUPS")
 
 
 static func _archive_count() -> int:

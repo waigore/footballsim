@@ -34,6 +34,7 @@ const MODE_TRANSFERS := "transfers"
 const MODE_DEAL := "deal"
 const MODE_WAR := "war"
 const MODE_NEWS := "news"
+const MODE_NETWORKS := "networks"
 
 const MODE_JOBS := "jobs"
 const MODE_JOB := "job"

@@ -206,6 +206,21 @@ static func ffp(kind: String, club_id: String, points: int, date: String,
 	return true
 
 
+static func club_link(kind: String, parent_id: String, feeder_id: String,
+		date: String) -> bool:
+	if not MarketNews.available() or kind == "" or parent_id == "" or feeder_id == "" \
+			or date == "":
+		return false
+	var key := "link|%s|%s|%s|%s" % [kind, parent_id, feeder_id, date]
+	if _seen(key):
+		return false
+	var season := _season()
+	if not _insert(season, date, kind, "", "", parent_id, feeder_id, parent_id, "", key):
+		return false
+	prune(season)
+	return true
+
+
 static func prune(season_index: int) -> int:
 	if not MarketNews.available():
 		return 0

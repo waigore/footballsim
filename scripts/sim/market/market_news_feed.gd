@@ -152,7 +152,24 @@ static func headline(item: Dictionary) -> String:
 				int(item.get("points", 0))]
 		MarketNews.FFP_CLEAR:
 			return "GOD CLEARS %s'S −%d" % [_club_upper(item), int(item.get("points", 0))]
+		MarketNews.LINK_AFFILIATION_FORMED:
+			return "%s AND %s FORM A STRATEGIC AFFILIATION" % [from.to_upper(), to.to_upper()]
+		MarketNews.LINK_AFFILIATION_ENDED:
+			return "%s AND %s END THEIR STRATEGIC AFFILIATION" % [from.to_upper(), to.to_upper()]
+		MarketNews.LINK_PACT_FORMED:
+			return "%s AND %s SIGN A SCOUTING PACT" % [from.to_upper(), to.to_upper()]
+		MarketNews.LINK_PACT_ENDED:
+			return "%s AND %s END THEIR SCOUTING PACT" % [from.to_upper(), to.to_upper()]
 	return "%s %s %s" % [who.to_upper(), str(item.get("kind", "")).to_upper(), from.to_upper()]
+
+
+static func kind_label(kind: String) -> String:
+	match kind:
+		MarketNews.LINK_AFFILIATION_FORMED, MarketNews.LINK_AFFILIATION_ENDED:
+			return "AFFILIATION"
+		MarketNews.LINK_PACT_FORMED, MarketNews.LINK_PACT_ENDED:
+			return "PACT"
+	return kind.to_upper()
 
 
 static func _club_upper(item: Dictionary) -> String:

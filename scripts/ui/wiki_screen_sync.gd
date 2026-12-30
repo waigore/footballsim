@@ -38,6 +38,8 @@ func on_state_changed(scope: String) -> void:
 	if scope == "page" or scope == "season":
 		if scope == "page":
 			screen.tab_focus = -1
+			if screen.radar_picker != null:
+				screen.radar_picker.close()
 		if screen.state.is_open():
 			refresh()
 		return
@@ -63,7 +65,8 @@ func refresh() -> void:
 	if page == WikiModel.PLAYER:
 		mode = Prefs.load_attrs()
 	var read_mode: String = mode if mode != "" else "SIMPLIFIED"
-	screen.state.page_data = WikiModel.page(page, str(top.get("id", "")), read_mode)
+	screen.state.page_data = WikiModel.page(page, str(top.get("id", "")), read_mode,
+		screen.radar)
 	_apply_saved_sorts()
 	relayout(false)
 	if screen.body != null:
@@ -82,7 +85,8 @@ func relayout(keep_scroll: bool) -> void:
 	if desktop and tab != "":
 		screen.current()["tab"] = tab
 	var view_page: Dictionary = screen.state.page_data.duplicate()
-	view_page["blocks"] = WikiTabs.blocks_for(screen.state.page_data, tab)
+	view_page["blocks"] = WikiStatBlock.inject(
+		WikiTabs.blocks_for(screen.state.page_data, tab), screen)
 	var band: Rect2 = WikiHeader.strip_band(vp, screen.touch)
 	screen.strip.rebuild(screen.state.page_data, screen.f_bold, band.size.x, band.size.y)
 	if screen.body != null:
@@ -90,6 +94,8 @@ func relayout(keep_scroll: bool) -> void:
 		screen.body.touch = screen.touch
 		screen.body.position = box.position
 		screen.body.size = box.size
+		screen.body.open_slot = str(screen.state.open_bar)
+		screen.body.open_stat = str(screen.state.stat_expanded.get("metric", ""))
 		screen.body.set_page(view_page, WikiHeader.compact(screen), keep_scroll)
 		_refresh_bar()
 		box = WikiHeader.body_for(screen)
@@ -115,6 +121,8 @@ func set_tab(tab: String) -> bool:
 	if not known:
 		return false
 	screen.current()["tab"] = tab
+	screen.state.open_bar = ""
+	screen.state.stat_expanded = {}
 	relayout(false)
 	screen.queue_redraw()
 	return true
@@ -263,7 +271,89 @@ func set_attr_view(mode: String) -> bool:
 	if page != WikiModel.PLAYER:
 		return false
 	Prefs.save_attrs(mode)
+	apply_radar()
+	return true
+
+
+func set_radar(action: String) -> bool:
+	if str(screen.current().get("page", "")) != WikiModel.PLAYER:
+		return false
+	match action:
+		"FACE":
+			screen.radar.mode = WikiRadarState.FACE
+		"GROUPS":
+			screen.radar.mode = WikiRadarState.GROUPS
+		"SQUAD":
+			screen.radar.squad = not screen.radar.squad
+		"LEAGUE":
+			screen.radar.league = not screen.radar.league
+		"COMPARE":
+			return _open_radar_picker()
+		"COMPARE_CLEAR":
+			screen.radar.compare_id = ""
+		_:
+			return false
+	apply_radar()
+	return true
+
+
+func set_radar_compare(player_id: String) -> bool:
+	if str(screen.current().get("page", "")) != WikiModel.PLAYER:
+		return false
+	screen.radar.compare_id = player_id
+	if screen.radar_picker != null:
+		screen.radar_picker.close()
+	apply_radar()
+	return true
+
+
+func apply_radar() -> void:
+	var saved: float = screen.body.scroll if screen.body != null else 0.0
 	refresh()
+	if screen.body != null:
+		screen.body.scroll_to(saved)
+	screen.queue_redraw()
+
+
+func _open_radar_picker() -> bool:
+	if screen.radar_picker == null:
+		return false
+	screen.radar_picker.open(screen, str(screen.current().get("id", "")))
+	screen.queue_redraw()
+	return true
+
+
+func set_bar(action: String) -> bool:
+	var page := str(screen.current().get("page", ""))
+	if page != WikiModel.TEAM and page != WikiModel.MANAGER:
+		return false
+	var slot := ""
+	var verb := action
+	if action != "close":
+		var cut := action.find(":")
+		if cut <= 0:
+			return false
+		verb = action.substr(0, cut)
+		slot = action.substr(cut + 1)
+		if slot == "" or (verb != "toggle" and verb != "close"):
+			return false
+	if verb == "toggle":
+		screen.state.open_bar = "" if str(screen.state.open_bar) == slot else slot
+	else:
+		screen.state.open_bar = ""
+	screen.state.stat_expanded = {}
+	relayout(true)
+	if verb == "toggle" and str(screen.state.open_bar) == slot and screen.body != null:
+		for raw in screen.body.rows():
+			var row: Dictionary = raw
+			if str(row.get("k", "")) != "drawer" or str(row.get("slot_key", "")) != slot:
+				continue
+			var rect: Rect2 = row["rect"]
+			var bottom: float = screen.body.scroll + screen.body.size.y
+			if rect.end.y > bottom:
+				screen.body.scroll_to(screen.body.scroll + rect.end.y - bottom)
+			break
+	screen.queue_redraw()
 	return true
 
 

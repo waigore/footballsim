@@ -11,13 +11,15 @@ static func paint(parent: Control, kind: String, row: Dictionary, hovered: bool,
 		"note":
 			_note(parent, row)
 		"kv":
-			_kv(parent, row, pal)
+			WikiKvChrome.paint(parent, row, pal)
 		"facts":
 			_facts(parent, row)
 		"fact":
 			_facts(parent, row)
 		"bar":
-			_bar(parent, row, pal)
+			WikiBarChrome.paint(parent, row, pal)
+		"drawer":
+			WikiBarChrome.drawer(parent, row, pal)
 		"chip":
 			_chip(parent, row, hovered, followed)
 		"door":
@@ -40,98 +42,9 @@ static func _section(parent: Control, row: Dictionary, palette: Dictionary) -> v
 		Vector2(0.0, h - 2.0), Vector2(parent.size.x, 1.0))
 
 
-static func _wrapped(parent: Control, node_name: String, px: int, bold: bool, ink: Color,
-		text: String, at: Vector2, extent: Vector2) -> Label:
-	var label := WikiText.label(parent, node_name, px, bold, ink)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
-	label.clip_text = false
-	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	label.position = at
-	label.size = extent
-	label.text = text
-	return label
-
-
 static func _note(parent: Control, row: Dictionary) -> void:
-	_wrapped(parent, "Label", 10, false, UiTheme.color(&"dim"), str(row["text"]),
+	WikiText.wrapped(parent, "Label", 10, false, UiTheme.color(&"dim"), str(row["text"]),
 		Vector2(0.0, 3.0), Vector2(parent.size.x, maxf(parent.size.y - 3.0, 1.0)))
-
-
-static func _kv(parent: Control, row: Dictionary, palette: Dictionary) -> void:
-	var themed := bool(palette.get("themed", false))
-	var card := themed and bool(row.get("card", false))
-	if card:
-		var bar: Color = palette.get("bar", UiTokens.C_GOLD)
-		var border := Color(bar, UiTokens.WIKI_BORDER_TINT)
-		WikiText.block(parent, "CardBg", palette.get("surface", UiTokens.C_PANEL),
-			Vector2.ZERO, parent.size)
-		WikiText.block(parent, "CardLeft", border, Vector2.ZERO, Vector2(1.0, parent.size.y))
-		WikiText.block(parent, "CardRight", border,
-			Vector2(parent.size.x - 1.0, 0.0), Vector2(1.0, parent.size.y))
-		if bool(row.get("card_first", false)):
-			WikiText.block(parent, "CardTop", bar, Vector2.ZERO, Vector2(parent.size.x, 2.0))
-		if bool(row.get("card_last", false)):
-			WikiText.block(parent, "CardBottom", border,
-				Vector2(0.0, parent.size.y - 1.0), Vector2(parent.size.x, 1.0))
-	if bool(row.get("wrap", false)):
-		_kv_wrap(parent, row)
-		return
-	var items: Array = row["items"]
-	var cols := maxi(int(row["cols"]), 1)
-	var gutter := float(row.get("gutter", ResponsiveGrid.GUTTER))
-	var cw: float = ResponsiveGrid.cell_width(parent.size.x, cols, gutter)
-	var big_ink: Color = palette.get("ink", UiTheme.color(&"text")) if card \
-		else UiTheme.color(&"text")
-	for i in range(items.size()):
-		var item: Array = items[i]
-		var x: float = ResponsiveGrid.cell_x(i, cols, cw, gutter, 0.0)
-		var big: bool = item.size() > 2 and bool(item[2])
-		WikiRowPaint.text(parent, "Key%d" % i, 10, true, UiTheme.color(&"dim"),
-			str(item[0]), Vector2(x, WikiBodyLayout.KV_LABEL_BASE), cw - 4.0)
-		WikiRowPaint.text(parent, "Val%d" % i, 17 if big else 13, true,
-			big_ink if big else UiTheme.color(&"text"), str(item[1]),
-			Vector2(x, WikiBodyLayout.KV_VALUE_BASE), cw - 4.0)
-
-
-static func _kv_wrap(parent: Control, row: Dictionary) -> void:
-	var items: Array = row["items"]
-	var cols := maxi(int(row.get("cols", ResponsiveGrid.MAX_COLS)), 1)
-	var gutter := float(row.get("gutter", ResponsiveGrid.GUTTER))
-	var stack := bool(row.get("stack", false))
-	var cw: float = ResponsiveGrid.cell_width(parent.size.x, cols, gutter)
-	for i in range(items.size()):
-		var item: Array = items[i]
-		var label := str(item[0])
-		var value := str(item[1])
-		var big: bool = item.size() > 2 and bool(item[2])
-		var desc := str(item[3]) if item.size() > 3 else ""
-		var x: float = ResponsiveGrid.cell_x(i, cols, cw, gutter, 0.0)
-		var room: float = maxf(cw - 4.0, 1.0)
-		if stack:
-			var title := "%s · %s" % [label, value]
-			var title_lines := WikiWrap.lines(UiTheme.bold(), title, 10, room)
-			var title_h := float(title_lines) * WikiBodyLayout.KV_LABEL_H
-			_wrapped(parent, "Key%d" % i, 10, true, UiTheme.color(&"text"), title,
-				Vector2(x, 0.0), Vector2(room, title_h))
-			if desc != "":
-				var desc_lines := WikiWrap.lines(UiTheme.medium(), desc, 10, room)
-				_wrapped(parent, "Desc%d" % i, 10, false, UiTheme.color(&"dim"), desc,
-					Vector2(x, title_h),
-					Vector2(room, float(desc_lines) * WikiBodyLayout.KV_DESC_LINE))
-			continue
-		WikiRowPaint.text(parent, "Key%d" % i, 10, true, UiTheme.color(&"dim"), label,
-			Vector2(x, WikiBodyLayout.KV_LABEL_BASE), room)
-		var value_px := 17 if big else 13
-		var value_lines := WikiWrap.lines(UiTheme.bold(), value, value_px, room)
-		var value_h := float(value_lines) * WikiBodyLayout.KV_VALUE_LINE
-		_wrapped(parent, "Val%d" % i, value_px, true, UiTheme.color(&"text"), value,
-			Vector2(x, WikiBodyLayout.KV_LABEL_H), Vector2(room, value_h))
-		if desc != "":
-			var desc_lines := WikiWrap.lines(UiTheme.medium(), desc, 10, room)
-			_wrapped(parent, "Desc%d" % i, 10, false, UiTheme.color(&"dim"), desc,
-				Vector2(x, WikiBodyLayout.KV_LABEL_H + value_h),
-				Vector2(room, float(desc_lines) * WikiBodyLayout.KV_DESC_LINE))
 
 
 static func _facts(parent: Control, row: Dictionary) -> void:
@@ -140,35 +53,18 @@ static func _facts(parent: Control, row: Dictionary) -> void:
 	if bool(row.get("stack", false)):
 		var label_lines := WikiWrap.lines(UiTheme.bold(), label, 10, parent.size.x)
 		var label_h := float(label_lines) * WikiBodyLayout.FACT_LABEL_H
-		_wrapped(parent, "Label", 10, true, UiTheme.color(&"dim"), label, Vector2.ZERO,
+		WikiText.wrapped(parent, "Label", 10, true, UiTheme.color(&"dim"), label, Vector2.ZERO,
 			Vector2(parent.size.x, label_h))
-		_wrapped(parent, "Value", 12, true, UiTheme.color(&"text"), value,
+		WikiText.wrapped(parent, "Value", 12, true, UiTheme.color(&"text"), value,
 			Vector2(0.0, label_h),
 			Vector2(parent.size.x, maxf(parent.size.y - label_h, 1.0)))
 		return
 	var label_w := float(row.get("label_w", 0.0))
-	_wrapped(parent, "Label", 10, true, UiTheme.color(&"dim"), label, Vector2.ZERO,
+	WikiText.wrapped(parent, "Label", 10, true, UiTheme.color(&"dim"), label, Vector2.ZERO,
 		Vector2(maxf(label_w, 1.0), parent.size.y))
-	_wrapped(parent, "Value", 12, true, UiTheme.color(&"text"), value,
+	WikiText.wrapped(parent, "Value", 12, true, UiTheme.color(&"text"), value,
 		Vector2(label_w + 8.0, 0.0),
 		Vector2(maxf(parent.size.x - label_w - 8.0, 1.0), parent.size.y))
-
-
-static func _bar(parent: Control, row: Dictionary, palette: Dictionary) -> void:
-	var label := str(row["label"])
-	var value := clampf(float(row["value"]), 0.0, 1.0)
-	WikiRowPaint.text(parent, "Label", 10, true, UiTheme.color(&"dim"), label,
-		Vector2(0.0, 16.0), minf(150.0, parent.size.x))
-	var bar_x: float = minf(150.0, parent.size.x * 0.30)
-	var bar_w: float = maxf(parent.size.x - bar_x - 46.0, 1.0)
-	var fill_color: Color = palette.get("bar", WikiRowPaint.fill()) \
-		if bool(palette.get("themed", false)) else WikiRowPaint.fill()
-	WikiText.block(parent, "Track", Color(1, 1, 1, 0.07),
-		Vector2(bar_x, 8.0), Vector2(bar_w, 6.0))
-	WikiText.block(parent, "Fill", fill_color,
-		Vector2(bar_x, 8.0), Vector2(bar_w * value, 6.0))
-	WikiRowPaint.text_right(parent, "Value", 12, true, UiTheme.color(&"text"),
-		str(int(round(value * 100.0))), bar_x + bar_w + 8.0, 16.0)
 
 
 static func _chip(parent: Control, row: Dictionary, hovered: bool,
@@ -203,6 +99,15 @@ static func _door(parent: Control, row: Dictionary, hovered: bool,
 	var ink: Color = accent if on or hovered else Color(0.62, 0.71, 0.76)
 	var font: Font = UiTheme.bold()
 	var text := str(row.get("text", ""))
-	var w: float = WikiText.width(font, text, 11)
-	WikiRowPaint.text(parent, "Label", 11, true, ink, text,
-		Vector2((parent.size.x - w) * 0.5, parent.size.y * 0.66), parent.size.x)
+	var room: float = maxf(parent.size.x - 8.0, 1.0)
+	var shown := WikiChrome.fit(font, text, 11, room)
+	var w: float = font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	w = minf(w, maxf(parent.size.x - 8.0, 1.0))
+	var font_h: float = font.get_height(11)
+	var label := WikiText.label(parent, "Label", 11, true, ink)
+	label.text = shown
+	label.clip_text = true
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.position = Vector2(clampf((parent.size.x - w) * 0.5, 0.0,
+		maxf(parent.size.x - w, 0.0)), maxf((parent.size.y - font_h) * 0.5, 0.0))
+	label.size = Vector2(w, font_h)

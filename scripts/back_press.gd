@@ -19,7 +19,7 @@ static func escape() -> InputEventKey:
 static func sheet_open(game: Variant) -> bool:
 	if game.prematch != null and game.prematch.is_open():
 		return true
-	if game.wiki_host != null and game.wiki_host.is_open():
+	if game.wiki_host != null and game.wiki_host.is_showing():
 		return true
 	if bool(game.select_open):
 		return true

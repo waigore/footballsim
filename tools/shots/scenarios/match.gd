@@ -1580,7 +1580,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			"league-hub", "league-table", "league-rules", "league-calendar", "new-league",
 			"load-league", "match-report", "league-podium", "league-system", "league-stats",
 			"league-interest", "league-europe", "league-conmebol", "league-cups",
-			"league-transfers", "league-jobs", "league-jobs-pick", "league-news",
+			"league-transfers", "league-networks", "league-jobs", "league-jobs-pick",
+			"league-news",
 			"league-player-interest", "league-interest-news", "league-pulse", "league-setup",
 			"league-placement", "league-afc", "league-afc-stage",
 		]:
@@ -1678,6 +1679,12 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _maybe("league-transfers", func() -> void:
 			LeaguePanelDoors.nav(league.screen, "transfers")
 			await _catalogue_shot("league-transfers"))
+		await _maybe("league-networks", func() -> void:
+			LeaguePanelDoors.nav(league.screen, "transfers")
+			await _frames(2)
+			league.screen.click("transfer:networks")
+			await _frames(2)
+			await _catalogue_shot("league-networks"))
 		await _maybe("league-jobs", func() -> void:
 			LeaguePanelDoors.nav(league.screen, "jobs")
 			_prepare_job_vacancy()

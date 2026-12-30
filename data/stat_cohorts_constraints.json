@@ -35,6 +35,20 @@
       "tiers": ["A"],
       "scope": "cache",
       "owner": "stat-cohorts"
+    },
+    {
+      "id": "C-STAT-06",
+      "text": "Radar profile exactness and bounds: for every player, outfield FACE returns 6 values equal to player.pac..phy (and FCRatings.face_stats); keeper FACE returns exactly 5 values equal to gk_div, gk_han, gk_kic, gk_ref, gk_spd; outfield GROUPS returns 6 values equal to the unweighted mean of the matching AttrDefs.GROUPS sub-stats; keeper GROUPS returns the 5 GLOVE sub-stats; every value is in [0, 99] and repeated calls are bit-identical.",
+      "tiers": ["A", "B"],
+      "scope": "profile",
+      "owner": "stat-cohorts"
+    },
+    {
+      "id": "C-STAT-07",
+      "text": "Average exactness and safety: squad_average is the exact arithmetic mean over every senior and academy player with that club_id; league_average is the exact arithmetic mean over every senior and academy player at clubs with that competition_id whose rules.kind is league; keeper axes average only role = 'GK' players; free agents, unknown clubs/competitions and non-league competitions return {}; every average is in [0, 99].",
+      "tiers": ["A", "B"],
+      "scope": "average",
+      "owner": "stat-cohorts"
     }
   ]
 }

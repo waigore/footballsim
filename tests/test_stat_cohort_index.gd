@@ -353,27 +353,34 @@ func test_save_club_metrics_match_their_accessors() -> void:
 			float(grades.get("facilities", -2.0)), "academy facilities match the row")
 	var season_index := _season_index()
 	var five := LeagueUefaCoefficients.club_five_year(save, season_index)
-	if not five.is_empty():
-		var uefa_club := ""
-		for cid in five.keys():
-			if index.reading("club.uefa_five_year", str(cid), "continent").size() > 0:
-				uefa_club = str(cid)
-				break
-		if uefa_club != "":
-			assert_almost_eq(float(index.reading("club.uefa_five_year", uefa_club,
-				"continent").get("value", 0.0)), float(five[uefa_club]), 0.001, "five-season matches")
-			var seeding_map := LeagueUefaCoefficients.seeding_values(save, season_index)
-			if seeding_map.has(uefa_club):
-				assert_almost_eq(float(index.reading("club.uefa_seeding", uefa_club,
-					"continent").get("value", 0.0)), float(seeding_map[uefa_club]), 0.001,
-					"seeding matches")
-			var assoc_map := LeagueUefaCoefficients.five_year(save, season_index)
-			var iso := str(index.reading("club.uefa_five_year", uefa_club, "continent")
-				.get("scope_id", ""))
-			if assoc_map.has(iso):
-				assert_almost_eq(float(index.reading("club.uefa_association", uefa_club,
-					"continent").get("value", 0.0)), float(assoc_map[iso]), 0.001,
-					"association matches")
+	assert_false(five.is_empty(), "the UEFA window holds club coefficients")
+	var uefa_club := ""
+	for cid in five.keys():
+		if index.reading("club.uefa_five_year", str(cid), "continent").size() > 0:
+			uefa_club = str(cid)
+			break
+	assert_true(uefa_club != "", "an active club holds UEFA coefficients")
+	if uefa_club != "":
+		assert_almost_eq(float(index.reading("club.uefa_five_year", uefa_club,
+			"continent").get("value", 0.0)), float(five[uefa_club]), 0.001,
+			"five-season matches")
+		var assoc_map := LeagueUefaCoefficients.five_year(save, season_index)
+		var iso := index.scope_id_of("club.uefa_five_year", uefa_club, "country")
+		assert_true(iso != "" and assoc_map.has(iso),
+			"the association window holds %s" % iso)
+		assert_almost_eq(float(index.reading("club.uefa_association", uefa_club,
+			"continent").get("value", 0.0)), float(assoc_map.get(iso, -1.0)), 0.001,
+			"association matches the completed window")
+		var seeding := LeagueUefaCoefficients.seeding_value(float(five[uefa_club]),
+			float(assoc_map.get(iso, 0.0)))
+		assert_almost_eq(float(index.reading("club.uefa_seeding", uefa_club,
+			"continent").get("value", 0.0)), seeding, 0.001,
+			"seeding matches the completed window")
+		var seeding_map := LeagueUefaCoefficients.seeding_values(save, season_index)
+		assert_true(seeding_map.has(uefa_club), "the seeding map holds the club")
+		assert_almost_eq(float(index.reading("club.uefa_seeding", uefa_club,
+			"continent").get("value", 0.0)), float(seeding_map.get(uefa_club, -1.0)), 0.001,
+			"seeding matches")
 	var conmebol := index.distribution("club.conmebol_rank", "continent", "south_america")
 	if not conmebol.is_empty():
 		var score_rows := PLDatabase.rows(
@@ -402,6 +409,45 @@ func test_save_club_metrics_match_their_accessors() -> void:
 		float(table.get("points", -2)), "the season points match the ledger")
 	assert_eq(float(index.reading("club.season_gd", club).get("value", -1.0)),
 		float(table.get("gf", 0)) - float(table.get("ga", 0)), "the goal difference matches")
+
+
+func test_club_finance_metrics_skip_clubs_without_a_finance_row() -> void:
+	_fresh("finance_row_gate")
+	var index := StatCohortIndex.shared()
+	var clubs: Dictionary = StatCohortReads.eligible_clubs()
+	var candidates: Array = []
+	for raw_id in clubs.keys():
+		var cid := str(raw_id)
+		if str((clubs[raw_id] as Dictionary).get("competition_id", "")) == "PL":
+			candidates.append(cid)
+	candidates.sort()
+	assert_gte(candidates.size(), 3, "the Premier League holds enough clubs")
+	var drop_both := str(candidates[0])
+	var drop_finance := str(candidates[1])
+	var zero_wage := str(candidates[2])
+	PLDatabase.execute("DELETE FROM club_finance WHERE club_id = ?;", [drop_both])
+	PLDatabase.execute("DELETE FROM player_contract WHERE club_id = ?;", [drop_both])
+	PLDatabase.execute("DELETE FROM club_finance WHERE club_id = ?;", [drop_finance])
+	PLDatabase.execute("DELETE FROM player_contract WHERE club_id = ?;", [zero_wage])
+	var finance_metrics := ["club.cash", "club.wage_bill", "club.wage_budget",
+		"club.ffp_headroom", "club.reputation"]
+	for metric_id in finance_metrics:
+		assert_true(index.reading(str(metric_id), drop_both).is_empty(),
+			"%s omits a club without finance" % str(metric_id))
+		assert_true(index.reading(str(metric_id), drop_finance).is_empty(),
+			"%s omits a club without finance even with contracts" % str(metric_id))
+	for metric_id in ["club.wage_bill", "club.ffp_headroom"]:
+		var dist := index.distribution(str(metric_id), "league", "PL")
+		var values: Dictionary = dist.get("values", {})
+		assert_false(values.has(drop_both), "%s omits the no-finance club" % str(metric_id))
+		assert_false(values.has(drop_finance),
+			"%s omits the contracted no-finance club" % str(metric_id))
+		assert_true(values.has(zero_wage), "%s keeps a financed club" % str(metric_id))
+	var bill := index.reading("club.wage_bill", zero_wage)
+	assert_false(bill.is_empty(), "a financed club without contracts keeps a wage bill")
+	assert_eq(float(bill.get("value", -1.0)), 0.0, "the empty wage bill is a real zero")
+	assert_false(index.reading("club.ffp_headroom", zero_wage).is_empty(),
+		"a financed club keeps its FFP headroom")
 
 
 func test_save_player_metrics_match_their_accessors() -> void:

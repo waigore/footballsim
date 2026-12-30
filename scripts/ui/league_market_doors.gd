@@ -7,6 +7,13 @@ static var ROUTES := {
 		LeagueDoors.go(screen, screen.MODE_NEWS)
 		screen.refresh()
 		return true,
+	"transfer:networks": func(screen: Object, _rest: String) -> bool:
+		LeagueDoors.go(screen, screen.MODE_NETWORKS)
+		screen.refresh()
+		return true,
+	"networks:filter:": func(screen: Object, rest: String) -> bool:
+		set_filter(screen, rest)
+		return true,
 	"tpage:": func(screen: Object, rest: String) -> bool:
 		return turn_page(screen, rest),
 	MarketMenu.ACT: func(screen: Object, rest: String) -> bool:
@@ -36,6 +43,13 @@ static var ROUTES := {
 
 static func press(screen: Object, id: String) -> bool:
 	return DoorRoutes.press(ROUTES, screen, id)
+
+
+static func set_filter(screen: Object, value: String) -> void:
+	var filter := value if LeagueNetworksView.FILTERS.has(value) else "all"
+	screen.set_meta("networks_filter", filter)
+	screen.state.market_pages["networks"] = 0
+	screen.refresh()
 
 
 static func turn_page(screen: Object, tail: String) -> bool:

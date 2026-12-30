@@ -24,7 +24,7 @@ func handle(event: InputEvent) -> bool:
 			point = game.view.design(event.position, game.chrome_scale)
 		game.prematch.handle_input(event, point)
 		return true
-	if game.wiki_host != null and game.wiki_host.is_open():
+	if game.wiki_host != null and game.wiki_host.is_showing():
 		game.wiki_host.handle_input(event)
 		return true
 	if game.select_open:

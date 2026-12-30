@@ -12,11 +12,12 @@ const ID_LOANS := "C-FEED-04"
 const ID_SELL_ON := FeederPipelineChecks.ID_SELL_ON
 const ID_RESIDENCY := FeederPipelineChecks.ID_RESIDENCY
 const ID_LOAN_BACK := FeederPipelineChecks.ID_LOAN_BACK
+const ID_AI := "C-FEED-07"
 
 static var assert_on_breach := false
 
 
-static func scan(scope: String, _ctx: Dictionary = {}) -> Dictionary:
+static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 	if not SCOPES.has(scope):
 		return {"ok": false, "reason": "unknown_scope", "scope": scope}
 	if PLDatabase.get_db() == null or not ClubLinks.available():
@@ -28,11 +29,12 @@ static func scan(scope: String, _ctx: Dictionary = {}) -> Dictionary:
 	found.append_array(FeederPipelineChecks.sell_on())
 	found.append_array(FeederPipelineChecks.residency())
 	found.append_array(FeederPipelineChecks.loan_back())
+	found.append_array(_ai_terms(ctx))
 	return _finish(scope, found)
 
 
 static func checked_ids() -> Array:
-	return [ID_SHAPE, ID_RETAINER, ID_LOAN_BACK, ID_LOANS, ID_SELL_ON, ID_RESIDENCY]
+	return [ID_SHAPE, ID_RETAINER, ID_LOAN_BACK, ID_LOANS, ID_SELL_ON, ID_RESIDENCY, ID_AI]
 
 
 static func registry_counts() -> Dictionary:
@@ -159,6 +161,68 @@ static func _global(clubs: Dictionary, counts: Dictionary, cap: int, side: Strin
 			out.append(breach(ID_LOANS, "%s holds %d loans %s over a cap of %d" % [
 				str(mark), int(counts[mark]), side, cap]))
 	return out
+
+
+static func _ai_terms(ctx: Dictionary) -> Array:
+	var out: Array = []
+	var config := ClubLinkPool.cfg()
+	var parent_counts := {}
+	var feeder_counts := {}
+	var ai_links: Array = []
+	var ids: Array = []
+	for row in ClubLinks.active():
+		var link: Dictionary = row
+		var parent := str(link.get("parent_club_id", ""))
+		var feeder := str(link.get("feeder_club_id", ""))
+		parent_counts[parent] = int(parent_counts.get(parent, 0)) + 1
+		feeder_counts[feeder] = int(feeder_counts.get(feeder, 0)) + 1
+		if str(link.get("origin", "")) != "ai":
+			continue
+		ai_links.append(link)
+		ids.append(parent)
+		ids.append(feeder)
+	if ai_links.is_empty():
+		return out
+	var found := ClubLinkPool.contexts(ids, LeagueSave.current)
+	var today := str(ctx.get("date", ""))
+	if today == "" and LeagueSave.current != null:
+		today = LeagueSave.current.current_date()
+	var cooling := {}
+	if today != "":
+		var threshold := FixtureCalendar.add_days(today, -int(config["cooldown_days"]))
+		for row in PLDatabase.rows(
+				"SELECT parent_club_id, feeder_club_id FROM club_link "
+				+ "WHERE status = 'ended' AND origin = 'ai' AND ended_on >= ?;", [threshold]):
+			cooling[ClubLinks.pair_key(str(row.get("parent_club_id", "")),
+				str(row.get("feeder_club_id", "")))] = true
+	for raw in ai_links:
+		var link: Dictionary = raw
+		var label := str(link.get("id", ""))
+		var parent_id := str(link.get("parent_club_id", ""))
+		var feeder_id := str(link.get("feeder_club_id", ""))
+		var parent: Dictionary = found.get(parent_id, {})
+		var feeder: Dictionary = found.get(feeder_id, {})
+		if int(parent_counts.get(parent_id, 0)) > int(config["max_parent"]) \
+				or int(feeder_counts.get(feeder_id, 0)) > int(config["max_feeder"]):
+			out.append(breach(ID_AI, "%s pushes a linked club over its cap" % label))
+		if not parent.is_empty() and not feeder.is_empty():
+			if _same_division(parent, feeder):
+				out.append(breach(ID_AI, "%s joins clubs in the same division" % label))
+			if int(parent.get("reputation", 0)) - int(feeder.get("reputation", 0)) \
+					< int(config["min_gap"]):
+				out.append(breach(ID_AI, "%s breaks the minimum reputation gap" % label))
+		if cooling.has(ClubLinks.pair_key(parent_id, feeder_id)):
+			out.append(breach(ID_AI, "%s re-joins a pair inside the cooldown window" % label))
+	return out
+
+
+static func _same_division(parent: Dictionary, feeder: Dictionary) -> bool:
+	if str(parent.get("competition_id", "")) == str(feeder.get("competition_id", "")):
+		return true
+	var parent_tier := int(parent.get("tier", -1))
+	var feeder_tier := int(feeder.get("tier", -1))
+	return str(parent.get("country", "")) == str(feeder.get("country", "")) \
+		and parent_tier >= 0 and feeder_tier >= 0 and parent_tier >= feeder_tier
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:

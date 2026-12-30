@@ -2310,6 +2310,11 @@
       "cited_by": []
     },
     {
+      "id": "C-FEED-07",
+      "owner": "feeder-network",
+      "cited_by": []
+    },
+    {
       "id": "C-SETUP-18",
       "owner": "league-setup",
       "cited_by": []
@@ -2337,6 +2342,16 @@
     {
       "id": "C-UEFA-13",
       "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAT-06",
+      "owner": "stat-cohorts",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAT-07",
+      "owner": "stat-cohorts",
       "cited_by": []
     }
   ]

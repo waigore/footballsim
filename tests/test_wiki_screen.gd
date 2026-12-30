@@ -2036,3 +2036,1423 @@ class _SortTapScreen:
 
 	func push(_page: String, _id: String) -> void:
 		pushed += 1
+
+
+
+func _radar_seed() -> void:
+	PLDatabase.close()
+	PLDatabase.cache_dir = TestScratch.dir("cache_test_screen")
+	PLDatabase.invalidate_caches()
+	PlayerRoster.forget()
+	StatRadar.shared().invalidate()
+	PLDatabase.rows("SELECT 1;")
+
+
+func _radar_screen_open(player_id: String, touch: bool = false):
+	PLDatabase.close()
+	PLDatabase.cache_dir = TestScratch.dir("cache_test_screen")
+	PLDatabase.invalidate_caches()
+	PlayerRoster.forget()
+	StatRadar.shared().invalidate()
+	PLDatabase.rows("SELECT 1;")
+	var sheet := Control.new()
+	sheet.set_script(load("res://scripts/ui/wiki_screen.gd"))
+	sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(sheet)
+	await get_tree().process_frame
+	sheet.ui_scale = 2.0
+	sheet.touch = touch
+	sheet.open(WikiModel.PLAYER, player_id)
+	await get_tree().process_frame
+	if str(sheet.page_data.get("view", "")) != "SIMPLIFIED":
+		sheet.click("attrs:SIMPLIFIED")
+		await get_tree().process_frame
+	return sheet
+
+
+func _radar_first(page: Dictionary, kind: String) -> Dictionary:
+	for raw in page.get("blocks", []):
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == kind:
+			return block
+	return {}
+
+
+func _radar_legend(page: Dictionary) -> Array:
+	var out: Array = []
+	for raw in _radar_first(page, "radar").get("legend", []):
+		out.append(str((raw as Dictionary).get("label", "")))
+	return out
+
+
+func _radar_polygon_ids(page: Dictionary) -> Array:
+	var out: Array = []
+	for raw in _radar_first(page, "radar").get("polygons", []):
+		out.append(str((raw as Dictionary).get("id", "")))
+	return out
+
+
+func test_radar_controls_keep_scroll_and_transient_state() -> void:
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var other := TestSquad.id_of("ENG-MUN1", "Casemiro")
+	var sheet = await _radar_screen_open(outfield)
+	assert_true(sheet.body.max_scroll() > 80.0, "the player page cannot scroll to test position: vp=%s body=%s content=%s" % [sheet.design_vp(), sheet.body.size, sheet.body.content_height()])
+	var travel := minf(180.0, sheet.body.max_scroll())
+	sheet.body.scroll_to(travel)
+	var stamp := PLDatabase.write_stamp
+	var prefs_before := FileAccess.get_file_as_string("user://prefs.cfg")
+	sheet.click("radar:GROUPS")
+	assert_eq(str(sheet.radar.mode), WikiRadarState.GROUPS, "the mode door did not switch")
+	assert_almost_eq(sheet.body.scroll, travel, 0.5, "switching mode reset the scroll")
+	assert_eq(str(_radar_first(sheet.page_data, "radar").get("mode", "")), StatRadar.GROUPS,
+		"the page did not rebuild on the group axes")
+	sheet.click("radar:FACE")
+	assert_eq(str(sheet.radar.mode), WikiRadarState.FACE, "the face door did not switch back")
+	sheet.click("radar:SQUAD")
+	assert_true(bool(sheet.radar.squad), "the squad door did not toggle on")
+	assert_true(_radar_polygon_ids(sheet.page_data).has("squad"), "the squad overlay did not paint")
+	assert_almost_eq(sheet.body.scroll, travel, 0.5, "the squad toggle reset the scroll")
+	sheet.click("radar:LEAGUE")
+	assert_true(bool(sheet.radar.league), "the league door did not toggle on")
+	assert_true(_radar_polygon_ids(sheet.page_data).has("league"), "the league overlay did not paint")
+	sheet.click("radar:SQUAD")
+	assert_false(bool(sheet.radar.squad), "the squad door did not toggle off")
+	assert_false(_radar_polygon_ids(sheet.page_data).has("squad"), "the squad polygon survived the toggle")
+	sheet.click("attrs:FULL")
+	assert_eq(str(sheet.page_data.get("view", "")), "FULL", "the view door did not flip the reading")
+	assert_almost_eq(sheet.body.scroll, travel, 0.5, "the view toggle reset the scroll")
+	sheet.click("attrs:SIMPLIFIED")
+	assert_eq(str(sheet.page_data.get("view", "")), "SIMPLIFIED", "the view door did not flip back")
+	assert_almost_eq(sheet.body.scroll, travel, 0.5, "the view toggle reset the scroll")
+	sheet.sync.refresh()
+	assert_true(bool(sheet.radar.league), "a refresh reset the transient radar state")
+	sheet.sync.set_tab("PROFILE")
+	assert_true(bool(sheet.radar.league), "a tab switch reset the transient radar state")
+	assert_true(sheet.radar.compare_id == "", "a fresh page carried a compare player")
+	sheet.body.scroll_to(travel)
+	await get_tree().process_frame
+	sheet.click("radar:COMPARE")
+	sheet.radar_picker.set_query("casemiro")
+	sheet.radar_picker.key(KEY_ENTER)
+	assert_eq(sheet.radar.compare_id, other, "the compare selection did not stick")
+	assert_almost_eq(sheet.body.scroll, travel, 0.5, "the compare selection reset the scroll")
+	sheet.click("radar:COMPARE_CLEAR")
+	assert_eq(sheet.radar.compare_id, "", "the clear door did not clear the comparison")
+	assert_false(_radar_polygon_ids(sheet.page_data).has("compare"),
+		"the compare polygon survived clearing")
+	assert_eq(PLDatabase.write_stamp, stamp, "radar controls wrote to SQLite")
+	assert_eq(FileAccess.get_file_as_string("user://prefs.cfg"), prefs_before,
+		"radar controls wrote to prefs.cfg")
+	sheet.push(WikiModel.TEAM, "ENG-MUN1")
+	sheet.back()
+	assert_true(sheet.is_open(), "the back step closed the sheet")
+	sheet.open(WikiModel.PLAYER, outfield)
+	assert_false(bool(sheet.radar.squad) or bool(sheet.radar.league)
+		or sheet.radar.compare_id != "", "a new page entry kept transient radar state")
+	sheet.state.truncate_to(0)
+	assert_eq(str(sheet.radar.mode), WikiRadarState.FACE, "a crumb truncation kept the mode")
+	sheet.close()
+	assert_eq(str(sheet.radar.mode), WikiRadarState.FACE, "closing kept the transient mode")
+	sheet.free()
+
+
+func test_compare_picker_filters_and_picks_with_escape() -> void:
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var other := TestSquad.id_of("ENG-MUN1", "Casemiro")
+	var sheet = await _radar_screen_open(outfield)
+	var travel := minf(120.0, sheet.body.max_scroll())
+	sheet.body.scroll_to(travel)
+	sheet.click("radar:COMPARE")
+	var picker: WikiRadarPicker = sheet.radar_picker
+	assert_true(picker.is_open(), "the compare door did not open the picker")
+	var field := picker.field_control()
+	assert_not_null(field, "the picker has no LineEdit")
+	assert_eq(field.placeholder_text, "SEARCH PLAYERS", "the search placeholder drifted")
+	assert_true(field.has_focus(), "the search field did not take keyboard focus")
+	var empty := picker.layout(sheet.design_vp())
+	assert_true(empty["rows"].is_empty(), "an empty query returned rows")
+	picker.set_query("zzzznobody")
+	assert_true(picker.items.is_empty(), "a nonsense query matched a player")
+	picker.set_query("fernandes")
+	var wanted := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	for raw in picker.items:
+		assert_ne(str((raw as Dictionary).get("id", "")), wanted,
+			"the picker offered the viewed player")
+	picker.set_query("casemiro")
+	assert_false(picker.items.is_empty(), "the picker found no matching player: count=%d path=%s q=%s" % [EntitySearch.count(), PLDatabase.current_path(), picker.query])
+	assert_gte(picker.highlight, 0, "the first match was not highlighted")
+	assert_eq(str((picker.items[0] as Dictionary).get("id", "")), other,
+		"the picker chose another player")
+	assert_ne(str((picker.items[0] as Dictionary).get("caption", "")), "",
+		"a picker row lost its caption")
+	await get_tree().process_frame
+	var built := picker.layout(sheet.design_vp())
+	var row: Dictionary = built["rows"][0]
+	var hit: Vector2 = (row["rect"] as Rect2).get_center()
+	assert_eq(picker.button_at(hit), "radar_pick:pick:%s" % other,
+		"the picker row did not answer its own hit")
+	picker.key(KEY_DOWN)
+	picker.key(KEY_UP)
+	picker.key(KEY_ENTER)
+	assert_eq(sheet.radar.compare_id, other, "Enter did not select the highlighted row")
+	assert_false(picker.is_open(), "Enter did not close the picker")
+	assert_true(_radar_legend(sheet.page_data).has("vs CASEMIRO"),
+		"the selected comparison did not reach the legend")
+	assert_almost_eq(sheet.body.scroll, travel, 0.5, "the picker selection reset the scroll")
+	sheet.click("radar:COMPARE")
+	picker.set_query("casemiro")
+	sheet.key(KEY_ESCAPE)
+	assert_false(picker.is_open(), "Escape did not close the picker")
+	assert_eq(sheet.radar.compare_id, other, "Escape changed the current comparison")
+	sheet.click("radar:COMPARE")
+	assert_true(picker.is_open(), "the compare door could not reopen the picker")
+	picker.set_query("casemiro")
+	sheet.click("radar_pick:close")
+	assert_false(picker.is_open(), "the close door did not close the picker")
+	assert_eq(sheet.radar.compare_id, other, "the close door changed the comparison")
+	sheet.click("radar:COMPARE")
+	assert_eq(sheet.button_at(Vector2(1.0, 1.0)), "radar_pick:outside",
+		"an outside tap did not report the outside door")
+	sheet.click("radar_pick:outside")
+	assert_false(picker.is_open(), "an outside tap did not close the picker")
+	assert_eq(sheet.radar.compare_id, other, "an outside tap changed the comparison")
+	sheet.click("radar:COMPARE")
+	var again := picker.layout(sheet.design_vp())
+	var again_row: Dictionary = again["rows"][0] if not picker.items.is_empty() else {}
+	if not again_row.is_empty():
+		sheet.click(str(picker.button_at((again_row["rect"] as Rect2).get_center())))
+		assert_false(picker.is_open(), "a row tap did not close the picker")
+	sheet.free()
+
+
+func test_compare_picker_blocks_body_and_meets_touch_targets() -> void:
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var sheet = await _radar_screen_open(outfield, true)
+	sheet.sync.relayout(false)
+	await get_tree().process_frame
+	sheet.click("radar:COMPARE")
+	var picker: WikiRadarPicker = sheet.radar_picker
+	assert_true(picker.is_open(), "the compare door did not open on touch")
+	picker.set_query("casemiro")
+	var built := picker.layout(sheet.design_vp())
+	assert_almost_eq(float(built["row_h"]), 44.0, 0.01, "a touch row is under 44 units")
+	assert_almost_eq((built["field"] as Rect2).size.y, 44.0, 0.01,
+		"the touch search field is under 44 units")
+	assert_almost_eq((built["close"] as Rect2).size.y, 44.0, 0.01,
+		"the touch close door is under 44 units")
+	assert_gte((built["panel"] as Rect2).position.y,
+		WikiHeader.body_for(sheet).position.y - 0.01, "the panel left the body top")
+	assert_lte((built["panel"] as Rect2).end.y, WikiHeader.body_for(sheet).end.y + 0.01,
+		"the panel ran past the body bottom")
+	assert_lte((built["panel"] as Rect2).size.x, 560.01, "the panel passed its width cap")
+	var before: float = sheet.body.scroll
+	sheet.scroll_by(-80.0)
+	assert_eq(sheet.body.scroll, before, "the picker let the body scroll while open")
+	var point: Vector2 = sheet.body.position + Vector2(20.0, 20.0)
+	assert_false(sheet.tap(point), "the picker let a body tap through")
+	sheet.click("attrs:FULL")
+	assert_eq(str(sheet.page_data.get("view", "")), "SIMPLIFIED", "the picker let a page door fire")
+	picker.scroll_by(-40.0)
+	sheet.click("radar_pick:field")
+	assert_true(picker.is_open(), "focusing the field closed the picker")
+	await get_tree().process_frame
+	picker.close()
+	assert_eq(str(sheet.page_data.get("view", "")), "SIMPLIFIED",
+		"the touch picker changed the view preference")
+	sheet.free()
+
+
+func test_compare_picker_blocks_horizontal_and_shift_wheel_scrolling() -> void:
+	var outfield := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var sheet = await _radar_screen_open(outfield)
+	sheet.click("radar:COMPARE")
+	var picker: WikiRadarPicker = sheet.radar_picker
+	assert_true(picker.is_open(), "the compare door did not open the picker")
+	var body: WikiBody = sheet.body
+	body._hscroll_max = 360.0
+	body.scroll_x = 60.0
+	var before_y: float = body.scroll
+	var left := InputEventMouseButton.new()
+	left.button_index = MOUSE_BUTTON_WHEEL_LEFT
+	left.pressed = true
+	assert_false(sheet.wheel(left),
+		"a horizontal wheel was handled while the compare picker was open")
+	assert_almost_eq(body.scroll_x, 60.0, 0.01,
+		"a horizontal wheel scrolled the body while the compare picker was open")
+	var shift := InputEventMouseButton.new()
+	shift.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	shift.pressed = true
+	shift.shift_pressed = true
+	assert_false(sheet.wheel(shift),
+		"a Shift wheel was handled while the compare picker was open")
+	assert_almost_eq(body.scroll_x, 60.0, 0.01,
+		"a Shift wheel scrolled the body horizontally while the compare picker was open")
+	assert_almost_eq(body.scroll, before_y, 0.01,
+		"a Shift wheel scrolled the body vertically while the compare picker was open")
+	picker.close()
+	var moved: bool = bool(sheet.wheel(left))
+	assert_true(moved, "closing the picker broke horizontal wheel scrolling")
+	assert_lt(body.scroll_x, 60.0, "a horizontal wheel no longer scrolled the body")
+	sheet.free()
+
+
+func _painted_screen(vp: Vector2, touch: bool) -> Dictionary:
+	var sv := SubViewport.new()
+	sv.size = Vector2i(int(vp.x), int(vp.y))
+	add_child(sv)
+	var screen := WikiScreen.new()
+	sv.add_child(screen)
+	screen.size = vp
+	screen.ui_scale = 1.0
+	screen.touch = touch
+	return {"sv": sv, "screen": screen}
+
+
+func _drop_painted(holder: Dictionary) -> void:
+	var sv: SubViewport = holder["sv"]
+	var screen: WikiScreen = holder["screen"]
+	if is_instance_valid(screen):
+		screen.close()
+	if is_instance_valid(sv):
+		sv.queue_free()
+
+
+func _visible_label_for(view: WikiChromeView, full: String) -> Label:
+	if full == "":
+		return null
+	for raw in view._labels.items:
+		var label := raw as Label
+		if not label.visible or label.text == "":
+			continue
+		if label.text == full:
+			return label
+		if label.text.ends_with("…"):
+			var stem := label.text.trim_suffix("…").strip_edges()
+			if stem != "" and full.begins_with(stem):
+				return label
+	return null
+
+
+func _visible_label_after(view: WikiChromeView, origin: Label) -> Label:
+	for raw in view._labels.items:
+		var label := raw as Label
+		if not label.visible or label.text == "" or label == origin:
+			continue
+		if absf(label.position.y - origin.position.y) > 0.5:
+			continue
+		if label.position.x > origin.position.x + 0.5:
+			return label
+	return null
+
+
+func _label_in_rect(view: WikiChromeView, full: String, rect: Rect2) -> Label:
+	if full == "":
+		return null
+	for raw in view._labels.items:
+		var label := raw as Label
+		if not label.visible or label.text == "":
+			continue
+		if not rect.grow(0.5).has_point(label.position):
+			continue
+		if label.text == full:
+			return label
+		if label.text.ends_with("…"):
+			var stem := label.text.trim_suffix("…").strip_edges()
+			if stem != "" and full.begins_with(stem):
+				return label
+	return null
+
+
+func _visible_label_count(view: WikiChromeView, text: String) -> int:
+	var n := 0
+	for raw in view._labels.items:
+		var label := raw as Label
+		if label.visible and label.text == text:
+			n += 1
+	return n
+
+
+func _glyph_box(label: Label) -> Rect2:
+	var font: Font = label.get_theme_font("font")
+	var px: int = label.get_theme_font_size("font_size")
+	if font == null:
+		return Rect2(label.position, Vector2(label.size.x, float(px) * 1.2))
+	var w: float = font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	return Rect2(label.position.x, label.position.y, w,
+		font.get_ascent(px) + font.get_descent(px))
+
+
+func _crumb_doors(screen: WikiScreen) -> Array:
+	var out: Array = []
+	for raw in screen.buttons:
+		var b: Dictionary = raw
+		var id := str(b["id"])
+		if not id.begins_with("crumb:"):
+			continue
+		var r: Rect2 = b["rect"]
+		out.append({"id": id, "index": int(id.substr(6)), "rect": r})
+	return out
+
+
+func _button_rect(screen: WikiScreen, id: String) -> Rect2:
+	for raw in screen.buttons:
+		var b: Dictionary = raw
+		if str(b["id"]) == id:
+			var r: Rect2 = b["rect"]
+			return r
+	return Rect2()
+
+
+func _assert_header_bands(screen: WikiScreen, vp: Vector2, m: Dictionary,
+		has_crumbs: bool) -> void:
+	var view: WikiChromeView = screen.chrome
+	var band: Rect2 = WikiNavBand.band_rect_at(screen, vp)
+	assert_almost_eq(band.position.y, float(m["head"]), 0.5,
+		"the nav band did not start at the measured header")
+	var body: Rect2 = WikiHeader.body_for(screen)
+	assert_almost_eq(body.position.y, band.end.y, 0.5,
+		"the page body did not start under the nav band")
+	var eyebrow: Label = _visible_label_for(view, str(screen.page_data.get("eyebrow", "")))
+	var title: Label = _visible_label_for(view, str(screen.page_data.get("title", "")))
+	var sub: Label = _visible_label_for(view, str(screen.page_data.get("subtitle", "")))
+	assert_not_null(eyebrow, "the header painted no eyebrow")
+	assert_not_null(title, "the header painted no title")
+	assert_not_null(sub, "the header painted no subtitle")
+	var eye_box: Rect2 = _glyph_box(eyebrow)
+	var title_box: Rect2 = _glyph_box(title)
+	var sub_box: Rect2 = _glyph_box(sub)
+	assert_gte(eye_box.position.y, float(m["top_end"]) + 8.0 - 0.01,
+		"the eyebrow crowded the top chrome")
+	assert_gte(title_box.position.y - eye_box.end.y, 8.0 - 0.01,
+		"the title crowded the eyebrow")
+	var title_bottom: float = maxf(title_box.end.y,
+		float(m["title_y"]) + WikiHeader.TITLE_SWATCH_BOTTOM)
+	assert_gte(sub_box.position.y - title_bottom, 8.0 - 0.01,
+		"the subtitle crowded the title")
+	assert_lte(sub_box.end.x, vp.x - ResponsiveGrid.MARGIN + 0.5,
+		"the subtitle ran past the right edge of the page column")
+	var snap := str(screen.page_data.get("snapshot", ""))
+	if snap != "":
+		var date_label: Label = _visible_label_after(view, sub)
+		assert_not_null(date_label, "the header dropped its snapshot date")
+		var date_box: Rect2 = _glyph_box(date_label)
+		assert_gte(date_box.position.x - sub_box.end.x, 8.0 - 0.01,
+			"the snapshot date crowded the subtitle")
+		assert_lte(date_box.end.x, vp.x - ResponsiveGrid.MARGIN + 0.5,
+			"the snapshot date ran past the right edge of the page column")
+	var lane_bottom: float = sub_box.end.y
+	if has_crumbs:
+		var doors: Array = _crumb_doors(screen)
+		assert_gte(doors.size(), 1, "the breadcrumb trail painted no pills")
+		assert_gte(float(m["crumb_top"]) - sub_box.end.y, 8.0 - 0.01,
+			"the breadcrumb row crowded the subtitle")
+		for raw in doors:
+			var door: Dictionary = raw
+			var r: Rect2 = door["rect"]
+			assert_almost_eq(r.position.y, float(m["crumb_top"]), 0.5,
+				"a crumb pill left the crumb band")
+			assert_almost_eq(r.size.y, float(m["crumb_h"]), 0.5,
+				"a crumb pill painted the wrong height")
+			assert_gte(r.position.x, ResponsiveGrid.MARGIN - 0.01,
+				"a crumb pill left the page column")
+			assert_lte(r.end.x, vp.x - ResponsiveGrid.MARGIN + 0.5,
+				"a crumb pill ran past the right edge of the page column")
+			assert_gte(float(m["head"]) - 6.0 - r.end.y, 8.0 - 0.01,
+				"a crumb pill crowded the header divider")
+			assert_gte(band.position.y - r.end.y, 14.0 - 0.01,
+				"a crumb pill crowded the band below the header")
+			var entry: Dictionary = screen.crumb_pages()[int(door["index"])]
+			var crumb_label: Label = _label_in_rect(view,
+				WikiModel.label(str(entry["page"]), str(entry["id"])), r)
+			assert_not_null(crumb_label, "a crumb pill painted no label")
+			var lb: Rect2 = _glyph_box(crumb_label)
+			assert_gte(lb.position.x, r.position.x + 10.0,
+				"a crumb label crowded its left edge")
+			assert_lte(lb.end.x, r.end.x - 10.0,
+				"a crumb label crowded its right edge")
+			assert_gte(lb.position.y, r.position.y - 0.01,
+				"a crumb label crowded the top of its pill")
+			assert_lte(lb.end.y, r.end.y + 0.01,
+				"a crumb label crowded the bottom of its pill")
+			var cfont: Font = crumb_label.get_theme_font("font")
+			var cpx: int = crumb_label.get_theme_font_size("font_size")
+			var baseline: float = crumb_label.position.y + cfont.get_ascent(cpx)
+			assert_almost_eq(baseline, float(m["crumb_top"]) + WikiHeaderCrumbs.row_base(
+				float(m["crumb_h"]), WikiHeaderCrumbs.SIZE), 0.25,
+				"a crumb label did not centre on the row baseline")
+			lane_bottom = maxf(lane_bottom, r.end.y)
+	else:
+		assert_eq(_crumb_doors(screen).size(), 0, "a depth-1 header painted breadcrumb pills")
+	assert_gte(float(m["head"]) - 6.0 - lane_bottom, 8.0 - 0.01,
+		"the header divider crowded the last band")
+	assert_gte(band.position.y - lane_bottom, 8.0 - 0.01,
+		"the band below the header crowded the last header band")
+
+
+func _assert_nav_aligned(screen: WikiScreen, vp: Vector2, head: float) -> void:
+	var band: Rect2 = WikiNavBand.band_rect_at(screen, vp)
+	assert_almost_eq(band.position.y, head, 0.5,
+		"the nav band did not start at the measured header")
+	var body: Rect2 = WikiHeader.body_for(screen)
+	assert_almost_eq(body.position.y, band.end.y, 0.5,
+		"the page body did not start under the nav band")
+	var picker: Dictionary = WikiSquadPickerLayout.build(screen,
+		WikiSquadColumns.default_state(), 0.0, vp)
+	assert_almost_eq((picker["panel"] as Rect2).position.y, body.position.y, 0.5,
+		"the squad picker did not start under the header")
+	var rows: Array = WikiJump.sections(screen)
+	var opened := false
+	if rows.size() >= 2:
+		opened = screen.jump.open(screen)
+	if not opened:
+		screen.jump._screen = screen
+	var jump: Dictionary = screen.jump.layout(vp)
+	assert_almost_eq((jump["panel"] as Rect2).position.y, body.position.y, 0.5,
+		"the jump panel did not start under the header")
+	if opened:
+		screen.jump.close()
+	else:
+		screen.jump._screen = null
+
+
+func test_the_non_compact_header_bands_clear_each_other() -> void:
+	var configs := [
+		[Vector2(1649.0, 900.0), false, 1.0, 168.0, 179.0],
+		[Vector2(1600.0, 900.0), false, 1.0, 168.0, 179.0],
+		[Vector2(1649.0, 900.0), false, 2.0, 168.0, 195.0],
+		[Vector2(411.0, 914.0), true, 1.0, 168.0, 207.0],
+	]
+	for raw in configs:
+		var cfg: Array = raw
+		var vp: Vector2 = cfg[0]
+		var touch: bool = cfg[1]
+		var density: float = cfg[2]
+		TestUiGridProbe.sync(density)
+		var m: Dictionary = WikiHeader.metrics(vp, false, touch, false, false)
+		assert_almost_eq(float(m["head"]), float(cfg[3]), 0.01,
+			"the depth-1 header height moved at %s density %s touch %s" % [vp, density, touch])
+		var top_end: float = float(m["top_end"])
+		var top_pattern: float = maxf(WikiHeader.DOOR_Y
+			+ (UiChrome.TAP_H if touch else WikiHeader.DESKTOP_DOOR_H), 44.0)
+		assert_almost_eq(top_end, top_pattern, 0.01,
+			"the top chrome bar height moved at %s" % vp)
+		var eyebrow_top: float = float(m["eyebrow_top"])
+		var eyebrow_bottom: float = float(m["eyebrow_bottom"])
+		var title_top: float = float(m["title_top"])
+		var title_bottom: float = float(m["title_bottom"])
+		var sub_top: float = float(m["sub_top"])
+		var sub_bottom: float = float(m["sub_bottom"])
+		assert_gte(eyebrow_top - top_end, 8.0 - 0.01,
+			"the eyebrow crowded the top chrome at %s" % vp)
+		assert_gte(title_top - eyebrow_bottom, 8.0 - 0.01,
+			"the title crowded the eyebrow at %s" % vp)
+		assert_gte(sub_top - title_bottom, 8.0 - 0.01,
+			"the subtitle crowded the title at %s" % vp)
+		assert_almost_eq(float(m["sub_bottom"]), sub_bottom, 0.01,
+			"the subtitle metrics drifted at %s" % vp)
+		assert_almost_eq(float(m["head"]), maxf(168.0, ceilf(sub_bottom + 14.0)), 0.01,
+			"the depth-1 header stopped matching the stack at %s" % vp)
+		var mc: Dictionary = WikiHeader.metrics(vp, false, touch, false, true)
+		var crumb_top: float = float(mc["crumb_top"])
+		var crumb_h: float = float(mc["crumb_h"])
+		var crumb_pattern: float = WikiHeaderCrumbs.pill_height(24.0, touch)
+		assert_almost_eq(crumb_top - sub_bottom, 8.0, 0.01,
+			"the crumb row crowded the subtitle at %s" % vp)
+		assert_almost_eq(crumb_h, crumb_pattern, 0.01,
+			"the crumb row height drifted at %s" % vp)
+		assert_gte(crumb_h, 44.0 if touch else 24.0,
+			"the crumb row shrank below its floor at %s" % vp)
+		assert_almost_eq(float(mc["head"]), float(cfg[4]), 0.01,
+			"the depth-2 header height moved at %s density %s touch %s" % [vp, density, touch])
+		assert_gte(float(mc["head"]) - 6.0 - crumb_top - crumb_h, 8.0 - 0.01,
+			"the crumbs crowded the header divider at %s" % vp)
+		assert_gte(float(mc["head"]) - crumb_top - crumb_h, 14.0 - 0.01,
+			"the crumbs crowded the band below the header at %s" % vp)
+		assert_false(bool(mc["compact"]), "the header turned compact at %s" % vp)
+	TestUiGridProbe.sync(1.0)
+	var desk: Dictionary = WikiHeader.metrics(Vector2(1649.0, 900.0), false, false, false, true)
+	assert_almost_eq(float(desk["eyebrow_y"]), 62.0, 0.01, "the desktop eyebrow moved")
+	assert_almost_eq(float(desk["title_y"]), 106.0, 0.01, "the desktop title moved")
+	assert_almost_eq(float(desk["sub_y"]), 131.0, 0.01, "the desktop subtitle moved")
+	assert_almost_eq(float(desk["head"]), 179.0, 0.01, "the desktop depth-2 header moved")
+
+
+func test_the_encyclopedia_header_paints_separate_bands_on_desktop() -> void:
+	for density in [1.0, 2.0]:
+		TestUiGridProbe.sync(density)
+		wiki.touch = false
+		wiki.ui_scale = 1.0
+		wiki.open(WikiModel.LEAGUE, "")
+		WikiHeader.paint(wiki)
+		var vp: Vector2 = wiki.design_vp()
+		assert_almost_eq(vp.x, 1600.0, 0.5, "the desktop test viewport moved")
+		var m1: Dictionary = WikiHeader.metrics(vp, false, false, false, false)
+		assert_almost_eq(float(m1["head"]), 168.0, 0.01,
+			"the depth-1 desktop header moved at density %s" % density)
+		assert_false(_crumb_doors(wiki).size() > 0,
+			"a root page painted breadcrumb doors at density %s" % density)
+		_assert_header_bands(wiki, vp, m1, false)
+		wiki.push(WikiModel.TEAM, "ENG-MUN1")
+		WikiHeader.paint(wiki)
+		var m_team: Dictionary = WikiHeader.metrics(vp, false, false, false, true)
+		_assert_header_bands(wiki, vp, m_team, true)
+		wiki.push(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
+		WikiHeader.paint(wiki)
+		var m2: Dictionary = WikiHeader.metrics(vp, false, false, false, true)
+		var want_head: float = 179.0 if density == 1.0 else 195.0
+		assert_almost_eq(float(m2["head"]), want_head, 0.01,
+			"the depth-2 desktop header height moved at density %s" % density)
+		var doors: Array = _crumb_doors(wiki)
+		assert_eq(doors.size(), 2,
+			"the depth-2 breadcrumb trail lost an ancestor pill at density %s" % density)
+		_assert_header_bands(wiki, vp, m2, true)
+		assert_gte(_visible_label_count(wiki.chrome, "›"), 2,
+			"the breadcrumb row lost its separators at density %s" % density)
+	TestUiGridProbe.sync(1.0)
+	wiki.open(WikiModel.LEAGUE, "")
+	wiki.touch = false
+	wiki.ui_scale = 1.0
+
+
+func test_the_portrait_touch_header_keeps_44_unit_crumb_pills() -> void:
+	TestUiGridProbe.sync(1.0)
+	var vp := Vector2(411.0, 914.0)
+	var holder := _painted_screen(vp, true)
+	var screen: WikiScreen = holder["screen"]
+	screen.open(WikiModel.LEAGUE, "")
+	screen.push(WikiModel.TEAM, "ENG-MUN1")
+	screen.push(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
+	WikiHeader.paint(screen)
+	assert_almost_eq(screen.design_vp().x, 411.0, 0.5, "the portrait viewport moved")
+	assert_false(WikiHeader.compact(screen), "the portrait phone fell into compact mode")
+	var m: Dictionary = WikiHeader.metrics(vp, false, true, false, true)
+	assert_almost_eq(float(m["head"]), 207.0, 0.01, "the portrait touch header moved")
+	assert_almost_eq(float(m["crumb_h"]), 44.0, 0.01,
+		"the portrait touch crumb row is not 44 units")
+	_assert_header_bands(screen, vp, m, true)
+	for raw in _crumb_doors(screen):
+		var r: Rect2 = (raw as Dictionary)["rect"]
+		assert_almost_eq(r.size.y, 44.0, 0.01, "a portrait touch crumb pill is not 44 units tall")
+	var sub: Label = _visible_label_for(screen.chrome, str(screen.page_data.get("subtitle", "")))
+	assert_not_null(sub, "the portrait header painted no subtitle")
+	assert_lte(_glyph_box(sub).end.x, vp.x - ResponsiveGrid.MARGIN + 0.5,
+		"the portrait subtitle ran past the page column")
+	var lane: Rect2 = WikiNavBand.band_rect_at(screen, vp)
+	assert_almost_eq(lane.position.y, float(m["head"]), 0.5,
+		"the portrait jump band drifted from the header")
+	assert_almost_eq(WikiHeader.body_for(screen).position.y, lane.end.y, 0.5,
+		"the portrait body drifted from the jump band")
+	_assert_nav_aligned(screen, vp, float(m["head"]))
+	_drop_painted(holder)
+	TestUiGridProbe.sync(1.0)
+
+
+func test_a_deep_breadcrumb_trail_keeps_its_most_recent_pills() -> void:
+	TestUiGridProbe.sync(1.0)
+	var vp := Vector2(411.0, 914.0)
+	var holder := _painted_screen(vp, true)
+	var screen: WikiScreen = holder["screen"]
+	screen.open(WikiModel.LEAGUE, "")
+	for club in ["ENG-MUN1", "ENG-MCI1", "ENG-ARS1", "ENG-CHE1", "ENG-LIV1",
+			"ENG-IPS1", "ENG-TOT1", "ENG-BUR1"]:
+		screen.push(WikiModel.TEAM, str(club))
+	WikiHeader.paint(screen)
+	var trail: Array = screen.crumb_pages()
+	assert_gte(trail.size(), 8, "the deep trail did not grow")
+	var doors: Array = _crumb_doors(screen)
+	assert_gte(doors.size(), 1, "the deep trail painted no crumb pills")
+	assert_lt(doors.size(), trail.size(), "the deep trail did not collapse on the portrait page")
+	assert_eq(_visible_label_count(screen.chrome, "…"), 1,
+		"the collapsed trail lost its truncation cue")
+	var first_index: int = trail.size() - doors.size()
+	for j in range(doors.size()):
+		var door: Dictionary = doors[j]
+		assert_eq(int(door["index"]), first_index + j,
+			"the collapsed trail dropped a recent ancestor out of order")
+		var r: Rect2 = door["rect"]
+		assert_almost_eq(r.position.y, float(WikiHeader.metrics(vp, false, true, false,
+			true)["crumb_top"]), 0.5, "a collapsed crumb pill left the crumb band")
+		assert_gte(r.position.x, ResponsiveGrid.MARGIN - 0.01,
+			"a collapsed crumb pill left the page column")
+		assert_lte(r.end.x, vp.x - ResponsiveGrid.MARGIN + 0.5,
+			"a collapsed crumb pill ran past the right edge")
+		if j > 0:
+			var prev: Rect2 = (doors[j - 1] as Dictionary)["rect"]
+			assert_lte(prev.end.x, r.position.x + 0.01, "two crumb pills overlapped")
+	var pick: Dictionary = doors[doors.size() - 1]
+	var pick_index: int = int(pick["index"])
+	var want: Dictionary = trail[pick_index]
+	screen.click(str(pick["id"]))
+	assert_eq(screen.stack.size(), pick_index + 1,
+		"a collapsed crumb click did not walk back to its original stack depth")
+	assert_eq(str(screen.current()["page"]), str(want["page"]),
+		"a collapsed crumb click opened the wrong page kind")
+	assert_eq(str(screen.current()["id"]), str(want["id"]),
+		"a collapsed crumb click opened the wrong page id")
+	_drop_painted(holder)
+	TestUiGridProbe.sync(1.0)
+
+
+func test_an_extra_long_crumb_pill_fits_the_page_column() -> void:
+	TestUiGridProbe.sync(1.0)
+	var font: Font = UiTheme.bold()
+	var player_id := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var trail: Array = [{"page": WikiModel.PLAYER, "id": player_id}]
+	var plan: Dictionary = WikiHeaderCrumbs.plan(trail, font, 50.0)
+	assert_false(bool(plan["cue"]), "a single crumb claimed hidden ancestors")
+	var pills: Array = plan["pills"]
+	assert_eq(pills.size(), 1, "the extra-long single crumb was dropped")
+	var pill: Dictionary = pills[0]
+	assert_lte(float(pill["width"]), 50.0 + 0.01,
+		"the extra-long crumb pill ran past the remaining room")
+	assert_ne(str(pill["label"]), WikiModel.label(WikiModel.PLAYER, player_id),
+		"the extra-long crumb label was not fitted to the remaining room")
+	TestUiGridProbe.sync(1.0)
+
+
+func test_the_nav_band_picker_and_jump_start_under_the_measured_header() -> void:
+	TestUiGridProbe.sync(1.0)
+	wiki.touch = false
+	wiki.ui_scale = 1.0
+	wiki.search.state.expanded = false
+	wiki.search.blur()
+	wiki.open(WikiModel.LEAGUE, "")
+	WikiHeader.paint(wiki)
+	var vp: Vector2 = wiki.design_vp()
+	_assert_nav_aligned(wiki, vp, 168.0)
+	wiki.push(WikiModel.TEAM, "ENG-MUN1")
+	wiki.push(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
+	WikiHeader.paint(wiki)
+	var m: Dictionary = WikiHeader.metrics(vp, false, false, false, true)
+	assert_almost_eq(float(m["head"]), 179.0, 0.01, "the depth-2 header height moved")
+	_assert_nav_aligned(wiki, vp, float(m["head"]))
+	wiki.open(WikiModel.LEAGUE, "")
+	wiki.touch = false
+	wiki.ui_scale = 1.0
+
+
+func _bar_row(slot: String) -> Dictionary:
+	for raw in wiki.body.rows():
+		var row: Dictionary = raw
+		if str(row.get("k", "")) == "bar" and str(row.get("slot_key", "")) == slot:
+			return row
+	return {}
+
+
+func _drawer_rows() -> Array:
+	var out: Array = []
+	for raw in wiki.body.rows():
+		if str((raw as Dictionary).get("k", "")) == "drawer":
+			out.append(raw)
+	return out
+
+
+func _drawer_for(slot: String, screen: WikiScreen = null) -> Dictionary:
+	var target: WikiScreen = screen if screen != null else wiki
+	for raw in target.body.rows():
+		var row: Dictionary = raw
+		if str(row.get("k", "")) == "drawer" and str(row.get("slot_key", "")) == slot:
+			return row
+	return {}
+
+
+func test_a_scale_bar_toggles_one_drawer_without_sql_and_keeps_scroll() -> void:
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	var bar := _bar_row("club:style_press")
+	assert_false(bar.is_empty(), "the club page laid out no press bar")
+	var target: float = maxf((bar["rect"] as Rect2).position.y - 20.0, 0.0)
+	wiki.body.scroll_to(target)
+	PLDatabase.query_count = 0
+	var before: float = wiki.body.scroll
+	wiki.click("bar:toggle:club:style_press")
+	assert_eq(str(wiki.state.open_bar), "club:style_press",
+		"the bar toggle did not open the drawer")
+	assert_eq(PLDatabase.query_count, 0, "opening a bar drawer ran SQL")
+	var rows: Array = wiki.body.rows()
+	var index := -1
+	for i in range(rows.size()):
+		var row: Dictionary = rows[i]
+		if str(row.get("k", "")) == "bar" \
+				and str(row.get("slot_key", "")) == "club:style_press":
+			index = i
+			break
+	assert_gte(index, 0, "the open bar went missing from the layout")
+	assert_true(bool((rows[index] as Dictionary)["open"]),
+		"the bar did not mark itself open")
+	var drawers := _drawer_rows()
+	assert_eq(drawers.size(), 1, "the page did not keep exactly one drawer")
+	var drawer: Dictionary = drawers[0]
+	assert_eq(str(drawer["slot_key"]), "club:style_press",
+		"the drawer opened for another slot")
+	assert_almost_eq((drawer["rect"] as Rect2).position.y,
+		(rows[index]["rect"] as Rect2).end.y, 0.01,
+		"the drawer did not sit directly beneath the bar")
+	assert_true(str(drawer["detail"]).contains("Press reach:"),
+		"the drawer lost its live press note")
+	assert_almost_eq(wiki.body.scroll, before, 0.5,
+		"opening a visible drawer moved the scroll")
+	wiki.click("bar:toggle:club:style_line")
+	assert_eq(str(wiki.state.open_bar), "club:style_line",
+		"a second bar did not take over the drawer")
+	assert_eq(_drawer_rows().size(), 1, "two drawers opened at once")
+	wiki.click("bar:toggle:club:style_line")
+	assert_eq(str(wiki.state.open_bar), "", "toggling the bar again did not close it")
+	assert_eq(_drawer_rows().size(), 0, "the closed drawer stayed laid out")
+	assert_eq(PLDatabase.query_count, 0, "toggling bar drawers ran SQL")
+	wiki.open(WikiModel.LEAGUE, "")
+
+
+func test_a_tap_opens_the_bar_drawer_and_the_close_control_closes_it() -> void:
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	var bar := _bar_row("club:style_press")
+	assert_false(bar.is_empty(), "the club page lost its press bar")
+	var rect: Rect2 = bar["rect"]
+	wiki.body.scroll_to(maxf(rect.position.y - 12.0, 0.0))
+	var point: Vector2 = wiki.body.position + rect.position \
+		+ Vector2(rect.size.x - 24.0, 10.0) - Vector2(0.0, wiki.body.scroll)
+	assert_true(wiki.tap(point), "the bar row did not answer a tap")
+	assert_eq(str(wiki.state.open_bar), "club:style_press",
+		"the tap did not open the press drawer")
+	var drawer := _drawer_for("club:style_press")
+	assert_false(drawer.is_empty(), "the tapped bar laid out no drawer")
+	var close: Rect2 = drawer["close"]
+	var close_point: Vector2 = wiki.body.position + (drawer["rect"] as Rect2).position \
+		+ close.position + close.size * 0.5 - Vector2(0.0, wiki.body.scroll)
+	assert_true(wiki.tap(close_point), "the drawer close control did not answer a tap")
+	assert_eq(str(wiki.state.open_bar), "", "the close control did not collapse the drawer")
+	wiki.open(WikiModel.LEAGUE, "")
+
+
+func _tap_bar_fraction(slot: String, fraction: float) -> bool:
+	var bar := _bar_row(slot)
+	if bar.is_empty():
+		return false
+	var rect: Rect2 = bar["rect"]
+	wiki.body.scroll_to(clampf(rect.position.y - 40.0, 0.0, wiki.body.max_scroll()))
+	await get_tree().process_frame
+	bar = _bar_row(slot)
+	if bar.is_empty():
+		return false
+	rect = bar["rect"]
+	var content: Vector2 = rect.position + Vector2(rect.size.x * fraction, rect.size.y * 0.5)
+	return wiki.tap(wiki.body.position + content - Vector2(0.0, wiki.body.scroll))
+
+
+func _statcard_count() -> int:
+	var count := 0
+	for raw in wiki.body.rows():
+		if str((raw as Dictionary).get("k", "")) == "statcard":
+			count += 1
+	return count
+
+
+func test_tactical_bars_keep_one_drawer_and_open_the_match_drawer_on_the_right() -> void:
+	wiki.ui_scale = 1.0
+	wiki.touch = false
+	wiki.stat_hub_available = false
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	assert_true(await _tap_bar_fraction("club:style_press", 0.92),
+		"the press bar's right half did not answer a tap")
+	assert_eq(str(wiki.state.open_bar), "club:style_press",
+		"tapping the right half did not open the match-effect drawer")
+	assert_true(wiki.state.stat_expanded.is_empty(),
+		"the right half opened a stat card instead of the match-effect drawer")
+	assert_eq(_statcard_count(), 0, "the right half laid out a stat card")
+	assert_eq(_drawer_rows().size(), 1, "the match-effect drawer did not open alone")
+	assert_true(await _tap_bar_fraction("club:style_press", 0.2),
+		"the press bar's left half did not answer a tap")
+	assert_true(str(wiki.state.stat_expanded.get("metric", "")) == "club.style_press",
+		"the left half did not open the press stat card")
+	assert_eq(str(wiki.state.open_bar), "", "opening a stat card kept the match drawer open")
+	assert_eq(_drawer_rows().size(), 0, "a match drawer stayed laid out under the stat card")
+	assert_eq(_statcard_count(), 1, "the stat card did not open alone")
+	assert_true(await _tap_bar_fraction("club:style_tempo", 0.92),
+		"the tempo bar's right half did not answer a tap")
+	assert_eq(str(wiki.state.open_bar), "club:style_tempo",
+		"the right half did not switch to the tempo match drawer")
+	assert_true(wiki.state.stat_expanded.is_empty(),
+		"opening the match drawer kept the stat card open")
+	assert_eq(_statcard_count(), 0, "the stat card stayed laid out beside the match drawer")
+	assert_eq(_drawer_rows().size(), 1, "two drawers opened at once")
+	wiki.open(WikiModel.LEAGUE, "")
+
+
+func _tap_cell_point(found: Dictionary) -> Vector2:
+	var row: Dictionary = found["row"]
+	var cell: Dictionary = found["cell"]
+	var local: Rect2 = cell["rect"]
+	var content: Vector2 = (row["rect"] as Rect2).position + local.position + local.size * 0.5
+	return wiki.body.position + content - Vector2(0.0, wiki.body.scroll)
+
+
+func _cell_rect(found: Dictionary) -> Rect2:
+	var row: Dictionary = found["row"]
+	var local: Rect2 = (found["cell"] as Dictionary)["rect"]
+	var base: Rect2 = row["rect"]
+	return Rect2(base.position + local.position, local.size)
+
+
+func test_opening_and_switching_a_stat_card_keeps_the_row_and_card_in_view() -> void:
+	wiki.ui_scale = 1.0
+	wiki.touch = false
+	wiki.stat_hub_available = false
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	var lower_metric := "club.style_press"
+	assert_true(await _tap_metric("club.capacity"), "the capacity stat did not open")
+	var found := _cell_for(wiki.body.rows(), lower_metric)
+	assert_false(found.is_empty(), "the lower stat vanished after opening the upper card")
+	wiki.body.scroll_to(clampf(_cell_rect(found).position.y - 10.0, 0.0,
+		wiki.body.max_scroll()))
+	await get_tree().process_frame
+	found = _cell_for(wiki.body.rows(), lower_metric)
+	assert_false(found.is_empty(), "the lower stat vanished after scrolling")
+	assert_true(wiki.tap(_tap_cell_point(found)), "the lower stat did not answer a tap")
+	assert_eq(str(wiki.state.stat_expanded.get("metric", "")), lower_metric,
+		"the lower stat did not take over the card")
+	var after := _cell_for(wiki.body.rows(), lower_metric)
+	assert_false(after.is_empty(), "the lower stat left the layout")
+	var rect := _cell_rect(after)
+	var top: float = wiki.body.scroll
+	var bottom: float = top + wiki.body.size.y
+	assert_gte(rect.position.y, top - 0.5,
+		"switching cards left the tapped row above the viewport")
+	assert_lte(rect.end.y, bottom + 0.5,
+		"switching cards left the tapped row below the viewport")
+	var card: Dictionary = {}
+	for raw in wiki.body.rows():
+		if str((raw as Dictionary).get("k", "")) == "statcard":
+			card = raw
+	assert_false(card.is_empty(), "the switched card is not laid out")
+	assert_gte((card["rect"] as Rect2).position.y, top - 0.5,
+		"the opened card sits above the viewport")
+	assert_lte((card["rect"] as Rect2).end.y, bottom + 0.5,
+		"the opened card sits below the viewport")
+	var scope_doors := 0
+	for raw in wiki.body.rows():
+		var row: Dictionary = raw
+		if not str(row.get("id", "")).begins_with("statscope:club.style_press:"):
+			continue
+		scope_doors += 1
+		assert_lte((row["rect"] as Rect2).end.y, bottom + 0.5,
+			"the scope chips sat below the viewport")
+	assert_gt(scope_doors, 0, "the opened card drew no scope chips")
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	found = _cell_for(wiki.body.rows(), lower_metric)
+	assert_false(found.is_empty(), "the low stat fixture vanished")
+	wiki.body.scroll_to(clampf(_cell_rect(found).end.y - wiki.body.size.y + 2.0, 0.0,
+		wiki.body.max_scroll()))
+	await get_tree().process_frame
+	found = _cell_for(wiki.body.rows(), lower_metric)
+	assert_true(wiki.tap(_tap_cell_point(found)), "the bottom-edge stat did not answer a tap")
+	card = {}
+	for raw in wiki.body.rows():
+		if str((raw as Dictionary).get("k", "")) == "statcard":
+			card = raw
+	assert_false(card.is_empty(), "the bottom-edge stat laid out no card")
+	assert_lte((card["rect"] as Rect2).end.y,
+		wiki.body.scroll + wiki.body.size.y + 0.5,
+		"tapping near the bottom opened the card below the viewport")
+	wiki.open(WikiModel.LEAGUE, "")
+
+
+func test_escape_collapses_the_bar_drawer_before_stepping_back() -> void:
+	wiki.open(WikiModel.LEAGUE, "")
+	wiki.push(WikiModel.TEAM, "ENG-MUN1")
+	wiki.click("bar:toggle:club:style_press")
+	assert_eq(str(wiki.state.open_bar), "club:style_press", "the drawer did not open")
+	wiki.key(KEY_ESCAPE)
+	assert_eq(str(wiki.state.open_bar), "", "escape did not collapse the drawer")
+	assert_eq(wiki.stack.size(), 2, "escape stepped back while a drawer was open")
+	assert_eq(_drawer_rows().size(), 0, "the drawer stayed laid out after escape")
+	wiki.key(KEY_ESCAPE)
+	assert_eq(wiki.stack.size(), 1, "a second escape did not step back")
+	assert_eq(str(wiki.current()["page"]), "league",
+		"the second escape landed on another page")
+	wiki.open(WikiModel.MANAGER, "ENG-MUN1")
+	wiki.click("bar:toggle:manager:patience")
+	assert_eq(str(wiki.state.open_bar), "manager:patience",
+		"the manager bar did not open")
+	wiki.key(KEY_BACKSPACE)
+	assert_eq(str(wiki.state.open_bar), "", "backspace did not collapse the manager drawer")
+	assert_eq(str(wiki.current()["page"]), "manager",
+		"backspace closed the manager page instead of its drawer")
+	wiki.open(WikiModel.LEAGUE, "")
+
+
+func test_switching_tabs_and_pages_collapses_the_drawer() -> void:
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	if WikiTabs.desktop(wiki.design_vp()):
+		wiki.click("bar:toggle:club:style_press")
+		assert_eq(str(wiki.state.open_bar), "club:style_press",
+			"the drawer did not open")
+		wiki.click("tab:SQUAD")
+		assert_eq(str(wiki.state.open_bar), "", "a tab switch kept the drawer open")
+		assert_eq(_drawer_rows().size(), 0, "a tab switch left a drawer laid out")
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	wiki.click("bar:toggle:club:style_press")
+	wiki.push(WikiModel.MANAGER, "ENG-MUN1")
+	assert_eq(str(wiki.state.open_bar), "", "a page push kept the drawer open")
+	assert_eq(_drawer_rows().size(), 0, "a page push left a drawer laid out")
+	wiki.open(WikiModel.LEAGUE, "")
+
+
+func _bottom_edge_bar(screen: WikiScreen) -> Dictionary:
+	for raw in screen.body.rows():
+		var row: Dictionary = raw
+		if str(row.get("k", "")) != "bar" or str(row.get("slot_key", "")) == "":
+			continue
+		var rect: Rect2 = row["rect"]
+		if rect.end.y > screen.body.size.y and rect.end.y <= screen.body.content_height():
+			return row
+	return {}
+
+
+func _assert_bottom_edge_bar_nudges(screen: WikiScreen) -> void:
+	screen.open(WikiModel.TEAM, "ENG-MUN1")
+	var bar := _bottom_edge_bar(screen)
+	assert_false(bar.is_empty(),
+		"no club bar reaches the viewport bottom on %s" % screen.design_vp())
+	if bar.is_empty():
+		return
+	var slot := str(bar["slot_key"])
+	var rect: Rect2 = bar["rect"]
+	screen.body.scroll_to(rect.end.y - screen.body.size.y)
+	var before: float = screen.body.scroll
+	assert_almost_eq(rect.end.y, before + screen.body.size.y, 0.5,
+		"the bar did not sit on the viewport bottom edge")
+	screen.click("bar:toggle:%s" % slot)
+	var drawer := _drawer_for(slot, screen)
+	assert_false(drawer.is_empty(), "the bottom-edge bar laid out no drawer")
+	if drawer.is_empty():
+		return
+	assert_gt(screen.body.scroll, before,
+		"a bottom-edge bar's drawer left the scroll unmoved")
+	assert_lte((drawer["rect"] as Rect2).end.y,
+		screen.body.scroll + screen.body.size.y + 0.5,
+		"the nudge left the bottom-edge drawer below the viewport")
+
+
+func test_opening_a_drawer_below_the_viewport_nudges_scroll_just_enough() -> void:
+	for test in [[Vector2(1280.0, 720.0), false], [Vector2(913.0, 411.0), true]]:
+		var holder := _painted_screen(test[0], test[1])
+		_assert_bottom_edge_bar_nudges(holder["screen"])
+		_drop_painted(holder)
+	wiki.open(WikiModel.LEAGUE, "")
+
+func _cell_for(rows: Array, metric: String) -> Dictionary:
+	for ri in range(rows.size()):
+		var row: Dictionary = rows[ri]
+		for raw in row.get("stat_cells", []):
+			var cell: Dictionary = raw
+			var stat: Dictionary = cell.get("stat", {})
+			if str(stat.get("metric", "")) == metric:
+				return {"index": ri, "row": row, "cell": cell}
+	return {}
+
+
+func _door_id(prefix: String) -> String:
+	for raw in wiki.body.rows():
+		var row: Dictionary = raw
+		if str(row.get("k", "")) != "door":
+			continue
+		var found := str(row.get("id", ""))
+		if found.begins_with(prefix):
+			return found
+	return ""
+
+
+func _tap_metric(metric: String) -> bool:
+	var found := _cell_for(wiki.body.rows(), metric)
+	if found.is_empty():
+		return false
+	var row: Dictionary = found["row"]
+	wiki.body.scroll_to(clampf((row["rect"] as Rect2).position.y - 40.0, 0.0,
+		wiki.body.max_scroll()))
+	await get_tree().process_frame
+	found = _cell_for(wiki.body.rows(), metric)
+	if found.is_empty():
+		return false
+	row = found["row"]
+	var cell: Dictionary = found["cell"]
+	var local: Rect2 = cell["rect"]
+	var content := (row["rect"] as Rect2).position + local.position + local.size * 0.5
+	var p: Vector2 = wiki.body.position + content - Vector2(0.0, wiki.body.scroll)
+	return wiki.tap(p)
+
+
+func test_the_catalog_covers_every_metric_with_copy_and_routing() -> void:
+	var ids := StatMetrics.all_ids()
+	assert_eq(ids.size(), 91, "the metric catalogue lost a metric")
+	var units := ["money", "count", "coefficient", "grade", "attribute", "axis", "rating", "rank"]
+	var formats := ["money", "int", "decimal2", "decimal1", "grade", "percent", "axis", "rank"]
+	for raw in ids:
+		var metric := str(raw)
+		var found := StatMetricCatalog.entry(metric)
+		assert_false(found.is_empty(), "%s has no catalogue entry" % metric)
+		assert_eq(str(found.get("label", "")), StatMetrics.label(metric),
+			"%s label drifted from the metric table" % metric)
+		for field in ["meaning", "drives", "unit", "format", "short", "family_label",
+				"hub_tab", "hub_family", "hub_label", "default_scope", "direction"]:
+			assert_true(str(found.get(field, "")) != "",
+				"%s has no %s" % [metric, field])
+		assert_true(units.has(str(found.get("unit", ""))), "%s unit is unknown" % metric)
+		assert_true(formats.has(str(found.get("format", ""))), "%s format is unknown" % metric)
+		var kind := str(found.get("kind", ""))
+		assert_eq(str(found.get("hub_tab", "")),
+			"clubs" if kind == StatMetrics.CLUB else "players",
+			"%s hub tab drifted" % metric)
+	assert_eq(StatMetricCatalog.all_for(StatMetrics.CLUB).size(), 31,
+		"the club catalogue lost an entry")
+	assert_eq(StatMetricCatalog.all_for(StatMetrics.PLAYER).size(), 60,
+		"the player catalogue lost an entry")
+
+
+func test_the_catalog_copy_and_formatting_match_the_accepted_design() -> void:
+	var meanings := {
+		"club.cash": "Money the club has in the bank right now.",
+		"club.wage_bill": "The total weekly wages of every active player contract, shown for a whole season.",
+		"club.ffp_headroom": "How much room the club has before it breaks the financial fair-play loss limit over the measured seasons.",
+		"club.reputation": "How well the club is regarded in the world.",
+		"club.capacity": "How many spectators the club's stadium can hold.",
+		"club.uefa_five_year": "The club's UEFA coefficient total over the last five completed European seasons.",
+		"club.uefa_seeding": "The coefficient UEFA actually seeds the club with: the higher of its five-season total and 20% of its association's five-season total.",
+		"club.uefa_association": "The five-season UEFA coefficient of the club's national association.",
+		"club.conmebol_rank": "The club's place in the frozen 2026 CONMEBOL club ranking.",
+		"club.afc_rank": "The club's place in the AFC club order used for Asian competition seeding.",
+		"club.style_possession": "How much the side tries to keep the ball.",
+		"club.academy_facilities": "Training ground quality.",
+		"player.overall": "The player's current overall rating.",
+		"player.pac": "How quickly the player accelerates and runs.",
+		"player.market_value": "What the market would pay for the player now.",
+		"player.wage": "What the club pays him each week.",
+		"player.wage_ask": "The weekly wage he would ask for on a new deal.",
+		"player.form": "His recent match rating average over the last matches.",
+		"player.season_goals": "Goals scored in the open season.",
+	}
+	for metric in meanings.keys():
+		assert_eq(str(StatMetricCatalog.entry(str(metric)).get("meaning", "")),
+			str(meanings[metric]), "%s meaning drifted" % str(metric))
+	var ricardo := StatMetricCatalog.entry("player.crossing")
+	assert_eq(str(ricardo.get("label", "")), "CROSSING", "a detailed attribute lost its name")
+	assert_eq(str(ricardo.get("meaning", "")), "How strong the player is at crossing.",
+		"a detailed attribute lost its standard copy")
+	assert_eq(str(ricardo.get("drives", "")),
+		"It feeds his match performance and market value.", "a detailed attribute lost its drive")
+	assert_eq(StatMetricCatalog.format("club.cash", 125000000),
+		MarketCurrency.format(125000000), "money did not format through the currency helper")
+	assert_eq(StatMetricCatalog.format("club.uefa_five_year", 20.5), "20.50",
+		"a coefficient did not format to two decimals")
+	assert_eq(StatMetricCatalog.format("club.academy_facilities", 4), "4 / 5 · GOOD",
+		"an academy grade did not format as n / 5 · WORD")
+	assert_eq(StatMetricCatalog.format("club.conmebol_rank", 12), "#12",
+		"a rank metric lost its hash")
+	assert_eq(StatMetricCatalog.format("club.style_possession", 0.57), "57",
+		"a tactical axis did not format as a percentage")
+	assert_eq(StatMetricCatalog.format("player.form", 7.24), "7.2",
+		"a form rating lost one decimal")
+	assert_eq(StatMetricCatalog.format("player.overall", 91.0), "91",
+		"an attribute is not an integer string")
+	assert_eq(StatMetricCatalog.cue("club.cash", 94), "P94", "a percentile cue drifted")
+	assert_eq(StatMetricCatalog.cue("club.cash", -1), "—",
+		"a one-club cohort did not draw a dash")
+	assert_eq(StatMetricCatalog.scope_label("club.capacity", "league", "PL"),
+		"PREMIER LEAGUE", "the scope label did not name the league")
+
+
+func test_club_pages_attach_cues_and_stat_cells() -> void:
+	var page := WikiModel.page(WikiModel.TEAM, "ENG-MUN1")
+	var built := WikiBodyLayout.build(page["blocks"], 1112.0, false, false)
+	var capacity := _cell_for(built["rows"], "club.capacity")
+	assert_false(capacity.is_empty(), "the club capacity stat was not attached")
+	var point: Vector2 = (capacity["row"]["rect"] as Rect2).position \
+		+ (capacity["cell"]["rect"] as Rect2).position + Vector2(4.0, 4.0)
+	var hit := WikiStatBlock.stat_at(built["rows"], point)
+	assert_eq(str(hit.get("metric", "")), "club.capacity", "stat_at missed the capacity cell")
+	assert_eq(str(hit.get("kind", "")), "club", "stat_at lost the entity kind")
+	assert_eq(str(hit.get("id", "")), "ENG-MUN1", "stat_at lost the entity id")
+	var press := _cell_for(built["rows"], "club.style_press")
+	assert_false(press.is_empty(), "the tactical press bar lost its stat")
+	var bar_row: Dictionary = press["row"]
+	assert_true(str(bar_row.get("k", "")) == "bar", "the tactical stat was not a bar row")
+	assert_true(str((bar_row.get("meta", {}) as Dictionary).get("cue", "")) != "",
+		"the tactical bar did not build its cue")
+	var summary_metrics: Array = []
+	for raw in page["blocks"]:
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "kv" and bool(block.get("card", false)):
+			for item in block["items"]:
+				var stat := WikiStatCues.kv_stat(item)
+				if not stat.is_empty():
+					summary_metrics.append(str(stat.get("metric", "")))
+	assert_in("club.season_position", summary_metrics, "the summary lost position")
+	assert_in("club.capacity", summary_metrics, "the summary lost capacity")
+
+
+func test_player_pages_attach_cues_to_bars_value_and_full_grid() -> void:
+	var player_id := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var simple := WikiModel.page(WikiModel.PLAYER, player_id, "SIMPLIFIED")
+	var bars: Dictionary = {}
+	var grid: Dictionary = {}
+	for raw in simple["blocks"]:
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "bars":
+			bars = block
+		elif str(block.get("k", "")) == "grid":
+			grid = block
+	assert_false(bars.is_empty(), "the simplified player page lost its bars")
+	var first_bar: Array = (bars["items"] as Array)[0]
+	var meta: Dictionary = first_bar[2]
+	assert_eq(str((meta.get("stat", {}) as Dictionary).get("metric", "")), "player.pac",
+		"the pace bar lost its metric")
+	var built := WikiBodyLayout.build([bars], 800.0, false, false)
+	var bar_row: Dictionary = built["rows"][0]
+	assert_true(str(((bar_row.get("meta", {}) as Dictionary).get("cue", ""))).begins_with("P"),
+		"the pace bar did not paint a percentile cue")
+	assert_false((bar_row.get("stat_cells", []) as Array).is_empty(),
+		"the pace bar lost its stat tap cell")
+	var deals := WikiPlayerDeals.value_blocks(WikiModel.repo().player(player_id), player_id)
+	var value_kv := {}
+	for raw in deals:
+		if str((raw as Dictionary).get("k", "")) == "kv":
+			value_kv = raw
+	var value_items: Array = value_kv.get("items", [])
+	assert_eq(str(WikiStatCues.kv_stat(value_items[0]).get("metric", "")),
+		"player.market_value", "the VALUE row lost its metric")
+	assert_eq(str(WikiStatCues.kv_stat(value_items[1]).get("metric", "")),
+		"player.wage_ask", "the WAGE ASK row lost its metric")
+	var full := WikiModel.page(WikiModel.PLAYER, player_id, "FULL")
+	var full_grid: Dictionary = {}
+	for raw in full["blocks"]:
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "grid":
+			full_grid = block
+	assert_false(full_grid.is_empty(), "the FULL player page lost its grid")
+	var full_built := WikiBodyLayout.build([full_grid], 1112.0, false, false)
+	var cross := _cell_for(full_built["rows"], "player.crossing")
+	assert_false(cross.is_empty(), "a FULL attribute cell lost its cue")
+	var cross_row: Dictionary = cross["row"]
+	var first_meta: Dictionary = ((cross_row["groups"] as Array)[0]["cells"][0] as Array)[3]
+	assert_true(str(first_meta.get("cue", "")).begins_with("P"),
+		"the FULL grid did not build a percentile cue")
+
+
+func test_kv_cues_sit_beside_values_and_drop_to_their_own_line_when_narrow() -> void:
+	var stat := WikiStatCues.stat_for("club.capacity", "ENG-MUN1")
+	assert_false(stat.is_empty(), "the capacity stat fixture is unavailable")
+	var block := {"k": "kv", "items": [["CAPACITY", "60,704", false, "", stat]]}
+	var wide := WikiBodyLayout.build([block], 400.0, false, false)
+	var wide_row: Dictionary = wide["rows"][0]
+	assert_almost_eq((wide_row["rect"] as Rect2).size.y, 48.0, 0.01,
+		"a wide kv cue changed the row height")
+	var node := WikiRow.new()
+	add_child(node)
+	node.size = Vector2(400.0, 48.0)
+	node.show_row(wide_row, false)
+	var key := node.get_node("Key0") as Label
+	var val := node.get_node("Val0") as Label
+	var cue := node.get_node_or_null("Cue0") as Label
+	assert_not_null(cue, "a wide kv stat drew no cue")
+	assert_eq(val.text, "60,704", "the kv value text drifted")
+	assert_eq(key.text, "CAPACITY", "the kv key text drifted")
+	assert_eq(cue.text, stat_text(stat, ""), "the kv cue text drifted")
+	assert_eq(cue.get_theme_font_size("font_size"), 10, "the kv cue size drifted")
+	assert_true(cue.get_theme_color("font_color").is_equal_approx(UiTheme.color(&"dim")),
+		"a closed kv cue is not dim")
+	assert_lte(val.position.x + val.size.x, cue.position.x - 8.0 + 0.5,
+		"the kv value ran into its cue")
+	node.queue_free()
+	var narrow := WikiBodyLayout.build([block], 100.0, false, false)
+	var narrow_row: Dictionary = narrow["rows"][0]
+	assert_almost_eq((narrow_row["rect"] as Rect2).size.y, 62.0, 0.01,
+		"a narrow kv cue did not add its 14-unit line")
+	var narrow_node := WikiRow.new()
+	add_child(narrow_node)
+	narrow_node.size = Vector2(100.0, 62.0)
+	narrow_node.show_row(narrow_row, false)
+	var narrow_val := narrow_node.get_node("Val0") as Label
+	var narrow_cue := narrow_node.get_node_or_null("Cue0") as Label
+	assert_not_null(narrow_cue, "a narrow kv stat drew no cue")
+	assert_gt(narrow_cue.position.y, narrow_val.position.y, "the narrow cue stayed beside the value")
+	narrow_node.queue_free()
+	var opened := WikiBodyLayout.build([block], 400.0, false, false, "", "club.capacity")
+	var open_node := WikiRow.new()
+	add_child(open_node)
+	open_node.size = Vector2(400.0, 48.0)
+	open_node.show_row(opened["rows"][0], false)
+	var open_cue := open_node.get_node("Cue0") as Label
+	assert_true(open_cue.text.ends_with("▲"), "an open stat cue lost its up mark")
+	assert_true(open_cue.get_theme_color("font_color").is_equal_approx(UiTheme.color(&"gold")),
+		"an open stat cue is not gold")
+	open_node.queue_free()
+	assert_eq(WikiStatCues.cue_text({"metric": "club.capacity", "percentile": -1}, ""),
+		"—", "a one-club cohort did not draw a dash")
+
+
+func stat_text(stat: Dictionary, open_metric: String) -> String:
+	return WikiStatCues.cue_text(stat, open_metric)
+
+
+func test_tapping_a_stat_opens_one_card_and_switching_scope_updates_it() -> void:
+	wiki.ui_scale = 1.0
+	wiki.touch = false
+	wiki.stat_hub_available = false
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	assert_true(await _tap_metric("club.capacity"), "the capacity stat did not answer a tap")
+	assert_eq(str(wiki.state.stat_expanded.get("metric", "")), "club.capacity",
+		"the tapped stat was not remembered")
+	var cards := 0
+	var card: Dictionary = {}
+	for row in wiki.body.rows():
+		if str((row as Dictionary).get("k", "")) == "statcard":
+			cards += 1
+			card = row
+	assert_eq(cards, 1, "tapping a stat did not insert exactly one card")
+	assert_eq(str(card.get("label", "")), "CAPACITY", "the card header lost its label")
+	assert_true(str(card.get("meaning", "")).contains("How many spectators"),
+		"the card lost its meaning copy")
+	assert_true(str(card.get("compare", "")).contains("RANK #"),
+		"the card lost its rank line")
+	assert_true(str(card.get("distribution", "")).contains("MEDIAN"),
+		"the card lost its median and average line")
+	var rendered := WikiRow.new()
+	add_child(rendered)
+	rendered.size = (card["rect"] as Rect2).size
+	rendered.show_row(card, false)
+	assert_not_null(rendered.get_node_or_null("Meaning"), "the card painted no meaning")
+	assert_not_null(rendered.get_node_or_null("Compare"), "the card painted no comparison")
+	assert_not_null(rendered.get_node_or_null("Distribution"), "the card painted no distribution")
+	rendered.queue_free()
+	assert_eq(_door_id("stathub:"), "", "a leaderboard door appeared without the hub")
+	var scope_door := _door_id("statscope:club.capacity:country")
+	assert_true(scope_door != "", "the card lost its country scope chip")
+	var before: float = wiki.body.scroll
+	wiki.click(scope_door)
+	assert_eq(str(wiki.state.stat_expanded.get("scope", "")), "country",
+		"the scope chip did not switch the card scope")
+	assert_true(str(wiki.state.stat_expanded.get("metric", "")) == "club.capacity",
+		"the scope chip changed the stat")
+	var after_card: Dictionary = {}
+	for row in wiki.body.rows():
+		if str((row as Dictionary).get("k", "")) == "statcard":
+			after_card = row
+	assert_true(str(after_card.get("compare", "")).contains("ENGLAND"),
+		"the scope switch did not read the country cohort")
+	assert_almost_eq(wiki.body.scroll, before, 0.5, "switching scope moved the scroll")
+	assert_true(await _tap_metric("club.capacity"), "the same stat did not answer the second tap")
+	assert_true(wiki.state.stat_expanded.is_empty(), "a second tap did not close the card")
+	for row in wiki.body.rows():
+		assert_ne(str((row as Dictionary).get("k", "")), "statcard",
+			"the closed card stayed laid out")
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	assert_true(await _tap_metric("club.season_points"), "another stat did not open")
+	var point: Dictionary = _cell_for(wiki.body.rows(), "club.season_points")
+	assert_false(point.is_empty(), "the second stat cell vanished")
+	wiki.open(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
+	await get_tree().process_frame
+	assert_true(wiki.state.stat_expanded.is_empty(), "a page change kept the open card")
+
+
+func test_view_leaderboard_shows_only_with_the_hub_and_emits_the_request() -> void:
+	var player_id := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	wiki.ui_scale = 1.0
+	wiki.touch = false
+	wiki.stat_hub_available = false
+	wiki.open(WikiModel.PLAYER, player_id)
+	await get_tree().process_frame
+	assert_true(await _tap_metric("player.overall"), "the overall stat did not answer a tap")
+	assert_eq(_door_id("stathub:"), "", "the hub door showed when unavailable")
+	assert_true(await _tap_metric("player.overall"), "the open stat did not close")
+	wiki.stat_hub_available = true
+	assert_true(await _tap_metric("player.overall"), "the stat did not reopen for the hub")
+	var door := _door_id("stathub:")
+	assert_true(door != "", "the reachable hub drew no VIEW LEADERBOARD door")
+	assert_true(str(wiki.state.stat_expanded.get("scope", "")) == "position_league",
+		"the player card did not default to the position league")
+	var position := str(wiki.state.stat_expanded.get("position", ""))
+	assert_true(position != "", "the player card lost its position family")
+	var sent: Array = []
+	wiki.stat_hub_requested.connect(func(metric: String, scope: String, pos: String) -> void:
+		sent.append([metric, scope, pos]))
+	wiki.click(door)
+	assert_eq(sent.size(), 1, "VIEW LEADERBOARD did not emit exactly one request")
+	assert_eq(str(sent[0][0]), "player.overall", "the request lost its metric")
+	assert_eq(str(sent[0][1]), "position_league", "the request lost its scope")
+	assert_eq(str(sent[0][2]), position, "the request lost its position")
+	wiki.ui_scale = 1.0
+	wiki.touch = false
+	wiki.stat_hub_available = false
+	wiki.open(WikiModel.LEAGUE, "")
+
+
+func test_touch_cue_cells_meet_the_finger_floor() -> void:
+	var player_id := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var simple := WikiModel.page(WikiModel.PLAYER, player_id, "SIMPLIFIED")
+	var bars: Dictionary = {}
+	for raw in simple["blocks"]:
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "bars":
+			bars = block
+	var built := WikiBodyLayout.build([bars], 360.0, false, true)
+	for raw in built["rows"]:
+		var row: Dictionary = raw
+		if str(row.get("k", "")) != "bar":
+			continue
+		for raw_cell in row.get("stat_cells", []):
+			var rect: Rect2 = (raw_cell as Dictionary)["rect"]
+			assert_gte(rect.size.y, 44.0, "a touch bar cell is under a finger")
+	var full := WikiModel.page(WikiModel.PLAYER, player_id, "FULL")
+	var grid: Dictionary = {}
+	for raw in full["blocks"]:
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "grid":
+			grid = block
+	var grid_built := WikiBodyLayout.build([grid], 360.0, false, true)
+	var cells := 0
+	for raw in grid_built["rows"]:
+		var row: Dictionary = raw
+		if str(row.get("k", "")) != "gridrow":
+			continue
+		for raw_cell in row.get("stat_cells", []):
+			var rect: Rect2 = (raw_cell as Dictionary)["rect"]
+			assert_gte(rect.size.y, 44.0, "a touch grid cell is under a finger")
+			cells += 1
+	assert_gt(cells, 10, "the touch grid laid out no stat cells")
+
+
+func test_a_data_refresh_keeps_the_card_and_a_tab_change_clears_it() -> void:
+	wiki.ui_scale = 1.0
+	wiki.touch = false
+	wiki.stat_hub_available = false
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	assert_true(await _tap_metric("club.capacity"), "the capacity stat did not open")
+	wiki.state.changed.emit("data")
+	await get_tree().process_frame
+	assert_eq(str(wiki.state.stat_expanded.get("metric", "")), "club.capacity",
+		"a data refresh dropped the open stat")
+	var cards := 0
+	for row in wiki.body.rows():
+		if str((row as Dictionary).get("k", "")) == "statcard":
+			cards += 1
+	assert_eq(cards, 1, "a data refresh dropped or duplicated the card")
+	if wiki.sync.set_tab("SQUAD"):
+		assert_true(wiki.state.stat_expanded.is_empty(),
+			"a tab change kept the open stat card")
+	wiki.open(WikiModel.LEAGUE, "")
+
+
+func test_ranking_sections_stay_hidden_without_an_active_continental_save() -> void:
+	assert_eq(WikiTabs.section_tab("team", "CONMEBOL RANKING", "SQUAD"), "OVERVIEW",
+		"CONMEBOL RANKING is not mapped to OVERVIEW")
+	assert_eq(WikiTabs.section_tab("team", "AFC ORDER", "SQUAD"), "OVERVIEW",
+		"AFC ORDER is not mapped to OVERVIEW")
+	var page := WikiModel.page(WikiModel.TEAM, "ENG-MUN1")
+	for raw in page["blocks"]:
+		var text := str((raw as Dictionary).get("text", ""))
+		assert_false(text == "CONMEBOL RANKING" or text == "AFC ORDER",
+			"a snapshot club page drew a continental ranking section")

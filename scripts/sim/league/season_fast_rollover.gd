@@ -50,6 +50,8 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 
 	outcome["settled"] = SeasonSettle.apply_hemisphere(season, comps)
 	trace.append("settle")
+	if hemisphere == SeasonHemisphere.EUROPE:
+		outcome["links"] = ClubLinkSeason.rollover(season.save, index, from_date)
 
 
 	outcome["archived"] = SeasonArchive.archive_cycle(season, comps, played_index)
@@ -70,6 +72,10 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 
 	outcome["contracts"] = MarketContracts.review(season.save, index, from_date, comps)
 	trace.append("contracts")
+
+
+	outcome["replenished"] = FastSquadReplenish.apply(season.save, index, from_date, comps)
+	trace.append("fast_replenish")
 
 
 	outcome["cleared"] = _clear_live(season, hemisphere, comps)
@@ -98,6 +104,7 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 		"archived_players": int(outcome.get("archived_players", 0)),
 		"coefficients": outcome.get("coefficients", 0),
 		"aged": outcome.get("aged", {}), "contracts": outcome.get("contracts", {}),
+		"replenished": outcome.get("replenished", {}),
 		"cleared": int(outcome.get("cleared", 0)),
 		"pools": outcome.get("pools", 0),
 		"fixtures": int(outcome.get("fixtures", 0)),

@@ -63,6 +63,16 @@ static func _club_checks(found: Array, index: StatCohortIndex, club_id: String) 
 			var uefa := index.reading("club.uefa_five_year", club_id, "continent")
 			_same(found, "club.uefa_five_year", float(uefa.get("value", -1.0)),
 				float(five[club_id]))
+			var assoc_five := LeagueUefaCoefficients.five_year(save, save.season_index())
+			var iso := LeagueUefa.association_of(club_id)
+			if assoc_five.has(iso):
+				var assoc := index.reading("club.uefa_association", club_id, "continent")
+				_same(found, "club.uefa_association", float(assoc.get("value", -1.0)),
+					float(assoc_five[iso]))
+				var seeding := index.reading("club.uefa_seeding", club_id, "continent")
+				_same(found, "club.uefa_seeding", float(seeding.get("value", -1.0)),
+					LeagueUefaCoefficients.seeding_value(float(five[club_id]),
+						float(assoc_five[iso])))
 	var table := LeagueLedger.club_record(club_id)
 	if not table.is_empty():
 		var position := index.reading("club.season_position", club_id, "league")

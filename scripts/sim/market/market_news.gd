@@ -21,7 +21,13 @@ const FFP_EMBARGO := "ffp_embargo"
 const FFP_LIFT := "ffp_lift"
 const FFP_BOOK := "ffp_book"
 const FFP_CLEAR := "ffp_clear"
+const LINK_AFFILIATION_FORMED := "link_affiliation_formed"
+const LINK_AFFILIATION_ENDED := "link_affiliation_ended"
+const LINK_PACT_FORMED := "link_pact_formed"
+const LINK_PACT_ENDED := "link_pact_ended"
 const FFP_KINDS := [FFP_EMBARGO, FFP_LIFT, FFP_BOOK, FFP_CLEAR]
+const LINK_KINDS := [LINK_AFFILIATION_FORMED, LINK_AFFILIATION_ENDED, LINK_PACT_FORMED,
+	LINK_PACT_ENDED]
 const LISTING_KINDS := [SHED, RELISTED, RELEASED]
 const WAR_KINDS := [INTEREST_OPEN, BID_RAISED, BID_WITHDRAWN, WAR_RESOLVED, WAR_COLLAPSED,
 	WAR_BLOCKED]
@@ -68,6 +74,15 @@ static func listing(kind: String, club_id: String, player_id: String, competitio
 static func ffp(kind: String, club_id: String, points: int, date: String,
 		season: int = -1) -> bool:
 	return MarketNewsWrite.ffp(kind, club_id, points, date, season)
+
+
+static func club_link(kind: String, parent_id: String, feeder_id: String,
+		date: String) -> bool:
+	return MarketNewsWrite.club_link(kind, parent_id, feeder_id, date)
+
+
+static func kind_label(kind: String) -> String:
+	return MarketNewsFeed.kind_label(kind)
 
 
 static func count(season_index: int = -1) -> int:

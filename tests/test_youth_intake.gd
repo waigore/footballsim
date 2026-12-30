@@ -378,3 +378,18 @@ func test_the_scottish_four_tier_save_rolls_over_two_seasons() -> void:
 	assert_eq(season.save.status(), "in_progress", "season three did not open for business")
 	_assert_scottish_season(season, 2, full, sizes, "season three")
 	season.close()
+
+
+func test_youth_nationality_maps_every_shipped_nation_and_falls_back() -> void:
+	var cases := [
+		[{"competition_id": "J1L", "country": "JPN"}, "Japan"],
+		[{"competition_id": "KL1", "country": "KOR"}, "South Korea"],
+		[{"competition_id": "ALM", "country": "AUS"}, "Australia"],
+		[{"country": "NZL"}, "New Zealand"],
+		[{"competition_id": "PL", "country": "ENG"}, "England"],
+		[{"country": "Atlantis"}, "Default"],
+	]
+	for raw in cases:
+		var held: Array = raw
+		assert_eq(YouthIntake._nationality(held[0] as Dictionary), str(held[1]),
+			"the youth nation mapping did not resolve %s" % str(held[0]))

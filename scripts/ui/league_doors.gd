@@ -71,10 +71,13 @@ static func _typed(screen, code: int, ch: String = "") -> bool:
 	if screen.mode == screen.MODE_JOB_PICK:
 		return _type_query(screen, "job_query", code, ch)
 
-	if screen.mode == screen.MODE_STATS:
-		var typed_stats: Array = LeagueTextField.type_name(str(screen.state.stats_filter.get("team", "")), code)
+	if screen.mode == LeagueScreen.MODE_STATS:
+		var tab := str(screen.state.stats_filter.get("tab", "matchdays"))
+		var key := "query" if tab == "clubs" or tab == "players" else "team"
+		var typed_stats: Array = LeagueTextField.type_name(
+			str(screen.state.stats_filter.get(key, "")), code)
 		if bool(typed_stats[0]):
-			screen.state.stats_filter["team"] = str(typed_stats[1])
+			screen.state.stats_filter[key] = str(typed_stats[1])
 			screen.refresh()
 			return true
 	if screen.mode != screen.MODE_REPORT or code < KEY_1 or code > KEY_9:
@@ -211,15 +214,27 @@ static func back(screen) -> void:
 		return
 	if screen.mode == screen.MODE_CUP_DRAW:
 		LeagueCupDoors.leave_draw(screen)
+	if screen.mode == LeagueScreen.MODE_STATS and screen.nav.is_empty() \
+			and not screen.state.stats_return.is_empty():
+		LeagueStatsActions.leave_to_wiki(screen)
+		return
 	if screen.nav.is_empty():
 		return
-	LeagueNavStack.restore(screen, screen.nav.pop())
+	var entry: Dictionary = screen.nav.pop()
+	if screen.mode == LeagueScreen.MODE_STATS \
+			and str(entry.get("mode", LeagueScreen.MODE_STATS)) != LeagueScreen.MODE_STATS:
+		screen.state.stats_filter["focus"] = {}
+		screen.state.stats_filter["focus_scroll"] = false
+	LeagueNavStack.restore(screen, entry)
 
 
 static func can_back(screen) -> bool:
 	if screen.mode == screen.MODE_WIZARD or screen.mode == screen.MODE_LOAD:
 		return true
 	if screen.season == null:
+		return true
+	if screen.mode == LeagueScreen.MODE_STATS and screen.nav.is_empty() \
+			and not screen.state.stats_return.is_empty():
 		return true
 	return not screen.nav.is_empty()
 
@@ -233,6 +248,9 @@ static func open_hub(screen) -> void:
 
 static func go(screen, next: String) -> void:
 	if next != screen.mode:
+		if screen.mode == LeagueScreen.MODE_STATS:
+			screen.state.stats_filter["focus"] = {}
+			screen.state.stats_filter["focus_scroll"] = false
 		screen.pages.push_page()
 		LeagueMarketNotice.clear(screen)
 	screen.mode = next
