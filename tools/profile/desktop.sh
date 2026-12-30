@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hot CPU profiling on stock Godot 4.7 (desktop), with an optional Tracy tier.
+# Hot CPU profiling on stock Godot 4.8 (desktop), with an optional Tracy tier.
 #
 #   tools/profile/desktop.sh <scenario> [--backend auto|remote|tracy] \
 #       [--windowed|--headless] [--seed N] [--out DIR] [--compare base.json] \

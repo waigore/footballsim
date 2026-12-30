@@ -99,7 +99,7 @@ def _self_test() -> int:
                         "os=14 renderer=Mali-G715 cpus=9 scenario=live seed=1200")
     assert logcat is not None and logcat["model"] == "Pixel 8", logcat
     assert logcat["cpus"] == 9 and logcat["seed"] == 1200
-    assert parse_line("Godot Engine v4.7.2.stable") is None
+    assert parse_line("Godot Engine v4.8.stable") is None
     assert parse_line("PROFILE scenario=live done") is None
 
     markers = markers_from_lines([

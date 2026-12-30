@@ -1,6 +1,6 @@
 # Football Sim
 
-A broadcast-style, top-down 2D football simulator in Godot 4.7. Every player is an
+A broadcast-style, top-down 2D football simulator in Godot 4.8. Every player is an
 individual agent driven by EA SPORTS FC 26 attributes; the ball is simulated in 3D
 (x, y, height, spin), so lofted passes and shots carry real depth. Cold start opens
 the main menu (Start Sim · Settings · Quit); the default fixture is Manchester
@@ -9,7 +9,7 @@ United v Manchester City and any of the 20 Premier League clubs can play.
 ## Run
 
 ```bash
-godot --path .            # or open project.godot in Godot 4.7 and press F5
+godot --path .            # or open project.godot in Godot 4.8 and press F5
 godot --path . -- --home=ARS --away=LIV   # start a specific fixture
 ```
 

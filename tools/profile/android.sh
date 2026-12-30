@@ -6,7 +6,7 @@
 #       [--device SERIAL] [--port N] [--boot-delay SECONDS] \
 #       [--list-scenarios] [--help]
 #
-# Tier 1 `perfetto` downloads the official Godot 4.7.x Perfetto APK template
+# Tier 1 `perfetto` downloads the official Godot 4.8.x Perfetto APK template
 # into a local cache, exports a temporary copy of export_presets.cfg (the
 # committed Android Debug preset and the CI pipeline stay untouched), records a
 # .pftrace via record_android_trace, and summarizes it with trace_processor.
