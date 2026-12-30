@@ -666,6 +666,7 @@ screens:
   - scripts/ui/market_board_layout.gd
   - scripts/ui/market_board_rows.gd
   - scripts/ui/market_card_split.gd
+  - scripts/ui/market_rationale_panel.gd
   - scripts/ui/league_deal_sheet.gd
   - scripts/ui/league_war_sheet.gd
   - scripts/ui/entity_label.gd
