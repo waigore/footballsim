@@ -235,7 +235,7 @@ static func bar_cells(row: Dictionary) -> Array:
 	var rect: Rect2 = row["rect"]
 	var local := Rect2(0.0, 0.0, rect.size.x, rect.size.y)
 	if str(row.get("slot_key", "")) != "":
-		local = Rect2(rect.size.x * 0.5, 0.0, rect.size.x * 0.5, rect.size.y)
+		local = Rect2(0.0, 0.0, rect.size.x * 0.5, rect.size.y)
 	return [{"rect": local, "stat": stat}]
 
 

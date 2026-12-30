@@ -2808,8 +2808,8 @@ func test_a_tap_opens_the_bar_drawer_and_the_close_control_closes_it() -> void:
 	assert_false(bar.is_empty(), "the club page lost its press bar")
 	var rect: Rect2 = bar["rect"]
 	wiki.body.scroll_to(maxf(rect.position.y - 12.0, 0.0))
-	var point: Vector2 = wiki.body.position + rect.position + Vector2(24.0, 10.0) \
-		- Vector2(0.0, wiki.body.scroll)
+	var point: Vector2 = wiki.body.position + rect.position \
+		+ Vector2(rect.size.x - 24.0, 10.0) - Vector2(0.0, wiki.body.scroll)
 	assert_true(wiki.tap(point), "the bar row did not answer a tap")
 	assert_eq(str(wiki.state.open_bar), "club:style_press",
 		"the tap did not open the press drawer")
@@ -2820,6 +2820,141 @@ func test_a_tap_opens_the_bar_drawer_and_the_close_control_closes_it() -> void:
 		+ close.position + close.size * 0.5 - Vector2(0.0, wiki.body.scroll)
 	assert_true(wiki.tap(close_point), "the drawer close control did not answer a tap")
 	assert_eq(str(wiki.state.open_bar), "", "the close control did not collapse the drawer")
+	wiki.open(WikiModel.LEAGUE, "")
+
+
+func _tap_bar_fraction(slot: String, fraction: float) -> bool:
+	var bar := _bar_row(slot)
+	if bar.is_empty():
+		return false
+	var rect: Rect2 = bar["rect"]
+	wiki.body.scroll_to(clampf(rect.position.y - 40.0, 0.0, wiki.body.max_scroll()))
+	await get_tree().process_frame
+	bar = _bar_row(slot)
+	if bar.is_empty():
+		return false
+	rect = bar["rect"]
+	var content: Vector2 = rect.position + Vector2(rect.size.x * fraction, rect.size.y * 0.5)
+	return wiki.tap(wiki.body.position + content - Vector2(0.0, wiki.body.scroll))
+
+
+func _statcard_count() -> int:
+	var count := 0
+	for raw in wiki.body.rows():
+		if str((raw as Dictionary).get("k", "")) == "statcard":
+			count += 1
+	return count
+
+
+func test_tactical_bars_keep_one_drawer_and_open_the_match_drawer_on_the_right() -> void:
+	wiki.ui_scale = 1.0
+	wiki.touch = false
+	wiki.stat_hub_available = false
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	assert_true(await _tap_bar_fraction("club:style_press", 0.92),
+		"the press bar's right half did not answer a tap")
+	assert_eq(str(wiki.state.open_bar), "club:style_press",
+		"tapping the right half did not open the match-effect drawer")
+	assert_true(wiki.state.stat_expanded.is_empty(),
+		"the right half opened a stat card instead of the match-effect drawer")
+	assert_eq(_statcard_count(), 0, "the right half laid out a stat card")
+	assert_eq(_drawer_rows().size(), 1, "the match-effect drawer did not open alone")
+	assert_true(await _tap_bar_fraction("club:style_press", 0.2),
+		"the press bar's left half did not answer a tap")
+	assert_true(str(wiki.state.stat_expanded.get("metric", "")) == "club.style_press",
+		"the left half did not open the press stat card")
+	assert_eq(str(wiki.state.open_bar), "", "opening a stat card kept the match drawer open")
+	assert_eq(_drawer_rows().size(), 0, "a match drawer stayed laid out under the stat card")
+	assert_eq(_statcard_count(), 1, "the stat card did not open alone")
+	assert_true(await _tap_bar_fraction("club:style_tempo", 0.92),
+		"the tempo bar's right half did not answer a tap")
+	assert_eq(str(wiki.state.open_bar), "club:style_tempo",
+		"the right half did not switch to the tempo match drawer")
+	assert_true(wiki.state.stat_expanded.is_empty(),
+		"opening the match drawer kept the stat card open")
+	assert_eq(_statcard_count(), 0, "the stat card stayed laid out beside the match drawer")
+	assert_eq(_drawer_rows().size(), 1, "two drawers opened at once")
+	wiki.open(WikiModel.LEAGUE, "")
+
+
+func _tap_cell_point(found: Dictionary) -> Vector2:
+	var row: Dictionary = found["row"]
+	var cell: Dictionary = found["cell"]
+	var local: Rect2 = cell["rect"]
+	var content: Vector2 = (row["rect"] as Rect2).position + local.position + local.size * 0.5
+	return wiki.body.position + content - Vector2(0.0, wiki.body.scroll)
+
+
+func _cell_rect(found: Dictionary) -> Rect2:
+	var row: Dictionary = found["row"]
+	var local: Rect2 = (found["cell"] as Dictionary)["rect"]
+	var base: Rect2 = row["rect"]
+	return Rect2(base.position + local.position, local.size)
+
+
+func test_opening_and_switching_a_stat_card_keeps_the_row_and_card_in_view() -> void:
+	wiki.ui_scale = 1.0
+	wiki.touch = false
+	wiki.stat_hub_available = false
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	var lower_metric := "club.style_press"
+	assert_true(await _tap_metric("club.capacity"), "the capacity stat did not open")
+	var found := _cell_for(wiki.body.rows(), lower_metric)
+	assert_false(found.is_empty(), "the lower stat vanished after opening the upper card")
+	wiki.body.scroll_to(clampf(_cell_rect(found).position.y - 10.0, 0.0,
+		wiki.body.max_scroll()))
+	await get_tree().process_frame
+	found = _cell_for(wiki.body.rows(), lower_metric)
+	assert_false(found.is_empty(), "the lower stat vanished after scrolling")
+	assert_true(wiki.tap(_tap_cell_point(found)), "the lower stat did not answer a tap")
+	assert_eq(str(wiki.state.stat_expanded.get("metric", "")), lower_metric,
+		"the lower stat did not take over the card")
+	var after := _cell_for(wiki.body.rows(), lower_metric)
+	assert_false(after.is_empty(), "the lower stat left the layout")
+	var rect := _cell_rect(after)
+	var top: float = wiki.body.scroll
+	var bottom: float = top + wiki.body.size.y
+	assert_gte(rect.position.y, top - 0.5,
+		"switching cards left the tapped row above the viewport")
+	assert_lte(rect.end.y, bottom + 0.5,
+		"switching cards left the tapped row below the viewport")
+	var card: Dictionary = {}
+	for raw in wiki.body.rows():
+		if str((raw as Dictionary).get("k", "")) == "statcard":
+			card = raw
+	assert_false(card.is_empty(), "the switched card is not laid out")
+	assert_gte((card["rect"] as Rect2).position.y, top - 0.5,
+		"the opened card sits above the viewport")
+	assert_lte((card["rect"] as Rect2).end.y, bottom + 0.5,
+		"the opened card sits below the viewport")
+	var scope_doors := 0
+	for raw in wiki.body.rows():
+		var row: Dictionary = raw
+		if not str(row.get("id", "")).begins_with("statscope:club.style_press:"):
+			continue
+		scope_doors += 1
+		assert_lte((row["rect"] as Rect2).end.y, bottom + 0.5,
+			"the scope chips sat below the viewport")
+	assert_gt(scope_doors, 0, "the opened card drew no scope chips")
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	found = _cell_for(wiki.body.rows(), lower_metric)
+	assert_false(found.is_empty(), "the low stat fixture vanished")
+	wiki.body.scroll_to(clampf(_cell_rect(found).end.y - wiki.body.size.y + 2.0, 0.0,
+		wiki.body.max_scroll()))
+	await get_tree().process_frame
+	found = _cell_for(wiki.body.rows(), lower_metric)
+	assert_true(wiki.tap(_tap_cell_point(found)), "the bottom-edge stat did not answer a tap")
+	card = {}
+	for raw in wiki.body.rows():
+		if str((raw as Dictionary).get("k", "")) == "statcard":
+			card = raw
+	assert_false(card.is_empty(), "the bottom-edge stat laid out no card")
+	assert_lte((card["rect"] as Rect2).end.y,
+		wiki.body.scroll + wiki.body.size.y + 0.5,
+		"tapping near the bottom opened the card below the viewport")
 	wiki.open(WikiModel.LEAGUE, "")
 
 
