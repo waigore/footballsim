@@ -49,16 +49,18 @@ static func begin(season: LeagueSeason, seed_scores: Dictionary = {}) -> Diction
 			kinds[str(key)] = CompetitionRules.kind(str(key))
 	if midseason.is_empty():
 		return empty
+	var forms_empty := _forms_empty()
 	var state := {
 		"ok": true, "pending": true, "settled": 0, "real_scores": 0, "fast_sim": 0,
 		"season": season, "save": save, "epoch": SeasonStart.epoch(start),
 		"alignment": alignment, "midseason": midseason, "kinds": kinds,
 		"seed_scores": seed_scores if seed_scores is Dictionary else {},
-		"flush": SeasonMidseasonFlush.new(save), "cache": SeasonMidseasonCache.new(),
+		"flush": SeasonMidseasonFlush.new(save, forms_empty),
+		"cache": SeasonMidseasonCache.new(),
 		"phase": "preload", "setup": "lists", "quiet": true,
 		"season_seed": int(season.rng.seed),
 		"cond": FixtureConditions.multiplier("clear"),
-		"forms_empty": _forms_empty(),
+		"forms_empty": forms_empty,
 	}
 	LeagueInterest.quiet_installs = true
 	LeagueTieQuietCache.begin()
@@ -126,13 +128,11 @@ static func _step_flush(state: Dictionary) -> void:
 		return
 	if flush.flush_rounds(300) > 0:
 		return
-	if not bool(state.get("tables_done", false)):
-		state["tables_done"] = true
-		if flush.flush_tables("", 0) > 0:
-			return
-	if flush.flush_stats(3000) > 0:
+	if flush.flush_tables("", 300) > 0:
 		return
-	if flush.flush_forms(2000) > 0:
+	if flush.flush_stats(600) > 0:
+		return
+	if flush.flush_forms(600) > 0:
 		return
 	if not bool(state.get("forms_pruned", false)):
 		state["forms_pruned"] = true

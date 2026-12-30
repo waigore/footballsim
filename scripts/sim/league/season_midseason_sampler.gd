@@ -10,48 +10,44 @@ const MAX_GOALS := 9
 
 
 static func sample(state: Dictionary, fixture_id: String, home: String, away: String) -> Vector2i:
+	return sample_hash(state, absi(fixture_id.hash()), home, away)
+
+
+static func sample_hash(state: Dictionary, fixture_hash: int, home: String,
+		away: String) -> Vector2i:
 	var cache: SeasonMidseasonCache = state["cache"]
 	var ha_v: Variant = cache.attrs.get(home)
 	var aa_v: Variant = cache.attrs.get(away)
-	if not ha_v is Array or not aa_v is Array:
-		return _slow_sample(state, fixture_id, home, away)
+	if not (ha_v is Array and aa_v is Array):
+		return _slow_sample(state, fixture_hash, home, away)
 	var ha: Array = ha_v
 	var aa: Array = aa_v
-	if ha.is_empty() or aa.is_empty():
-		return _slow_sample(state, fixture_id, home, away)
-	var m_v: Variant = cache.means.get(ha[9])
-	if m_v == null:
-		return _slow_sample(state, fixture_id, home, away)
-	var m: Vector2 = m_v
+	if ha.size() < 15 or aa.size() < 15:
+		return _slow_sample(state, fixture_hash, home, away)
+	var m: Vector2 = ha[14]
 	var h: Vector2 = ha[8]
 	var a: Vector2 = aa[8]
 	var ex_h: float = (ATT_K * ((h.x - m.x) + (m.y - a.y))) / 10.0
-	var ex_a: float = (ATT_K * ((a.x - m.x) + (m.y - h.x))) / 10.0
+	var ex_a: float = (ATT_K * ((a.x - m.x) + (m.y - h.y))) / 10.0
 	var cond: float = state["cond"]
-	var hmod := 1.0
-	var amod := 1.0
-	var hc: int = ha[10]
-	var ac: int = aa[10]
-	if hc < PoissonModel.FULL_XI or ac < PoissonModel.FULL_XI:
-		var hm := PoissonModel.short_missing(hc)
-		var am := PoissonModel.short_missing(ac)
-		if hm > 0 or am > 0:
-			hmod = pow(PoissonModel.SHORT_OWN, hm) * pow(PoissonModel.SHORT_OPP, am)
-			amod = pow(PoissonModel.SHORT_OWN, am) * pow(PoissonModel.SHORT_OPP, hm)
+	var sf_h: Vector2 = ha[13]
+	var sf_a: Vector2 = aa[13]
+	var hmod: float = sf_h.x * sf_a.y
+	var amod: float = sf_a.x * sf_h.y
 	var lh: float = clampf(HOME_XG * exp(ex_h) * cond * hmod, 0.05, 6.5)
 	var la: float = clampf(AWAY_XG * exp(ex_a) * cond * amod, 0.05, 6.5)
 	var rng: RandomNumberGenerator = state.get("rng")
 	if rng == null:
 		rng = RandomNumberGenerator.new()
 		state["rng"] = rng
-	rng.seed = state["season_seed"] + absi(fixture_id.hash())
+	rng.seed = int(state["season_seed"]) + fixture_hash
 	return _sample_bivar(state, rng, lh, la)
 
 
-static func _slow_sample(state: Dictionary, fixture_id: String, home: String,
+static func _slow_sample(state: Dictionary, fixture_hash: int, home: String,
 		away: String) -> Vector2i:
 	var cache: SeasonMidseasonCache = state["cache"]
-	var seed: int = int(state.get("season_seed", 0)) + absi(fixture_id.hash())
+	var seed: int = int(state.get("season_seed", 0)) + fixture_hash
 	var home_xi := cache.xi(home)
 	var away_xi := cache.xi(away)
 	var mods := PoissonModel.with_short_handicap({}, home_xi.size(), away_xi.size())

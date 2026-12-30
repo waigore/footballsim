@@ -41,6 +41,7 @@ static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	if save == null:
 		return _fail(ctx, LeagueSave.last_error if LeagueSave.last_error != "" \
 			else "The season could not be created.")
+	PLDatabase.transaction("BEGIN TRANSACTION;")
 	ctx["slug"] = save.slug
 	PLDatabase.defer_schedule = true
 	var start := str(ctx.get("season_start", ""))
@@ -187,6 +188,7 @@ static func _finish(ctx: Dictionary) -> Dictionary:
 			save.set_date(str(earliest["d"]))
 			save.set_matchday(season.matchday_of(str(earliest["d"])))
 	save.set_status("in_progress")
+	PLDatabase.transaction("COMMIT;")
 	LeagueSeasonCore.active = season
 	return {"ok": true, "result": season}
 

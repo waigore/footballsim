@@ -24,6 +24,7 @@ static func create(name: String, rules: Dictionary, seed: int = 0,
 		discard(save.path)
 		return null
 	LeagueSaveSchema.migrate()
+	PLDatabase.transaction("BEGIN TRANSACTION;")
 	save.meta = {}
 	save.put_meta("name", name.strip_edges() if name.strip_edges() != "" else "New League")
 	save.put_meta("created_at", Time.get_datetime_string_from_system(true, true))
@@ -49,6 +50,7 @@ static func create(name: String, rules: Dictionary, seed: int = 0,
 	save.rules = save.rules_by.get(str(save.actives[0]), primary_rules)
 	var season := PLDatabase.row("SELECT value FROM metadata WHERE key = 'season_label';")
 	save.put_meta("season_label", str(season.get("value", "")))
+	PLDatabase.transaction("COMMIT;")
 	PLRepository.shared().invalidate()
 	return save
 
