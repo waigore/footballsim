@@ -113,6 +113,36 @@
       "overrides": {"archetype": "declining_veteran", "ovr_offset": 1}
     },
     {
+      "name": "projection_point_zero_stepped",
+      "expected": ["C-DEV-09"],
+      "scope": "projection",
+      "overrides": {"point_zero_stepped": true}
+    },
+    {
+      "name": "projection_free_agent_grows",
+      "expected": ["C-DEV-09"],
+      "scope": "projection",
+      "overrides": {"free_agent_grows": true}
+    },
+    {
+      "name": "projection_free_agent_mentored",
+      "expected": ["C-DEV-09"],
+      "scope": "projection",
+      "overrides": {"free_agent_mentored": true}
+    },
+    {
+      "name": "projection_card_disagrees",
+      "expected": ["C-DEV-09"],
+      "scope": "projection",
+      "overrides": {"card_offset": 1}
+    },
+    {
+      "name": "projection_ignores_intl_rep",
+      "expected": ["C-DEV-09"],
+      "scope": "projection",
+      "overrides": {"ignore_intl_rep": true}
+    },
+    {
       "name": "control_noop",
       "expected": ["C-DEV-01"],
       "scope": "tick",
