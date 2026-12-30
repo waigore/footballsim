@@ -34,6 +34,12 @@ static func layout(vp: Vector2, view: Dictionary, prefix: String, empty_label: S
 		items.append({"id": "", "kind": "note", "label": empty_label,
 			"rect": Rect2(24.0, y, width, 20.0)})
 		y += 28.0
+	if bool(view.get("fast_notice", false)):
+		items.append({"id": "", "kind": "note",
+			"label": LeagueColumns.fit_name(LeagueTableChrome.fast_notice(vp),
+				UiTheme.medium(), 10, width),
+			"rect": Rect2(24.0, y, width, 18.0)})
+		y += 26.0
 	items.append({"id": "", "kind": "caption", "label": "TONIGHT",
 		"rect": Rect2(24.0, y, width, 16.0)})
 	y += CAPTION_H

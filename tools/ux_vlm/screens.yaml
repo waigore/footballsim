@@ -777,6 +777,19 @@ screens:
   - scripts/ui/league_table_groups.gd
   - scripts/ui/league_table_view_builder.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-table-1600.jpg
+- id: league-detail
+  title: Simulation detail
+  kind: browse
+  scripts:
+  - scripts/ui/league_detail_sheet.gd
+  - scripts/ui/league_detail_board.gd
+  - scripts/ui/league_detail_view.gd
+  - scripts/ui/league_detail_doors.gd
+  - scripts/ui/league_region_head.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_density.gd
+  - scripts/ui/chrome_rhythm.gd
+  - scripts/ui/league_picker.gd
 - id: league-calendar
   title: League calendar
   kind: browse

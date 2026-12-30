@@ -467,3 +467,25 @@ func test_the_continental_honours_podium_lists_both_afc_winners() -> void:
 		var champion := TestAfcMint.champion(str(cid))
 		assert_true(joined.contains(LeagueUefa.club_name(champion)),
 			"the podium lost the %s winner" % cid)
+
+
+func test_fast_afc_hub_and_stage_show_the_notice() -> void:
+	var fake := _fake("afc_fast_ui", DONE_SNAP)
+	var view: Dictionary = LeagueAfcView.hub(fake)
+	view["fast_notice"] = true
+	(view["cards"] as Array)[0]["detail"] = "fast"
+	var sheet := LeagueAfcSheet.new()
+	var labels: Array = []
+	for item in sheet.hub_layout(DESK, view):
+		if str((item as Dictionary).get("kind", "")) == "note":
+			labels.append(str((item as Dictionary).get("label", "")))
+	assert_true(str(labels).contains("FAST SIM ·"), "the fast AFC hub lost its notice")
+	fake.state.europe["comp"] = "ACLE"
+	var stage_view: Dictionary = LeagueAfcView.stage(fake)
+	stage_view["fast_notice"] = true
+	stage_view["detail"] = "fast"
+	var stage_labels: Array = []
+	for item in sheet.stage_layout(DESK, stage_view):
+		if str((item as Dictionary).get("kind", "")) == "note":
+			stage_labels.append(str((item as Dictionary).get("label", "")))
+	assert_true(str(stage_labels).contains("FAST SIM ·"), "the fast AFC stage lost its notice")

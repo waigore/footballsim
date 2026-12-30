@@ -22,6 +22,13 @@ static func chip_h(touch: bool) -> float:
 	return UiChrome.tap_h(CHIP_H, touch)
 
 
+static func _fast_item(vp: Vector2, width: float, y: float) -> Dictionary:
+	return {"id": "", "kind": "note",
+		"label": LeagueColumns.fit_name(LeagueTableChrome.fast_notice(vp),
+			UiTheme.medium(), 10, width),
+		"rect": Rect2(24.0, y, width, 18.0)}
+
+
 func layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
@@ -50,6 +57,9 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			"label": "THIS SAVE DOES NOT RUN THE UEFA CLUB COMPETITIONS",
 			"rect": Rect2(24.0, y, width, 20.0)})
 		y += 28.0
+	if bool(view.get("fast_notice", false)):
+		items.append(_fast_item(vp, width, y))
+		y += 26.0
 	var carried: Array = view.get("carried", [])
 	if not carried.is_empty():
 		var names: Array = []

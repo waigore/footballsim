@@ -3,6 +3,27 @@ extends GdToolsTest
 
 var SAVE_DIR := TestScratch.dir("saves_test_wiki_season")
 var CACHE_DIR := TestScratch.dir("cache_test_wiki_season")
+
+
+class StubBuilderTable extends RefCounted:
+	var league_tab := ""
+	var detail_filter := "all"
+	var tab_scroll := 0.0
+
+
+class StubBuilderBook extends RefCounted:
+	var table := StubBuilderTable.new()
+
+
+class StubBuilderSheets extends RefCounted:
+	var book := StubBuilderBook.new()
+
+
+class StubBuilderScreen extends RefCounted:
+	var season = null
+	var touch := false
+	var sheets := StubBuilderSheets.new()
+
 const SEED := 2027
 const CLUB := "ENG-MUN1"
 const DAY1 := "wiki_day1.sqlite"
@@ -11,6 +32,7 @@ const DAY4 := "wiki_day4.sqlite"
 const ACADEMY_SEED := 8418
 const ACADEMY_DATE := "2026-08-20"
 const ACADEMY_STAGE := "academy_pristine.sqlite"
+const FAST_STAGE := "wiki_fast_pristine.sqlite"
 
 var season: LeagueSeasonReport = null
 var pristine_ready := false
@@ -48,6 +70,14 @@ func before_all() -> void:
 	assert_not_null(academy, "the academy UI pristine was not created")
 	TestSeasonMint.snapshot(academy, SAVE_DIR, ACADEMY_STAGE)
 	academy.close()
+	var fast = LeagueSeasonReport.create("_wiki_fast_pristine", "generated", "", SEED,
+		["PL", "LL"])
+	assert_not_null(fast, "the wiki fast pristine was not created")
+	PLDatabase.execute(
+		"UPDATE save_competition SET detail = 'fast' WHERE competition_id = 'LL';")
+	fast.save.reload()
+	TestSeasonMint.snapshot(fast, SAVE_DIR, FAST_STAGE)
+	fast.close()
 	pristine_ready = true
 	wiki = Control.new()
 	wiki.set_script(load("res://scripts/ui/wiki_screen.gd"))
@@ -115,7 +145,7 @@ func test_the_club_page_reads_the_live_row() -> void:
 	assert_ne(club_id, "", "the first day scored no home goal")
 	var page := WikiModel.page(WikiModel.TEAM, club_id)
 	var text := _flatten(page)
-	assert_true(text.contains("SEASON  ·  IN PLAY"), "the season block is not labelled as the season in play")
+	assert_true(text.contains("SEASON  ·  FULL SIM"), "the season block is not labelled as the season in play")
 	assert_false(text.contains("RESULTS  ·  SNAPSHOT"), "the club page still shows the snapshot's results")
 	assert_eq(_kv_value(page, "PLAYED"), "1", "the club page shows the snapshot's played count, not the season's")
 	var row: Dictionary = current.record.standings.table()[_place_of(club_id)]
@@ -935,6 +965,59 @@ func _flatten(page: Dictionary) -> String:
 	return text
 
 
+func test_encyclopedia_says_full_sim_and_fast_sim_and_orders_full_first() -> void:
+	_fresh("wiki_detail_fast", FAST_STAGE)
+	var fast_page := WikiModel.page(WikiModel.LEAGUE, "LL")
+	assert_true(str(fast_page["subtitle"]).contains("FAST SIM"),
+		"the fast league lost FAST SIM")
+	var full_page := WikiModel.page(WikiModel.LEAGUE, "PL")
+	assert_true(str(full_page["subtitle"]).contains("FULL SIM"),
+		"the full league lost FULL SIM")
+	var fast_club := str(PLRepository.shared().club_ids("LL")[0])
+	var full_club := str(PLRepository.shared().club_ids("PL")[0])
+	assert_true(_flatten(WikiModel.page(WikiModel.TEAM, fast_club)).contains(
+		"SEASON  ·  FAST SIM"), "the fast club lost FAST SIM")
+	assert_true(_flatten(WikiModel.page(WikiModel.TEAM, full_club)).contains(
+		"SEASON  ·  FULL SIM"), "the full club lost FULL SIM")
+	var index: Array = WikiCompetitions.index("PL").get("items", [])
+	var pos_pl := -1
+	var pos_ll := -1
+	for i in range(index.size()):
+		var entry: Dictionary = index[i]
+		if str(entry.get("short", "")) == "PL":
+			pos_pl = i
+		elif str(entry.get("short", "")) == "LA LIGA":
+			pos_ll = i
+	assert_true(pos_pl >= 0 and pos_ll >= 0, "the encyclopedia index lost a league")
+	assert_lt(pos_pl, pos_ll, "the encyclopedia listed a Fast league ahead of a Full one")
+
+
+func test_cup_and_continental_helpers_and_fast_badges() -> void:
+	var current := _fresh("cup_detail_fast", FAST_STAGE)
+	var save = current.save
+	assert_eq(str(LeagueCupView.card(current, "FAC").get("detail", "")), "full",
+		"an England cup did not read Full")
+	assert_eq(str(LeagueCupView.card(current, "CDR").get("detail", "")), "fast",
+		"a Spain cup did not read Fast")
+	assert_eq(LeagueContinental.detail_of(save, "UCL"), "full", "UEFA did not read Full")
+	var card := CupCard.new()
+	add_child(card)
+	card.show_cup({"id": "CDR", "name": "COPA", "full": "Copa del Rey", "detail": "fast",
+		"complete": false, "pending_draw": false, "stage_name": "FIRST", "clubs": 20})
+	assert_true(card._badge.visible, "a fast cup card lost its FAST badge")
+	assert_eq(card._badge.text, "FAST", "the cup badge says the wrong word")
+	card.queue_free()
+	var europe := EuropeCard.new()
+	add_child(europe)
+	europe.show_card(Rect2(0.0, 0.0, 300.0, 78.0),
+		{"id": "UCL", "short": "CHAMPIONS LEAGUE", "name": "Champions League",
+		"stage": "LEAGUE PHASE", "alive": 36, "entry": "Top 4", "next": "2026-09-15",
+		"detail": "fast"})
+	assert_true(europe._stage.text.begins_with("FAST"),
+		"a fast continental card lost its FAST badge")
+	europe.queue_free()
+
+
 func _clean() -> void:
 	for folder in [SAVE_DIR, CACHE_DIR]:
 		TestScratch.clear(folder)
@@ -1488,3 +1571,33 @@ class _NoInterest:
 		pass
 	func tick(_d: float) -> bool:
 		return false
+
+
+func test_table_builder_filters_fast_and_full_leagues() -> void:
+	var current := _fresh("builder_filter", FAST_STAGE)
+	var screen := StubBuilderScreen.new()
+	screen.season = current
+	var state := {"competitions": [{"id": "PL", "name": "Premier League", "detail": "full"},
+		{"id": "LL", "name": "La Liga", "detail": "fast"}],
+		"tables": {"PL": [], "LL": []}, "rules_by": {}}
+	screen.sheets.book.table.detail_filter = "fast"
+	screen.sheets.book.table.league_tab = "PL"
+	var fast_view := LeagueTableViewBuilder.build(screen, state, {})
+	assert_eq(str(fast_view.get("league_tab", "")), "LL", "the FAST filter did not pick La Liga")
+	assert_eq(str(fast_view.get("detail", "")), "fast", "the builder lost the fast detail")
+	assert_true(bool(fast_view.get("fast_notice", false)), "the fast builder lost its notice")
+	screen.sheets.book.table.detail_filter = "full"
+	var full_view := LeagueTableViewBuilder.build(screen, state, {})
+	assert_eq(str(full_view.get("league_tab", "")), "PL",
+		"the FULL filter did not pick the Premier League")
+	assert_eq(str(full_view.get("detail", "")), "full", "the builder lost the full detail")
+	assert_false(bool(full_view.get("fast_notice", false)), "a full table grew a fast notice")
+	screen.sheets.book.table.detail_filter = "all"
+	screen.sheets.book.table.league_tab = ""
+	var primary := LeagueTableViewBuilder.build(screen, state, {})
+	assert_eq(str(primary.get("league_tab", "")), "PL", "the builder lost its primary fallback")
+
+
+func test_fast_continental_detail_handles_a_missing_save() -> void:
+	_fresh("detail_helpers", FAST_STAGE)
+	assert_eq(LeagueContinental.detail_of(null, "UCL"), "full", "a null save lost its detail")
