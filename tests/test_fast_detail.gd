@@ -239,3 +239,111 @@ func test_fast_leagues_do_not_activate_cups_or_continental_competitions() -> voi
 	var asia: Dictionary = fx.synthetic_activation(["J1L"])
 	assert_true((asia["afc"] as Array).has("ACLE"), "AFC missed a full Japanese league")
 	assert_eq(asia["conmebol"], [], "CONMEBOL activated for an Asia-only save")
+
+
+func test_a_full_cycle_rollover_scopes_full_only_steps_to_full_leagues() -> void:
+	var season = fx.world("scoped_full")
+	assert_not_null(season, "the world rollover save did not restore")
+	TestSeasonMint.mark_finished(season)
+	var save = season.save
+	var ch_order: Array = fx.standings_ids(season, "CH")
+	var pl_order: Array = fx.standings_ids(season, "PL")
+	var ch_probe := str(ch_order[ch_order.size() - 1])
+	var pl_probe := str(pl_order[0])
+	var ch_player: String = fx.first_player_of(ch_probe)
+	var pl_player: String = fx.first_player_of(pl_probe)
+	var ch_players: int = fx.count(
+		"SELECT COUNT(*) AS n FROM player WHERE club_id = ?;", [ch_probe])
+	var index := int(save.season_index())
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO club_finance (club_id, cash, reputation, revenue_base, "
+		+ "wage_budget, in_arrears, ffp_state, updated_on, season_index) "
+		+ "VALUES (?, 123456, 40, 7777, 5555, 0, '', '2027-01-01', 5);", [ch_probe])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO amort_schedule (deal_id, club_id, player_id, season_index, "
+		+ "amount, posted, voided) VALUES ('probe-ch', ?, ?, ?, 100, 0, 0);",
+		[ch_probe, ch_player, index + 1])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO amort_schedule (deal_id, club_id, player_id, season_index, "
+		+ "amount, posted, voided) VALUES ('probe-pl', ?, ?, ?, 100, 0, 0);",
+		[pl_probe, pl_player, index + 1])
+	var result: Dictionary = fx.rollover(season)
+	assert_true(bool(result.get("ok", false)), "the full cycle rollover refused")
+	var probe: Dictionary = fx.finance_row(ch_probe)
+	assert_eq(int(probe.get("cash", 0)), 123456, "the rollover touched a fast club's cash")
+	assert_eq(str(probe.get("updated_on", "")), "2027-01-01",
+		"the rollover rolled a fast club's finance")
+	assert_eq(fx.count("SELECT COUNT(*) AS n FROM club_ledger WHERE kind = 'prize' "
+		+ "AND club_id = ?;", [ch_probe]), 0, "the rollover paid prizes to a fast league")
+	assert_eq(fx.count("SELECT COUNT(*) AS n FROM amort_schedule WHERE deal_id = 'probe-ch' "
+		+ "AND posted = 1;"), 0, "the rollover posted a fast club's amortisation")
+	assert_eq(fx.count("SELECT COUNT(*) AS n FROM amort_schedule WHERE deal_id = 'probe-pl' "
+		+ "AND posted = 1;"), 1, "the rollover skipped a full club's amortisation")
+	assert_eq(fx.count("SELECT COUNT(*) AS n FROM player WHERE club_id = ?;", [ch_probe]),
+		ch_players, "the rollover gave youth intake to a fast league club")
+	assert_eq(fx.club_formation(ch_probe), "",
+		"the rollover picked a lineup for a fast league club")
+	assert_eq(fx.academy_rows(ch_probe), 0,
+		"the rollover seeded an academy for a fast league club")
+
+
+func test_ffp_penalties_apply_only_to_the_given_competitions() -> void:
+	var season = fx.world("penalty_filter")
+	assert_not_null(season, "the penalty filter save did not restore")
+	TestSeasonMint.mark_finished(season)
+	var ch_order: Array = fx.standings_ids(season, "CH")
+	var pl_order: Array = fx.standings_ids(season, "PL")
+	var ch_club := str(ch_order[ch_order.size() - 1])
+	var pl_club := str(pl_order[0])
+	var index := int(season.save.season_index())
+	var points := MarketFFPMeasure.deduction_points()
+	for probe in [[ch_club, "CH"], [pl_club, "PL"]]:
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO season_penalty (club_id, competition_id, season_index, "
+			+ "points, reason, booked_on, applied, voided, voided_on, god) "
+			+ "VALUES (?, ?, ?, ?, 'probe', '2026-12-01', 0, 0, '', '');",
+			[probe[0], probe[1], index, points])
+	var scoped := MarketFFPSanctions.apply_all(season.save, ["PL"])
+	assert_eq(scoped, 1, "the scoped FFP apply did not apply the single full penalty")
+	assert_eq(fx.count("SELECT COUNT(*) AS n FROM season_penalty WHERE club_id = ? "
+		+ "AND applied = 1;", [pl_club]), 1, "the full club's penalty stayed pending")
+	assert_eq(fx.count("SELECT COUNT(*) AS n FROM season_penalty WHERE club_id = ? "
+		+ "AND applied = 1;", [ch_club]), 0, "the scoped FFP apply touched a fast league")
+	var every := MarketFFPSanctions.apply_all(season.save)
+	assert_eq(every, 1, "an unfiltered FFP apply skipped the remaining penalty")
+	assert_eq(fx.count("SELECT COUNT(*) AS n FROM season_penalty WHERE club_id = ? "
+		+ "AND applied = 1;", [ch_club]), 1, "an unfiltered FFP apply missed the penalty")
+
+
+func test_a_fast_club_promoted_into_a_full_league_is_bootstrapped() -> void:
+	var season = fx.world("promote")
+	assert_not_null(season, "the promotion rollover save did not restore")
+	TestSeasonMint.mark_finished(season)
+	var ch_order: Array = fx.standings_ids(season, "CH")
+	var promoted: Array = ch_order.slice(0, 2)
+	var other := str(ch_order[ch_order.size() - 1])
+	var result: Dictionary = fx.rollover(season)
+	assert_true(bool(result.get("ok", false)), "the promotion rollover refused")
+	for raw in promoted:
+		var club_id := str(raw)
+		assert_eq(fx.club_competition(club_id), "PL",
+			"%s did not climb into the Full league" % club_id)
+		assert_false(fx.finance_row(club_id).is_empty(),
+			"%s has no full club finance row" % club_id)
+		assert_gt(fx.academy_rows(club_id), 0, "%s has no academy row" % club_id)
+		assert_gt(fx.job_seats(club_id), 0, "%s has no manager seat" % club_id)
+		assert_gt(fx.development_rows(club_id), 0,
+			"%s has no player development rows" % club_id)
+		assert_gt(fx.registration_rows(club_id, "PL"), 0,
+			"%s has no full-league registrations" % club_id)
+		assert_ne(fx.club_formation(club_id), "",
+			"%s has no chosen lineup" % club_id)
+		assert_gt(fx.starters(club_id), 0, "%s seeded no starters" % club_id)
+	assert_eq(fx.club_competition(other), "CH", "a fast club left its league")
+	assert_true(fx.finance_row(other).is_empty(),
+		"the rollover seeded finance for a fast club")
+	assert_eq(fx.academy_rows(other), 0,
+		"the rollover seeded academy rows for a fast club")
+	assert_eq(fx.job_seats(other), 0, "the rollover seeded a manager seat for a fast club")
+	assert_eq(fx.club_formation(other), "",
+		"the rollover picked a lineup for a fast club")

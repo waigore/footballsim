@@ -2,10 +2,13 @@ class_name MarketRegistrationBoot
 extends RefCounted
 
 
-static func declare(club_id: String, competition_id: String) -> Dictionary:
+static func declare(club_id: String, competition_id: String,
+		season_index: int = -1) -> Dictionary:
 	if club_id == "" or competition_id == "" or not MarketRegistration.available():
 		return {"ok": false, "code": "no_save"}
-	var index := LeagueSave.current.season_index() if LeagueSave.current != null else 0
+	var index := season_index
+	if index < 0:
+		index = LeagueSave.current.season_index() if LeagueSave.current != null else 0
 	var written := 0
 	var ineligible := 0
 	var rejected: Array = []

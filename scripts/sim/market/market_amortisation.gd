@@ -70,13 +70,18 @@ static func post_due(club_id: String, season_index: int, date: String,
 	return posted
 
 
-static func post_due_for_save(save: LeagueSave, season_index: int, date: String) -> int:
+static func post_due_for_save(save: LeagueSave, season_index: int, date: String,
+		competitions: Array = []) -> int:
 	if save == null or not save.ensure_open() or date == "":
 		return 0
 	var total := 0
-	for row in PLDatabase.rows(
-			"SELECT DISTINCT club_id FROM amort_schedule WHERE season_index = ? "
-			+ "AND posted = 0 AND voided = 0 ORDER BY club_id;", [season_index]):
+	var sql := ("SELECT DISTINCT a.club_id FROM amort_schedule a JOIN club c ON c.id = a.club_id "
+		+ "WHERE a.season_index = ? AND a.posted = 0 AND a.voided = 0")
+	var binds: Array = [season_index]
+	if not competitions.is_empty():
+		sql += " AND c.competition_id IN (" + ",".join(MarketPurse.marks(competitions.size())) + ")"
+		binds.append_array(competitions)
+	for row in PLDatabase.rows(sql + " ORDER BY a.club_id;", binds):
 		total += post_due(str(row["club_id"]), season_index, date)
 	return total
 
