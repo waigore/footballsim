@@ -16,9 +16,13 @@ static func scroll_cue(mode: String) -> bool:
 
 static func build(screen: Object) -> Dictionary:
 	var mode := str(screen.mode)
-	var builder := LeaguePose.build_of(mode)
-	if builder == "" or not LeagueViewBuilders.BUILDERS.has(builder):
-		return {}
-	var made: Dictionary = (LeagueViewBuilders.BUILDERS[builder] as Callable).call(screen)
+	var made: Dictionary = {}
+	if mode == LeagueModes.MODE_DETAIL:
+		made = LeagueDetailView.build(screen)
+	else:
+		var builder := LeaguePose.build_of(mode)
+		if builder == "" or not LeagueViewBuilders.BUILDERS.has(builder):
+			return {}
+		made = (LeagueViewBuilders.BUILDERS[builder] as Callable).call(screen)
 	made["screen"] = mode
 	return made

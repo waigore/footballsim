@@ -141,8 +141,7 @@ func refresh() -> void:
 	screen.pinned.cache = screen.sheets.hub.cache
 	screen.pinned.size = vp
 	screen.pinned.strip.settle(screen.body.pinned, vp)
-	_sync_list(screen, items,
-		str(view.get("floor_open", "")) if screen.mode == LeagueScreen.MODE_WIZARD else "")
+	_sync_list(screen, items, _floor_open(screen, view))
 	screen.body.scroll_locked = screen.pinned.list_open()
 	screen.body.frozen = screen.delete_confirm_open() or LeagueBusy.busy(screen)
 	screen.panel.active = pose.reading()
@@ -169,6 +168,12 @@ func refresh() -> void:
 	_sync_bar(bar, vp, header_shows)
 	paint(vp, view)
 	QueryMeter.end(surface)
+
+
+static func _floor_open(screen: LeagueScreen, view: Dictionary) -> String:
+	if screen.mode == LeagueScreen.MODE_WIZARD or screen.mode == LeagueScreen.MODE_DETAIL:
+		return str(view.get("floor_open", ""))
+	return ""
 
 
 static func _sync_list(screen: LeagueScreen, items: Array, open: String) -> void:

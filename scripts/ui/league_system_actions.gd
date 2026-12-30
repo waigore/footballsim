@@ -24,8 +24,7 @@ static func view(screen) -> Dictionary:
 		"name": str(state.get("name", "")), "date": str(state.get("date", "")),
 
 		"focus": str(screen.focus.kind),
-
-
+		"pending_detail": LeagueDetailDoors.pending_count(screen),
 		"touch": bool(screen.touch),
 	}
 
@@ -38,6 +37,8 @@ static func press(screen: Object, id: String) -> bool:
 
 static func act(screen, id: String) -> void:
 	match id:
+		"sys:detail":
+			LeagueDetailDoors.open(screen)
 		"sys:quick":
 			quick_save(screen)
 		"sys:save":

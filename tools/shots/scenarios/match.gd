@@ -1583,7 +1583,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			"league-transfers", "league-networks", "league-jobs", "league-jobs-pick",
 			"league-news",
 			"league-player-interest", "league-interest-news", "league-pulse", "league-setup",
-			"league-placement", "league-afc", "league-afc-stage",
+			"league-placement", "league-afc", "league-afc-stage", "league-detail",
 		]:
 			if _needed(id):
 				need_season = true
@@ -1644,6 +1644,11 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _maybe("league-system", func() -> void:
 			LeaguePanelDoors.nav(league.screen, "system")
 			await _catalogue_shot("league-system"))
+		await _maybe("league-detail", func() -> void:
+			LeagueDetailDoors.open(league.screen)
+			await _catalogue_shot("league-detail")
+			LeagueDoors.go(league.screen, LeagueScreen.MODE_HUB)
+			league.screen.refresh())
 		await _maybe("league-stats", func() -> void:
 			LeaguePanelDoors.nav(league.screen, "stats")
 			await _catalogue_shot("league-stats"))

@@ -162,6 +162,11 @@
       "id": "wiki_radar_picker",
       "path": "scripts/ui/wiki_radar_picker.gd",
       "why": "compare player picker clamps its panel and scrim above the reserved bottom band"
+    },
+    {
+      "id": "league_detail_sheet",
+      "path": "scripts/ui/league_detail_sheet.gd",
+      "why": "the simulation detail floor list folds and scrolls above the reserved bottom band"
     }
   ],
   "exemptions": [
