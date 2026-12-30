@@ -100,7 +100,7 @@ func _chrome_labels(view: Dictionary, vp: Vector2 = DESKTOP) -> Array:
 	chrome.size = vp
 	chrome.begin()
 	chrome.rect(Rect2(Vector2.ZERO, vp), Color(0.008, 0.014, 0.018, 0.94))
-	sheet.draw_chrome(chrome, vp, UiChrome.fonts(), view, sheet.hints)
+	sheet.draw_chrome(chrome, vp, {"bold": UiTheme.bold()}, view, sheet.hints)
 	chrome.end()
 	var out: Array = []
 	for child in chrome.get_children():
