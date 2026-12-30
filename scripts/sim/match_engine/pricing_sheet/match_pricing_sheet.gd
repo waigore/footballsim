@@ -2,9 +2,10 @@ class_name MatchPricingSheet
 extends RefCounted
 
 
-const XG_SCALE := 0.36
+const XG_SCALE := 0.50
 const XG_CONTEST_ELASTICITY := 0.13
 const XG_HOME_EDGE := 0.0
+const UNDERDOG_OPENNESS := 0.90
 const XG_ON_TARGET_BASE := 0.26
 const PENALTY_BASE := 0.76
 const PENALTY_PER_SHOOTING := 0.0018
@@ -64,7 +65,8 @@ static func xg_form(home_id: String, away_id: String, conditions: Dictionary) ->
 	var total: float = PoissonModel.HOME_XG + PoissonModel.AWAY_XG
 	var open_total: float = (PoissonModel.HOME_XG * exp(ex.x) + PoissonModel.AWAY_XG * exp(ex.y)) / total
 	var open_home: float = minf(open_total, sqrt(open_total * exp(ex.x)))
-	var open_away: float = minf(open_total, sqrt(open_total * exp(ex.y)))
+	var ratio: float = exp(ex.y) / maxf(open_total, 0.0001)
+	var open_away: float = minf(open_total, open_total * pow(ratio, UNDERDOG_OPENNESS))
 	var venue: float = exp(XG_HOME_EDGE)
 	var base_home: float = exp(XG_CONTEST_ELASTICITY * (attack.x + defence.x)) * venue * open_home
 	var base_away: float = exp(XG_CONTEST_ELASTICITY * (attack.y + defence.y)) / venue * open_away
