@@ -11,7 +11,6 @@ static var _db: SQLite = null
 static var _open_path := ""
 static var _version := -1
 static var _depth := 0
-static var _savepoints := 0
 static var _tables := {}
 static var _tables_key := ""
 
@@ -174,11 +173,6 @@ static func execute(sql: String, bindings: Array = []) -> bool:
 	if not db.query_with_bindings(sql, bindings):
 		push_error("seed write failed: %s (%s)" % [sql, db.error_message])
 		return false
-	var head := sql.strip_edges().to_upper()
-	if head.begins_with("SAVEPOINT "):
-		_savepoints += 1
-	elif head.begins_with("RELEASE "):
-		_savepoints = maxi(_savepoints - 1, 0)
 	write_stamp += 1
 	if _schema_change(sql):
 		forget_tables()
@@ -202,7 +196,7 @@ static func insert_many(table: String, columns: Array, rows: Array,
 	var cols := ", ".join(PackedStringArray(columns))
 	var group := "(%s)" % _placeholders(columns.size())
 	var per := maxi(1, 900 / maxi(columns.size(), 1))
-	var outer := _depth == 0 and _savepoints == 0
+	var outer := _depth == 0
 	if outer:
 		db.query_with_bindings("BEGIN TRANSACTION;", [])
 	var ok := true
@@ -238,7 +232,7 @@ static func update_many(sql: String, bindings_list: Array) -> bool:
 	var db := get_db()
 	if db == null:
 		return false
-	var outer := _depth == 0 and _savepoints == 0
+	var outer := _depth == 0
 	if outer:
 		db.query_with_bindings("BEGIN TRANSACTION;", [])
 	for batch in bindings_list:
@@ -291,7 +285,6 @@ static func transaction(sql: String) -> bool:
 static func reset() -> void:
 	close()
 	_depth = 0
-	_savepoints = 0
 
 static func current_path() -> String:
 	return _open_path

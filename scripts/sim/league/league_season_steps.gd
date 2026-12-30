@@ -29,11 +29,17 @@ static func begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	for i in range(wanted.size()):
 		var index := i
 		var cid := str(wanted[i])
-		job.push(func() -> Dictionary: return LeagueSeasonFixtureSteps.build_for_context(
-			ctx, cid, index))
+		job.push(func() -> Dictionary: return _build(ctx, cid, index))
 	job.push(func() -> Dictionary: return SeasonMidseasonSeedScores.collect(ctx))
 	job.push(func() -> Dictionary: return _open_save(ctx, job))
 	return {"ok": true}
+
+
+static func _build(ctx: Dictionary, cid: String, index: int) -> Dictionary:
+	var out := LeagueSeasonFixtureSteps.build_for_context(ctx, cid, index)
+	if not bool(out.get("ok", true)):
+		NewsIngest.quiet = false
+	return out
 
 
 static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:

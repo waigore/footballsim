@@ -47,8 +47,16 @@ static func ingest(payload: Dictionary, save: LeagueSave = null) -> int:
 	var id := int(row.get("id", 0))
 	if id <= 0:
 		return 0
-	PLDatabase.insert_many("news_article_entity",
-		["article_id", "entity_kind", "entity_id"], _entity_rows(id, facts), "IGNORE")
+	var entities := _entity_rows(id, facts)
+	if not entities.is_empty():
+		var groups := PackedStringArray()
+		var binds: Array = []
+		for entry in entities:
+			groups.append("(?, ?, ?)")
+			binds.append_array(entry)
+		PLDatabase.execute(
+			"INSERT OR IGNORE INTO news_article_entity (article_id, entity_kind, entity_id) "
+			+ "VALUES " + ", ".join(groups) + ";", binds)
 	prune(season, id)
 	return id
 
