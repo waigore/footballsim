@@ -106,6 +106,7 @@ deferred table may only name them.
 | C-NEWS-03 | One move per saga: every event of one saga describes the same seller, buyer and player move (per-row perspective may permute the two clubs); the rendered direction is seller → buyer. | A, B |
 | C-NEWS-04 | Null-safe render: no rendered Interest News detail contains `<null>`, an empty counterparty arrow, or a lone `→`; club-only events render club-only prose. | A |
 | C-NEWS-05 | Per-saga dedupe: each `UNREGISTERED` stage with deal/war context keeps a saga-scoped dedupe key, so two different deals for the same player and club that both fail registration yield two `UNREGISTERED` stages (one per saga key). | A |
+| C-FAST-01 | Fast transfer-window checkpoints are idempotent per association and window marker, deterministic for the save seed, association and window id, only move players between Fast clubs and free agents (never from Full clubs or players in a live deal, war or loan), leave every moved player at one club with a unique 1..99 shirt number, an active contract at the destination and the prior contract marked moved, write zero deal, ledger, war or bid rows, and leave every selling Fast club with at least 18 senior players and 2 senior goalkeepers. | A |
 
 ## Tier A: the runtime oracle
 

@@ -751,6 +751,14 @@
         "A"
       ],
       "scope": "news"
+    },
+    {
+      "id": "C-FAST-01",
+      "text": "Fast transfer-window checkpoints are idempotent per association and window marker, deterministic for the save seed, association and window id, only move players between Fast clubs and free agents (never from Full clubs or players in a live deal, war or loan), leave every moved player at one club with a unique 1..99 shirt number, an active contract at the destination and the prior contract marked moved, write zero deal, ledger, war or bid rows, and leave every selling Fast club with at least 18 senior players and 2 senior goalkeepers.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "fast"
     }
   ]
 }
