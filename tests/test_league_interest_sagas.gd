@@ -4,9 +4,12 @@ extends GdToolsTest
 var SAVE_DIR := TestScratch.dir("saves_interest_sagas")
 var CACHE_DIR := TestScratch.dir("cache_interest_sagas")
 const SEED := 1680
+const SD_SEED := 7731
+const SD_WORLD := ["PL", "CH", "LL", "LL2", "ELS", "ASV", "BSA", "KL1", "ALM", "J1L"]
 
 var pristine := ""
 var opened: Array = []
+var sd_active := false
 
 
 func before_all() -> void:
@@ -470,6 +473,535 @@ func test_sheet_grid_card_anatomy_and_no_inner_scroll() -> void:
 		"a narrow card did not stack the move")
 	card_node.queue_free()
 	assert_false(LeagueInterestNewsSheet.caption(view).is_empty(), "the header lost its caption")
+
+
+func after_each() -> void:
+	if not sd_active:
+		return
+	sd_active = false
+	LeagueSave.current = null
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+
+
+func _sd_world(name: String, competitions: Array = SD_WORLD) -> LeagueSave:
+	sd_active = true
+	var save := LeagueSave.create(name, {}, SD_SEED, competitions)
+	assert_not_null(save, "%s was not created" % name)
+	return save
+
+
+func _sd_mark(save: LeagueSave, ids: Array, detail: String) -> void:
+	var binds: Array = []
+	for raw in ids:
+		binds.append([detail, str(raw)])
+	if not binds.is_empty():
+		PLDatabase.update_many(
+			"UPDATE save_competition SET detail = ? WHERE competition_id = ?;", binds)
+	save.reload()
+
+
+func _sd_nation(summary: Dictionary, country: String) -> Dictionary:
+	for raw in summary["regions"]:
+		for nation_raw in (raw as Dictionary).get("nations", []):
+			var nation: Dictionary = nation_raw
+			if str(nation.get("country", "")) == country:
+				return nation
+	return {}
+
+
+func _sd_competition_ids(nation: Dictionary) -> Array:
+	var out: Array = []
+	for raw in nation.get("competitions", []):
+		out.append(str((raw as Dictionary).get("competition_id", "")))
+	return out
+
+
+func _sd_club_in(competition_id: String, index: int = 0) -> String:
+	var rows := PLDatabase.rows(
+		"SELECT id FROM club WHERE competition_id = ? AND stub = 0 ORDER BY id;",
+		[competition_id])
+	if index >= rows.size():
+		return ""
+	return str((rows[index] as Dictionary)["id"])
+
+
+func _sd_club_name(club_id: String) -> String:
+	return str(PLDatabase.row("SELECT name FROM club WHERE id = ?;", [club_id]).get("name", ""))
+
+
+func test_simulation_detail_summary_lists_regions_floors_and_boundaries() -> void:
+	var save := _sd_world("sd-summary")
+	_sd_mark(save, ["CH", "LL2", "KL1", "ALM"], "fast")
+	var out := SimulationDetail.summary(save)
+	var regions: Array = out["regions"]
+	assert_eq(regions.size(), 3, "summary hid a region with an active competition")
+	assert_eq(str((regions[0] as Dictionary)["id"]), "europe", "regions left their order")
+	assert_eq(str((regions[1] as Dictionary)["id"]), "south_america", "regions left their order")
+	assert_eq(str((regions[2] as Dictionary)["id"]), "asia_oceania", "regions left their order")
+	var europe: Dictionary = regions[0]
+	var countries: Array = []
+	for raw in europe["nations"]:
+		countries.append(str((raw as Dictionary)["country"]))
+	assert_eq(countries, ["England", "Spain", "Norway", "Sweden"],
+		"Europe nations did not follow the region order")
+	var south: Dictionary = regions[1]
+	assert_eq(_sd_nation(out, "Brazil")["country"], "Brazil",
+		"Brazil was missing from South America")
+	assert_eq(str((south["nations"] as Array)[0]["country"]), "Brazil",
+		"Brazil led the wrong region")
+	var asia: Dictionary = regions[2]
+	var asia_countries: Array = []
+	for raw in asia["nations"]:
+		asia_countries.append(str((raw as Dictionary)["country"]))
+	assert_eq(asia_countries, ["Australia", "Japan", "South Korea"],
+		"Asia-Oceania nations did not follow the region order")
+	var england := _sd_nation(out, "England")
+	assert_eq(str(england["cycle"]), "europe", "England played outside Europe")
+	assert_eq(str(england["current_floor"]), "PL", "England's full floor drifted")
+	assert_eq(str(england["target_floor"]), "PL", "England's target floor drifted")
+	assert_false(bool(england["has_pending"]), "England reported a pending switch")
+	assert_eq(str(england["next_season_label"]), "2027-28", "England's next label drifted")
+	assert_eq(str(england["next_rollover_date"]), "2027-05-23", "England's boundary drifted")
+	assert_eq(str(england["locked_floor"]), "", "England reported a lock")
+	assert_eq(str(england["lock_reason"]), "", "England reported a lock reason")
+	assert_eq(_sd_competition_ids(england), ["PL", "CH"], "England's tiers left their order")
+	var pl := (england["competitions"] as Array)[0] as Dictionary
+	assert_eq(str(pl["name"]), "PREMIER LEAGUE", "the competition name was dropped")
+	assert_eq(str(pl["detail"]), "full", "PL was not full")
+	assert_eq(str(pl["pending_detail"]), "", "PL reported a pending switch")
+	assert_eq(str(pl["effective_detail"]), "full", "PL's effective detail drifted")
+	assert_false(bool(pl["locked"]), "PL was locked without a custom club")
+	var ch := (england["competitions"] as Array)[1] as Dictionary
+	assert_eq(str(ch["detail"]), "fast", "CH was not fast")
+	assert_eq(str(ch["effective_detail"]), "fast", "CH's effective detail drifted")
+	var spain := _sd_nation(out, "Spain")
+	assert_eq(str(spain["current_floor"]), "LL", "Spain's full floor drifted")
+	assert_eq(str(spain["next_rollover_date"]), "2027-06-06", "Spain's boundary ignored LL2")
+	var norway := _sd_nation(out, "Norway")
+	assert_eq(str(norway["cycle"]), "norway", "Norway joined the wrong cycle")
+	assert_eq(str(norway["current_floor"]), "ELS", "Norway's floor drifted")
+	assert_eq(str(norway["next_season_label"]), "2027", "Norway's label drifted")
+	assert_eq(str(norway["next_rollover_date"]), "2026-11-29", "Norway's boundary drifted")
+	var sweden := _sd_nation(out, "Sweden")
+	assert_eq(str(sweden["cycle"]), "sweden", "Sweden joined the wrong cycle")
+	assert_eq(str(sweden["next_season_label"]), "2027", "Sweden's label drifted")
+	assert_eq(str(sweden["next_rollover_date"]), "2026-11-08", "Sweden's boundary drifted")
+	var brazil := _sd_nation(out, "Brazil")
+	assert_eq(str(brazil["cycle"]), "south_america", "Brazil joined the wrong cycle")
+	assert_eq(str(brazil["current_floor"]), "BSA", "Brazil's floor drifted")
+	assert_eq(str(brazil["next_season_label"]), "2027", "Brazil's label drifted")
+	assert_eq(str(brazil["next_rollover_date"]), "2026-12-06", "Brazil's boundary drifted")
+	var korea := _sd_nation(out, "South Korea")
+	assert_eq(str(korea["cycle"]), "korea", "South Korea joined the wrong cycle")
+	assert_eq(str(korea["next_season_label"]), "2027", "South Korea's label drifted")
+	assert_eq(str(korea["next_rollover_date"]), "2026-11-22", "South Korea's boundary drifted")
+	var australia := _sd_nation(out, "Australia")
+	assert_eq(str(australia["cycle"]), "australia", "Australia joined the wrong cycle")
+	assert_eq(str(australia["next_season_label"]), "2027-28", "Australia's label drifted")
+	assert_eq(str(australia["next_rollover_date"]), "2027-06-15",
+		"Australia's boundary missed the June 15 anchor")
+	var japan := _sd_nation(out, "Japan")
+	assert_eq(str(japan["cycle"]), "europe", "Japan left its European calendar cycle")
+	assert_eq(str(japan["next_season_label"]), "2027-28", "Japan's label drifted")
+	assert_eq(str(japan["next_rollover_date"]), "2027-06-06", "Japan's boundary drifted")
+	assert_eq(int(out["pending_count"]), 0, "a clean world reported pending switches")
+	assert_eq(out["pending_items"], [], "a clean world listed pending switches")
+	var europe_boundary := SimulationDetail.next_boundary(save, "PL")
+	assert_eq(str(europe_boundary["cycle"]), "europe", "the boundary cycle drifted")
+	assert_eq(int(europe_boundary["next_season_index"]), 1, "the next season index drifted")
+	assert_eq(str(europe_boundary["next_season_label"]), "2027-28", "the boundary label drifted")
+	assert_eq(str(europe_boundary["estimated_date"]), "2027-05-23", "the boundary date drifted")
+	save.put_meta("season_index_south_america", "4")
+	save.put_meta("season_label_south_america", "2030")
+	var brazil_boundary := SimulationDetail.next_boundary(save, "BSA")
+	assert_eq(int(brazil_boundary["next_season_index"]), 5,
+		"the boundary ignored the cycle season index")
+	assert_eq(str(brazil_boundary["next_season_label"]), "2031",
+		"the boundary ignored the cycle season label")
+	assert_eq(str(brazil_boundary["estimated_date"]), "2026-12-06", "Brazil's boundary drifted")
+	save.put_meta("season_label_australia", "")
+	var anchorless := SimulationDetail.next_boundary(save, "ALM")
+	assert_eq(str(anchorless["next_season_label"]), "", "an empty label was invented")
+	assert_eq(str(anchorless["estimated_date"]), "2027-05-09",
+		"an empty label skipped the rules season end")
+	var empty := LeagueSave.new()
+	var empty_summary := SimulationDetail.summary(empty)
+	assert_eq(empty_summary["regions"], [], "an empty save listed regions")
+	assert_eq(empty_summary["pending_items"], [], "an empty save listed pending items")
+	assert_eq(SimulationDetail.summary(null)["regions"], [], "a null save listed regions")
+	assert_eq(SimulationDetail.effective_detail(null, "PL"), "full",
+		"a null save lost the default detail")
+	var null_boundary := SimulationDetail.next_boundary(null, "PL")
+	assert_eq(str(null_boundary["cycle"]), "europe", "a null boundary invented a cycle")
+	assert_eq(int(null_boundary["next_season_index"]), 0, "a null boundary invented an index")
+	assert_eq(str(null_boundary["next_season_label"]), "", "a null boundary invented a label")
+	var null_lock := SimulationDetail.lock_of(null, "PL")
+	assert_false(bool(null_lock["locked"]), "a null save reported a lock")
+	assert_eq(null_lock["custom_clubs"], [], "a null save reported custom clubs")
+
+
+func test_simulation_detail_queue_nation_floor_cascades_normalizes_and_cancels() -> void:
+	var save := _sd_world("sd-nation-floor")
+	_sd_mark(save, ["CH", "LL2"], "fast")
+	var first := SimulationDetail.queue_nation_floor(save, "England", "CH")
+	assert_true(bool(first["ok"]), "a valid England floor was rejected")
+	assert_eq(str(first["code"]), "", "a valid floor returned an error code")
+	assert_eq(int(first["changed"]), 1, "the floor queued the wrong row count")
+	assert_eq(int(first["pending_count"]), 1, "the floor counted the wrong pending total")
+	assert_eq(save.pending_detail_of("PL"), "", "the floor kept a no-op pending marker")
+	assert_eq(save.pending_detail_of("CH"), "full", "the floor did not queue CH full")
+	assert_eq(SimulationDetail.effective_detail(save, "CH"), "full",
+		"the effective detail ignored the pending switch")
+	var out := SimulationDetail.summary(save)
+	var england := _sd_nation(out, "England")
+	assert_eq(str(england["current_floor"]), "PL", "the current floor moved early")
+	assert_eq(str(england["target_floor"]), "CH", "the target floor missed the queued CH")
+	assert_true(bool(england["has_pending"]), "the nation did not report its pending switch")
+	assert_eq(int(out["pending_count"]), 1, "the summary counted the wrong pending total")
+	var items: Array = out["pending_items"]
+	assert_eq(items.size(), 1, "the summary listed the wrong pending items")
+	var item: Dictionary = items[0]
+	assert_eq(str(item["competition_id"]), "CH", "the pending item named the wrong league")
+	assert_eq(str(item["name"]), "CHAMPIONSHIP", "the pending item dropped the league name")
+	assert_eq(str(item["country"]), "England", "the pending item named the wrong nation")
+	assert_eq(str(item["cycle"]), "europe", "the pending item named the wrong cycle")
+	assert_eq(str(item["current_detail"]), "fast", "the pending item misreported the current detail")
+	assert_eq(str(item["pending_detail"]), "full", "the pending item misreported the target detail")
+	assert_eq(str(item["next_season_label"]), "2027-28", "the pending item named the wrong label")
+	assert_eq(str(item["next_rollover_date"]), "2027-05-10",
+		"the pending item named the wrong boundary")
+	var same := SimulationDetail.queue_nation_floor(save, "England", "CH")
+	assert_true(bool(same["ok"]), "queueing the same floor failed")
+	assert_eq(int(same["changed"]), 0, "queueing the same floor rewrote a row")
+	assert_eq(int(same["pending_count"]), 1, "queueing the same floor lost the pending count")
+	var norm := SimulationDetail.queue_nation_floor(save, "England", "PL")
+	assert_true(bool(norm["ok"]), "queueing the current floor failed")
+	assert_eq(int(norm["changed"]), 1, "queueing the current floor left a stale pending row")
+	assert_eq(int(norm["pending_count"]), 0, "queueing the current floor kept a pending marker")
+	assert_eq(save.pending_detail_of("CH"), "", "CH kept a redundant pending switch")
+	assert_eq(save.pending_detail_of("PL"), "", "PL kept a redundant pending switch")
+	var again := SimulationDetail.queue_nation_floor(save, "England", "CH")
+	assert_true(bool(again["ok"]), "requeueing CH failed")
+	var drop := SimulationDetail.queue_nation_floor(save, "England", "")
+	assert_true(bool(drop["ok"]), "dropping England to Fast failed")
+	assert_eq(int(drop["changed"]), 2, "dropping England changed the wrong row count")
+	assert_eq(int(drop["pending_count"]), 1, "dropping England counted the wrong pending total")
+	assert_eq(save.pending_detail_of("PL"), "fast", "dropping England did not queue PL fast")
+	assert_eq(save.pending_detail_of("CH"), "", "dropping England kept CH pending full")
+	var cancelled := SimulationDetail.cancel_nation(save, "England")
+	assert_true(bool(cancelled["ok"]), "cancelling England failed")
+	assert_eq(int(cancelled["changed"]), 1, "cancelling England cleared the wrong row count")
+	assert_eq(int(cancelled["pending_count"]), 0, "cancelling England left pending switches")
+	assert_eq(save.pending_detail_of("PL"), "", "cancelling England left PL pending")
+	assert_eq(save.detail_of("PL"), "full", "cancelling England moved the stored detail")
+	var spain := SimulationDetail.queue_nation_floor(save, "Spain", "LL")
+	assert_true(bool(spain["ok"]), "queueing Spain's current floor failed")
+	assert_eq(int(spain["changed"]), 0, "queueing Spain's current floor rewrote a row")
+	assert_eq(int(spain["pending_count"]), 0, "queueing Spain's current floor queued a switch")
+	var bad_floor := SimulationDetail.queue_nation_floor(save, "England", "L1")
+	assert_false(bool(bad_floor["ok"]), "an inactive league passed as a floor")
+	assert_eq(str(bad_floor["code"]), "invalid_floor", "an inactive floor used the wrong code")
+	var unknown := SimulationDetail.queue_nation_floor(save, "Atlantis", "PL")
+	assert_false(bool(unknown["ok"]), "an unknown nation was accepted")
+	assert_eq(str(unknown["code"]), "unknown_country", "an unknown nation used the wrong code")
+	var blank := SimulationDetail.queue_nation_floor(save, "", "PL")
+	assert_eq(str(blank["code"]), "unknown_country", "a blank nation was accepted")
+	var null_save := SimulationDetail.queue_nation_floor(null, "England", "PL")
+	assert_eq(str(null_save["code"]), "unknown_country", "a null save accepted a floor")
+	var cancel_unknown := SimulationDetail.cancel_nation(save, "Atlantis")
+	assert_eq(str(cancel_unknown["code"]), "unknown_country",
+		"cancelling an unknown nation passed")
+	var cancel_null := SimulationDetail.cancel_nation(null, "England")
+	assert_eq(str(cancel_null["code"]), "unknown_country", "cancelling on a null save passed")
+
+
+func test_simulation_detail_queue_competition_cascades_and_normalizes() -> void:
+	var save := _sd_world("sd-competition-cascade")
+	_sd_mark(save, ["CH", "LL2"], "fast")
+	var up := SimulationDetail.queue_competition(save, "CH", "full")
+	assert_true(bool(up["ok"]), "queueing CH full failed")
+	assert_eq(str(up["code"]), "", "queueing CH full returned an error code")
+	assert_eq(int(up["changed"]), 1, "CH full changed the wrong row count")
+	assert_eq(int(up["pending_count"]), 1, "CH full counted the wrong pending total")
+	assert_eq(save.pending_detail_of("CH"), "full", "CH full did not store a pending switch")
+	assert_eq(save.pending_detail_of("PL"), "", "CH full queued a no-op above itself")
+	assert_eq(SimulationDetail.effective_detail(save, "CH"), "full", "CH full stayed fast")
+	var back := SimulationDetail.queue_competition(save, "CH", "fast")
+	assert_true(bool(back["ok"]), "queueing CH fast failed")
+	assert_eq(int(back["changed"]), 1, "CH fast did not clear the pending switch")
+	assert_eq(int(back["pending_count"]), 0, "CH fast kept a redundant pending switch")
+	assert_eq(save.pending_detail_of("CH"), "", "CH fast stored a redundant pending switch")
+	assert_eq(SimulationDetail.effective_detail(save, "CH"), "fast", "CH fast did not restore")
+	var ll2 := SimulationDetail.queue_competition(save, "LL2", "full")
+	assert_true(bool(ll2["ok"]), "queueing LL2 full failed")
+	assert_eq(int(ll2["changed"]), 1, "LL2 full queued the wrong row count")
+	assert_eq(save.pending_detail_of("LL2"), "full", "LL2 full did not queue its tier")
+	assert_eq(save.pending_detail_of("LL"), "", "LL2 full queued a no-op above itself")
+	var down := SimulationDetail.queue_competition(save, "LL", "fast")
+	assert_true(bool(down["ok"]), "queueing LL fast failed")
+	assert_eq(int(down["changed"]), 2, "LL fast did not cascade both Spanish tiers")
+	assert_eq(int(down["pending_count"]), 1, "LL fast counted the wrong pending total")
+	assert_eq(save.pending_detail_of("LL"), "fast", "LL fast did not queue the top tier")
+	assert_eq(save.pending_detail_of("LL2"), "",
+		"LL fast did not clear the lower pending upgrade")
+	assert_eq(save.detail_of("LL"), "full", "LL fast moved the stored detail")
+	assert_eq(SimulationDetail.effective_detail(save, "LL"), "fast",
+		"LL fast stayed effective full")
+	var rest := SimulationDetail.queue_competition(save, "LL", "full")
+	assert_true(bool(rest["ok"]), "restoring LL full failed")
+	assert_eq(int(rest["changed"]), 1, "restoring LL full did not clear the pending switch")
+	assert_eq(int(rest["pending_count"]), 0, "restoring LL full kept a pending switch")
+	assert_eq(save.pending_detail_of("LL"), "", "restoring LL full kept a stale pending row")
+	var bad := SimulationDetail.queue_competition(save, "PL", "medium")
+	assert_false(bool(bad["ok"]), "an invalid detail was accepted")
+	assert_eq(str(bad["code"]), "invalid_detail", "an invalid detail used the wrong code")
+	var missing := SimulationDetail.queue_competition(save, "L1", "full")
+	assert_eq(str(missing["code"]), "unknown_competition", "an inactive competition was accepted")
+	var null_save := SimulationDetail.queue_competition(null, "PL", "full")
+	assert_eq(str(null_save["code"]), "unknown_competition", "a null save accepted a switch")
+
+
+func test_simulation_detail_last_full_guard_rejects_atomically() -> void:
+	var save := _sd_world("sd-last-full", ["PL", "CH"])
+	_sd_mark(save, ["CH"], "fast")
+	var down := SimulationDetail.queue_competition(save, "PL", "fast")
+	assert_false(bool(down["ok"]), "the last Full league was allowed to drop to Fast")
+	assert_eq(str(down["code"]), "last_full_league", "the last Full guard used the wrong code")
+	assert_eq(str(down["reason"]), "At least one league must stay in Full Simulation.",
+		"the last Full guard used the wrong reason")
+	assert_eq(save.pending_detail_of("PL"), "", "a rejected switch still wrote PL")
+	assert_eq(save.pending_detail_of("CH"), "", "a rejected switch still wrote CH")
+	var blank := SimulationDetail.queue_nation_floor(save, "England", "")
+	assert_false(bool(blank["ok"]), "the last Full nation was allowed to drop to Fast")
+	assert_eq(str(blank["code"]), "last_full_league", "a floor rejection used the wrong code")
+	assert_eq(str(blank["reason"]), "At least one league must stay in Full Simulation.",
+		"a floor rejection used the wrong reason")
+	assert_eq(save.pending_detail_of("PL"), "", "a rejected floor still wrote PL")
+	var empty := _sd_world("sd-last-full-one", ["PL"])
+	var all_fast := SimulationDetail.queue_nation_floor(empty, "England", "")
+	assert_eq(str(all_fast["code"]), "last_full_league", "a lone league dropped to Fast")
+	var cancel := SimulationDetail.cancel_all(empty)
+	assert_true(bool(cancel["ok"]), "cancelling a clean lone league failed")
+	assert_eq(int(cancel["changed"]), 0, "cancelling a clean lone league rewrote rows")
+	assert_eq(int(cancel["pending_count"]), 0, "a clean lone league reported pending switches")
+
+
+func test_simulation_detail_custom_club_locks_league_upper_tier_and_summary() -> void:
+	var save := _sd_world("sd-custom-club-lock")
+	_sd_mark(save, ["CH"], "fast")
+	var slot := _sd_club_in("CH")
+	save.put_meta(CustomClubLoadCheck.META_KEY, JSON.stringify([
+		{"slot_id": slot, "custom_club_id": "club-1", "club_name": "Redbridge FC"}]))
+	var host := SimulationDetail.lock_of(save, "CH")
+	assert_true(bool(host["locked"]), "a league hosting a custom club stayed unlocked")
+	assert_eq(str(host["code"]), "custom_club", "a hosted league used the wrong lock code")
+	assert_eq(str(host["reason"]), "Locked to Full: hosts custom club Redbridge FC",
+		"a hosted league used the wrong lock reason")
+	assert_eq(host["custom_clubs"], ["Redbridge FC"], "the hosted lock dropped the club name")
+	var upper := SimulationDetail.lock_of(save, "PL")
+	assert_true(bool(upper["locked"]), "an upper tier above a hosted league stayed unlocked")
+	assert_eq(str(upper["reason"]),
+		"Locked to Full: required above CHAMPIONSHIP (hosts custom club Redbridge FC)",
+		"an upper tier used the wrong lock reason")
+	var other := SimulationDetail.lock_of(save, "LL")
+	assert_false(bool(other["locked"]), "an unrelated league was locked")
+	assert_eq(str(other["code"]), "", "an unlocked league reported a lock code")
+	assert_eq(str(other["reason"]), "", "an unlocked league reported a lock reason")
+	assert_eq(other["custom_clubs"], [], "an unlocked league reported custom clubs")
+	var unknown := SimulationDetail.lock_of(save, "NOT-A-LEAGUE")
+	assert_false(bool(unknown["locked"]), "an unknown league was locked")
+	var reject := SimulationDetail.queue_competition(save, "CH", "fast")
+	assert_false(bool(reject["ok"]), "a hosted league dropped to Fast")
+	assert_eq(str(reject["code"]), "custom_club", "a hosted drop used the wrong code")
+	assert_eq(str(reject["reason"]), "Locked to Full: hosts custom club Redbridge FC",
+		"a hosted drop used the wrong reason")
+	assert_eq(save.pending_detail_of("CH"), "", "a rejected hosted drop still wrote CH")
+	var upper_reject := SimulationDetail.queue_competition(save, "PL", "fast")
+	assert_false(bool(upper_reject["ok"]), "an upper tier dropped above a hosted league")
+	assert_eq(str(upper_reject["code"]), "custom_club", "an upper-tier drop used the wrong code")
+	assert_eq(str(upper_reject["reason"]),
+		"Locked to Full: required above CHAMPIONSHIP (hosts custom club Redbridge FC)",
+		"an upper-tier drop used the wrong reason")
+	assert_eq(save.pending_detail_of("PL"), "", "a rejected upper-tier drop still wrote PL")
+	var floor_reject := SimulationDetail.queue_nation_floor(save, "England", "")
+	assert_false(bool(floor_reject["ok"]), "a nation hosting a custom club dropped to Fast")
+	assert_eq(str(floor_reject["code"]), "custom_club", "a floor drop used the wrong code")
+	assert_true(str(floor_reject["reason"]).contains("Redbridge FC"),
+		"a floor drop did not name the custom club")
+	var out := SimulationDetail.summary(save)
+	var england := _sd_nation(out, "England")
+	assert_eq(str(england["locked_floor"]), "CH", "the summary picked the wrong locked floor")
+	assert_eq(str(england["lock_reason"]), "Locked to Full: hosts custom club Redbridge FC",
+		"the summary picked the wrong lock reason")
+	var comps: Array = england["competitions"]
+	var pl_entry: Dictionary = comps[0]
+	assert_true(bool(pl_entry["locked"]), "the summary left the upper tier unlocked")
+	assert_eq(str(pl_entry["lock_code"]), "custom_club", "the upper tier lock code drifted")
+	assert_true(str(pl_entry["lock_reason"]).contains("required above CHAMPIONSHIP"),
+		"the upper tier lock reason drifted")
+	var ch_entry: Dictionary = comps[1]
+	assert_true(bool(ch_entry["locked"]), "the summary left the host league unlocked")
+	assert_eq(str(ch_entry["lock_reason"]), "Locked to Full: hosts custom club Redbridge FC",
+		"the host league lock reason drifted")
+	save.put_meta(CustomClubLoadCheck.META_KEY, JSON.stringify([
+		{"slot_id": _sd_club_in("CH", 0), "custom_club_id": "club-1", "club_name": "Beta FC"},
+		{"slot_id": _sd_club_in("CH", 1), "custom_club_id": "club-2", "club_name": "Alpha FC"}]))
+	var both := SimulationDetail.lock_of(save, "CH")
+	assert_eq(str(both["reason"]), "Locked to Full: hosts custom clubs Alpha FC, Beta FC",
+		"two custom clubs used the wrong plural wording")
+	assert_eq(both["custom_clubs"], ["Alpha FC", "Beta FC"], "the custom club names were not sorted")
+	var upper_both := SimulationDetail.lock_of(save, "PL")
+	assert_eq(str(upper_both["reason"]),
+		"Locked to Full: required above CHAMPIONSHIP (hosts custom clubs Alpha FC, Beta FC)",
+		"an upper tier missed the plural custom clubs")
+	save.put_meta(CustomClubLoadCheck.META_KEY, JSON.stringify([
+		{"slot_id": slot, "custom_club_id": "club-1", "club_name": ""}]))
+	var fallback := SimulationDetail.lock_of(save, "CH")
+	assert_eq(str(fallback["reason"]),
+		"Locked to Full: hosts custom club %s" % _sd_club_name(slot),
+		"a nameless custom club did not fall back to the club row")
+	save.put_meta(CustomClubLoadCheck.META_KEY, "not-json")
+	var broken := SimulationDetail.lock_of(save, "CH")
+	assert_false(bool(broken["locked"]), "broken custom club metadata locked a league")
+	save.put_meta(CustomClubLoadCheck.META_KEY, JSON.stringify([{"custom_club_id": "club-3"}]))
+	var slotless := SimulationDetail.lock_of(save, "CH")
+	assert_false(bool(slotless["locked"]), "a slotless custom club entry locked a league")
+	save.put_meta(CustomClubLoadCheck.META_KEY, JSON.stringify([
+		{"slot_id": slot, "custom_club_id": "club-1", "club_name": "Redbridge FC"}]))
+	PLDatabase.execute("UPDATE club SET competition_id = 'PL' WHERE id = ?;", [slot])
+	PLRepository.shared().invalidate()
+	var promoted_host := SimulationDetail.lock_of(save, "PL")
+	assert_eq(str(promoted_host["reason"]), "Locked to Full: hosts custom club Redbridge FC",
+		"the lock did not follow the club's live league")
+	var promoted_old := SimulationDetail.lock_of(save, "CH")
+	assert_false(bool(promoted_old["locked"]), "the old league kept the lock after promotion")
+
+
+func test_simulation_detail_custom_competition_is_locked_full() -> void:
+	var save := _sd_world("sd-custom-competition", ["PL", "CH"])
+	var cid := "custom:11111111-1111-4111-8111-111111111111"
+	PLDatabase.execute(
+		"INSERT INTO competition (id, name, short_name, season_label, country, rules) "
+		+ "VALUES (?, 'Custom League', 'CUSTOMLEAGUE', '2026-27', 'England', ?);",
+		[cid, JSON.stringify({"kind": "league"})])
+	PLDatabase.execute(
+		"INSERT INTO save_competition (competition_id, active, position) VALUES (?, 1, 99);",
+		[cid])
+	save.reload()
+	assert_true(save.actives.has(cid), "the custom competition was not active")
+	var lock := SimulationDetail.lock_of(save, cid)
+	assert_true(bool(lock["locked"]), "a custom competition stayed unlocked")
+	assert_eq(str(lock["code"]), "custom_competition", "a custom competition used the wrong code")
+	assert_eq(str(lock["reason"]), "Locked to Full: custom competition",
+		"a custom competition used the wrong reason")
+	assert_eq(lock["custom_clubs"], [], "a custom competition reported custom clubs")
+	var rejected := SimulationDetail.queue_competition(save, cid, "fast")
+	assert_false(bool(rejected["ok"]), "a custom competition dropped to Fast")
+	assert_eq(str(rejected["code"]), "custom_competition",
+		"a rejected custom competition used the wrong code")
+	var same := SimulationDetail.queue_competition(save, cid, "full")
+	assert_true(bool(same["ok"]), "queueing a custom competition full failed")
+	assert_eq(int(same["changed"]), 0, "queueing a custom competition full rewrote a row")
+	var out := SimulationDetail.summary(save)
+	var england := _sd_nation(out, "England")
+	assert_eq(_sd_competition_ids(england), ["PL", "CH", cid],
+		"the custom competition lost its nation placement")
+	var last: Dictionary = (england["competitions"] as Array)[2]
+	assert_true(bool(last["locked"]), "the summary left the custom competition unlocked")
+	assert_eq(str(last["lock_code"]), "custom_competition", "the custom lock code drifted")
+	assert_eq(str(last["lock_reason"]), "Locked to Full: custom competition",
+		"the custom lock reason drifted")
+	var cancelled := SimulationDetail.cancel_competition(save, cid)
+	assert_true(bool(cancelled["ok"]), "cancelling a custom competition failed")
+	assert_eq(int(cancelled["changed"]), 0, "cancelling a clean custom competition rewrote a row")
+
+
+func test_simulation_detail_ungrouped_nation_and_empty_region_guards() -> void:
+	var save := _sd_world("sd-minimal", ["PL"])
+	var out := SimulationDetail.summary(save)
+	var regions: Array = out["regions"]
+	assert_eq(regions.size(), 1, "empty regions were listed")
+	var europe: Dictionary = regions[0]
+	assert_eq(str(europe["id"]), "europe", "the lone region left its seat")
+	var england := _sd_nation(out, "England")
+	assert_eq(str(england["current_floor"]), "PL", "the lone league left its floor")
+	PLDatabase.execute(
+		"INSERT INTO competition (id, name, short_name, season_label, country, rules) "
+		+ "VALUES ('ZZZ', 'Orphan League', 'ORPHAN', '2026-27', '', ?);",
+		[JSON.stringify({"kind": "league"})])
+	PLDatabase.execute(
+		"INSERT INTO save_competition (competition_id, active, position) VALUES ('ZZZ', 1, 99);")
+	save.reload()
+	var loose_out := SimulationDetail.summary(save)
+	var loose_regions: Array = loose_out["regions"]
+	assert_eq(loose_regions.size(), 2, "the orphan competition was dropped")
+	var loose: Dictionary = loose_regions[1]
+	assert_eq(str(loose["id"]), LeagueRegions.UNGROUPED, "the orphan competition left UNGROUPED")
+	var nations: Array = loose["nations"]
+	assert_eq(nations.size(), 1, "the orphan nation was duplicated")
+	var orphan: Dictionary = nations[0]
+	assert_eq(str(orphan["country"]), "", "the orphan nation invented a country")
+	assert_eq(str(orphan["cycle"]), "europe", "the orphan nation invented a cycle")
+	assert_eq(_sd_competition_ids(orphan), ["ZZZ"], "the orphan nation lost its competition")
+	assert_eq(str(orphan["current_floor"]), "", "the orphan nation invented a floor")
+	var lock := SimulationDetail.lock_of(save, "ZZZ")
+	assert_false(bool(lock["locked"]), "the orphan competition was locked")
+
+
+func test_simulation_detail_cancel_competition_all_and_pending_summary() -> void:
+	var save := _sd_world("sd-cancel-flow")
+	_sd_mark(save, ["CH", "LL2"], "fast")
+	var up := SimulationDetail.queue_competition(save, "CH", "full")
+	assert_true(bool(up["ok"]), "queueing CH full failed")
+	var down := SimulationDetail.queue_competition(save, "LL", "fast")
+	assert_true(bool(down["ok"]), "queueing LL fast failed")
+	var out := SimulationDetail.summary(save)
+	assert_eq(int(out["pending_count"]), 2, "the pending count drifted")
+	var items: Array = out["pending_items"]
+	assert_eq(items.size(), 2, "the pending items drifted")
+	assert_eq(str((items[0] as Dictionary)["competition_id"]), "CH",
+		"the pending items left their order")
+	assert_eq(str((items[1] as Dictionary)["competition_id"]), "LL",
+		"the pending items left their order")
+	var spain := _sd_nation(out, "Spain")
+	assert_eq(str(spain["current_floor"]), "LL", "Spain's current floor drifted")
+	assert_eq(str(spain["target_floor"]), "", "Spain's target floor kept the dropped league")
+	assert_true(bool(spain["has_pending"]), "Spain did not report its pending drop")
+	var cancelled := SimulationDetail.cancel_competition(save, "CH")
+	assert_true(bool(cancelled["ok"]), "cancelling CH failed")
+	assert_eq(int(cancelled["changed"]), 1, "cancelling CH cleared the wrong row count")
+	assert_eq(int(cancelled["pending_count"]), 1, "cancelling CH counted the wrong pending total")
+	assert_eq(save.pending_detail_of("CH"), "", "cancelling CH left its pending switch")
+	assert_eq(save.pending_detail_of("LL"), "fast", "cancelling CH also cleared LL")
+	var repeat := SimulationDetail.cancel_competition(save, "CH")
+	assert_true(bool(repeat["ok"]), "cancelling CH twice failed")
+	assert_eq(int(repeat["changed"]), 0, "cancelling CH twice rewrote a row")
+	var unknown := SimulationDetail.cancel_competition(save, "L1")
+	assert_eq(str(unknown["code"]), "unknown_competition",
+		"cancelling an inactive league passed")
+	var null_cancel := SimulationDetail.cancel_competition(null, "PL")
+	assert_eq(str(null_cancel["code"]), "unknown_competition", "cancelling on a null save passed")
+	var rest := SimulationDetail.cancel_nation(save, "Spain")
+	assert_true(bool(rest["ok"]), "cancelling Spain failed")
+	assert_eq(int(rest["changed"]), 1, "cancelling Spain cleared the wrong row count")
+	assert_eq(int(rest["pending_count"]), 0, "cancelling Spain left pending switches")
+	assert_eq(save.pending_detail_of("LL"), "", "cancelling Spain left LL pending")
+	var queued := SimulationDetail.queue_competition(save, "CH", "full")
+	assert_true(bool(queued["ok"]), "queueing CH full again failed")
+	var queued2 := SimulationDetail.queue_competition(save, "ELS", "fast")
+	assert_true(bool(queued2["ok"]), "queueing ELS fast failed")
+	var all := SimulationDetail.cancel_all(save)
+	assert_true(bool(all["ok"]), "cancelling everything failed")
+	assert_eq(int(all["changed"]), 2, "cancelling everything cleared the wrong row count")
+	assert_eq(int(all["pending_count"]), 0, "cancelling everything left pending switches")
+	assert_eq(save.pending_detail_of("CH"), "", "cancelling everything left CH pending")
+	assert_eq(save.pending_detail_of("ELS"), "", "cancelling everything left ELS pending")
+	var all_summary := SimulationDetail.summary(save)
+	assert_eq(int(all_summary["pending_count"]), 0, "the clean summary reported pending switches")
+	assert_eq(all_summary["pending_items"], [], "the clean summary listed pending items")
+	var null_all := SimulationDetail.cancel_all(null)
+	assert_eq(str(null_all["code"]), "unknown_competition", "cancelling everything on null passed")
 
 
 class FakeNewsScreen:
