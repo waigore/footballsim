@@ -17,6 +17,10 @@ static func can_read_frame() -> bool:
 	return DisplayServer.get_name() != "headless"
 
 
+static func is_headless() -> bool:
+	return DisplayServer.get_name() == "headless"
+
+
 static func is_mobile() -> bool:
 	return OS.has_feature("mobile")
 

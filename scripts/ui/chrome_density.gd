@@ -46,7 +46,7 @@ static func read_pair(primary: int, secondary: int) -> Vector2i:
 
 static func window_points() -> Vector2:
 	var px := DisplayCaps.window_size()
-	if px.x <= 0.0 or px.y <= 0.0 or (DisplayServer.get_name() == "headless" and px == Vector2(64.0, 64.0)):
+	if px.x <= 0.0 or px.y <= 0.0 or (DisplayCaps.is_headless() and px == Vector2(64.0, 64.0)):
 		return Vector2(REF_H * 16.0 / 9.0, REF_H)
 	return px / maxf(DisplayCaps.screen_scale(), 1.0)
 
