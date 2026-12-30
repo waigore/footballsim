@@ -39,7 +39,8 @@
     "match-narrative",
     "match-trace",
     "feeder-network",
-    "stat-cohorts"
+    "stat-cohorts",
+    "seed-ratings"
   ],
   "facts": [
     {
@@ -2372,6 +2373,26 @@
     {
       "id": "C-RAT-03",
       "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-SEED-01",
+      "owner": "seed-ratings",
+      "cited_by": []
+    },
+    {
+      "id": "C-SEED-02",
+      "owner": "seed-ratings",
+      "cited_by": []
+    },
+    {
+      "id": "C-SEED-03",
+      "owner": "seed-ratings",
+      "cited_by": []
+    },
+    {
+      "id": "C-SEED-04",
+      "owner": "seed-ratings",
       "cited_by": []
     }
   ]
