@@ -60,7 +60,10 @@ func show_card(rect: Rect2, card: Dictionary) -> void:
 	var short := str(card.get("short", ""))
 	_accent.color = LeagueChrome.zone_color(_band(short))
 	_name.text = str(card.get("name", short))
-	_stage.text = str(card.get("stage", ""))
+	var stage := str(card.get("stage", ""))
+	if str(card.get("detail", "full")) == "fast":
+		stage = "FAST  ·  " + stage
+	_stage.text = stage
 	var next := str(card.get("next", ""))
 	_next.text = "COMPLETE" if bool(card.get("done", false)) else \
 		("NEXT " + FixtureCalendar.day_label(next) if next != "" else "NO NIGHT AHEAD")

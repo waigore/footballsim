@@ -20,6 +20,7 @@ var pending := false
 var _stripe: ColorRect = null
 var _name: Label = null
 var _full: Label = null
+var _badge: Label = null
 var _pill: Panel = null
 var _stage: Label = null
 var _line: Label = null
@@ -64,6 +65,10 @@ func _build(pill_box: StyleBoxFlat) -> void:
 	_full = LeafText.label("Full", FULL_SIZE, HORIZONTAL_ALIGNMENT_LEFT, false)
 	_full.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_full)
+	_badge = LeafText.label("Badge", STAGE_SIZE, HORIZONTAL_ALIGNMENT_RIGHT, true)
+	_badge.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+	_badge.visible = false
+	add_child(_badge)
 	_pill = Panel.new()
 	_pill.name = "Stage"
 	_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -89,6 +94,8 @@ func show_cup(cup: Dictionary, winner: Dictionary = {}) -> void:
 	_stripe.color = UiTheme.color(&"gold") if pending else UiTheme.color(&"panel_light")
 	_name.text = str(cup.get("name", ""))
 	_full.text = str(cup.get("full", ""))
+	_badge.visible = str(cup.get("detail", "full")) == "fast"
+	_badge.text = "FAST"
 	var lines := LeagueCupsSheet.card_lines(cup)
 	_stage.text = str(lines[0])
 	_line.text = str(lines[1])
@@ -115,13 +122,22 @@ func settle() -> void:
 	_pill.size = Vector2(stage_w, PILL_H)
 	_stage.position = Vector2.ZERO
 	_stage.size = Vector2(stage_w, PILL_H)
-	var name_room: float = maxf(pill_x - 8.0 - INSET, 40.0)
+	var badge_w: float = 0.0
+	if _badge.visible:
+		badge_w = UiTheme.bold().get_string_size(_badge.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			STAGE_SIZE).x
+	var badge_x: float = maxf(pill_x - badge_w - 8.0, INSET)
+	if _badge.visible:
+		_badge.position = Vector2(badge_x, 12.0)
+		_badge.size = Vector2(badge_w, PILL_H)
+	var right_edge: float = badge_x - 6.0 if _badge.visible else pill_x - 8.0
+	var name_room: float = maxf(right_edge - INSET, 40.0)
 	LeafText.place(_name, Vector2(INSET, 26.0), NAME_SIZE, name_room)
 	var name_w: float = minf(UiTheme.bold().get_string_size(_name.text,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE).x, name_room)
-	var full_end: float = maxf(pill_x - 8.0, INSET + 40.0)
+	var full_end: float = maxf(right_edge, INSET + 40.0)
 	var full_room: float = full_end - (INSET + name_w)
-	_full.visible = full_room >= 8.0
+	_full.visible = full_room >= 8.0 and not _badge.visible
 	_full.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_full.clip_text = true
 	_full.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

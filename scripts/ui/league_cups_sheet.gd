@@ -8,12 +8,16 @@ const CARD_H := 84.0
 const NOTE_TOP := 22.0
 
 const DRAW_W := 150.0
+const CHIP_H := 28.0
+const CHIP_GAP := 6.0
 
 var hints := DateHints.new()
 
 var names := InterestNames.new()
 
 var strip := CupList.new()
+
+var detail_filter := "all"
 
 
 static func caption(view: Dictionary) -> String:
@@ -71,7 +75,9 @@ func cups_layout(vp: Vector2, view: Dictionary) -> Array:
 		items.append({"id": "", "kind": "note", "label": note,
 			"rect": Rect2(24.0, y, w, 24.0)})
 		y += 30.0
-	var cups: Array = view.get("cups", [])
+	var gate := _detail_rows(items, view, vp, y, touch)
+	var cups: Array = gate["cups"]
+	y = float(gate["y"])
 	for start in range(0, cups.size(), cols):
 		var top := y
 		for offset in range(cols):
@@ -115,6 +121,65 @@ func cups_layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append({"id": "continue", "kind": "button", "label": "CONTINUE", "primary": true,
 		"pinned": true, "rect": LeagueExtra.primary_rect(vp, 140.0, touch)})
 	return items
+
+
+func _detail_rows(items: Array, view: Dictionary, vp: Vector2, y: float,
+		touch: bool) -> Dictionary:
+	var all_cups: Array = view.get("cups", [])
+	var full_n := 0
+	var fast_n := 0
+	for raw_cup in all_cups:
+		if str((raw_cup as Dictionary).get("detail", "full")) == "fast":
+			fast_n += 1
+		else:
+			full_n += 1
+	if full_n > 0 and fast_n > 0:
+		y = _filter_chips(items, full_n, fast_n, y, touch)
+	var cups: Array = _filtered(all_cups)
+	if cups.is_empty():
+		cups = all_cups
+	var any_fast := false
+	for raw_cup in cups:
+		if str((raw_cup as Dictionary).get("detail", "full")) == "fast":
+			any_fast = true
+			break
+	if any_fast:
+		items.append({"id": "", "kind": "note",
+			"label": LeagueColumns.fit_name(LeagueTableChrome.fast_notice(vp),
+				UiTheme.medium(), 10, vp.x - 48.0),
+			"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
+		y += 26.0
+	return {"cups": cups, "y": y}
+
+
+func _filter_chips(items: Array, full_n: int, fast_n: int, y: float, touch: bool) -> float:
+	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
+	var x := 24.0
+	var pairs := [["all", "ALL"], ["full", "FULL (%d)" % full_n],
+		["fast", "FAST (%d)" % fast_n]]
+	for pair in pairs:
+		var fid := str(pair[0])
+		var text := str(pair[1])
+		var chosen := detail_filter == fid
+		var label := ("• " if chosen else "") + text
+		var w: float = maxf(ChromeRhythm.width(UiTheme.bold(), label, ChipPill.READ_SIZE)
+			+ 18.0, 60.0)
+		items.append({"id": "cups:filter:" + fid, "kind": "chip", "label": label,
+			"selected": chosen, "rect": Rect2(x, y, w, chip_h)})
+		x += w + CHIP_GAP
+	return y + chip_h + 8.0
+
+
+func _filtered(cups: Array) -> Array:
+	var out: Array = []
+	for raw in cups:
+		var detail := str((raw as Dictionary).get("detail", "full"))
+		if detail_filter == "full" and detail == "fast":
+			continue
+		if detail_filter == "fast" and detail != "fast":
+			continue
+		out.append(raw)
+	return out
 
 # gd-tools: no cover start
 
