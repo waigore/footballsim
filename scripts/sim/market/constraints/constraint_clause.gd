@@ -3,7 +3,8 @@ extends RefCounted
 
 
 const CLAUSE_SQL := "COALESCE((SELECT c.release_clause FROM player_contract c " \
-	+ "WHERE c.player_id = w.player_id AND c.club_id = w.from_club_id " \
+	+ "WHERE c.player_id = w.player_id " \
+	+ "AND c.club_id = w.from_club_id " \
 	+ "AND c.start_date <= b.opened_on AND c.end_date >= b.opened_on " \
 	+ "ORDER BY c.start_date DESC LIMIT 1), 0)"
 

@@ -2,28 +2,6 @@ class_name WikiBody
 extends Control
 
 
-const MARGIN := WikiBodyLayout.MARGIN
-const COMPACT_MARGIN := WikiBodyLayout.COMPACT_MARGIN
-const GAP := WikiBodyLayout.GAP
-const COMPACT_GAP := WikiBodyLayout.COMPACT_GAP
-const SECTION_H := WikiBodyLayout.SECTION_H
-const SECTION_COMPACT_H := WikiBodyLayout.SECTION_COMPACT_H
-const NOTE_H := WikiBodyLayout.NOTE_H
-const KV_H := WikiBodyLayout.KV_H
-const BAR_H := WikiBodyLayout.BAR_H
-const SPARK_H := WikiBodyLayout.SPARK_H
-const SPARK_COMPACT_H := WikiBodyLayout.SPARK_COMPACT_H
-const CURVE_H := WikiBodyLayout.CURVE_H
-const CURVE_COMPACT_H := WikiBodyLayout.CURVE_COMPACT_H
-const MINI_CURVE_H := WikiBodyLayout.MINI_CURVE_H
-const MINI_CURVE_COMPACT_H := WikiBodyLayout.MINI_CURVE_COMPACT_H
-const CHIP_H := WikiBodyLayout.CHIP_H
-const GRID_HEAD := WikiBodyLayout.GRID_HEAD
-const GRID_ROW := WikiBodyLayout.GRID_ROW
-const GRID_COMPACT_ROW := WikiBodyLayout.GRID_COMPACT_ROW
-const DOOR_H := WikiBodyLayout.DOOR_H
-const TAP_ROW_H := WikiBodyLayout.TAP_ROW_H
-
 var f_bold: FontFile
 var f_med: FontFile
 var f_body: FontFile
@@ -134,123 +112,27 @@ func content_height() -> float:
 
 
 func hit(p: Vector2) -> Dictionary:
-	var local := _content_point(p)
-	if local.x < 0.0:
-		return {}
-	for row in _rows:
-		var rect: Rect2 = row["rect"]
-		if rect.has_point(local) and not (row.get("target", {}) as Dictionary).is_empty():
-			return row["target"]
-	return {}
+	return WikiBodyHits.hit(_rows, p, position, size, scroll)
 
 
 func stat_at(p: Vector2) -> Dictionary:
-	return WikiStatBlock.stat_at(_rows, _content_point(p))
+	return WikiBodyHits.stat_at(_rows, p, position, size, scroll)
 
 
 func button_id(p: Vector2) -> String:
-	var head := _head_door(p - position)
-	if head != "":
-		return head
-	var local := _content_point(p)
-	if local.x < 0.0:
-		return ""
-	for row in _rows:
-		var kind := str(row.get("k", ""))
-		if kind == "door":
-			if (row["rect"] as Rect2).has_point(local):
-				return str(row.get("id", ""))
-			continue
-		if kind == "bar":
-			if str(row.get("slot_key", "")) != "" and (row["rect"] as Rect2).has_point(local):
-				return "bar:toggle:%s" % str(row.get("slot_key", ""))
-			continue
-		if kind == "drawer":
-			var close: Rect2 = row["close"]
-			var area := Rect2((row["rect"] as Rect2).position + close.position, close.size)
-			if area.has_point(local):
-				return "bar:close:%s" % str(row.get("slot_key", ""))
-			continue
-		if kind != "trow":
-			continue
-		var action: Dictionary = row.get("action", {})
-		if action.is_empty() or not bool(action.get("enabled", false)):
-			continue
-		if (row["rect"] as Rect2).has_point(local) \
-				and _action_hit(row, local):
-			return str(action.get("id", ""))
-	return ""
-
-
-func _head_door(local: Vector2) -> String:
-	if not Rect2(Vector2.ZERO, size).has_point(local):
-		return ""
-	for i in range(_rows.size() - 1, -1, -1):
-		var row: Dictionary = _rows[i]
-		if not bool(row.get("sticky", false)):
-			continue
-		var table_id := str(row.get("table_id", ""))
-		if table_id == "":
-			continue
-		var head := head_rect(row)
-		if head.end.y <= 0.0 or head.position.y > size.y:
-			continue
-		if not head.has_point(local):
-			continue
-		var col := WikiTableLayout.head_column(row, local.x)
-		var cols: Array = row.get("col_ids", [])
-		var col_id := str(cols[col]) if col >= 0 and col < cols.size() else ""
-		return "wikisort:%s:%s" % [table_id, col_id]
-	return ""
-
-
-func _action_hit(row: Dictionary, local: Vector2) -> bool:
-	var widths: Array = row.get("widths", [])
-	if widths.is_empty():
-		return false
-	var rect: Rect2 = row["rect"]
-	var left := WikiTableLayout.cell_start(row, widths.size() - 1, rect)
-	var right := rect.position.x + rect.size.x
-	return local.x >= left - 4.0 and local.x <= right
+	return WikiBodyHits.button_id(_rows, p, position, size, scroll)
 
 
 func club_at(p: Vector2) -> String:
-	var local := p - position
-	if not Rect2(Vector2.ZERO, size).has_point(local):
-		return ""
-	return names.at(local)
+	return WikiBodyHits.club_at(names, p, position, size)
 
 
 func entity_at(p: Vector2) -> Dictionary:
-	var local := p - position
-	if not Rect2(Vector2.ZERO, size).has_point(local):
-		return {}
-	return names.entity_at(local)
-
-func row_at(p: Vector2) -> int:
-	var local := _content_point(p)
-	if local.x < 0.0:
-		return -1
-	for i in range(_rows.size()):
-		if (_rows[i]["rect"] as Rect2).has_point(local):
-			return i
-	return -1
-
-
-func _content_point(p: Vector2) -> Vector2:
-	var local := p - position
-	if not Rect2(Vector2.ZERO, size).has_point(local):
-		return Vector2(-1.0, -1.0)
-	local.y += scroll
-	return local
+	return WikiBodyHits.entity_at(names, p, position, size)
 
 
 func head_rect(row: Dictionary) -> Rect2:
-	var rect: Rect2 = row["rect"]
-	var top: float = rect.position.y - scroll
-	var body_end: float = float(row.get("table_end", rect.end.y)) - scroll
-	var floor_y: float = maxf(body_end - rect.size.y, 0.0)
-	return Rect2(rect.position.x, clampf(top, 0.0, maxf(floor_y, top)), rect.size.x, rect.size.y)
+	return WikiBodyHits.head_rect(row, scroll)
 
 
 func _ensure_layer() -> void:
@@ -285,7 +167,8 @@ func _sync() -> void:
 	if followed_hash != _followed_hash:
 		_followed_hash = followed_hash
 		_epoch += 1
-	var focus_row := row_at(mouse) if mouse.x > -500.0 else -1
+	var focus_row := WikiBodyHits.row_at(_rows, mouse, position, size, scroll) \
+		if mouse.x > -500.0 else -1
 	var heads: Array = []
 	var used := 0
 	for i in range(_rows.size()):

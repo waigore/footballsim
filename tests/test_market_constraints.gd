@@ -188,10 +188,10 @@ func test_a_plant_applied_to_a_dirty_save_reports_dirty_save() -> void:
 
 func test_registry_matches_the_oracle() -> void:
 	var counts := MarketConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 86, "the registry should hold 86 predicates")
-	assert_eq(int(counts["checked"]), 86, "every predicate carries a live oracle tier")
+	assert_eq(int(counts["total"]), 87, "the registry should hold 87 predicates")
+	assert_eq(int(counts["checked"]), 87, "every predicate carries a live oracle tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is model-ahead")
-	assert_eq(MarketConstraints.checked_ids().size(), 86, "every live predicate needs a family")
+	assert_eq(MarketConstraints.checked_ids().size(), 87, "every live predicate needs a family")
 	var missing: Array = []
 	for raw_id in MarketConstraints.checked_ids():
 		if MarketConstraints.DEFERRED.has(raw_id):
@@ -268,6 +268,15 @@ func test_the_tv_twin_plant_is_caught() -> void:
 	var result := MarketSandbox.run("constraints", {"plant": "tv_twin", "seed": "7591"})
 	assert_true(bool(result.get("ok", false)), "the TV twin plant was missed")
 	assert_eq(str(result.get("expected", "")), "C-PRIZE-02", "the plant named another id")
+
+
+func test_the_fast_plants_are_caught() -> void:
+	for name in ["fast_marker_corrupt", "fast_contract_wrong_club", "fast_contract_missing",
+			"fast_contract_duplicate_active"]:
+		var result := MarketSandbox.run("constraints", {"plant": name, "seed": "7591"})
+		assert_true(bool(result.get("ok", false)), "%s was missed" % str(name))
+		assert_eq(str(result.get("expected", "")), "C-FAST-01",
+			"%s named another id" % str(name))
 
 
 func test_a_duplicate_prize_crown_is_reported() -> void:

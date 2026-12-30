@@ -1094,6 +1094,49 @@
         "INSERT OR REPLACE INTO market_bid (id, war_id, buyer_id, fee, wage, years, agent_fee, signing_bonus, sell_on, loan_fee, obligation_kind, buy_fee, clause_met, state, reason, opened_on, updated_on) SELECT 'bid:plant-clause-02', 'war:plant-clause-02', to_club_id, 1000000, 0, 3, 0, 0, 0, 0, 'none', 0, 1, 'active', '', COALESCE(signed_on, opened_on), COALESCE(signed_on, opened_on) FROM deal WHERE id = ?;"
       ],
       "fuzz": true
+    },
+    {
+      "name": "fast_marker_corrupt",
+      "expected": [
+        "C-FAST-01"
+      ],
+      "scope": "world",
+      "sql": [
+        "INSERT OR REPLACE INTO save_meta (key, value) VALUES ('fast_market_done', 'not-json');"
+      ]
+    },
+    {
+      "name": "fast_contract_wrong_club",
+      "expected": [
+        "C-FAST-01"
+      ],
+      "scope": "world",
+      "sql": [
+        "UPDATE save_competition SET detail = 'fast' WHERE competition_id = 'PL';",
+        "UPDATE player_contract SET club_id = (SELECT from_club_id FROM deal WHERE id = ?) WHERE status = 'active' AND player_id = (SELECT player_id FROM deal WHERE id = ?);"
+      ]
+    },
+    {
+      "name": "fast_contract_missing",
+      "expected": [
+        "C-FAST-01"
+      ],
+      "scope": "world",
+      "sql": [
+        "UPDATE save_competition SET detail = 'fast' WHERE competition_id = 'PL';",
+        "DELETE FROM player_contract WHERE status = 'active' AND player_id = (SELECT p.id FROM player p JOIN club c ON c.id = p.club_id WHERE c.competition_id = 'PL' AND c.stub = 0 AND p.roster = 'senior' ORDER BY p.id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "fast_contract_duplicate_active",
+      "expected": [
+        "C-FAST-01"
+      ],
+      "scope": "world",
+      "sql": [
+        "UPDATE save_competition SET detail = 'fast' WHERE competition_id = 'PL';",
+        "INSERT OR REPLACE INTO player_contract (player_id, club_id, season_index, start_date, end_date, wage, signing_bonus, agent_fee, release_clause, option_years, status, deal_id, declined) SELECT p.id, p.club_id, 0, '2020-01-01', '2025-01-01', 1, 0, 0, 0, 0, 'active', '', 0 FROM player p JOIN club c ON c.id = p.club_id WHERE c.competition_id = 'PL' AND c.stub = 0 AND p.roster = 'senior' ORDER BY p.id LIMIT 1;"
+      ]
     }
   ]
 }
