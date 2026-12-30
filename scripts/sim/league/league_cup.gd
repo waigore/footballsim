@@ -18,6 +18,20 @@ static func is_cup_fixture(fixture: Dictionary) -> bool:
 	return CompetitionRules.is_cup_fixture(fixture)
 
 
+static func detail_of(save: LeagueSave, competition_id: String) -> String:
+	if save == null or competition_id == "":
+		return "full"
+	var row := PLRepository.shared().competition(competition_id)
+	var country := str(row.get("country", ""))
+	if country == "":
+		return "full"
+	var full := save.full_actives()
+	for league_id in LeagueTiers.chain(country):
+		if full.has(str(league_id)):
+			return "full"
+	return "fast"
+
+
 static func active_ids(save: LeagueSave) -> Array:
 	var out: Array = []
 	if not cups_enabled(save):

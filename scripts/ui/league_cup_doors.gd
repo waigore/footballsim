@@ -17,7 +17,19 @@ static var ROUTES := {
 	"cupdraw:": Callable(LeagueCupDoors, "open_draw"),
 	"skiptodraw": Callable(LeagueCupDoors, "_skip_draw"),
 	"cupmatch:": Callable(LeagueCupDoors, "_open_match"),
+	"cups:filter:": Callable(LeagueCupDoors, "_filter"),
 }
+
+
+static func _filter(screen: Object, rest: String) -> bool:
+	if not ["all", "full", "fast"].has(rest):
+		return true
+	if screen.mode == LeagueScreen.MODE_CUP or screen.mode == LeagueScreen.MODE_BRACKET:
+		screen.sheets.cup.detail_filter = rest
+	else:
+		screen.sheets.cups.detail_filter = rest
+	screen.refresh()
+	return true
 
 
 static func press(screen: Object, id: String) -> bool:

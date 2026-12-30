@@ -28,6 +28,7 @@ var mode := ""
 var order := LeagueTableSort.new()
 var league_tab := ""
 var group_tab := ""
+var detail_filter := "all"
 var cache := {}
 var names := InterestNames.new()
 var board := TableBoard.new()
@@ -44,6 +45,7 @@ var _group_seen := ""
 func attach(save: LeagueSave) -> void:
 	mode = ""
 	league_tab = ""
+	detail_filter = "all"
 	if save == null:
 		order.attach(null)
 		return
@@ -71,8 +73,11 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var row_w := maxf(vp.x - 48.0, LeagueTableLayout.min_row(reading))
 	var places := LeagueTableLayout.places(Rect2(24.0, 0.0, row_w, row_h), reading, rows)
 	var comps: Array = view.get("competitions", [])
-	var tab_h: float = TAB_H if comps.size() > 1 else 0.0
 	var touch := bool(view.get("touch", false))
+	var has_fast := LeagueTableLayout.has_fast(comps)
+	var filter_h: float = LeagueTableLayout.filter_h(vp, has_fast, touch)
+	var show_band := comps.size() > 1 or has_fast
+	var tab_h: float = (TAB_H + filter_h) if show_band else 0.0
 	var group_h: float = LeagueTableGroups.row_h(touch) if grouped else 0.0
 	var extra: float = LeagueTableHead.arrow_extra(places, reading == FULL, order.key,
 		order.dir, touch)
@@ -80,10 +85,15 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var top: float = LeagueTableHead.rows_top(reading == FULL, touch, tab_h + group_h, extra,
 		base)
 	var items: Array = []
-	var current := LeagueTableLayout.current_tab(comps, league_tab)
+	if bool(view.get("fast_notice", false)):
+		view["notice"] = LeagueTableChrome.fast_notice(vp)
+	var shown_comps := LeagueTableLayout.visible_comps(comps, detail_filter)
+	var current := LeagueTableLayout.current_tab(shown_comps, league_tab)
+	var seen_key := "%s|%s" % [current, detail_filter]
 	var strip: Dictionary = {}
-	if tab_h > 0.0:
-		strip = LeagueTableLayout.tabs(comps, current, vp, tab_scroll, current != _tab_seen)
+	if show_band:
+		strip = LeagueTableLayout.tabs(comps, current, vp, tab_scroll, seen_key != _tab_seen,
+			detail_filter, touch)
 		tab_scroll = float(strip["scroll"])
 		tab_max = float(strip["max_scroll"])
 		tab_band = strip["view"] as Rect2
@@ -92,7 +102,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		tab_scroll = 0.0
 		tab_max = 0.0
 		tab_band = Rect2()
-	_tab_seen = current
+	_tab_seen = seen_key
 	if grouped:
 		var group_strip := LeagueTableGroups.tabs(groups, str(view.get("league_tab", "")),
 			group_tab, vp, touch, tab_h, group_scroll, group_tab != _group_seen)
@@ -118,13 +128,17 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append({"id": "back", "kind": "button", "label": "BACK", "pinned": true,
 		"rect": LeagueExtra.back_rect(touch)})
 	var rules_rect := LeagueExtra.primary_rect(vp, 96.0, touch)
+	var detail_rect := Rect2(rules_rect.position.x - rules_rect.size.x - 8.0,
+		rules_rect.position.y, rules_rect.size.x, rules_rect.size.y)
+	items.append({"id": "detail:open", "kind": "button", "label": "DETAIL", "pinned": true,
+		"rect": detail_rect})
 	items.append({"id": "rules:open", "kind": "button", "label": "RULES", "pinned": true,
 		"rect": rules_rect})
 	if (view.get("rules", {}) as Dictionary).has("finals"):
 		items.append({"id": "cupbracket:%s" % str(view.get("league_tab", "")), "kind": "button",
 			"label": "FINALS", "pinned": true,
-			"rect": Rect2(rules_rect.position.x - rules_rect.size.x - 8.0, rules_rect.position.y,
-				rules_rect.size.x, rules_rect.size.y)})
+			"rect": Rect2(detail_rect.position.x - detail_rect.size.x - 8.0,
+				detail_rect.position.y, detail_rect.size.x, detail_rect.size.y)})
 	items.append_array(LeagueTableLayout.mode_bar(reading, vp, touch,
 		bool(view.get("bar_shown", true))))
 	board.settle(items, reading)
@@ -265,9 +279,18 @@ func press(id: String, save: LeagueSave) -> bool:
 		return _press_group(id.substr(10))
 	if id.begins_with("tbl:sort:"):
 		return order.press(id.substr(9), save)
+	if id.begins_with("tbl:filter:"):
+		return _press_filter(id.substr(11), save)
 	if not id.begins_with("tbl:mode:"):
 		return false
 	return _press_mode(id.substr(9), save)
+
+
+func _press_filter(wanted: String, _save: LeagueSave) -> bool:
+	if not ["all", "full", "fast"].has(wanted) or wanted == detail_filter:
+		return false
+	detail_filter = wanted
+	return true
 
 
 func _press_league(tab: String) -> bool:

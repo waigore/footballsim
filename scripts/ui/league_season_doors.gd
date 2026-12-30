@@ -19,6 +19,13 @@ static var ROUTES := {
 		screen.state.hub_scroll = 0.0
 		screen.refresh()
 		return true,
+	LeagueHubFilters.SCOPE_CHIP: func(screen: Object, rest: String) -> bool:
+		if screen.mode != screen.MODE_HUB:
+			return false
+		screen.state.set_meta("hub_scope", "all" if rest == "all" else "full")
+		screen.state.hub_scroll = 0.0
+		screen.refresh()
+		return true,
 	"toggle:": func(screen: Object, rest: String) -> bool:
 		toggle_fixture(screen, rest)
 		screen.refresh()
