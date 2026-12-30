@@ -360,3 +360,100 @@ func test_prune_keeps_the_anchor_and_its_saga() -> void:
 		[season_index]).get("n", 0)), NewsStore.SEASON_CAP + 2,
 		"prune kept more than the cap plus the anchored saga")
 	assert_eq(_orphans(), 0, "prune left an orphan entity row")
+
+
+func _table_reset(rows: Array) -> void:
+	PLDatabase.execute("DELETE FROM league_table WHERE competition_id = 'PL';")
+	for raw in rows:
+		PLDatabase.execute(
+			"INSERT INTO league_table (club_id, competition_id, season_index, played, gf, ga, "
+			+ "points) VALUES (?, 'PL', 0, 10, ?, ?, ?);",
+			[str(raw[0]), int(raw[2]), int(raw[3]), int(raw[1])])
+
+
+func test_the_qualification_tags_and_priorities() -> void:
+	var season = _fresh("tags")
+	var home := _club(0, true)
+	var away := _club(1, true)
+	var extras: Array = []
+	for i in range(4):
+		extras.append(str(PLDatabase.row(
+			"SELECT id FROM club WHERE competition_id = 'PL' AND id NOT IN (?, ?) "
+			+ "ORDER BY id LIMIT 1 OFFSET ?;", [home, away, i]).get("id", "")))
+	for club in [home, away]:
+		PLDatabase.execute("UPDATE club_finance SET reputation = 50 WHERE club_id = ?;",
+			[club])
+	var fx := {"competition_id": "PL", "stage": "", "home_club_id": home,
+		"away_club_id": away, "home_goals": 2, "away_goals": 0, "watched": 0,
+		"pens_home": -1, "pens_away": -1, "extra_time": 0, "summary_only": 0}
+	_table_reset([[home, 11, 5, 2], [away, 9, 4, 2], [extras[0], 8, 3, 3],
+		[extras[1], 7, 2, 4], [extras[2], 6, 2, 4], [extras[3], 5, 1, 5]])
+	assert_eq(str(NewsIngestTags.evaluate(season, fx, []).get("tag", "")), "NEW LEADERS",
+		"a leader-changing win did not tag")
+	assert_eq(NewsIngestMatch.qualify(season, fx, []), "title_swing",
+		"title_swing did not qualify")
+	_table_reset([[home, 9, 3, 2], [away, 10, 4, 2], [extras[0], 8, 3, 3],
+		[extras[1], 7, 2, 4], [extras[2], 6, 2, 4], [extras[3], 5, 1, 5]])
+	PLDatabase.execute("UPDATE club_finance SET reputation = 160 WHERE club_id = ?;", [away])
+	assert_eq(str(NewsIngestTags.evaluate(season, fx, []).get("tag", "")), "UPSET",
+		"a giant killing did not tag")
+	assert_eq(NewsIngestMatch.qualify(season, fx, []), "upset", "an upset did not qualify")
+	PLDatabase.execute("UPDATE club_finance SET reputation = 50 WHERE club_id = ?;", [away])
+	fx["pens_home"] = 4
+	fx["pens_away"] = 3
+	assert_eq(str(NewsIngestTags.evaluate(season, fx, []).get("tag", "")), "SHOOTOUT",
+		"a shootout did not tag")
+	fx["pens_home"] = -1
+	fx["pens_away"] = -1
+	fx["extra_time"] = 1
+	assert_eq(str(NewsIngestTags.evaluate(season, fx, []).get("tag", "")), "EXTRA TIME",
+		"extra time did not tag")
+	fx["extra_time"] = 0
+	fx["home_goals"] = 1
+	fx["away_goals"] = 0
+	var late := [{"kind": "goal", "club_id": home, "player_id": "P1", "minute": 88,
+		"own_goal": false}]
+	assert_eq(str(NewsIngestTags.evaluate(season, fx, late).get("tag", "")), "LATE WINNER",
+		"a late winner did not tag")
+	assert_eq(NewsIngestMatch.qualify(season, fx, late), "match_result",
+		"a late winner did not qualify")
+	fx["home_goals"] = 3
+	var hat := [
+		{"kind": "goal", "club_id": home, "player_id": "P1", "minute": 10, "own_goal": false},
+		{"kind": "goal", "club_id": home, "player_id": "P1", "minute": 20, "own_goal": false},
+		{"kind": "goal", "club_id": home, "player_id": "P1", "minute": 30, "own_goal": false},
+	]
+	assert_eq(str(NewsIngestTags.evaluate(season, fx, hat).get("tag", "")), "HAT-TRICK",
+		"a hat-trick did not tag")
+	fx["home_goals"] = 2
+	fx["away_goals"] = 1
+	var comeback := [
+		{"kind": "goal", "club_id": away, "player_id": "P2", "minute": 10, "own_goal": false},
+		{"kind": "goal", "club_id": home, "player_id": "P1", "minute": 20, "own_goal": false},
+		{"kind": "goal", "club_id": home, "player_id": "P1", "minute": 40, "own_goal": false},
+	]
+	assert_eq(str(NewsIngestTags.evaluate(season, fx, comeback).get("tag", "")), "COMEBACK",
+		"a comeback did not tag")
+	fx["home_goals"] = 1
+	fx["away_goals"] = 0
+	var ten_men := [
+		{"kind": "goal", "club_id": home, "player_id": "P1", "minute": 20, "own_goal": false},
+		{"kind": "red", "club_id": home, "player_id": "P9", "minute": 15},
+	]
+	assert_eq(str(NewsIngestTags.evaluate(season, fx, ten_men).get("tag", "")),
+		"10-MAN WIN", "a ten-man win did not tag")
+	var derby := {"competition_id": "PL", "stage": "", "home_club_id": "ENG-MUN1",
+		"away_club_id": "ENG-MCI1", "home_goals": 0, "away_goals": 0, "watched": 0,
+		"pens_home": -1, "pens_away": -1, "extra_time": 0, "summary_only": 0}
+	assert_eq(str(NewsIngestTags.evaluate(season, derby, []).get("tag", "")), "DERBY",
+		"a derby did not tag")
+	assert_eq(NewsIngestMatch.qualify(season, derby, []), "match_result",
+		"a derby did not qualify")
+	_table_reset([[home, 0, 1, 5], [away, 19, 5, 1], [extras[0], 18, 4, 2],
+		[extras[1], 17, 4, 3], [extras[2], 16, 4, 3], [extras[3], 15, 4, 3]])
+	var down := NewsIngestTags._down(season, "PL")
+	assert_gt(down, 0, "the PL rules carry no relegation places")
+	var bottom_info := NewsIngestTags.evaluate(season, fx, [])
+	assert_true(bool(bottom_info.get("bottom", false)), "a bottom club was not flagged")
+	assert_eq(NewsIngestMatch.qualify(season, fx, []), "relegation_swing",
+		"a relegation swing did not qualify")
