@@ -11,7 +11,7 @@ static func step(state: Dictionary) -> void:
 			state["tables_locked"] = true
 			flush.apply_table_locks_and_penalties()
 			return
-		if flush.flush_tables("", 1000) > 0:
+		if flush.flush_tables("", 300) > 0:
 			return
 		state["phase"] = "cups"
 		return

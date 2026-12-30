@@ -488,3 +488,92 @@ func test_write_batches_cover_full_and_remainder_chunks() -> void:
 		+ "'write-%';"), 2600, "the batched stat write lost rows")
 	assert_eq(_count("SELECT COUNT(*) AS n FROM league_table WHERE club_id LIKE 'write-%';"),
 		1000, "the batched table write lost rows")
+
+
+func _sampler_attr(eff: Vector2, comp: String, mean: Vector2) -> Array:
+	var data: Array = []
+	data.resize(15)
+	for i in range(15):
+		data[i] = 0
+	data[8] = eff
+	data[9] = comp
+	data[10] = 11
+	data[13] = Vector2(1.0, 1.0)
+	data[14] = mean
+	return data
+
+
+func test_fast_sampler_exponents_match_poisson_side_exponents() -> void:
+	var cache = SeasonMidseasonCache.new()
+	var home := "home-x"
+	var away := "away-x"
+	var h := Vector2(90.0, 20.0)
+	var a := Vector2(30.0, 90.0)
+	var m := Vector2(60.0, 50.0)
+	cache.attrs[home] = _sampler_attr(h, "BSA", m)
+	cache.attrs[away] = _sampler_attr(a, "BSA", m)
+	var state := {"cache": cache, "cond": 1.0, "season_seed": 4242}
+	var fixture_hash := 987654
+	var lh := clampf(SeasonMidseasonSampler.HOME_XG * exp(
+		SeasonMidseasonSampler.ATT_K * ((h.x - m.x) + (m.y - a.y)) / 10.0), 0.05, 6.5)
+	var la := clampf(SeasonMidseasonSampler.AWAY_XG * exp(
+		SeasonMidseasonSampler.ATT_K * ((a.x - m.x) + (m.y - h.y)) / 10.0), 0.05, 6.5)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242 + fixture_hash
+	var expected := SeasonMidseasonSampler._sample_bivar({}, rng, lh, la)
+	var got := SeasonMidseasonSampler.sample_hash(state, fixture_hash, home, away)
+	assert_eq(got, expected, "the fast sampler exponents diverged from the Poisson terms")
+
+
+func test_tables_store_matches_standings_rank_with_locks_and_penalties() -> void:
+	var store = SeasonMidseasonTables.new(4)
+	var rules := {"win_points": 3, "draw_points": 1}
+	store.add_match("c1", "c2", "BSA", 2, 1, 3, 1)
+	store.add_match("c2", "c1", "BSA", 1, 1, 3, 1)
+	store.add_side("c1", "BSA", 1, 0, 3, 1, "home")
+	store.add_side("c3", "LL", 1, 1, 3, 1, "")
+	store.add_side("c4", "LL", 0, 1, 3, 1, "away")
+	var acc := {}
+	for cid in ["c1", "c2"]:
+		var row := {"club": cid, "comp": "BSA", "season": 4}
+		for field in SeasonMidseasonTables.FIELDS:
+			row[field] = 0
+		acc[cid + "|BSA"] = row
+	LeagueStandingsRank.tally_match(acc["c1|BSA"], acc["c2|BSA"], 2, 1, rules)
+	LeagueStandingsRank.tally_match(acc["c2|BSA"], acc["c1|BSA"], 1, 1, rules)
+	LeagueStandingsRank.tally(acc, "c1|BSA", 1, 0, rules, "home")
+	var save := LeagueSave.new()
+	save.meta = {
+		"slg_split_lock": JSON.stringify({"pts_delta": {"c1": -2, "nobody": 3}}),
+		"split_lock_ll": JSON.stringify({"competition_id": "LL", "pts_delta": {"c4": 4}}),
+	}
+	store.apply_locks(save)
+	store.subtract_points("c1|BSA", 1)
+	LeagueStandingsLocks.apply_points(save, acc)
+	acc["c1|BSA"]["points"] = int(acc["c1|BSA"]["points"]) - 1
+	var keys: Array = ["c1|BSA", "c2|BSA"]
+	var rows: Array = store.rows_for(keys, true)
+	for i in range(keys.size()):
+		var got: Dictionary = rows[i]
+		var want: Dictionary = acc[keys[i]]
+		assert_eq(str(got.get("club", "")), str(want.get("club", "")),
+			"the table store lost the club for %s" % keys[i])
+		assert_eq(int(got.get("season", -1)), 4,
+			"the table store lost the season for %s" % keys[i])
+		for field in SeasonMidseasonTables.FIELDS:
+			assert_eq(int(got.get(field, -1)), int(want.get(field, -2)),
+				"the table store field %s diverged for %s" % [field, keys[i]])
+	assert_false(store.rows.has("c1|BSA"), "rows_for did not erase a flushed row")
+	assert_false(store.meta.has("c1|BSA"), "rows_for did not erase a flushed metadata row")
+	var ll_rows: Array = store.rows_for(["c3|LL", "c4|LL"], false)
+	assert_eq(int((ll_rows[0] as Dictionary)["points"]), 1,
+		"the table store lost a drawn side's points")
+	assert_eq(int((ll_rows[1] as Dictionary)["points"]), 4,
+		"the table store lost a locked points delta")
+	assert_eq(int((ll_rows[1] as Dictionary)["away_lost"]), 1,
+		"the table store lost the away loss count")
+	assert_eq(int((ll_rows[1] as Dictionary)["away_ga"]), 1,
+		"the table store lost the away goals against")
+	store.clear()
+	assert_eq(store.rows.size(), 0, "clear left table rows")
+	assert_eq(store.meta.size(), 0, "clear left table metadata")

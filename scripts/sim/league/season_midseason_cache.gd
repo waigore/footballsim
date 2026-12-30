@@ -134,17 +134,18 @@ func _build_club(club_id: String) -> void:
 			outfield += 1
 	var metrics := _squad_metrics(raws, outfield)
 	var ids: PackedStringArray = metrics["ids"]
-	var poses: PackedStringArray = metrics["poses"]
 	var defs: PackedByteArray = metrics["defs"]
 	var gws: PackedFloat64Array = metrics["gw"]
 	var aws: PackedFloat64Array = metrics["aw"]
 	var gw_cum: PackedFloat64Array = metrics["gw_cum"]
 	var aw_cum: PackedFloat64Array = metrics["aw_cum"]
-	var strength: Dictionary = metrics["strength"]
 	var count := ids.size()
+	var miss := PoissonModel.short_missing(count)
+	var short_f := Vector2(pow(PoissonModel.SHORT_OWN, miss),
+		pow(PoissonModel.SHORT_OPP, miss))
 	var lineup: Array = []
 	lineup.resize(count)
-	var eff := PoissonModel.effective(strength)
+	var eff := PoissonModel.effective(metrics["strength"])
 	var comp: String = str(info[5]) if info.size() > 5 else ""
 	if comp == "":
 		comp = "PL"
@@ -154,12 +155,13 @@ func _build_club(club_id: String) -> void:
 		"country": str(info[4]) if info.size() > 4 else "",
 		"region": str(info[8]) if info.size() > 8 else "",
 		"competition_id": comp,
-		"formation": str(info[6]) if info.size() > 6 and str(info[6]) != ""
+		"formation": str(info[6]) if info.size() > 6 and str(info[6]) != "" \
 			else TeamData.DEFAULT_FORMATION,
-		"starters": lineup, "strength": strength, "bench": []}
+		"starters": lineup, "strength": metrics["strength"], "bench": []}
 	clubs[club_id] = team
 	attrs[club_id] = [ids, gws, aws, gw_cum, aw_cum, float(metrics["gw_total"]),
-		float(metrics["aw_total"]), defs, eff, comp, count, lineup, outfield]
+		float(metrics["aw_total"]), defs, eff, comp, count, lineup, outfield, short_f,
+		Vector2.ZERO]
 	stubs[club_id] = int(info[7]) if info.size() > 7 and info[7] != null else 0
 	if install_repo:
 		if not _repo_ready:
@@ -178,7 +180,6 @@ func _build_club(club_id: String) -> void:
 
 func _squad_metrics(raws: Array, outfield: int) -> Dictionary:
 	var ids := PackedStringArray()
-	var poses := PackedStringArray()
 	var defs := PackedByteArray()
 	var gws := PackedFloat64Array()
 	var aws := PackedFloat64Array()
@@ -204,7 +205,6 @@ func _squad_metrics(raws: Array, outfield: int) -> Dictionary:
 			gw = float(MatchEvents.GOAL_SHARE.get(role, 0.01)) * (0.55 + sho / 100.0)
 			aw = float(MatchEvents.ASSIST_SHARE.get(role, 0.01)) * (0.55 + pas / 100.0)
 		ids.append(str(arr[0]))
-		poses.append(pos)
 		defs.append(1 if pos == "GK" or TeamData.DEFENDER_JOBS.has(pos) else 0)
 		gws.append(gw)
 		aws.append(aw)
@@ -236,7 +236,7 @@ func _squad_metrics(raws: Array, outfield: int) -> Dictionary:
 		aw_total += aws[i]
 		gw_cum.append(gw_total)
 		aw_cum.append(aw_total)
-	return {"ids": ids, "poses": poses, "defs": defs, "gw": gws, "aw": aws,
+	return {"ids": ids, "defs": defs, "gw": gws, "aw": aws,
 		"gw_cum": gw_cum, "aw_cum": aw_cum, "gw_total": gw_total, "aw_total": aw_total,
 		"strength": {"attack": attack_num / maxf(attack_w, 0.01), "midfield": midfield,
 			"defence": def_num / maxf(def_w, 0.01)}}
@@ -280,6 +280,10 @@ func finish() -> void:
 			"defence": defence,
 			"clubs": count,
 		}
+	for club_id in attrs.keys():
+		var data: Array = attrs[club_id]
+		var mean: Variant = means.get(str(data[9]))
+		data[14] = mean if mean is Vector2 else Vector2.ZERO
 
 
 func install_repository() -> void:

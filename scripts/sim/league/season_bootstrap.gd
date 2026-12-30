@@ -11,6 +11,7 @@ static func create(name: String, rules: Dictionary, seed: int = 0,
 		return null
 		# gd-tools: no cover end
 	LeagueSave.current = save
+	PLDatabase.transaction("BEGIN TRANSACTION;")
 	var installed := CustomCompetitionInstall.apply(save, custom_competitions, rules)
 	if not bool(installed.get("ok", false)):
 		LeagueSave.last_error = "custom competitions could not be installed: %s" % str(
@@ -31,6 +32,7 @@ static func create(name: String, rules: Dictionary, seed: int = 0,
 		LeagueSaveBoot.discard(save.path)
 		return null
 		# gd-tools: no cover end
+	PLDatabase.transaction("COMMIT;")
 	return save
 
 
