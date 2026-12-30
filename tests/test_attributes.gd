@@ -1486,6 +1486,25 @@ func _full_bar_row(row: Dictionary, width: float) -> WikiRow:
 	return node
 
 
+func _bar_geometry(row: Dictionary, width: float) -> Dictionary:
+	var painted := _full_bar_row(row, width)
+	var out := {}
+	var track := painted.get_node_or_null("Track") as ColorRect
+	if track != null:
+		out["track_x"] = track.position.x
+		out["track_w"] = track.size.x
+	for name in ["Val", "Cmp", "Delta", "Cue", "Value"]:
+		var label := painted.get_node_or_null(name) as Label
+		if label == null:
+			continue
+		out[name] = true
+		out[name + "_x"] = label.position.x
+		out[name + "_right"] = label.position.x + label.size.x
+		out[name + "_text"] = label.text
+	painted.queue_free()
+	return out
+
+
 func test_the_rating_bands_and_delta_formatting_match_the_boundaries() -> void:
 	assert_eq(AttrView.band(85), "elite", "85 should be elite")
 	assert_eq(AttrView.band(99), "elite", "99 should be elite")
@@ -1789,6 +1808,109 @@ func test_the_simplified_bars_show_banded_values_and_inline_comparisons() -> voi
 	assert_almost_eq((legacy.get_node("Track") as ColorRect).size.x,
 		600.0 - minf(150.0, 600.0 * 0.30) - 46.0, 0.01, "a legacy bar track changed width")
 	legacy.queue_free()
+
+
+func test_simplified_bar_blocks_share_right_columns_and_open_cue_slots() -> void:
+	var closed_bars: Array = [
+		["PACE", 0.88, {"value": 88, "compared": 84, "delta": 4, "cue": "P94"}],
+		["SHOOTING", 0.76, {"value": 76, "compared": 80, "delta": -4, "cue": "P6"}],
+		["PASSING", 0.91, {"value": 91, "compared": 82, "delta": 9, "cue": "P100"}],
+		["DRIBBLING", 0.84, {"value": 84, "compared": 84, "delta": 0, "cue": "P85"}],
+	]
+	var built := WikiBodyLayout.build([{"k": "bars", "items": closed_bars}], 800.0,
+		false, false)
+	var rows: Array = built["rows"]
+	assert_eq(rows.size(), 4, "the simplified block lost a row")
+	var track_xs: Array = []
+	var track_ws: Array = []
+	var val_xs: Array = []
+	var cmp_xs: Array = []
+	var delta_rights: Array = []
+	var cue_xs: Array = []
+	for raw in rows:
+		var geo := _bar_geometry(raw as Dictionary, 800.0)
+		assert_true(geo.has("Val"), "a simplified row lost its value")
+		assert_true(geo.has("Cmp"), "a simplified row lost its comparison")
+		assert_true(geo.has("Delta"), "a simplified row lost its delta")
+		assert_true(geo.has("Cue"), "a simplified row lost its cue")
+		track_xs.append(float(geo["track_x"]))
+		track_ws.append(float(geo["track_w"]))
+		val_xs.append(float(geo["Val_x"]))
+		cmp_xs.append(float(geo["Cmp_x"]))
+		delta_rights.append(float(geo["Delta_right"]))
+		cue_xs.append(float(geo["Cue_x"]))
+		assert_almost_eq(float(geo["track_x"]) + float(geo["track_w"]),
+			float(geo["Val_x"]) - 10.0, 0.6,
+			"the track did not stop 10 units before the shared value column")
+	for i in range(1, rows.size()):
+		assert_almost_eq(track_xs[i], track_xs[0], 0.01, "simplified track starts drifted")
+		assert_almost_eq(track_ws[i], track_ws[0], 0.01, "simplified track widths drifted")
+		assert_almost_eq(val_xs[i], val_xs[0], 0.01, "value columns drifted")
+		assert_almost_eq(cmp_xs[i], cmp_xs[0], 0.01, "comparison columns drifted")
+		assert_almost_eq(delta_rights[i], delta_rights[0], 0.6, "delta columns drifted")
+		assert_almost_eq(cue_xs[i], cue_xs[0], 0.01, "cue columns drifted")
+	var open_bars: Array = closed_bars.duplicate(true)
+	var open_meta: Dictionary = (open_bars[2] as Array)[2]
+	open_meta["cue"] = "P100 ▲"
+	open_meta["cue_open"] = true
+	var open_built := WikiBodyLayout.build([{"k": "bars", "items": open_bars}], 800.0,
+		false, false)
+	var closed_geo := _bar_geometry(rows[2] as Dictionary, 800.0)
+	var open_geo := _bar_geometry(open_built["rows"][2] as Dictionary, 800.0)
+	for key in ["track_x", "track_w", "Val_x", "Cmp_x", "Delta_right", "Cue_x"]:
+		assert_almost_eq(float(open_geo[key]), float(closed_geo[key]), 0.6,
+			"opening a cue shifted the %s column" % key)
+	assert_eq(str(closed_geo["Cue_text"]), "· P100", "the closed cue drifted")
+	assert_eq(str(open_geo["Cue_text"]), "· P100 ▲", "the open cue drifted")
+
+
+func test_plain_bar_blocks_mix_shared_columns_and_legacy_rows() -> void:
+	var mixed: Array = [
+		["PACE", 0.88, {"value": 88, "cue": "P94"}],
+		["SHOOTING", 0.70],
+	]
+	var built := WikiBodyLayout.build([{"k": "bars", "items": mixed}], 800.0, false, false)
+	var first := _bar_geometry(built["rows"][0] as Dictionary, 800.0)
+	var second := _bar_geometry(built["rows"][1] as Dictionary, 800.0)
+	assert_true(first.has("Val"), "the first mixed row lost its value")
+	assert_true(second.has("Val"), "the plain mixed row lost its shared value column")
+	assert_eq(str(second["Val_text"]), "70", "the plain mixed row value drifted")
+	assert_almost_eq(float(second["Val_x"]), float(first["Val_x"]), 0.01,
+		"the plain mixed row left the shared value column")
+	assert_false(second.has("Cue"), "a non-meta row painted a cue")
+	assert_false(second.has("Cmp"), "a non-meta row painted a comparison")
+	assert_almost_eq(float(second["track_x"]), float(first["track_x"]), 0.01,
+		"the plain mixed row left the shared track start")
+	assert_almost_eq(float(second["track_w"]), float(first["track_w"]), 0.01,
+		"the plain mixed row left the shared track width")
+	assert_almost_eq(float(second["track_x"]) + float(second["track_w"]),
+		float(second["Val_x"]) - 10.0, 0.6,
+		"the plain mixed row track did not stop before its value")
+	var legacy_bars: Array = [["PACE", 0.9], ["SHOOTING", 0.8]]
+	var legacy_built := WikiBodyLayout.build([{"k": "bars", "items": legacy_bars}],
+		600.0, false, false)
+	var legacy := _bar_geometry(legacy_built["rows"][0] as Dictionary, 600.0)
+	assert_false(legacy.has("Val"), "a legacy bar gained the shared value column")
+	assert_true(legacy.has("Value"), "a legacy bar lost its value label")
+	assert_almost_eq(float(legacy["track_w"]),
+		600.0 - minf(150.0, 600.0 * 0.30) - 46.0, 0.01,
+		"a legacy bar track changed width")
+
+
+func test_plain_bar_labels_stop_before_the_track_on_narrow_phones() -> void:
+	var built := WikiBodyLayout.build(
+		[{"k": "bars", "items": [["PACE", 0.9, {"value": 90}]]}], 200.0, false, false)
+	var row: Dictionary = built["rows"][0]
+	var painted := _full_bar_row(row, 200.0)
+	var label := painted.get_node_or_null("Label") as Label
+	var track := painted.get_node("Track") as ColorRect
+	assert_not_null(label, "a narrow plain bar lost its label")
+	var bar_x := minf(150.0, 200.0 * 0.30)
+	assert_almost_eq(track.position.x, bar_x, 0.01, "the narrow track start drifted")
+	assert_almost_eq(label.size.x, bar_x - 8.0, 0.01, "the narrow label room drifted")
+	assert_lte(label.position.x + label.size.x, track.position.x,
+		"the narrow label crossed its track")
+	painted.queue_free()
 
 
 func test_the_simplified_and_full_doors_clip_labels_inside_their_buttons() -> void:
