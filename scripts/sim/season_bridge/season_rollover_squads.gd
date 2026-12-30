@@ -34,6 +34,7 @@ static func review(season: LeagueSeason, hemisphere: String, competitions: Array
 	steps.append("jobs_review")
 	var academy: Variant = {}
 	var youth: Variant = {}
+	var replenished: Variant = {}
 	if not cup_only:
 		academy = AcademyPromotion.run_ai_rollover(season.save, start,
 			full_comps if scoped else scoped_comps)
@@ -41,6 +42,7 @@ static func review(season: LeagueSeason, hemisphere: String, competitions: Array
 	if not cup_only:
 		youth = YouthIntake.apply(season.save, index, start,
 			full_comps if scoped else scoped_comps)
+		replenished = _replenish(season, competitions, scoped, index, start)
 	steps.append("youth")
 	DevelopmentBootstrap.ensure_new(season.save)
 	_tick_finance(season, scoped, full_comps, played_index)
@@ -68,6 +70,7 @@ static func review(season: LeagueSeason, hemisphere: String, competitions: Array
 	result["jobs"] = jobs
 	result["youth"] = youth
 	result["academy"] = academy
+	result["replenished"] = replenished
 	return {"trace": steps, "outcome": result}
 
 
@@ -78,6 +81,19 @@ static func _full_competitions(season: LeagueSeason, competitions: Array) -> Arr
 		if season.save.is_full(cid):
 			out.append(cid)
 	return out
+
+
+static func _replenish(season: LeagueSeason, competitions: Array, scoped: bool, index: int,
+		start: String) -> Variant:
+	var fast_comps: Array = []
+	var source: Array = competitions if scoped else season.save.fast_competition_ids()
+	for raw in source:
+		var cid := str(raw)
+		if season.save.is_fast(cid) and not fast_comps.has(cid):
+			fast_comps.append(cid)
+	if fast_comps.is_empty():
+		return {}
+	return FastSquadReplenish.apply(season.save, index, start, fast_comps)
 
 
 static func _tick_finance(season: LeagueSeason, scoped: bool, full_comps: Array,
