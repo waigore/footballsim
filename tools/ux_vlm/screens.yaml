@@ -798,6 +798,7 @@ screens:
   - scripts/ui/wiki_search.gd
   - scripts/ui/league_search_pick.gd
   - scripts/ui/wiki_screen_sync.gd
+  - scripts/ui/wiki_bar_sync.gd
   - scripts/ui/wiki_screen_input.gd
   - scripts/ui/wiki_doors.gd
   - scripts/ui/wiki_host.gd

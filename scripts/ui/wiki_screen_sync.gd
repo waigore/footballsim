@@ -51,8 +51,8 @@ func on_state_changed(scope: String) -> void:
 			refresh()
 			screen.body.scroll_to(saved_scroll)
 			return
-		screen.bar_values = _bar_values()
-		sync_bar()
+		screen.bar_values = WikiBarSync.values(screen)
+		WikiBarSync.sync(screen)
 		screen.queue_redraw()
 
 
@@ -97,14 +97,14 @@ func relayout(keep_scroll: bool) -> void:
 		screen.body.open_slot = str(screen.state.open_bar)
 		screen.body.open_stat = str(screen.state.stat_expanded.get("metric", ""))
 		screen.body.set_page(view_page, WikiHeader.compact(screen), keep_scroll)
-		_refresh_bar()
+		WikiBarSync.refresh(screen)
 		box = WikiHeader.body_for(screen)
 		screen.body.position = box.position
 		screen.body.size = box.size
 		_box = box
 		screen.body.clamp_scroll()
 	else:
-		_refresh_bar()
+		WikiBarSync.refresh(screen)
 	_desktop = desktop
 
 
@@ -193,77 +193,6 @@ func set_table_sort(rest: String) -> bool:
 func _apply_saved_sorts() -> void:
 	var blocks: Array = screen.state.page_data.get("blocks", [])
 	WikiTableSort.apply_blocks(blocks, Prefs.load_table_sorts())
-
-
-func _bar_values() -> Array:
-	var season = screen.current_season()
-	var ctx: Dictionary = StatusContext.season_context(season) if season != null else {}
-	if not ctx.is_empty():
-		return [true, str(ctx.get("name", "")), str(ctx.get("season_label", "")),
-			str(ctx.get("date", ""))]
-	if LeagueLedger.bound():
-		var save := LeagueSave.current
-		if save != null:
-			return [true, save.name(), save.season_label(), save.current_date()]
-		return [false, "", "", ""]
-	return [false, "", "", StatusContext.snapshot_date()]
-
-
-func _mark_tip_target(kinds: Dictionary, target: Dictionary) -> void:
-	match str(target.get("page", "")):
-		WikiModel.TEAM:
-			kinds["clubs"] = true
-		WikiModel.PLAYER:
-			kinds["players"] = true
-
-
-func _tip_flags(top: Dictionary) -> Dictionary:
-	var kinds := {"clubs": false, "players": false}
-	match str(top.get("page", "")):
-		WikiModel.TEAM:
-			kinds["clubs"] = true
-		WikiModel.PLAYER:
-			kinds["players"] = true
-	for raw in screen.state.page_data.get("blocks", []):
-		var block: Dictionary = raw
-		var kind := str(block.get("k", ""))
-		if kind == "chips":
-			for chip in block.get("items", []):
-				_mark_tip_target(kinds, (chip as Dictionary).get("target", {}))
-		elif kind == "table":
-			var block_cell := int(block.get("club_cell", -1))
-			for row in block.get("rows", []):
-				var item: Dictionary = row
-				var idx := int(item.get("club_cell", block_cell))
-				if idx < 0 or idx >= (item.get("cells", []) as Array).size():
-					continue
-				_mark_tip_target(kinds, item.get("target", {}))
-	return kinds
-
-
-func _refresh_bar() -> void:
-	screen.bar_values = _bar_values()
-	if bool(screen.bar_values[0]):
-		var kinds := _tip_flags(screen.current())
-		var tips: Array = FollowTip.wording(bool(kinds["clubs"]), bool(kinds["players"]),
-			bool(screen.touch))
-		screen.bar_tip_full = str(tips[0])
-		screen.bar_tip_short = str(tips[1])
-	else:
-		screen.bar_tip_full = ""
-		screen.bar_tip_short = ""
-	sync_bar()
-
-
-func sync_bar() -> void:
-	if screen == null or screen.status_bar == null:
-		return
-	var vp: Vector2 = screen.design_vp()
-	var margins: Vector4 = DisplayCaps.safe_area_margins(vp)
-	var values: Array = screen.bar_values
-	screen.status_bar.present(bool(values[0]), str(values[1]), str(values[2]),
-		str(values[3]), str(screen.bar_tip_full), str(screen.bar_tip_short), vp, margins,
-		false, WikiHeader.page_column(vp))
 
 
 func set_attr_view(mode: String) -> bool:
@@ -369,7 +298,7 @@ func set_dev_view(mode: String) -> bool:
 func tick(d: float) -> void:
 	if screen.interest.tick(d):
 		screen.queue_redraw()
-	sync_bar()
+	WikiBarSync.sync(screen)
 	if screen.body != null:
 		screen.body.mouse = screen.mouse
 		var box: Rect2 = WikiHeader.body_for(screen)
