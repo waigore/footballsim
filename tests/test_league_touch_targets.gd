@@ -87,7 +87,8 @@ func test_stats_rows_and_team_field_meet_the_touch_floor() -> void:
 		assert_true((item["rect"] as Rect2).size.y >= UiTokens.TAP_H, "%s is under the touch floor" % id)
 	view["touch"] = false
 	items = LeagueStatsSheet.new().layout(VP, view)
-	assert_eq((_find(items, "player:p1")["rect"] as Rect2).size.y, StatsBoard.LEADER_H,
+	assert_eq((_find(items, "player:p1")["rect"] as Rect2).size.y,
+		StatsBoardRows.LEADER_H,
 		"desktop leader rows changed height")
 
 

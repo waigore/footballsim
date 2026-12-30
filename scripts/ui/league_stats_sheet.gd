@@ -307,7 +307,7 @@ func _leaders(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -> v
 	var xs: Array = grid["xs"]
 	var cell_w := float(grid["cell_w"])
 	var gap := float(grid["gutter"])
-	var row_h := UiChrome.tap_h(StatsBoard.LEADER_H, touch)
+	var row_h := UiChrome.tap_h(StatsBoardRows.LEADER_H, touch)
 	var y := lane.y
 	var row_top := y
 	var col := 0
@@ -321,7 +321,7 @@ func _leaders(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -> v
 		var box := Rect2(float(xs[col]), y, cell_w, row_h)
 		items.append({"id": EntityLabel.player_door(player_id), "kind": "leader",
 			"row": row, "rank": i + 1, "rect": box})
-		var bands := StatsBoard.leader_bands(box.size.x)
+		var bands := StatsBoardRows.leader_bands(box.size.x)
 		if player_id != "":
 			names.add_player(Rect2(box.position.x + float(bands["name_x"]), box.position.y,
 				float(bands["name_w"]), box.size.y), player_id)
