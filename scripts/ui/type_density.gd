@@ -11,7 +11,7 @@ static func window_stretch(view: Viewport) -> float:
 	var window := DisplayCaps.window_size()
 	if visible.x <= 0.0 or visible.y <= 0.0 or window.x <= 0.0 or window.y <= 0.0:
 		return 1.0
-	return maxf(window.x / visible.x, window.y / visible.y)
+	return maxf(1.0, maxf(window.x / visible.x, window.y / visible.y))
 
 static func multiplier(stretch: float, layer_scale: float) -> float:
 	return clampf(maxf(stretch, 1.0) * maxf(layer_scale, 1.0), 1.0, MAX)
