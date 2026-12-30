@@ -4,6 +4,7 @@ extends RefCounted
 
 const ALL_CHIP := "hubleague:"
 const INTEREST_CHIP := "hubinterest"
+const SCOPE_CHIP := "hubscope:"
 
 const CHIP_H := LeagueReportFilters.CHIP_H
 const CHIP_GAP := LeagueReportFilters.CHIP_GAP
@@ -18,6 +19,7 @@ const SHORT_W := 60.0
 static func reset(state: Object) -> void:
 	state.hub_filter = {"league": "", "interest": false}
 	state.hub_filter_date = ""
+	state.set_meta("hub_scope", "")
 
 
 static func sync(state: Object, date: String) -> bool:
@@ -28,8 +30,15 @@ static func sync(state: Object, date: String) -> bool:
 	if seen == "" or seen == date:
 		return false
 	state.hub_filter = {"league": "", "interest": false}
+	state.set_meta("hub_scope", "")
 	state.hub_scroll = 0.0
 	return true
+
+
+static func is_full_fixture(fx: Dictionary) -> bool:
+	if str(fx.get("detail", "full")) != "fast":
+		return true
+	return bool(fx.get("auto_full", false)) or int(fx.get("watched", 0)) == 1
 
 
 static func day_competitions(plan: Array) -> Array:
@@ -43,7 +52,23 @@ static func day_competitions(plan: Array) -> Array:
 
 static func flags(view: Dictionary, plan: Array) -> Dictionary:
 	var raw: Dictionary = view.get("filters", {})
-	var comps := day_competitions(plan)
+	var day_comps := day_competitions(plan)
+	var comp_detail := {}
+	var full_rows := 0
+	for fx in plan:
+		var row: Dictionary = fx
+		var cid := str(row.get("competition_id", ""))
+		if cid != "" and not comp_detail.has(cid):
+			comp_detail[cid] = str(row.get("detail", "full"))
+		if is_full_fixture(row):
+			full_rows += 1
+	var comps: Array = []
+	for cid in day_comps:
+		if str(comp_detail.get(cid, "full")) != "fast":
+			comps.append(cid)
+	for cid in day_comps:
+		if str(comp_detail.get(cid, "full")) == "fast":
+			comps.append(cid)
 	var league := str(raw.get("league", ""))
 	if comps.size() < 2 or not comps.has(league):
 		league = ""
@@ -52,15 +77,25 @@ static func flags(view: Dictionary, plan: Array) -> Dictionary:
 	for fx in plan:
 		if LeagueInterestMark.follows(marks, fx):
 			followed += 1
+	var has_full := full_rows > 0
+	var has_fast := plan.size() - full_rows > 0
+	var mixed_detail := has_full and has_fast
+	var scope := ""
+	if mixed_detail:
+		scope = "all" if str(view.get("scope", "")) == "all" else "full"
 	return {"mixed": comps.size() > 1, "league": league, "comps": comps, "marks": marks,
 		"followed": followed, "interest": followed > 0 and bool(raw.get("interest", false)),
-		"total": plan.size()}
+		"total": plan.size(), "comp_fast": comp_detail, "has_full": has_full,
+		"has_fast": has_fast, "mixed_detail": mixed_detail, "scope": scope,
+		"full_rows": full_rows}
 
 
 static func shown(plan: Array, flags: Dictionary) -> Array:
 	var out: Array = []
 	for fx in plan:
 		var row: Dictionary = fx
+		if str(flags.get("scope", "")) == "full" and not is_full_fixture(row):
+			continue
 		if str(flags["league"]) != "" \
 				and str(row.get("competition_id", "")) != str(flags["league"]):
 			continue
@@ -71,7 +106,8 @@ static func shown(plan: Array, flags: Dictionary) -> Array:
 
 
 static func filtered(flags: Dictionary) -> bool:
-	return str(flags["league"]) != "" or bool(flags["interest"])
+	return str(flags["league"]) != "" or bool(flags["interest"]) \
+		or str(flags.get("scope", "")) == "full"
 
 
 static func summary(count: int, total: int) -> String:
@@ -120,13 +156,22 @@ static func strip(vp: Vector2, flags: Dictionary, plan: Array, touch: bool,
 
 static func _wanted(flags: Dictionary, plan: Array) -> Array:
 	var wanted: Array = []
+	if bool(flags.get("mixed_detail", false)):
+		wanted.append({"id": SCOPE_CHIP + "full", "base": "FULL",
+			"count": int(flags.get("full_rows", 0)),
+			"selected": str(flags["scope"]) == "full"})
+		wanted.append({"id": SCOPE_CHIP + "all", "base": "ALL",
+			"count": int(flags["total"]),
+			"selected": str(flags["scope"]) != "full"})
 	if bool(flags["mixed"]):
 		wanted.append({"id": ALL_CHIP, "base": "ALL", "count": int(flags["total"]),
 			"selected": str(flags["league"]) == ""})
 		for comp in flags["comps"]:
-			wanted.append({"id": ALL_CHIP + str(comp), "comp": str(comp),
-				"count": _count_of(plan, str(comp)),
-				"selected": str(flags["league"]) == str(comp)})
+			var cid := str(comp)
+			var fast := str((flags.get("comp_fast", {}) as Dictionary).get(cid, "full")) == "fast"
+			wanted.append({"id": ALL_CHIP + cid, "comp": cid, "fast": fast,
+				"count": _count_of(plan, cid),
+				"selected": str(flags["league"]) == cid})
 	if int(flags["followed"]) > 0:
 		wanted.append({"id": INTEREST_CHIP, "base": "FOLLOWED",
 			"count": int(flags["followed"]), "selected": bool(flags["interest"])})
@@ -145,18 +190,23 @@ static func _base_label(item: Dictionary) -> String:
 	if not item.has("comp"):
 		return str(item.get("base", ""))
 	var row := PLRepository.shared().competition(str(item["comp"]))
-	if row.is_empty():
-		return str(item["comp"])
-	return str(row.get("short_name", row.get("name", item["comp"])))
+	var label := str(item["comp"])
+	if not row.is_empty():
+		label = str(row.get("short_name", row.get("name", item["comp"])))
+	if bool(item.get("fast", false)):
+		label += LeagueFloors.SEP + "FAST"
+	return label
 
 
 static func _short_label(item: Dictionary) -> String:
 	if not item.has("comp"):
 		return str(item.get("base", ""))
 	var row := PLRepository.shared().competition(str(item["comp"]))
-	if row.is_empty():
-		return str(item["comp"]).substr(0, 6)
-	return LeagueCompetitionLabels.competition_chip_label(row, SHORT_W)
+	var label := str(item["comp"]).substr(0, 6) if row.is_empty() \
+		else LeagueCompetitionLabels.competition_chip_label(row, SHORT_W)
+	if bool(item.get("fast", false)):
+		label += LeagueFloors.SEP + "FAST"
+	return label
 
 
 static func _label_for(item: Dictionary) -> Dictionary:

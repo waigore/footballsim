@@ -19,6 +19,18 @@ class _LeagueDoorSource:
 		return Vector2(913.0, 411.0)
 
 
+class _ScrollSurface:
+	extends Control
+	var scroll := 0.0
+	var content := 0.0
+
+	func max_scroll() -> float:
+		return maxf(content - size.y, 0.0)
+
+	func scroll_to(at: float) -> void:
+		scroll = clampf(at, 0.0, max_scroll())
+
+
 func test_occlusion_detector_catches_wrong_hit_and_opaque_blocker() -> void:
 	var doors := [{"id": "play", "rect": Rect2(10, 10, 120, 48), "visible": true, "disabled": false}]
 	var bad_hit := func(_p: Vector2) -> String:
@@ -336,4 +348,265 @@ func test_label_containment_catches_parent_panel_overflow_and_vertical_clip() ->
 	assert_eq(wide.size(), 1)
 	assert_eq(str(wide[0]["rule"]), "label_overflows_parent")
 	assert_eq(str(wide[0]["locator"]), "Row0/Label")
+	root.queue_free()
+
+
+func _make_label(parent: Control, nm: String, text: String, pos: Vector2,
+		box: Vector2) -> Label:
+	var lbl := Label.new()
+	lbl.name = nm
+	lbl.text = text
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.position = pos
+	lbl.size = box
+	parent.add_child(lbl)
+	return lbl
+
+
+func _bar_group(ends: Array, high_x: Array = []) -> Control:
+	var root := Control.new()
+	root.name = "BarGroup"
+	root.size = Vector2(1600.0, 38.0 * float(ends.size()))
+	for i in range(ends.size()):
+		var row := Control.new()
+		row.name = "Row%d" % i
+		row.position = Vector2(0.0, 38.0 * float(i))
+		row.size = Vector2(1600.0, 38.0)
+		root.add_child(row)
+		var track := ColorRect.new()
+		track.name = "Track"
+		track.position = Vector2(300.0, 8.0)
+		track.size = Vector2(float(ends[i]) - 300.0, 6.0)
+		row.add_child(track)
+		if not high_x.is_empty():
+			_make_label(row, "High", "High", Vector2(float(high_x[i]) - 30.0, 26.0),
+				Vector2(30.0, 12.0))
+	return root
+
+
+func test_track_alignment_catches_dbg_r9sm2_and_accepts_aligned_tracks() -> void:
+	var misaligned := _bar_group([1439.0, 1440.0, 1464.0, 1475.0])
+	add_child(misaligned)
+	var bad := UiRobotAudit.check_track_alignment("encyclopedia", misaligned)
+	assert_gt(bad.size(), 0, "misaligned bar tracks raised no finding")
+	for f in bad:
+		assert_eq(str(f["rule"]), "track_misaligned")
+	var locs: Array = []
+	for f in bad:
+		locs.append(str(f["locator"]))
+	assert_true(locs.has("BarGroup/Row2"), "the misaligned row was not located")
+	assert_true(locs.has("BarGroup/Row3"), "the misaligned row was not located")
+	misaligned.queue_free()
+
+	var aligned := _bar_group([1439.0, 1439.0, 1439.0, 1439.0])
+	add_child(aligned)
+	assert_eq(UiRobotAudit.check_track_alignment("encyclopedia", aligned).size(), 0,
+		"aligned bar tracks raised a finding")
+	aligned.queue_free()
+
+
+func test_column_alignment_catches_pole_label_and_readout_drift() -> void:
+	var drifted := _bar_group([1439.0, 1439.0], [1439.0, 1475.0])
+	add_child(drifted)
+	var bad := UiRobotAudit.check_column_alignment("encyclopedia", drifted)
+	assert_eq(bad.size(), 1, "a drifted pole label raised no finding")
+	assert_eq(str(bad[0]["rule"]), "column_misaligned")
+	assert_eq(str(bad[0]["locator"]), "BarGroup/Row1")
+	drifted.queue_free()
+
+	var aligned := _bar_group([1439.0, 1439.0], [1439.0, 1439.0])
+	add_child(aligned)
+	assert_eq(UiRobotAudit.check_column_alignment("encyclopedia", aligned).size(), 0,
+		"aligned pole labels raised a finding")
+	aligned.queue_free()
+
+
+func test_global_overlap_flags_cross_parent_labels_and_controls() -> void:
+	var root := Control.new()
+	root.size = Vector2(800.0, 600.0)
+	var p1 := Control.new()
+	p1.name = "P1"
+	p1.size = Vector2(400.0, 200.0)
+	var p2 := Control.new()
+	p2.name = "P2"
+	p2.position = Vector2(0.0, 0.0)
+	p2.size = Vector2(400.0, 200.0)
+	root.add_child(p1)
+	root.add_child(p2)
+	_make_label(p1, "A", "ONE", Vector2(10.0, 10.0), Vector2(80.0, 20.0))
+	_make_label(p2, "B", "TWO", Vector2(50.0, 12.0), Vector2(80.0, 20.0))
+	var b1 := Button.new()
+	b1.name = "BtnOne"
+	b1.position = Vector2(200.0, 100.0)
+	b1.size = Vector2(80.0, 40.0)
+	p1.add_child(b1)
+	var b2 := Button.new()
+	b2.name = "BtnTwo"
+	b2.position = Vector2(230.0, 110.0)
+	b2.size = Vector2(80.0, 40.0)
+	p2.add_child(b2)
+	add_child(root)
+	var found := UiRobotAudit.check_global_overlaps("settings", root, [])
+	var rules: Array = []
+	for f in found:
+		rules.append(str(f["rule"]))
+	assert_true(rules.has("overlapping_labels"), "cross-parent label overlap was missed")
+	assert_true(rules.has("overlapping_controls"), "cross-parent control overlap was missed")
+	root.queue_free()
+
+
+func test_global_overlap_respects_clip_hidden_alpha_nested_and_scrollbars() -> void:
+	var root := Control.new()
+	root.size = Vector2(800.0, 600.0)
+	var scroller := Control.new()
+	scroller.name = "Body"
+	scroller.clip_contents = true
+	scroller.size = Vector2(200.0, 100.0)
+	root.add_child(scroller)
+	_make_label(scroller, "Top", "TOP", Vector2(10.0, 10.0), Vector2(120.0, 20.0))
+	_make_label(scroller, "Below", "BELOW", Vector2(10.0, 250.0), Vector2(120.0, 20.0))
+	var zero := _make_label(root, "Ghost", "GHOST", Vector2(10.0, 10.0), Vector2(120.0, 20.0))
+	zero.modulate.a = 0.0
+	var hidden := _make_label(root, "Hidden", "HIDDEN", Vector2(10.0, 10.0), Vector2(120.0, 20.0))
+	hidden.visible = false
+	var outer := Button.new()
+	outer.name = "Outer"
+	outer.position = Vector2(300.0, 10.0)
+	outer.size = Vector2(200.0, 100.0)
+	root.add_child(outer)
+	var inner := Button.new()
+	inner.name = "Inner"
+	inner.position = Vector2(20.0, 20.0)
+	inner.size = Vector2(80.0, 40.0)
+	outer.add_child(inner)
+	var bar := Button.new()
+	bar.name = "VScrollBar"
+	bar.position = Vector2(600.0, 10.0)
+	bar.size = Vector2(40.0, 100.0)
+	root.add_child(bar)
+	var bar_hit := Button.new()
+	bar_hit.name = "EdgeHandle"
+	bar_hit.position = Vector2(610.0, 20.0)
+	bar_hit.size = Vector2(40.0, 100.0)
+	root.add_child(bar_hit)
+	add_child(root)
+	assert_eq(UiRobotAudit.check_global_overlaps("league-hub", root, []).size(), 0,
+		"a clipped, hidden, zero-alpha, nested or scrollbar control raised a finding")
+	root.queue_free()
+
+
+func test_row_containment_checks_non_panel_rows_and_row_bands() -> void:
+	var root := Control.new()
+	root.size = Vector2(800.0, 300.0)
+	var card := Control.new()
+	card.name = "Card"
+	card.size = Vector2(200.0, 40.0)
+	var bg := ColorRect.new()
+	bg.name = "Bg"
+	bg.position = Vector2.ZERO
+	bg.size = card.size
+	card.add_child(bg)
+	root.add_child(card)
+	var lbl := _make_label(card, "Value", "TEXT", Vector2(8.0, 30.0), Vector2(100.0, 20.0))
+	var band := Control.new()
+	band.name = "Band"
+	band.position = Vector2(0.0, 100.0)
+	band.size = Vector2(400.0, 80.0)
+	root.add_child(band)
+	var row := SheetRow.new()
+	row.name = "Row"
+	row.position = Vector2(0.0, 60.0)
+	row.size = Vector2(200.0, 40.0)
+	band.add_child(row)
+	add_child(root)
+	var found := UiRobotAudit.check_row_containment("league-system", root)
+	var label_hits := 0
+	var row_hits := 0
+	for f in found:
+		if str(f["rule"]) == "label_overflows_parent":
+			label_hits += 1
+		if str(f["rule"]) == "row_overflows_parent":
+			row_hits += 1
+	assert_eq(label_hits, 1, "a non-panel plate overflow was missed")
+	assert_eq(row_hits, 1, "a row escaping its parent band was missed")
+	lbl.position = Vector2(8.0, 6.0)
+	row.position = Vector2(0.0, 10.0)
+	assert_eq(UiRobotAudit.check_row_containment("league-system", root).size(), 0,
+		"contained rows raised a finding")
+	root.queue_free()
+
+
+func test_outer_margin_and_band_clearance_rules() -> void:
+	var root := Control.new()
+	root.size = Vector2(800.0, 600.0)
+	var edge := _make_label(root, "Edge", "EDGE", Vector2(10.0, 10.0), Vector2(100.0, 20.0))
+	var top := Panel.new()
+	top.name = "Header"
+	top.size = Vector2(700.0, 100.0)
+	root.add_child(top)
+	var next_band := Panel.new()
+	next_band.name = "Body"
+	next_band.position = Vector2(0.0, 104.0)
+	next_band.size = Vector2(700.0, 100.0)
+	root.add_child(next_band)
+	add_child(root)
+	var margins := UiRobotAudit.check_outer_margins("settings", root)
+	assert_eq(margins.size(), 1, "a broken outer margin was missed")
+	assert_eq(str(margins[0]["rule"]), "outer_margin")
+	var bands := UiRobotAudit.check_band_clearance("settings", root)
+	assert_eq(bands.size(), 1, "a tight band clearance was missed")
+	assert_eq(str(bands[0]["rule"]), "band_clearance")
+	assert_eq(UiRobotAudit.check_outer_margins("match-hud", root).size(), 0,
+		"the match HUD margin exemption was not applied")
+	assert_eq(UiRobotAudit.check_band_clearance("match-hud-hidden", root).size(), 0,
+		"the match HUD band exemption was not applied")
+	edge.position = Vector2(40.0, 10.0)
+	next_band.position = Vector2(0.0, 130.0)
+	assert_eq(UiRobotAudit.check_outer_margins("settings", root).size(), 0,
+		"a clean outer margin raised a finding")
+	assert_eq(UiRobotAudit.check_band_clearance("settings", root).size(), 0,
+		"a clean band clearance raised a finding")
+	next_band.modulate.a = 0.0
+	next_band.position = Vector2(0.0, 104.0)
+	assert_eq(UiRobotAudit.check_band_clearance("settings", root).size(), 0,
+		"a zero-alpha band raised a finding")
+	root.queue_free()
+
+
+func test_scroll_sweep_audits_below_fold_stops_and_restores_scroll() -> void:
+	var root := Control.new()
+	root.size = Vector2(400.0, 300.0)
+	var surface := _ScrollSurface.new()
+	surface.size = Vector2(400.0, 200.0)
+	surface.content = 500.0
+	root.add_child(surface)
+	add_child(root)
+	var seen: Array = []
+	var audit := func() -> Array:
+		seen.append(surface.scroll)
+		return [UiRobotAudit.make_finding("encyclopedia-club", "outer_margin", "Row", "detail")]
+	var findings: Array = await UiRobotAuditScroll.sweep("encyclopedia-club", root, audit)
+	assert_eq(seen, [0.0, 150.0, 300.0], "the scroll sweep did not step 0.75x through max_scroll")
+	assert_eq(surface.scroll, 0.0, "the sweep did not restore the scroll offset")
+	assert_eq(findings.size(), 3)
+	assert_true(str(findings[0]["detail"]).contains("offset=0"))
+	assert_true(str(findings[2]["detail"]).contains("offset=300"))
+	root.queue_free()
+
+
+func test_scroll_sweep_audits_a_fitting_surface_once() -> void:
+	var root := Control.new()
+	root.size = Vector2(400.0, 300.0)
+	var surface := _ScrollSurface.new()
+	surface.size = Vector2(400.0, 200.0)
+	surface.content = 200.0
+	root.add_child(surface)
+	add_child(root)
+	var calls: Array = []
+	var audit := func() -> Array:
+		calls.append(surface.scroll)
+		return []
+	var findings: Array = await UiRobotAuditScroll.sweep("encyclopedia-club", root, audit)
+	assert_eq(calls.size(), 1, "a fitting surface was not audited exactly once")
+	assert_eq(findings.size(), 0)
 	root.queue_free()

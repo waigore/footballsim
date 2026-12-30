@@ -9,6 +9,7 @@ const TRACE_KEY := ConstraintOracles.TRACE_KEY
 
 const ID_BUMP := "C-ROLL-01"
 const ID_ORDER := "C-ROLL-02"
+const ID_SWITCH := "C-ROLL-04"
 
 static var assert_on_breach := true
 
@@ -19,6 +20,7 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 	var found: Array = []
 	found.append_array(_check_bump(ctx))
 	found.append_array(_check_trace(ctx))
+	found.append_array(_check_detail_switch(ctx))
 	return _finish(scope, found)
 
 
@@ -67,6 +69,27 @@ static func fast_steps() -> Array:
 	return _declared("fast_steps")
 
 
+static func _check_detail_switch(ctx: Dictionary) -> Array:
+	var raw: Variant = ctx.get("detail_switch", null)
+	if not raw is Dictionary:
+		return []
+	var state: Dictionary = raw
+	var found: Array = []
+	if not bool(state.get("ok", true)):
+		found.append(breach(ID_SWITCH, "detail_switch refused: %s" % str(state.get("reason", ""))))
+	if int(state.get("full_count", 1)) < 1:
+		found.append(breach(ID_SWITCH, "detail_switch left no Full league"))
+	if not bool(state.get("full_first", true)):
+		found.append(breach(ID_SWITCH, "detail_switch did not keep Full leagues first"))
+	var pending := int(state.get("pending_left", 0))
+	if pending > 0:
+		found.append(breach(ID_SWITCH, "detail_switch left %d pending transitions" % pending))
+	for raw_club in (state.get("missing_bootstrap", []) as Array):
+		found.append(breach(ID_SWITCH,
+			"detail_switch upgraded %s without its full bootstrap" % str(raw_club)))
+	return found
+
+
 static func _declared(key: String) -> Array:
 	var out: Array = []
 	var text := FileAccess.get_file_as_string("res://data/rollover_constraints.json")
@@ -91,7 +114,7 @@ static func registry_counts() -> Dictionary:
 
 
 static func checked_ids() -> Array:
-	return [ID_BUMP, ID_ORDER]
+	return [ID_BUMP, ID_ORDER, ID_SWITCH]
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:

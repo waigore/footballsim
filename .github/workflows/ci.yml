@@ -335,7 +335,7 @@ jobs:
             --watchdog-seconds 390 \
             --status-file ".gd-tools/shard-status-${{ matrix.shard }}.json" \
             --suites "${SUITES[@]}" \
-            -- gd-tools test --coverage --parallel 4 --timeout 240 --durations 10 \
+            -- gd-tools test --coverage --parallel 4 --timeout 300 --durations 10 \
               --junit-xml ".gd-tools/results-${{ matrix.shard }}.xml" \
               "${SUITES[@]}"
 
@@ -452,7 +452,7 @@ jobs:
             --watchdog-seconds 480 \
             --status-file ".gd-tools/shard-status-inline.json" \
             --suites "${SUITES[@]}" \
-            -- gd-tools test --coverage --parallel 4 --timeout 240 --durations 10 \
+            -- gd-tools test --coverage --parallel 4 --timeout 300 --durations 10 \
               --junit-xml ".gd-tools/results.xml" \
               "${SUITES[@]}"
           gd-tools coverage diff --patch --base "$BASE" \

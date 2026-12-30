@@ -123,12 +123,16 @@ DOMAINS = {
                        "oracle": "scripts/sim/market/feeder_network_constraints.gd"},
     "stat-cohorts": {"slug": "stat_cohorts", "family": "STAT",
                      "oracle": "scripts/sim/league/stat_cohort_constraints.gd"},
+    "news": {"slug": "news", "family": "NHUB",
+             "oracle": "scripts/sim/news/news_constraints.gd"},
+    "seed-ratings": {"slug": "seed_ratings", "family": "SEED"},
 }
 
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"
 
 CUSTOM_MODULES = {
     "league-setup": "domain_league_setup",
+    "seed-ratings": "domain_seed_ratings",
 }
 
 
@@ -169,13 +173,14 @@ def run_domain(identifier: str, argv: list[str] | None = None, root: Path = ROOT
 def domain_paths(domain: str, root: Path = ROOT) -> dict:
     slug = DOMAINS[domain]["slug"]
     data = root / "data"
+    oracle = DOMAINS[domain].get("oracle") or ""
     return {
         "registry": data / f"{slug}_constraints.json",
         "page": data / f"{slug}_constraints.md",
         "plants": data / f"{slug}_plants.json",
         "broken": root / "tools" / "formal" / slug / "broken",
         "model": root / "tools" / "formal" / slug / "model.als",
-        "oracle": root / DOMAINS[domain]["oracle"],
+        "oracle": (root / oracle) if oracle else data / f".{slug}_no_oracle",
         "ownership": root / "data" / "constraint_ownership.json",
     }
 

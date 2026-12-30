@@ -27,8 +27,9 @@ static func paint(parent: Control, kind: String, row: Dictionary, hovered: bool,
 
 
 static func _section(parent: Control, row: Dictionary, palette: Dictionary) -> void:
-	var h: float = WikiBody.SECTION_COMPACT_H if parent.size.y <= WikiBody.SECTION_COMPACT_H \
-		else WikiBody.SECTION_H
+	var h: float = WikiBodyLayout.SECTION_COMPACT_H \
+		if parent.size.y <= WikiBodyLayout.SECTION_COMPACT_H \
+		else WikiBodyLayout.SECTION_H
 	var themed := bool(palette.get("themed", false))
 	var tick: Color = palette.get("ink", UiTheme.color(&"gold")) if themed \
 		else UiTheme.color(&"gold")

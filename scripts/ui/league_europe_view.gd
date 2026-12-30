@@ -13,11 +13,16 @@ static func hub(screen: Object) -> Dictionary:
 			if ids.has(str(fx.get("competition_id", ""))):
 				plan.append(fx)
 	var cards: Array = []
+	var has_fast := false
 	for cid in ids:
-		cards.append(LeagueEurope.card(save, str(cid)))
+		var card := LeagueEurope.card(save, str(cid))
+		card["detail"] = LeagueContinental.detail_of(save, str(cid))
+		if str(card["detail"]) == "fast":
+			has_fast = true
+		cards.append(card)
 	var draws: Array = LeagueEuropeDraws.pending_draws(save) if save != null else []
 	return {"date": date, "day": FixtureCalendar.day_label(date) if date != "" else "",
-		"cards": cards, "tonight": plan,
+		"cards": cards, "tonight": plan, "fast_notice": has_fast,
 		"carried": LeagueEuropeEntries.carried(save) if save != null else [],
 		"draws": draws.slice(0, 1), "draws_more": maxi(draws.size() - 1, 0),
 		"interests": season.record.interest.interests() if season != null else [],
@@ -54,8 +59,10 @@ static func stage(screen: Object) -> Dictionary:
 		{"id": "entrants", "label": "ENTRANTS"},
 		{"id": "rankings", "label": "RANKINGS"},
 	]
+	var detail := LeagueContinental.detail_of(save, comp)
 	return {"comp": comp, "short": _short(comp),
 		"stage": LeagueEurope.stage_label(comp, states),
+		"detail": detail, "fast_notice": detail == "fast",
 		"tab": tab, "comps": comps, "tabs": tabs, "touch": bool(screen.touch),
 		"draw_round": draw_round,
 		"table": PLRepository.shared().table(comp) if season != null else [],

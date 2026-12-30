@@ -91,15 +91,31 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 	trace.append("season_bump")
 
 
+	var switched := SimulationDetail.apply_rollover(season, hemisphere, comps, index,
+		from_date)
+	outcome["detail_switch"] = switched
+	trace.append("detail_switch")
+
+
 	outcome["pools"] = _cup_pools_reset(season, hemisphere)
 	trace.append("cup_pools_reset")
 
 
+	outcome["continental"] = _continental_entries(season, hemisphere)
+	trace.append("continental_entries")
+
+
+	outcome["cup_pools"] = _cup_pools(season, hemisphere)
+	trace.append("cup_pools")
+
+
 	outcome["fixtures"] = _install_fixtures(season, comps, index)
+	_upgrade_friendlies(season, hemisphere, switched)
 	trace.append("fixtures")
 
 
-	_seal(season, hemisphere, played_index, index, played_label, label, others_before, trace)
+	_seal(season, hemisphere, played_index, index, played_label, label, others_before, trace,
+		switched)
 	_reload(season)
 	return {
 		"ok": true, "season_index": index, "season_label": label, "fast": true,
@@ -113,6 +129,9 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 		"replenished": outcome.get("replenished", {}),
 		"cleared": int(outcome.get("cleared", 0)),
 		"pools": outcome.get("pools", 0),
+		"continental": outcome.get("continental", 0),
+		"cup_pools": outcome.get("cup_pools", 0),
+		"detail_switch": outcome.get("detail_switch", {}),
 		"fixtures": int(outcome.get("fixtures", 0)),
 	}
 
@@ -157,6 +176,23 @@ static func _cup_pools_reset(season: LeagueSeason, hemisphere: String) -> int:
 	return SeasonHemisphere.cups(season, hemisphere).size()
 
 
+static func _continental_entries(_season: LeagueSeason, _hemisphere: String) -> int:
+	return 0
+
+
+static func _cup_pools(_season: LeagueSeason, _hemisphere: String) -> int:
+	return 0
+
+
+static func _upgrade_friendlies(season: LeagueSeason, hemisphere: String,
+		switched: Dictionary) -> void:
+	if (switched.get("upgraded", []) as Array).is_empty():
+		return
+	_reload(season)
+	FriendliesMint.run(season, hemisphere)
+	_reload(season)
+
+
 static func _install_fixtures(season: LeagueSeason, comps: Array, index: int) -> int:
 	var seed := int(str(season.save.meta.get("seed", "0")))
 	var done := 0
@@ -182,7 +218,8 @@ static func _install_fixtures(season: LeagueSeason, comps: Array, index: int) ->
 
 
 static func _seal(season: LeagueSeason, hemisphere: String, played_index: int, index: int,
-		played_label: String, label: String, others_before: Dictionary, trace: Array) -> void:
+		played_label: String, label: String, others_before: Dictionary, trace: Array,
+		detail_switch: Dictionary = {}) -> void:
 	season.save.put_meta(SeasonHemisphere.trace_key(hemisphere), JSON.stringify(trace))
 	season.save.put_meta(ConstraintOracles.TRACE_KEY, JSON.stringify(trace))
 	RolloverConstraints.scan("rollover", {
@@ -192,6 +229,7 @@ static func _seal(season: LeagueSeason, hemisphere: String, played_index: int, i
 		"others_before": others_before,
 		"others_after": _other_cycles(season, hemisphere),
 		"trace": trace, "fast": true,
+		"detail_switch": detail_switch,
 	})
 
 

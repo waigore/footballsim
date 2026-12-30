@@ -112,6 +112,10 @@ func _bump_season() -> void:
 		season.save.put_meta("%s_%s" % [SeasonSettle.LINKED_KEY, hemisphere], "")
 		SeasonHemisphereRollover.set_season(season.save, hemisphere, index, label)
 	trace.append("season_bump")
+	var switched := SimulationDetail.apply_rollover(season, hemisphere, competitions, index,
+		start)
+	outcome["detail_switch"] = switched
+	trace.append("detail_switch")
 	SeasonRolloverCups.prepare(season, hemisphere, label)
 	trace.append("cup_pools_reset")
 
@@ -181,6 +185,7 @@ func _seal() -> void:
 		"expected_label": _expected_label(),
 		"others_before": others_before, "others_after": _other_cycles(),
 		"trace": trace,
+		"detail_switch": outcome.get("detail_switch", {}),
 		"uefa_access": UefaAccessConstraints.context(season.save, played_index),
 	})
 
@@ -198,6 +203,7 @@ func _outcome() -> Dictionary:
 		"entries": outcome.get("entries"), "pools": outcome.get("pools"),
 		"lists": outcome.get("lists"), "sanctions": outcome.get("sanctions"),
 		"applied": outcome.get("applied"), "coefficients": outcome.get("coefficients", 0),
+		"detail_switch": outcome.get("detail_switch", {}),
 	}
 	if _scoped():
 		out["hemisphere"] = hemisphere

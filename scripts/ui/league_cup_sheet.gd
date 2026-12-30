@@ -14,6 +14,8 @@ const SCORE_W := 96.0
 
 var cache := {}
 
+var detail_filter := "all"
+
 var hints := DateHints.new()
 
 var names := InterestNames.new()
@@ -29,6 +31,8 @@ static func caption(view: Dictionary) -> String:
 	if bool(view.get("inactive", false)):
 		return "NOT IN THIS SAVE"
 	var parts: Array = []
+	if str(view.get("detail", "full")) == "fast":
+		parts.append("FAST SIM")
 	if str(view.get("stage_name", "")) != "":
 		parts.append("STAGE  %s" % str(view["stage_name"]))
 	if str(view.get("next_date", "")) != "":
@@ -53,6 +57,16 @@ static func round_caption(row: Dictionary) -> String:
 	return head
 
 
+static func _fast_note(vp: Vector2, view: Dictionary, y: float) -> Dictionary:
+	if str(view.get("detail", "full")) != "fast":
+		return {}
+	var w := vp.x - 48.0
+	return {"id": "", "kind": "note",
+		"label": LeagueColumns.fit_name(LeagueTableChrome.fast_notice(vp),
+			UiTheme.medium(), 10, w),
+		"rect": Rect2(24.0, y, w, 18.0)}
+
+
 static func fixture_door(tie: Dictionary) -> String:
 	var played := str(tie.get("played_fixture", ""))
 	return "cupmatch:" + played if played != "" else ""
@@ -64,6 +78,10 @@ func cup_layout(vp: Vector2, view: Dictionary) -> Array:
 	var y := HEADER + 20.0
 	var w := vp.x - 48.0
 	var row_h := row_height(touch)
+	var fast_note := _fast_note(vp, view, y)
+	if not fast_note.is_empty():
+		items.append(fast_note)
+		y += 24.0
 	if bool(view.get("inactive", false)):
 		items.append({"id": "", "kind": "note", "label": "This save does not run this cup.",
 			"rect": Rect2(24.0, y, w, 24.0)})

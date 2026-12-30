@@ -19,6 +19,7 @@ static func begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	var custom := LeagueSeasonCustom.prepare(ctx)
 	if not bool(custom.get("ok", false)):
 		return {"ok": false, "error": str(custom.get("error", ""))}
+	NewsIngest.quiet = true
 	var wanted: Array = known_competitions(custom["shipped"])
 	ctx["wanted"] = wanted
 	var regions := regions_of(wanted)
@@ -28,11 +29,17 @@ static func begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	for i in range(wanted.size()):
 		var index := i
 		var cid := str(wanted[i])
-		job.push(func() -> Dictionary: return LeagueSeasonFixtureSteps.build_for_context(
-			ctx, cid, index))
+		job.push(func() -> Dictionary: return _build(ctx, cid, index))
 	job.push(func() -> Dictionary: return SeasonMidseasonSeedScores.collect(ctx))
 	job.push(func() -> Dictionary: return _open_save(ctx, job))
 	return {"ok": true}
+
+
+static func _build(ctx: Dictionary, cid: String, index: int) -> Dictionary:
+	var out := LeagueSeasonFixtureSteps.build_for_context(ctx, cid, index)
+	if not bool(out.get("ok", true)):
+		NewsIngest.quiet = false
+	return out
 
 
 static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
@@ -189,12 +196,14 @@ static func _finish(ctx: Dictionary) -> Dictionary:
 			save.set_matchday(season.matchday_of(str(earliest["d"])))
 	save.set_status("in_progress")
 	PLDatabase.transaction("COMMIT;")
+	NewsIngest.quiet = false
 	LeagueSeasonCore.active = season
 	return {"ok": true, "result": season}
 
 
 static func abort_create(ctx: Dictionary) -> void:
 	PLDatabase.defer_schedule = false
+	NewsIngest.quiet = false
 	LeagueSave.close()
 	if str(ctx.get("slug", "")) != "":
 		LeagueSaveCatalog.remove(str(ctx["slug"]))

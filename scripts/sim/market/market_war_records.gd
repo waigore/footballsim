@@ -120,16 +120,23 @@ static func add_bid(war_id: String, buyer_id: String, terms: Dictionary, date: S
 	var count := int(PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM market_bid WHERE war_id = ?;", [war_id]).get("n", 0))
 	var bid_id := "bid:%s:%s:%d" % [war_id, date, count + 1]
+	var fee := int(terms.get("fee", 0))
 	var ok := PLDatabase.execute(
 		"INSERT INTO market_bid (id, war_id, buyer_id, fee, wage, years, agent_fee, signing_bonus, "
 		+ "sell_on, loan_fee, obligation_kind, buy_fee, clause_met, state, reason, opened_on, "
 		+ "updated_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', '', ?, ?);",
-		[bid_id, war_id, buyer_id, int(terms.get("fee", 0)), int(terms.get("wage", 0)),
+		[bid_id, war_id, buyer_id, fee, int(terms.get("wage", 0)),
 		 int(terms.get("years", 1)), int(terms.get("agent_fee", 0)),
 		 int(terms.get("signing_bonus", 0)), float(terms.get("sell_on", 0.0)),
 		 int(terms.get("loan_fee", 0)), str(terms.get("obligation_kind", "none")),
-		 int(terms.get("buy_fee", 0)), int(terms.get("clause_met", 0)), date, date])
+		 int(terms.get("buy_fee", 0)), _clause_met(war_id, fee), date, date])
 	return bid_id if ok else ""
+
+
+static func _clause_met(war_id: String, fee: int) -> int:
+	var war := MarketWarRecords.load(war_id)
+	var player_id := str(war.get("player_id", ""))
+	return 1 if MarketAttribution.clause_met(player_id, fee) else 0
 
 
 static func set_war(war_id: String, fields: Dictionary) -> void:
@@ -151,13 +158,19 @@ static func set_war(war_id: String, fields: Dictionary) -> void:
 static func set_bid(bid_id: String, fields: Dictionary) -> void:
 	var allowed := ["fee", "wage", "years", "agent_fee", "signing_bonus", "sell_on", "loan_fee",
 		"obligation_kind", "buy_fee", "clause_met", "state", "reason", "updated_on"]
+	var next := fields.duplicate()
+	if next.has("fee"):
+		var bid := PLDatabase.row("SELECT war_id FROM market_bid WHERE id = ?;", [bid_id])
+		if not bid.is_empty():
+			next["clause_met"] = _clause_met(str(bid.get("war_id", "")),
+				int(next.get("fee", 0)))
 	var sets := PackedStringArray()
 	var values: Array = []
-	for key in fields:
+	for key in next:
 		if not allowed.has(str(key)):
 			continue
 		sets.append(str(key) + " = ?")
-		values.append(fields[key])
+		values.append(next[key])
 	if sets.is_empty() or bid_id == "":
 		return
 	values.append(bid_id)

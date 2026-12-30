@@ -18,12 +18,14 @@ static func begin() -> void:
 	enabled = true
 	_epoch = PLDatabase.db_epoch
 	_clear()
+	LeagueUefaTable.quiet_begin()
 	_prime_rounds()
 
 
 static func end() -> void:
 	enabled = false
 	_clear()
+	LeagueUefaTable.quiet_end()
 	_epoch = -1
 
 
@@ -43,6 +45,7 @@ static func _ensure() -> void:
 		_cache.clear()
 		_fixtures.clear()
 		_ties.clear()
+		LeagueUefaTable.quiet_clear()
 		_epoch = PLDatabase.db_epoch
 
 
@@ -181,6 +184,19 @@ static func invalidate_complete(competition_id: String, round_id: String) -> voi
 static func invalidate_stage_complete(competition_id: String, round_id: String) -> void:
 	if enabled:
 		_cache.erase("stage_done|" + competition_id + "|" + round_id)
+
+
+static func forget_groups(competition_id: String) -> void:
+	if not enabled or competition_id == "":
+		return
+	_ensure()
+	for prefix in ["groups_of|", "group_members|", "group_of_map|", "group_table|",
+			"group_has|", "gf_groups|", "gf_members|", "gf_group_of_map|"]:
+		var tag := str(prefix) + competition_id
+		for key in _cache.keys():
+			var k := str(key)
+			if k == tag or k.begins_with(tag + "|"):
+				_cache.erase(key)
 
 
 static func buffer_member_rows(rows: Array) -> void:

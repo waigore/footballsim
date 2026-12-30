@@ -36,28 +36,116 @@ const TAB_GAP := 8.0
 const TAB_CHIP_H := 24.0
 const TAB_PAD := 16.0
 const TAB_MIN_W := 44.0
+const NARROW_VP := 620.0
+const FILTER_GAP := 6.0
+const FILTER_IDS := ["all", "full", "fast"]
+
+
+static func has_fast(comps: Array) -> bool:
+	for comp in comps:
+		if str((comp as Dictionary).get("detail", "")) == "fast":
+			return true
+	return false
+
+
+static func counts(comps: Array) -> Dictionary:
+	var full_n := 0
+	var fast_n := 0
+	for comp in comps:
+		if str((comp as Dictionary).get("detail", "")) == "fast":
+			fast_n += 1
+		else:
+			full_n += 1
+	return {"full": full_n, "fast": fast_n, "total": comps.size()}
+
+
+static func visible_comps(comps: Array, filter: String) -> Array:
+	var full_rows: Array = []
+	var fast_rows: Array = []
+	for comp in comps:
+		if str((comp as Dictionary).get("detail", "")) == "fast":
+			fast_rows.append(comp)
+		else:
+			full_rows.append(comp)
+	if filter == "fast":
+		return fast_rows
+	if filter == "full":
+		return full_rows
+	var out: Array = full_rows.duplicate()
+	out.append_array(fast_rows)
+	return out
+
+
+static func filter_h(vp: Vector2, has_fast: bool, touch: bool) -> float:
+	if not has_fast or vp.x >= NARROW_VP:
+		return 0.0
+	return UiChrome.tap_h(TAB_CHIP_H, touch) + FILTER_GAP
+
+
+static func _filter_items(stats: Dictionary, filter: String, touch: bool, narrow: bool,
+		y: float) -> Dictionary:
+	var items: Array = []
+	var chip_h: float = UiChrome.tap_h(TAB_CHIP_H, touch)
+	var x := 24.0
+	var chips_w := 0.0
+	for fid in FILTER_IDS:
+		var text := "ALL"
+		if fid == "full":
+			text = "FULL (%d)" % int(stats["full"])
+		elif fid == "fast":
+			text = "FAST (%d)" % int(stats["fast"])
+		var w: float = maxf(ChromeRhythm.width(UiTheme.bold(), text,
+			PinnedStrip.SWITCH_SIZE) + TAB_PAD, TAB_MIN_W)
+		var chosen: bool = (filter == "" or filter == "all") if fid == "all" else filter == fid
+		items.append({"id": "tbl:filter:" + fid, "kind": "choice", "label": text,
+			"hint": "filter competition tabs", "selected": chosen, "pinned": true,
+			"rect": Rect2(x, y, w, chip_h)})
+		x += w + FILTER_GAP
+		chips_w = x - 24.0
+	var top: float = y + (chip_h + FILTER_GAP if narrow else 0.0)
+	return {"items": items, "chips_w": chips_w, "top": top}
 
 
 static func tabs(comps: Array, current: String, vp: Vector2, scroll := 0.0,
-		bring := false) -> Dictionary:
-	var view := Rect2(24.0, LeagueTableChrome.header_h(vp) + 2.0,
-		maxf(vp.x - 48.0, 1.0), TAB_CHIP_H)
+		bring := false, filter := "", touch := false) -> Dictionary:
 	var blank := {"items": [], "scroll": 0.0, "max_scroll": 0.0, "view": Rect2(),
 		"content": 0.0, "cue_left": false, "cue_right": false}
-	if comps.size() <= 1:
+	var stats := counts(comps)
+	var has_f := int(stats["fast"]) > 0
+	if comps.is_empty() or (comps.size() <= 1 and not has_f):
 		return blank
+	var ordered := visible_comps(comps, filter)
+	if ordered.is_empty():
+		ordered = visible_comps(comps, "")
+	var narrow := vp.x < NARROW_VP
+	var top := LeagueTableChrome.header_h(vp) + 2.0
+	var items: Array = []
+	var chips_w := 0.0
+	if has_f:
+		var built := _filter_items(stats, filter, touch, narrow, top)
+		items.append_array(built["items"])
+		chips_w = float(built["chips_w"])
+		top = float(built["top"])
+	var view_x: float = 24.0 if narrow else 24.0 + chips_w
+	var view := Rect2(view_x, top, maxf(vp.x - 24.0 - view_x, 1.0), TAB_CHIP_H)
+	if ordered.size() <= 1:
+		return {"items": items, "scroll": 0.0, "max_scroll": 0.0, "view": Rect2(),
+			"content": 0.0, "cue_left": false, "cue_right": false}
 	var specs: Array = []
-	for comp in comps:
+	for comp in ordered:
 		var row: Dictionary = comp
 		var cid := str(row.get("id", ""))
-		specs.append({"id": cid, "code": LeagueCompetitionLabels.competition_code(row),
+		var fast := str(row.get("detail", "")) == "fast"
+		var code := LeagueCompetitionLabels.competition_code(row)
+		specs.append({"id": cid, "code": code,
+			"label": code + (" · FAST" if fast else ""), "fast": fast,
 			"name": str(row.get("name", row.get("short", cid)))})
 	var n := float(maxi(specs.size(), 1))
 	var equal: float = (view.size.x - TAB_GAP * (n - 1.0)) / n
 	var widths: Array = []
 	var total := TAB_GAP * (n - 1.0)
 	for spec in specs:
-		var need: float = ChromeRhythm.width(UiTheme.bold(), str(spec["code"]),
+		var need: float = ChromeRhythm.width(UiTheme.bold(), str(spec["label"]),
 			PinnedStrip.SWITCH_SIZE) + TAB_PAD
 		var w: float = maxf(equal, maxf(need, TAB_MIN_W))
 		w = ceilf(w * 4.0) / 4.0
@@ -79,14 +167,15 @@ static func tabs(comps: Array, current: String, vp: Vector2, scroll := 0.0,
 		elif right > at + view.size.x:
 			at = right - view.size.x
 		at = clampf(at, 0.0, max_scroll)
-	var items: Array = [{"id": "", "kind": "band", "pinned": true,
+	items.append({"id": "", "kind": "band", "pinned": true,
 		"rect": Rect2(0.0, view.position.y, vp.x, TAB_CHIP_H), "view": view,
-		"cue_left": at > 0.5, "cue_right": at < max_scroll - 0.5}]
+		"cue_left": at > 0.5, "cue_right": at < max_scroll - 0.5})
 	var x: float = view.position.x - at
 	for i in range(specs.size()):
 		var spec: Dictionary = specs[i]
 		items.append({"id": "tbl:league:" + str(spec["id"]), "kind": "choice",
-			"label": str(spec["code"]), "hint": str(spec["name"]),
+			"label": str(spec["label"]), "hint": str(spec["name"]),
+			"fast": bool(spec["fast"]),
 			"selected": str(spec["id"]) == current, "pinned": true, "in_band": true,
 			"clip": view, "rect": Rect2(x, view.position.y, float(widths[i]), TAB_CHIP_H)})
 		x += float(widths[i]) + TAB_GAP

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-SEED-01",
+      "text": "Every non-stub club's competition declares one explicit strength band (high, low) in COMPETITIONS with whole numbers 40 <= low <= high <= 99; _rating_band has no hardcoded default, and _club_base contains no 80.0, 66.0 or 76.0 literal.",
+      "tiers": ["A"],
+      "scope": "seed_ratings",
+      "owner": "seed-ratings"
+    },
+    {
+      "id": "C-SEED-02",
+      "text": "Every unmatched (ratings_matched = 0) player on a non-stub club has an overall inside its competition band low <= ovr <= high and within 3 of its club anchor, and equals the clamped anchor-plus-wobble target; anchor = clamp(median(matched club overalls), low, high) when the matched count is at least 5, otherwise the table-rank interpolation of [low, high] (midpoint when there is no table row).",
+      "tiers": ["A"],
+      "scope": "seed_ratings",
+      "owner": "seed-ratings"
+    },
+    {
+      "id": "C-SEED-03",
+      "text": "For every non-stub club with at least 5 matched players, the unmatched players' mean and median are within 3 of the anchor, and within 3 of the matched median whenever the matched median is inside the band; the shipped data/pl_snapshot.json and data/pl_seed.sqlite contain no unmatched non-stub player above their competition band ceiling.",
+      "tiers": ["A"],
+      "scope": "seed_ratings",
+      "owner": "seed-ratings"
+    },
+    {
+      "id": "C-SEED-04",
+      "text": "A ratings run is deterministic and idempotent: stub clubs' authored subs and club_base are unchanged, non-stub club_base is recomputed and never reused, re-running on the same sheet gives identical subs and ovr for every player, and db_version changes only with --bump-version; the shipped SQLite metadata.db_version matches the snapshot and every card re-derives from its subs.",
+      "tiers": ["A"],
+      "scope": "seed_ratings",
+      "owner": "seed-ratings"
+    }
+  ]
+}
