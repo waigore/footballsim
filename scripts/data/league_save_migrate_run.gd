@@ -164,17 +164,24 @@ static func _vacuum(state: Dictionary, budget_usec: int) -> bool:
 			state["phase"] = "done"
 			state["done"] = true
 			return true
+		if PLDatabase._depth > 0:
+			LeagueSaveMigrate.run_sqls(deferred)
+			state["phase"] = "done"
+			state["done"] = true
+			return true
 		state["vac_path"] = path
+		PLDatabase.reset()
 		state["vac_thread"] = LeagueSaveVacuum.start(path, deferred, bool(state["changed"]))
 		return false
 	var thread: Thread = state["vac_thread"]
 	if budget_usec >= 0 and thread.is_alive():
 		OS.delay_usec(1000)
 		return false
-	var ok_vac: bool = thread.wait_to_finish()
+	thread.wait_to_finish()
 	state.erase("vac_thread")
-	if ok_vac:
-		PLDatabase.forget_tables()
+	if not PLDatabase.open_path(str(state["vac_path"])):
+		state["ok"] = false
+		state["error"] = "cannot open %s" % str(state["vac_path"])
 	state["phase"] = "done"
 	state["done"] = true
 	return true

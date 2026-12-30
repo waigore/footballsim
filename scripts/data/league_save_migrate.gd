@@ -13,6 +13,13 @@ static func run_tables() -> void:
 		PLDatabase.execute(sql)
 
 
+static func run_sqls(sqls: Array) -> void:
+	for raw in sqls:
+		var sql := str(raw)
+		if sql != "":
+			PLDatabase.execute(sql)
+
+
 static func ensure(save: LeagueSave) -> void:
 	if not save.ensure_open():
 		return
