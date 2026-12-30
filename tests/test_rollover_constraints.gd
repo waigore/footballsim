@@ -466,12 +466,12 @@ func test_the_rollover_commit_scans_development() -> void:
 	assert_eq(str(report.get("scope", "")), "world", "the scan did not run the world scope")
 
 
-func test_the_registry_reads_eight_predicates() -> void:
+func test_the_registry_reads_nine_predicates() -> void:
 	var counts := DevelopmentConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 8, "the registry should hold eight predicates")
-	assert_eq(int(counts["checked"]), 8, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 9, "the registry should hold nine predicates")
+	assert_eq(int(counts["checked"]), 9, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(DevelopmentConstraints.checked_ids().size(), 8,
+	assert_eq(DevelopmentConstraints.checked_ids().size(), 9,
 		"every tiered predicate needs a check")
 
 
@@ -527,6 +527,8 @@ func test_the_scope_owners_dispatch_the_planted_checks() -> void:
 		"a clean world promotion shapes scope reported a breach")
 	assert_true(DevelopmentPromotionScopes.promotions({}).is_empty(),
 		"a promotion scope without a player reported a breach")
+	assert_true(DevelopmentProjectionScopes.projection({}).is_empty(),
+		"a clean projection scope reported a breach")
 	_dev_apply("sub_above_ceiling")
 	var bounds := DevelopmentTickScopes.bounds("")
 	assert_true(_dev_ids({"breaches": bounds}).has("C-DEV-02"),
@@ -614,6 +616,22 @@ func test_the_archetype_plants_trip_the_archetype_predicate() -> void:
 		var spec := TestPlants.plant(DEV_PLANT_PATH, name)
 		assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
 		var report := DevelopmentConstraints.scan("archetypes",
+			TestPlants.overrides(spec).duplicate(true))
+		for raw_id in TestPlants.expected(spec):
+			assert_true(_dev_ids(report).has(str(raw_id)),
+				"%s did not report %s (got %s)" % [name, str(raw_id), str(_dev_ids(report))])
+
+
+func test_the_projection_plants_trip_the_projection_predicate() -> void:
+	var clean := DevelopmentConstraints.scan("projection", {})
+	assert_true(bool(clean.get("ok", false)),
+		"the clean projection scope reported %s" % JSON.stringify(_dev_ids(clean)))
+	for name in ["projection_point_zero_stepped", "projection_free_agent_grows",
+			"projection_free_agent_mentored", "projection_card_disagrees",
+			"projection_ignores_intl_rep"]:
+		var spec := TestPlants.plant(DEV_PLANT_PATH, name)
+		assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
+		var report := DevelopmentConstraints.scan("projection",
 			TestPlants.overrides(spec).duplicate(true))
 		for raw_id in TestPlants.expected(spec):
 			assert_true(_dev_ids(report).has(str(raw_id)),
