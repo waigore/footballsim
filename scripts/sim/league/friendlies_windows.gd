@@ -27,53 +27,7 @@ static func is_modern(save: LeagueSave) -> bool:
 
 
 static func run(season: LeagueSeason, cycle: String = "") -> Dictionary:
-	if season == null or season.save == null or season.record == null:
-		return {"ok": false, "reason": "no_season"}
-	var save := season.save
-	if not save.ensure_open():
-		return {"ok": false, "reason": "no_save"}
-	save.reload()
-	var season_index := save.season_index()
-	if _already_minted(save, season_index, cycle):
-		return {"ok": true, "skipped": true}
-	var epoch := SeasonStart.epoch(SeasonStart.normalize_start(
-		str(save.meta.get("season_start_epoch", ""))))
-	var leagues := opening_leagues(save, cycle)
-	if leagues.is_empty():
-		return {"ok": true, "skipped": true}
-	var windows := build_windows(leagues, epoch)
-	if windows.is_empty():
-		return {"ok": true, "skipped": true}
-	var tops := opening_tops(leagues, windows)
-	var top_cycles := {}
-	for top in tops:
-		top_cycles[top] = SeasonHemisphere.of(str(top))
-	var t_cycle := tour_cycle(save)
-	var anchor := tour_anchor(leagues, windows, t_cycle)
-	var tours_on := not anchor.is_empty()
-	var clubs := clubs_with_windows(save, leagues, windows)
-	if clubs.size() < 2:
-		return {"ok": true, "skipped": true}
-	var seed := int(str(save.meta.get("seed", "0")))
-	var ctx := context(season, season_index, seed, windows, clubs, tops, top_cycles,
-		t_cycle, anchor, tours_on, cycle)
-	PLDatabase.transaction("BEGIN TRANSACTION;")
-	clear_friendlies(cycle)
-	var one_off := one_off_id(cycle)
-	var rules := {"kind": "friendly", "format": Friendlies.FORMAT_ONEOFF, "rounds": [],
-		"hosted": false, "tour": false, "teams": 2, "cycle": cycle,
-		"season_index": season_index, "window_start": "", "window_end": ""}
-	FriendlyCups._write_competition(one_off, "Friendlies", "FRIENDLY", "", rules)
-	FriendliesWindowCups.install_cups(ctx)
-	var pairs := FriendliesWindowPairing.fill_oneoffs(ctx)
-	FriendliesWindowPairing.write_oneoffs(ctx, pairs, one_off)
-	PLDatabase.transaction("COMMIT;")
-	PLRepository.shared().invalidate()
-	LeagueInterest.note_install()
-	save.put_meta(Friendlies.META_KEY, str(season_index))
-	_write_windows(save, windows, cycle)
-	return {"ok": true, "windows": windows, "oneoffs": pairs.size(),
-		"cycles": cycle}
+	return FriendliesWindowFlow.run(season, cycle)
 
 
 static func _already_minted(save: LeagueSave, season_index: int, cycle: String) -> bool:
@@ -105,7 +59,7 @@ static func _alignment_map(save: LeagueSave) -> Dictionary:
 static func opening_leagues(save: LeagueSave, cycle: String = "") -> Array:
 	var align := _alignment_map(save)
 	var out: Array = []
-	for raw in save.actives:
+	for raw in save.full_actives():
 		var cid := str(raw)
 		if CompetitionRules.kind(cid) != "league":
 			continue
@@ -160,21 +114,24 @@ static func opening_tops(league_ids: Array, windows: Dictionary) -> Array:
 	return out
 
 
-static func tour_cycle(save: LeagueSave) -> String:
-	for raw in save.actives:
+static func tour_cycle(save: LeagueSave, league_ids: Array = []) -> String:
+	for raw in save.full_actives():
 		var cid := str(raw)
 		if CompetitionRules.kind(cid) != "league":
 			continue
 		if SeasonHemisphere.of(cid) == SeasonHemisphere.EUROPE:
 			return SeasonHemisphere.EUROPE
-	for raw in save.actives:
+	var best := ""
+	var best_mw1 := ""
+	for raw in league_ids:
 		var cid := str(raw)
-		if CompetitionRules.kind(cid) != "league":
-			continue
 		var mw1 := mw1_of(cid)
-		if mw1 != "":
-			return SeasonHemisphere.of(cid)
-	return ""
+		if mw1 == "":
+			continue
+		if best == "" or mw1 < best_mw1:
+			best = SeasonHemisphere.of(cid)
+			best_mw1 = mw1
+	return best
 
 
 static func tour_anchor(league_ids: Array, windows: Dictionary, t_cycle: String) -> String:

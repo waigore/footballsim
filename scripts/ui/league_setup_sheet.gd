@@ -81,23 +81,26 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var primary_label: String = "START SEASON" if count > 0 else "SKIP"
 	items.append({"id": primary_id, "kind": "button", "label": primary_label, "primary": true,
 		"pinned": true, "rect": LeagueExtra.primary_rect(vp, 170.0, touch)})
-	var wide: bool = vp.x >= 960.0
-	if wide:
-		var left_w: float = minf(540.0, maxf(vp.x * 0.4, 380.0))
-		_left(items, Rect2(24.0, HEADER + 12.0, left_w, vp.y), view, touch)
-		_right(items, Rect2(24.0 + left_w + 20.0, HEADER + 12.0,
-			vp.x - left_w - 68.0, vp.y), view, touch, vp)
+	var split := ResponsiveGrid.layout(vp, ResponsiveGrid.MIN_COL_W, 2, ResponsiveGrid.GUTTER)
+	var usable := float(split["usable_w"])
+	var gutter := float(split["gutter"])
+	if int(split["cols"]) >= 2:
+		var left_w := clampf(usable * 0.4, 360.0, 540.0)
+		var right_w := maxf(usable - left_w - gutter, 1.0)
+		_left(items, Rect2(ResponsiveGrid.MARGIN, HEADER + 12.0, left_w, vp.y), view, touch)
+		_right(items, Rect2(ResponsiveGrid.MARGIN + left_w + gutter, HEADER + 12.0,
+			right_w, vp.y), view, touch, vp)
 		return items
 	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
-	var tab_w: float = (vp.x - 48.0 - CHIP_GAP) * 0.5
+	var tab_w: float = (usable - CHIP_GAP) * 0.5
 	var picked := str(view.get("tab", "pick")) == "pick"
 	items.append({"id": "setup:tab:pick", "kind": "chip", "label": "PICK CLUBS",
-		"rect": Rect2(24.0, HEADER + 8.0, tab_w, chip_h)})
+		"rect": Rect2(ResponsiveGrid.MARGIN, HEADER + 8.0, tab_w, chip_h)})
 	items.append({"id": "setup:tab:selected", "kind": "chip",
 		"label": "SELECTED (%d)" % count,
-		"rect": Rect2(24.0 + tab_w + CHIP_GAP, HEADER + 8.0, tab_w, chip_h)})
+		"rect": Rect2(ResponsiveGrid.MARGIN + tab_w + CHIP_GAP, HEADER + 8.0, tab_w, chip_h)})
 	var top := HEADER + chip_h + 16.0
-	var box := Rect2(24.0, top, vp.x - 48.0, vp.y)
+	var box := Rect2(ResponsiveGrid.MARGIN, top, usable, vp.y)
 	if picked:
 		_right(items, box, view, touch, vp)
 	else:
@@ -127,33 +130,41 @@ func _left(items: Array, box: Rect2, view: Dictionary, touch: bool) -> void:
 	var row_h: float = UiChrome.tap_h(
 		InterestRows.club_height(48.0 if touch else ROW_H + 6.0), touch)
 	var open := str(view.get("alerts", ""))
-	for club in clubs:
+	var gutter := ResponsiveGrid.GUTTER
+	var pane_cols := ResponsiveGrid.columns(w, ResponsiveGrid.MIN_COL_W,
+		ResponsiveGrid.MAX_COLS, gutter)
+	var cell_w := ResponsiveGrid.cell_width(w, pane_cols, gutter)
+	var col := 0
+	var row_top := y
+	var row_open := ""
+	for i in range(clubs.size()):
+		var club: Dictionary = clubs[i]
+		if col == 0:
+			row_top = y
+			row_open = ""
 		var cid := str(club["id"])
+		var cell := Rect2(ResponsiveGrid.cell_x(col, pane_cols, cell_w, gutter, x),
+			y, cell_w, row_h)
 		items.append({"id": EntityLabel.club_door(cid), "kind": "club", "club": club,
-			"right_reserve": ROW_RESERVE, "rect": Rect2(x, y, w, row_h)})
+			"right_reserve": ROW_RESERVE, "rect": cell})
 		var rem: float = UiChrome.tap_h(ROW_H - 8.0, touch)
 		items.append({"id": "setup:remove:" + cid, "kind": "remove",
-			"rect": Rect2(x + w - REMOVE_W, y + (row_h - rem) * 0.5, REMOVE_W, rem)})
+			"rect": Rect2(cell.end.x - REMOVE_W, cell.position.y + (row_h - rem) * 0.5,
+				REMOVE_W, rem)})
 		var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
 		items.append({"id": "setup:alerts:" + cid, "kind": "chip",
 			"label": "ALERTS ▴" if open == cid else "ALERTS ▾",
-			"rect": Rect2(x + w - REMOVE_W - ALERT_W - 8.0, y + (row_h - chip_h) * 0.5,
-				ALERT_W, chip_h)})
-		y += row_h + GAP
-		if open != cid:
-			continue
-		var mask := int(view.get("mask", 0))
-		for category in view.get("categories", []):
-			var bit := int(category["bit"])
-			var tick_h: float = UiChrome.tap_h(TICK_H, touch)
-			items.append({"id": "setup:alert:%s:%s" % [cid, str(category["id"])], "kind": "tick",
-				"label": str(category["label"]), "checked": LeagueInterestAlerts.has(mask, bit),
-				"rect": Rect2(x, y, w, tick_h)})
-			y += tick_h + 4.0
-		var reset_h: float = UiChrome.tap_h(CHIP_H, touch)
-		items.append({"id": "setup:alertreset:" + cid, "kind": "chip",
-			"label": "RESET DEFAULTS", "rect": Rect2(x, y, 180.0, reset_h)})
-		y += reset_h + GAP
+			"rect": Rect2(cell.end.x - REMOVE_W - ALERT_W - 8.0,
+				cell.position.y + (row_h - chip_h) * 0.5, ALERT_W, chip_h)})
+		if open == cid:
+			row_open = cid
+		col += 1
+		if col >= pane_cols or i == clubs.size() - 1:
+			y = row_top + row_h + GAP
+			col = 0
+			if row_open != "":
+				y = _alerts_panel(items, row_open, x, y, w, touch, view)
+				row_open = ""
 
 
 func _right(items: Array, box: Rect2, view: Dictionary, touch: bool, vp: Vector2) -> void:
@@ -172,16 +183,46 @@ func _right(items: Array, box: Rect2, view: Dictionary, touch: bool, vp: Vector2
 		"rect": Rect2(x, y, w, caption_h)})
 	y += caption_h + InterestBoard.BAND_GAP
 	var row_h: float = 48.0 if touch else ROW_H + 4.0
+	var gutter := ResponsiveGrid.GUTTER
+	var pane_cols := ResponsiveGrid.columns(w, ResponsiveGrid.MIN_COL_W,
+		ResponsiveGrid.MAX_COLS, gutter)
+	var cell_w := ResponsiveGrid.cell_width(w, pane_cols, gutter)
+	var col := 0
+	var row_top := y
 	for pick in view.get("picks", []):
 		var cid := str(pick["id"])
+		if col == 0:
+			row_top = y
+		var cell := Rect2(ResponsiveGrid.cell_x(col, pane_cols, cell_w, gutter, x),
+			y, cell_w, row_h)
 		var door: String = ("setup:remove:" if bool(pick.get("followed", false)) else "setup:add:") + cid
-		items.append({"id": door, "kind": "result", "club": pick,
-			"rect": Rect2(x, y, w, row_h)})
+		items.append({"id": door, "kind": "result", "club": pick, "rect": cell})
 		if bool(pick.get("followed", false)):
 			var mark_h: float = UiChrome.tap_h(24.0, touch)
 			items.append({"id": "", "kind": "chip", "label": "FOLLOWING",
-				"rect": Rect2(x + w - 96.0, y + (row_h - mark_h) * 0.5, 88.0, mark_h)})
-		y += row_h + GAP
+				"rect": Rect2(cell.end.x - 96.0, cell.position.y + (row_h - mark_h) * 0.5,
+					88.0, mark_h)})
+		col += 1
+		if col >= pane_cols:
+			y = row_top + row_h + GAP
+			col = 0
+			row_top = y
+
+
+func _alerts_panel(items: Array, cid: String, x: float, y: float, w: float, touch: bool,
+		view: Dictionary) -> float:
+	var mask := int(view.get("mask", 0))
+	for category in view.get("categories", []):
+		var bit := int(category["bit"])
+		var tick_h: float = UiChrome.tap_h(TICK_H, touch)
+		items.append({"id": "setup:alert:%s:%s" % [cid, str(category["id"])], "kind": "tick",
+			"label": str(category["label"]), "checked": LeagueInterestAlerts.has(mask, bit),
+			"rect": Rect2(x, y, w, tick_h)})
+		y += tick_h + 4.0
+	var reset_h: float = UiChrome.tap_h(CHIP_H, touch)
+	items.append({"id": "setup:alertreset:" + cid, "kind": "chip",
+		"label": "RESET DEFAULTS", "rect": Rect2(x, y, 180.0, reset_h)})
+	return y + reset_h + GAP
 
 
 func settle(items: Array, vp: Vector2) -> void:

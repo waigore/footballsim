@@ -7,8 +7,6 @@ const CHIP_H := 30.0
 const CHIP_GAP := 8.0
 const CAT_GAP := 6.0
 const CHIP_TOP := 8.0
-const MIN_COL := 460.0
-const CARD_GAP := 10.0
 const NARROW_X := 520.0
 const NOTE_H := 44.0
 
@@ -20,8 +18,13 @@ var strip := PulseBoard.new()
 func layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
 	var items: Array = [LeagueExtra.back_item(touch)]
-	var x0 := 24.0
-	var room: float = maxf(vp.x - 48.0, 1.0)
+	var grid := ResponsiveGrid.layout(vp)
+	var x0 := float(grid["x0"])
+	var room := float(grid["usable_w"])
+	var cols := int(grid["cols"])
+	var card_w := float(grid["cell_w"])
+	var gutter := float(grid["gutter"])
+	var xs: Array = grid["xs"]
 	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
 	var y := HEADER + CHIP_TOP
 	var lens_chips: Array = view.get("lens_chips", [])
@@ -50,15 +53,13 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	if arcs.is_empty():
 		_append_empty(items, view, x0, room, y, chip_h)
 		return items
-	var cols: int = 2 if room >= MIN_COL * 2.0 + CARD_GAP else 1
-	var card_w: float = (room - CARD_GAP * float(cols - 1)) / float(cols)
 	var top := y
 	var col: int = 0
 	var row_h := 0.0
 	for raw in arcs:
 		var arc: Dictionary = raw
 		var card_h: float = PulseArcCard.measure(arc, card_w, touch)
-		var card_rect := Rect2(x0 + float(col) * (card_w + CARD_GAP), top, card_w, card_h)
+		var card_rect := Rect2(float(xs[col]), top, card_w, card_h)
 		items.append({"id": PulseArcCard.primary_door(arc), "kind": "pulse_card",
 			"arc": arc, "touch": touch, "rect": card_rect})
 		items.append_array(PulseArcCard.door_items(arc, card_rect, touch))
@@ -66,10 +67,10 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		col += 1
 		if col >= cols:
 			col = 0
-			top += row_h + CARD_GAP
+			top += row_h + gutter
 			row_h = 0.0
 	if col > 0:
-		top += row_h + CARD_GAP
+		top += row_h + gutter
 	var footer := str(view.get("footer", ""))
 	if footer != "":
 		items.append({"id": "", "kind": "note", "label": footer,

@@ -10,7 +10,11 @@ signal interest_toggled(club_id: String)
 
 signal player_interest_toggled(player_id: String)
 
+
+signal stat_hub_requested(metric: String, scope: String, position: String)
+
 var ui_scale := 1.0
+var stat_hub_available := false
 var search := SearchFocus.new()
 var touch := false:
 	set(value):
@@ -80,6 +84,8 @@ var promote: WikiPromote = null
 var confirm: ConfirmSheet = null
 var picker: WikiSquadPicker = null
 var jump: WikiJump = null
+var radar := WikiRadarState.new()
+var radar_picker: WikiRadarPicker = null
 var tab_focus := -1
 
 func _ready() -> void:
@@ -87,6 +93,7 @@ func _ready() -> void:
 	f_bold = UiTheme.bold()
 	f_med = UiTheme.medium()
 	f_body = UiTheme.body()
+	state.radar = radar
 	chrome = WikiChromeView.new()
 	chrome.name = "Chrome"
 	add_child(chrome)
@@ -134,6 +141,7 @@ func _ready() -> void:
 	promote.bind(promote_sheet, self)
 	picker = WikiSquadPicker.new()
 	jump = WikiJump.new()
+	radar_picker = WikiRadarPicker.new()
 	overlay = WikiChromeView.new()
 	overlay.name = "Overlay"
 	add_child(overlay)
@@ -167,6 +175,8 @@ func close() -> void:
 		picker.close()
 	if jump != null:
 		jump.close()
+	if radar_picker != null:
+		radar_picker.close()
 	state.close()
 	strip.clear()
 	closed.emit()
@@ -230,7 +240,9 @@ func _process(d: float) -> void:
 		WikiHeader.paint(self)
 	if overlay != null:
 		overlay.begin()
-		if is_open() and picker != null and picker.is_open():
+		if is_open() and radar_picker != null and radar_picker.is_open():
+			radar_picker.paint(self, overlay, design_vp())
+		elif is_open() and picker != null and picker.is_open():
 			picker.paint(self, overlay, design_vp())
 		elif is_open() and jump != null and jump.is_open():
 			jump.paint_list(self, overlay, design_vp())

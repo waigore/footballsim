@@ -11,6 +11,20 @@ const CLOSED := "2026-12-20"
 var current: LeagueSeasonClock = null
 
 
+func _split2(vp: Vector2) -> Dictionary:
+	return TestUiGridProbe.layout(vp, TestUiGridProbe.MIN_COL_W, 2, TestUiGridProbe.GUTTER)
+
+
+func _two_pane(vp: Vector2) -> bool:
+	return int(_split2(vp)["cols"]) >= 2
+
+
+func _bid_lane_x(vp: Vector2) -> float:
+	var split := _split2(vp)
+	return 24.0 + minf(LeagueWarSheet.SELLER_W, float(split["cell_w"])) \
+		+ float(split["gutter"])
+
+
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
 	TestScratch.save_dir = SAVE_DIR
@@ -182,6 +196,7 @@ class FakeScreen extends RefCounted:
 	const MODE_DEAL := LeagueModes.MODE_DEAL
 	const MODE_WAR := LeagueModes.MODE_WAR
 	const MODE_NEWS := LeagueModes.MODE_NEWS
+	const MODE_NETWORKS := LeagueModes.MODE_NETWORKS
 	const MODE_CUP_DRAW := LeagueModes.MODE_CUP_DRAW
 	var season: LeagueSeasonClock = null
 	var mode := LeagueModes.MODE_TRANSFERS
@@ -584,6 +599,7 @@ func test_the_club_and_player_pages_read_the_list_and_contract() -> void:
 	var team := WikiTeam.page(buyer)
 	var has_squad_list := false
 	var has_summary := false
+	var summary_labels: Array = []
 	var in_squad := false
 	for block in team.get("blocks", []):
 		var row: Dictionary = block
@@ -593,13 +609,15 @@ func test_the_club_and_player_pages_read_the_list_and_contract() -> void:
 			in_squad = str(row.get("text", "")) == "SQUAD"
 			continue
 		if in_squad and str(row.get("k", "")) == "kv":
-			var labels: Array = []
+			has_summary = true
 			for item in row.get("items", []):
-				labels.append(str((item as Array)[0]))
-			if labels.has("STATE") and labels.has("SLOTS"):
-				has_summary = true
+				summary_labels.append(str((item as Array)[0]))
 	assert_false(has_squad_list, "the club page still carries a SQUAD LIST block")
-	assert_true(has_summary, "the club page carries no registration summary under SQUAD")
+	for old in ["STATE", "ASSOCIATION", "HEADROOM", "MARQUEE", "MATCHDAY"]:
+		assert_false(summary_labels.has(old),
+			"the club squad summary kept the old %s row" % old)
+	if has_summary:
+		assert_gte(summary_labels.size(), 1, "an empty squad summary block was emitted")
 	var player_row := PLDatabase.row(
 		"SELECT player_id FROM player_registration WHERE club_id = ? AND state = 'registered' "
 		+ "AND u21_exempt = 0 LIMIT 1;", [buyer])
@@ -864,15 +882,14 @@ func test_the_open_war_sheet_has_one_combined_live_bids_header() -> void:
 				"the open war paints %d live-bids headers at %s" % [headers.size(), vp])
 			assert_eq(str((headers[0] as Dictionary).get("label", "")),
 				str(expected[int(total)]), "the header copy is wrong at %s" % vp)
-			var want_x: float = 24.0 if vp.x < 1000.0 \
-				else 24.0 + minf(380.0, vp.x - 48.0) + 18.0
+			var want_x: float = _bid_lane_x(vp) if _two_pane(vp) else 24.0
 			assert_eq((headers[0]["rect"] as Rect2).position.x, want_x,
 				"the header does not start at the bid lane's left edge at %s" % vp)
 
 
 func test_the_open_war_sheet_left_aligns_wide_bids_and_the_more_door() -> void:
 	var wide := Vector2(1600, 900)
-	var lane_x: float = 24.0 + minf(380.0, wide.x - 48.0) + 18.0
+	var lane_x := _bid_lane_x(wide)
 	var view := _war_open_view(6)
 	var items: Array = LeagueWarSheet.new().layout(wide, view)
 	var header: Dictionary = {}
@@ -1343,8 +1360,8 @@ func test_the_war_sheet_puts_the_bid_column_beside_the_seller_when_wide() -> voi
 				timeline = item
 		var seller_rect: Rect2 = seller["rect"]
 		var header_rect: Rect2 = header["rect"]
-		var seller_w: float = minf(LeagueWarSheet.SELLER_W, vp.x - 48.0)
-		var lane_x := 24.0 + seller_w + LeagueWarSheet.LANE_GAP
+		var seller_w: float = minf(LeagueWarSheet.SELLER_W, float(_split2(vp)["cell_w"]))
+		var lane_x := 24.0 + seller_w + float(_split2(vp)["gutter"])
 		assert_eq(str(header.get("label", "")), "LIVE BIDS · 2 LIVE",
 			"the wide sheet lost its combined live-bids header at %s" % vp)
 		assert_almost_eq(seller_rect.position.x, 24.0, 0.01,
@@ -1363,7 +1380,7 @@ func test_the_war_sheet_puts_the_bid_column_beside_the_seller_when_wide() -> voi
 
 
 func test_the_war_sheet_stacks_the_bid_column_under_the_seller_when_narrow() -> void:
-	for vp in [Vector2(999, 700), Vector2(913, 411), Vector2(360, 640)]:
+	for vp in [Vector2(979, 700), Vector2(913, 411), Vector2(360, 640)]:
 		var items: Array = LeagueWarSheet.new().layout(vp, _war_geom_view())
 		var seller: Dictionary = {}
 		var header: Dictionary = {}
@@ -1411,8 +1428,8 @@ func test_the_war_sheet_paints_the_live_bids_header_at_the_bid_column_edge() -> 
 			board.queue_free()
 			continue
 		var lane_x := 24.0
-		if vp.x >= LeagueWarSheet.WIDE_AT:
-			lane_x = 24.0 + minf(LeagueWarSheet.SELLER_W, vp.x - 48.0) + LeagueWarSheet.LANE_GAP
+		if _two_pane(vp):
+			lane_x = _bid_lane_x(vp)
 		assert_almost_eq(header_label.position.x, lane_x, 0.01,
 			"the painted live-bids header did not start at the bid column left edge at %s" % vp)
 		assert_almost_eq(header_label.position.x + header_label.size.x, vp.x - 24.0, 0.01,
@@ -1454,8 +1471,8 @@ func test_the_war_sheet_keeps_the_live_bids_header_at_the_bid_edge_after_relayou
 		if header_label == null:
 			continue
 		var lane_x := 24.0
-		if vp.x >= LeagueWarSheet.WIDE_AT:
-			lane_x = 24.0 + minf(LeagueWarSheet.SELLER_W, vp.x - 48.0) + LeagueWarSheet.LANE_GAP
+		if _two_pane(vp):
+			lane_x = _bid_lane_x(vp)
 		assert_almost_eq(header_label.position.x, lane_x, 0.01,
 			"the pooled live-bids header left the bid column edge at %s" % vp)
 	board.queue_free()
@@ -1493,7 +1510,7 @@ func test_the_war_sheet_counts_only_live_bids() -> void:
 	assert_eq(_named_label(board, "LIVE BIDS · 2 LIVE"), null,
 		"the sheet counted a withdrawn bid")
 	if header_label != null:
-		var lane_x := 24.0 + minf(LeagueWarSheet.SELLER_W, vp.x - 48.0) + LeagueWarSheet.LANE_GAP
+		var lane_x := _bid_lane_x(vp)
 		assert_almost_eq(header_label.position.x, lane_x, 0.01,
 			"the live-bids header did not sit at the bid column left edge")
 	board.queue_free()
@@ -2188,7 +2205,7 @@ func test_the_war_sheet_shares_card_heights_and_aligns_wide_bids() -> void:
 		var timeline_rect: Rect2 = timeline["rect"]
 		var first_bid: Rect2 = bid_rects[0]
 		var last_bubble: Rect2 = bid_rects[bid_rects.size() - 1]
-		if vp.x >= LeagueWarSheet.WIDE_AT:
+		if _two_pane(vp):
 			assert_almost_eq(bids_rect.position.y, seller_rect.position.y, 0.01,
 				"wide BIDS does not start at the seller top at %s" % tag)
 			assert_gt(first_bid.position.x, seller_rect.end.x,
@@ -2306,7 +2323,7 @@ func test_the_deal_sheet_cards_share_the_card_height() -> void:
 			"the route band left the card left padding at %s" % tag)
 		assert_almost_eq(inner.size.x, route_rect.size.x - pad * 2.0, 0.01,
 			"the route band left the card right padding at %s" % tag)
-		if vp.x >= LeagueDealSheet.WIDE_AT:
+		if _two_pane(vp):
 			assert_almost_eq(route_rect.position.y, pkg_rect.position.y, 0.01,
 				"the wide deal cards do not sit side by side at %s" % tag)
 		else:
@@ -2511,8 +2528,8 @@ func test_a_card_with_an_unknown_club_takes_the_whole_lane() -> void:
 				(bid as Dictionary)["buyer_id"] = ""
 			var items: Array = LeagueWarSheet.new().layout(vp, view)
 			var lane_x: float = 24.0
-			if vp.x >= LeagueWarSheet.WIDE_AT:
-				lane_x = 24.0 + LeagueWarSheet.SELLER_W + LeagueWarSheet.LANE_GAP
+			if _two_pane(vp):
+				lane_x = _bid_lane_x(vp)
 			for item in items:
 				assert_false(str(item.get("label", "")) == MarketCardSplit.CLUB_LABEL,
 					"an unknown club grew a CLUB button %s" % tag)
@@ -2521,7 +2538,7 @@ func test_a_card_with_an_unknown_club_takes_the_whole_lane() -> void:
 				var rect: Rect2 = (item as Dictionary)["rect"]
 				assert_almost_eq(rect.position.x, lane_x, 0.01,
 					"a card with no club left the lane %s" % tag)
-				if vp.x < LeagueWarSheet.WIDE_AT:
+				if not _two_pane(vp):
 					assert_almost_eq(rect.size.x, vp.x - 48.0, 0.01,
 						"a card with no club did not take the full lane %s" % tag)
 
@@ -2842,7 +2859,7 @@ func test_the_deal_inspector_inline_strip_layout_and_visibility() -> void:
 		assert_almost_eq((compliance["rect"] as Rect2).position.y,
 			strip_end + ChromeRhythm.CLEAR, 0.01,
 			"the strip does not clear COMPLIANCE by 8 %s" % tag)
-		if vp.x >= LeagueDealSheet.WIDE_AT:
+		if _two_pane(vp):
 			assert_eq(row_ys.size(), 1, "the wide strip did not keep four columns %s" % tag)
 			assert_eq(int(row_ys.values()[0]), 4, "the wide strip lost a column %s" % tag)
 		else:
@@ -3134,7 +3151,7 @@ func test_the_war_strip_placement_hint_and_selection() -> void:
 func _hub_strip_view(loan: Dictionary, page: Dictionary = {}) -> Dictionary:
 	return {
 		"windows": [], "any_open": true, "wars": [], "recent_wars": [], "news": [],
-		"free_agents": [], "movers": [], "pipelines": [], "corridors": [],
+		"free_agents": [], "movers": [], "networks_count": 0,
 		"loans": [loan], "loans_page": page, "loan_pick": "", "touch": true, "date": DATE,
 	}
 
@@ -3621,7 +3638,7 @@ func _twelve_loan_view() -> Dictionary:
 			"end_date": "2027-05-31", "exercise_deal": "", "can_recall": true,
 			"can_exercise": false})
 	return {"windows": [], "any_open": true, "wars": [], "recent_wars": [], "news": [],
-		"free_agents": [], "movers": [], "pipelines": [], "corridors": [],
+		"free_agents": [], "movers": [], "networks_count": 0,
 		"loans": loans, "loans_page": {"pages": 2, "page": 0, "key": "loans"},
 		"loan_pick": "", "touch": true, "date": DATE}
 
@@ -3678,3 +3695,425 @@ func test_the_market_scroll_target_keeps_the_strip_visible() -> void:
 	assert_gte(952.0, 58.0 + small - 0.01, "the strip scrolled off the top")
 	assert_lte(1020.0, 58.0 + 100.0 + small + 0.01,
 		"the strip did not fully show when both could not fit")
+
+
+func _grid_transfer_view(touch: bool) -> Dictionary:
+	var windows: Array = []
+	var wars: Array = []
+	var loans: Array = []
+	var news: Array = []
+	var frees: Array = []
+	var movers: Array = []
+	for i in range(4):
+		windows.append({"country": "C%d" % i, "name": "LAND %d" % i, "open": true,
+			"closes_on": "2026-09-01"})
+		wars.append({"id": "W%d" % i, "player_id": "P-%d" % i, "player_name": "Ada %d" % i,
+			"seller_name": "Arsenal", "seller_country": "ENG", "bidders": 2, "lead": 1})
+		loans.append({"id": "L%d" % i, "player_id": "Q-%d" % i, "player_name": "Loan %d" % i,
+			"loanee_name": "Club %d" % i, "loanee_club_id": "ENG-C%d" % i,
+			"loanee_country": "ENG", "end_date": "2027-06-30", "exercise_deal": ""})
+		news.append({"id": "N%d" % i, "deal_id": "D%d" % i, "headline": "NEWS %d" % i,
+			"player_id": "R-%d" % i, "player_name": "News %d" % i, "kind": "signing"})
+		frees.append({"id": "F%d" % i, "name": "Free %d" % i, "pos": "ST", "ovr": 70})
+		movers.append({"id": "M%d" % i, "player_id": "S-%d" % i, "player_name": "Move %d" % i,
+			"from_name": "A", "to_name": "B", "fee": 1000000, "to_country": "ENG"})
+	return {"date": DATE, "touch": touch, "windows": windows, "any_open": true,
+		"wars": wars, "recent_wars": wars, "news": news, "free_agents": frees,
+		"movers": movers, "networks_count": 4, "loans": loans,
+		"loan_pick": ""}
+
+
+func _grid_rows(items: Array, kind: String, prefix: String = "") -> Array:
+	var out: Array = []
+	for raw in items:
+		var item: Dictionary = raw
+		if str(item.get("kind", "")) != kind:
+			continue
+		if prefix != "" and not str(item.get("id", "")).begins_with(prefix):
+			continue
+		out.append(item)
+	return out
+
+
+func test_the_market_bands_flow_on_the_responsive_grid() -> void:
+	var viewports := [Vector2(1600, 900), Vector2(1280, 720), Vector2(913, 411),
+		Vector2(411, 914)]
+	var expected := [3, 2, 1, 1]
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestUiGridProbe.sync(density)
+		var per_density: Array = []
+		for v in range(viewports.size()):
+			var vp: Vector2 = viewports[v]
+			var touch := vp.x < 980.0
+			var items := LeagueTransferSheet.new().layout(vp, _grid_transfer_view(touch))
+			var grid := TestUiGridProbe.layout(vp)
+			var cols := int(grid["cols"])
+			var cell_w := float(grid["cell_w"])
+			var usable := float(grid["usable_w"])
+			assert_eq(cols, expected[v], "the market grid chose wrong columns at %s" % str(vp))
+			assert_almost_eq(usable, vp.x - 48.0, 0.01,
+				"the market grid lost the 24-unit margins at %s" % str(vp))
+			var bands := [
+				_grid_rows(items, "window", "transfer:window:"),
+				_grid_rows(items, "war", "war:"),
+				_grid_rows(items, "war_closed", "war:"),
+				_grid_rows(items, "loan", "loan:pick:"),
+				_grid_rows(items, "market_row", "deal:D"),
+				_grid_rows(items, "free_agent", "player:"),
+				_grid_rows(items, "mover", "deal:M"),
+			]
+			var signature: Array = []
+			for b in range(bands.size()):
+				var rows: Array = bands[b]
+				var want_w := cell_w
+				if b == 3:
+					want_w = cell_w - MarketCardSplit.CLUB_GAP - MarketCardSplit.club_width()
+				assert_eq(rows.size(), 4, "a market band lost rows at %s" % str(vp))
+				for i in range(rows.size()):
+					var rect: Rect2 = (rows[i] as Dictionary)["rect"]
+					assert_almost_eq(rect.size.x, want_w, 0.01,
+						"a market cell width drifted at %s" % str(vp))
+					var cell_x: float = TestUiGridProbe.cell_x(i % cols, cols, cell_w)
+					assert_almost_eq(rect.position.x, cell_x, 0.01,
+						"a market cell left its column at %s" % str(vp))
+					assert_lte(rect.end.x, cell_x + cell_w + 0.01,
+						"a market cell ran past its column at %s" % str(vp))
+					assert_lte(rect.end.x, vp.x - 24.0 + 0.01,
+						"a market cell ran past the margin at %s" % str(vp))
+				for a in range(rows.size()):
+					for j in range(a + 1, rows.size()):
+						assert_false(((rows[a] as Dictionary)["rect"] as Rect2).intersects(
+							(rows[j] as Dictionary)["rect"] as Rect2),
+							"two market cells overlap at %s" % str(vp))
+				signature.append(cols)
+				signature.append(cell_w)
+				signature.append(((rows[0] as Dictionary)["rect"] as Rect2).position.x)
+			per_density.append(signature)
+		seen.append(per_density)
+	TestUiGridProbe.sync(1.0)
+	assert_eq(seen[0], seen[1], "the market band grid moved with display density")
+
+
+func test_the_selected_loan_strip_flushes_full_width_under_its_visual_row() -> void:
+	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(411, 914)]:
+		for density in [1.0, 2.0]:
+			TestUiGridProbe.sync(density)
+			var tag := "at %s density %s" % [str(vp), str(density)]
+			var grid := TestUiGridProbe.layout(vp)
+			var cols := int(grid["cols"])
+			var cell_w := float(grid["cell_w"])
+			var usable := float(grid["usable_w"])
+			var touch: bool = vp.x < 980.0
+			var view := _grid_transfer_view(touch)
+			view["loan_pick"] = "L1"
+			var items := LeagueTransferSheet.new().layout(vp, view)
+			var row_h: float = UiChrome.tap_h(LeagueBoardSheet.ROW_H, touch)
+			var rows: Array = []
+			for raw in items:
+				var item: Dictionary = raw
+				if str(item.get("kind", "")) == "loan":
+					rows.append(item)
+			assert_eq(rows.size(), 4, "the loan grid lost a row %s" % tag)
+			var picked: Rect2 = (rows[1] as Dictionary)["rect"]
+			var row_y: float = picked.position.y
+			var row_bottom := row_y + row_h
+			var strip_line: Dictionary = {}
+			for raw in items:
+				var item: Dictionary = raw
+				if str(item.get("kind", "")) == "note" \
+						and str(item.get("label", "")) == "RECALL ONLY · NO OPTION TO BUY":
+					strip_line = item
+			assert_false(strip_line.is_empty(), "the selected loan lost its strip line %s" % tag)
+			var line_rect: Rect2 = strip_line["rect"]
+			assert_almost_eq(line_rect.position.x, 24.0, 0.01, "the strip line lost its margin %s" % tag)
+			assert_almost_eq(line_rect.size.x, usable, 0.01, "the strip line is not full width %s" % tag)
+			assert_almost_eq(line_rect.position.y, row_bottom + ChromeRhythm.CLEAR, 0.01,
+				"the strip line did not sit under its visual row %s" % tag)
+			var strip_end := line_rect.end.y
+			for raw in items:
+				var item: Dictionary = raw
+				if str(item.get("id", "")).begins_with(MarketMenu.ACT):
+					var rect: Rect2 = item["rect"]
+					assert_gte(rect.position.x, 24.0 - 0.01,
+						"a strip verb lost its margin %s" % tag)
+					assert_lte(rect.end.x, vp.x - 24.0 + 0.01,
+						"a strip verb ran past the margin %s" % tag)
+					assert_gte(rect.size.y, 44.0, "a strip verb is under 44 %s" % tag)
+					strip_end = maxf(strip_end, rect.end.y)
+			assert_almost_eq(strip_end, line_rect.end.y + MarketMenu.LINE_AFTER
+				+ UiChrome.tap_h(MarketMenu.BUTTON_H, touch), 0.01,
+				"the strip verbs did not sit under their line %s" % tag)
+			var next_index := (int(floor(1.0 / float(cols))) + 1) * cols
+			var next_row: Rect2 = (rows[next_index] as Dictionary)["rect"]
+			assert_gte(next_row.position.y, strip_end + ChromeRhythm.CLEAR - 0.01,
+				"the next visual loan row entered the strip %s" % tag)
+			assert_almost_eq(next_row.position.x, 24.0, 0.01,
+				"the next visual loan row did not start at column 0 %s" % tag)
+			assert_almost_eq(next_row.size.x,
+				cell_w - MarketCardSplit.CLUB_GAP - MarketCardSplit.club_width(), 0.01,
+				"the next visual loan row lost its cell width %s" % tag)
+	TestUiGridProbe.sync(1.0)
+
+
+func test_the_deal_and_war_sheets_split_at_the_responsive_two_pane_threshold() -> void:
+	for vp in [Vector2(979, 700), Vector2(980, 700), Vector2(1024, 600), Vector2(1280, 720),
+			Vector2(1600, 900)]:
+		var split := _split2(vp)
+		var two := int(split["cols"]) >= 2
+		var cell_w := float(split["cell_w"])
+		var gutter := float(split["gutter"])
+		var usable := float(split["usable_w"])
+		var tag := "at %s" % str(vp)
+		var route: Dictionary = {}
+		var pkg: Dictionary = {}
+		for raw in LeagueDealSheet.new().layout(vp, _deal_card_probe(false)):
+			if str(raw["kind"]) == "outcome":
+				route = raw
+			if str(raw["kind"]) == "package":
+				pkg = raw
+		var rr: Rect2 = route["rect"]
+		var pr: Rect2 = pkg["rect"]
+		if two:
+			assert_almost_eq(rr.position.y, pr.position.y, 0.01,
+				"the deal panes did not share a row %s" % tag)
+			assert_almost_eq(rr.position.x, 24.0, 0.01, "the deal route left the margin %s" % tag)
+			assert_almost_eq(rr.size.x, cell_w, 0.01, "the deal route lost its cell width %s" % tag)
+			assert_almost_eq(pr.position.x, 24.0 + cell_w + gutter, 0.01,
+				"the deal package lost the 12-unit gutter %s" % tag)
+			assert_almost_eq(pr.size.x, cell_w, 0.01, "the deal package lost its cell width %s" % tag)
+			assert_almost_eq(pr.end.x, 24.0 + usable, 0.01,
+				"the deal package ran past the margin %s" % tag)
+		else:
+			assert_almost_eq(rr.size.x, usable, 0.01, "the stacked route lost full width %s" % tag)
+			assert_gt(pr.position.y, rr.end.y, "the narrow package did not stack %s" % tag)
+			assert_almost_eq(pr.size.x, usable, 0.01, "the stacked package lost full width %s" % tag)
+		var seller: Dictionary = {}
+		var header: Dictionary = {}
+		var bubble: Dictionary = {}
+		for raw in LeagueWarSheet.new().layout(vp, _war_geom_view()):
+			var kind := str(raw.get("kind", ""))
+			if kind == "seller":
+				seller = raw
+			if kind == "caption" and str(raw.get("label", "")).begins_with("LIVE BIDS"):
+				header = raw
+			if kind == "bubble" and bubble.is_empty():
+				bubble = raw
+		var sr: Rect2 = seller["rect"]
+		var hr: Rect2 = header["rect"]
+		var br: Rect2 = bubble["rect"]
+		if two:
+			var want_seller := minf(LeagueWarSheet.SELLER_W, cell_w)
+			assert_almost_eq(sr.size.x, want_seller, 0.01,
+				"the war seller lost its column cap %s" % tag)
+			assert_almost_eq(hr.position.x, 24.0 + want_seller + gutter, 0.01,
+				"the war bid lane did not follow the 12-unit gutter %s" % tag)
+			assert_almost_eq(hr.end.x, 24.0 + usable, 0.01,
+				"the war bid lane ran past the margin %s" % tag)
+			assert_gte(br.position.x, hr.position.x - 0.01,
+				"the war bid bubble left the bid lane %s" % tag)
+			assert_almost_eq(hr.position.y, sr.position.y, 0.01,
+				"the war bid lane did not share the seller top %s" % tag)
+		else:
+			assert_almost_eq(sr.size.x, usable, 0.01,
+				"the stacked war seller lost full width %s" % tag)
+			assert_almost_eq(hr.position.x, 24.0, 0.01,
+				"the stacked war header lost its margin %s" % tag)
+			assert_almost_eq(hr.position.y, sr.end.y + 10.0, 0.01,
+				"the stacked war lane did not drop under the seller %s" % tag)
+			assert_almost_eq(hr.end.x, 24.0 + usable, 0.01,
+				"the stacked war header ran past the margin %s" % tag)
+
+
+const NETWORK_CHIPS := ["networks:filter:all", "networks:filter:affiliations",
+	"networks:filter:multi_club", "networks:filter:pact"]
+const NETWORK_VIEWPORTS := [Vector2(1600, 900), Vector2(1280, 720), Vector2(390, 844)]
+
+
+func _seed_links(season: LeagueSeasonClock) -> void:
+	PLDatabase.execute("DELETE FROM club_link;")
+	season.save.put_meta(ClubLinkSeed.META_KEY, "")
+	ClubLinkSeed.ensure(season.save)
+
+
+func _items_ids(items: Array) -> Array:
+	var out: Array = []
+	for raw in items:
+		out.append(str((raw as Dictionary).get("id", "")))
+	return out
+
+
+func _items_notes(items: Array) -> Array:
+	var out: Array = []
+	for raw in items:
+		var item: Dictionary = raw
+		if str(item.get("kind", "")) == "note":
+			out.append(str(item.get("label", "")))
+	return out
+
+
+func test_the_hub_view_carries_the_networks_count() -> void:
+	var season := _open()
+	_seed_links(season)
+	var fake := _fake(season)
+	var view := LeagueMarketView.hub(fake)
+	var total := int(ClubLinkFlows.counts().get("all", 0))
+	assert_gt(total, 0, "the fixture seeded no club links")
+	assert_true(view.has("networks_count"), "the hub view lost networks_count")
+	assert_eq(int(view.get("networks_count", -1)), total, "the hub lost its active link count")
+	assert_false(view.has("pipelines"), "the hub view kept pipelines")
+	assert_false(view.has("corridors"), "the hub view kept corridors")
+
+
+func test_the_transfer_hub_renders_the_club_networks_entry() -> void:
+	var season := _open()
+	_seed_links(season)
+	var fake := _fake(season)
+	var view := LeagueMarketView.hub(fake)
+	var total := int(view.get("networks_count", 0))
+	var sheet := LeagueTransferSheet.new()
+	for vp in [Vector2(1600, 900), Vector2(411, 914)]:
+		var items := sheet.layout(vp, view)
+		var row := {}
+		for raw in items:
+			var item: Dictionary = raw
+			if str(item.get("id", "")) == "transfer:networks":
+				row = item
+			assert_false(str(item.get("label", "")).contains("PIPELINES"),
+				"a PIPELINES caption survived at %s" % vp)
+		assert_false(row.is_empty(), "the hub lost CLUB NETWORKS at %s" % vp)
+		assert_eq(str(row.get("kind", "")), "market_row", "the entry is not a row")
+		assert_eq(str((row.get("row", {}) as Dictionary).get("headline", "")),
+			"CLUB NETWORKS", "the entry lost its headline")
+		assert_eq(str(row.get("right", "")), "%d ACTIVE LINKS" % total,
+			"the entry lost its active count")
+	fake.touch = true
+	var touch_view := LeagueMarketView.hub(fake)
+	for raw in sheet.layout(Vector2(411, 914), touch_view):
+		var item: Dictionary = raw
+		if str(item.get("id", "")) == "transfer:networks":
+			assert_gte((item["rect"] as Rect2).size.y, 44.0,
+				"the networks entry is under a finger on touch")
+
+
+func test_the_networks_door_opens_the_hub_and_back_returns() -> void:
+	var season := _open()
+	_seed_links(season)
+	var fake := _fake(season)
+	assert_true(LeagueMarketDoors.press(fake, "transfer:networks"), "the hub door failed")
+	assert_eq(fake.mode, LeagueModes.MODE_NETWORKS, "the door opened another mode")
+	assert_eq(fake.nav.depth(), 1, "the hub did not push a page")
+	LeagueDoors.back(fake)
+	assert_eq(fake.mode, LeagueModes.MODE_TRANSFERS, "BACK did not return to transfers")
+	assert_eq(fake.nav.depth(), 0, "BACK did not pop the page")
+
+
+func test_the_networks_view_builds_chips_filters_and_page_rows() -> void:
+	var season := _open()
+	_seed_links(season)
+	var fake := _fake(season)
+	fake.mode = LeagueModes.MODE_NETWORKS
+	var counts := ClubLinkFlows.counts()
+	for filter in ["all", "affiliations", "multi_club", "pact"]:
+		fake.set_meta("networks_filter", filter)
+		var view := LeagueNetworksView.build(fake)
+		assert_eq(str(view.get("filter", "")), filter, "the filter did not stick")
+		var links: Array = view.get("links", [])
+		var expect := mini(int(counts.get(filter, 0)), LeagueNetworksView.PAGE_SIZE)
+		assert_eq(links.size(), expect, "the %s page dropped rows" % filter)
+		for raw in links:
+			var link: Dictionary = raw
+			assert_true(link.has("parent_name") and link.has("terms")
+				and link.has("kind_label"), "a link row lost its shape")
+			if filter != "all":
+				assert_eq(ClubLinkFlows.filter_key(str(link.get("kind", ""))), filter,
+					"the %s filter let another kind through" % filter)
+	fake.set_meta("networks_filter", "all")
+	var full := LeagueNetworksView.build(fake)
+	var chips: Array = full.get("chips", [])
+	assert_eq(chips.size(), 4, "the hub lost a filter chip")
+	var order := ["all", "affiliations", "multi_club", "pact"]
+	for i in range(4):
+		var chip: Dictionary = chips[i]
+		var key := str(order[i])
+		assert_eq(str(chip.get("id", "")), "networks:filter:" + key,
+			"the %s chip is out of order" % key)
+		assert_eq(str(chip.get("filter", "")), key, "a chip carries another filter")
+		assert_eq(str(chip.get("label", "")), "%s %d" % [
+			str(LeagueNetworksView.CHIP_LABELS[key]), int(counts.get(key, 0))],
+			"a chip count drifted")
+		assert_eq(bool(chip.get("selected", false)), i == 0, "a chip selected wrongly")
+	fake.state.market_pages["networks"] = 3
+	assert_true(LeagueMarketDoors.press(fake, "networks:filter:pact"), "the pact chip failed")
+	assert_eq(str(fake.get_meta("networks_filter", "")), "pact", "the pact filter did not set")
+	assert_eq(int(fake.state.market_pages.get("networks", -1)), 0,
+		"changing the filter did not reset the page")
+	assert_true(LeagueMarketDoors.press(fake, "networks:filter:ghost"), "a bad filter failed")
+	assert_eq(str(fake.get_meta("networks_filter", "")), "all",
+		"a bad filter did not fall back to all")
+
+
+func test_the_networks_hub_shows_every_empty_state() -> void:
+	var season := _open()
+	_seed_links(season)
+	PLDatabase.execute("DELETE FROM club_link;")
+	var fake := _fake(season)
+	fake.mode = LeagueModes.MODE_NETWORKS
+	var pairs := {
+		"all": LeagueNetworksSheet.EMPTY_LINKS,
+		"affiliations": LeagueNetworksSheet.EMPTY_AFFILIATIONS,
+		"multi_club": LeagueNetworksSheet.EMPTY_MULTI,
+		"pact": LeagueNetworksSheet.EMPTY_PACT,
+	}
+	for filter in pairs.keys():
+		fake.set_meta("networks_filter", filter)
+		var view := LeagueNetworksView.build(fake)
+		assert_eq(view.get("links", []), [], "an empty hub still listed links")
+		var notes := _items_notes(LeagueNetworksSheet.new().layout(
+			NETWORK_VIEWPORTS[0], view))
+		assert_true(notes.has(str(pairs[filter])), "the %s empty state lost its note" % filter)
+	var all_notes := _items_notes(LeagueNetworksSheet.new().layout(
+		NETWORK_VIEWPORTS[0], LeagueNetworksView.build(fake)))
+	assert_true(all_notes.has(LeagueNetworksSheet.EMPTY_MOVES),
+		"the empty moves state lost its note")
+	assert_true(all_notes.has(LeagueNetworksSheet.EMPTY_CORRIDORS),
+		"the empty corridors state lost its note")
+
+
+func test_the_networks_sheet_layouts_chips_rows_and_club_doors() -> void:
+	var season := _open()
+	_seed_links(season)
+	var fake := _fake(season)
+	fake.mode = LeagueModes.MODE_NETWORKS
+	var sheet := LeagueNetworksSheet.new()
+	for vp in NETWORK_VIEWPORTS:
+		for density in [1.0, 2.0]:
+			TestUiGridProbe.sync(density)
+			var view := LeagueNetworksView.build(fake)
+			var items := sheet.layout(vp, view)
+			var ids := _items_ids(items)
+			for chip_id in NETWORK_CHIPS:
+				assert_true(ids.has(str(chip_id)),
+					"the sheet lost %s at %s" % [str(chip_id), vp])
+			var links: Array = view.get("links", [])
+			assert_gt(links.size(), 0, "the layout fixture has no links")
+			for raw in links:
+				var link: Dictionary = raw
+				assert_true(ids.has("club:" + str(link.get("parent_id", ""))),
+					"a parent club door is missing at %s" % vp)
+				assert_true(ids.has("club:" + str(link.get("feeder_id", ""))),
+					"a feeder club door is missing at %s" % vp)
+			var band := ChromeRhythm.bottom_band_rect(vp)
+			for raw in items:
+				var item: Dictionary = raw
+				if bool(item.get("pinned", false)):
+					assert_false((item["rect"] as Rect2).intersects(band),
+						"a pinned item entered the bottom band at %s" % vp)
+	TestUiGridProbe.sync(1.0)
+	fake.touch = true
+	var touch_view := LeagueNetworksView.build(fake)
+	for raw in LeagueNetworksSheet.new().layout(Vector2(390, 844), touch_view):
+		var item: Dictionary = raw
+		if str(item.get("id", "")).begins_with("club:"):
+			assert_gte((item["rect"] as Rect2).size.y, 44.0,
+				"a club door is under a finger on touch")

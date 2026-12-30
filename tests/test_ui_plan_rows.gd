@@ -289,22 +289,60 @@ func test_the_interest_ink_marks_the_followed_club() -> void:
 	assert_false(away_ink.is_equal_approx(gold), "the unfollowed club picked up the gold ink")
 
 
-func test_a_wide_hub_fills_two_columns_left_to_right() -> void:
-	var cells := _cells(_grid_items([_fixture(1), _fixture(2), _fixture(3)], DESKTOP))
-	assert_eq(cells.size(), 3, "three fixtures lost a hub row")
+func test_a_wide_hub_fills_three_columns_left_to_right() -> void:
+	var cells := _cells(_grid_items([_fixture(1), _fixture(2), _fixture(3), _fixture(4)], DESKTOP))
+	assert_eq(cells.size(), 4, "four fixtures lost a hub row")
 	var first: Rect2 = cells[0]["rect"]
 	var second: Rect2 = cells[1]["rect"]
 	var third: Rect2 = cells[2]["rect"]
+	var fourth: Rect2 = cells[3]["rect"]
 	assert_eq(first.position.x, LeagueReportCompact.GRID_EDGE,
 		"the first hub cell left the sheet margin")
 	assert_gt(second.position.x, first.position.x,
-		"the second fixture did not take the right column")
+		"the second fixture did not take the middle column")
+	assert_gt(third.position.x, second.position.x,
+		"the third fixture did not take the right column")
 	assert_eq(second.position.y, first.position.y, "the first two fixtures are not on one line")
-	assert_eq(third.position.x, first.position.x, "the third fixture did not return to the left")
-	assert_gt(third.position.y, first.position.y, "the second hub line sits on the first")
-	assert_almost_eq(first.size.x, second.size.x, 0.01, "the two hub columns are not equal")
-	assert_lte(second.end.x, DESKTOP.x - LeagueReportCompact.GRID_EDGE + 0.01,
+	assert_eq(third.position.y, first.position.y, "the third fixture is not on the first line")
+	assert_eq(fourth.position.x, first.position.x, "the fourth fixture did not return to the left")
+	assert_gt(fourth.position.y, first.position.y, "the fourth fixture sits on the first line")
+	assert_almost_eq(first.size.x, second.size.x, 0.01, "the hub columns are not equal")
+	assert_almost_eq(second.size.x, third.size.x, 0.01, "the hub columns are not equal")
+	assert_lte(third.end.x, DESKTOP.x - LeagueReportCompact.GRID_EDGE + 0.01,
 		"the right hub column runs off the sheet")
+
+
+func test_the_hub_grid_matches_the_responsive_grid_at_both_densities() -> void:
+	var viewports := [Vector2(1600, 900), Vector2(1649, 900), Vector2(1280, 720),
+		Vector2(1024, 600), Vector2(913, 411), Vector2(411, 914)]
+	var plan: Array = [_fixture(1), _fixture(2), _fixture(3), _fixture(4)]
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestUiGridProbe.sync(density)
+		var row: Array = []
+		for vp in viewports:
+			var grid := TestUiGridProbe.layout(vp)
+			var cols := int(grid["cols"])
+			var cell_w := float(grid["cell_w"])
+			var cells := _cells(_grid_items(plan, vp))
+			assert_eq(cells.size(), 4, "a hub lost a fixture at %s density %s" % [vp, density])
+			for i in range(cells.size()):
+				var rect: Rect2 = cells[i]["rect"]
+				assert_almost_eq(rect.position.x,
+					TestUiGridProbe.cell_x(i % cols, cols, cell_w), 0.01,
+					"a hub cell left its column at %s density %s" % [vp, density])
+				assert_almost_eq(rect.size.x, cell_w, 0.01,
+					"a hub cell width drifted at %s density %s" % [vp, density])
+				assert_lte(rect.end.x, vp.x - TestUiGridProbe.MARGIN + 0.01,
+					"a hub cell runs off the sheet at %s density %s" % [vp, density])
+			for i in range(cells.size()):
+				for j in range(i + 1, cells.size()):
+					assert_false((cells[i]["rect"] as Rect2).intersects(cells[j]["rect"]),
+						"two hub cells overlap at %s density %s" % [vp, density])
+			row.append([cols, cell_w, cells[0]["rect"].position.x])
+		seen.append(row)
+	TestUiGridProbe.sync(1.0)
+	assert_eq(seen[0], seen[1], "the hub column choice moved with display density")
 
 
 func test_a_narrow_hub_keeps_one_column() -> void:
@@ -490,24 +528,32 @@ func test_the_away_band_reserves_the_toggle_chip() -> void:
 		"the away name runs under the AUTO/WATCH chip")
 
 
-func test_a_wide_europe_tonight_fills_two_equal_columns() -> void:
+func test_a_wide_europe_tonight_fills_three_equal_columns() -> void:
 	var sheet := LeagueEuropeSheet.new()
-	var view := {"cards": [], "tonight": [_fixture(1), _fixture(2), _fixture(3)],
+	var view := {"cards": [], "tonight": [_fixture(1), _fixture(2), _fixture(3), _fixture(4)],
 		"touch": false, "day": "", "interests": []}
 	var items: Array = sheet.layout(DESKTOP, view)
 	var cells: Array = []
 	for item in items:
 		if str(item.get("kind", "")) == "row":
 			cells.append(item["rect"] as Rect2)
-	assert_eq(cells.size(), 3, "a UEFA night lost a fixture")
+	assert_eq(cells.size(), 4, "a UEFA night lost a fixture")
 	assert_gt(cells[1].position.x, cells[0].position.x,
 		"Europe Tonight kept one full-width column on a wide sheet")
+	assert_gt(cells[2].position.x, cells[1].position.x,
+		"Europe Tonight kept two columns on a wide sheet")
 	assert_eq(cells[1].position.y, cells[0].position.y,
 		"the first two UEFA fixtures are not on one line")
+	assert_eq(cells[2].position.y, cells[0].position.y,
+		"the third UEFA fixture is not on the first line")
 	assert_almost_eq(cells[0].size.x, cells[1].size.x, 0.01,
-		"the two Europe Tonight columns are not equal")
-	assert_eq(cells[2].position.x, cells[0].position.x,
-		"the third UEFA fixture did not return to the left column")
+		"the Europe Tonight columns are not equal")
+	assert_almost_eq(cells[1].size.x, cells[2].size.x, 0.01,
+		"the Europe Tonight columns are not equal")
+	assert_eq(cells[3].position.x, cells[0].position.x,
+		"the fourth UEFA fixture did not return to the left column")
+	assert_gt(cells[3].position.y, cells[0].position.y,
+		"the fourth UEFA fixture sits on the first line")
 
 
 func test_a_narrow_europe_tonight_keeps_one_column() -> void:

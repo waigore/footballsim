@@ -7,7 +7,10 @@ The season boundary's named invariants live in
 The registry's `steps` array is the only declared order — no second list in code
 or prose. Every rollover appends one row per step to the trace under
 `save_meta['rollover_trace']`, and `RolloverConstraints` compares the trace to the
-registry. The check itself runs through `ConstraintOracles.after("rollover", …)`.
+registry. Silent Fast-only cycle rollovers use the registry's `fast_steps` array,
+scope every step to the finishing cycle, and also write
+`save_meta['rollover_trace_<cycle>']`. The check itself runs through
+`ConstraintOracles.after("rollover", …)`.
 
 | ID | Meaning | Tiers |
 |----|---------|-------|

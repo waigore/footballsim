@@ -326,3 +326,54 @@ func test_an_overflowing_competitions_list_leaves_one_exact_gap() -> void:
 	assert_almost_eq(screen._body.position.y + last_bottom - screen.scroll,
 		screen.size.y - reserve - 24.0,
 		0.01, "the last competition card did not scroll above the reserved band")
+
+
+func test_the_classic_competitions_column_ignores_display_density() -> void:
+	_write(example)
+	for i in range(3):
+		var comp := CustomCompetitionDefaults.blank("league", i)
+		comp["identity"]["name"] = "League %d" % i
+		_write(comp)
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestPanelGrid.sync(density)
+		var row: Array = []
+		for vp in [DESK] + PHONES:
+			shell.size = vp
+			var screen := _open()
+			for child in screen._body.get_children():
+				var node := child as Control
+				if node.name.begins_with("Card_"):
+					row.append([node.position, node.size])
+		seen.append(row)
+	TestPanelGrid.sync(1.0)
+	assert_eq(seen[0], seen[1], "the competitions column moved with display density")
+	shell.size = DESK
+
+
+func test_the_classic_competitions_column_is_centred() -> void:
+	_write(example)
+	for i in range(3):
+		var comp := CustomCompetitionDefaults.blank("league", i)
+		comp["identity"]["name"] = "League %d" % i
+		_write(comp)
+	for vp in [DESK] + PHONES:
+		shell.size = vp
+		var screen := _open()
+		var wide: float = minf(CustomClubsScreenLayout.CARD_MAX_W, vp.x - 48.0)
+		var x: float = (vp.x - wide) * 0.5
+		var cards: Array = []
+		for child in screen._body.get_children():
+			var node := child as Control
+			if node.name.begins_with("Card_"):
+				cards.append(node)
+		assert_eq(cards.size(), 4, "the competitions library lost a card at %s" % vp)
+		for card in cards:
+			var ctrl := card as Control
+			assert_almost_eq(ctrl.position.x, x, 0.01,
+				"a card left the centred column at %s" % vp)
+			assert_almost_eq(ctrl.size.x, wide, 0.01,
+				"a card lost the column width at %s" % vp)
+			assert_almost_eq(ctrl.size.y, CustomClubsScreenLayout.CARD_H, 0.01,
+				"a card lost its classic height at %s" % vp)
+	shell.size = DESK

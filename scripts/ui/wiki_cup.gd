@@ -50,7 +50,10 @@ static func _append_bracket(out: Dictionary, competition_id: String) -> void:
 			"text": "%s  ·  %s" % [str(round_row["name"]).to_upper(),
 				FixtureCalendar.day_label(str(round_row.get("date", "")))]})
 		out["blocks"].append({
-			"k": "table", "cols": ["HOME", "", "AWAY", "SCORE"], "widths": [0.38, 0.05, 0.37, 0.20],
+			"k": "table", "table_id": "cup.bracket",
+			"cols": ["HOME", "", "AWAY", "SCORE"], "col_ids": ["home", "", "away", "score"],
+			"sortable": [true, false, true, true],
+			"widths": [0.38, 0.05, 0.37, 0.20],
 			"text_cols": [0, 2], "rows": rows,
 		})
 
@@ -62,7 +65,10 @@ static func _append_fixtures_ahead(out: Dictionary, competition_id: String) -> v
 		out["blocks"].append({"k": "note", "text": "NO CUP NIGHT IS STILL TO COME"})
 		return
 	out["blocks"].append({
-		"k": "table", "cols": ["DATE", "HOME", "AWAY"], "widths": [0.20, 0.42, 0.38],
+		"k": "table", "table_id": "cup.fixtures",
+		"cols": ["DATE", "HOME", "AWAY"], "col_ids": ["date", "home", "away"],
+		"sortable": [true, true, true], "sort_dirs": {"date": "asc"},
+		"widths": [0.20, 0.42, 0.38],
 		"text_cols": [0, 1, 2], "rows": ahead,
 	})
 
@@ -74,7 +80,10 @@ static func _append_results(out: Dictionary, competition_id: String) -> void:
 		out["blocks"].append({"k": "note", "text": "NO CUP TIE HAS BEEN PLAYED YET"})
 		return
 	out["blocks"].append({
-		"k": "table", "cols": ["DATE", "HOME", "", "AWAY"], "widths": [0.18, 0.34, 0.14, 0.34],
+		"k": "table", "table_id": "cup.results",
+		"cols": ["DATE", "HOME", "", "AWAY"], "col_ids": ["date", "home", "", "away"],
+		"sortable": [true, true, false, true],
+		"widths": [0.18, 0.34, 0.14, 0.34],
 		"text_cols": [0, 1, 3], "rows": played,
 	})
 
@@ -146,9 +155,14 @@ static func tie_rows(competition_id: String, round_row: Dictionary) -> Array:
 	for tie in round_row.get("ties", []):
 		var data: Dictionary = tie
 		var score := LeagueCupView.score_line(data)
+		var score_key: Variant = null
+		if bool(data.get("played", false)):
+			score_key = int(data.get("home_goals", 0)) + int(data.get("away_goals", 0))
 		rows.append({
 			"cells": [str(data.get("home_name", "")), "v", str(data.get("away_name", "")),
 				score if score != "" else "TO PLAY"],
+			"sort_keys": [str(data.get("home_name", "")), null,
+				str(data.get("away_name", "")), score_key],
 			"target": {"page": WikiModel.TEAM, "id": str(data.get("home", ""))},
 			"club_cell": 0,
 		})
@@ -161,6 +175,7 @@ static func fixtures_ahead(competition_id: String) -> Array:
 		rows.append({
 			"cells": [FixtureCalendar.day_label(str(row["kickoff"])), str(row["home_name"]),
 				str(row["away_name"])],
+			"sort_keys": [str(row["kickoff"]), str(row["home_name"]), str(row["away_name"])],
 			"target": {"page": WikiModel.TEAM, "id": str(row["home_club_id"])},
 			"dates": {0: str(row["kickoff"])}, "club_cell": 1,
 		})
@@ -173,6 +188,7 @@ static func results(competition_id: String) -> Array:
 		rows.append({
 			"cells": [FixtureCalendar.day_label(str(row["kickoff"])), str(row["home_name"]),
 				"%d – %d" % [int(row["home_goals"]), int(row["away_goals"])], str(row["away_name"])],
+			"sort_keys": [str(row["kickoff"]), str(row["home_name"]), null, str(row["away_name"])],
 			"target": {"page": WikiModel.TEAM, "id": str(row["home_club_id"])},
 			"club_cell": 1,
 		})

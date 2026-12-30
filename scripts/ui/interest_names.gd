@@ -58,7 +58,7 @@ static func lead(rect: Rect2, font: Font, text: String, size: int,
 
 static func trail(rect: Rect2, font: Font, text: String, size: int,
 		inset: float = 0.0) -> Rect2:
-	var w: float = width(font, text, size)
+	var w: float = minf(width(font, text, size), maxf(rect.size.x - inset, 0.0))
 	return Rect2(rect.end.x - inset - w, rect.position.y, maxf(w, 0.0), rect.size.y)
 
 

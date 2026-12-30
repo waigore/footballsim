@@ -27,6 +27,7 @@ static var BUILDERS := {
 	"market_deal": Callable(LeagueViewClubBuilders, "market_deal"),
 	"market_war": Callable(LeagueViewClubBuilders, "market_war"),
 	"market_news": Callable(LeagueViewClubBuilders, "market_news"),
+	"networks": Callable(LeagueViewClubBuilders, "market_networks"),
 	"jobs": Callable(LeagueViewClubBuilders, "jobs"),
 	"job": Callable(LeagueViewClubBuilders, "job"),
 	"job_pick": Callable(LeagueViewClubBuilders, "job_pick"),

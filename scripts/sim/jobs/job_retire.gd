@@ -19,7 +19,7 @@ static func season_review(save: LeagueSave, start: String) -> int:
 	for row in PLDatabase.rows("SELECT * FROM club_seat WHERE state = 'seated';"):
 		var club_id := str(row.get("club_id", ""))
 		var competition_id := PLRepository.competition_of(club_id)
-		if not save.actives.has(competition_id):
+		if not save.full_actives().has(competition_id):
 			continue
 		var pressure := JobExitLaw.pressure_of(club_id)
 		var position := _final_position(club_id)

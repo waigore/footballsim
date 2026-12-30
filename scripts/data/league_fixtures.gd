@@ -19,26 +19,53 @@ func _init(owner: LeagueSave) -> void:
 func install(fixtures: Array, competition_id: String, set_clock: bool = true) -> bool:
 	if save == null or fixtures.is_empty() or competition_id == "":
 		return false
+	if not install_start(competition_id):
+		return false
+	var season_index := save.season_index()
+	var index := 0
+	while index < fixtures.size():
+		var stop := mini(index + 180, fixtures.size())
+		if not install_batch(fixtures, competition_id, index, stop, season_index):
+			PLDatabase.transaction("ROLLBACK;")
+			return false
+		index = stop
+	return install_end(competition_id, set_clock, fixtures[0])
+
+
+func install_start(competition_id: String) -> bool:
+	if save == null or competition_id == "":
+		return false
 	if not save.ensure_open():
 		return false
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	PLDatabase.execute("DELETE FROM league_fixture WHERE competition_id = ?;", [competition_id])
 	PLDatabase.execute("DELETE FROM league_table WHERE competition_id = ?;", [competition_id])
+	return true
+
+
+func install_batch(fixtures: Array, competition_id: String, from_index: int, to_index: int,
+		season_index: int) -> bool:
 	var values: Array = []
 	var bindings: Array = []
-	var season_index := save.season_index()
-	for fx in fixtures:
+	for i in range(from_index, to_index):
+		var fx: Dictionary = fixtures[i]
 		values.append("(?, ?, ?, ?, ?, ?, ?, 'pending', 0, 0, '', 0, ?)")
 		bindings.append_array([
 			str(fx["id"]), competition_id, int(fx["matchday"]), str(fx["kickoff"]),
 			str(fx.get("kickoff_time", "")), str(fx["home"]), str(fx["away"]), season_index,
 		])
-	PLDatabase.execute(
+	if values.is_empty():
+		return true
+	return PLDatabase.execute(
 		"INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, "
 		+ "home_club_id, away_club_id, status, watched, suggested, stage, leg, season_index) "
 		+ "VALUES " + ", ".join(values) + ";",
-		bindings,
-	)
+		bindings)
+
+
+func install_end(competition_id: String, set_clock: bool = true,
+		first_fixture: Dictionary = {}) -> bool:
+	var season_index := save.season_index()
 	if not CompetitionRules.is_cup(competition_id):
 		PLDatabase.execute(
 			"INSERT OR IGNORE INTO league_table (club_id, competition_id, season_index) "
@@ -46,9 +73,9 @@ func install(fixtures: Array, competition_id: String, set_clock: bool = true) ->
 			+ "UNION SELECT member_id AS id FROM competition_member WHERE competition_id = ? "
 			+ "AND member_kind = 'club' AND role = 'member');",
 			[competition_id, season_index, competition_id, competition_id])
-	if set_clock:
-		save.set_date(str(fixtures[0]["kickoff"]))
-		save.set_matchday(int(fixtures[0]["matchday"]))
+	if set_clock and not first_fixture.is_empty():
+		save.set_date(str(first_fixture["kickoff"]))
+		save.set_matchday(int(first_fixture["matchday"]))
 		save.set_status("in_progress")
 	LeagueInterest.note_install()
 	PLDatabase.transaction("COMMIT;")

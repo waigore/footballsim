@@ -35,10 +35,11 @@ static func active_ids(save: LeagueSave) -> Array:
 static func _active(save: LeagueSave, cup_id: String, row: Dictionary, country: String) -> bool:
 	var rules: Variant = row.get("rules", {})
 	var held: Dictionary = rules if rules is Dictionary else {}
+	var full := save.full_actives()
 	if not CupEntrantSources.sources(cup_id, held).is_empty():
-		return CupEntrantSources.active(save.actives, cup_id, held)
+		return CupEntrantSources.active(full, cup_id, held)
 	for league_id in LeagueTiers.chain(country):
-		if save.actives.has(str(league_id)):
+		if full.has(str(league_id)):
 			return true
 	return false
 
@@ -86,7 +87,7 @@ static func tier_of(club_id: String) -> int:
 
 
 static func region_of(club_id: String) -> String:
-	if LeagueTieStore.QuietCache.enabled:
+	if LeagueTieQuietCache.enabled:
 		return "south"
 	var club := PLRepository.shared().club(club_id)
 	var region := str(club.get("region", ""))
@@ -129,20 +130,20 @@ static func stage_of(competition_id: String) -> String:
 
 static func has_round(competition_id: String, round_id: String) -> bool:
 	var key := "has|" + competition_id + "|" + round_id
-	var cached: Variant = LeagueTieStore.QuietCache.lookup(key)
+	var cached: Variant = LeagueTieQuietCache.lookup(key)
 	if cached != null:
 		return bool(cached)
 	var row := PLDatabase.row(
 		"SELECT 1 AS n FROM cup_round WHERE competition_id = ? AND round_id = ?;",
 		[competition_id, round_id])
 	var found := not row.is_empty()
-	LeagueTieStore.QuietCache.put(key, found)
+	LeagueTieQuietCache.put(key, found)
 	return found
 
 
 static func round_complete(competition_id: String, round_id: String) -> bool:
 	var key := "complete|" + competition_id + "|" + round_id
-	var cached: Variant = LeagueTieStore.QuietCache.lookup(key)
+	var cached: Variant = LeagueTieQuietCache.lookup(key)
 	if cached != null:
 		return bool(cached)
 	var total := PLDatabase.row(
@@ -153,5 +154,5 @@ static func round_complete(competition_id: String, round_id: String) -> bool:
 		+ "AND winner_club_id <> '';", [competition_id, round_id])
 	var complete := int(total.get("n", 0)) > 0 \
 		and int(done.get("n", 0)) == int(total.get("n", 0))
-	LeagueTieStore.QuietCache.put(key, complete)
+	LeagueTieQuietCache.put(key, complete)
 	return complete

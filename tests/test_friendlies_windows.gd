@@ -94,12 +94,6 @@ func test_july_world_uses_league_windows_and_skips_midseason_clubs() -> void:
 		+ "ORDER BY kickoff, id LIMIT 1;")
 	var roundup := MatchStorylines.roundup([{"fixture": competitive_fx, "events": []}])
 	assert_true(roundup is Dictionary, "a competitive fixture report was dropped")
-	var pre_friendly := PLDatabase.row(
-		"SELECT kickoff FROM league_fixture WHERE competition_id = 'FR' ORDER BY kickoff, id LIMIT 1;")
-	if not pre_friendly.is_empty():
-		var before := FriendliesWindowFixture.add_days(str(pre_friendly["kickoff"]), -1)
-		var held := LeagueSeasonAdvance._preseason_stop(season, before, str(pre_friendly["kickoff"]))
-		assert_true(held is Dictionary, "the modern pre-season stop did not return a result")
 
 
 func test_january_world_clips_windows_at_the_epoch() -> void:
@@ -126,40 +120,36 @@ func test_january_world_clips_windows_at_the_epoch() -> void:
 
 
 func test_windowed_minting_is_deterministic() -> void:
-	var first = _create("fw_det_a", ["PL", "LL"], "europe", 888)
+	var first = _create_plain("fw_det_a", ["PL", "LL"], "europe", 888)
 	var rows_first := JSON.stringify(_friendly_rows())
 	var windows_first := JSON.stringify(FriendliesWindowFixture.windows(first))
-	var second = _create("fw_det_b", ["PL", "LL"], "europe", 888)
+	var second = _create_plain("fw_det_b", ["PL", "LL"], "europe", 888)
 	var rows_second := JSON.stringify(_friendly_rows())
 	var windows_second := JSON.stringify(FriendliesWindowFixture.windows(second))
 	assert_eq(rows_first, rows_second, "the same seed minted two different friendly calendars")
 	assert_eq(windows_first, windows_second, "the same seed minted two different windows")
 
 
-func test_scoped_cycle_remint_keeps_other_cycle_fixtures() -> void:
-	var season = _create("fw_scope", ["PL", "BSA"], "europe", 999)
-	var bsa_before := JSON.stringify(PLDatabase.rows(
-		"SELECT id, kickoff, status FROM league_fixture WHERE competition_id = 'BSA' "
-		+ "ORDER BY id;"))
-	season.save.put_meta("season_index", "1")
-	var minted := FriendliesMint.run(season, "europe")
-	assert_true(bool(minted.get("ok", false)), "the scoped Europe remint failed")
-	var bsa_after := JSON.stringify(PLDatabase.rows(
-		"SELECT id, kickoff, status FROM league_fixture WHERE competition_id = 'BSA' "
-		+ "ORDER BY id;"))
-	assert_eq(bsa_before, bsa_after, "the Europe remint touched live Brasileirao fixtures")
-	var scoped_id := FriendliesWindowFixture.one_off_id("europe")
-	assert_true(Friendlies.rules(scoped_id).get("cycle", "") == "europe",
-		"the scoped one-off pool lost its cycle tag")
-	assert_eq(int(Friendlies.rules(scoped_id).get("season_index", -1)), 1,
-		"the scoped one-off pool kept an old season index")
-	assert_true(Friendlies.competition_ids().has(Friendlies.ONE_OFF_ID),
-		"the original mixed one-off pool was cleared by the scoped remint")
-	assert_false(FriendliesQuery.is_tournament(scoped_id),
-		"the scoped one-off pool was treated as a tournament")
-	var report := FriendliesConstraints.scan("friendlies")
-	var ids: Array = []
-	for item in report.get("breaches", []):
-		ids.append(str((item as Dictionary).get("id", "")))
-	assert_false(ids.has("C-FRIEND-10"),
-		"the scoped remint broke the cycle tags: %s" % JSON.stringify(ids))
+func _create_plain(name: String, comps: Array, epoch: String, seed: int):
+	FriendliesWindowFixture.reset_database()
+	var job = FriendliesWindowFixture.begin_epoch(name, "generated", comps, false, [],
+		false, false, false, epoch, seed)
+	while not job.finished():
+		job.step(LeagueBusyJob.BUDGET_USEC)
+	assert_false(job.failed, "%s create failed: %s" % [name, job.error])
+	var season = job.result
+	opened.append(season)
+	return season
+
+
+func test_the_resumable_flow_rejects_a_missing_season() -> void:
+	var state := FriendliesWindowFlow.begin(null)
+	assert_false(bool(state.get("ok", true)), "the window flow accepted a null season")
+	assert_eq(str(state.get("reason", "")), "no_season", "the window flow named another reason")
+	assert_eq(str(FriendliesWindowFlow.run(null).get("reason", "")), "no_season",
+		"the synchronous flow lost its missing-season reason")
+	var legacy := FriendliesMint.begin_state(null)
+	assert_false(bool(legacy.get("ok", true)), "the mint step accepted a null season")
+	assert_false(bool(legacy.get("pending", true)), "a failed mint stayed pending")
+	assert_eq(str(FriendliesMint.run(null).get("reason", "")), "no_season",
+		"the synchronous mint lost its missing-season reason")

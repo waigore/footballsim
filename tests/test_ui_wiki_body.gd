@@ -16,6 +16,8 @@ func after_all() -> void:
 const DESKTOP := Vector2(1600, 900)
 const PHONE := Vector2(913, 411)
 const VIEWPORTS := [DESKTOP, PHONE]
+const KV_GEOMETRY_VIEWPORTS := [Vector2(1600, 900), Vector2(1280, 720), Vector2(1024, 600),
+	Vector2(913, 411), Vector2(411, 914)]
 const WIKI := "scripts/ui/wiki_text.gd"
 
 const REUSERS := [
@@ -187,7 +189,7 @@ func _visible_node_text(body: WikiBody) -> Array:
 
 
 func test_a_scrolled_club_page_keeps_its_snapshot_and_chart() -> void:
-	var body := _body(PHONE, true)
+	var body := _body(Vector2(913.0, 900.0), true)
 	body.set_page(WikiModel.page(WikiModel.TEAM, "ENG-MUN1"), true)
 	await get_tree().process_frame
 	var before := _visible_node_text(body)
@@ -544,7 +546,7 @@ func test_wrapped_grade_and_effect_blocks_build_full_labels() -> void:
 				"value": "+17 to +21 above starting rating (cap 99); 1 in 25 gets +6 more"},
 		]},
 	]
-	var desktop := WikiBodyLayout.build(blocks, 1112.0, false)
+	var desktop := WikiBodyLayout.build(blocks, 1552.0, false)
 	var compact := WikiBodyLayout.build(blocks, 360.0, true)
 	var desktop_kv := {}
 	for raw in desktop["rows"]:
@@ -615,3 +617,574 @@ func test_wrapped_grade_and_effect_blocks_build_full_labels() -> void:
 	assert_almost_eq(compact_value.size.x, compact_fact_row.size.x, 0.5,
 		"the compact effect value is not full width")
 	compact_fact_row.queue_free()
+
+
+func test_the_kv_grid_and_curves_follow_the_responsive_grid() -> void:
+	var items: Array = []
+	for i in range(7):
+		items.append(["KEY %d" % i, "VALUE %d" % i, false])
+	var groups: Array = []
+	for i in range(7):
+		groups.append({"title": "GROUP %d" % i, "cells": [["A", "1"], ["B", "2"]]})
+	var blocks: Array = [
+		{"k": "kv", "items": items},
+		{"k": "grid", "cols": 3, "groups": groups},
+	]
+	for i in range(4):
+		blocks.append({"k": "curve", "mini": true, "title": "CURVE %d" % i,
+			"history": [], "projection": [], "current": [], "label": "", "accent": ""})
+	var viewports := [Vector2(1600, 900), Vector2(1649, 900), Vector2(1280, 720),
+		Vector2(1024, 600), Vector2(913, 411), Vector2(411, 914)]
+	var expected := [3, 3, 2, 2, 1, 1]
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestPanelGrid.sync(density)
+		var row: Array = []
+		for vi in range(viewports.size()):
+			var vp: Vector2 = viewports[vi]
+			var grid := TestPanelGrid.layout(vp)
+			var cols := int(grid["cols"])
+			var cell_w := float(grid["cell_w"])
+			var width := float(grid["usable_w"])
+			assert_eq(cols, int(expected[vi]), "wiki columns drifted at %s" % vp)
+			var built := WikiBodyLayout.build(blocks, width, false, false)
+			var kv_rows: Array = []
+			var grid_rows: Array = []
+			var curves: Array = []
+			for raw in built["rows"]:
+				var entry: Dictionary = raw
+				var kind := str(entry.get("k", ""))
+				if kind == "kv":
+					kv_rows.append(entry)
+				elif kind == "gridrow":
+					grid_rows.append(entry)
+				elif kind == "curve" and bool(entry.get("mini", false)):
+					curves.append(entry)
+			var want_rows := int(ceil(7.0 / float(cols)))
+			assert_eq(kv_rows.size(), want_rows, "the kv grid lost a row at %s" % vp)
+			for entry in kv_rows:
+				assert_eq(int((entry as Dictionary).get("cols", 0)), cols,
+					"a kv row chose the wrong columns at %s" % vp)
+				assert_eq(int((entry as Dictionary).get("gutter", 0)), 12,
+					"a kv row lost its gutter at %s" % vp)
+			assert_eq(grid_rows.size(), want_rows,
+				"the attribute grid lost a row at %s" % vp)
+			for entry in grid_rows:
+				assert_eq(int((entry as Dictionary).get("cols", 0)), cols,
+					"an attribute row chose the wrong columns at %s" % vp)
+			assert_eq(curves.size(), 4, "the curve group lost a curve at %s" % vp)
+			for i in range(curves.size()):
+				var rect: Rect2 = (curves[i] as Dictionary)["rect"]
+				assert_almost_eq(rect.position.x, float(i % cols) * (cell_w + 12.0), 0.01,
+					"a mini curve left its column at %s" % vp)
+				assert_almost_eq(rect.size.x, cell_w, 0.01,
+					"a mini curve width drifted at %s" % vp)
+			row.append([cols, cell_w, (curves[0] as Dictionary)["rect"].position.x])
+		seen.append(row)
+	TestPanelGrid.sync(1.0)
+	assert_eq(seen[0], seen[1], "the wiki blocks moved with display density")
+	var stacked := WikiBodyLayout.build([{"k": "kv", "wrap": true, "stack_compact": true,
+		"items": [["A", "1", false, "desc"], ["B", "2", false, "desc"]]}],
+		363.0, true, false)
+	for raw in stacked["rows"]:
+		assert_eq(int((raw as Dictionary).get("cols", 0)), 1,
+			"a stacked grade block did not stay one column")
+
+
+func test_the_kv_painter_places_columns_on_the_grid() -> void:
+	var row := WikiRow.new()
+	add_child(row)
+	row.size = Vector2(600.0, 34.0)
+	row.show_row({"k": "kv", "cols": 3, "gutter": 12.0,
+		"items": [["A", "1", true], ["B", "2", true], ["C", "3", true]]}, false)
+	var cell_w: float = (600.0 - 24.0) / 3.0
+	for i in range(3):
+		var key := row.get_node_or_null("Key%d" % i) as Label
+		assert_not_null(key, "the kv painter lost column %d" % i)
+		if key != null:
+			assert_almost_eq(key.position.x, float(i) * (cell_w + 12.0), 0.01,
+				"a kv column left its grid edge")
+			assert_almost_eq(key.size.x, cell_w - 4.0, 0.01,
+				"a kv column lost its cell width")
+	row.queue_free()
+	var build := WikiBodyLayout.build([{"k": "kv", "wrap": true, "items": [
+		["A", "Long value one", true, "A description that wraps across lines in its cell"],
+		["B", "Long value two", true, "Another description that wraps across its cell"],
+		["C", "Long value three", true, "A third description that wraps in its cell"]]}],
+		1552.0, false, false)
+	var kv_row: Dictionary = build["rows"][0]
+	var wrap := WikiRow.new()
+	add_child(wrap)
+	wrap.size = (kv_row["rect"] as Rect2).size
+	wrap.show_row(kv_row, false)
+	var wrap_cell: float = (wrap.size.x - 24.0) / 3.0
+	for i in range(3):
+		var label := wrap.get_node_or_null("Key%d" % i) as Label
+		assert_not_null(label, "the wrapped kv painter lost column %d" % i)
+		if label != null:
+			assert_almost_eq(label.position.x, float(i) * (wrap_cell + 12.0), 0.01,
+				"a wrapped kv column left its grid edge")
+	wrap.queue_free()
+
+
+func _kv_geometry_items() -> Array:
+	return [
+		["STATE", "REGISTERED", true],
+		["SLOTS", "20 / 25", false],
+		["HOMEGROWN", "20 / 8", false],
+		["ASSOCIATION", "20 / 4", false],
+		["NON-EU", "5 / 6", false],
+		["FOREIGN", "12 / 14", false],
+		["DOMESTIC", "10 / 8", false],
+	]
+
+
+func _kv_glyph(label: Label) -> Rect2:
+	var px: int = label.get_theme_font_size("font_size")
+	var font: Font = label.get_theme_font("font")
+	return Rect2(label.position.x, label.position.y, label.size.x,
+		font.get_ascent(px) + font.get_descent(px))
+
+
+func _paint_kv_row(row: Dictionary) -> WikiRow:
+	var node := WikiRow.new()
+	add_child(node)
+	node.size = (row["rect"] as Rect2).size
+	node.show_row(row, false)
+	return node
+
+
+func _kv_rows(built: Dictionary) -> Array:
+	var rows: Array = []
+	for raw in built["rows"]:
+		var row: Dictionary = raw
+		if str(row.get("k", "")) == "kv":
+			rows.append(row)
+	return rows
+
+
+func _assert_kv_lines(vp: Vector2, wrap: bool) -> void:
+	var tag := "%s wrap=%s" % [vp, str(wrap)]
+	var width: float = ResponsiveGrid.usable_width(vp)
+	var cols: int = ResponsiveGrid.columns(width)
+	var block := {"k": "kv", "items": _kv_geometry_items()}
+	if wrap:
+		block["wrap"] = true
+	var built := WikiBodyLayout.build([block], width, HudLayout.is_compact(vp), false)
+	var rows := _kv_rows(built)
+	assert_eq(rows.size(), int(ceil(7.0 / float(cols))), "the kv block lost a line at %s" % tag)
+	var painted: Array = []
+	for raw in rows:
+		var row: Dictionary = raw
+		var rect: Rect2 = row["rect"]
+		assert_almost_eq(rect.size.y, 48.0, 0.01,
+			"a single-line kv line lost its 48-unit height at %s" % tag)
+		painted.append(_paint_kv_row(row))
+	var summaries: Array = []
+	for i in range(rows.size()):
+		var row: Dictionary = rows[i]
+		var rect: Rect2 = row["rect"]
+		var node: WikiRow = painted[i]
+		var items: Array = row["items"]
+		var key_top := INF
+		var val_bottom := -INF
+		var key_glyph_top := INF
+		var val_glyph_bottom := -INF
+		var label_bottom := -INF
+		var own_gaps: Array = []
+		for k in range(items.size()):
+			var key := node.get_node_or_null("Key%d" % k) as Label
+			var val := node.get_node_or_null("Val%d" % k) as Label
+			assert_not_null(key, "kv line %d lost key %d at %s" % [i, k, tag])
+			assert_not_null(val, "kv line %d lost value %d at %s" % [i, k, tag])
+			if key == null or val == null:
+				continue
+			for label in [key, val]:
+				assert_gte(label.position.y, -0.01,
+					"a kv label starts above its row at %s" % tag)
+				assert_lte(label.position.y + label.size.y, rect.size.y + 0.01,
+					"a kv label runs out of its row at %s" % tag)
+				label_bottom = maxf(label_bottom,
+					rect.position.y + label.position.y + label.size.y)
+			var key_glyph := _kv_glyph(key)
+			var val_glyph := _kv_glyph(val)
+			key_top = minf(key_top, rect.position.y + key.position.y)
+			val_bottom = maxf(val_bottom,
+				rect.position.y + val.position.y + val.size.y)
+			key_glyph_top = minf(key_glyph_top, rect.position.y + key_glyph.position.y)
+			val_glyph_bottom = maxf(val_glyph_bottom, rect.position.y + val_glyph.end.y)
+			var own_gap := val_glyph.position.y - key_glyph.end.y
+			own_gaps.append(own_gap)
+			var big: bool = (items[k] as Array).size() > 2 and bool((items[k] as Array)[2])
+			var want_gap: float = 4.0 if wrap else (1.0 if big else 5.0)
+			assert_almost_eq(own_gap, want_gap, 0.01,
+				"the own label-to-value gap drifted at %s" % tag)
+		assert_lte(val_bottom + 8.0, rect.end.y + 0.01,
+			"a kv line lost its 8-unit bottom clear at %s" % tag)
+		if i > 0:
+			var prev_rect: Rect2 = (rows[i - 1] as Dictionary)["rect"]
+			assert_lte(prev_rect.end.y, rect.position.y + 0.01,
+				"consecutive kv lines overlap at %s" % tag)
+			var prev_summary: Dictionary = summaries[i - 1]
+			assert_gte(key_top, float(prev_summary["label_bottom"]) - 0.01,
+				"consecutive kv labels overlap at %s" % tag)
+			assert_gte(key_top, float(prev_summary["val_bottom"]) + 8.0 - 0.01,
+				"a kv line lost its interline 8-unit clear at %s" % tag)
+			var prev_gap: float = key_glyph_top - float(prev_summary["val_glyph_bottom"])
+			assert_gte(prev_gap, 10.0 - 0.01,
+				"the previous kv value sits too close at %s" % tag)
+			for gap in own_gaps:
+				assert_lt(float(gap), prev_gap,
+					"a kv label sits nearer the previous value at %s" % tag)
+		summaries.append({"val_bottom": val_bottom, "val_glyph_bottom": val_glyph_bottom,
+			"label_bottom": label_bottom})
+	for raw in painted:
+		(raw as WikiRow).queue_free()
+
+
+func test_kv_lines_measure_content_without_overlap_at_every_viewport() -> void:
+	for vp in KV_GEOMETRY_VIEWPORTS:
+		for wrap in [false, true]:
+			_assert_kv_lines(vp, wrap)
+
+
+func test_kv_item_heights_follow_the_measured_bands() -> void:
+	assert_eq(WikiBodyLayout.KV_H, 34.0, "the kv floor moved")
+	assert_eq(WikiBodyLayout.KV_LABEL_H, 16.0, "the kv label band moved")
+	assert_eq(WikiBodyLayout.KV_VALUE_LINE, 24.0, "the kv value line moved")
+	assert_eq(WikiBodyLayout.KV_DESC_LINE, 14.0, "the kv description line moved")
+	assert_eq(WikiBodyLayout.KV_BOTTOM, 8.0, "the kv bottom clear moved")
+	var plain := WikiBodyLayout.build([{"k": "kv",
+		"items": [["STATE", "REGISTERED", true], ["ASSOCIATION", "20 / 4", false]]}],
+		300.0, false, false)
+	var plain_rows := _kv_rows(plain)
+	assert_eq(plain_rows.size(), 2, "the non-wrapping kv probe lost a line")
+	for raw in plain_rows:
+		assert_almost_eq(((raw as Dictionary)["rect"] as Rect2).size.y, 48.0, 0.01,
+			"a single-line non-wrapping kv item left its 48-unit height")
+	var long_value := "20 / 25 · REGISTERED · FULL LIST · AN EXTRA LONG VALUE THAT WRAPS"
+	var cell := 260.0
+	var value_lines := WikiWrap.lines(UiTheme.bold(), long_value, 17, cell)
+	assert_gt(value_lines, 1, "the wrapped kv probe value did not wrap")
+	var wrapped := WikiBodyLayout.build([{"k": "kv", "wrap": true,
+		"items": [["STATE", long_value, true]]}], cell, false, false)
+	var wrapped_row: Dictionary = wrapped["rows"][0]
+	assert_almost_eq((wrapped_row["rect"] as Rect2).size.y,
+		WikiBodyLayout.KV_LABEL_H + float(value_lines) * WikiBodyLayout.KV_VALUE_LINE
+		+ WikiBodyLayout.KV_BOTTOM, 0.01,
+		"a wrapped kv value did not grow by its measured lines")
+	var desc := "A description that wraps across more than one line inside its cell"
+	var desc_lines := WikiWrap.lines(UiTheme.medium(), desc, 10, cell)
+	var described := WikiBodyLayout.build([{"k": "kv", "wrap": true,
+		"items": [["STATE", long_value, true, desc]]}], cell, false, false)
+	var described_row: Dictionary = described["rows"][0]
+	assert_almost_eq((described_row["rect"] as Rect2).size.y,
+		(wrapped_row["rect"] as Rect2).size.y
+		+ float(desc_lines) * WikiBodyLayout.KV_DESC_LINE, 0.01,
+		"a kv description did not add 14 units per measured line")
+	var stack_cell := 200.0
+	var stack_desc := "A description that wraps across more than one line on a compact phone"
+	var stacked := WikiBodyLayout.build([{"k": "kv", "wrap": true, "stack_compact": true,
+		"items": [["FACILITIES", "4 / 5 · GOOD", true, stack_desc]]}],
+		stack_cell, true, false)
+	var stacked_row: Dictionary = stacked["rows"][0]
+	var title := "FACILITIES · 4 / 5 · GOOD"
+	var title_lines := WikiWrap.lines(UiTheme.bold(), title, 10, stack_cell)
+	var stack_desc_lines := WikiWrap.lines(UiTheme.medium(), stack_desc, 10, stack_cell)
+	assert_almost_eq((stacked_row["rect"] as Rect2).size.y,
+		maxf(WikiBodyLayout.KV_H, float(title_lines) * WikiBodyLayout.KV_LABEL_H
+			+ float(stack_desc_lines) * WikiBodyLayout.KV_DESC_LINE
+			+ WikiBodyLayout.KV_BOTTOM), 0.01,
+		"a stacked compact kv item lost its measured title or description height")
+	var facts := WikiBodyLayout.build([{"k": "facts", "items": [
+		{"label": "CAPACITY", "value": "74,310"}]}], 640.0, false, false)
+	var fact_row: Dictionary = facts["rows"][0]
+	assert_eq(str(fact_row.get("k", "")), "fact", "a facts block did not build a fact row")
+	assert_almost_eq((fact_row["rect"] as Rect2).size.y, WikiBodyLayout.KV_H, 0.01,
+		"a one-line facts row left its 34-unit floor")
+
+
+func _bars(page: Dictionary) -> Array:
+	for raw in page.get("blocks", []):
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "bars":
+			return block.get("items", []) as Array
+	return []
+
+
+func _sample_bar() -> Dictionary:
+	var ends := StyleProfileCopy.slider_ends("style_press")
+	return {
+		"label": "PRESS", "value": 0.74, "tag": "HIGH",
+		"low": str(ends[0]), "high": str(ends[1]),
+		"slot_key": "club:style_press",
+		"detail": StyleProfileCopy.club_note("style_press", {"press": 0.74}),
+		"header": "PRESS · HIGH · 74",
+	}
+
+
+func _label_in(node: Control, node_name: String) -> Label:
+	return node.get_node_or_null(node_name) as Label
+
+
+func _paint_row(row: Dictionary, row_size: Vector2,
+		palette: Dictionary = {}) -> WikiRow:
+	var node := WikiRow.new()
+	add_child(node)
+	node.size = row_size
+	node.show_row(row, false, palette)
+	return node
+
+
+func test_club_note_explains_every_style_with_live_figures() -> void:
+	var style := {"possession": 0.46, "tempo": 0.64, "press": 0.74, "line": 0.70,
+		"width": 0.4, "directness": 0.3, "crossing": 0.5, "aggression": 0.6}
+	for pair in [["possession", "POSSESSION"], ["tempo", "TEMPO"], ["press", "PRESS"],
+			["line", "LINE"], ["width", "WIDTH"], ["directness", "DIRECTNESS"],
+			["crossing", "CROSSING"], ["aggression", "AGGRESSION"]]:
+		var key := str(pair[0])
+		var full := "style_" + key
+		var note := StyleProfileCopy.club_note(full, style)
+		assert_true(note.begins_with(str(StyleProfileCopy.CLUB_EXPLAIN[full])),
+			"club note %s lost its explanation" % key)
+		assert_eq(StyleProfileCopy.club_note(key, style), note,
+			"club note %s ignored the bare key" % key)
+		assert_false(note.contains("your side"), "club note %s leaked editor wording" % key)
+		assert_false(note.contains("The Manager step"),
+			"club note %s leaked editor wording" % key)
+	var line_note := StyleProfileCopy.club_note("style_line", style)
+	var line_want := "Held line height: now %d m (%d m at 0, %d m at 100)." % [
+		roundi(MatchMovementParams.LINE_BASE + MatchMovementParams.LINE_PER * 0.70),
+		roundi(MatchMovementParams.LINE_BASE),
+		roundi(MatchMovementParams.LINE_BASE + MatchMovementParams.LINE_PER)]
+	assert_true(line_note.contains(line_want), "line note lost its live metres")
+	var press_note := StyleProfileCopy.club_note("style_press", style)
+	assert_true(press_note.contains(
+		"Press reach: now 19 m (5 m at 0, 18 m at 100; +4 m with high press trigger)."),
+		"press note lost its live reach")
+	assert_true(press_note.contains(
+		"Pressers: 1 below 35; 1–2 from 35 to 65 (2 on a press trigger); 2 outside their own third above 65."),
+		"press note lost its presser bands")
+	assert_true(press_note.contains(
+		"At 72 or above, matches start on the high press trigger (+4 m reach)."),
+		"press note lost its high-press floor")
+	var low_press := StyleProfileCopy.club_note("style_press", {"press": 0.4})
+	assert_true(low_press.contains("Press reach: now 10 m"), "low press reach drifted")
+	assert_true(low_press.contains(
+		"Matches start on the standard press trigger (high press activates automatically at 72 or above)."),
+		"low press note lost its fallback")
+	var explicit := StyleProfileCopy.club_note("style_press", {"press": 0.4},
+		{"name": "Pep", "press_trigger": "high"})
+	assert_true(explicit.contains("Press reach: now 14 m"),
+		"an explicit high trigger lost its bonus")
+	assert_true(explicit.contains("Manager (Pep) starts matches on high press trigger."),
+		"the explicit high trigger note drifted")
+	var unnamed := StyleProfileCopy.club_note("style_press", {"press": 0.8},
+		{"press_trigger": "standard"})
+	assert_true(unnamed.contains("Press reach: now 15 m"),
+		"an explicit standard trigger kept the high bonus")
+	assert_true(unnamed.contains("Manager starts matches on standard press trigger."),
+		"the unnamed manager trigger note drifted")
+	var aggro := StyleProfileCopy.club_note("style_aggression", {"aggression": 0.7})
+	assert_true(aggro.contains(
+		"League neutral point for tackle wins and foul risk is 53.5."),
+		"aggression note lost its neutral point")
+	assert_true(aggro.contains("At 62 or above, matches start on man marking."),
+		"aggression note lost its man-marking floor")
+	var calm := StyleProfileCopy.club_note("style_aggression", {"aggression": 0.5})
+	assert_true(calm.contains(
+		"Matches start on zonal marking (man marking activates automatically at 62 or above)."),
+		"calm aggression note lost its fallback")
+	var marked := StyleProfileCopy.club_note("style_aggression", {"aggression": 0.4},
+		{"name": "Anon", "marking": "man"})
+	assert_true(marked.contains("Manager (Anon) starts matches on man marking."),
+		"the explicit man marking note drifted")
+	var zonal := StyleProfileCopy.club_note("style_aggression", {"aggression": 0.8},
+		{"marking": "zonal"})
+	assert_true(zonal.contains("Manager starts matches on zonal marking."),
+		"the explicit zonal marking note drifted")
+
+
+func test_manager_encyclopedia_note_explains_temperament_and_patience() -> void:
+	var profile := {"reactive": 0.72, "stubborn": 0.68, "risk": 0.58, "patience": 0.7,
+		"sub_style": 0.64}
+	for key in ["reactive", "stubborn", "risk", "sub_style"]:
+		assert_eq(ManagerProfileCopy.encyclopedia_note(key, profile),
+			ManagerProfileCopy.explain(key), "manager note %s drifted" % key)
+	var patience := ManagerProfileCopy.encyclopedia_note("patience", profile)
+	assert_eq(patience,
+		"Shortest wait between tactical changes: %d min at %d or below, rising to %d min at 100 (now %d min)." % [
+			ManagerProfileCopy.low_minutes(),
+			roundi(MatchCadence.NEUTRAL_PATIENCE * 100.0),
+			ManagerProfileCopy.high_minutes(), ManagerProfileCopy.patience_minutes(profile)],
+		"the patience note drifted")
+	var fallback := ManagerProfileCopy.encyclopedia_note("patience")
+	assert_true(fallback.ends_with("(now %d min)." % ManagerProfileCopy.low_minutes()),
+		"an empty manager profile lost the neutral patience")
+
+
+func test_scale_bars_use_wide_and_stacked_heights() -> void:
+	var block := {"k": "bars", "items": [_sample_bar()]}
+	var desktop := WikiBodyLayout.build([block], 800.0, false, false)
+	assert_eq(desktop["rows"].size(), 1, "a closed bar laid out extra rows")
+	var bar: Dictionary = desktop["rows"][0]
+	assert_eq(str(bar["k"]), "bar", "the scale bar changed kind")
+	assert_almost_eq((bar["rect"] as Rect2).size.y, WikiBarLayout.SCALE_H, 0.01,
+		"the desktop bar height drifted")
+	assert_false(bool(bar["stack"]), "a wide desktop bar stacked")
+	assert_false(bool(bar["open"]), "a closed bar claimed to be open")
+	var touch := WikiBodyLayout.build([block], 800.0, false, true)
+	assert_almost_eq(((touch["rows"][0] as Dictionary)["rect"] as Rect2).size.y,
+		WikiBarLayout.SCALE_TOUCH_H, 0.01, "the touch bar height drifted")
+	var narrow := WikiBodyLayout.build([block], 400.0, false, false)
+	var narrow_bar: Dictionary = narrow["rows"][0]
+	assert_almost_eq((narrow_bar["rect"] as Rect2).size.y, WikiBarLayout.STACK_H, 0.01,
+		"the narrow bar height drifted")
+	assert_true(bool(narrow_bar["stack"]), "a narrow bar stayed wide")
+	var compact := WikiBodyLayout.build([block], 800.0, true, false)
+	var compact_bar: Dictionary = compact["rows"][0]
+	assert_almost_eq((compact_bar["rect"] as Rect2).size.y, WikiBarLayout.STACK_H, 0.01,
+		"the compact bar height drifted")
+	assert_true(bool(compact_bar["stack"]), "a compact bar stayed wide")
+
+
+func test_opening_a_bar_slot_inserts_one_drawer_beneath_it() -> void:
+	var line := _sample_bar()
+	line["label"] = "LINE"
+	line["value"] = 0.7
+	line["tag"] = "HIGH"
+	line["slot_key"] = "club:style_line"
+	line["header"] = "LINE · HIGH · 70"
+	var block := {"k": "bars", "items": [_sample_bar(), line]}
+	var built := WikiBodyLayout.build([block], 800.0, false, false, "club:style_press")
+	assert_eq(built["rows"].size(), 3, "an open bar should add exactly one drawer row")
+	var bar: Dictionary = built["rows"][0]
+	var drawer: Dictionary = built["rows"][1]
+	assert_true(bool(bar["open"]), "the requested bar did not open")
+	assert_eq(str(drawer["k"]), "drawer", "the drawer row went missing")
+	assert_almost_eq((drawer["rect"] as Rect2).position.y,
+		(bar["rect"] as Rect2).end.y, 0.01, "the drawer did not sit beneath its bar")
+	assert_eq(str(drawer["slot_key"]), "club:style_press", "the drawer lost its slot")
+	assert_eq(str(drawer["header"]), "PRESS · HIGH · 74", "the drawer lost its header")
+	assert_eq(str(drawer["detail"]), str((block["items"][0] as Dictionary)["detail"]),
+		"the drawer lost its detail")
+	var close: Rect2 = drawer["close"]
+	assert_almost_eq(close.size.x, WikiBarLayout.CLOSE_DESK, 0.01,
+		"the desktop close control drifted")
+	assert_true(close.position.x >= 0.0 and close.end.x <= 800.0,
+		"the close control left the drawer")
+	var second: Dictionary = built["rows"][2]
+	assert_eq(str(second["k"]), "bar", "the second bar left the block")
+	assert_false(bool(second["open"]), "an unrelated bar opened with the first")
+	var touch := WikiBodyLayout.build([block], 800.0, false, true, "club:style_press")
+	var touch_close: Rect2 = (touch["rows"][1] as Dictionary)["close"]
+	assert_almost_eq(touch_close.size.y, WikiBarLayout.CLOSE_TOUCH, 0.01,
+		"the touch close control lost its finger size")
+	var none := WikiBodyLayout.build([block], 800.0, false, false, "club:style_line")
+	assert_eq(none["rows"].size(), 3, "the requested second bar lost its drawer")
+	assert_false(bool((none["rows"][0] as Dictionary)["open"]),
+		"the first bar opened with another slot")
+	assert_true(bool((none["rows"][1] as Dictionary)["open"]),
+		"the requested second bar did not open")
+	assert_eq(str((none["rows"][2] as Dictionary)["k"]), "drawer",
+		"the second bar's drawer went missing")
+
+
+func test_plain_player_bars_keep_their_compact_rows() -> void:
+	var bars: Array = [["PACE", 0.9], ["SHOOTING", 0.84, {"value": 84, "cue": "P94"}]]
+	var built := WikiBodyLayout.build([{"k": "bars", "items": bars}], 800.0, false, false)
+	var rows: Array = built["rows"]
+	assert_eq(rows.size(), bars.size(), "the plain player bars added a row")
+	for raw in rows:
+		var row: Dictionary = raw
+		assert_eq(str(row["k"]), "bar", "a plain player bar changed kind")
+		assert_false(row.has("tag"), "a plain player bar gained a tag")
+		assert_false(row.has("slot_key"), "a plain player bar became interactive")
+		assert_almost_eq((row["rect"] as Rect2).size.y, WikiBodyLayout.BAR_H, 0.01,
+			"a plain player bar changed height")
+	assert_true((rows[1] as Dictionary).has("meta"),
+		"a plain player bar lost its metadata")
+
+
+func test_scale_bar_and_drawer_paint_tags_ends_and_controls() -> void:
+	var block := {"k": "bars", "items": [_sample_bar()]}
+	var built := WikiBodyLayout.build([block], 640.0, false, false, "club:style_press")
+	var bar: Dictionary = built["rows"][0]
+	var open_row := _paint_row(bar, Vector2(640.0, WikiBarLayout.SCALE_H))
+	assert_eq(_label_in(open_row, "Label").text, "PRESS", "the bar axis text drifted")
+	assert_eq(_label_in(open_row, "Tag").text, "HIGH · 74", "the bar readout drifted")
+	assert_eq(_label_in(open_row, "Glyph").text, "▴",
+		"an open bar lost its upward disclosure mark")
+	assert_eq(_label_in(open_row, "Low").text, "Stand off",
+		"the wide bar lost its low end label")
+	assert_eq(_label_in(open_row, "High").text, "High press",
+		"the wide bar lost its high end label")
+	var track := open_row.get_node_or_null("Track") as ColorRect
+	var low := _label_in(open_row, "Low")
+	var high := _label_in(open_row, "High")
+	assert_gt(track.size.x, 0.0, "the wide bar drew no track")
+	assert_true(low.position.y > track.position.y + track.size.y - 0.5,
+		"the low end label overlapped the track")
+	assert_true(high.position.y > track.position.y + track.size.y - 0.5,
+		"the high end label overlapped the track")
+	assert_lt(low.position.x, high.position.x, "the end labels swapped sides")
+	open_row.queue_free()
+	var closed_row := {"k": "bar", "label": "PRESS", "value": 0.74, "tag": "HIGH",
+		"low": "Stand off", "high": "High press", "slot_key": "club:style_press",
+		"stack": false, "open": false}
+	var closed := _paint_row(closed_row, Vector2(640.0, WikiBarLayout.SCALE_H))
+	assert_eq(_label_in(closed, "Glyph").text, "▾",
+		"a closed bar lost its downward disclosure mark")
+	assert_true(_label_in(closed, "Glyph").get_theme_color("font_color").is_equal_approx(
+		UiTheme.color(&"dim")), "a closed bar painted a loud disclosure mark")
+	closed.queue_free()
+	var stack_row := {"k": "bar", "label": "AGGRESSION", "value": 0.6,
+		"tag": "BALANCED", "low": "Cautious", "high": "Fierce",
+		"slot_key": "club:style_aggression", "stack": true, "open": false}
+	var stacked := _paint_row(stack_row, Vector2(400.0, WikiBarLayout.STACK_H))
+	assert_eq(_label_in(stacked, "Tag").text, "BALANCED · 60",
+		"the stacked bar readout drifted")
+	assert_eq(_label_in(stacked, "Tag").get_theme_font_size("font_size"), 11,
+		"the stacked readout size drifted")
+	var stack_track := stacked.get_node("Track") as ColorRect
+	assert_almost_eq(stack_track.size.x, 400.0, 0.01,
+		"the stacked track did not span its row")
+	var stack_low := _label_in(stacked, "Low")
+	var stack_high := _label_in(stacked, "High")
+	assert_true(stack_low.position.y > stack_track.position.y + stack_track.size.y,
+		"the stacked end labels overlapped their track")
+	assert_almost_eq(stack_high.position.x + stack_high.size.x, 400.0, 0.6,
+		"the stacked high end label lost its right edge")
+	stacked.queue_free()
+	var cue_item := _sample_bar()
+	cue_item["meta"] = {"cue": "P94"}
+	var cue_built := WikiBodyLayout.build([{"k": "bars", "items": [cue_item]}],
+		640.0, false, false)
+	var cue_row := _paint_row(cue_built["rows"][0], Vector2(640.0, WikiBarLayout.SCALE_H))
+	assert_not_null(_label_in(cue_row, "Cue"),
+		"a percentile cue was not painted beside the readout")
+	assert_eq(_label_in(cue_row, "Cue").text, "· P94",
+		"the percentile cue text drifted")
+	assert_eq(_label_in(cue_row, "Cue").get_theme_font_size("font_size"), 10,
+		"the percentile cue size drifted")
+	cue_row.queue_free()
+	var drawer_node := _paint_row(built["rows"][1],
+		Vector2(640.0, (built["rows"][1]["rect"] as Rect2).size.y))
+	assert_eq(_label_in(drawer_node, "Header").text, "PRESS · HIGH · 74",
+		"the drawer header text drifted")
+	assert_eq(_label_in(drawer_node, "Detail").text,
+		str((block["items"][0] as Dictionary)["detail"]),
+		"the drawer detail text drifted")
+	assert_true(_label_in(drawer_node, "Detail").autowrap_mode
+		== TextServer.AUTOWRAP_WORD_SMART, "the drawer detail did not wrap")
+	assert_false(_label_in(drawer_node, "Detail").clip_text,
+		"the drawer detail clipped its text")
+	var close := _label_in(drawer_node, "Close")
+	assert_eq(close.text, "✕", "the drawer close glyph drifted")
+	assert_almost_eq(close.size.x, WikiBarLayout.CLOSE_DESK, 0.01,
+		"the desktop close control lost its size")
+	var accent := drawer_node.get_node_or_null("Accent") as ColorRect
+	assert_not_null(accent, "the drawer lost its accent bar")
+	assert_almost_eq(accent.size.x, WikiBarLayout.DRAWER_ACCENT, 0.01,
+		"the drawer accent width drifted")
+	drawer_node.queue_free()

@@ -5,17 +5,28 @@ extends RefCounted
 static var _medians := {}
 
 
-static func run(save: LeagueSave, season_index: int, date: String) -> Dictionary:
+static func run(save: LeagueSave, season_index: int, date: String,
+		comps: Array = []) -> Dictionary:
 	var out := {"expired": 0, "exercised": 0, "renewed": 0, "forgotten": 0}
 	if save == null or not save.ensure_open() or not MarketContracts.available() or date == "":
 		return out
 	_medians.clear()
 	out["forgotten"] = _forget_missing()
-	var rows := PLDatabase.rows(
+	var sql := (
 		"SELECT c.player_id, c.club_id, c.start_date, c.end_date, c.wage, c.option_years, "
 		+ "c.declined, p.ovr FROM player_contract c JOIN player p ON p.id = c.player_id "
 		+ "WHERE c.status = 'active' AND c.end_date <> '' AND c.end_date < ? "
-		+ "AND p.club_id = c.club_id ORDER BY c.club_id, p.ovr DESC, c.player_id;", [date])
+		+ "AND p.club_id = c.club_id")
+	var bindings: Array = [date]
+	if not comps.is_empty():
+		var marks := PackedStringArray()
+		for raw in comps:
+			marks.append("?")
+			bindings.append(str(raw))
+		sql += (" AND p.club_id IN (SELECT id FROM club WHERE competition_id IN (%s))"
+			% ",".join(marks))
+	var rows := PLDatabase.rows(sql
+		+ " ORDER BY c.club_id, p.ovr DESC, c.player_id;", bindings)
 	if rows.is_empty():
 		return out
 	var by_club := {}
@@ -106,6 +117,9 @@ static func _expire(row: Dictionary, season_index: int) -> void:
 			str(row["end_date"])])
 	PLDatabase.execute("DELETE FROM league_absence WHERE player_id = ?;", [player_id])
 	PLDatabase.execute("DELETE FROM league_discipline WHERE player_id = ?;", [player_id])
+	PLDatabase.execute(
+		"INSERT INTO save_meta (key, value) VALUES ('fast_roster_gen', '1') "
+		+ "ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT);")
 
 
 static func _forget_missing() -> int:

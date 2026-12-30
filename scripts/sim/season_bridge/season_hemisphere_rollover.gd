@@ -2,15 +2,12 @@ class_name SeasonHemisphereRollover
 extends RefCounted
 
 
-const KEY_INDEX := "season_index_%s"
+const KEY_INDEX := SeasonHemisphere.KEY_INDEX
 const KEY_LABEL := SeasonHemisphere.KEY_LABEL
 
 
 static func index_of(save: LeagueSave, hemisphere: String) -> int:
-	var key := KEY_INDEX % hemisphere
-	if save.meta.has(key):
-		return int(str(save.meta[key]))
-	return save.season_index()
+	return SeasonHemisphere.index_of(save, hemisphere)
 
 
 static func label_of(save: LeagueSave, hemisphere: String) -> String:
@@ -24,32 +21,21 @@ static func set_season(save: LeagueSave, hemisphere: String, index: int, label: 
 
 static func archive(season: LeagueSeason, hemisphere: String, played_index: int) -> int:
 	var comps := SeasonHemisphere.competitions(season, hemisphere)
-	var written := 0
-	var rows: Array = []
-	for cid in comps:
-		for raw in season.record.standings.table(str(cid)):
-			var row: Dictionary = raw
-			rows.append([played_index, str(cid), str(row.get("club_id", "")),
-				str(row.get("club_name", "")), int(row.get("position", 0)),
-				int(row.get("played", 0)), int(row.get("won", 0)), int(row.get("drawn", 0)),
-				int(row.get("lost", 0)), int(row.get("gf", 0)), int(row.get("ga", 0)),
-				int(row.get("points", 0)), str(row.get("group", ""))])
-			written += 1
-	PLDatabase.insert_many("season_archive", ["season_index", "competition_id", "club_id",
-		"club_name", "position", "played", "won", "drawn", "lost", "gf", "ga", "points",
-		"group_id"], rows, "REPLACE")
-	return written
+	return SeasonArchive.archive_cycle(season, comps, played_index)
 
 
 static func clear_fixtures(hemisphere_comps: Array) -> void:
 	var binds: Array = []
 	for cid in hemisphere_comps:
 		binds.append([str(cid)])
+	PLDatabase.transaction("BEGIN TRANSACTION;")
 	PLDatabase.update_many("DELETE FROM league_fixture WHERE competition_id = ?;", binds)
 	PLDatabase.update_many("DELETE FROM league_table WHERE competition_id = ?;", binds)
+	PLDatabase.update_many("DELETE FROM league_player_stat WHERE competition_id = ?;", binds)
 	for table in ["cup_tie", "cup_round"]:
 		PLDatabase.update_many("DELETE FROM %s WHERE competition_id = ? AND round_id LIKE '%s%%';"
 			% [table, LeagueFinalsRules.PREFIX], binds)
+	PLDatabase.transaction("COMMIT;")
 
 
 static func install_fixtures(season: LeagueSeason, hemisphere_comps: Array, index: int) -> int:

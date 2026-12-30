@@ -29,6 +29,7 @@ var transfers := LeagueTransferSheet.new()
 var deal := LeagueDealSheet.new()
 var war := LeagueWarSheet.new()
 var news := LeagueNewsSheet.new()
+var networks := LeagueNetworksSheet.new()
 var jobs := LeagueJobsSheet.new()
 var job := LeagueJobSheet.new()
 var job_pick := LeagueJobPickSheet.new()
@@ -66,6 +67,7 @@ func _init() -> void:
 		"deal": deal,
 		"war": war,
 		"news": news,
+		"networks": networks,
 		"jobs": jobs,
 		"job": job,
 		"job_pick": job_pick,

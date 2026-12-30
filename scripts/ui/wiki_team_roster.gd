@@ -32,12 +32,14 @@ static func summary_data(club_id: String) -> Dictionary:
 
 
 static func summary_blocks(club_id: String, data: Dictionary) -> Array:
+	var out: Array = []
 	if data.is_empty():
-		return []
+		return out
 	var registration: Dictionary = data["summary"]
 	var reading: Dictionary = data["reading"]
-	var out: Array = [{"k": "kv",
-		"items": WikiRegistration.merged_lines(registration, reading, club_id)}]
+	var lines := WikiRegistration.merged_lines(registration, reading, club_id)
+	if not lines.is_empty():
+		out.append({"k": "kv", "items": lines})
 	for text in WikiRegistration.merged_notes(registration, reading, str(data["blocking"])):
 		out.append({"k": "note", "text": str(text)})
 	return out
@@ -91,21 +93,27 @@ static func uefa_lists(club_id: String) -> Array:
 			continue
 		out.append({"k": "section", "text": "%s LIST  ·  %d / %d" % [
 			str(reading["name"]).to_upper(), int(reading["slots_used"]), int(reading["slots"])]})
-		out.append({"k": "kv", "items": [
-			["STATE", str(reading["state"]).to_upper(), true],
-			["ASSOCIATION-TRAINED", "%d / %d" % [int(reading["trained"]),
-				int(reading["trained_min"])], false],
-		]})
-		out.append({"k": "note", "text": SubsequentRegistration.line(club_id,
-			str(competition_id))})
+		var lines := WikiRegistration.uefa_lines(reading)
+		if not lines.is_empty():
+			out.append({"k": "kv", "items": lines})
+		var window := SubsequentRegistration.window(club_id, str(competition_id))
+		if bool(window.get("open", false)) \
+				and int(window.get("used", 0)) < int(window.get("cap", SubsequentRegistration.CAP)):
+			out.append({"k": "note", "text": SubsequentRegistration.window_line(window)})
 		var rows: Array = []
 		for player in reading["players"]:
 			var state := str(player["state"])
+			var trained_text := "YES" if bool(player["trained"]) else "NO"
+			var state_text := "UNDER 21" if bool(player["exempt"]) else state.to_upper()
 			var cells: Array = [str(player["name"]), str(player["pos"]).to_upper(),
-				"YES" if bool(player["trained"]) else "NO",
-				"UNDER 21" if bool(player["exempt"]) else state.to_upper()]
+				trained_text, state_text]
 			rows.append({"cells": cells,
+				"sort_keys": [str(player["name"]), WikiTableSort.pos_rank(str(player["pos"])),
+					trained_text, state_text],
 				"target": {"page": WikiModel.PLAYER, "id": str(player["id"])}})
-		out.append({"k": "table", "cols": ["PLAYER", "POS", "TRAINED", "STATE"],
+		out.append({"k": "table", "table_id": "team.lists",
+			"cols": ["PLAYER", "POS", "TRAINED", "STATE"],
+			"col_ids": ["player", "pos", "trained", "state"],
+			"sortable": [true, true, true, true], "sort_dirs": {"pos": "asc"},
 			"widths": [0.44, 0.16, 0.18, 0.22], "text_cols": [0, 1, 2, 3], "rows": rows})
 	return out

@@ -270,7 +270,12 @@ func test_the_player_page_opens_full_and_its_door_flips_it() -> void:
 			door = row
 			break
 	assert_false(door.is_empty(), "the player page drew no attribute door")
-	var at: Vector2 = screen.body.position + (door["rect"] as Rect2).get_center()
+	var door_rect: Rect2 = door["rect"]
+	var travel: float = maxf(door_rect.position.y - 80.0, 0.0)
+	screen.body.scroll_to(travel)
+	await get_tree().process_frame
+	var at: Vector2 = screen.body.position + door_rect.position \
+		+ Vector2(door_rect.size.x * 0.5, door_rect.size.y * 0.5 - screen.body.scroll)
 	assert_eq(screen.body.button_id(at), "attrs:FULL", "the door does not answer its own press")
 	screen.click("attrs:FULL")
 	assert_eq(Prefs.load_attrs(), "FULL", "the door did not flip the reading")
@@ -281,7 +286,8 @@ func test_the_player_page_opens_full_and_its_door_flips_it() -> void:
 			grid = row
 			break
 	assert_false(grid.is_empty(), "the Full reading drew no grid")
-	assert_gte(int(grid.get("cols", 0)), 2, "the grid is not multi-column")
+	assert_eq(int(grid.get("cols", 0)), TestPanelGrid.columns(screen.body.size.x),
+		"the phone grid should stay single-column")
 	await get_tree().process_frame
 	screen.click("attrs:SIMPLIFIED")
 	assert_eq(Prefs.load_attrs(), "SIMPLIFIED", "the door did not flip back")
@@ -327,7 +333,120 @@ func test_the_keeper_page_draws_the_glove_grid() -> void:
 			break
 	assert_false(grid.is_empty(), "the keeper page drew no glove grid")
 	assert_eq((grid.get("groups", []) as Array).size(), 1, "the keeper grid is not one glove band")
+	assert_eq(int(grid.get("cols", 0)), TestPanelGrid.columns(screen.body.size.x),
+		"the phone glove grid should stay single-column")
 	screen.body.queue_redraw()
 	await get_tree().process_frame
 	Prefs.save_attrs("SIMPLIFIED")
 	game.wiki_host.close()
+
+
+func _squad_registration_blocks() -> Array:
+	var data := {
+		"competition_id": "PL",
+		"summary": {
+			"competition_id": "PL", "state": "provisional", "association": 20,
+			"association_min": -1, "non_local_cap": -1, "non_eu_cap": 3,
+			"non_eu": 3, "senior_non_eu": 0, "senior_non_eu_cap": -1,
+			"foreign_cap": -1, "foreign": 0, "domestic_min": -1,
+			"matchday_foreign_cap": -1, "matchday_non_eu_cap": -1,
+			"homegrown_min": 8, "club_trained_min": -1, "roster_min": -1,
+			"visa_cap": -1, "salary_cap": -1, "cap_used": 0,
+		},
+		"reading": {"state": "provisional", "used": 24, "slots": 25,
+			"homegrown": 8, "homegrown_min": 8, "projection": {}},
+		"blocking": "",
+	}
+	return WikiTeamRoster.summary_blocks("ENG-MUN1", data)
+
+
+func _kv_glyph(label: Label) -> Rect2:
+	var px: int = label.get_theme_font_size("font_size")
+	var font: Font = label.get_theme_font("font")
+	return Rect2(label.position.x, label.position.y, label.size.x,
+		font.get_ascent(px) + font.get_descent(px))
+
+
+func _assert_squad_registration(vp: Vector2, want_cols: int) -> void:
+	var tag := "%s" % vp
+	var width: float = ResponsiveGrid.usable_width(vp)
+	var built := WikiBodyLayout.build(_squad_registration_blocks(), width,
+		HudLayout.is_compact(vp), false)
+	var rows: Array = []
+	for raw in built["rows"]:
+		var row: Dictionary = raw
+		if str(row.get("k", "")) == "kv":
+			rows.append(row)
+	assert_eq(rows.size(), int(ceil(4.0 / float(want_cols))),
+		"the SQUAD registration summary lost a line at %s" % tag)
+	assert_eq(int((rows[0] as Dictionary).get("cols", 0)), want_cols,
+		"the SQUAD registration summary chose the wrong columns at %s" % tag)
+	var summaries: Array = []
+	for i in range(rows.size()):
+		var row: Dictionary = rows[i]
+		var rect: Rect2 = row["rect"]
+		assert_almost_eq(rect.size.y, 48.0, 0.01,
+			"a SQUAD registration summary line lost its 48-unit height at %s" % tag)
+		var node := WikiRow.new()
+		add_child(node)
+		node.size = rect.size
+		node.show_row(row, false)
+		var items: Array = row["items"]
+		var key_top := INF
+		var key_glyph_top := INF
+		var val_bottom := -INF
+		var val_glyph_bottom := -INF
+		var own_gaps: Array = []
+		for k in range(items.size()):
+			var key := node.get_node_or_null("Key%d" % k) as Label
+			var val := node.get_node_or_null("Val%d" % k) as Label
+			assert_not_null(key, "the SQUAD summary lost key %d at %s" % [k, tag])
+			assert_not_null(val, "the SQUAD summary lost value %d at %s" % [k, tag])
+			if key == null or val == null:
+				continue
+			assert_eq(key.text, str((items[k] as Array)[0]),
+				"a SQUAD summary key drifted at %s" % tag)
+			assert_eq(val.text, str((items[k] as Array)[1]),
+				"a SQUAD summary value drifted at %s" % tag)
+			for label in [key, val]:
+				assert_gte(label.position.y, -0.01,
+					"a SQUAD summary label starts above its row at %s" % tag)
+				assert_lte(label.position.y + label.size.y, rect.size.y + 0.01,
+					"a SQUAD summary label runs out of its row at %s" % tag)
+			var key_glyph := _kv_glyph(key)
+			var val_glyph := _kv_glyph(val)
+			key_top = minf(key_top, rect.position.y + key.position.y)
+			key_glyph_top = minf(key_glyph_top, rect.position.y + key_glyph.position.y)
+			val_bottom = maxf(val_bottom,
+				rect.position.y + val.position.y + val.size.y)
+			val_glyph_bottom = maxf(val_glyph_bottom, rect.position.y + val_glyph.end.y)
+			own_gaps.append(val_glyph.position.y - key_glyph.end.y)
+		if i > 0:
+			var prev_rect: Rect2 = (rows[i - 1] as Dictionary)["rect"]
+			assert_lte(prev_rect.end.y, rect.position.y + 0.01,
+				"consecutive SQUAD summary lines overlap at %s" % tag)
+			var prev: Dictionary = summaries[i - 1]
+			assert_gte(key_top, float(prev["val_bottom"]) + 8.0 - 0.01,
+				"the SQUAD summary lost its interline 8-unit clear at %s" % tag)
+			var prev_gap: float = key_glyph_top - float(prev["val_glyph_bottom"])
+			assert_gte(prev_gap, 10.0 - 0.01,
+				"the previous SQUAD summary value sits too close at %s" % tag)
+			for gap in own_gaps:
+				assert_lt(float(gap), prev_gap,
+					"a SQUAD summary label sits nearer the previous value at %s" % tag)
+		summaries.append({"val_bottom": val_bottom, "val_glyph_bottom": val_glyph_bottom})
+		node.queue_free()
+
+
+func test_the_club_squad_registration_summary_keeps_its_rows_apart() -> void:
+	var blocks := _squad_registration_blocks()
+	assert_eq(str((blocks[0] as Dictionary).get("k", "")), "kv",
+		"the SQUAD registration summary is not a kv block")
+	var labels: Array = []
+	for raw in (blocks[0] as Dictionary).get("items", []):
+		labels.append(str((raw as Array)[0]))
+	assert_eq(labels, ["LIST STATUS", "SLOTS", "HOMEGROWN", "NON-EU"],
+		"the SQUAD registration summary lost its attention lines")
+	_assert_squad_registration(Vector2(1600, 900), 3)
+	_assert_squad_registration(Vector2(411, 914), 1)
+	_assert_squad_registration(Vector2(913, 411), 1)

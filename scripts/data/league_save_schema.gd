@@ -18,6 +18,28 @@ static func active_from_disk() -> Array:
 	return hint()
 
 
+static func active_details() -> Dictionary:
+	var out := {"actives": [], "detail": {}, "pending": {}}
+	if PLDatabase.get_db() == null or not table_exists("save_competition"):
+		out["actives"] = hint()
+		return out
+	var actives: Array = out["actives"]
+	var detail: Dictionary = out["detail"]
+	var pending: Dictionary = out["pending"]
+	for row in PLDatabase.rows(
+			"SELECT competition_id, detail, pending_detail FROM save_competition "
+			+ "WHERE active = 1 ORDER BY position, competition_id;"):
+		var cid := str(row["competition_id"])
+		actives.append(cid)
+		detail[cid] = "fast" if str(row.get("detail", "full")) == "fast" else "full"
+		var value := str(row.get("pending_detail", ""))
+		if value == "full" or value == "fast":
+			pending[cid] = value
+	if actives.is_empty():
+		out["actives"] = hint()
+	return out
+
+
 static func hint() -> Array:
 	if table_exists("save_meta"):
 		var row := PLDatabase.row("SELECT value FROM save_meta WHERE key = 'competitions';")

@@ -30,6 +30,8 @@ var f_body: FontFile
 var touch := false
 var scroll := 0.0
 var scroll_x := 0.0
+var open_slot := ""
+var open_stat := ""
 
 var _rows: Array = []
 var _raw_height := 0.0
@@ -83,11 +85,11 @@ func _ready() -> void:
 
 
 static func layout(blocks: Array, width: float, compact: bool = false,
-		touch: bool = false) -> Dictionary:
-	return WikiBodyLayout.build(blocks, width, compact, touch)
+		touch: bool = false, open_slot: String = "", open_stat: String = "") -> Dictionary:
+	return WikiBodyLayout.build(blocks, width, compact, touch, open_slot, open_stat)
 
 func set_page(page: Dictionary, compact: bool = false, keep_scroll: bool = false) -> void:
-	var built := layout(page.get("blocks", []), size.x, compact, touch)
+	var built := layout(page.get("blocks", []), size.x, compact, touch, open_slot, open_stat)
 	_rows = built["rows"]
 	_raw_height = float(built["height"])
 	_hscroll_max = float(built.get("hscroll_max", 0.0))
@@ -142,7 +144,14 @@ func hit(p: Vector2) -> Dictionary:
 	return {}
 
 
+func stat_at(p: Vector2) -> Dictionary:
+	return WikiStatBlock.stat_at(_rows, _content_point(p))
+
+
 func button_id(p: Vector2) -> String:
+	var head := _head_door(p - position)
+	if head != "":
+		return head
 	var local := _content_point(p)
 	if local.x < 0.0:
 		return ""
@@ -152,6 +161,16 @@ func button_id(p: Vector2) -> String:
 			if (row["rect"] as Rect2).has_point(local):
 				return str(row.get("id", ""))
 			continue
+		if kind == "bar":
+			if str(row.get("slot_key", "")) != "" and (row["rect"] as Rect2).has_point(local):
+				return "bar:toggle:%s" % str(row.get("slot_key", ""))
+			continue
+		if kind == "drawer":
+			var close: Rect2 = row["close"]
+			var area := Rect2((row["rect"] as Rect2).position + close.position, close.size)
+			if area.has_point(local):
+				return "bar:close:%s" % str(row.get("slot_key", ""))
+			continue
 		if kind != "trow":
 			continue
 		var action: Dictionary = row.get("action", {})
@@ -160,6 +179,28 @@ func button_id(p: Vector2) -> String:
 		if (row["rect"] as Rect2).has_point(local) \
 				and _action_hit(row, local):
 			return str(action.get("id", ""))
+	return ""
+
+
+func _head_door(local: Vector2) -> String:
+	if not Rect2(Vector2.ZERO, size).has_point(local):
+		return ""
+	for i in range(_rows.size() - 1, -1, -1):
+		var row: Dictionary = _rows[i]
+		if not bool(row.get("sticky", false)):
+			continue
+		var table_id := str(row.get("table_id", ""))
+		if table_id == "":
+			continue
+		var head := head_rect(row)
+		if head.end.y <= 0.0 or head.position.y > size.y:
+			continue
+		if not head.has_point(local):
+			continue
+		var col := WikiTableLayout.head_column(row, local.x)
+		var cols: Array = row.get("col_ids", [])
+		var col_id := str(cols[col]) if col >= 0 and col < cols.size() else ""
+		return "wikisort:%s:%s" % [table_id, col_id]
 	return ""
 
 

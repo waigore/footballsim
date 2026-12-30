@@ -21,11 +21,12 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var row_h: float = 48.0 if touch else ROW_H
 	var lane := SheetLane.new(vp, HEADER + 10.0, row_h, GAP)
 	lane.skip(field_h(touch) + 8.0)
+	var grid := ResponsiveGrid.layout(vp, ResponsiveGrid.MIN_COL_W, ResponsiveGrid.MAX_COLS,
+		ResponsiveGrid.GUTTER)
+	var gap := float(grid["gutter"])
 	var results: Array = view.get("results", [])
-	for player in results:
-		lane.row(items, {"id": "pint:add:" + str(player["id"]), "kind": "player_result",
-			"player": player})
 	if not results.is_empty():
+		_results_grid(items, lane, results, grid, row_h, gap)
 		lane.skip(8.0)
 	lane.row(items, {"id": "", "kind": "caption", "label": "YOUR PLAYERS"},
 		InterestBoard.caption_h(), InterestBoard.BAND_GAP)
@@ -34,18 +35,69 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		lane.row(items, {"id": "", "kind": "note", "label": empty_note(touch)},
 			InterestBoard.note_h(), InterestBoard.BAND_GAP)
 	var player_h: float = UiChrome.tap_h(InterestRows.player_height(ROW_H_PLAYER), touch)
+	if not players.is_empty():
+		_players_grid(items, lane, players, grid, player_h, gap, touch)
+	items.append_array(_pager(items, lane, view, touch))
+	return items
+
+
+func _results_grid(items: Array, lane: SheetLane, results: Array, grid: Dictionary,
+		row_h: float, gap: float) -> void:
+	var cols := int(grid["cols"])
+	var xs: Array = grid["xs"]
+	var cell_w := float(grid["cell_w"])
+	var y := lane.y
+	var row_top := y
+	var col := 0
+	var tallest := 0.0
+	for i in range(results.size()):
+		var player: Dictionary = results[i]
+		if col == 0:
+			row_top = y
+		var box := Rect2(float(xs[col]), y, cell_w, row_h)
+		items.append({"id": "pint:add:" + str(player["id"]), "kind": "player_result",
+			"player": player, "rect": box})
+		tallest = maxf(tallest, row_h)
+		col += 1
+		if col >= cols or i == results.size() - 1:
+			y = row_top + tallest + gap
+			col = 0
+			tallest = 0.0
+	lane.y = y
+
+
+func _players_grid(items: Array, lane: SheetLane, players: Array, grid: Dictionary,
+		player_h: float, gap: float, touch: bool) -> void:
+	var cols := int(grid["cols"])
+	var xs: Array = grid["xs"]
+	var cell_w := float(grid["cell_w"])
 	var name_size: int = InterestRows.player_sizes().x
-	for player in players:
-		var box := lane.row(items, {"id": EntityLabel.player_door(str(player["id"])),
-			"kind": "player", "player": player}, player_h)
+	var y := lane.y
+	var row_top := y
+	var col := 0
+	var tallest := 0.0
+	for i in range(players.size()):
+		var player: Dictionary = players[i]
+		if col == 0:
+			row_top = y
+		var box := Rect2(float(xs[col]), y, cell_w, player_h)
+		items.append({"id": EntityLabel.player_door(str(player["id"])), "kind": "player",
+			"player": player, "rect": box})
 		var head := "%s · %s · %s" % [str(player.get("name", "")),
 			str(player.get("pos", "")), str(player.get("ovr", ""))]
-		names.add_player(InterestNames.lead(box, UiTheme.bold(), head,
+		var name_box := Rect2(box.position,
+			Vector2(maxf(box.size.x - REMOVE_INSET, 0.0), box.size.y))
+		names.add_player(InterestNames.lead(name_box, UiTheme.bold(), head,
 			name_size, InterestRows.NAME_INSET), str(player["id"]))
 		items.append({"id": "pint:remove:" + str(player["id"]), "kind": "remove",
 			"rect": remove_rect(box, player_h, touch)})
-	items.append_array(_pager(items, lane, view, touch))
-	return items
+		tallest = maxf(tallest, player_h)
+		col += 1
+		if col >= cols or i == players.size() - 1:
+			y = row_top + tallest + gap
+			col = 0
+			tallest = 0.0
+	lane.y = y
 
 
 func _pager(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -> Array:

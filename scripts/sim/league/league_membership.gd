@@ -88,7 +88,7 @@ static func add_roles(entries: Array, overwrite: bool = true) -> bool:
 				list.append(club)
 				list.sort()
 			_quiet_cache[key] = list
-		LeagueTieStore.QuietCache.buffer_member_rows(rows)
+		LeagueTieQuietCache.buffer_member_rows(rows)
 		return true
 	return PLDatabase.insert_many("competition_member",
 		["competition_id", "member_kind", "member_id", "role"], rows,
@@ -194,7 +194,7 @@ static func _dual_leagues(club_id: String) -> Array:
 static func _clear_role(competition_id: String, role: String) -> void:
 	_invalidate_role(competition_id, role)
 	if quiet_cache:
-		LeagueTieStore.QuietCache.buffer_member_clear(competition_id, role)
+		LeagueTieQuietCache.buffer_member_clear(competition_id, role)
 		return
 	PLDatabase.execute(
 		"DELETE FROM competition_member WHERE competition_id = ? AND member_kind = 'club' "

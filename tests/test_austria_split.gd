@@ -146,6 +146,8 @@ func test_the_split_installs_two_double_round_robin_groups() -> void:
 		assert_eq(int(homes.get(str(club_id), 0)), 5, "%s does not host five" % club_id)
 	assert_eq(GeometrySplitScopes.split_breaches().size(), 0,
 		"the locked Bundesliga breaches the band oracle")
+	assert_eq(GeometryAustriaScopes.breaches().size(), 0,
+		"the Austrian split owner breaches the locked Bundesliga")
 
 
 func test_every_pair_meets_home_and_away_after_the_split() -> void:
@@ -264,6 +266,8 @@ func test_the_oracle_flags_a_missing_lock_and_a_cross_group_fixture() -> void:
 	AustrianSplit.clear(season)
 	assert_true(GeometrySplitScopes.split_breaches().size() > 0,
 		"a complete field without a lock passed the oracle")
+	assert_true(GeometryAustriaScopes.breaches().size() > 0,
+		"the Austrian split owner passed a complete field without a lock")
 	assert_true(AustrianSplit.maybe_apply(season), "the split did not lock")
 	var lock := AustrianSplit.locked(season.save, "ABL")
 	var row: Dictionary = _post_rows()[0]

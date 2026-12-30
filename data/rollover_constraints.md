@@ -7,7 +7,9 @@ name, so both move in the same change.
 The rollover runs one declared sequence. The registry's `steps` array is the
 only order — no second list in code or prose — and the run writes one row per
 step under `save_meta['rollover_trace']`. The trace is the proof that the order
-is not three different lists.
+is not three different lists. A silent Fast-only cycle rollover uses the
+registry's `fast_steps` array, writes `save_meta['rollover_trace_<cycle>']` and
+the same `rollover_trace`, and runs scoped to that cycle.
 
 The rollover does not own the boundary outcome. It cites the fact another
 domain owns and must not restate it:

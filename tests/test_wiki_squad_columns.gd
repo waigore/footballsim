@@ -128,32 +128,32 @@ func test_picker_hints_show_only_when_they_apply() -> void:
 	}
 	var state := WikiSquadColumns.normalize({"columns": WikiSquadColumns.DEFAULT_IDS,
 		"forced": []})
-	assert_eq(WikiSquad.hint_of("cond", cache, state), "",
+	assert_eq(WikiSquadCache.hint_of("cond", cache, state), "",
 		"COND showed SEASON ONLY while a season was bound")
-	assert_eq(WikiSquad.hint_of("note", cache, state), "SHOWN WHEN PRESENT",
+	assert_eq(WikiSquadCache.hint_of("note", cache, state), "SHOWN WHEN PRESENT",
 		"an auto-hidden NOTE column lost its hint")
-	assert_eq(WikiSquad.hint_of("status", cache, state), "SHOWN WHEN PRESENT",
+	assert_eq(WikiSquadCache.hint_of("status", cache, state), "SHOWN WHEN PRESENT",
 		"an auto-hidden STATUS column lost its hint")
 	cache["show_condition"] = false
-	assert_eq(WikiSquad.hint_of("cond", cache, state), "SEASON ONLY",
+	assert_eq(WikiSquadCache.hint_of("cond", cache, state), "SEASON ONLY",
 		"COND lost SEASON ONLY without a bound season")
 	cache["show_condition"] = true
 	var forced := WikiSquadColumns.normalize({"columns": WikiSquadColumns.DEFAULT_IDS,
 		"forced": ["note", "status"]})
-	assert_eq(WikiSquad.hint_of("note", cache, forced), "",
+	assert_eq(WikiSquadCache.hint_of("note", cache, forced), "",
 		"a forced NOTE column kept the auto-hide hint")
-	assert_eq(WikiSquad.hint_of("status", cache, forced), "",
+	assert_eq(WikiSquadCache.hint_of("status", cache, forced), "",
 		"a forced STATUS column kept the auto-hide hint")
 	var off := WikiSquadColumns.normalize({"columns": ["num", "player"], "forced": []})
-	assert_eq(WikiSquad.hint_of("note", cache, off), "",
+	assert_eq(WikiSquadCache.hint_of("note", cache, off), "",
 		"a disabled NOTE column kept the auto-hide hint")
 	var filled := cache.duplicate(true)
 	filled["roster"] = {"p1": {"state": "unlisted", "reason": "list_full", "u21_exempt": 0,
 		"permit_state": "ok", "permit_reason": ""}}
-	assert_eq(WikiSquad.hint_of("note", filled, state), "",
+	assert_eq(WikiSquadCache.hint_of("note", filled, state), "",
 		"a NOTE column with content kept the auto-hide hint")
-	assert_eq(WikiSquad.hint_of("status", filled, state), "SHOWN WHEN PRESENT",
+	assert_eq(WikiSquadCache.hint_of("status", filled, state), "SHOWN WHEN PRESENT",
 		"an empty STATUS column lost its hint beside a filled NOTE")
 	cache["registration"] = false
-	assert_eq(WikiSquad.hint_of("note", cache, state), "",
+	assert_eq(WikiSquadCache.hint_of("note", cache, state), "",
 		"a snapshot page without registration data kept the auto-hide hint")

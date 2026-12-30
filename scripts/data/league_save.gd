@@ -1,10 +1,10 @@
 class_name LeagueSave
-extends RefCounted
+extends LeagueSaveDetails
 
 
 const DEFAULT_DIR := "user://saves"
 const EXT := ".sqlite"
-const SCHEMA_VERSION := 28
+const SCHEMA_VERSION := 29
 const MIN_MIGRATE_VERSION := 26
 const NEW_SAVE_MESSAGE := "This save predates the day-by-day clock. Start a new league."
 
@@ -20,7 +20,6 @@ var meta: Dictionary = {}
 var rules: Dictionary = {}
 var rules_by: Dictionary = {}
 
-var actives: Array = []
 static var last_error: String = "":
 	get:
 		return LeagueSaveErrors.last
@@ -70,7 +69,9 @@ static func open(slug_or_path: String) -> LeagueSave:
 		LeagueSaveSchema.migrate()
 		if version < SCHEMA_VERSION:
 			save.put_meta("db_version", str(SCHEMA_VERSION))
-	save.actives = LeagueSaveSchema.valid(LeagueSaveSchema.active_from_disk())
+	var loaded := LeagueSaveSchema.active_details()
+	save.actives = LeagueSaveSchema.valid(loaded["actives"])
+	save.load_details(loaded)
 	save.rules_by = LeagueRules.read_all()
 	save.rules = save.rules_by.get(str(save.actives[0]),
 		LeagueRules.read(str(save.actives[0])))
@@ -177,7 +178,9 @@ func reload() -> void:
 	if not ensure_open():
 		return
 	meta = read_meta()
-	actives = LeagueSaveSchema.valid(LeagueSaveSchema.active_from_disk())
+	var loaded := LeagueSaveSchema.active_details()
+	actives = LeagueSaveSchema.valid(loaded["actives"])
+	load_details(loaded)
 	rules_by = LeagueRules.read_all()
 	if not actives.is_empty():
 		rules = rules_for(str(actives[0]))

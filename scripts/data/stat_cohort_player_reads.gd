@@ -1,0 +1,139 @@
+class_name StatCohortPlayerReads
+extends RefCounted
+
+const PLAYER_SELECT := (
+	"SELECT id, club_id, name, pos, ovr, pac, sho, pas, dri, def, phy, "
+	+ "gk_div, gk_han, gk_kic, gk_ref, gk_spd, age, subs FROM player WHERE"
+)
+
+
+static func player_base(club_ids: Array, include_free: bool) -> Dictionary:
+	var out := {}
+	for row in PLDatabase.select_in(PLAYER_SELECT, "club_id", club_ids):
+		out[str(row.get("id", ""))] = row
+	if include_free:
+		for row in PLDatabase.rows(PLAYER_SELECT + " club_id = '';"):
+			out[str(row.get("id", ""))] = row
+	return out
+
+
+static func player_detailed(key: String, club_ids: Array,
+		include_free: bool) -> Dictionary:
+	var out := {}
+	var sql := "SELECT id, json_extract(subs, '$.\"%s\"') AS v FROM player WHERE" % key
+	var rows := PLDatabase.select_in(sql, "club_id", club_ids)
+	if include_free:
+		rows.append_array(PLDatabase.rows(sql + " club_id = '';"))
+	for row in rows:
+		var value: Variant = row.get("v", null)
+		if value != null:
+			out[str(row.get("id", ""))] = float(value)
+	return out
+
+
+static func contracts() -> Dictionary:
+	var out := {}
+	if not PLDatabase.table_exists("player_contract"):
+		return out
+	for row in PLDatabase.rows(
+			"SELECT player_id, wage, end_date FROM player_contract "
+			+ "WHERE status = 'active' ORDER BY player_id, start_date DESC;"):
+		var pid := str(row.get("player_id", ""))
+		if out.has(pid):
+			continue
+		out[pid] = {"wage": float(row.get("wage", 0)),
+			"end_date": str(row.get("end_date", ""))}
+	return out
+
+
+static func season_stats() -> Dictionary:
+	var out := {}
+	if LeagueSave.current != null:
+		if not PLDatabase.table_exists("league_player_stat"):
+			return out
+		var sql := "SELECT player_id, COALESCE(SUM(apps), 0) AS apps, "
+		sql += "COALESCE(SUM(goals), 0) AS goals, COALESCE(SUM(assists), 0) AS assists, "
+		sql += "COALESCE(SUM(yellow), 0) AS yellow, COALESCE(SUM(red), 0) AS red "
+		sql += "FROM league_player_stat WHERE season_index = ? GROUP BY player_id;"
+		for row in PLDatabase.rows(sql, [LeagueSave.current.season_index()]):
+			out[str(row.get("player_id", ""))] = _stat_line(row)
+		return out
+	if not PLDatabase.table_exists("season_stat"):
+		return out
+	for row in PLDatabase.rows(
+			"SELECT player_id, matches, starts, minutes, goals, assists, yellow, red "
+			+ "FROM season_stat;"):
+		var line := _stat_line(row)
+		line["starts"] = float(row.get("starts", 0))
+		line["minutes"] = float(row.get("minutes", 0))
+		out[str(row.get("player_id", ""))] = line
+	return out
+
+
+static func career_stats() -> Dictionary:
+	var out := {}
+	if LeagueSave.current != null:
+		var parts: Array = []
+		for table in ["league_player_stat", "player_season_archive"]:
+			if PLDatabase.table_exists(table):
+				parts.append("SELECT player_id, apps, goals, assists, yellow, red FROM %s" % table)
+		if parts.is_empty():
+			return out
+		var sql := "SELECT player_id, COALESCE(SUM(apps), 0) AS apps, "
+		sql += "COALESCE(SUM(goals), 0) AS goals, COALESCE(SUM(assists), 0) AS assists, "
+		sql += "COALESCE(SUM(yellow), 0) AS yellow, COALESCE(SUM(red), 0) AS red FROM ("
+		sql += " UNION ALL ".join(PackedStringArray(parts)) + ") GROUP BY player_id;"
+		for row in PLDatabase.rows(sql):
+			out[str(row.get("player_id", ""))] = _stat_line(row)
+		return out
+	if not PLDatabase.table_exists("career_stat"):
+		return out
+	for row in PLDatabase.rows("SELECT player_id, matches, goals, assists FROM career_stat;"):
+		out[str(row.get("player_id", ""))] = _stat_line(row)
+	return out
+
+
+static func forms() -> Dictionary:
+	var out := {}
+	if not PLDatabase.table_exists("player_form"):
+		return out
+	for row in PLDatabase.rows(
+			"SELECT player_id, AVG(rating) AS avg FROM player_form GROUP BY player_id;"):
+		var avg: Variant = row.get("avg", null)
+		if avg == null:
+			continue
+		out[str(row.get("player_id", ""))] = clampf(float(avg), PlayerForm.FLOOR,
+			PlayerForm.CEILING)
+	return out
+
+
+static func market_values(players: Dictionary, contracts_by_player: Dictionary,
+		season: Dictionary) -> Dictionary:
+	var out := {}
+	var date := ""
+	var save := LeagueSave.current
+	if save != null:
+		date = save.current_date()
+	for raw_id in players.keys():
+		var pid := str(raw_id)
+		var row: Dictionary = players[raw_id]
+		var season_line: Dictionary = season.get(pid, {})
+		var age: Variant = row.get("age", null)
+		var player := {
+			"ovr": int(row.get("ovr", 0)), "age": int(age) if age != null else 0,
+			"pos": str(row.get("pos", row.get("role", ""))),
+			"season": {"matches": int(season_line.get("apps", 0)),
+				"goals": int(season_line.get("goals", 0)),
+				"assists": int(season_line.get("assists", 0))},
+		}
+		out[pid] = float(MarketValuation.value(player, contracts_by_player.get(pid, {}), date))
+	return out
+
+
+static func _stat_line(row: Dictionary) -> Dictionary:
+	var apps: Variant = row.get("apps", null)
+	if apps == null:
+		apps = row.get("matches", 0)
+	return {"apps": float(apps), "goals": float(row.get("goals", 0)),
+		"assists": float(row.get("assists", 0)), "yellow": float(row.get("yellow", 0)),
+		"red": float(row.get("red", 0))}

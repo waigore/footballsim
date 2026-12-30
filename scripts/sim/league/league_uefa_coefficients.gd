@@ -178,8 +178,9 @@ static var _quiet_five: Dictionary = {}
 static func five_year(save: LeagueSave, season_index: int) -> Dictionary:
 	if save == null or not save.ensure_open():
 		return {}
-	if LeagueTieStore.QuietCache.enabled:
-		var key := "assoc_five|%d|%d" % [season_index, PLDatabase.db_epoch]
+	if LeagueTieQuietCache.enabled:
+		var key := "assoc_five|%d|%d|%d" % [season_index, PLDatabase.db_epoch,
+			PLDatabase.write_stamp]
 		if _quiet_five.has(key):
 			return (_quiet_five[key] as Dictionary).duplicate()
 		var cached := _five_year_raw(season_index)
@@ -189,26 +190,29 @@ static func five_year(save: LeagueSave, season_index: int) -> Dictionary:
 
 
 static func _five_year_raw(season_index: int) -> Dictionary:
+	var span := LeagueUefaTable.window_span(season_index)
+	var start := int(span[0])
+	var end := int(span[1])
 	var out: Dictionary = {}
-	var by_season := _association_window(season_index)
+	var by_season := _association_window(start, end)
 	for offset in range(WINDOW + 1):
-		for row in (by_season.get(season_index - offset, []) as Array):
+		for row in (by_season.get(end - offset, []) as Array):
 			var iso := str(row["association"])
 			out[iso] = snappedf(float(out.get(iso, 0.0)) + float(row["coefficient"]), 0.001)
 	for row in PLDatabase.rows(
 			"SELECT association, coefficient FROM uefa_association_prior "
 			+ "WHERE season_index BETWEEN ? AND ?;",
-			[season_index - WINDOW, mini(season_index, -1)]):
+			[start, mini(end, -1)]):
 		var iso := str(row["association"])
 		out[iso] = snappedf(float(out.get(iso, 0.0)) + float(row["coefficient"]), 0.001)
 	return out
 
 
-static func _association_window(season_index: int) -> Dictionary:
+static func _association_window(start: int, end: int) -> Dictionary:
 	var out: Dictionary = {}
 	for row in PLDatabase.rows(
 			"SELECT season_index, association, coefficient FROM uefa_association_coefficient "
-			+ "WHERE season_index BETWEEN ? AND ?;", [season_index - WINDOW, season_index]):
+			+ "WHERE season_index BETWEEN ? AND ?;", [start, end]):
 		var at := int(row["season_index"])
 		var bucket: Array = out.get(at, [])
 		bucket.append(row)
@@ -222,8 +226,9 @@ static var _quiet_club_five: Dictionary = {}
 static func club_five_year(save: LeagueSave, season_index: int) -> Dictionary:
 	if save == null or not save.ensure_open():
 		return {}
-	if LeagueTieStore.QuietCache.enabled:
-		var key := "club_five|%d|%d" % [season_index, PLDatabase.db_epoch]
+	if LeagueTieQuietCache.enabled:
+		var key := "club_five|%d|%d|%d" % [season_index, PLDatabase.db_epoch,
+			PLDatabase.write_stamp]
 		if _quiet_club_five.has(key):
 			return (_quiet_club_five[key] as Dictionary).duplicate()
 		var cached := LeagueUefaTable.club_five_year(save, season_index)
@@ -236,14 +241,23 @@ static func seeding_value(club_five: float, association_five: float) -> float:
 	return maxf(club_five, ASSOCIATION_FLOOR * association_five)
 
 
-static func seeding_values(save: LeagueSave, season_index: int) -> Dictionary:
+static func seeding_for(club_id: String, club_five: Dictionary,
+		assoc_five: Dictionary) -> float:
+	var iso := LeagueUefa.association_of(club_id)
+	return seeding_value(float(club_five.get(club_id, 0.0)),
+		float(assoc_five.get(iso, 0.0)))
+
+
+static func seeding_values(save: LeagueSave, season_index: int, clubs: Array = []) -> Dictionary:
 	var club_five := club_five_year(save, season_index)
 	var assoc_five := five_year(save, season_index)
 	var out: Dictionary = {}
+	for raw in clubs:
+		var club_id := str(raw)
+		out[club_id] = seeding_for(club_id, club_five, assoc_five)
 	for club_id in club_five.keys():
-		var iso := LeagueUefa.association_of(str(club_id))
-		out[club_id] = seeding_value(float(club_five[club_id]),
-			float(assoc_five.get(iso, 0.0)))
+		if not out.has(club_id):
+			out[club_id] = seeding_for(str(club_id), club_five, assoc_five)
 	return out
 
 

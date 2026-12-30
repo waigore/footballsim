@@ -31,6 +31,17 @@ func _baseline(label: Label, font: Font, size: int) -> float:
 	return label.position.y + ChromeRhythm.ascent(font, size)
 
 
+func _two_pane(vp: Vector2) -> bool:
+	return int(ResponsiveGrid.layout(vp, ResponsiveGrid.MIN_COL_W, 2,
+		ResponsiveGrid.GUTTER)["cols"]) >= 2
+
+
+func _bid_lane_x(vp: Vector2) -> float:
+	var split := ResponsiveGrid.layout(vp, ResponsiveGrid.MIN_COL_W, 2, ResponsiveGrid.GUTTER)
+	return 24.0 + minf(LeagueWarSheet.SELLER_W, float(split["cell_w"])) \
+		+ float(split["gutter"])
+
+
 func _tap_h(base: float, touch: bool) -> float:
 	return maxf(base, 44.0) if touch else base
 
@@ -936,7 +947,7 @@ func test_war_sheet_captions_and_bid_cards_hold_their_bands_at_every_readable_fl
 		for vp in [Vector2(1600, 900), Vector2(360, 640)]:
 			var profile := {"name": "%s %s" % [str(floor["tag"]), str(vp)],
 				"scale": float(floor["scale"]), "density": float(floor["density"]),
-				"touch": vp.x < LeagueWarSheet.WIDE_AT, "vp": vp}
+				"touch": not _two_pane(vp), "vp": vp}
 			_sync(profile)
 			var sheet := LeagueWarSheet.new()
 			var board: Control = sheet.body_board()
@@ -960,7 +971,7 @@ func test_war_sheet_captions_and_bid_cards_hold_their_bands_at_every_readable_fl
 			var seller_rect: Rect2 = seller["rect"]
 			var header_rect: Rect2 = header_item["rect"]
 			var bubble_rect: Rect2 = bubble["rect"]
-			if vp.x >= LeagueWarSheet.WIDE_AT:
+			if _two_pane(vp):
 				assert_almost_eq(header_rect.position.y, seller_rect.position.y, 0.01,
 					"the live-bids header left the seller top at %s" % profile["name"])
 			else:
@@ -1075,8 +1086,8 @@ func test_market_captions_align_opt_in_and_headers_stay_at_the_lane_edge_after_r
 		if header_label == null:
 			continue
 		var lane_x := 24.0
-		if vp.x >= LeagueWarSheet.WIDE_AT:
-			lane_x = 24.0 + minf(LeagueWarSheet.SELLER_W, vp.x - 48.0) + LeagueWarSheet.LANE_GAP
+		if _two_pane(vp):
+			lane_x = _bid_lane_x(vp)
 		assert_almost_eq(header_label.position.x, lane_x, 0.01,
 			"the relaid live-bids header left the bid lane edge at %s" % str(config[0]))
 		assert_eq(header_label.get_theme_font_size("font_size"),
@@ -1453,7 +1464,7 @@ func test_market_war_sheet_cards_and_wide_bids_follow_density() -> void:
 		var timeline_rect: Rect2 = timeline["rect"]
 		var first_bid: Rect2 = bid_rects[0]
 		var last_bubble: Rect2 = bid_rects[bid_rects.size() - 1]
-		if vp.x >= LeagueWarSheet.WIDE_AT:
+		if _two_pane(vp):
 			assert_almost_eq(bids_rect.position.y, seller_rect.position.y, 0.01,
 				"wide BIDS does not start at the seller top at %s" % tag)
 			assert_gt(first_bid.position.x, seller_rect.end.x,
@@ -1618,7 +1629,7 @@ func test_market_deal_sheet_cards_share_the_card_height_across_density() -> void
 			"the route band left the card left padding at %s" % tag)
 		assert_almost_eq(inner.size.x, route_rect.size.x - pad * 2.0, 0.01,
 			"the route band left the card right padding at %s" % tag)
-		if vp.x >= LeagueDealSheet.WIDE_AT:
+		if _two_pane(vp):
 			assert_almost_eq(route_rect.position.y, pkg_rect.position.y, 0.01,
 				"the wide deal cards do not sit side by side at %s" % tag)
 		else:
@@ -1900,4 +1911,169 @@ func test_market_strips_fit_every_size_and_readable_floor() -> void:
 				_assert_strip_buttons(hub_items, vp, touch, "hub " + tag)
 				_assert_strip_line(hub_items, "RECALL ONLY · NO OPTION TO BUY", vp,
 					"hub " + tag)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func test_the_responsive_grid_columns_ignore_display_density() -> void:
+	var viewports := [Vector2(1600, 900), Vector2(1649, 900), Vector2(1280, 720),
+		Vector2(1024, 600), Vector2(913, 411), Vector2(411, 914)]
+	var expected := [3, 3, 2, 2, 1, 1]
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		var row: Array = []
+		for i in range(viewports.size()):
+			var vp: Vector2 = viewports[i]
+			var usable := ResponsiveGrid.usable_width(vp)
+			assert_eq(ResponsiveGrid.columns(usable), int(expected[i]),
+				"columns drifted at %s density %s" % [vp, density])
+			assert_eq(int(ResponsiveGrid.layout(vp)["cols"]), int(expected[i]),
+				"the layout columns drifted at %s density %s" % [vp, density])
+			row.append([ResponsiveGrid.columns(usable, 300.0, 3),
+				ResponsiveGrid.columns(usable, ResponsiveGrid.MIN_COL_W, 2)])
+		seen.append(row)
+	assert_eq(seen[0], seen[1], "the column choices moved with display density")
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func test_market_two_pane_splits_follow_the_responsive_grid_at_both_densities() -> void:
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		for raw in [Vector2(979, 700), Vector2(980, 700), Vector2(1280, 720),
+				Vector2(1600, 900)]:
+			var vp: Vector2 = raw
+			var tag := "at %s density %s" % [str(vp), str(density)]
+			var two := _two_pane(vp)
+			var split := ResponsiveGrid.layout(vp, ResponsiveGrid.MIN_COL_W, 2,
+				ResponsiveGrid.GUTTER)
+			var cell_w := float(split["cell_w"])
+			var gutter := float(split["gutter"])
+			var usable := float(split["usable_w"])
+			var route: Dictionary = {}
+			var pkg: Dictionary = {}
+			for raw_item in LeagueDealSheet.new().layout(vp,
+					_strip_deal_view("proposed", vp.x < 500.0)):
+				var item: Dictionary = raw_item
+				if str(item["kind"]) == "outcome":
+					route = item
+				if str(item["kind"]) == "package":
+					pkg = item
+			var rr: Rect2 = route["rect"]
+			var pr: Rect2 = pkg["rect"]
+			if two:
+				assert_almost_eq(rr.position.y, pr.position.y, 0.01,
+					"the deal panes split %s" % tag)
+				assert_almost_eq(rr.size.x, cell_w, 0.01,
+					"the deal route lost its cell width %s" % tag)
+				assert_almost_eq(pr.position.x, 24.0 + cell_w + gutter, 0.01,
+					"the deal package lost the 12-unit gutter %s" % tag)
+			else:
+				assert_almost_eq(rr.size.x, usable, 0.01,
+					"the stacked deal route lost full width %s" % tag)
+				assert_gt(pr.position.y, rr.end.y, "the deal package did not stack %s" % tag)
+			var war := _strip_war_view()
+			war["touch"] = vp.x < 500.0
+			var seller: Dictionary = {}
+			var header: Dictionary = {}
+			for raw_item in LeagueWarSheet.new().layout(vp, war):
+				var item: Dictionary = raw_item
+				if str(item["kind"]) == "seller":
+					seller = item
+				if str(item["kind"]) == "caption" \
+						and str(item.get("label", "")).begins_with("LIVE BIDS"):
+					header = item
+			var sr: Rect2 = seller["rect"]
+			var hr: Rect2 = header["rect"]
+			if two:
+				var want_seller := minf(LeagueWarSheet.SELLER_W, cell_w)
+				assert_almost_eq(sr.size.x, want_seller, 0.01,
+					"the war seller lost its column cap %s" % tag)
+				assert_almost_eq(hr.position.x, 24.0 + want_seller + gutter, 0.01,
+					"the war bid lane lost the 12-unit gutter %s" % tag)
+				assert_almost_eq(hr.end.x, 24.0 + usable, 0.01,
+					"the war bid lane ran past the margin %s" % tag)
+			else:
+				assert_almost_eq(sr.size.x, usable, 0.01,
+					"the stacked war seller lost full width %s" % tag)
+				assert_almost_eq(hr.position.x, 24.0, 0.01,
+					"the stacked war header lost its margin %s" % tag)
+				assert_almost_eq(hr.position.y, sr.end.y + 10.0, 0.01,
+					"the stacked war lane did not drop under the seller %s" % tag)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func test_market_grid_rows_keep_cells_and_touch_floors() -> void:
+	var loans: Array = []
+	for i in range(4):
+		loans.append({"id": "loan:%d" % i, "player_id": "p%d" % i,
+			"player_name": "Player %d" % i, "loanee_name": "Arsenal",
+			"loanee_club_id": "ENG-ARS1", "loanee_country": "ENG",
+			"end_date": "2027-05-31", "exercise_deal": ""})
+	var base := _strip_hub_view(loans[0], false)
+	base["loans"] = loans
+	base["loan_pick"] = "loan:1"
+	for entry in [[Vector2(1600, 900), false], [Vector2(1280, 720), false],
+			[Vector2(411, 914), true]]:
+		for density in [1.0, 2.0]:
+			ChromeDensity.sync(ChromeDensity.BASE, null, density)
+			var vp: Vector2 = entry[0]
+			var touch := bool(entry[1])
+			var tag := "at %s density %s" % [str(vp), str(density)]
+			var view := base.duplicate(true)
+			view["touch"] = touch
+			var items := LeagueTransferSheet.new().layout(vp, view)
+			var grid := ResponsiveGrid.layout(vp)
+			var cols := int(grid["cols"])
+			var cell_w := float(grid["cell_w"])
+			var club_w: float = MarketCardSplit.club_width()
+			var card_w: float = cell_w - MarketCardSplit.CLUB_GAP - club_w
+			var rows: Array = []
+			for raw in items:
+				var item: Dictionary = raw
+				if str(item.get("kind", "")) == "loan":
+					rows.append(item)
+			assert_eq(rows.size(), 4, "the loan grid lost a row %s" % tag)
+			var clubs: Array = []
+			for raw in items:
+				var item: Dictionary = raw
+				if str(item.get("kind", "")) == "button" \
+						and str(item.get("label", "")) == MarketCardSplit.CLUB_LABEL:
+					clubs.append(item)
+			assert_eq(clubs.size(), 4, "a loan grid cell lost its CLUB button %s" % tag)
+			for j in range(rows.size()):
+				var rect: Rect2 = (rows[j] as Dictionary)["rect"]
+				var cell_x: float = ResponsiveGrid.cell_x(j % cols, cols, cell_w)
+				assert_almost_eq(rect.position.x, cell_x, 0.01,
+					"a loan card left its column %s" % tag)
+				assert_almost_eq(rect.size.x, card_w, 0.01,
+					"a loan card width drifted %s" % tag)
+				var btn: Rect2 = (clubs[j] as Dictionary)["rect"]
+				assert_almost_eq(btn.position.x, cell_x + card_w + MarketCardSplit.CLUB_GAP,
+					0.01, "a CLUB button left its cell %s" % tag)
+				assert_lte(btn.end.x, cell_x + cell_w + 0.01,
+					"a CLUB button ran past its cell %s" % tag)
+				assert_gte(btn.size.x, 44.0, "a CLUB button is narrower than 44 %s" % tag)
+				if touch:
+					assert_gte(btn.size.y, 44.0, "a touch CLUB button is under 44 %s" % tag)
+					assert_gte(rect.size.y, 44.0, "a touch loan card is under 44 %s" % tag)
+			var line: Dictionary = {}
+			for raw in items:
+				var item: Dictionary = raw
+				if str(item.get("kind", "")) == "note" \
+						and str(item.get("label", "")) == "RECALL ONLY · NO OPTION TO BUY":
+					line = item
+			assert_false(line.is_empty(), "the selected loan lost its strip line %s" % tag)
+			var lr: Rect2 = line["rect"]
+			assert_almost_eq(lr.position.x, 24.0, 0.01, "the strip line lost its margin %s" % tag)
+			assert_almost_eq(lr.size.x, ResponsiveGrid.usable_width(vp), 0.01,
+				"the strip line is not full width %s" % tag)
+			for raw in items:
+				var item: Dictionary = raw
+				if str(item.get("id", "")).begins_with(MarketMenu.ACT):
+					var br: Rect2 = item["rect"]
+					assert_gte(br.position.x, 24.0 - 0.01,
+						"a strip verb lost its margin %s" % tag)
+					assert_lte(br.end.x, vp.x - 24.0 + 0.01,
+						"a strip verb ran past the margin %s" % tag)
+					assert_gte(br.size.y, 44.0, "a strip verb is under 44 %s" % tag)
 	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)

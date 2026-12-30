@@ -142,12 +142,13 @@ func _layout() -> void:
 		_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_hint.visible = false
 		return
-	_text.position = Vector2(text_x, 0.0)
+	var top: float = maxf((size.y - (label_h + hint_h)) * 0.5, 0.0)
+	_text.position = Vector2(text_x, top)
 	_text.size = Vector2(room, label_h)
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_hint.visible = true
-	_hint.position = Vector2(text_x, label_h)
-	_hint.size = Vector2(room, maxf(size.y - label_h, 0.0))
+	_hint.position = Vector2(text_x, top + label_h)
+	_hint.size = Vector2(room, maxf(size.y - top - label_h, 0.0))
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 
 

@@ -667,6 +667,198 @@ class DoorFake extends RefCounted:
 		return false
 
 
+func _grid_stage_view(touch: bool) -> Dictionary:
+	var rounds: Array = []
+	for rid in ["Q1", "Q2", "Q3", "Q4"]:
+		rounds.append({"id": rid, "title": rid, "date": "2026-09-01", "ties": [
+			{"home": "A%s" % rid, "away": "B%s" % rid,
+				"home_name": "Alpha %s" % rid, "away_name": "Beta %s" % rid,
+				"agg": "1–0", "played": false, "watched": 0, "legs": []},
+			{"home": "C%s" % rid, "away": "D%s" % rid,
+				"home_name": "Gamma %s" % rid, "away_name": "Delta %s" % rid,
+				"agg": "0–0", "played": false, "watched": 0, "legs": []}]})
+	var entrants: Array = []
+	for i in range(5):
+		entrants.append({"club": "ENG-C%d" % i, "name": "Club %d" % i,
+			"association": "ENG", "band": 1, "source": "League", "kind": "cup",
+			"round": "LP" if i < 3 else "KOPO"})
+	return {"touch": touch, "comp": "UCL", "short": "UCL", "stage": "Qualifying",
+		"comps": [{"id": "UCL", "short": "UCL"}],
+		"tabs": [{"id": "qualifying", "label": "QUALIFYING"},
+			{"id": "bracket", "label": "BRACKET"},
+			{"id": "entrants", "label": "ENTRANTS"}],
+		"tab": "qualifying", "qualifying": rounds, "bracket": [],
+		"entrants": entrants, "entrants_caption": "ALL ENTRANTS",
+		"entrants_notes": ["ENTRANT NOTE"], "rankings": [], "draw_round": "",
+		"interests": []}
+
+
+func test_the_stage_rounds_entrants_and_tables_follow_the_grid() -> void:
+	var viewports := [Vector2(1600, 900), Vector2(1649, 900), Vector2(1280, 720),
+		Vector2(1024, 600), Vector2(913, 411), Vector2(411, 914)]
+	var expected := [3, 3, 2, 2, 1, 1]
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestPanelGrid.sync(density)
+		var row: Array = []
+		for vi in range(viewports.size()):
+			var vp: Vector2 = viewports[vi]
+			var touch := vp.x < 1000.0
+			var layout := _grid_stage_view(touch)
+			var items: Array = LeagueEuropeStage.new().layout(vp, layout)
+			var grid := TestPanelGrid.layout(vp)
+			var cols := int(grid["cols"])
+			var cell_w := float(grid["cell_w"])
+			assert_eq(cols, int(expected[vi]), "stage columns drifted at %s" % vp)
+			var cols_seen: Array = []
+			var ties_seen: Array = []
+			var comp_rect := Rect2()
+			var tab_rect := Rect2()
+			for raw in items:
+				var item: Dictionary = raw
+				var kind := str(item.get("kind", ""))
+				if kind == "eu_col":
+					cols_seen.append(item["rect"])
+				elif kind == "eu_tie":
+					ties_seen.append(item["rect"])
+				if str(item.get("id", "")) == "europe:comp:UCL":
+					comp_rect = item["rect"]
+				if str(item.get("id", "")) == "europe:tab:qualifying":
+					tab_rect = item["rect"]
+			if touch:
+				assert_eq(cols_seen.size(), 1, "the phone showed every round at %s" % vp)
+				var col_rect: Rect2 = cols_seen[0]
+				assert_almost_eq(col_rect.position.x, 24.0, 0.01,
+					"the phone round column left the margin at %s" % vp)
+				assert_almost_eq(col_rect.size.x, cell_w, 0.01,
+					"the phone round column did not fill cell_w at %s" % vp)
+				if vp.x >= 900.0:
+					assert_gt(col_rect.size.x, 380.0,
+						"the phone round column kept the 380 cap at %s" % vp)
+			else:
+				assert_eq(cols_seen.size(), 4, "the stage lost a round at %s" % vp)
+				for i in range(cols_seen.size()):
+					var rect: Rect2 = cols_seen[i]
+					assert_almost_eq(rect.position.x,
+						TestPanelGrid.cell_x(i % cols, cols, cell_w), 0.01,
+						"a round column left its column at %s" % vp)
+					assert_almost_eq(rect.size.x, cell_w, 0.01,
+						"a round column width drifted at %s" % vp)
+					if i % cols > 0:
+						assert_almost_eq(rect.position.y,
+							(cols_seen[i - 1] as Rect2).position.y, 0.01,
+							"a round column row split at %s" % vp)
+					elif i > 0:
+						assert_gt(rect.position.y,
+							(cols_seen[i - cols] as Rect2).position.y,
+							"the second round row sits level with the first at %s" % vp)
+			assert_eq(ties_seen.size(), 2 if touch else 8,
+				"the stage lost a tie at %s" % vp)
+			for rect_ref in ties_seen:
+				var rect: Rect2 = rect_ref
+				assert_almost_eq(rect.size.x, cell_w, 0.01,
+					"a tie width drifted at %s" % vp)
+				if touch:
+					assert_almost_eq(rect.position.x, (cols_seen[0] as Rect2).position.x,
+						0.01, "a tie left its round column at %s" % vp)
+					assert_gte(rect.size.y, 44.0,
+						"a touch tie is under 44 tall at %s" % vp)
+				else:
+					assert_true(rect.position.x >= 24.0 - 0.01
+						and rect.end.x <= vp.x - 24.0 + 0.01,
+						"a tie ran past the margins at %s" % vp)
+			assert_gte(tab_rect.position.y, comp_rect.end.y + 6.0 - 0.01,
+				"the stage tab strip overlaps its competition strip at %s" % vp)
+			assert_gte((cols_seen[0] as Rect2).position.y, tab_rect.end.y + 8.0 - 0.01,
+				"the stage rounds overlap the tab strip at %s" % vp)
+			for raw in items:
+				var item: Dictionary = raw
+				if str(item.get("kind", "")) != "eu_name":
+					continue
+				var zrect: Rect2 = item["rect"]
+				var host := Rect2()
+				for rect_ref in ties_seen:
+					var trect: Rect2 = rect_ref
+					if trect.position.x <= zrect.position.x + 0.01 \
+							and trect.end.x >= zrect.end.x - 0.01 \
+							and trect.position.y <= zrect.position.y + 0.01 \
+							and trect.end.y >= zrect.end.y - 0.01:
+						host = trect
+				assert_ne(host, Rect2(), "a stage club door left its tie at %s" % vp)
+				assert_lte(zrect.end.x, host.end.x - 72.0 + 0.01,
+					"a stage club door passed its name band at %s" % vp)
+			var first_tie: Rect2 = ties_seen[0]
+			row.append([cols, cell_w, first_tie.position.x])
+			layout["tab"] = "entrants"
+			var entrant_items: Array = LeagueEuropeStage.new().layout(vp, layout)
+			var entrants: Array = []
+			for raw in entrant_items:
+				var item: Dictionary = raw
+				if str(item.get("kind", "")) == "eu_entrant":
+					entrants.append(item)
+			assert_eq(entrants.size(), 5, "the entrants tab lost a club at %s" % vp)
+			var row_h: float = 44.0 if touch else LeagueEuropeStage.ROW_H
+			for i in range(entrants.size()):
+				var rect: Rect2 = (entrants[i] as Dictionary)["rect"]
+				assert_almost_eq(rect.size.x, cell_w, 0.01,
+					"an entrant row width drifted at %s" % vp)
+				assert_almost_eq(rect.size.y, row_h, 0.01,
+					"an entrant row height drifted at %s" % vp)
+			var col := 0
+			for raw in entrant_items:
+				var item: Dictionary = raw
+				var kind := str(item.get("kind", ""))
+				if kind != "eu_entrant":
+					if kind == "eu_group" or kind == "eu_caption" or kind == "note":
+						col = 0
+						var band: Rect2 = item["rect"]
+						assert_almost_eq(band.position.x, 24.0, 0.01,
+							"an entrant band left the margin at %s" % vp)
+						assert_almost_eq(band.size.x, vp.x - 48.0, 0.01,
+							"an entrant band lost its width at %s" % vp)
+					continue
+				var rect: Rect2 = item["rect"]
+				assert_almost_eq(rect.position.x,
+					TestPanelGrid.cell_x(col, cols, cell_w), 0.01,
+					"an entrant row left its column at %s" % vp)
+				col += 1
+				if col >= cols:
+					col = 0
+			layout["tab"] = "rankings"
+			layout["rankings"] = [{"rank": 1, "association": "ENG", "five_year": 100.0,
+				"this_season": 20.0, "places_now": 4, "places_next": 3}]
+			var rank_items: Array = LeagueEuropeStage.new().layout(vp, layout)
+			var ranks := 0
+			for raw in rank_items:
+				var item: Dictionary = raw
+				if str(item.get("kind", "")) != "eu_rank":
+					continue
+				var rect: Rect2 = item["rect"]
+				assert_almost_eq(rect.position.x, 24.0, 0.01,
+					"a coefficient row left the margin at %s" % vp)
+				assert_almost_eq(rect.size.x, vp.x - 48.0, 0.01,
+					"a coefficient row lost its width at %s" % vp)
+				ranks += 1
+			assert_eq(ranks, 1, "the rankings tab lost its row at %s" % vp)
+			layout["tab"] = "table"
+			layout["table"] = [{"club_id": "ENG-ARS1", "position": 1}]
+			var table_items: Array = LeagueEuropeStage.new().layout(vp, layout)
+			var table_want: float = maxf(vp.x - 48.0, LeagueEuropeTable.MIN_ROW_W)
+			for raw in table_items:
+				var item: Dictionary = raw
+				var kind := str(item.get("kind", ""))
+				if kind != "eu_head" and kind != "eu_row":
+					continue
+				var rect: Rect2 = item["rect"]
+				assert_almost_eq(rect.position.x, 24.0, 0.01,
+					"a league-phase table band left the margin at %s" % vp)
+				assert_almost_eq(rect.size.x, table_want, 0.01,
+					"a league-phase table band lost its width at %s" % vp)
+		seen.append(row)
+	TestPanelGrid.sync(1.0)
+	assert_eq(seen[0], seen[1], "the stage grid moved with display density")
+
+
 func test_wizard_uefa_toggle_and_europe_press_route() -> void:
 	var fake := DoorFake.new()
 	LeagueDoors.press(fake, "wuefa")

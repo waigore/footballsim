@@ -176,6 +176,32 @@ func test_the_tier_graph_chains_spain() -> void:
 		[["LL", "LL2"], ["LL2", "LL3"], ["LL3", "LL4"]], "the Spanish chain is not three links")
 
 
+func test_the_nation_scope_owns_the_spanish_pairs() -> void:
+	for pair in [["LL2", "LL3"], ["LL3", "LL4"]]:
+		assert_true(GeometrySpainScopes.is_pair(str(pair[0]), str(pair[1])),
+			"%s and %s are not a Spanish cascade pair" % [str(pair[0]), str(pair[1])])
+	for pair in [["LL", "LL2"], ["LL2", "LL4"], ["LL4", "LL3"], ["SA", "SB"]]:
+		assert_false(GeometrySpainScopes.is_pair(str(pair[0]), str(pair[1])),
+			"%s and %s were read as a Spanish cascade pair" % [str(pair[0]), str(pair[1])])
+	assert_eq(GeometrySpainScopes.pyramid_breaches(["LL", "LL2"]), [],
+		"an inactive Spanish cascade reported pyramid breaches")
+	assert_eq(GeometrySpainScopes.pyramid_breaches(["SA", "SB"]), [],
+		"a non-Spanish pair reported Spanish cascade breaches")
+	var current = _fresh()
+	assert_eq(GeometrySpainScopes.pyramid_breaches(["LL2", "LL3"]), [],
+		"the clean Spanish cascade reported pyramid breaches")
+	PLDatabase.execute(
+		"UPDATE league_rules SET relegation_places = 5 WHERE competition_id = 'LL2';")
+	var found := GeometrySpainScopes.pyramid_breaches(["LL2", "LL3"])
+	var ids: Array = []
+	for raw in found:
+		var row: Dictionary = raw
+		ids.append(str(row.get("id", "")))
+	assert_true(ids.has("C-GEOM-09"),
+		"an unbalanced Spanish cascade was not reported: %s" % JSON.stringify(found))
+	current.close()
+
+
 func test_every_spanish_tier_has_its_own_rules_row() -> void:
 	var ll := LeagueRules.template("LL")
 	var ll2 := LeagueRules.template("LL2")

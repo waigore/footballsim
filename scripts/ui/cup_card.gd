@@ -15,6 +15,8 @@ const LINE_Y := 48.0
 
 var complete := false
 
+var pending := false
+
 var _stripe: ColorRect = null
 var _name: Label = null
 var _full: Label = null
@@ -82,7 +84,7 @@ func _build(pill_box: StyleBoxFlat) -> void:
 
 func show_cup(cup: Dictionary, winner: Dictionary = {}) -> void:
 	var winner_flag: Texture2D = winner.get("flag", null) as Texture2D
-	var pending := bool(cup.get("pending_draw", false))
+	pending = bool(cup.get("pending_draw", false))
 	complete = bool(cup.get("complete", false))
 	_stripe.color = UiTheme.color(&"gold") if pending else UiTheme.color(&"panel_light")
 	_name.text = str(cup.get("name", ""))
@@ -108,12 +110,29 @@ func settle() -> void:
 	_stripe.size = Vector2(STRIPE_W, maxf(h - 16.0, 0.0))
 	var stage_w: float = UiTheme.bold().get_string_size(_stage.text, HORIZONTAL_ALIGNMENT_LEFT,
 		-1, STAGE_SIZE).x + PILL_PAD
-	_pill.position = Vector2(maxf(w - EDGE - stage_w, INSET), 12.0)
+	var pill_x: float = maxf(w - EDGE - stage_w, INSET)
+	_pill.position = Vector2(pill_x, 12.0)
 	_pill.size = Vector2(stage_w, PILL_H)
 	_stage.position = Vector2.ZERO
 	_stage.size = Vector2(stage_w, PILL_H)
-	LeafText.place(_name, Vector2(INSET, 26.0), NAME_SIZE, maxf(w - EDGE - INSET, 40.0))
-	LeafText.place_right(_full, Vector2(maxf(_pill.position.x - 8.0, INSET + 40.0), 25.0), FULL_SIZE)
+	var name_room: float = maxf(pill_x - 8.0 - INSET, 40.0)
+	LeafText.place(_name, Vector2(INSET, 26.0), NAME_SIZE, name_room)
+	var name_w: float = minf(UiTheme.bold().get_string_size(_name.text,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE).x, name_room)
+	var full_end: float = maxf(pill_x - 8.0, INSET + 40.0)
+	var full_room: float = full_end - (INSET + name_w)
+	_full.visible = full_room >= 8.0
+	_full.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_full.clip_text = true
+	_full.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if _full.visible:
+		_full.add_theme_font_size_override("font_size", FULL_SIZE)
+		var full_ascent: float = UiTheme.medium().get_ascent(FULL_SIZE)
+		_full.position = Vector2(full_end - full_room, 25.0 - full_ascent)
+		_full.size = Vector2(full_room, float(FULL_SIZE) * 1.4)
 	var line_x: float = INSET + (EntityLabel.icon_size(12.0).x + 6.0 if complete else 0.0)
 	LeafText.place(_line, Vector2(line_x, LINE_Y), LINE_SIZE, maxf(w - EDGE - line_x, 40.0))
-	LeafText.place(_hint, Vector2(INSET, h - 12.0), HINT_SIZE, maxf(w - EDGE - INSET, 40.0))
+	var hint_room: float = maxf(w - EDGE - INSET, 40.0)
+	if pending:
+		hint_room = maxf(w - minf(LeagueCupsSheet.DRAW_W, w * 0.34) - 18.0 - INSET, 40.0)
+	LeafText.place(_hint, Vector2(INSET, h - 12.0), HINT_SIZE, hint_room)
