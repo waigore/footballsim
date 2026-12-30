@@ -4,9 +4,14 @@ extends RefCounted
 
 const SEED := 4421
 const BASE := "_base.sqlite"
+const WORLD := "_world_base.sqlite"
+const WORLD_SEED := 4428
 
 var save_dir := ""
 var cache_dir := ""
+var world_dir := ""
+var world_cache := ""
+var world_ready := false
 var opened: Array = []
 var ok := false
 
@@ -14,6 +19,8 @@ var ok := false
 func setup() -> void:
 	save_dir = TestScratch.dir("saves_fast_detail_2884")
 	cache_dir = TestScratch.dir("cache_fast_detail_2884")
+	world_dir = TestScratch.dir("saves_fast_world_2884")
+	world_cache = TestScratch.dir("cache_fast_world_2884")
 	SeasonAdvanceConstraints.assert_on_breach = false
 	ConstraintOracles.assert_on_breach = false
 	PLDatabase.cache_dir = cache_dir
@@ -33,6 +40,7 @@ func setup() -> void:
 	TestSeasonMint.snapshot(base, save_dir, BASE)
 	base.close()
 	ok = true
+	_build_world()
 
 
 func teardown() -> void:
@@ -52,9 +60,79 @@ func teardown() -> void:
 func _clean() -> void:
 	TestScratch.clear(save_dir)
 	TestScratch.clear(cache_dir)
+	TestScratch.clear(world_dir)
+	TestScratch.clear(world_cache)
+
+
+func _build_world() -> void:
+	world_ready = false
+	TestScratch.save_dir = world_dir
+	PLDatabase.cache_dir = world_cache
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+	var base = LeagueSeason.create("Fast Rollover World", "generated", "", WORLD_SEED,
+		["PL", "CH", "BSA"])
+	if base == null:
+		TestScratch.save_dir = save_dir
+		PLDatabase.cache_dir = cache_dir
+		return
+	_strip_fast(base, ["CH", "BSA"])
+	mark_fast(base, ["CH", "BSA"])
+	TestSeasonMint.snapshot(base, world_dir, WORLD)
+	base.close()
+	world_ready = true
+	TestScratch.save_dir = save_dir
+	PLDatabase.cache_dir = cache_dir
+
+
+func _strip_fast(season, ids: Array) -> void:
+	var marks := ConstraintCommon.marks(ids.size())
+	var binds: Array = []
+	for raw in ids:
+		binds.append(str(raw))
+	var clubs: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE stub = 0 AND competition_id IN (" + marks + ");",
+			binds):
+		clubs.append(str(row["id"]))
+	if clubs.is_empty():
+		return
+	var club_marks := ConstraintCommon.marks(clubs.size())
+	PLDatabase.execute("DELETE FROM club_finance WHERE club_id IN (" + club_marks + ");",
+		clubs)
+	PLDatabase.execute("DELETE FROM club_academy WHERE club_id IN (" + club_marks + ");",
+		clubs)
+	PLDatabase.execute("DELETE FROM club_seat WHERE club_id IN (" + club_marks + ");", clubs)
+	PLDatabase.execute("DELETE FROM player_registration WHERE club_id IN (" + club_marks
+		+ ");", clubs)
+	PLDatabase.execute(
+		"DELETE FROM player_development_history WHERE player_id IN "
+		+ "(SELECT id FROM player WHERE club_id IN (" + club_marks + "));", clubs)
+	PLDatabase.execute(
+		"DELETE FROM player_development WHERE player_id IN "
+		+ "(SELECT id FROM player WHERE club_id IN (" + club_marks + "));", clubs)
+	PLDatabase.execute("UPDATE player SET squad = '' WHERE club_id IN (" + club_marks + ");",
+		clubs)
+	PLDatabase.execute("UPDATE club SET formation = '' WHERE id IN (" + club_marks + ");",
+		clubs)
+	PLRepository.shared().invalidate()
+	season.save.reload()
+
+
+func world(name: String):
+	if not world_ready:
+		return null
+	TestScratch.save_dir = world_dir
+	PLDatabase.cache_dir = world_cache
+	var season = TestSeasonMint.restore(world_dir, name, WORLD)
+	if season != null:
+		opened.append(season)
+	return season
 
 
 func restore(name: String):
+	TestScratch.save_dir = save_dir
+	PLDatabase.cache_dir = cache_dir
 	var season = TestSeasonMint.restore(save_dir, name, BASE)
 	if season != null:
 		opened.append(season)
@@ -403,3 +481,82 @@ func _activation_of(save) -> Dictionary:
 		"conmebol": LeagueConmebol.active_ids(save),
 		"afc": LeagueAfc.active_ids(save),
 	}
+
+
+func club_ids_of(competition_id: String) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE stub = 0 AND competition_id = ? ORDER BY id;",
+			[competition_id]):
+		out.append(str(row["id"]))
+	return out
+
+
+func standings_ids(season, competition_id: String) -> Array:
+	var out: Array = []
+	for row in season.record.standings.table(competition_id):
+		out.append(str((row as Dictionary)["club_id"]))
+	return out
+
+
+func rollover(season) -> Dictionary:
+	var hemisphere := SeasonHemisphere.finished_cycle(season)
+	if hemisphere == "":
+		return {"ok": false, "reason": "season_open"}
+	var played := SeasonHemisphereRollover.index_of(season.save, hemisphere)
+	var plan := {
+		"hemisphere": hemisphere,
+		"competitions": SeasonHemisphere.competitions(season, hemisphere),
+		"played_index": played, "index": played + 1,
+		"played_label": SeasonHemisphereRollover.label_of(season.save, hemisphere),
+		"from_date": str(season.save.current_date()),
+	}
+	return SeasonRolloverRun.new(season, plan).run()
+
+
+func first_player_of(club_id: String) -> String:
+	return str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? ORDER BY id LIMIT 1;",
+		[club_id]).get("id", ""))
+
+
+func club_competition(club_id: String) -> String:
+	return str(PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;",
+		[club_id]).get("competition_id", ""))
+
+
+func finance_row(club_id: String) -> Dictionary:
+	return PLDatabase.row(
+		"SELECT cash, revenue_base, wage_budget, updated_on FROM club_finance "
+		+ "WHERE club_id = ?;", [club_id])
+
+
+func academy_rows(club_id: String) -> int:
+	return count("SELECT COUNT(*) AS n FROM club_academy WHERE club_id = ?;", [club_id])
+
+
+func job_seats(club_id: String) -> int:
+	return count("SELECT COUNT(*) AS n FROM club_seat WHERE club_id = ?;", [club_id])
+
+
+func development_rows(club_id: String) -> int:
+	return count(
+		"SELECT COUNT(*) AS n FROM player_development d JOIN player p ON p.id = d.player_id "
+		+ "WHERE p.club_id = ?;", [club_id])
+
+
+func registration_rows(club_id: String, competition_id: String) -> int:
+	return count(
+		"SELECT COUNT(*) AS n FROM player_registration WHERE club_id = ? "
+		+ "AND competition_id = ?;", [club_id, competition_id])
+
+
+func club_formation(club_id: String) -> String:
+	return str(PLDatabase.row("SELECT formation FROM club WHERE id = ?;",
+		[club_id]).get("formation", ""))
+
+
+func starters(club_id: String) -> int:
+	return count(
+		"SELECT COUNT(*) AS n FROM player WHERE club_id = ? AND squad = 'starters';",
+		[club_id])

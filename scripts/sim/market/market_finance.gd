@@ -57,6 +57,31 @@ static func bootstrap(save: LeagueSave) -> Dictionary:
 	return {"ok": true, "skipped": false, "clubs": written}
 
 
+static func ensure_club(save: LeagueSave, club: Dictionary,
+		season_index: int = -1) -> bool:
+	if save == null or not save.ensure_open() or not available():
+		return false
+	var club_id := str(club.get("id", ""))
+	if club_id == "":
+		return false
+	if not PLDatabase.row("SELECT 1 AS n FROM club_finance WHERE club_id = ?;",
+			[club_id]).is_empty():
+		return false
+	var date := save.current_date()
+	var cid := str(club.get("competition_id", ""))
+	var revenue := MarketWages.revenue_anchor(club)
+	var clubs := int(save.rules_for(cid).get("clubs", 20))
+	var index := season_index if season_index >= 0 else save.season_index()
+	var written := PLDatabase.execute(
+		"INSERT INTO club_finance (club_id, cash, reputation, revenue_base, wage_budget, "
+		+ "updated_on, season_index) VALUES (?, ?, ?, ?, ?, ?, ?);",
+		[club_id, MarketPurse.opening(revenue, cid, clubs),
+		MarketPurse.reputation(revenue, 0, clubs), revenue, MarketWages.wage_budget(club),
+		date, index])
+	invalidate()
+	return written
+
+
 static func club(club_id: String) -> Dictionary:
 	if club_id == "" or not available():
 		return {}
