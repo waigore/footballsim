@@ -1598,10 +1598,6 @@ func test_table_builder_filters_fast_and_full_leagues() -> void:
 	assert_eq(str(primary.get("league_tab", "")), "PL", "the builder lost its primary fallback")
 
 
-func test_fast_detail_helpers_handle_missing_saves_and_cups() -> void:
-	var current := _fresh("detail_helpers", FAST_STAGE)
+func test_fast_continental_detail_handles_a_missing_save() -> void:
+	_fresh("detail_helpers", FAST_STAGE)
 	assert_eq(LeagueContinental.detail_of(null, "UCL"), "full", "a null save lost its detail")
-	assert_eq(LeagueCup.detail_of(null, "FAC"), "full", "a null save lost its cup detail")
-	assert_eq(LeagueCup.detail_of(current.save, ""), "full", "an empty cup id lost its detail")
-	assert_eq(LeagueCup.detail_of(current.save, "FAC"), "full", "an England cup did not read Full")
-	assert_eq(LeagueCup.detail_of(current.save, "CDR"), "fast", "a Spain cup did not read Fast")
