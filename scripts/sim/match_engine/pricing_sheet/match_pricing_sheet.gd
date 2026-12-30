@@ -2,10 +2,10 @@ class_name MatchPricingSheet
 extends RefCounted
 
 
-const XG_SCALE := 0.36
+const XG_SCALE := 0.50
 const XG_CONTEST_ELASTICITY := 0.13
 const XG_HOME_EDGE := 0.0
-const UNDERDOG_OPENNESS := 1.0
+const UNDERDOG_OPENNESS := 1.5
 const XG_ON_TARGET_BASE := 0.26
 const PENALTY_BASE := 0.76
 const PENALTY_PER_SHOOTING := 0.0018
