@@ -21,14 +21,7 @@ func open(screen: Object, state_in: Dictionary = {}) -> void:
 		state = WikiSquadColumns.default_state()
 	if screen == null:
 		return
-	if screen.get("interest") != null and screen.interest.is_open():
-		screen.interest.close()
-	if screen.get("jump") != null and screen.jump.is_open():
-		screen.jump.close()
-	if screen.get("search") != null:
-		var search: SearchFocus = screen.search
-		if search.state.open or search.focused:
-			search.blur()
+	WikiPickerChrome.dismiss_overlays(screen, true, false)
 
 
 func close() -> void:

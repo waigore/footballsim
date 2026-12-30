@@ -64,14 +64,7 @@ func open(screen: Object) -> bool:
 	_screen = screen
 	list_open = true
 	scroll = 0.0
-	if screen.get("interest") != null and screen.interest.is_open():
-		screen.interest.close()
-	if screen.get("picker") != null and screen.picker.is_open():
-		screen.picker.close()
-	if screen.get("search") != null:
-		var search: SearchFocus = screen.search
-		if search.state.open or search.focused:
-			search.blur()
+	WikiPickerChrome.dismiss_overlays(screen, false, true)
 	return true
 
 
@@ -104,19 +97,13 @@ func layout(vp: Vector2) -> Dictionary:
 	var rows := sections(_screen)
 	var touch: bool = bool(_screen.touch) if _screen != null else true
 	var row_h: float = ROW_TOUCH if touch else ROW_DESK
-	var compact := HudLayout.is_compact(vp)
-	var has_strip := false
-	if _screen != null and _screen.get("strip") != null:
-		has_strip = not (_screen.strip as WikiPageStrip).chips.is_empty()
-	var nav_h: float = WikiNavBand.height_at(_screen, vp)
-	var body := WikiHeader.body_rect(vp, compact, touch, has_strip, nav_h, true,
-		WikiHeader.crumbs_present(_screen))
+	var body := WikiPickerChrome.body_rect(_screen, vp, true,
+		WikiHeader.crumbs_present(_screen), true)
 	var panel_w: float = minf(body.size.x, MAX_PANEL_W)
 	var content_h: float = float(rows.size()) * (row_h + GAP) - GAP if not rows.is_empty() \
 		else 0.0
 	var panel_h: float = minf(content_h + PAD * 2.0, body.size.y)
-	var panel := Rect2(body.position.x + (body.size.x - panel_w) * 0.5, body.position.y,
-		panel_w, maxf(panel_h, 80.0))
+	var panel := WikiPickerChrome.centered_panel(body, body.position.y, panel_w, panel_h)
 	var list := Rect2(panel.position.x + PAD, panel.position.y + PAD,
 		maxf(panel.size.x - PAD * 2.0, 40.0), maxf(panel.size.y - PAD * 2.0, 40.0))
 	var max_scroll := maxf(content_h - list.size.y, 0.0)
@@ -175,8 +162,7 @@ func paint_list(screen: Object, view: WikiChromeView, vp: Vector2) -> void:
 	var panel: Rect2 = built["panel"]
 	var list: Rect2 = built["list"]
 	var usable: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
-	view.fill(Rect2(0.0, panel.position.y, vp.x, maxf(usable - panel.position.y, 0.0)), UiTheme.color(&"scrim"))
-	view.panel(panel, UiChrome.C_PANEL, 8, Color(1.0, 1.0, 1.0, 0.18), 1)
+	WikiPickerChrome.paint_scrim_and_panel(view, vp, panel, UiChrome.C_PANEL, usable)
 	var hover: Vector2 = screen.mouse
 	for raw in built["items"]:
 		var item: Dictionary = raw
@@ -192,12 +178,5 @@ func paint_list(screen: Object, view: WikiChromeView, vp: Vector2) -> void:
 		view.label(Vector2(list.position.x + 10.0, baseline),
 			WikiChrome.fit(UiTheme.bold(), str(item["text"]), 12, list.size.x - 20.0), 12, true,
 			WikiChrome.TEXT)
-	var max_scroll: float = built["max_scroll"]
-	if max_scroll > 0.01:
-		var track := Rect2(panel.end.x - PAD + 2.0, list.position.y, 3.0, list.size.y)
-		view.fill(track, Color(1.0, 1.0, 1.0, 0.07))
-		var frac: float = clampf(list.size.y / maxf(float(built["content_h"]), 1.0), 0.08, 1.0)
-		var thumb_h: float = maxf(track.size.y * frac, 12.0)
-		var offset: float = clampf(scroll / maxf(max_scroll, 0.001), 0.0, 1.0)
-		view.fill(Rect2(track.position.x, track.position.y + (track.size.y - thumb_h) * offset,
-			3.0, thumb_h), Color(1.0, 1.0, 1.0, 0.34))
+	WikiPickerChrome.paint_track(view, panel.end.x - PAD + 2.0, list,
+		float(built["content_h"]), float(built["max_scroll"]), scroll)
