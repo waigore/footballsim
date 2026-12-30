@@ -2,6 +2,12 @@ class_name LeagueReportView
 extends RefCounted
 
 
+const SUMMARY_NOTE := (
+	"Summary-only result (Fast Sim) — no match events or goal clips recorded. "
+	+ "Follow a club or mark Watch to run future fixtures in Full detail."
+)
+
+
 static func build(screen: Object, state: Dictionary) -> Dictionary:
 	if not (screen.state.roundup as Array).is_empty():
 		return _roundup(screen, state)
@@ -54,8 +60,15 @@ static func _card(screen: Object, state: Dictionary) -> Dictionary:
 	var events: Array = card.get("events", [])
 	var summary := int(fx.get("summary_only", 0)) == 1
 	var story := {} if summary else MatchStorylines.story(fx, events)
+	var caption := ""
+	var note := ""
+	if summary:
+		caption = str(card.get("summary_caption", ""))
+		if caption == "":
+			caption = LeagueSeasonReport.SUMMARY_CATCHUP
+		note = SUMMARY_NOTE
 	return {
-		"fixture": fx, "events": events,
+		"fixture": fx, "events": [] if summary else events,
 		"highlights": [] if summary else card.get("highlights", []),
 		"day": str(fx.get("kickoff", "")),
 		"match_story": story,
@@ -63,4 +76,7 @@ static func _card(screen: Object, state: Dictionary) -> Dictionary:
 		"player_interests": state.get("player_interests", []),
 		"touch": bool(screen.touch),
 		"clip_loading": bool(screen.clip_loading),
+		"summary_only": summary,
+		"summary_caption": caption,
+		"summary_note": note,
 	}

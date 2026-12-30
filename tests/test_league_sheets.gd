@@ -1290,19 +1290,31 @@ func test_a_summary_only_report_renders_header_only_without_clips_or_story() -> 
 	fx["competition_id"] = "PL"
 	var screen := FakeReportScreen.new()
 	screen.state["report"] = {"fixture": fx, "events": [],
-		"highlights": [{"goal_index": 0, "fixture_id": str(fx["id"])}]}
+		"highlights": [{"goal_index": 0, "fixture_id": str(fx["id"])}],
+		"summary_caption": "CHAMPIONSHIP · FAST SIM"}
 	var view := LeagueReportView._card(screen, screen.state)
 	assert_eq((view.get("events", []) as Array).size(), 0, "a summary report grew events")
 	assert_eq((view.get("highlights", []) as Array).size(), 0,
 		"a summary report kept goal clips")
 	assert_true((view.get("match_story", {}) as Dictionary).is_empty(),
 		"a summary report grew a story block")
+	assert_true(bool(view.get("summary_only", false)), "a summary report lost its summary flag")
+	assert_eq(str(view.get("summary_caption", "")), "CHAMPIONSHIP · FAST SIM",
+		"a summary report lost its competition caption")
+	assert_eq(str(view.get("summary_note", "")), LeagueReportView.SUMMARY_NOTE,
+		"a summary report lost its plain-English note")
 	var items: Array = LeagueReportSheet.new().layout(Vector2(1280, 720), view)
+	var notes: Array = []
 	for item in items:
 		var kind := str((item as Dictionary).get("kind", ""))
 		assert_ne(kind, "event", "a summary report laid out an event row")
 		assert_ne(kind, "play", "a summary report laid out a clip button")
 		assert_ne(kind, "note", "a summary report laid out a warning row")
+		if kind == "summary":
+			notes.append(item)
+	assert_eq(notes.size(), 1, "a summary report laid out no plain-English note")
+	assert_eq(str((notes[0] as Dictionary).get("label", "")), LeagueReportView.SUMMARY_NOTE,
+		"a summary report note lost its copy")
 
 
 class FakeWizard extends RefCounted:
