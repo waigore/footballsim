@@ -3,7 +3,7 @@ extends RefCounted
 
 
 static func losers(competition_id: String, round_id: String) -> Array:
-	var cached: Variant = LeagueTieStore.QuietCache.losers_for(competition_id, round_id)
+	var cached: Variant = LeagueTieQuietCache.losers_for(competition_id, round_id)
 	if cached != null:
 		return (cached as Array).duplicate()
 	var out: Array = []

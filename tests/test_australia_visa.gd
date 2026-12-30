@@ -347,19 +347,9 @@ func test_the_club_page_reads_the_cap_and_offers_a_marquee_door() -> void:
 	var registration := WikiRegistration.summary(club)
 	assert_eq([int(registration["visa"]), int(registration["visa_cap"]),
 		int(registration["roster_min"])], [2, 5, 18], "the club page lost the visa readout")
-	var lines := WikiRegistration.australia_lines(registration)
-	var labels: Array = []
-	for line in lines:
-		labels.append(str((line as Array)[0]))
-	assert_eq(labels, ["ROSTER MIN", "VISA", "SALARY CAP", "HEADROOM", "MARQUEE"],
-		"the club page lost an Australian line")
-	assert_eq(str((lines[0] as Array)[1]), "18 · AT LEAST 2 GOALKEEPERS",
-		"the club page misstates the goalkeeper floor")
-	assert_true(str((lines[2] as Array)[1]).ends_with(" / A$3.0M"),
-		"the club page cap is not in Australian dollars")
-	assert_eq(str((lines[3] as Array)[1]), MarketCurrency.format(1500000 - 19 * 52000, "AUD"),
-		"the club page headroom does not match the cap")
-	assert_eq(WikiRegistration.australia_lines({"visa_cap": -1}), [],
+	assert_eq(WikiRegistration.australia_lines(registration), [],
+		"a comfortable Australian roster printed an attention row")
+	assert_eq(WikiRegistration.australia_lines({"visa_cap": -1}, {}), [],
 		"Australian lines leaked into another league")
 	var doors := WikiPlayerContract.registration_blocks(second, club)
 	assert_true(JSON.stringify(doors).contains("marquee:%s:%s" % [club, second]),
@@ -375,3 +365,38 @@ func test_the_club_page_reads_the_cap_and_offers_a_marquee_door() -> void:
 	assert_eq(stub.pages, 1, "the page did not refresh after the pin")
 	assert_eq(MarketDealCopy.reason(MarketSalaryCap.SALARY), "OVER THE SALARY CAP",
 		"the salary cap reason has no copy")
+
+
+func test_the_australian_summary_prints_used_over_min_only_when_tight() -> void:
+	_open()
+	var club := _club("AUS")
+	_make_list(club, 18, 0, 0)
+	var lines := WikiRegistration.australia_lines(WikiRegistration.summary(club))
+	assert_eq(lines, [["ROSTER MIN", "18 / MIN 18 · AT LEAST 2 GOALKEEPERS", false]],
+		"the tight roster floor row is wrong")
+	_make_list(club, 17, 4, 0)
+	lines = WikiRegistration.australia_lines(WikiRegistration.summary(club))
+	assert_eq(lines, [["VISA", "4 / MAX 5 · U20 0 / MAX 2", false]],
+		"the tight visa row is wrong")
+
+
+func test_the_australian_salary_cap_shows_at_ninety_percent_and_over() -> void:
+	_open()
+	var club := _club("AUS")
+	var ids := _make_list(club, 18, 2, 0)
+	for pid in ids:
+		_wage(str(pid), 1400)
+	var lines := WikiRegistration.australia_lines(WikiRegistration.summary(club))
+	assert_eq(lines.size(), 1, "the tight salary cap row is missing")
+	var tight := lines[0] as Array
+	assert_eq(str(tight[0]), "SALARY CAP", "the Australian salary row moved")
+	assert_eq(str(tight[1]), "%s / MAX %s" % [
+		MarketCurrency.format(1383200, "AUD"), MarketCurrency.format(1500000, "AUD")],
+		"the tight salary cap value is wrong")
+	assert_false(bool(tight[2]), "a legal salary cap printed emphasized")
+	for pid in ids:
+		_wage(str(pid), 1600)
+	lines = WikiRegistration.australia_lines(WikiRegistration.summary(club))
+	assert_true(str((lines[0] as Array)[1]).ends_with(" · OVER LIMIT"),
+		"the over salary cap lost its suffix")
+	assert_true(bool((lines[0] as Array)[2]), "the over salary cap lost its emphasis")

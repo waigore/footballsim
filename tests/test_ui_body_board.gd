@@ -454,6 +454,32 @@ func test_more_below_hides_at_the_padded_end_and_overflow_keeps_one_gap() -> voi
 	body.free()
 
 
+func test_the_scroll_cue_centres_across_a_wide_sheet_above_the_reserved_band() -> void:
+	var vp := Vector2(1600, 900)
+	var items: Array = LeagueStartSheet.new().wizard_layout(vp,
+		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
+			"regions_closed": ["south_america", "asia_oceania"]})
+	var body := _wizard_body(items, vp)
+	add_child(body)
+	body.cue = true
+	assert_true(body.can_scroll(), "the wide wizard does not overflow a 900-unit sheet")
+	body.layout_cue()
+	var cue := body.get_node("ScrollCue") as LeagueScrollCue
+	assert_true(cue.visible, "the wide wizard drew no cue that it continues")
+	assert_almost_eq(cue.position.x, 0.0, 0.01, "the scroll cue left the left edge")
+	assert_almost_eq(cue.size.x, vp.x, 0.01, "the scroll cue did not span the viewport width")
+	assert_gte(body._band_reserve, 56.0, "the reserved bottom band shrank")
+	assert_almost_eq(cue.size.y, body.size.y - body._band_reserve, 0.01,
+		"the scroll cue crossed the reserved bottom band")
+	var rule := cue.get_node("Rule") as ColorRect
+	assert_almost_eq(rule.position.x + rule.size.x * 0.5, vp.x * 0.5, 0.01,
+		"the scroll cue rule left the centre")
+	var label := cue.get_node("Label") as Label
+	assert_eq(label.text, "MORE BELOW", "the cue lost its label")
+	assert_almost_eq(label.size.x, vp.x, 0.01, "the cue label did not span the viewport")
+	body.free()
+
+
 func test_the_body_shows_edge_cues_only_while_more_content_waits() -> void:
 	var vp := Vector2(1280.0, 720.0)
 	var body := LeagueBody.new()

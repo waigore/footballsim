@@ -42,6 +42,16 @@ static func clear(grown: Rect2, rect: Rect2, hosts: Array, bounds: Rect2 = Rect2
 				rect.end.x - out.size.x)
 		else:
 			out.position.x = minf(maxf(out.position.x, other.end.x), rect.position.x)
+		if not other.intersects(out):
+			continue
+		if other.get_center().y >= rect.get_center().y:
+			out.position.y = maxf(minf(out.position.y, other.position.y - out.size.y),
+				rect.end.y - out.size.y)
+		else:
+			out.position.y = minf(maxf(out.position.y, other.end.y), rect.position.y)
+		if bounds.size != Vector2.ZERO:
+			out.position.y = clampf(out.position.y, bounds.position.y,
+				bounds.end.y - out.size.y)
 	return out
 
 

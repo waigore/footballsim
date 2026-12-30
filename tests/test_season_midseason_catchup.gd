@@ -121,6 +121,10 @@ func _assert_catchup_green(season, opening: String) -> void:
 		"SELECT COALESCE(MAX(n), 0) AS n FROM (SELECT COUNT(*) AS n FROM player_form "
 		+ "GROUP BY player_id);")
 	assert_true(form_max <= PlayerForm.LIMIT, "a player kept more than five form rows")
+	assert_false(PLDatabase.row(
+		"SELECT name FROM sqlite_master WHERE type = 'index' "
+		+ "AND name = 'player_form_recent_idx';").is_empty(),
+		"the catch-up left the player form index missing")
 	var case := _fixture_case(season, opening)
 	var report := LeagueSetupConstraints.scan("catchup", {"catchup_cases": [case]})
 	assert_true(bool(report.get("ok", false)),
@@ -277,6 +281,55 @@ func test_real_scores_are_used_only_for_aligned_seasons() -> void:
 		"a shifted-back season ran no fast simulation")
 
 
+func test_the_catch_up_step_owner_syncs_slice_metrics() -> void:
+	var state := {"summary": {"queries": 0, "wall_ms": 0, "worst_slice_ms": 0}}
+	SeasonMidseasonCatchupStep.sync_metrics(state, 11, 22, 33)
+	assert_eq(int(state.get("queries", 0)), 11, "the catch-up step lost the slice query count")
+	assert_eq(int(state.get("wall_ms", 0)), 22, "the catch-up step lost the slice wall time")
+	assert_eq(int(state.get("worst_slice_ms", 0)), 33, "the catch-up step lost the worst slice")
+	var summary: Dictionary = state["summary"]
+	assert_eq(int(summary.get("queries", 0)), 11, "the catch-up summary lost the query count")
+	assert_eq(int(summary.get("wall_ms", 0)), 22, "the catch-up summary lost the wall time")
+	assert_eq(int(summary.get("worst_slice_ms", 0)), 33,
+		"the catch-up summary lost the worst slice")
+	assert_eq(int(SeasonMidseasonCatchup.last_summary.get("queries", 0)), 11,
+		"the catch-up last summary lost the query count")
+	var bare := {}
+	SeasonMidseasonCatchupStep.sync_metrics(bare, 4, 5, 6)
+	assert_eq(int(bare.get("queries", 0)), 4, "a bare catch-up state lost the query count")
+	assert_eq(int(SeasonMidseasonCatchup.last_summary.get("worst_slice_ms", 0)), 6,
+		"the last summary lost the worst slice")
+
+
+func test_the_preload_and_league_stage_owners_advance_their_phases() -> void:
+	var preload_state := {"setup": "ready", "cache": SeasonMidseasonCache.new(),
+		"preload_chunks": [], "preload_index": 0}
+	SeasonMidseasonPreload.step(preload_state)
+	assert_true(bool(preload_state.get("preload_loaded", false)),
+		"the preload owner did not finish loading its chunks")
+	assert_eq(str(preload_state.get("phase", "")), "leagues",
+		"the preload owner did not hand off to the league stage")
+	assert_eq(int(preload_state.get("league_index", -1)), 0,
+		"the preload owner did not reset the league stage index")
+	var league_state := {"league_ids": [], "league_index": 0,
+		"flush": SeasonMidseasonFlush.new(null), "tables_locked": true}
+	SeasonMidseasonLeagueStage.step(league_state)
+	assert_eq(str(league_state.get("phase", "")), "cups",
+		"the league stage owner did not hand off to the cups stage")
+
+
+func test_a_finished_league_advances_without_a_cleanup_flush_round() -> void:
+	var state := {
+		"league_ids": ["L1", "L2"], "league_index": 0, "league_current": "L1",
+		"league_fixtures": [], "league_pos": 0, "league_split_checked": true,
+	}
+	SeasonMidseasonLeagueStage.step(state)
+	assert_eq(int(state.get("league_index", -1)), 1,
+		"a finished league did not advance to the next competition")
+	assert_eq(str(state.get("league_current", "stale")), "",
+		"a finished league kept its current competition id")
+
+
 func test_player_form_keeps_the_latest_five_by_kickoff() -> void:
 	var flush = SeasonMidseasonFlush.new(null)
 	var player := "player-form-date"
@@ -305,3 +358,54 @@ func test_player_form_keeps_the_latest_five_by_kickoff() -> void:
 	tied_kept.sort()
 	assert_eq(tied_kept, ["fx_b", "fx_c", "fx_d", "fx_e", "fx_f"],
 		"player form tie-break must use the fixture id")
+
+
+func test_persistent_form_store_keeps_latest_five_matches_and_touched_goals() -> void:
+	var store = SeasonMidseasonFormStore.new(3, true, {})
+	var ids := PackedStringArray(["p1", "p2", "", "p3"])
+	var defs := PackedByteArray([1, 0, 0, 1])
+	var goals := PackedInt32Array([0, 0, 0, 0])
+	goals[0] = 2
+	goals[3] = 1
+	var assists := PackedInt32Array([0, 0, 0, 0])
+	assists[1] = 1
+	for raw in [["fx_b", "2026-01-02"], ["fx_a", "2026-01-01"],
+			["fx_d", "2026-01-04"], ["fx_c", "2026-01-03"], ["fx_e", "2026-01-05"],
+			["fx_f", "2026-01-06"], ["fx_g", "2026-01-07"]]:
+		store.add_team("club-a", ids, defs, str(raw[0]), str(raw[1]),
+			PlayerForm.RESULT_WIN, true, goals, [0, 3], assists, [1])
+	store.add_team("club-a", ids, defs, "fx_old", "2025-12-31",
+		PlayerForm.RESULT_LOSS, false, goals, [0], assists, [])
+	var matches: Array = store.clubs["club-a"]["matches"]
+	assert_eq(matches.size(), PlayerForm.LIMIT, "the form store kept the wrong match count")
+	var kept: Array = []
+	for entry in matches:
+		kept.append(str(entry[0]))
+	assert_eq(kept, ["fx_c", "fx_d", "fx_e", "fx_f", "fx_g"],
+		"the form store kept the wrong latest five matches")
+	var latest: Array = matches[matches.size() - 1]
+	assert_eq(Array(latest[5]), [0, 2, 3, 1],
+		"the form store lost the touched goal pairs")
+	assert_eq(Array(latest[6]), [1, 1],
+		"the form store lost the touched assist pairs")
+
+
+func test_stats_store_accumulates_goals_from_touched_indices() -> void:
+	var stats = SeasonMidseasonStats.new(2)
+	var ids := PackedStringArray(["p1", "p2", "p3"])
+	var goals := PackedInt32Array([0, 0, 0])
+	goals[0] = 2
+	var assists := PackedInt32Array([0, 0, 0])
+	assists[1] = 1
+	stats.add_side("club-a", "BSA", ids, goals, [0], assists, [1])
+	stats.add_side("club-a", "BSA", ids, goals, [0], assists, [1])
+	stats.add_side("club-b", "BSA", ids, goals, [], assists, [])
+	var line: Array = stats.lines["club-a|BSA"]
+	assert_eq(int(line[3]), 2, "the stats store lost the appearance count")
+	var totals: PackedInt32Array = line[4]
+	var assist_totals: PackedInt32Array = line[5]
+	assert_eq(int(totals[0]), 4, "the stats store lost the accumulated goals")
+	assert_eq(int(totals[2]), 0, "the stats store counted an untouched player")
+	assert_eq(int(assist_totals[1]), 2, "the stats store lost the accumulated assists")
+	assert_eq(int((stats.lines["club-b|BSA"] as Array)[3]), 1,
+		"the stats store lost a separate club line")

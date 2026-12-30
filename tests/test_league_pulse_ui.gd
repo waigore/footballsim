@@ -564,3 +564,76 @@ func test_pulse_board_keeps_doors_above_cards_after_an_empty_view() -> void:
 	assert_lt(layer.get_index(), (board._buttons[1] as Node).get_index(),
 		"the card layer draws over its own door button")
 	board.free()
+
+
+func test_the_pulse_arc_grid_follows_the_responsive_grid() -> void:
+	var season = _fresh("grid_pulse")
+	_craft_mix(season)
+	var view := _view(season)
+	var arcs: Array = view.get("arcs", [])
+	assert_gte(arcs.size(), 3, "the grid probe built too few arcs")
+	var viewports := [DESK, Vector2(1280, 720), LANDSCAPE, PHONE]
+	var expected := [3, 2, 1, 1]
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestUiGridProbe.sync(density)
+		var per_density: Array = []
+		for i in range(viewports.size()):
+			var vp: Vector2 = viewports[i]
+			var tag := "at %s density %s" % [str(vp), str(density)]
+			var v := view.duplicate(true)
+			v["touch"] = vp.x < 980.0
+			var items := LeaguePulseSheet.new().layout(vp, v)
+			var grid := TestUiGridProbe.layout(vp)
+			var cols := int(grid["cols"])
+			var cell_w := float(grid["cell_w"])
+			assert_eq(cols, expected[i], "the pulse grid chose wrong columns %s" % tag)
+			var cards := _items_of(items, "pulse_card")
+			assert_eq(cards.size(), arcs.size(), "the pulse grid lost a card %s" % tag)
+			for j in range(cards.size()):
+				var item: Dictionary = cards[j]
+				var rect: Rect2 = item["rect"]
+				assert_almost_eq(rect.size.x, cell_w, 0.01,
+					"a pulse card width drifted %s" % tag)
+				assert_almost_eq(rect.position.x,
+					TestUiGridProbe.cell_x(j % cols, cols, cell_w), 0.01,
+					"a pulse card left its column %s" % tag)
+				assert_lte(rect.end.x, vp.x - 24.0 + 0.01,
+					"a pulse card ran past the margin %s" % tag)
+				for raw in PulseArcCard.door_items(item["arc"] as Dictionary, rect,
+						bool(v["touch"])):
+					assert_true(rect.encloses((raw as Dictionary)["rect"] as Rect2),
+						"a pulse door left its card %s" % tag)
+			for a in range(cards.size()):
+				for b in range(a + 1, cards.size()):
+					assert_false(((cards[a] as Dictionary)["rect"] as Rect2).intersects(
+						(cards[b] as Dictionary)["rect"] as Rect2),
+						"two pulse cards overlap %s" % tag)
+			per_density.append([cols, cell_w,
+				((cards[0] as Dictionary)["rect"] as Rect2).position.x])
+		seen.append(per_density)
+	TestUiGridProbe.sync(1.0)
+	assert_eq(seen[0], seen[1], "the pulse grid columns moved with display density")
+
+
+func test_the_league_networks_screen_is_registered_for_ux_vlm() -> void:
+	assert_eq(LeaguePose.reading_of("networks"), "transfers",
+		"the networks pose lost its reading")
+	assert_eq(LeaguePose.build_of("networks"), "networks",
+		"the networks pose lost its view builder")
+	assert_false(LeaguePose.primary_of("networks"),
+		"the networks pose claims a primary CONTINUE")
+	var sheets := LeagueSheets.new()
+	assert_true(sheets.has_sheet("networks"), "the networks sheet is not registered")
+	assert_true(LeagueViewBuilders.BUILDERS.has("networks"),
+		"the networks view builder is not registered")
+	var text := FileAccess.get_file_as_string("res://tools/ux_vlm/screens.yaml")
+	assert_true(text.contains("- id: league-networks"),
+		"league-networks is not in the screens catalogue")
+	assert_true(text.contains("title: Club Networks"),
+		"league-networks lost its catalogue title")
+	assert_true(text.contains("kind: browse"), "league-networks is not a browse screen")
+	for script in ["scripts/ui/league_networks_sheet.gd", "scripts/ui/league_networks_view.gd",
+			"scripts/ui/league_board_sheet.gd", "scripts/ui/league_market_pager.gd",
+			"scripts/ui/market_board.gd", "scripts/ui/market_board_rows.gd"]:
+		assert_true(text.contains(script), "the catalogue is missing %s" % script)

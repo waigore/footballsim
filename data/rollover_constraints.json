@@ -60,5 +60,17 @@
     "uefa_state",
     "interest",
     "market_scan"
+  ],
+  "fast_steps": [
+    "settle",
+    "archive",
+    "coefficients",
+    "calendar",
+    "age",
+    "contracts",
+    "clear_live",
+    "season_bump",
+    "cup_pools_reset",
+    "fixtures"
   ]
 }

@@ -66,6 +66,20 @@ class FakeWikiOverlayScreen:
 		return vp
 
 
+class FakeRadarScreen:
+	extends Control
+	var vp := Vector2.ZERO
+	var touch := false
+	var page_data := {}
+	var search = null
+	var interest = null
+	var jump = null
+	var picker = null
+
+	func design_vp() -> Vector2:
+		return vp
+
+
 static func setup() -> void:
 	_cache_dir = TestScratch.dir("cache_test_bottom_band")
 	_club_dir = TestScratch.dir("clubs_test_bottom_band")
@@ -218,6 +232,8 @@ static func surface_rects(sid: String, vp: Vector2, touch: bool) -> Array:
 			return _wiki_squad_picker_rects(vp, touch)
 		"wiki_jump":
 			return _wiki_jump_rects(vp, touch)
+		"wiki_radar_picker":
+			return _wiki_radar_picker_rects(vp, touch)
 		"status_bar":
 			return _status_bar_rects(vp)
 		"league_status_bar":
@@ -333,7 +349,7 @@ static func league_body_probe(vp: Vector2) -> Dictionary:
 
 static func custom_list_probe(vp: Vector2, touch: bool) -> Dictionary:
 	var rows: Array = []
-	for i in range(8):
+	for i in range(24):
 		var club := CustomClubDefaults.build("Club %d" % i,
 			CustomClubStature.DEFAULT_STATURE, CustomClubDefaults.NATION, i)
 		club["id"] = "probe_club_%d" % i
@@ -510,6 +526,23 @@ static func _wiki_jump_rects(vp: Vector2, touch: bool) -> Array:
 		out.append(_rect("item:%d" % int(item.get("index", 0)),
 			item["rect"] as Rect2))
 	jump.close()
+	return out
+
+
+static func _wiki_radar_picker_rects(vp: Vector2, touch: bool) -> Array:
+	var screen := FakeRadarScreen.new()
+	screen.vp = vp
+	screen.touch = touch
+	var root := _scratch_root(screen)
+	var picker := WikiRadarPicker.new()
+	picker.open(screen, "")
+	var built: Dictionary = picker.layout(vp)
+	var out: Array = [_rect("panel", built["panel"] as Rect2),
+		_rect("close", built["close"] as Rect2),
+		_rect("field", built["field"] as Rect2),
+		_rect("list", built["list"] as Rect2)]
+	picker.close()
+	_scratch_drop(root, screen)
 	return out
 
 

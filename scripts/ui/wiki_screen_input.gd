@@ -12,7 +12,20 @@ func _init(host: Control) -> void:
 func _flow_open() -> bool:
 	if _promote_open():
 		return true
+	if _radar_picker_open():
+		return true
 	return screen.ffp_clear != null and screen.ffp_clear.is_open()
+
+
+func _radar_picker():
+	if screen == null:
+		return null
+	return screen.get("radar_picker")
+
+
+func _radar_picker_open() -> bool:
+	var picker = _radar_picker()
+	return picker != null and picker.is_open()
 
 
 func _promote_open() -> bool:
@@ -75,6 +88,8 @@ func _tab_key(code: int, shift: bool = false) -> bool:
 
 
 func button_at(p: Vector2) -> String:
+	if _radar_picker_open():
+		return _radar_picker().button_at(p)
 	if _picker_open():
 		return _picker().button_at(p)
 	if _jump_open():
@@ -114,6 +129,10 @@ func search_open() -> bool:
 
 
 func scroll_by(delta: float, dx: float = 0.0) -> void:
+	if _radar_picker_open():
+		_radar_picker().scroll_by(delta)
+		screen.queue_redraw()
+		return
 	if _picker_open():
 		_picker().scroll_by(delta)
 		screen.queue_redraw()
@@ -148,6 +167,8 @@ func scroll_to(at: float) -> void:
 
 
 func wheel(event: InputEventMouseButton) -> bool:
+	if _radar_picker_open():
+		return false
 	if not event.pressed or _picker_open() or _jump_open():
 		return false
 	var horizontal := event.button_index == MOUSE_BUTTON_WHEEL_LEFT \
@@ -181,6 +202,8 @@ func tap(p: Vector2) -> bool:
 		return false
 	if screen.body == null:
 		return false
+	if WikiStatBlock.tap(screen, p):
+		return true
 	var door: String = screen.body.button_id(p)
 	if door != "":
 		screen.click(door)
@@ -193,6 +216,10 @@ func tap(p: Vector2) -> bool:
 
 
 func key(code: int, shift: bool = false) -> bool:
+	if _radar_picker_open():
+		_radar_picker().key(code)
+		screen.queue_redraw()
+		return true
 	if _picker_open():
 		if code == KEY_ESCAPE or code == KEY_BACKSPACE:
 			_picker().close()
@@ -224,6 +251,10 @@ func key(code: int, shift: bool = false) -> bool:
 	if edge(code):
 		return true
 	if _tab_key(code, shift):
+		return true
+	if str(screen.state.open_bar) != "" \
+			and (code == KEY_ESCAPE or code == KEY_BACKSPACE):
+		screen.sync.set_bar("close")
 		return true
 	if code == KEY_ESCAPE or code == KEY_BACKSPACE or code == KEY_LEFT:
 		screen.back()

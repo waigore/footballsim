@@ -25,7 +25,8 @@ static func _head(screen: Object, vp: Vector2) -> float:
 	var strip := false
 	if screen != null and screen.get("strip") != null:
 		strip = not (screen.strip as WikiPageStrip).chips.is_empty()
-	return float(WikiHeader.metrics(vp, compact, touch, strip)["head"])
+	return float(WikiHeader.metrics(vp, compact, touch, strip,
+		WikiHeader.crumbs_present(screen))["head"])
 
 
 static func _search_field(screen: Object, vp: Vector2) -> Rect2:

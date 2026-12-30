@@ -274,6 +274,35 @@ func test_the_overview_shows_four_archetype_examples_after_promote() -> void:
 		ys[snappedf(rect.position.y, 0.1)] = true
 	assert_eq(xs.size(), 2, "the desktop examples are not two columns")
 	assert_eq(ys.size(), 2, "the desktop examples are not two rows")
+	var wide := WikiBodyLayout.build(blocks, 1552.0, false)
+	var wide_cells: Array = []
+	for row in wide["rows"]:
+		if str(row.get("k", "")) == "curve" and bool(row.get("mini", false)):
+			wide_cells.append(row["rect"])
+	assert_eq(wide_cells.size(), 4, "the wide examples lost a curve")
+	var wide_xs := {}
+	var wide_ys := {}
+	for raw in wide_cells:
+		var rect: Rect2 = raw
+		wide_xs[snappedf(rect.position.x, 0.1)] = true
+		wide_ys[snappedf(rect.position.y, 0.1)] = true
+	assert_eq(wide_xs.size(), 3, "the wide examples are not three columns")
+	assert_eq(wide_ys.size(), 2, "the wide examples are not 3 + 1 rows")
+	var wide_w: float = (1552.0 - 24.0) / 3.0
+	for i in range(wide_cells.size()):
+		var rect: Rect2 = wide_cells[i]
+		assert_almost_eq(rect.position.x, float(i % 3) * (wide_w + 12.0), 0.01,
+			"a wide example left its grid column")
+	var grades: Array = [{"k": "kv", "wrap": true, "stack_compact": true, "items": [
+		["FACILITIES", "4 / 5", true, "Training ground quality."],
+		["COACHING", "3 / 5", true, "Coaching quality."],
+		["MENTORING", "2 / 5", true, "Mentoring quality."]]}]
+	var wide_grades := WikiBodyLayout.build(grades, 1552.0, false)
+	assert_eq(int((wide_grades["rows"][0] as Dictionary).get("cols", 0)), 3,
+		"the wide grade block is not three columns")
+	var stacked_grades := WikiBodyLayout.build(grades, 363.0, true)
+	assert_eq(int((stacked_grades["rows"][0] as Dictionary).get("cols", 0)), 1,
+		"the compact grade block did not stay one column")
 	var compact := WikiBodyLayout.build(blocks, 400.0, true)
 	mini.clear()
 	ys.clear()
@@ -453,3 +482,123 @@ func test_the_academy_block_reads_zero_developing_players_cleanly() -> void:
 				value = str((effect as Dictionary).get("value", ""))
 	assert_eq(value, "0 developing players",
 		"zero developing players should not read 0 of 0")
+
+
+func _sort_dev_table(page: Dictionary, table_id: String) -> Dictionary:
+	for raw in page.get("blocks", []):
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "table" \
+				and str(block.get("table_id", "")) == table_id:
+			return block
+	return {}
+
+
+func test_the_academy_table_sorts_by_role_and_phase_and_keeps_action_non_sortable() -> void:
+	var season := _fresh("Dev Academy Sort")
+	var youth := _academy_player()
+	PLDatabase.execute("UPDATE player SET age = 18, date_of_birth = '' WHERE id = ?",
+		[str(youth["id"])])
+	var club := str(youth["club_id"])
+	var page := WikiModel.page(WikiModel.TEAM, club, "SIMPLIFIED")
+	var tables := WikiTableChecks.tables(self, "team", page)
+	var table := _sort_dev_table(page, "team.academy")
+	assert_false(table.is_empty(), "the academy table lost its team.academy id")
+	assert_eq(table.get("col_ids", []),
+		["player", "role", "age", "ovr", "pot", "phase", "action"],
+		"the academy table column ids drifted")
+	assert_false(bool((table.get("sortable", []) as Array)[6]),
+		"the academy action column became sortable")
+	assert_true(WikiTableSort.next({}, [table], "team.academy", "action").is_empty(),
+		"the academy action column produced a sort choice")
+	WikiTableChecks.sorted_keys(self, table, "player", "asc")
+	WikiTableChecks.sorted_keys(self, table, "role", "asc")
+	WikiTableChecks.sorted_keys(self, table, "age", "desc")
+	WikiTableChecks.sorted_keys(self, table, "ovr", "desc")
+	WikiTableChecks.sorted_keys(self, table, "pot", "desc")
+	WikiTableChecks.sorted_keys(self, table, "phase", "asc")
+	for raw in table.get("rows", []):
+		var key: Variant = ((raw as Dictionary)["sort_keys"] as Array)[5]
+		if not WikiTableSort.is_empty(key):
+			assert_true(int(key) >= 0 and int(key) <= 2, "a phase rank left GROW..DECL")
+	var built := WikiBodyLayout.build(page.get("blocks", []), 900.0, false, false)
+	var head := {}
+	for raw in built["rows"]:
+		var row: Dictionary = raw
+		if str(row.get("k", "")) == "thead" \
+				and str(row.get("table_id", "")) == "team.academy":
+			head = row
+			break
+	assert_false(head.is_empty(), "the academy header was not laid out")
+	var node := WikiRow.new()
+	add_child(node)
+	node.size = Vector2(900.0, 22.0)
+	node.show_row(head, false)
+	assert_null(node.get_node_or_null("SortRule6"),
+		"the academy ACTION header drew a sort underline")
+	node.queue_free()
+	assert_false(tables.is_empty(), "the club page tables were not checked")
+
+
+func test_the_family_table_sorts_by_phase_and_trend_ranks() -> void:
+	Prefs.save_dev_view("FAMILY")
+	var season := _fresh("Dev Family Sort")
+	var youth := _academy_player()
+	var page := WikiModel.page(WikiModel.PLAYER, str(youth["id"]), "SIMPLIFIED")
+	Prefs.save_dev_view("OVERVIEW")
+	WikiTableChecks.tables(self, "player", page)
+	var table := _sort_dev_table(page, "player.development")
+	assert_false(table.is_empty(), "the family view lost its player.development table")
+	assert_eq(table.get("col_ids", []), ["family", "avg", "peak", "phase", "trend"],
+		"the family table column ids drifted")
+	WikiTableChecks.sorted_keys(self, table, "family", "asc")
+	WikiTableChecks.sorted_keys(self, table, "avg", "desc")
+	WikiTableChecks.sorted_keys(self, table, "peak", "desc")
+	WikiTableChecks.sorted_keys(self, table, "phase", "asc")
+	WikiTableChecks.sorted_keys(self, table, "trend", "asc")
+	WikiTableChecks.sorted_keys(self, table, "trend", "desc", false)
+	var seen_empty := false
+	for raw in table.get("rows", []):
+		var key: Variant = ((raw as Dictionary)["sort_keys"] as Array)[4]
+		if WikiTableSort.is_empty(key):
+			seen_empty = true
+			continue
+		assert_false(seen_empty, "an empty trend sorted above a real trend")
+		assert_true(int(key) >= 0 and int(key) <= 1, "a trend rank left the enum order")
+
+
+func test_the_academy_and_family_keys_rank_every_phase() -> void:
+	assert_eq(WikiTeamAcademy._phase_rank("GROW"), 0, "GROW did not rank 0")
+	assert_eq(WikiTeamAcademy._phase_rank("PEAK"), 1, "PEAK did not rank 1")
+	assert_eq(WikiTeamAcademy._phase_rank("DECL"), 2, "DECL did not rank 2")
+	assert_null(WikiTeamAcademy._phase_rank("—"), "a missing phase did not stay empty")
+	var season := _fresh("Dev Growth Ranks")
+	var youth := _academy_player()
+	var row := {"player_id": str(youth["id"]), "sub_exact": "{}"}
+	var growing: Array = WikiPlayerDevelopment._families(row, "ST", 27.0, 20.0)
+	var declining: Array = WikiPlayerDevelopment._families(row, "ST", 27.0, 40.0)
+	for group in [growing, declining]:
+		var table: Dictionary = (group as Array)[0]
+		assert_eq(str(table.get("table_id", "")), "player.development",
+			"a family table lost its table id")
+		assert_gt((table.get("rows", []) as Array).size(), 0, "a family table lost its rows")
+		for raw in table.get("rows", []):
+			var keys: Array = (raw as Dictionary).get("sort_keys", [])
+			assert_eq(keys.size(), 5, "a family row lost aligned sort keys")
+			assert_true(keys[3] != null and int(keys[3]) >= 0 and int(keys[3]) <= 2,
+				"a family phase rank left GROW..DECL")
+	var growing_phases: Array = []
+	var growing_trends: Array = []
+	for raw in (growing[0] as Dictionary).get("rows", []):
+		var keys: Array = (raw as Dictionary)["sort_keys"]
+		growing_phases.append(keys[3])
+		growing_trends.append(keys[4])
+	assert_true(growing_phases.has(0), "the growing families did not rank GROW")
+	assert_true(growing_trends.has(0), "the growing families did not rank their trend up")
+	var declining_phases: Array = []
+	var declining_trends: Array = []
+	for raw in (declining[0] as Dictionary).get("rows", []):
+		var keys: Array = (raw as Dictionary)["sort_keys"]
+		declining_phases.append(keys[3])
+		declining_trends.append(keys[4])
+	assert_true(declining_phases.has(2), "the declining families did not rank DECL")
+	assert_true(declining_trends.has(1), "the declining families did not rank their trend down")

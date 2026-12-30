@@ -300,20 +300,20 @@ func _play_ledger(competition_id: String, round_id: String) -> void:
 const PLANT_PATH := "res://data/uefa_access_plants.json"
 
 
-func test_the_registry_counts_the_eleven_predicates() -> void:
+func test_the_registry_counts_the_thirteen_predicates() -> void:
 	var counts := ConstraintRegistry.counts("uefa_access")
-	assert_eq(int(counts["total"]), 11, "the uefa-access registry should hold eleven predicates")
-	assert_eq(int(counts["checked"]), 11, "every tiered uefa-access predicate counts as checked")
+	assert_eq(int(counts["total"]), 13, "the uefa-access registry should hold thirteen predicates")
+	assert_eq(int(counts["checked"]), 13, "every tiered uefa-access predicate counts as checked")
 	assert_eq(int(counts["deferred"]), 0, "no uefa-access predicate is deferred")
 
 
 func test_the_oracle_names_its_scopes_and_ids() -> void:
 	var scopes: Array = UefaAccessConstraints.SCOPES
 	for scope in ["access", "composition", "pots", "ledger", "lag", "reserve", "priors",
-			"projection", "read_only"]:
+			"projection", "read_only", "window", "club_priors"]:
 		assert_true(scopes.has(scope), "the oracle lost the %s scope" % scope)
 	var ids: Array = UefaAccessConstraints.checked_ids()
-	assert_eq(ids.size(), 11, "the oracle lost a checked id")
+	assert_eq(ids.size(), 13, "the oracle lost a checked id")
 	for raw_id in ids:
 		assert_true(str(raw_id).begins_with("C-UEFA-"), "a checked id left the family")
 
@@ -361,7 +361,7 @@ func test_the_plants_are_known_shape() -> void:
 	var parsed: Variant = JSON.parse_string(text)
 	assert_true(parsed is Dictionary, "the plant corpus is not JSON")
 	var plants: Array = (parsed as Dictionary).get("plants", [])
-	assert_gte(plants.size(), 12, "the plant corpus lost a plant")
+	assert_gte(plants.size(), 18, "the plant corpus lost a plant")
 	var controls := 0
 	for plant in plants:
 		if bool((plant as Dictionary).get("miss", false)):
@@ -383,9 +383,18 @@ func test_every_scope_reads_green_on_a_clean_reading() -> void:
 		"projected": {"ENG-MCI1": "UCL|LP|place"},
 		"rollover": {"ENG-MCI1": "UCL|LP|place"},
 		"writes": 0,
+		"season_index": 0, "settled": false,
+		"association_window": {"start": -5, "end": -1},
+		"club_window": {"start": -5, "end": -1},
+		"seeded_priors": {
+			"association_five": {"ENG": 40.0},
+			"club_totals": {"A": 30.0, "B": 20.0, "C": 5.0, "D": 3.0},
+			"club_association": {"A": "ENG", "B": "ENG", "C": "ENG", "D": "ENG"},
+			"direct": ["A", "B"], "weak": ["C"], "reserve": ["D"],
+		},
 	}
 	for scope in ["access", "composition", "pots", "ledger", "lag", "reserve", "priors",
-			"projection", "read_only"]:
+			"projection", "read_only", "window", "club_priors"]:
 		var report := UefaAccessConstraints.scan(str(scope), clean)
 		assert_true(bool(report.get("ok", false)), "%s read red on a clean reading" % scope)
 	UefaAccessConstraints.assert_on_breach = true
@@ -405,6 +414,13 @@ func test_every_scope_can_report_its_breach() -> void:
 		"priors": {"shipped": {"UCL|Q1": 28}, "derived": {"UCL|Q1": 2}},
 		"projection": {"projected": {"ENG-MCI1": "UCL|LP|place"}},
 		"read_only": {"writes": 2},
+		"window": {"season_index": 0, "settled": false,
+			"association_window": {"start": -4, "end": 0},
+			"club_window": {"start": -5, "end": -1}},
+		"club_priors": {"seeded_priors": {
+			"association_five": {"ENG": 40.0}, "club_totals": {"A": 2.0},
+			"club_association": {"A": "ENG"},
+			"direct": ["A"], "weak": [], "reserve": []}},
 	}
 	for scope in readings.keys():
 		var report := UefaAccessConstraints.scan(str(scope), readings[scope])
@@ -440,6 +456,20 @@ func test_the_projection_plants_are_caught() -> void:
 	UefaAccessConstraints.assert_on_breach = true
 	ConmebolAccessConstraints.assert_on_breach = true
 	SeasonGeometryConstraints.assert_on_breach = true
+
+
+func test_the_window_and_prior_plants_are_caught() -> void:
+	UefaAccessConstraints.assert_on_breach = false
+	for spec in TestPlants.all("res://data/uefa_access_plants.json"):
+		var scope := TestPlants.scope(spec)
+		if scope != "window" and scope != "club_priors":
+			continue
+		var report := UefaAccessConstraints.scan(scope, TestPlants.overrides(spec))
+		assert_false(bool(report.get("ok", true)),
+			"the %s plant read green" % str((spec as Dictionary).get("name", "")))
+		assert_true(_ids(report).has(str(TestPlants.expected(spec)[0])),
+			"the %s plant named another predicate" % str((spec as Dictionary).get("name", "")))
+	UefaAccessConstraints.assert_on_breach = true
 
 
 func _ids(report: Dictionary) -> Array:

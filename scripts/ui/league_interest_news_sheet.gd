@@ -8,8 +8,6 @@ const CHIP_GAP := 8.0
 const CHIP_TOP := 8.0
 const CARD_H := 96.0
 const CARD_TOUCH_H := 104.0
-const CARD_GAP := 10.0
-const MIN_COL := 460.0
 
 
 var hints := DateHints.new()
@@ -86,9 +84,12 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			"rect": Rect2(24.0, y, vp.x - 48.0, 24.0)})
 		return items
 	var card_h: float = UiChrome.tap_h(CARD_H, touch) if not touch else CARD_TOUCH_H
-	var room: float = vp.x - 48.0
-	var cols := 2 if room >= MIN_COL * 2.0 + CARD_GAP else 1
-	var card_w: float = (room - CARD_GAP * float(cols - 1)) / float(cols)
+	var grid := ResponsiveGrid.layout(vp, ResponsiveGrid.MIN_COL_W, ResponsiveGrid.MAX_COLS,
+		ResponsiveGrid.GUTTER)
+	var cols := int(grid["cols"])
+	var card_w := float(grid["cell_w"])
+	var xs: Array = grid["xs"]
+	var gutter := float(grid["gutter"])
 	var top := y
 	var col := 0
 	var row_h := 0.0
@@ -96,7 +97,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		var card_h_event: float = card_h
 		if bool((event as Dictionary).get("saga", false)):
 			card_h_event = InterestNewsCard.measure_saga(event as Dictionary, card_w)
-		var card_x: float = 24.0 + float(col) * (card_w + CARD_GAP)
+		var card_x: float = float(xs[col])
 		var door := str((event as Dictionary).get("door", ""))
 		if door == "":
 			door = EntityLabel.club_door(str((event as Dictionary).get("club_id", "")))
@@ -106,10 +107,10 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		col += 1
 		if col >= cols:
 			col = 0
-			top += row_h + CARD_GAP
+			top += row_h + gutter
 			row_h = 0.0
 	if col > 0:
-		top += row_h + CARD_GAP
+		top += row_h + gutter
 	return items
 
 

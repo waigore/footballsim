@@ -18,6 +18,7 @@ const COUNTRY_CYCLES := {"Norway": NORWAY, "Sweden": SWEDEN}
 const YEAR_LEAGUES := {NORWAY: ["ELS", "OBO"], SWEDEN: ["ASV", "SUP"],
 	KOREA: ["KL1", "KL2"]}
 const KEY_LABEL := "season_label_%s"
+const KEY_INDEX := "season_index_%s"
 
 
 static func of(competition_id: String) -> String:
@@ -153,6 +154,18 @@ static func finished(season: LeagueSeason, hemisphere: String) -> bool:
 	return cups_done(season, hemisphere)
 
 
+static func fast_only(season: LeagueSeason, hemisphere: String) -> bool:
+	if season == null or season.save == null or hemisphere == "":
+		return false
+	var comps := competitions(season, hemisphere)
+	if comps.is_empty():
+		return false
+	for raw in comps:
+		if season.save.is_full(str(raw)):
+			return false
+	return true
+
+
 static func cups_done(season: LeagueSeason, hemisphere: String) -> bool:
 	for cid in cups(season, hemisphere):
 		var rounds := LeagueCup.rounds(str(cid))
@@ -165,10 +178,12 @@ static func cups_done(season: LeagueSeason, hemisphere: String) -> bool:
 	return true
 
 
-static func finished_cycle(season: LeagueSeason) -> String:
+static func finished_cycle(season: LeagueSeason, only_fast: bool = false) -> String:
 	if not multi_cycle(season):
 		return ""
 	for cycle in cycles(season):
+		if fast_only(season, str(cycle)) != only_fast:
+			continue
 		if finished(season, str(cycle)):
 			return str(cycle)
 	return ""
@@ -212,6 +227,13 @@ static func scoped(season: LeagueSeason, comps: Array, fn: Callable) -> Variant:
 	season.save.actives = actives
 	season.record.fixtures.scope = []
 	return out
+
+
+static func index_of(save: LeagueSave, hemisphere: String) -> int:
+	var key := KEY_INDEX % hemisphere
+	if save.meta.has(key):
+		return int(str(save.meta[key]))
+	return save.season_index()
 
 
 static func label(save: LeagueSave, hemisphere: String) -> String:

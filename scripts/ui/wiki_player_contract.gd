@@ -18,6 +18,7 @@ static func blocks(player_id: String, club_name: String, registered: String) -> 
 		["EMPLOYMENT", "FREE AGENT" if registered == "" else "CONTRACTED", false],
 		["CLAUSE", "NONE" if clause <= 0 else MarketWages.money(clause), false],
 	]
+	items = WikiStatCues.attach_kv(items, ["", "player.wage", "", "", ""], player_id)
 	var options := int(contract.get("option_years", 0))
 	if options > 0:
 		items.append(["OPTION", "+%d YR" % options, false])

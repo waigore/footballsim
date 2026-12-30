@@ -32,12 +32,10 @@ static func _head(parent: Control, row: Dictionary, palette: Dictionary) -> void
 	var base_w: float = maxf(parent.size.x - WikiTableLayout.open_space(row), 0.0)
 	for i in range(cols.size()):
 		var cw: float = base_w * float(widths[i])
-		if text_cols.has(i) or i == 0:
-			WikiRowPaint.text(parent, "Col%d" % i, 10, true, ink, str(cols[i]),
-				Vector2(x, 15.0), cw - 2.0)
-		else:
-			WikiRowPaint.text_right(parent, "Col%d" % i, 10, true, ink, str(cols[i]),
-				x + cw - 8.0, 15.0)
+		var label := str(cols[i])
+		var right: bool = not text_cols.has(i) and i != 0
+		var text_x: float = x + cw - 8.0 if right else x
+		_head_entry(parent, i, label, x, cw, right, ink, row, text_x, INF)
 		x += cw
 	WikiText.block(parent, "Rule", rule, Vector2(0.0, parent.size.y),
 		Vector2(parent.size.x, 1.0))
@@ -59,41 +57,99 @@ static func _head_abs(parent: Control, row: Dictionary, palette: Dictionary) -> 
 		else Color(1, 1, 1, 0.10)
 	if sx <= 0.0:
 		for i in range(cols.size()):
-			_head_cell(parent, i, str(cols[i]), float(prefix[i]), float(widths[i]),
+			_head_abs_cell(parent, row, i, float(prefix[i]), float(widths[i]),
 				text_cols, ink, limit)
 	else:
 		for i in range(pinned, cols.size()):
 			var x := float(prefix[i]) - sx
 			if x + float(widths[i]) <= pin_w or x >= limit:
 				continue
-			_head_cell(parent, i, str(cols[i]), x, float(widths[i]), text_cols, ink, limit)
+			_head_abs_cell(parent, row, i, x, float(widths[i]), text_cols, ink, limit)
 		if pinned > 0:
 			WikiText.block(parent, "PinBg", _base_bg(palette), Vector2.ZERO,
 				Vector2(pin_w, parent.size.y))
 			for i in range(pinned):
-				_head_cell(parent, i, str(cols[i]), float(prefix[i]), float(widths[i]),
-					text_cols, ink)
+				_head_abs_cell(parent, row, i, float(prefix[i]), float(widths[i]),
+					text_cols, ink, INF)
 			WikiText.block(parent, "PinRule", Color(1, 1, 1, 0.16), Vector2(pin_w, 0.0),
 				Vector2(1.0, parent.size.y))
 	WikiText.block(parent, "Rule", rule, Vector2(0.0, parent.size.y),
 		Vector2(parent.size.x, 1.0))
 
 
-static func _head_cell(parent: Control, i: int, label: String, x: float, cw: float,
-		text_cols: Array, ink: Color, limit: float = INF) -> void:
+static func _head_abs_cell(parent: Control, row: Dictionary, i: int, x: float, cw: float,
+		text_cols: Array, ink: Color, limit: float) -> void:
+	var cols: Array = row["cols"]
 	if x >= limit:
 		return
-	if text_cols.has(i) or i == 0:
-		var room: float = minf(cw - 8.0, limit - (x + 6.0))
+	var right: bool = not text_cols.has(i) and i != 0
+	var text_x: float = x + cw - 8.0 if right else x + 6.0
+	_head_entry(parent, i, str(cols[i]), x, cw, right, ink, row, text_x, limit)
+
+
+static func _sort_flags(row: Dictionary, i: int) -> Dictionary:
+	var col_ids: Array = row.get("col_ids", [])
+	var sortable: Array = row.get("sortable", [])
+	var col_id := str(col_ids[i]) if i < col_ids.size() else ""
+	var can: bool = col_id != "" and i < sortable.size() and bool(sortable[i])
+	var sort_col := str(row.get("sort_col", ""))
+	var dir := str(row.get("sort_dir", ""))
+	var active: bool = can and sort_col == col_id \
+		and (dir == WikiTableSort.DIR_ASC or dir == WikiTableSort.DIR_DESC)
+	return {"sortable": can, "active": active, "dir": dir}
+
+
+static func _head_entry(parent: Control, i: int, label: String, x: float, cw: float,
+		right: bool, ink: Color, row: Dictionary, text_x: float, limit: float) -> void:
+	var height: float = float((row.get("rect", Rect2()) as Rect2).size.y)
+	if height <= 0.0:
+		height = parent.size.y
+	var flags := _sort_flags(row, i)
+	var sortable: bool = bool(flags["sortable"])
+	var active: bool = bool(flags["active"])
+	var dir := str(flags["dir"])
+	var touch: bool = bool(row.get("touch", false))
+	var px: int = WikiTableLayout.HEAD_PX
+	var base: float = height * 0.5 + float(px) * 0.36 if touch else 15.0
+	var room: float = maxf(cw - 8.0, 0.0)
+	if not right and limit < INF:
+		room = minf(room, limit - text_x)
 		if room <= 2.0:
 			return
-		WikiRowPaint.text(parent, "Col%d" % i, 10, true, ink, label,
-			Vector2(x + 6.0, 15.0), room)
+	if right and x + cw > limit:
+		return
+	var glyph := ""
+	if active:
+		glyph = WikiTableSort.ARROW_UP if dir == WikiTableSort.DIR_ASC \
+			else WikiTableSort.ARROW_DOWN
+	var below: bool = active and WikiTableLayout.head_arrow_below(label, cw, dir)
+	var shown := label
+	if active and not below:
+		shown = "%s %s" % [label, glyph]
+	var text_ink: Color = UiTheme.color(&"gold") if active else ink
+	if right:
+		WikiRowPaint.text_right(parent, "Col%d" % i, px, true, text_ink, shown, text_x, base)
 	else:
-		if x + cw > limit:
-			return
-		WikiRowPaint.text_right(parent, "Col%d" % i, 10, true, ink, label,
-			x + cw - 8.0, 15.0)
+		WikiRowPaint.text(parent, "Col%d" % i, px, true, text_ink, shown,
+			Vector2(text_x, base), room)
+	if active and below:
+		var arrow_y: float = base + float(px) + 2.0
+		if right:
+			WikiRowPaint.text_right(parent, "Sort%d" % i, px, true,
+				UiTheme.color(&"gold"), glyph, text_x, arrow_y)
+		else:
+			WikiRowPaint.text(parent, "Sort%d" % i, px, true,
+				UiTheme.color(&"gold"), glyph, Vector2(text_x, arrow_y), room)
+	if not sortable:
+		return
+	var font := UiTheme.bold()
+	var measured: float = font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var rule_w: float = clampf(measured, 6.0, maxf(room, 6.0))
+	var rule_x: float = text_x - rule_w if right else text_x
+	var rule_y: float = minf(base + 3.0, height - 1.0)
+	WikiText.block(parent, "SortRule%d" % i, UiTheme.color(&"gold") if active
+		else Color(UiTheme.color(&"text"), 0.18), Vector2(rule_x, rule_y),
+		Vector2(rule_w, 1.0))
 
 
 static func _row(parent: Control, row: Dictionary, hovered: bool, followed: Dictionary,
@@ -300,29 +356,7 @@ static func _badge(parent: Control, action: Dictionary, reserve: float = 0.0) ->
 
 
 static func _grid(parent: Control, row: Dictionary, palette: Dictionary) -> void:
-	var groups: Array = row.get("groups", [])
-	var cols: int = maxi(int(row.get("cols", 3)), 1)
-	var row_h: float = float(row.get("row_h", WikiBody.GRID_ROW))
-	var cell_w: float = parent.size.x / float(cols)
-	var title_ink: Color = palette.get("ink", WikiChrome.GOLD) \
-		if bool(palette.get("themed", false)) else WikiChrome.GOLD
-	for i in range(groups.size()):
-		var group: Dictionary = groups[i]
-		var x: float = cell_w * float(i)
-		var right: float = x + cell_w - 10.0
-		WikiRowPaint.text(parent, "Group%d" % i, 9, true, title_ink,
-			str(group.get("title", "")), Vector2(x, 14.0), cell_w - 10.0)
-		WikiText.segment(parent, "Rule%d" % i, Color(1, 1, 1, 0.08),
-			Vector2(x, 18.0), Vector2(right, 18.0), 1.0)
-		var cells: Array = group.get("cells", [])
-		for j in range(cells.size()):
-			var cell: Array = cells[j]
-			var y: float = WikiBody.GRID_HEAD + row_h * float(j) + 1.0
-			WikiRowPaint.text(parent, "GKey%d_%d" % [i, j], 10, true,
-				Color(0.62, 0.72, 0.78), str(cell[0]), Vector2(x, y + row_h * 0.66),
-				cell_w - 14.0)
-			WikiRowPaint.text_right(parent, "GVal%d_%d" % [i, j], 12, true,
-				UiTheme.color(&"text"), str(cell[1]), right, y + row_h * 0.66)
+	WikiRowGrid.paint(parent, row, palette)
 
 
 static func _baseline(height: float) -> float:

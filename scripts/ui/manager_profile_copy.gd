@@ -102,11 +102,18 @@ static func slider_ends(key: String) -> Array:
 	return (SLIDER_ENDS.get(key, []) as Array).duplicate()
 
 
+static func encyclopedia_note(key: String, manager: Dictionary = {}) -> String:
+	if key != "patience":
+		return explain(key)
+	return "Shortest wait between tactical changes: %d min at %d or below, rising to %d min at 100 (now %d min)." % [
+		low_minutes(), roundi(MatchCadence.NEUTRAL_PATIENCE * 100.0), high_minutes(),
+		patience_minutes(manager)]
+
+
 static func slider_note(key: String, manager: Dictionary = {}) -> String:
 	if key == "patience":
 		return patience_note(manager)
 	return explain(key)
-
 
 static func patience_minutes(profile: Dictionary) -> int:
 	return roundi(MatchCadence.tactics_gap(profile) / 60.0)

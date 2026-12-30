@@ -1,0 +1,405 @@
+class_name FastDetailFixture
+extends RefCounted
+
+
+const SEED := 4421
+const BASE := "_base.sqlite"
+
+var save_dir := ""
+var cache_dir := ""
+var opened: Array = []
+var ok := false
+
+
+func setup() -> void:
+	save_dir = TestScratch.dir("saves_fast_detail_2884")
+	cache_dir = TestScratch.dir("cache_fast_detail_2884")
+	SeasonAdvanceConstraints.assert_on_breach = false
+	ConstraintOracles.assert_on_breach = false
+	PLDatabase.cache_dir = cache_dir
+	TestScratch.save_dir = save_dir
+	_clean()
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+	var base = LeagueSeason.create("Fast Detail Base", "generated", "", SEED, ["PL", "CH"])
+	if base == null:
+		ok = false
+		return
+	FriendliesWindows.clear_friendlies("")
+	PLDatabase.execute("DELETE FROM player_condition;")
+	PLDatabase.execute("DELETE FROM player_form;")
+	PLRepository.shared().invalidate()
+	mark_fast(base, ["CH"])
+	TestSeasonMint.snapshot(base, save_dir, BASE)
+	base.close()
+	ok = true
+
+
+func teardown() -> void:
+	SeasonAdvanceConstraints.assert_on_breach = true
+	ConstraintOracles.assert_on_breach = true
+	LeagueSeasonSim.fast_budget_usec = LeagueBusyJob.BUDGET_USEC
+	for season in opened:
+		season.close()
+	opened.clear()
+	_clean()
+	TestScratch.save_dir = ""
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
+func _clean() -> void:
+	TestScratch.clear(save_dir)
+	TestScratch.clear(cache_dir)
+
+
+func restore(name: String):
+	var season = TestSeasonMint.restore(save_dir, name, BASE)
+	if season != null:
+		opened.append(season)
+	return season
+
+
+func mark_fast(season, ids: Array) -> void:
+	for raw in ids:
+		PLDatabase.execute(
+			"UPDATE save_competition SET detail = 'fast' WHERE competition_id = ?;",
+			[str(raw)])
+	season.save.reload()
+	season.rules_by = season.save.rules_by
+	season.rules = season.save.rules
+	PLDatabase.execute(
+		"INSERT INTO save_meta (key, value) VALUES ('fast_roster_gen', '1') "
+		+ "ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT);")
+
+
+func next_date(season, cid: String, after: String = "") -> String:
+	var best := ""
+	for fx in season.record.fixtures.all():
+		if str(fx.get("competition_id", "")) != cid:
+			continue
+		if str(fx.get("status", "")) == "played":
+			continue
+		var date := str(fx.get("kickoff", ""))
+		if after != "" and date < after:
+			continue
+		if best == "" or date < best:
+			best = date
+	return best
+
+
+func add_days(date: String, days: int) -> String:
+	return FixtureCalendar.add_days(date, days)
+
+
+func set_date(season, date: String) -> void:
+	season.save.set_date(date)
+	season.save.set_matchday(season.matchday_of(date))
+
+
+func play_day(season, date: String, budget: int = -1) -> Dictionary:
+	set_date(season, date)
+	LeagueSeasonSim.fast_budget_usec = budget if budget >= 0 else -1
+	var job: LeagueBusyJob = LeagueSeasonAdvance.begin(season)
+	var result: Dictionary = job.run_to_end()
+	LeagueSeasonSim.fast_budget_usec = LeagueBusyJob.BUDGET_USEC
+	return result
+
+
+func advance_to(season, target: String, budget: int = -1) -> Dictionary:
+	LeagueSeasonSim.fast_budget_usec = budget if budget >= 0 else -1
+	var job: LeagueBusyJob = LeagueSeasonAdvance.to_date(season, target)
+	var result: Dictionary = job.run_to_end()
+	LeagueSeasonSim.fast_budget_usec = LeagueBusyJob.BUDGET_USEC
+	return result
+
+
+func count(sql: String, binds: Array = []) -> int:
+	return int(PLDatabase.row(sql, binds).get("n", 0))
+
+
+func schema_info(season) -> Dictionary:
+	var save = season.save
+	var detail := PLDatabase.row(
+		"SELECT dflt_value FROM pragma_table_info('save_competition') WHERE name = 'detail';")
+	var pending := PLDatabase.row(
+		"SELECT dflt_value FROM pragma_table_info('save_competition') "
+		+ "WHERE name = 'pending_detail';")
+	return {
+		"db_version": str(save.meta.get("db_version", "")),
+		"detail_pl": save.detail_of("PL"), "detail_ch": save.detail_of("CH"),
+		"pending_pl": save.pending_detail_of("PL"),
+		"full_ids": save.full_competition_ids(), "fast_ids": save.fast_competition_ids(),
+		"all_ids": save.competition_ids(),
+		"is_full_pl": save.is_full("PL"), "is_fast_ch": save.is_fast("CH"),
+		"detail_default": str(detail.get("dflt_value", "")),
+		"pending_default": str(pending.get("dflt_value", "")),
+		"columns": LeagueSaveSchema.columns("save_competition"),
+	}
+
+
+func set_pending(season, cid: String, value: String) -> String:
+	PLDatabase.execute(
+		"UPDATE save_competition SET pending_detail = ? WHERE competition_id = ?;",
+		[value, cid])
+	season.save.reload()
+	return season.save.pending_detail_of(cid)
+
+
+func migrate_v28(season):
+	PLDatabase.execute("ALTER TABLE save_competition DROP COLUMN detail;")
+	PLDatabase.execute("ALTER TABLE save_competition DROP COLUMN pending_detail;")
+	season.save.put_meta("db_version", "28")
+	var slug: String = str(season.save.slug)
+	season.close()
+	var reopened = LeagueSeason.open(slug)
+	if reopened != null:
+		opened.append(reopened)
+	return reopened
+
+
+func fixtures_on(season, cid: String, date: String) -> Array:
+	var out: Array = []
+	if season == null or date == "":
+		return out
+	for fx in season.record.fixtures.on(date):
+		if cid == "" or str(fx.get("competition_id", "")) == cid:
+			out.append(fx)
+	return out
+
+
+func fixture_row(season, fixture_id: String) -> Dictionary:
+	return season.record.fixtures.one(fixture_id)
+
+
+func effects(fixture_id: String) -> Dictionary:
+	return {
+		"events": count("SELECT COUNT(*) AS n FROM match_event WHERE fixture_id = ?;",
+			[fixture_id]),
+		"highlights": count(
+			"SELECT COUNT(*) AS n FROM goal_highlight WHERE fixture_id = ?;", [fixture_id]),
+		"forms": count("SELECT COUNT(*) AS n FROM player_form WHERE fixture_id = ?;",
+			[fixture_id]),
+	}
+
+
+func condition_count() -> int:
+	return count("SELECT COUNT(*) AS n FROM player_condition;")
+
+
+func set_watch(season, fixture_id: String, watch: bool) -> bool:
+	return season.set_watch(fixture_id, watch)
+
+
+func watch_flag(season, fixture_id: String) -> int:
+	return int(season.record.fixtures.one(fixture_id).get("watched", -1))
+
+
+func set_interest(season, club_id: String, follow: bool) -> bool:
+	return season.set_interest(club_id, follow)
+
+
+func clear_club_watch(season, club_id: String) -> bool:
+	return LeagueInterest.set_club_watch(season.save, club_id, false)
+
+
+func table_mismatches(cid: String) -> Array:
+	var out: Array = []
+	var expected := {}
+	for fx in PLDatabase.rows(
+			"SELECT home_club_id, away_club_id, home_goals, away_goals FROM league_fixture "
+			+ "WHERE competition_id = ? AND status = 'played' AND stage = '';", [cid]):
+		var home := str(fx["home_club_id"])
+		var away := str(fx["away_club_id"])
+		var hg := int(fx["home_goals"])
+		var ag := int(fx["away_goals"])
+		_apply_result(expected, home, hg, ag)
+		_apply_result(expected, away, ag, hg)
+	for row in PLDatabase.rows(
+			"SELECT club_id, played, won, drawn, lost, gf, ga, points FROM league_table "
+			+ "WHERE competition_id = ?;", [cid]):
+		var club := str(row["club_id"])
+		var want: Dictionary = expected.get(club, {"played": 0, "won": 0, "drawn": 0,
+			"lost": 0, "gf": 0, "ga": 0, "points": 0})
+		for field in want.keys():
+			if int(row.get(field, -1)) != int(want[field]):
+				out.append("%s %s %s drifted from the played fixtures"
+					% [cid, club, field])
+	return out
+
+
+func _apply_result(expected: Dictionary, club: String, gf: int, ga: int) -> void:
+	if not expected.has(club):
+		expected[club] = {"played": 0, "won": 0, "drawn": 0, "lost": 0, "gf": 0, "ga": 0,
+			"points": 0}
+	var line: Dictionary = expected[club]
+	line["played"] = int(line["played"]) + 1
+	line["gf"] = int(line["gf"]) + gf
+	line["ga"] = int(line["ga"]) + ga
+	if gf > ga:
+		line["won"] = int(line["won"]) + 1
+		line["points"] = int(line["points"]) + 3
+	elif gf == ga:
+		line["drawn"] = int(line["drawn"]) + 1
+		line["points"] = int(line["points"]) + 1
+	else:
+		line["lost"] = int(line["lost"]) + 1
+
+
+func stat_mismatches(cid: String) -> Array:
+	var out: Array = []
+	var goals := int(PLDatabase.row(
+		"SELECT COALESCE(SUM(home_goals + away_goals), 0) AS n FROM league_fixture "
+		+ "WHERE competition_id = ? AND status = 'played';", [cid]).get("n", 0))
+	var stat := PLDatabase.row(
+		"SELECT COALESCE(SUM(goals), 0) AS goals, COALESCE(SUM(summary_goals), 0) AS summary, "
+		+ "COALESCE(SUM(yellow), 0) AS yellow, COALESCE(SUM(red), 0) AS red "
+		+ "FROM league_player_stat WHERE competition_id = ?;", [cid])
+	if int(stat.get("goals", 0)) != goals:
+		out.append("%s player goals drifted" % cid)
+	if int(stat.get("summary", 0)) != goals:
+		out.append("%s summary goals drifted" % cid)
+	if int(stat.get("yellow", 0)) != 0:
+		out.append("%s fast stats wrote cards" % cid)
+	if int(stat.get("red", 0)) != 0:
+		out.append("%s fast stats wrote red cards" % cid)
+	return out
+
+
+func dump(season) -> Dictionary:
+	season.save.ensure_open()
+	return {
+		"fixtures": JSON.stringify(PLDatabase.rows(
+			"SELECT id, home_goals, away_goals, status, summary_only, pens_home, pens_away "
+			+ "FROM league_fixture ORDER BY id;")),
+		"tables": JSON.stringify(PLDatabase.rows(
+			"SELECT club_id, competition_id, played, won, drawn, lost, gf, ga, points "
+			+ "FROM league_table ORDER BY club_id, competition_id;")),
+		"stats": JSON.stringify(PLDatabase.rows(
+			"SELECT player_id, competition_id, club_id, apps, goals, assists, summary_goals "
+			+ "FROM league_player_stat ORDER BY player_id, competition_id, club_id;")),
+	}
+
+
+func cache_lifecycle(season) -> Dictionary:
+	var save = season.save
+	var first = LeagueSeasonSim.fast_cache_acquire(save)
+	var again = LeagueSeasonSim.fast_cache_acquire(save)
+	var before := false
+	if first != null:
+		before = bool(first.loaded())
+		first.step_load(save, -1)
+	var loaded_after := bool(first.loaded()) if first != null else false
+	var ready_again = LeagueSeasonSim.fast_cache_acquire(save)
+	PLDatabase.execute(
+		"INSERT INTO save_meta (key, value) VALUES ('fast_roster_gen', '1') "
+		+ "ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT);")
+	var changed = LeagueSeasonSim.fast_cache_acquire(save)
+	LeagueSeasonSim.fast_cache_invalidate(save.path)
+	LeagueSeasonSim.fast_cache_invalidate("missing_path")
+	var fresh = LeagueSeasonSim.fast_cache_acquire(save)
+	LeagueSeasonSim.fast_cache_invalidate("")
+	var fresh2 = LeagueSeasonSim.fast_cache_acquire(save)
+	LeagueSeasonSim.fast_cache_reset()
+	var nothing = LeagueSeasonSim.fast_cache_acquire(null)
+	return {"first": first != null, "same": first == again,
+		"before_loaded": before, "loaded": loaded_after,
+		"ready_again": ready_again == first, "changed": changed != null and changed != first,
+		"fresh": fresh != null and fresh2 != null, "null": nothing == null}
+
+
+func fast_guards(season) -> Dictionary:
+	return {
+		"null_begin": LeagueSeasonSim.fast_day_begin(null, []).is_empty(),
+		"empty_begin": LeagueSeasonSim.fast_day_begin(season, []).is_empty(),
+		"step_empty": bool(LeagueSeasonSim.fast_day_step({})),
+		"settle_empty": LeagueSeasonSim.fast_day_settle_all(null, []).is_empty(),
+		"needs_finals": bool(LeagueSeasonSim.fast_day_needs_split(season, "ALM")),
+		"needs_split": bool(LeagueSeasonSim.fast_day_needs_split(season, "PL")),
+	}
+
+
+func stage_tie(season) -> Dictionary:
+	mark_fast(season, ["PL"])
+	var clubs: Array = PLDatabase.rows(
+		"SELECT id FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id LIMIT 2;")
+	var home := str((clubs[0] as Dictionary)["id"])
+	var away := str((clubs[1] as Dictionary)["id"])
+	var fid := "PL-FINALS_GF-00-1"
+	var kickoff := str(season.save.current_date())
+	var index := int(season.save.season_index())
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO cup_round (competition_id, round_id, position, status, "
+		+ "season_index) VALUES ('PL', 'FINALS_GF', 900, 'open', ?);", [index])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, home_club_id, "
+		+ "away_club_id, winner_club_id, home_goals, away_goals, pens_home, pens_away, "
+		+ "extra_time, season_index) VALUES ('PL', 'FINALS_GF', 0, ?, ?, '', 0, 0, -1, -1, "
+		+ "0, ?);", [home, away, index])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
+		+ "kickoff_time, home_club_id, away_club_id, status, stage, leg, season_index) "
+		+ "VALUES (?, 'PL', 900, ?, '15:00', ?, ?, 'pending', 'FINALS_GF', 1, ?);",
+		[fid, kickoff, home, away, index])
+	var fx := {"id": fid, "competition_id": "PL", "matchday": 900, "kickoff": kickoff,
+		"kickoff_time": "15:00", "stage": "FINALS_GF", "leg": 1, "home_club_id": home,
+		"away_club_id": away, "status": "pending"}
+	var reports: Array = LeagueSeasonSim.fast_day_settle_all(season, [fx])
+	var tie := PLDatabase.row(
+		"SELECT * FROM cup_tie WHERE competition_id = 'PL' AND round_id = 'FINALS_GF' "
+		+ "AND tie_index = 0;")
+	var row := PLDatabase.row(
+		"SELECT status, summary_only FROM league_fixture WHERE id = ?;", [fid])
+	return {"reports": reports.size(), "winner": str(tie.get("winner_club_id", "")),
+		"status": str(row.get("status", "")), "summary": int(row.get("summary_only", -1))}
+
+
+func scoping(season) -> Dictionary:
+	var save = season.save
+	var job: Array = []
+	for row in JobBootstrap.active_clubs(save):
+		job.append(str(row.get("competition_id", "")))
+	var lists: Array = []
+	for entry in MarketLists.submit_all_state("2026-07-01")["rows"]:
+		lists.append(str(entry[1]))
+	var lineup: Array = []
+	for club_id in LineupSelection.begin_state()["ids"]:
+		lineup.append(PLRepository.competition_of(str(club_id)))
+	var dev: Array = []
+	for row in DevelopmentTick._players(save):
+		var club_id := str(row.get("club_id", ""))
+		if club_id != "":
+			dev.append(PLRepository.competition_of(club_id))
+	var openings: Array = []
+	for raw in FriendliesWindows.opening_leagues(save):
+		openings.append(str(raw))
+	return {"job": job, "lists": lists, "lineup": lineup, "dev": dev,
+		"openings": openings}
+
+
+func activation(season) -> Dictionary:
+	var save = season.save
+	save.put_meta("cups", "on")
+	save.put_meta("uefa", "on")
+	save.put_meta("conmebol", "on")
+	save.put_meta("afc", "on")
+	save.reload()
+	return _activation_of(save)
+
+
+func synthetic_activation(ids: Array) -> Dictionary:
+	var save := LeagueSave.new()
+	save.actives = ids
+	save.meta = {"cups": "on", "uefa": "on", "conmebol": "on", "afc": "on"}
+	return _activation_of(save)
+
+
+func _activation_of(save) -> Dictionary:
+	return {
+		"cups": LeagueCupActive.ids(save),
+		"league_cups": LeagueCup.active_ids(save),
+		"uefa": LeagueUefa.active_ids(save),
+		"conmebol": LeagueConmebol.active_ids(save),
+		"afc": LeagueAfc.active_ids(save),
+	}

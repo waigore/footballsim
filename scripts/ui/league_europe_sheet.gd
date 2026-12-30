@@ -5,7 +5,6 @@ extends RefCounted
 const HEADER := LeagueChrome.HEADER
 const CARD_H := 78.0
 const CARD_TOUCH_H := 86.0
-const CARD_GAP := 8.0
 const CAPTION_H := 22.0
 const CHIP_H := 28.0
 
@@ -27,13 +26,25 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
 	var width := vp.x - 48.0
+	var grid := ResponsiveGrid.layout(vp)
+	var cols := int(grid["cols"])
+	var xs: Array = grid["xs"]
+	var cell_w := float(grid["cell_w"])
+	var gutter := float(grid["gutter"])
 	var y := HEADER + 12.0
 	var cards: Array = view.get("cards", [])
-	for card in cards:
-		items.append({"id": "europe:comp:" + str(card.get("id", "")),
-			"kind": "europe_card", "card": card,
-			"rect": Rect2(24.0, y, width, card_h(touch))})
-		y += card_h(touch) + CARD_GAP
+	var card_h: float = card_h(touch)
+	for start in range(0, cards.size(), cols):
+		var top := y
+		for offset in range(cols):
+			var index := start + offset
+			if index >= cards.size():
+				break
+			var card: Dictionary = cards[index]
+			items.append({"id": "europe:comp:" + str(card.get("id", "")),
+				"kind": "europe_card", "card": card,
+				"rect": Rect2(float(xs[offset]), top, cell_w, card_h)})
+		y = top + card_h + gutter
 	if cards.is_empty():
 		items.append({"id": "", "kind": "note",
 			"label": "THIS SAVE DOES NOT RUN THE UEFA CLUB COMPETITIONS",
@@ -53,12 +64,19 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		items.append({"id": "", "kind": "caption", "label": "DRAW CEREMONY",
 			"rect": Rect2(24.0, y, width, 16.0)})
 		y += CAPTION_H
-		for draw in draws:
-			items.append({"id": "europe:draw:%s:%s" % [str(draw.get("competition", "")),
-				str(draw.get("round", ""))], "kind": "draw_chip",
-				"label": str(draw.get("label", "")),
-				"rect": Rect2(24.0, y, minf(width, 320.0), chip_h(touch))})
-			y += chip_h(touch) + 6.0
+		var chip_h: float = chip_h(touch)
+		for start in range(0, draws.size(), cols):
+			var top := y
+			for offset in range(cols):
+				var index := start + offset
+				if index >= draws.size():
+					break
+				var draw: Dictionary = draws[index]
+				items.append({"id": "europe:draw:%s:%s" % [str(draw.get("competition", "")),
+					str(draw.get("round", ""))], "kind": "draw_chip",
+					"label": str(draw.get("label", "")),
+					"rect": Rect2(float(xs[offset]), top, cell_w, chip_h)})
+			y = top + chip_h + gutter
 		var more := int(view.get("draws_more", 0))
 		if more > 0:
 			items.append({"id": "", "kind": "note",

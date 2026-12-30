@@ -88,10 +88,19 @@ static func _rosters(ids: Array) -> Dictionary:
 		(out[club_id] as Array).append(str(row.get("id", "")))
 	return out
 
+static func _competition_ids() -> Array:
+	var save := LeagueSave.current
+	if save != null:
+		var full := save.full_actives()
+		if not full.is_empty():
+			return full
+	return PLCompetitions.active_ids()
+
+
 static func apply_all() -> int:
 	var count := 0
 	var ids: Array = []
-	for cid in PLCompetitions.active_ids():
+	for cid in _competition_ids():
 		ids.append_array(TeamData.team_ids(str(cid)))
 	if ids.is_empty():
 		ids = TeamData.team_ids()
@@ -103,3 +112,37 @@ static func apply_all() -> int:
 	PLDatabase.transaction("COMMIT;")
 	PLRepository.shared().invalidate()
 	return count
+
+
+static func begin_state() -> Dictionary:
+	var ids: Array = []
+	for cid in _competition_ids():
+		ids.append_array(TeamData.team_ids(str(cid)))
+	if ids.is_empty():
+		ids = TeamData.team_ids()
+	return {"ids": ids, "index": 0, "count": 0, "done": ids.is_empty()}
+
+
+static func step_state(state: Dictionary, batch: int = 6) -> bool:
+	if bool(state.get("done", false)):
+		return true
+	var ids: Array = state["ids"]
+	var start := int(state["index"])
+	if start >= ids.size():
+		PLRepository.shared().invalidate()
+		state["done"] = true
+		return true
+	var stop: int = ids.size() if batch < 0 else mini(start + batch, ids.size())
+	var chunk: Array = ids.slice(start, stop)
+	var rosters := _rosters(chunk)
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for raw in chunk:
+		if apply(str(raw), "", "", rosters.get(str(raw), [])):
+			state["count"] = int(state.get("count", 0)) + 1
+	PLDatabase.transaction("COMMIT;")
+	state["index"] = stop
+	if stop >= ids.size():
+		PLRepository.shared().invalidate()
+		state["done"] = true
+		return true
+	return false

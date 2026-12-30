@@ -1524,6 +1524,66 @@ func test_sheet_clears_bands_and_insets_on_wide_and_narrow_layouts() -> void:
 		shell.wizard_flow.discard()
 
 
+func test_the_classic_editor_split_and_single_column_rows() -> void:
+	shell.ui_scale = 1.0
+	shell.touch = false
+	for entry in [[DESK, true, 704.0, 680.0], [Vector2(960, 900), true, 588.0, 564.0],
+			[Vector2(913, 411), false, 696.0, 680.0]]:
+		var vp: Vector2 = entry[0]
+		var wide: bool = bool(entry[1])
+		shell.size = vp
+		shell.touch = vp.y < 620.0
+		_edit()
+		var wizard := shell.wizard
+		assert_eq(wizard.wide_layout(), wide, "the 960 breakpoint drifted at %s" % vp)
+		assert_almost_eq(wizard._sheet.size.x, float(entry[2]), 0.5,
+			"the sheet width drifted at %s" % vp)
+		if wide:
+			assert_almost_eq(wizard._pane.size.x, CustomClubWizardLayout.PANE_W, 0.5,
+				"the preview pane lost its 300-unit width at %s" % vp)
+			assert_almost_eq(wizard._pane.get_global_rect().end.x, vp.x - 24.0, 0.5,
+				"the preview pane left the right margin at %s" % vp)
+			assert_almost_eq(wizard.form.size.x, float(entry[3]), 0.5,
+				"the form lost its classic width at %s" % vp)
+		shell.wizard_flow.discard()
+	shell.touch = false
+	shell.size = DESK
+	_edit()
+	_tap("step:2")
+	var form := shell.wizard.form
+	var first := _row_index(form, "stadium/name")
+	var second := _row_index(form, "stadium/capacity")
+	assert_true(first >= 0 and second == first + 1, "stadium rows are not adjacent")
+	var a := form._holders[first] as Control
+	var b := form._holders[second] as Control
+	assert_almost_eq(a.size.x, form.size.x, 0.5, "a simple row lost the full form width")
+	assert_almost_eq(b.size.x, form.size.x, 0.5, "a simple row lost the full form width")
+	assert_gt(b.position.y, a.position.y, "simple rows paired two-up")
+	shell.wizard_flow.discard()
+
+
+func test_the_classic_editor_layout_ignores_display_density() -> void:
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestPanelGrid.sync(density)
+		var row: Array = []
+		for vp in [DESK, Vector2(960, 900), Vector2(913, 411), Vector2(411, 914)]:
+			shell.size = vp
+			shell.touch = vp.y < 620.0
+			_edit()
+			var wizard := shell.wizard
+			var sheet: Rect2 = wizard._sheet.get_global_rect()
+			var pane: Rect2 = wizard._pane.get_global_rect()
+			row.append([sheet.position, sheet.size, pane.position, pane.size,
+				wizard._pane.visible, wizard.wide_layout()])
+			shell.wizard_flow.discard()
+		seen.append(row)
+	TestPanelGrid.sync(1.0)
+	assert_eq(seen[0], seen[1], "the editor layout moved with display density")
+	shell.touch = false
+	shell.size = DESK
+
+
 func _note_need(text: String, width: float) -> float:
 	var font := UiTheme.body()
 	if font == null:

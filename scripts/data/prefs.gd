@@ -1,8 +1,7 @@
 class_name Prefs
-extends RefCounted
+extends PrefsStore
 
 
-const PATH := "user://prefs.cfg"
 const SECTION := "audio"
 const KEY_BGM := "bgm_volume"
 
@@ -10,7 +9,6 @@ const KEY_BGM := "bgm_volume"
 const DEFAULT_BGM := 0.7
 
 
-const SECTION_UI := "ui"
 const KEY_HUD := "hud_visible"
 
 const DEFAULT_HUD := true
@@ -217,7 +215,3 @@ static func save_player_stats(open: bool, path: String = PATH) -> bool:
 	return cfg.save(path) == OK
 
 
-static func _read(path: String) -> ConfigFile:
-	var cfg := ConfigFile.new()
-	cfg.load(path)
-	return cfg

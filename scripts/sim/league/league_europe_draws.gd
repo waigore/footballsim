@@ -36,9 +36,9 @@ static func draw_stage(season: LeagueSeason, competition_id: String, round_id: S
 	return _install(season, competition_id, round_id, pairs, rule)
 
 
-static func _seeded_pairs(season: LeagueSeason, ids: Array) -> Array:
+static func _seeded_pairs(season: LeagueSeasonReport, ids: Array) -> Array:
 	var values := LeagueUefaCoefficients.seeding_values(season.save,
-		season.save.season_index())
+		season.save.season_index(), ids)
 	var ranked := ids.duplicate()
 	ranked.sort_custom(func(a: String, b: String) -> bool:
 		var left := float(values.get(a, 0.0))

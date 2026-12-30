@@ -304,8 +304,14 @@ func test_every_qualifying_tie_lands_on_its_layout_rect() -> void:
 		for i in range(ties.size()):
 			var rect: Rect2 = (ties[i] as Dictionary)["rect"]
 			var panel := shown[i] as Control
-			assert_eq(panel.position, rect.position, "tie %d left its rect at %s" % [i, vp])
-			assert_eq(panel.size, rect.size, "tie %d lost its size at %s" % [i, vp])
+			assert_almost_eq(panel.position.x, rect.position.x, 0.01,
+				"tie %d left its rect at %s" % [i, vp])
+			assert_almost_eq(panel.position.y, rect.position.y, 0.01,
+				"tie %d left its rect at %s" % [i, vp])
+			assert_almost_eq(panel.size.x, rect.size.x, 0.01,
+				"tie %d lost its size at %s" % [i, vp])
+			assert_almost_eq(panel.size.y, rect.size.y, 0.01,
+				"tie %d lost its size at %s" % [i, vp])
 
 
 func test_a_tie_names_both_clubs_for_the_interest_zones() -> void:
@@ -348,3 +354,115 @@ func test_the_draw_lists_its_pot_clubs() -> void:
 	var pot := _shown(draw.board._pots)[0] as Panel
 	var clubs := pot.get_node("Clubs") as Control
 	assert_eq(clubs.get_child_count(), 4, "the pot lost its club and country labels")
+
+
+func test_the_hub_cards_and_draw_chips_flow_on_the_grid() -> void:
+	var viewports := [Vector2(1600, 900), Vector2(1649, 900), Vector2(1280, 720),
+		Vector2(1024, 600), Vector2(913, 411), Vector2(411, 914)]
+	var expected := [3, 3, 2, 2, 1, 1]
+	var seen: Array = []
+	for density in [1.0, 2.0]:
+		TestPanelGrid.sync(density)
+		var row: Array = []
+		for vi in range(viewports.size()):
+			var vp: Vector2 = viewports[vi]
+			var touch := vp.x < 1000.0
+			var view := _view(touch, [_fixture()])
+			view["draws"] = [
+				{"competition": "UCL", "round": "Q1", "label": "Q1"},
+				{"competition": "UEL", "round": "Q1", "label": "Q1"},
+				{"competition": "UECL", "round": "Q1", "label": "Q1"},
+				{"competition": "UCL", "round": "Q2", "label": "Q2"},
+			]
+			var items := _open(vp, view)
+			var grid := TestPanelGrid.layout(vp)
+			var cols := int(grid["cols"])
+			var cell_w := float(grid["cell_w"])
+			assert_eq(cols, int(expected[vi]), "hub columns drifted at %s" % vp)
+			var cards: Array = []
+			var chips: Array = []
+			for raw in items:
+				var item: Dictionary = raw
+				var kind := str(item.get("kind", ""))
+				if kind == "europe_card":
+					cards.append(item["rect"])
+				elif kind == "draw_chip":
+					chips.append(item["rect"])
+				if kind == "caption" or kind == "note":
+					var strip: Rect2 = item["rect"]
+					assert_almost_eq(strip.position.x, 24.0, 0.01,
+						"a hub %s left the margin at %s" % [kind, vp])
+					assert_almost_eq(strip.size.x, vp.x - 48.0, 0.01,
+						"a hub %s lost its width at %s" % [kind, vp])
+			assert_eq(cards.size(), 3, "the hub lost a competition card at %s" % vp)
+			assert_eq(chips.size(), 4, "the hub lost a draw chip at %s" % vp)
+			var card_h: float = LeagueEuropeSheet.card_h(touch)
+			for i in range(cards.size()):
+				var rect: Rect2 = cards[i]
+				assert_almost_eq(rect.position.x,
+					TestPanelGrid.cell_x(i % cols, cols, cell_w), 0.01,
+					"a competition card left its column at %s" % vp)
+				assert_almost_eq(rect.size.x, cell_w, 0.01,
+					"a competition card width drifted at %s" % vp)
+				assert_almost_eq(rect.size.y, card_h, 0.01,
+					"a competition card height drifted at %s" % vp)
+				assert_lte(rect.end.x, vp.x - 24.0 + 0.01,
+					"a competition card ran past the margin at %s" % vp)
+				if i % cols > 0:
+					assert_almost_eq(rect.position.y, (cards[i - 1] as Rect2).position.y, 0.01,
+						"a competition card row split at %s" % vp)
+				elif i > 0:
+					assert_gte(rect.position.y, (cards[i - cols] as Rect2).end.y + 12.0 - 0.01,
+						"a competition card row overlapped at %s" % vp)
+			var chip_h: float = LeagueEuropeSheet.chip_h(touch)
+			for i in range(chips.size()):
+				var rect: Rect2 = chips[i]
+				assert_almost_eq(rect.position.x,
+					TestPanelGrid.cell_x(i % cols, cols, cell_w), 0.01,
+					"a draw chip left its column at %s" % vp)
+				assert_almost_eq(rect.size.x, cell_w, 0.01,
+					"a draw chip width drifted at %s" % vp)
+				assert_almost_eq(rect.size.y, chip_h, 0.01,
+					"a draw chip height drifted at %s" % vp)
+				if touch:
+					assert_gte(rect.size.y, 44.0,
+						"a touch draw chip is under 44 tall at %s" % vp)
+			row.append([cols, cell_w, (cards[0] as Rect2).position.x])
+		seen.append(row)
+	TestPanelGrid.sync(1.0)
+	assert_eq(seen[0], seen[1], "the Europe hub grid moved with display density")
+
+
+func test_europe_card_text_stays_clear_at_cell_widths() -> void:
+	for width in [363.0, 482.0, 509.33, 610.0, 865.0]:
+		var card := EuropeCard.new()
+		add_child(card)
+		card.show_card(Rect2(0.0, 0.0, width, LeagueEuropeSheet.card_h(false)), {
+			"id": "UCL", "short": "CHAMPIONS LEAGUE",
+			"name": "A Very Long Competition Name That Keeps Going And Going",
+			"stage": "A Very Long Stage Label That Keeps Going And Going",
+			"alive": 36, "entry": "Top four finishers from the previous season",
+			"next": "2026-09-16"})
+		var name := card.get_node("Name") as Label
+		var stage := card.get_node("Stage") as Label
+		var next := card.get_node("Next") as Label
+		var alive := card.get_node("Alive") as Label
+		assert_true(name.visible and stage.visible and next.visible and alive.visible,
+			"a competition card hid a text band at width %s" % width)
+		assert_lte(name.position.x + name.size.x, next.position.x - 8.0 + 0.01,
+			"the competition name runs into the next-night label at width %s" % width)
+		assert_lte(stage.position.x + stage.size.x, alive.position.x - 8.0 + 0.01,
+			"the competition stage runs into the clubs-left label at width %s" % width)
+		assert_almost_eq(next.position.x + next.size.x, width - 12.0, 0.01,
+			"the next-night label is not flush with its right inset at width %s" % width)
+		assert_almost_eq(alive.position.x + alive.size.x, width - 12.0, 0.01,
+			"the clubs-left label is not flush with its right inset at width %s" % width)
+		assert_lte(next.size.x, width * 0.44 + 0.01,
+			"the next-night label passed its share cap at width %s" % width)
+		assert_lte(alive.size.x, width * 0.44 + 0.01,
+			"the clubs-left label passed its share cap at width %s" % width)
+		assert_gte(next.position.x, 16.0 - 0.01,
+			"the next-night label left its card at width %s" % width)
+		assert_gte(alive.position.x, 16.0 - 0.01,
+			"the clubs-left label left its card at width %s" % width)
+		card.queue_free()

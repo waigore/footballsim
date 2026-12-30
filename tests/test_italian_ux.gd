@@ -616,7 +616,7 @@ func test_the_italian_podium_shows_groups_playoffs_and_playouts() -> void:
 			"continental": [], "player_interests": []}
 		var items: Array = sheet.layout(vp, pod_view)
 		var extent: Dictionary = items[0]
-		assert_almost_eq(sheet.frame_height(pod_view),
+		assert_almost_eq(sheet.frame_height(pod_view, vp),
 			(extent["rect"] as Rect2).size.y, 0.31,
 			"the podium frame height disagreed with its layout at %s" % vp)
 		var texts: Array = []

@@ -288,13 +288,13 @@ func test_every_save_on_a_long_load_list_is_reachable() -> void:
 	rig.game.menus.open_menu()
 	rig.press(rig.door("load_league").get_center())
 	var many: Array = []
-	for i in range(30):
+	for i in range(90):
 		many.append({"slug": "lib%d" % i, "name": "Library %d" % i, "status": "in_progress",
 			"current_date": "2026-09-01", "matchday": i + 1, "path": "", "modified": i})
 	rig.screen().state.saves = many
 	rig.screen().body.scroll_to(0.0)
 	rig.screen().refresh()
-	var tail := "open:lib29"
+	var tail := "open:lib89"
 	var row := Rect2()
 	var laid := false
 	for item in rig.screen().buttons:

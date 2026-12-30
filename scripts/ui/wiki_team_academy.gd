@@ -20,6 +20,8 @@ static func append_academy(out: Dictionary, club_id: String, club: Dictionary) -
 		grades.append([str(key).to_upper(),
 			AcademyGradeEffects.dashboard_value(row, str(key)), true,
 			AcademyGradeEffects.description(str(key))])
+	grades = WikiStatCues.attach_kv(grades, ["club.academy_facilities",
+		"club.academy_coaching", "club.academy_mentoring"], club_id)
 	out["blocks"].append({"k": "kv", "wrap": true, "stack_compact": true, "items": grades})
 	var day := ""
 	if LeagueSave.current != null:
@@ -72,11 +74,16 @@ static func _table(youth: Array, club: Dictionary) -> Array:
 		var player_id := str(p.get("id", ""))
 		var potential := _potential(player_id, int(p.get("ovr", 0)))
 		var phase := _phase(player_id)
+		var role := str(p.get("role", ""))
+		var age := int(p.get("age", 0))
+		var ovr := int(p.get("ovr", 0))
 		var verdict := AcademyPromotion.can_promote(player_id, "god")
 		var enabled := bool(verdict.get("ok", false))
 		rows.append({
-			"cells": [str(p.get("name", "")), str(p.get("role", "")), str(p.get("age", 0)),
-				str(p.get("ovr", 0)), str(potential), phase, ""],
+			"cells": [str(p.get("name", "")), role, str(age),
+				str(ovr), str(potential), phase, ""],
+			"sort_keys": [str(p.get("name", "")), WikiTableSort.pos_rank(role), age, ovr,
+				potential, _phase_rank(phase), null],
 			"target": {"page": WikiModel.PLAYER, "id": player_id},
 			"action": {
 				"text": "PROMOTE" if enabled else _blocked_label(verdict),
@@ -85,9 +92,23 @@ static func _table(youth: Array, club: Dictionary) -> Array:
 			},
 		})
 	return [{
-		"k": "table", "cols": head, "widths": widths, "text_cols": [0, 1, 5],
-		"rows": rows,
+		"k": "table", "table_id": "team.academy",
+		"cols": head, "col_ids": ["player", "role", "age", "ovr", "pot", "phase", "action"],
+		"sortable": [true, true, true, true, true, true, false],
+		"sort_dirs": {"role": "asc", "phase": "asc"},
+		"widths": widths, "text_cols": [0, 1, 5], "rows": rows,
 	}]
+
+
+static func _phase_rank(phase: String) -> Variant:
+	match phase:
+		"GROW":
+			return 0
+		"PEAK":
+			return 1
+		"DECL":
+			return 2
+	return null
 
 
 static func _potential(player_id: String, fallback: int) -> int:

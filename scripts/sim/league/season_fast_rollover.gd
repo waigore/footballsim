@@ -1,0 +1,208 @@
+class_name SeasonFastRollover
+extends RefCounted
+
+
+static func drain(season: LeagueSeason) -> Array:
+	var out: Array = []
+	if season == null or season.save == null or season.record == null:
+		return out
+	if season.save.status() == "complete":
+		return out
+	if season.save.fast_competition_ids().is_empty():
+		return out
+	var guard := 0
+	while guard < SeasonHemisphere.CYCLES.size() * 2:
+		guard += 1
+		var cycle := SeasonHemisphere.finished_cycle(season, true)
+		if cycle == "":
+			break
+		var result := run(season, cycle)
+		if not bool(result.get("ok", false)):
+			break
+		out.append(cycle)
+	return out
+
+
+static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
+	if season == null or season.save == null or season.record == null:
+		return {"ok": false, "reason": "no_season"}
+	if not SeasonHemisphere.CYCLES.has(hemisphere):
+		return {"ok": false, "reason": "no_cycle"}
+	if not season.save.ensure_open():
+		return {"ok": false, "reason": "no_save"}
+	if not SeasonHemisphere.fast_only(season, hemisphere):
+		return {"ok": false, "reason": "full_cycle"}
+	if not SeasonHemisphere.finished(season, hemisphere):
+		return {"ok": false, "reason": "cycle_open"}
+	season.save.reload()
+	season.rules_by = season.save.rules_by
+	season.rules = season.save.rules
+	var comps := SeasonHemisphere.competitions(season, hemisphere)
+	var played_index := SeasonHemisphere.index_of(season.save, hemisphere)
+	var played_label := SeasonHemisphere.label(season.save, hemisphere)
+	var index := played_index + 1
+	var label := _next_label(hemisphere, played_label)
+	var from_date := str(season.save.current_date())
+	var others_before := _other_cycles(season, hemisphere)
+	var trace: Array = []
+	var outcome := {}
+
+
+	outcome["settled"] = SeasonSettle.apply_hemisphere(season, comps)
+	trace.append("settle")
+	if hemisphere == SeasonHemisphere.EUROPE:
+		outcome["links"] = ClubLinkSeason.rollover(season.save, index, from_date)
+
+
+	outcome["archived"] = SeasonArchive.archive_cycle(season, comps, played_index)
+	outcome["archived_players"] = SeasonArchive.archive_players(season, comps, played_index)
+	trace.append("archive")
+
+
+	outcome["coefficients"] = _coefficients(season, hemisphere, played_index)
+	trace.append("coefficients")
+
+
+	trace.append("calendar")
+
+
+	outcome["aged"] = SeasonAgeing.apply_hemisphere(season, index, comps)
+	trace.append("age")
+
+
+	outcome["contracts"] = MarketContracts.review(season.save, index, from_date, comps)
+	trace.append("contracts")
+
+
+	outcome["cleared"] = _clear_live(season, hemisphere, comps)
+	trace.append("clear_live")
+
+
+	_bump(season, hemisphere, index, label)
+	trace.append("season_bump")
+
+
+	outcome["pools"] = _cup_pools_reset(season, hemisphere)
+	trace.append("cup_pools_reset")
+
+
+	outcome["fixtures"] = _install_fixtures(season, comps, index)
+	trace.append("fixtures")
+
+
+	_seal(season, hemisphere, played_index, index, played_label, label, others_before, trace)
+	_reload(season)
+	return {
+		"ok": true, "season_index": index, "season_label": label, "fast": true,
+		"date": str(season.save.current_date()), "hemisphere": hemisphere,
+		"settled": not (outcome.get("settled", {}) as Dictionary).is_empty(),
+		"archived": int(outcome.get("archived", 0)),
+		"archived_players": int(outcome.get("archived_players", 0)),
+		"coefficients": outcome.get("coefficients", 0),
+		"aged": outcome.get("aged", {}), "contracts": outcome.get("contracts", {}),
+		"cleared": int(outcome.get("cleared", 0)),
+		"pools": outcome.get("pools", 0),
+		"fixtures": int(outcome.get("fixtures", 0)),
+	}
+
+
+static func _coefficients(season: LeagueSeason, hemisphere: String,
+		played_index: int) -> Variant:
+	if SeasonHemisphere.cups(season, hemisphere).is_empty():
+		return 0
+	if hemisphere == SeasonHemisphere.EUROPE:
+		return LeagueUefaCoefficients.settle_all(season.save, played_index)
+	return 0
+
+
+static func _clear_live(season: LeagueSeason, hemisphere: String, comps: Array) -> int:
+	var other := SeasonHemisphere.cups(season, hemisphere)
+	var binds: Array = []
+	for cid in comps:
+		binds.append([str(cid)])
+	for cid in other:
+		if not comps.has(str(cid)):
+			binds.append([str(cid)])
+	if not binds.is_empty():
+		PLDatabase.transaction("BEGIN TRANSACTION;")
+		for table in ["league_fixture", "league_table", "league_player_stat", "cup_tie",
+				"cup_round"]:
+			PLDatabase.update_many("DELETE FROM %s WHERE competition_id = ?;" % table, binds)
+		PLDatabase.transaction("COMMIT;")
+	var cleared := 0
+	for cid in comps:
+		if LeagueSplits.clear_for(season, str(cid)):
+			cleared += 1
+	return cleared
+
+
+static func _bump(season: LeagueSeason, hemisphere: String, index: int, label: String) -> void:
+	season.save.put_meta("%s_%s" % [SeasonSettle.LINKED_KEY, hemisphere], "")
+	season.save.put_meta(SeasonHemisphere.KEY_INDEX % hemisphere, str(maxi(index, 0)))
+	season.save.put_meta(SeasonHemisphere.KEY_LABEL % hemisphere, label)
+
+
+static func _cup_pools_reset(season: LeagueSeason, hemisphere: String) -> int:
+	return SeasonHemisphere.cups(season, hemisphere).size()
+
+
+static func _install_fixtures(season: LeagueSeason, comps: Array, index: int) -> int:
+	var seed := int(str(season.save.meta.get("seed", "0")))
+	var done := 0
+	for cid in comps:
+		var rules: Dictionary = season.save.rules_for(str(cid)).duplicate(true)
+		rules["season_start"] = FixtureCalendar.add_years(str(rules.get("season_start", "")), 1)
+		rules["season_end"] = FixtureCalendar.add_years(str(rules.get("season_end", "")), 1)
+		LeagueRules.write(str(cid), rules)
+		season.save.rules_by[str(cid)] = LeagueRules.normalize(rules)
+		if LeagueGroups.regional(str(cid)):
+			LeagueGroups.write_regional(str(cid), rules)
+		var built := LeagueSeasonBoot.build_fixtures("generated", rules, seed + index * 7919,
+			str(cid))
+		if not built.is_empty() and season.record.fixtures.install(built, str(cid), false):
+			FixtureScheduler.settle(season.save)
+			done += 1
+	if done > 0:
+		season.record.standings.recompute()
+	PLDatabase.execute(
+		"INSERT INTO save_meta (key, value) VALUES ('fast_roster_gen', '1') "
+		+ "ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT);")
+	return done
+
+
+static func _seal(season: LeagueSeason, hemisphere: String, played_index: int, index: int,
+		played_label: String, label: String, others_before: Dictionary, trace: Array) -> void:
+	season.save.put_meta(SeasonHemisphere.trace_key(hemisphere), JSON.stringify(trace))
+	season.save.put_meta(ConstraintOracles.TRACE_KEY, JSON.stringify(trace))
+	RolloverConstraints.scan("rollover", {
+		"played_index": played_index, "index": index,
+		"played_label": played_label, "label": label,
+		"expected_label": label,
+		"others_before": others_before,
+		"others_after": _other_cycles(season, hemisphere),
+		"trace": trace, "fast": true,
+	})
+
+
+static func _reload(season: LeagueSeason) -> void:
+	season.save.reload()
+	season.rules_by = season.save.rules_by
+	season.rules = season.save.rules
+	season.record.standings.recompute()
+
+
+static func _other_cycles(season: LeagueSeason, hemisphere: String) -> Dictionary:
+	var out := {}
+	for cycle in SeasonHemisphere.CYCLES:
+		if str(cycle) == hemisphere:
+			continue
+		out[str(cycle)] = "%d|%s" % [
+			SeasonHemisphere.index_of(season.save, str(cycle)),
+			SeasonHemisphere.label(season.save, str(cycle))]
+	return out
+
+
+static func _next_label(hemisphere: String, played_label: String) -> String:
+	if SeasonHemisphere.split_year(hemisphere) or played_label.length() < 4:
+		return SeasonCalendar.next_label(played_label)
+	return str(int(played_label.left(4)) + 1)

@@ -56,7 +56,7 @@ static func seed_save(save: LeagueSave, plan: Array = []) -> Dictionary:
 	save.put_meta(MarketTick.AI_KEY, "on")
 	save.put_meta(JobTick.ENABLED_KEY, "on")
 	var intake := YouthIntake.apply(save, 0, start if start != "" else save.current_date(),
-		save.actives)
+		save.full_actives())
 	if not bool(intake.get("ok", false)):
 		# gd-tools: no cover start
 		return {"ok": false, "error": "the academy intake could not be written"}

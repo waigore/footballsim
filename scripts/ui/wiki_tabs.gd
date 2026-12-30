@@ -18,7 +18,8 @@ const RULES := {
 		["SEASON SCORERS", "MATCHES"], ["RESULTS", "MATCHES"],
 		["NEXT FIXTURES", "MATCHES"], ["IN FOOTBALLSIM", "MATCHES"],
 		["SEASON", "OVERVIEW"], ["HONOURS", "OVERVIEW"], ["FINANCES", "OVERVIEW"],
-		["UEFA COEFFICIENT", "OVERVIEW"], ["POSITION", "OVERVIEW"],
+		["UEFA COEFFICIENT", "OVERVIEW"], ["CONMEBOL RANKING", "OVERVIEW"],
+		["AFC ORDER", "OVERVIEW"], ["POSITION", "OVERVIEW"],
 		["TACTICAL PROFILE", "OVERVIEW"],
 	],
 	"player": [
@@ -155,8 +156,8 @@ static func paint_bar(screen: Object, view: WikiChromeView, vp: Vector2) -> void
 	var accent: Color = palette.get("active", UiTokens.C_GOLD) if themed else UiTokens.C_GOLD
 	view.fill(Rect2(0.0, bar.position.y, vp.x, bar.size.y),
 		Color(0.012, 0.020, 0.026, 0.985))
-	var body_w: float = minf(vp.x - 48.0, 1160.0)
-	var x0: float = (vp.x - body_w) * 0.5
+	var body_w: float = ResponsiveGrid.usable_width(vp)
+	var x0: float = ResponsiveGrid.MARGIN
 	var font: Font = UiTheme.bold()
 	var widths: Array = []
 	var total := 0.0

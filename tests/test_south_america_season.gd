@@ -156,6 +156,119 @@ func test_each_pair_swaps_two_up_and_two_down() -> void:
 			assert_true(tops.has(str(club)), "%s was not a first-tier club" % club)
 
 
+func _epoch_save(name: String, comps: Array, seed: int):
+	TestScratch.save_dir = save_path
+	PLDatabase.cache_dir = TestScratch.dir(CACHE_DIR)
+	FriendliesWindowFixture.reset_database()
+	var season := LeagueSeasonReport.create(name, "generated", "", seed, comps, false, [],
+		false, false, "south_america")
+	assert_not_null(season, "%s was not created" % name)
+	if season != null:
+		opened.append(season)
+	return season
+
+
+func _tour_snapshot() -> String:
+	return JSON.stringify(PLDatabase.rows(
+		"SELECT id, kickoff, home_club_id, away_club_id, venue FROM league_fixture "
+		+ "WHERE competition_id IN (?, ?, ?) ORDER BY id;",
+		[Friendlies.TOUR_AUDI, Friendlies.TOUR_EMIRATES, Friendlies.TOUR_ICC]))
+
+
+func test_single_cycle_midseason_save_mints_friendlies_on_its_first_rollover() -> void:
+	var season = _epoch_save("fw_mid_roll", ["PL"], 1007)
+	assert_true(FriendliesWindowFixture.windows(season).is_empty(),
+		"the mid-season Premier League got a season-one window")
+	assert_eq(int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture f JOIN competition c "
+		+ "ON c.id = f.competition_id WHERE c.rules LIKE '%\"kind\":\"friendly\"%';").get("n", 0)),
+		0, "the mid-season Premier League played season-one friendlies")
+	assert_true(PLDatabase.row(
+		"SELECT 1 AS n FROM save_meta WHERE key = 'friendly_windows' LIMIT 1;").is_empty(),
+		"the all-mid-season save wrote friendly windows")
+	var season_one_report := FriendliesConstraints.scan("friendlies")
+	assert_true(bool(season_one_report.get("ok", false)),
+		"the season-one all-mid-season oracle failed: %s"
+		% JSON.stringify(season_one_report.get("breaches")))
+	TestSeasonMint.mark_finished(season)
+	var rolled := SeasonRollover.apply(season)
+	assert_true(bool(rolled.get("ok", false)), "the single-cycle rollover failed")
+	assert_eq(season.save.season_index(), 1, "the rollover did not open season two")
+	var windows := FriendliesWindowFixture.windows(season)
+	assert_true(windows.has("PL"), "season two left the Premier League without a window")
+	var win: Dictionary = windows["PL"]
+	assert_true(str(win["start"]) >= "2026-01-01" and str(win["start"]) <= str(win["end"])
+		and str(win["end"]) < str(win["mw1"]),
+		"the season-two window ran outside the new calendar")
+	assert_true(Friendlies.competition_ids().has(Friendlies.HOSTED_PREFIX + "PL"),
+		"season two skipped the English hosted friendly cup")
+	for tour in [Friendlies.TOUR_AUDI, Friendlies.TOUR_EMIRATES, Friendlies.TOUR_ICC]:
+		assert_true(Friendlies.competition_ids().has(tour),
+			"%s was not minted for season two" % tour)
+	var played := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture f JOIN competition c "
+		+ "ON c.id = f.competition_id JOIN club h ON h.id = f.home_club_id "
+		+ "WHERE c.rules LIKE '%\"kind\":\"friendly\"%' AND h.competition_id = 'PL';").get("n", 0))
+	assert_gte(played, 3, "the Premier League clubs did not enter the pre-season band")
+	var report := FriendliesConstraints.scan("friendlies")
+	assert_true(bool(report.get("ok", false)),
+		"the season-two windows tripped the oracle: %s" % JSON.stringify(report.get("breaches")))
+
+
+func test_scoped_rollover_without_europe_keeps_the_tour_cycle_tours() -> void:
+	var season = _epoch_save("fw_no_eu_tour", ["ALM", "BSA"], 1009)
+	assert_eq(str(Friendlies.rules(Friendlies.TOUR_AUDI).get("cycle", "")), "south_america",
+		"the opening tours did not ride the South American cycle")
+	var tours_before := _tour_snapshot()
+	_finish_only(season, "ALM")
+	var australia_roll := SeasonRollover.apply(season)
+	assert_true(bool(australia_roll.get("ok", false)), "the Australian rollover failed")
+	assert_eq(str(australia_roll.get("hemisphere", "")), "australia",
+		"the wrong cycle rolled")
+	assert_true(FriendliesWindowFixture.windows(season).has("ALM"),
+		"the rolled A-League got no pre-season window")
+	for tour in [Friendlies.TOUR_AUDI, Friendlies.TOUR_EMIRATES, Friendlies.TOUR_ICC]:
+		var rules := Friendlies.rules(tour)
+		assert_eq(str(rules.get("cycle", "")), "south_america",
+			"%s was stolen by the Australian rollover" % tour)
+		assert_eq(int(rules.get("season_index", -1)), 0,
+			"%s was re-minted by the non-tour rollover" % tour)
+	assert_eq(_tour_snapshot(), tours_before,
+		"the Australian rollover overwrote the South American tour cups")
+	var alm_before := JSON.stringify(PLDatabase.rows(
+		"SELECT id, kickoff, status FROM league_fixture WHERE competition_id = 'ALM' "
+		+ "ORDER BY id;"))
+	_finish_only(season, "BSA")
+	var south_roll := SeasonRollover.apply(season)
+	assert_true(bool(south_roll.get("ok", false)), "the South American rollover failed")
+	assert_eq(str(south_roll.get("hemisphere", "")), "south_america",
+		"the wrong cycle rolled second")
+	for tour in [Friendlies.TOUR_AUDI, Friendlies.TOUR_EMIRATES, Friendlies.TOUR_ICC]:
+		var rules := Friendlies.rules(tour)
+		assert_eq(str(rules.get("cycle", "")), "south_america",
+			"%s lost its tour cycle on the tour-cycle rollover" % tour)
+		assert_eq(int(rules.get("season_index", -1)), 1,
+			"%s was not re-minted on the tour-cycle rollover" % tour)
+	assert_eq(alm_before, JSON.stringify(PLDatabase.rows(
+		"SELECT id, kickoff, status FROM league_fixture WHERE competition_id = 'ALM' "
+		+ "ORDER BY id;")), "the South American rollover touched live A-League fixtures")
+
+
+func _finish_only(season, competition_id: String) -> void:
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for row in PLDatabase.rows(
+			"SELECT id, home_club_id, away_club_id FROM league_fixture "
+			+ "WHERE competition_id = ? AND status <> 'played';", [competition_id]):
+		var home := str(row["home_club_id"])
+		var away := str(row["away_club_id"])
+		PLDatabase.execute(
+			"UPDATE league_fixture SET status = 'played', home_goals = ?, away_goals = ? "
+			+ "WHERE id = ?;", [3 if home < away else 1, 1 if home < away else 3,
+				str(row["id"])])
+	PLDatabase.transaction("COMMIT;")
+	season.record.standings.recompute()
+
+
 func _roll(season) -> void:
 	TestSeasonMint.mark_finished(season)
 	var result := SeasonRollover.apply(season)
