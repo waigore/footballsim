@@ -542,7 +542,7 @@ func test_tables_store_matches_standings_rank_with_locks_and_penalties() -> void
 	LeagueStandingsRank.tally_match(acc["c1|BSA"], acc["c2|BSA"], 2, 1, rules)
 	LeagueStandingsRank.tally_match(acc["c2|BSA"], acc["c1|BSA"], 1, 1, rules)
 	LeagueStandingsRank.tally(acc, "c1|BSA", 1, 0, rules, "home")
-	var save := LeagueSave.new()
+	var save = TestScratch.stray_save
 	save.meta = {
 		"slg_split_lock": JSON.stringify({"pts_delta": {"c1": -2, "nobody": 3}}),
 		"split_lock_ll": JSON.stringify({"competition_id": "LL", "pts_delta": {"c4": 4}}),
