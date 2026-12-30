@@ -620,6 +620,24 @@ func test_seed_twenty_two_czech_managers_avoid_player_names() -> void:
 	season.close()
 
 
+func test_the_bootstrap_steps_phase_by_phase_with_a_zero_budget() -> void:
+	var season := _fresh("bootstrap_steps")
+	var state := JobBootstrapRun.begin(season.save)
+	var phases: Array = []
+	var guard := 0
+	while not bool(state.get("done", false)) and guard < 4000:
+		guard += 1
+		var phase := str(state.get("phase", ""))
+		if not phases.has(phase):
+			phases.append(phase)
+		JobBootstrapRun.step(state, 0)
+	assert_true(bool(state.get("done", false)), "the zero-budget bootstrap did not finish")
+	for phase in ["seats", "top_up", "repair", "clear", "done"]:
+		assert_true(phases.has(phase), "the bootstrap skipped the %s phase" % phase)
+	assert_true(bool((state["result"] as Dictionary).get("ok", false)),
+		"the phased bootstrap failed: %s" % str(state["result"]))
+
+
 func test_resume_repairs_a_generated_clash_and_leaves_shipped_managers() -> void:
 	var season := _fresh("repair")
 	var date := season.save.current_date()
