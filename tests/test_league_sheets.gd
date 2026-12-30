@@ -353,14 +353,14 @@ func test_continental_rows_keep_their_sub_lines_at_scaled_density() -> void:
 		var live := ticks[0] as TickButton
 		var live_sub := live.get_node("Reason") as Label
 		assert_true(live_sub.visible, "the UEFA adds line was hidden at density %s" % density)
-		assert_eq(live_sub.text, "ADDS UCL · UEL · UECL",
+		assert_eq(live_sub.text, "FULL · UCL · UEL · UECL · untick for Fast Sim",
 			"the UEFA adds line was wrong at density %s" % density)
 		var dark := ticks[2] as TickButton
 		assert_true(dark.disabled, "the AFC tick read live at density %s" % density)
 		var dark_sub := dark.get_node("Reason") as Label
 		assert_true(dark_sub.visible,
 			"the disabled AFC reason was hidden at density %s" % density)
-		assert_eq(dark_sub.text, "NEEDS AN ASIA-OCEANIA NATION",
+		assert_eq(dark_sub.text, "FAST SIM · PICK A FULL NATION FOR FULL",
 			"the disabled AFC reason was wrong at density %s" % density)
 	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
 	sheet.wizard_board.queue_free()
@@ -439,7 +439,7 @@ func test_a_collapsed_region_shows_only_its_header_then_the_section_gap() -> voi
 	var all := _body_item(items, "wregion:europe")
 	assert_false(head.is_empty() or all.is_empty(), "a collapsed header lost its controls")
 	assert_false(bool(head["expanded"]), "a collapsed header still reads expanded")
-	assert_eq(str(head["summary"]), "1/19 · UEFA", "a collapsed summary lost its counts")
+	assert_eq(str(head["summary"]), "1/19 FULL · UEFA FULL", "a collapsed summary lost its counts")
 	assert_true(_body_item(items, "wuefa").is_empty(),
 		"a collapsed region kept its continental row")
 	assert_true(_body_item(items, "wfloor:England").is_empty(),
@@ -465,9 +465,9 @@ func test_opening_new_league_collapses_inactive_regions_with_live_summaries() ->
 	assert_true(bool(europe["expanded"]), "the active region started collapsed")
 	assert_false(bool(south["expanded"]), "the inactive South America started expanded")
 	assert_false(bool(asia["expanded"]), "the inactive Asia-Oceania started expanded")
-	assert_eq(str(europe["summary"]), "1/19 · UEFA", "Europe's live summary is wrong")
-	assert_eq(str(south["summary"]), "0/6", "South America's summary is wrong")
-	assert_eq(str(asia["summary"]), "0/3", "Asia-Oceania's summary is wrong")
+	assert_eq(str(europe["summary"]), "1/19 FULL · UEFA FULL", "Europe's live summary is wrong")
+	assert_eq(str(south["summary"]), "0/6 FULL · CONMEBOL FAST", "South America's summary is wrong")
+	assert_eq(str(asia["summary"]), "0/3 FULL · AFC FAST", "Asia-Oceania's summary is wrong")
 	assert_false(_body_item(items, "wuefa").is_empty(), "Europe lost its continental row")
 	assert_false(_body_item(items, "wfloor:England").is_empty(), "Europe lost its nation rows")
 	assert_true(_body_item(items, "wconmebol").is_empty(),
@@ -482,30 +482,30 @@ func test_region_summaries_track_floors_and_the_continental_badge() -> void:
 	var sheet := LeagueStartSheet.new()
 	var vp := Vector2(1280, 720)
 	var items: Array = sheet.wizard_layout(vp, screen.state.wizard)
-	assert_eq(str(_body_item(items, "wfold:europe")["summary"]), "1/19 · UEFA",
+	assert_eq(str(_body_item(items, "wfold:europe")["summary"]), "1/19 FULL · UEFA FULL",
 		"Europe's default summary is wrong")
 	assert_true(LeagueWizardActions.press(screen, "wuefa"), "the UEFA chip was not claimed")
 	items = sheet.wizard_layout(vp, screen.state.wizard)
-	assert_eq(str(_body_item(items, "wfold:europe")["summary"]), "1/19",
+	assert_eq(str(_body_item(items, "wfold:europe")["summary"]), "1/19 FULL · UEFA FAST",
 		"turning UEFA off kept the badge")
 	assert_true(LeagueWizardActions.press(screen, "wuefa"), "the UEFA chip did not switch back on")
 	assert_true(LeagueWizardActions.press(screen, "wregion:europe"), "Europe's fill was not claimed")
 	items = sheet.wizard_layout(vp, screen.state.wizard)
-	assert_eq(str(_body_item(items, "wfold:europe")["summary"]), "19/19 · UEFA",
+	assert_eq(str(_body_item(items, "wfold:europe")["summary"]), "19/19 FULL · UEFA FULL",
 		"Europe's filled summary is wrong")
 	assert_true(LeagueWizardActions.press(screen, "wregion:europe"), "Europe's clear was not claimed")
 	items = sheet.wizard_layout(vp, screen.state.wizard)
-	assert_eq(str(_body_item(items, "wfold:europe")["summary"]), "0/19",
-		"Europe's cleared summary is wrong")
+	assert_eq(str(_body_item(items, "wfold:europe")["summary"]),
+		"0/19 FULL · UEFA FAST", "Europe's cleared summary is wrong")
 	assert_true(LeagueWizardActions.press(screen, "wregion:south_america"),
 		"South America's collapsed fill was not claimed")
 	items = sheet.wizard_layout(vp, screen.state.wizard)
-	assert_eq(str(_body_item(items, "wfold:south_america")["summary"]), "6/6 · CONMEBOL",
+	assert_eq(str(_body_item(items, "wfold:south_america")["summary"]), "6/6 FULL · CONMEBOL FULL",
 		"South America's filled summary is wrong")
 	assert_true(LeagueWizardActions.press(screen, "wregion:asia_oceania"),
 		"Asia-Oceania's collapsed fill was not claimed")
 	items = sheet.wizard_layout(vp, screen.state.wizard)
-	assert_eq(str(_body_item(items, "wfold:asia_oceania")["summary"]), "3/3 · AFC",
+	assert_eq(str(_body_item(items, "wfold:asia_oceania")["summary"]), "3/3 FULL · AFC FULL",
 		"Asia-Oceania's filled summary is wrong")
 
 
@@ -530,16 +530,16 @@ func test_all_on_a_collapsed_region_updates_it_without_expanding() -> void:
 	var items: Array = sheet.wizard_layout(vp, screen.state.wizard)
 	assert_true(_body_item(items, "wconmebol").is_empty(),
 		"a collapsed region drew its continental row after ALL")
-	assert_eq(str(_body_item(items, "wfold:south_america")["summary"]), "6/6 · CONMEBOL",
+	assert_eq(str(_body_item(items, "wfold:south_america")["summary"]), "6/6 FULL · CONMEBOL FULL",
 		"the collapsed summary did not update after ALL")
 	assert_true(LeagueWizardActions.press(screen, "wregion:south_america"),
 		"South America's clear was not claimed")
 	assert_true((screen.state.wizard["regions_closed"] as Array).has("south_america"),
 		"ALL off expanded the collapsed region")
 	items = sheet.wizard_layout(vp, screen.state.wizard)
-	assert_eq(str(_body_item(items, "wfold:south_america")["summary"]), "0/6",
+	assert_eq(str(_body_item(items, "wfold:south_america")["summary"]), "0/6 FULL · CONMEBOL FAST",
 		"the collapsed summary did not clear")
-	assert_eq(str(_body_item(items, "wfold:europe")["summary"]), "1/19 · UEFA",
+	assert_eq(str(_body_item(items, "wfold:europe")["summary"]), "1/19 FULL · UEFA FULL",
 		"clearing South America touched Europe")
 
 
@@ -562,7 +562,7 @@ func test_folding_toggles_one_region_and_clears_floor_open() -> void:
 		"a collapsed region kept its floor selects")
 	assert_true(_body_item(items, "wuefa").is_empty(),
 		"a collapsed region kept its continental row")
-	assert_eq(str(_body_item(items, "wfold:europe")["summary"]), "1/19 · UEFA",
+	assert_eq(str(_body_item(items, "wfold:europe")["summary"]), "1/19 FULL · UEFA FULL",
 		"a collapsed header lost its live summary")
 	assert_true(LeagueWizardActions.press(screen, "wfold:europe"), "the header did not reopen")
 	assert_false((screen.state.wizard["regions_closed"] as Array).has("europe"),
@@ -581,11 +581,11 @@ func test_folding_toggles_one_region_and_clears_floor_open() -> void:
 	assert_false(afc.is_empty(), "an expanded inactive region lost its continental control")
 	assert_true(bool(afc.get("disabled", false)),
 		"an inactive region's continental control stayed live")
-	assert_eq(str(afc.get("reason", "")), "NEEDS AN ASIA-OCEANIA NATION",
+	assert_eq(str(afc.get("reason", "")), "FAST SIM · PICK A FULL NATION FOR FULL",
 		"an inactive region's continental control lost its reason")
 	assert_false(_body_item(items, "wfloor:Japan").is_empty(),
 		"an expanded inactive region lost its nation rows")
-	assert_eq(str(_body_item(items, "wfold:asia_oceania")["summary"]), "0/3",
+	assert_eq(str(_body_item(items, "wfold:asia_oceania")["summary"]), "0/3 FULL · AFC FAST",
 		"an expanded inactive region lost its summary")
 	LeagueWizardActions.set_floor(screen, "England", LeagueFloors.OFF)
 	assert_false((screen.state.wizard["regions_closed"] as Array).has("europe"),
@@ -640,7 +640,8 @@ func test_ungrouped_and_future_regions_follow_the_region_rules() -> void:
 	LeagueRegions.install(original)
 	var head := _body_item(with_cup, "wfold:pacific")
 	assert_false(head.is_empty(), "a future region drew no header")
-	assert_eq(str(head["summary"]), "1/1 · OFC", "a future region's summary lost its badge")
+	assert_eq(str(head["summary"]), "1/1 FULL · OFC FULL",
+		"a future region's summary lost its badge")
 	var cont := {}
 	for item in with_cup:
 		if str(item.get("kind", "")) == "continental" and str(item.get("region", "")) == "pacific":
@@ -655,7 +656,8 @@ func test_ungrouped_and_future_regions_follow_the_region_rules() -> void:
 		"a future region did not clear its continental row before nations")
 	var bare_head := _body_item(bare, "wfold:pacific")
 	assert_false(bare_head.is_empty(), "a future region without a cup drew no header")
-	assert_eq(str(bare_head["summary"]), "1/1", "a future region without a cup grew a badge")
+	assert_eq(str(bare_head["summary"]), "1/1 FULL",
+		"a future region without a cup grew a badge")
 	for item in bare:
 		assert_ne(str(item.get("kind", "")), "continental",
 			"a future region without a cup drew a continental row")
@@ -672,8 +674,8 @@ func test_region_summary_counts_only_playable_nations() -> void:
 	assert_eq(int(counts["active"]), 2, "the active count included an unplayable nation")
 	assert_eq(int(counts["playable"]), 2, "the playable count included an unplayable nation")
 	assert_eq(LeagueWizardRegions.summary(floors, countries, {
-		"id": "UEFA", "default_on": true}, "asia_oceania", true), "2/2",
-		"an unavailable continental badge still appended its id")
+		"id": "UEFA", "default_on": true}, "asia_oceania", true),
+		"2/2 FULL · UEFA FAST", "an unavailable continental badge still appended its id")
 
 
 func test_a_floor_pick_buys_that_league_and_every_league_above_it() -> void:
@@ -714,7 +716,7 @@ func test_a_nation_that_is_off_disables_its_cups_and_remembers_the_choice() -> v
 	var items: Array = sheet.wizard_layout(Vector2(1280, 720), _wizard_view())
 	var spain := _body_item(items, "wcups:Spain")
 	assert_true(bool(spain.get("disabled", false)), "a nation that is off kept its cups live")
-	assert_eq(str(spain.get("reason", "")), "CUPS NEED A LEAGUE",
+	assert_eq(str(spain.get("reason", "")), "FAST SIM",
 		"the disabled tick does not say why")
 	LeagueWizardActions.set_floor(screen, "Spain", "LL2")
 	LeagueWizardActions.toggle_cups(screen, "Spain")
@@ -833,9 +835,9 @@ func test_the_wizard_carries_every_nations_cups_label_and_hint() -> void:
 func test_the_cups_width_fits_the_widest_count_label() -> void:
 	var bold: Font = UiTheme.bold()
 	var need := LeagueWizardNationsMetrics.cups_need()
-	for label in ["1 CUP", "2 CUPS", "3 CUPS", "CUPS NEED A LEAGUE"]:
+	for label in ["1 CUP", "2 CUPS", "3 CUPS", "FAST SIM"]:
 		var size := LeagueWizardNationsMetrics.LABEL_SIZE
-		if label == "CUPS NEED A LEAGUE":
+		if label == "FAST SIM":
 			size = LeagueWizardNationsMetrics.REASON_SIZE
 		var want := UiChrome.text_width(bold, label, size) + TickButton.BOX \
 			+ TickButton.PAD * 2.0
@@ -991,8 +993,8 @@ func test_every_nation_off_dims_create_season_with_its_reason() -> void:
 	var items: Array = sheet.wizard_layout(Vector2(1280, 720), view)
 	var door: Dictionary = _body_item(items, "create")
 	assert_true(bool(door.get("disabled", false)), "an empty form kept CREATE SEASON live")
-	assert_eq(LeagueStartSheet.empty_reason(items), "Pick at least one nation to include.",
-		"the empty form states no reason")
+	assert_eq(LeagueStartSheet.empty_reason(items),
+		"Pick at least one nation for Full Simulation.", "the empty form states no reason")
 
 
 func _kind_items(items: Array, kind: String) -> Array:
@@ -1020,10 +1022,10 @@ func test_zero_custom_clubs_leave_new_league_unchanged() -> void:
 	var field: Rect2 = _item_rect(items, "name")
 	var comps := Rect2()
 	for item in items:
-		if str(item.get("label", "")) == "COMPETITIONS":
+		if str(item.get("label", "")) == "FULL SIMULATION":
 			comps = item["rect"]
 	assert_almost_eq(comps.position.y, field.end.y + 28.0, 0.01,
-		"the fresh wizard moved COMPETITIONS")
+		"the fresh wizard moved FULL SIMULATION")
 
 
 func test_saved_custom_clubs_relabel_and_raise_the_cue_row() -> void:
@@ -1036,16 +1038,17 @@ func test_saved_custom_clubs_relabel_and_raise_the_cue_row() -> void:
 	assert_eq(door["rect"], LeagueExtra.primary_rect(desktop, LeagueStartSheet.PLACE_W, false),
 		"the primary door did not widen for NEXT: PLACE CLUBS")
 	var cue := _cue_item(items)
-	assert_eq(str(cue.get("label", "")), "CUSTOM CLUBS · 3 SAVED",
+	assert_eq(str(cue.get("label", "")),
+		"CUSTOM CLUBS · 3 SAVED · Custom clubs can only be placed in Full leagues.",
 		"the cue row does not show the saved count")
 	var panel: Rect2 = cue["rect"]
 	var field := _item_rect(items, "name")
 	var comps := Rect2()
 	for item in items:
-		if str(item.get("label", "")) == "COMPETITIONS":
+		if str(item.get("label", "")) == "FULL SIMULATION":
 			comps = item["rect"]
 	assert_gte(panel.position.y, field.end.y, "the cue sits on the name field")
-	assert_lte(panel.end.y, comps.position.y, "the cue sits below COMPETITIONS")
+	assert_lte(panel.end.y, comps.position.y, "the cue sits below FULL SIMULATION")
 	var place: Dictionary = _body_item(items, "wplace")
 	assert_eq(str(place["label"]), "PLACE CLUBS", "the cue action does not say PLACE CLUBS")
 	assert_true(panel.encloses(place["rect"]), "the cue action spilled out of its row")
@@ -1053,7 +1056,8 @@ func test_saved_custom_clubs_relabel_and_raise_the_cue_row() -> void:
 	var swapped: Array = sheet.wizard_layout(desktop,
 		_wizard_view({"custom_club_count": 3, "placement_count": 2}))
 	assert_eq(str(_cue_item(swapped).get("label", "")),
-		"CUSTOM CLUBS · 3 SAVED · 2 PLACED", "the cue row lost its placed count")
+		"CUSTOM CLUBS · 3 SAVED · 2 PLACED · Custom clubs can only be placed in Full leagues.",
+		"the cue row lost its placed count")
 	assert_eq(str(_body_item(swapped, "wplace")["label"]), "EDIT SWAPS",
 		"a placed wizard did not offer EDIT SWAPS")
 	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(913, 411)]:
@@ -1080,7 +1084,8 @@ func test_compact_new_league_stacks_the_cue_and_says_next() -> void:
 		var cue := _cue_item(items)
 		assert_eq(str(cue.get("caption", "")), "CUSTOM CLUBS",
 			"the compact cue lost its caption line at %s" % vp)
-		assert_eq(str(cue.get("label", "")), "3 SAVED · 2 PLACED",
+		assert_eq(str(cue.get("label", "")),
+			"3 SAVED · 2 PLACED · Full leagues only.",
 			"the compact cue lost its counts at %s" % vp)
 		var panel: Rect2 = cue["rect"]
 		var place: Dictionary = _body_item(items, "wplace")
@@ -1108,7 +1113,8 @@ func test_an_empty_custom_wizard_keeps_both_custom_doors_disabled() -> void:
 	var place: Dictionary = _body_item(items, "wplace")
 	assert_true(bool(place.get("disabled", false)), "the empty cue action stayed live")
 	assert_false(_cue_item(items).is_empty(), "the cue row vanished on an empty form")
-	assert_eq(LeagueStartSheet.empty_reason(items), "Pick at least one nation to include.",
+	assert_eq(LeagueStartSheet.empty_reason(items),
+		"Pick at least one nation for Full Simulation.",
 		"the empty custom wizard lost its reason line")
 
 
