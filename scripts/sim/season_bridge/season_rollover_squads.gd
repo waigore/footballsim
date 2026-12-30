@@ -104,7 +104,6 @@ static func _develop(season: LeagueSeason, competitions: Array, scoped: bool,
 		return {}
 	var developed := FastDevelopment.apply(season.save, played_index, start, fast_comps,
 		hemisphere, scoped)
-	SeasonFastCache.invalidate(season.save.path)
 	return developed
 
 

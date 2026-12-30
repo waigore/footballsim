@@ -76,7 +76,6 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 
 	outcome["developed"] = FastDevelopment.apply(season.save, played_index, from_date,
 		comps, hemisphere, true)
-	SeasonFastCache.invalidate(season.save.path)
 	trace.append("fast_dev")
 
 

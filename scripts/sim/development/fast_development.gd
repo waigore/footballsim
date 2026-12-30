@@ -282,6 +282,9 @@ static func _json(raw: Variant) -> Dictionary:
 
 
 static func _invalidate() -> void:
+	PLDatabase.execute(
+		"INSERT INTO save_meta (key, value) VALUES ('fast_roster_gen', '1') "
+		+ "ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT);")
 	PLRepository.shared().invalidate()
 	MarketShortlist.reset()
 	PoissonModel.reset_means()
