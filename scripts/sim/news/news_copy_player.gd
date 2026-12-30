@@ -3,6 +3,7 @@ extends RefCounted
 
 
 const ABSENCE_KINDS := ["injury", "suspension"]
+const PROMOTION_KINDS := ["youth_promotion"]
 
 const GENERIC := [
 	"The player update has been recorded in the club's official files with the confirmed details.",
@@ -54,7 +55,6 @@ const FAMILIES := {
 			"{player} REACHES {event} MILESTONE",
 			"{club} CELEBRATE {event} MILESTONE",
 			"{player} MAKES {event} MARK FOR {club}",
-			"{club} ACADEMY PROMOTE {player}",
 			"{club} UPDATE AFTER {event} MILESTONE",
 			"{club} RECORD {event} IN LATEST UPDATE",
 		],
@@ -89,12 +89,53 @@ const FAMILIES := {
 			["The club will return to its next fixture with the achievement on record."],
 		],
 	},
+	"promotion": {
+		"heads": [
+			"{club} ACADEMY PROMOTE {player}",
+			"{player} PROMOTED BY {club}",
+			"{club} HAND {player} YOUTH PROMOTION",
+			"{player} TAKES ACADEMY STEP AT {club}",
+			"{club} PROMOTE {player} TO FIRST TEAM",
+			"{club} CONFIRM YOUTH PROMOTION FOR {player}",
+		],
+		"decks": [
+			"{player} has been promoted by {club}, with the academy graduate now in the first-team picture.",
+			"{club} have confirmed the promotion of {player} from the academy.",
+			"{player} is moving up at {club} after the club confirmed a youth promotion.",
+			"The academy path has opened for {player} with {club} confirming the promotion.",
+			"A fresh youth promotion has been confirmed at {club}, with {player} moving up.",
+		],
+		"paras": [
+			[
+				"{club} have promoted {player} from the academy, with the move now recorded in the club's official files.",
+				"{player} has taken the next step at {club} after the club confirmed a youth promotion.",
+				"The latest youth promotion at {club} centres on {player}, now moving up through the club.",
+			],
+			[
+				"The club's record notes {event} for {player}, with the academy graduate now part of the senior setup.",
+				"The promotion is recorded under {event}, and the club's staff will now look to build on the moment.",
+				"The file logs {event} for {player}, with the club now preparing the next step.",
+			],
+			[
+				"The player will look to carry the step up forward as {club} turns to its next fixtures.",
+				"Supporters at {club} will hope the promotion is a sign of more to come.",
+				"The club will now return to its schedule with the promotion added to the record.",
+			],
+		],
+		"shorts": [
+			["A fresh youth promotion has been added to the club's official record."],
+			["The club's academy file now carries the latest promotion entry."],
+			["The club will return to its next fixture with the promotion on record."],
+		],
+	},
 }
 
 
 static func family_of(kind: String) -> String:
 	if ABSENCE_KINDS.has(kind):
 		return "absence"
+	if PROMOTION_KINDS.has(kind):
+		return "promotion"
 	return "mark"
 
 

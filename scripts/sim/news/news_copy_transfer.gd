@@ -3,8 +3,10 @@ extends RefCounted
 
 
 const DEAL_KINDS := ["signed", "forced", "war_resolved"]
-const BID_KINDS := ["interest_open", "bid_raised", "bid_withdrawn", "rumour"]
-const FAIL_KINDS := ["failed", "blocked", "war_blocked", "war_collapsed", "unregistered"]
+const WITHDRAWN_KINDS := ["bid_withdrawn"]
+const BID_KINDS := ["interest_open", "bid_raised", "rumour"]
+const UNREGISTERED_KINDS := ["unregistered"]
+const FAIL_KINDS := ["failed", "blocked", "war_blocked", "war_collapsed"]
 const OTHER_KINDS := ["loan", "loan_converted", "loan_option", "loan_recall",
 	"loan_expiry", "shed", "relisted", "released", "ffp_embargo", "ffp_lift",
 	"ffp_book", "ffp_clear", "link_affiliation_formed", "link_affiliation_ended",
@@ -93,6 +95,46 @@ const FAMILIES := {
 			["The next step is a decision on whether the move can be completed."],
 		],
 	},
+	"withdrawn": {
+		"heads": [
+			"{to} WITHDRAW FROM {player} RACE",
+			"{player} CHASE ENDS AS {to} WITHDRAW",
+			"{to} END INTEREST IN {player}",
+			"{to} PULL OUT OF {player} PURSUIT",
+			"{player} BID WITHDRAWN BY {to}",
+			"{to} STEP BACK FROM {player} DEAL",
+		],
+		"decks": [
+			"{to} have withdrawn their bid for {player}, with the race now marked {status}.",
+			"{to} have ended their pursuit of {player}, leaving the move at status {status}.",
+			"The chase for {player} has cooled after {to} withdrew from the race.",
+			"{to} are no longer pursuing {player}, with the transfer record now showing {status}.",
+			"{to} have withdrawn from talks for {player}, with the move now listed as {status}.",
+		],
+		"paras": [
+			[
+				"{to} have withdrawn from the race for {player}, with the record now marked {status}.",
+				"{to} have ended their pursuit of {player}, stepping back from the bidding.",
+				"The chase for {player} is over for now after {to} pulled out of the race.",
+			],
+			[
+				"The record shows the move at {status}, with {from} still holding the player.",
+				"The bidding had stood at {bid} against an asking price of {ask}, with the record now marked {status}.",
+				"Talks between the clubs are off for now, with the move recorded as {status}.",
+				"The transfer file now stands at {status} between {from} and {to}.",
+			],
+			[
+				"The saga now has {stages} recorded stages, and the move is off unless {to} return to the table.",
+				"The next development will show whether {to} revive their interest in {player}.",
+				"Both clubs remain at their current positions after the bid was withdrawn.",
+			],
+		],
+		"shorts": [
+			["The pursuit has been withdrawn and the transfer record updated."],
+			["The buying club has stepped back from the negotiation."],
+			["The next update will show whether the move is revived."],
+		],
+	},
 	"fail": {
 		"heads": [
 			"{player} MOVE TO {to} BLOCKED",
@@ -128,6 +170,46 @@ const FAMILIES := {
 			["The proposed transfer has failed to go through."],
 			["The move did not clear the transfer rules."],
 			["The player remains with the selling club for now."],
+		],
+	},
+	"unregistered": {
+		"heads": [
+			"{player} SIGNS FOR {to} BUT REGISTRATION BLOCKED",
+			"{to} SIGNING OF {player} HITS REGISTRATION BLOCK",
+			"{player} JOINS {to} WITH REGISTRATION BLOCKED",
+			"{to} WAIT ON REGISTRATION FOR {player}",
+			"{player} REGISTRATION BLOCKED AFTER {to} MOVE",
+			"{to} CONFIRM {player} SIGNING AWAITS REGISTRATION",
+		],
+		"decks": [
+			"{player} has signed for {to}, but the registration was blocked after {reason}.",
+			"{to} have signed {player}, with the registration on hold after {reason}.",
+			"The signing of {player} by {to} hit a registration block after {reason}.",
+			"{player} has completed the move to {to}, with the record now marked {status}.",
+			"{to} have completed the signing of {player}, pending a resolution of the registration block.",
+		],
+		"paras": [
+			[
+				"{player} has signed for {to}, but the registration has been blocked, with the record now marked {status}.",
+				"{to} have signed {player} from {from}, but the registration was blocked.",
+				"{player} has completed the move to {to}, though the registration is still blocked.",
+			],
+			[
+				"The registration was blocked after {reason}, leaving the signing awaiting clearance.",
+				"The record shows the registration blocked, with the plain reason given as {reason}.",
+				"The club's file notes the registration block after {reason}.",
+			],
+			[
+				"The saga now has {stages} recorded stages, and the focus is on resolving the registration block for {player}.",
+				"The signing stands, and {to} will now work to clear the registration issue.",
+				"The next update will show whether the registration is cleared for {player}.",
+				"The club will now look to resolve the registration before the next fixture.",
+			],
+		],
+		"shorts": [
+			["The signing was completed but the registration was blocked."],
+			["The club's file now holds the registration block."],
+			["The next step is to resolve the registration issue."],
 		],
 	},
 	"other": {
@@ -173,8 +255,12 @@ const FAMILIES := {
 static func family_of(kind: String) -> String:
 	if DEAL_KINDS.has(kind):
 		return "deal"
+	if WITHDRAWN_KINDS.has(kind):
+		return "withdrawn"
 	if BID_KINDS.has(kind):
 		return "bid"
+	if UNREGISTERED_KINDS.has(kind):
+		return "unregistered"
 	if FAIL_KINDS.has(kind):
 		return "fail"
 	if OTHER_KINDS.has(kind):
