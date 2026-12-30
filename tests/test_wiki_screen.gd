@@ -649,6 +649,22 @@ func test_the_door_registry_ignores_empty_and_unknown_presses() -> void:
 	fake.queue_free()
 
 
+func test_the_screen_input_delegates_open_flows_to_their_owner() -> void:
+	var input := FileAccess.get_file_as_string("res://scripts/ui/wiki_screen_input.gd")
+	assert_false(input.is_empty(), "the wiki screen input did not load")
+	for helper in ["func _flow_open(", "func _radar_picker(", "func _picker(",
+			"func _jump(", "func _promote_open("]:
+		assert_eq(input.find(helper), -1, "WikiScreenInput still owns %s" % helper)
+	var flows := FileAccess.get_file_as_string("res://scripts/ui/wiki_screen_flows.gd")
+	assert_false(flows.is_empty(), "the wiki screen flows did not load")
+	for helper in ["static func button_at(", "static func scroll_by(",
+			"static func key(", "static func overlay_open("]:
+		assert_true(flows.contains(helper), "WikiScreenFlows lost %s" % helper)
+	var doors := FileAccess.get_file_as_string("res://scripts/ui/wiki_doors.gd")
+	assert_true(doors.contains("WikiScreenFlows.is_open("),
+		"WikiDoors still probes open flows itself")
+
+
 func test_ffp_news_doors_and_headlines() -> void:
 	assert_eq(LeagueMarketView.news_door({"war_id": "W1"}), "war:W1",
 		"a war row did not keep its war door")
