@@ -115,6 +115,8 @@ static func injure(player_id: String, club_id: String, date: String, grade: Stri
 	if ok and LeagueSeason.active != null:
 		LeagueInterestEvent.capture_injury(LeagueSeason.active.save, date, club_id,
 			player_id, grade, out_days, due_on)
+		NewsIngest.from_injury(LeagueSeason.active.save, date, club_id, player_id, grade,
+			out_days, due_on)
 	return ok
 
 
@@ -134,6 +136,8 @@ static func suspend(player_id: String, club_id: String, matches: int, reason: St
 	if ok and LeagueSeason.active != null:
 		LeagueInterestEvent.capture_suspension(LeagueSeason.active.save, date, club_id,
 			player_id, reason, matches, competition)
+		NewsIngest.from_suspension(LeagueSeason.active.save, date, club_id, player_id, reason,
+			matches, competition)
 	return ok
 
 

@@ -3,7 +3,7 @@ extends RefCounted
 
 
 const INSTALL_BATCH := 120
-const XI_BATCH := 6
+const XI_BATCH := 1
 const LISTS_BATCH := 2
 
 

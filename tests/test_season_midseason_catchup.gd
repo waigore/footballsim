@@ -114,6 +114,11 @@ func _assert_catchup_green(season, opening: String) -> void:
 		"SELECT COUNT(*) AS n FROM goal_highlight g JOIN league_fixture f "
 		+ "ON f.id = g.fixture_id WHERE f.summary_only = 1;")
 	assert_eq(clips, 0, "a summary-only fixture carries goal highlights")
+	var quiet_news := _count(
+		"SELECT COUNT(*) AS n FROM news_article a JOIN league_fixture f "
+		+ "ON a.ref_kind = 'fixture' AND a.ref_id = f.id WHERE f.summary_only = 1;")
+	assert_eq(quiet_news, 0, "the mid-season catch-up wrote news for a summary-only fixture")
+	assert_false(NewsIngest.quiet, "the mid-season catch-up left news quiet")
 	var bad_stats := _count(
 		"SELECT COUNT(*) AS n FROM league_player_stat WHERE summary_goals <> goals;")
 	assert_eq(bad_stats, 0, "a player stat total does not equal its attributed summary goals")
@@ -497,6 +502,52 @@ func test_write_batches_cover_full_and_remainder_chunks() -> void:
 		+ "'write-%';"), 2600, "the batched stat write lost rows")
 	assert_eq(_count("SELECT COUNT(*) AS n FROM league_table WHERE club_id LIKE 'write-%';"),
 		1000, "the batched table write lost rows")
+
+
+func test_flush_slices_drain_batches_in_one_step() -> void:
+	var built := _begin("Flush Slices", "generated", ["BSA"], false, [], false, false, false,
+		"europe", 6711)
+	assert_false(bool(built.get("failed", false)), str(built.get("error", "")))
+	var season = built.get("season")
+	season.save.ensure_open()
+	var flush := SeasonMidseasonFlush.new(season.save, true)
+	var defs := PackedByteArray()
+	defs.resize(50)
+	for club in range(20):
+		var ids := PackedStringArray()
+		for i in range(50):
+			ids.append("slice-p-%d-%d" % [club, i])
+		var goals := PackedInt32Array()
+		goals.resize(ids.size())
+		var assists := PackedInt32Array()
+		assists.resize(ids.size())
+		var club_id := "slice-club-%d" % club
+		flush.stat_store.add_side(club_id, "BSA", ids, goals, [], assists, [])
+		flush.form_store.add_team(club_id, ids, defs, "slice-fx-%d" % club, "2026-08-01",
+			"win", false, goals, [], assists, [])
+	flush.table_store.add_match("slice-club-0", "slice-club-1", "BSA", 1, 0, 3, 1)
+	var state := {
+		"flush": flush, "flush_ready": true, "deferred_done": true,
+		"forms_pruned": true, "prizes_absorbed": true, "pending": true, "phase": "flush",
+	}
+	var before := PLDatabase.query_count
+	var steps := 0
+	while (not flush.table_store.rows.is_empty() or not flush.stat_store.lines.is_empty() \
+			or not flush.form_store.clubs.is_empty()) and steps < 10:
+		SeasonMidseasonCatchup._step_flush(state)
+		steps += 1
+	assert_eq(steps, 3, "a flush split a full batch across steps")
+	assert_eq(PLDatabase.query_count - before, 3,
+		"draining the tables, 1000 stat and 1000 form rows took extra writes")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM league_table WHERE club_id LIKE "
+		+ "'slice-club-%';"), 2, "the table slice lost rows")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM league_player_stat WHERE player_id LIKE "
+		+ "'slice-p-%';"), 1000, "the stats slice lost rows")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM player_form WHERE player_id LIKE "
+		+ "'slice-p-%';"), 1000, "the form slice lost rows")
+	PLDatabase.execute("DELETE FROM league_table WHERE club_id LIKE 'slice-club-%';")
+	PLDatabase.execute("DELETE FROM league_player_stat WHERE player_id LIKE 'slice-p-%';")
+	PLDatabase.execute("DELETE FROM player_form WHERE player_id LIKE 'slice-p-%';")
 
 
 func _sampler_attr(eff: Vector2, comp: String, mean: Vector2) -> Array:

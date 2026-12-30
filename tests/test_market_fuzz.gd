@@ -81,6 +81,14 @@ func test_news_fuzz_plants_are_named() -> void:
 			str(cases[plant]), "%s named another predicate" % str(plant))
 
 
+func test_clause_fuzz_plant_is_named() -> void:
+	_setup()
+	var result := _run({"plant": "clause_met_stale", "lite": "1"})
+	assert_false(bool(result["ok"]), "clause_met_stale was not caught by the fuzz")
+	assert_eq(str((result["breach"] as Dictionary).get("predicate", "")), "C-CLAUSE-02",
+		"clause_met_stale named another predicate")
+
+
 func test_default_corpus_and_deferred() -> void:
 	_setup()
 	var result := _run({"days": "30", "deals": "12"})
@@ -89,7 +97,7 @@ func test_default_corpus_and_deferred() -> void:
 		"the fuzz summary reports the wrong deferred count")
 	for key in ["window_edge", "clearance_pass", "clearance_fail", "force", "block",
 			"obligation", "month_tick", "wage_budget", "wage_override", "arrears_refuse",
-			"arrears_completeness"]:
+			"arrears_completeness", "clause"]:
 		assert_true((result["covered"] as Dictionary).has(key), "the corpus missed %s" % key)
 	assert_eq((result["breaches"] as Array).filter(func(item): return MarketConstraints.DEFERRED.has(
 		str(item))).size(), 0, "a deferred predicate was reported as a breach")

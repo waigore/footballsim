@@ -39,6 +39,7 @@ static func write(kind: String, date: String, club_id: String, manager_id: Strin
 		[season, date, kind, club_id, manager_id, from_club_id, detail, key])
 	if ok:
 		_capture(kind, date, club_id, manager_id, from_club_id, detail, key)
+		NewsIngest.from_job(kind, date, club_id, manager_id, from_club_id, detail, key)
 		prune(season)
 	return ok
 

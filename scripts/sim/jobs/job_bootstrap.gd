@@ -3,30 +3,10 @@ extends RefCounted
 
 
 static func ensure(save: LeagueSave) -> Dictionary:
-	if save == null or not save.ensure_open():
-		return {"ok": false, "reason": "no_save"}
-	if not JobPeople.available() or not JobSeat.available():
-		return {"ok": false, "reason": "no_tables"}
-	var clubs := active_clubs(save)
-	if clubs.is_empty():
-		return {"ok": true, "seats": 0, "pool": 0}
-	var known := {}
-	for row in PLDatabase.rows("SELECT club_id FROM club_seat;"):
-		known[str(row.get("club_id", ""))] = true
-	var seats := 0
-	PLDatabase.transaction("BEGIN TRANSACTION;")
-	for club in clubs:
-		var club_id := str(club.get("id", ""))
-		if known.has(club_id):
-			continue
-		seed_club(save, club)
-		seats += 1
-	var pool := top_up(save, clubs)
-	var repaired := repair_names(save, clubs)
-	PLDatabase.transaction("COMMIT;")
-	PLRepository.shared().invalidate()
-	return {"ok": true, "seats": seats, "pool": pool, "clubs": clubs.size(),
-		"repaired": repaired}
+	var state := JobBootstrapRun.begin(save)
+	while not JobBootstrapRun.step(state, -1):
+		pass
+	return state["result"]
 
 
 static func active_clubs(save: LeagueSave) -> Array:
@@ -81,30 +61,32 @@ static func top_up(save: LeagueSave, clubs: Array) -> int:
 	var missing := target - JobPeople.count_unemployed()
 	if missing <= 0:
 		return 0
-	var made := 0
 	for i in range(missing):
-		var club: Dictionary = clubs[(i * 37) % clubs.size()]
-		var country := str(club.get("country", ""))
-		var key := "pool|%d|%s" % [i, country]
-		var persona := JobMint.persona(key)
-		var manager_id := JobIds.manager_id()
-		JobPeople.insert({
-			"manager_id": manager_id, "name": JobMint.name_for(country, key),
-			"association": country,
-			"date_of_birth": JobMint.dob(start_date(save,
-				str(club.get("competition_id", ""))), key, 40, 62),
-			"reputation": JobMint.reputation(key, 30, 88), "status": "unemployed",
-			"reactive": persona["reactive"], "stubborn": persona["stubborn"],
-			"risk": persona["risk"], "patience": persona["patience"],
-			"sub_style": persona["sub_style"], "levers": persona["levers"],
-			"mentality": persona["mentality"], "formation": persona["formation"],
-			"preferred_formation": persona["formation"],
-			"second_formation": "", "formation_source": "generated",
-			"trait": persona["trait"], "generated": 1, "updated_on": "",
-		})
-		JobPeople.ensure_career(manager_id, "")
-		made += 1
-	return made
+		top_up_one(save, clubs, i)
+	return missing
+
+
+static func top_up_one(save: LeagueSave, clubs: Array, i: int) -> void:
+	var club: Dictionary = clubs[(i * 37) % clubs.size()]
+	var country := str(club.get("country", ""))
+	var key := "pool|%d|%s" % [i, country]
+	var persona := JobMint.persona(key)
+	var manager_id := JobIds.manager_id()
+	JobPeople.insert({
+		"manager_id": manager_id, "name": JobMint.name_for(country, key),
+		"association": country,
+		"date_of_birth": JobMint.dob(start_date(save,
+			str(club.get("competition_id", ""))), key, 40, 62),
+		"reputation": JobMint.reputation(key, 30, 88), "status": "unemployed",
+		"reactive": persona["reactive"], "stubborn": persona["stubborn"],
+		"risk": persona["risk"], "patience": persona["patience"],
+		"sub_style": persona["sub_style"], "levers": persona["levers"],
+		"mentality": persona["mentality"], "formation": persona["formation"],
+		"preferred_formation": persona["formation"],
+		"second_formation": "", "formation_source": "generated",
+		"trait": persona["trait"], "generated": 1, "updated_on": "",
+	})
+	JobPeople.ensure_career(manager_id, "")
 
 
 static func repair_names(save: LeagueSave, clubs: Array) -> int:
@@ -113,21 +95,24 @@ static func repair_names(save: LeagueSave, clubs: Array) -> int:
 	var repaired := 0
 	for raw in clubs:
 		var club: Dictionary = raw
-		var club_id := str(club.get("id", ""))
-		var manager_id := JobSeat.current_id(club_id)
-		if manager_id == "":
-			continue
-		var manager := JobPeople.manager(manager_id)
-		if manager.is_empty() or int(manager.get("generated", 0)) != 1:
-			continue
-		var taken := JobMint.player_names(club_id)
-		if not JobMint.clashes(str(manager.get("name", "")), taken):
-			continue
-		var name := JobMint.name_for(str(club.get("country", "")),
-			"%s|repair" % club_id, taken)
-		if JobPeople.update(manager_id, {"name": name}):
-			repaired += 1
+		repaired += repair_one(save, club)
 	return repaired
+
+
+static func repair_one(save: LeagueSave, club: Dictionary) -> int:
+	var club_id := str(club.get("id", ""))
+	var manager_id := JobSeat.current_id(club_id)
+	if manager_id == "":
+		return 0
+	var manager := JobPeople.manager(manager_id)
+	if manager.is_empty() or int(manager.get("generated", 0)) != 1:
+		return 0
+	var taken := JobMint.player_names(club_id)
+	if not JobMint.clashes(str(manager.get("name", "")), taken):
+		return 0
+	var name := JobMint.name_for(str(club.get("country", "")),
+		"%s|repair" % club_id, taken)
+	return 1 if JobPeople.update(manager_id, {"name": name}) else 0
 
 
 static func board_patience(club_id: String) -> float:

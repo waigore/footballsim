@@ -91,6 +91,20 @@
         "reason": "Tier C Alloy for the archetype generator is deferred; numeric card and curve checks stay on Tiers A and B",
         "unblocked_by": 2474
       }
+    },
+    {
+      "id": "C-DEV-09",
+      "text": "For every horizon and player state, the development projection emits the unstepped starting sub-stats at from_age and matches running 12 noiseless monthly step_sub ticks per year at 1/12-year increments; free-agent projections never grow before the peak, never apply mentoring and decline at FREE_AGENT_DOWN; and projected card overalls use half-up integer sub-stats in 1..99 with outfield gloves frozen and the player's stored international reputation.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "projection",
+      "owner": "development",
+      "deferred": {
+        "reason": "Tier C Alloy for projection float and card identities is deferred, matching C-DEV-03 and C-DEV-08; the parity and free-agent checks stay on Tiers A and B",
+        "unblocked_by": 3016
+      }
     }
   ]
 }
