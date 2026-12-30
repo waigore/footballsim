@@ -37,7 +37,9 @@ static func stat_at(rows: Array, point: Vector2) -> Dictionary:
 static func tap(screen: Object, p: Vector2) -> bool:
 	if screen == null or screen.body == null:
 		return false
-	var found: Dictionary = screen.body.stat_at(p)
+	var point := WikiBodyHits.content_point(screen.body.position, screen.body.size,
+		screen.body.scroll, p)
+	var found: Dictionary = WikiStatBlock.stat_at(screen.body.rows(), point)
 	if found.is_empty():
 		return false
 	if str(found.get("metric", "")) == "":

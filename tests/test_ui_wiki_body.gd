@@ -223,7 +223,7 @@ func test_a_sticky_head_stays_pinned_while_the_table_scrolls() -> void:
 			break
 	assert_false(head.is_empty(), "the league page laid out no heading")
 	body.scroll_to(float(head["table_end"]) - 40.0)
-	var pinned := body.head_rect(head)
+	var pinned := WikiBodyHits.head_rect(head, body.scroll)
 	assert_gte(pinned.position.y, -0.01, "the pinned heading left the top of the body")
 	assert_lte(pinned.position.y, body.size.y, "the heading fell below the window")
 	body.queue_free()
@@ -441,6 +441,21 @@ func test_the_body_layout_delegates_its_block_families() -> void:
 		"WikiChartLayout lost curve group layout")
 	var block := FileAccess.get_file_as_string("res://scripts/ui/wiki_block_layout.gd")
 	assert_true(block.contains("static func append_door("), "WikiBlockLayout lost door layout")
+
+
+func test_the_body_hits_owner_owns_row_and_head_geometry() -> void:
+	var body := FileAccess.get_file_as_string("res://scripts/ui/wiki_body.gd")
+	assert_false(body.is_empty(), "the wiki body did not load")
+	for helper in ["func hit(", "func button_id(", "func head_rect(",
+			"func stat_at(", "func row_at("]:
+		assert_eq(body.find(helper), -1, "WikiBody still owns %s" % helper)
+	assert_eq(body.find("const SECTION_H := WikiBodyLayout"), -1,
+		"WikiBody still forwards a layout constant")
+	var hits := FileAccess.get_file_as_string("res://scripts/ui/wiki_body_hits.gd")
+	assert_false(hits.is_empty(), "the body hits owner did not load")
+	for helper in ["static func hit(", "static func button_id(",
+			"static func head_rect(", "static func row_at(", "static func content_point("]:
+		assert_true(hits.contains(helper), "WikiBodyHits is missing %s" % helper)
 
 
 func test_wiki_text_owns_the_ascent_read() -> void:

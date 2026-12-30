@@ -309,7 +309,7 @@ func test_touch_table_rows_are_finger_sized() -> void:
 		var r: Rect2 = row["rect"]
 		assert_gte(r.size.y, 48.0, "a touch row is shorter than 48 units")
 		if not previous.is_empty() and int(row["index"]) == int(previous["index"]) + 1:
-			assert_almost_eq(r.position.y - (previous["rect"] as Rect2).position.y, WikiBody.TAP_ROW_H, 0.01,
+			assert_almost_eq(r.position.y - (previous["rect"] as Rect2).position.y, WikiBodyLayout.TAP_ROW_H, 0.01,
 				"two touch rows in one table do not share the finger pitch")
 		previous = row
 
@@ -328,7 +328,8 @@ func test_a_touch_row_answers_a_press_after_scrolling() -> void:
 		var p := Vector2(40.0, r.position.y - body.scroll + r.size.y * 0.5)
 		if p.y < 0.0 or p.y >= body.size.y:
 			continue
-		var hit: Dictionary = body.hit(p)
+		var hit: Dictionary = WikiBodyHits.hit(body.rows(), body.position, body.size,
+			body.scroll, p)
 		assert_eq(str(hit.get("id", "")), str((row["target"] as Dictionary).get("id", "")),
 			"a press in the middle of a row opened another club")
 		checked += 1
@@ -879,7 +880,9 @@ func test_the_columns_door_opens_a_modal_picker_that_consumes_its_presses() -> v
 	var rect: Rect2 = door["rect"]
 	var at: Vector2 = wiki.body.position + (rect.get_center() - Vector2(0.0, 0.0)) \
 		- Vector2(0.0, wiki.body.scroll)
-	assert_eq(wiki.body.button_id(at), "squadcols:open", "the COLUMNS door is not tappable")
+	assert_eq(WikiBodyHits.button_id(wiki.body.rows(), wiki.body.position,
+		wiki.body.size, wiki.body.scroll, at), "squadcols:open",
+		"the COLUMNS door is not tappable")
 	wiki.click("squadcols:open")
 	assert_true(wiki.picker.is_open(), "the COLUMNS door did not open the picker")
 	await get_tree().process_frame
@@ -1490,7 +1493,7 @@ func _col_point(head: Dictionary, col_id: String) -> Vector2:
 			- WikiTableLayout.open_space(head), 0.0)
 		x *= base_w
 		cw *= base_w
-	var rect: Rect2 = wiki.body.head_rect(head)
+	var rect: Rect2 = WikiBodyHits.head_rect(head, wiki.body.scroll)
 	return wiki.body.position + Vector2(x + cw * 0.5, rect.position.y + rect.size.y * 0.5)
 
 
@@ -1693,17 +1696,22 @@ func test_sort_pinned_and_scrolled_headers_hit_their_own_columns() -> void:
 	body.scroll_x_by(100.0)
 	assert_almost_eq(body.scroll_x, 100.0, 0.01, "the fixture did not scroll sideways")
 	var head := _table_row(body.rows(), "test.pin")
-	var rect: Rect2 = body.head_rect(head)
+	var rect: Rect2 = WikiBodyHits.head_rect(head, body.scroll)
 	var y := rect.position.y + rect.size.y * 0.5
-	assert_eq(body.button_id(Vector2(115.0, y)), "wikisort:test.pin:player",
+	assert_eq(WikiBodyHits.button_id(body.rows(), body.position, body.size, body.scroll,
+		Vector2(115.0, y)), "wikisort:test.pin:player",
 		"the pinned PLAYER header did not answer")
-	assert_eq(body.button_id(Vector2(20.0, y)), "wikisort:test.pin:num",
+	assert_eq(WikiBodyHits.button_id(body.rows(), body.position, body.size, body.scroll,
+		Vector2(20.0, y)), "wikisort:test.pin:num",
 		"the pinned # header did not answer")
-	assert_eq(body.button_id(Vector2(200.0, y)), "wikisort:test.pin:pos",
+	assert_eq(WikiBodyHits.button_id(body.rows(), body.position, body.size, body.scroll,
+		Vector2(200.0, y)), "wikisort:test.pin:pos",
 		"a scrolled header partly behind the pinned strip did not answer")
-	assert_eq(body.button_id(Vector2(300.0, y)), "wikisort:test.pin:age",
+	assert_eq(WikiBodyHits.button_id(body.rows(), body.position, body.size, body.scroll,
+		Vector2(300.0, y)), "wikisort:test.pin:age",
 		"a scrolled header did not follow scroll_x")
-	assert_eq(body.button_id(Vector2(100.0, y)), "wikisort:test.pin:player",
+	assert_eq(WikiBodyHits.button_id(body.rows(), body.position, body.size, body.scroll,
+		Vector2(100.0, y)), "wikisort:test.pin:player",
 		"a press in the pinned strip fell to a scrolled column")
 	body.queue_free()
 
@@ -1721,14 +1729,16 @@ func test_sort_non_sortable_header_consumes_a_press_and_never_opens_a_row() -> v
 	assert_gt(body.max_scroll(), 60.0, "the synthetic table does not scroll far enough")
 	body.scroll_to(60.0)
 	var head := _table_row(body.rows(), "test.table")
-	var rect: Rect2 = body.head_rect(head)
+	var rect: Rect2 = WikiBodyHits.head_rect(head, body.scroll)
 	assert_almost_eq(rect.position.y, 0.0, 0.01, "the header did not stick to the body top")
 	var widths: Array = head["widths"]
 	var x := float(widths[0]) + float(widths[1]) + float(widths[2]) * 0.5
 	var point := body.position + Vector2(x, rect.position.y + rect.size.y * 0.5)
-	assert_eq(body.button_id(point), "wikisort:test.table:action",
+	assert_eq(WikiBodyHits.button_id(body.rows(), body.position, body.size, body.scroll,
+		point), "wikisort:test.table:action",
 		"the non-sortable header did not name its column")
-	assert_false(body.hit(point).is_empty(), "no row sits under the sticky header fixture")
+	assert_false(WikiBodyHits.hit(body.rows(), body.position, body.size, body.scroll,
+		point).is_empty(), "no row sits under the sticky header fixture")
 	var input := WikiScreenInput.new(host)
 	assert_true(input.tap(point), "the non-sortable header press was not consumed")
 	assert_eq(host.pushed, 0, "the non-sortable header opened a row underneath")
@@ -1751,10 +1761,11 @@ func test_sort_squad_header_tap_sorts_persists_and_flips_without_sql() -> void:
 	wiki.body.scroll_to(content_top + 10.0)
 	await get_tree().process_frame
 	head = _squad_head()
-	var rect: Rect2 = wiki.body.head_rect(head)
+	var rect: Rect2 = WikiBodyHits.head_rect(head, wiki.body.scroll)
 	assert_almost_eq(rect.position.y, 0.0, 0.01, "the squad header did not stick while scrolled")
 	var point := _col_point(head, "ovr")
-	assert_eq(wiki.body.button_id(point), "wikisort:team.squad:ovr",
+	assert_eq(WikiBodyHits.button_id(wiki.body.rows(), wiki.body.position,
+		wiki.body.size, wiki.body.scroll, point), "wikisort:team.squad:ovr",
 		"the sticky OVR header did not answer in viewport coordinates")
 	var saved_scroll: float = wiki.body.scroll
 	PLDatabase.query_count = 0
@@ -1926,7 +1937,8 @@ func test_sort_league_header_toggles_persists_and_keeps_queries() -> void:
 	await get_tree().process_frame
 	head = _head_of("league.table")
 	var point := _col_point(head, "pts")
-	assert_eq(wiki.body.button_id(point), "wikisort:league.table:pts",
+	assert_eq(WikiBodyHits.button_id(wiki.body.rows(), wiki.body.position,
+		wiki.body.size, wiki.body.scroll, point), "wikisort:league.table:pts",
 		"the PTS header did not answer")
 	PLDatabase.query_count = 0
 	assert_true(wiki.tap(point), "the PTS header tap was not consumed")
@@ -1973,12 +1985,13 @@ func test_sort_blank_header_press_is_consumed_without_side_effects() -> void:
 	wiki.body.scroll_to(content_top)
 	await get_tree().process_frame
 	head = _head_of("league.results")
-	var rect: Rect2 = wiki.body.head_rect(head)
+	var rect: Rect2 = WikiBodyHits.head_rect(head, wiki.body.scroll)
 	var widths: Array = head["widths"]
 	var base_w := float((head["rect"] as Rect2).size.x) - WikiTableLayout.open_space(head)
 	var x := (float(widths[0]) + float(widths[1]) + float(widths[2]) * 0.5) * base_w
 	var point: Vector2 = wiki.body.position + Vector2(x, rect.position.y + rect.size.y * 0.5)
-	assert_eq(wiki.body.button_id(point), "wikisort:league.results:",
+	assert_eq(WikiBodyHits.button_id(wiki.body.rows(), wiki.body.position,
+		wiki.body.size, wiki.body.scroll, point), "wikisort:league.results:",
 		"the blank score header did not name its door")
 	var stack_before: int = wiki.stack.size()
 	assert_true(wiki.tap(point), "the blank header press was not consumed")
@@ -2006,14 +2019,17 @@ func test_sort_flow_table_headers_hit_by_painted_widths() -> void:
 	}
 	body.set_page({"blocks": [block], "palette": WikiClubPalette.neutral()}, false)
 	var head := _table_row(body.rows(), "test.flow")
-	var rect: Rect2 = body.head_rect(head)
+	var rect: Rect2 = WikiBodyHits.head_rect(head, body.scroll)
 	var base_w := float((head["rect"] as Rect2).size.x) - WikiTableLayout.open_space(head)
 	var y := rect.position.y + rect.size.y * 0.5
-	assert_eq(body.button_id(Vector2(0.1 * base_w, y)), "wikisort:test.flow:a",
+	assert_eq(WikiBodyHits.button_id(body.rows(), body.position, body.size, body.scroll,
+		Vector2(0.1 * base_w, y)), "wikisort:test.flow:a",
 		"the first flow header did not answer")
-	assert_eq(body.button_id(Vector2(0.3 * base_w, y)), "wikisort:test.flow:b",
+	assert_eq(WikiBodyHits.button_id(body.rows(), body.position, body.size, body.scroll,
+		Vector2(0.3 * base_w, y)), "wikisort:test.flow:b",
 		"the second flow header did not follow painted widths")
-	assert_eq(body.button_id(Vector2(0.9 * base_w, y)), "wikisort:test.flow:c",
+	assert_eq(WikiBodyHits.button_id(body.rows(), body.position, body.size, body.scroll,
+		Vector2(0.9 * base_w, y)), "wikisort:test.flow:c",
 		"the last flow header did not follow painted widths")
 	body.queue_free()
 

@@ -1019,11 +1019,13 @@ func test_the_body_lays_out_a_curve_and_hits_a_promote_action() -> void:
 		var rect: Rect2 = row["rect"]
 		body.scroll_to(maxi(rect.position.y - 40.0, 0.0))
 		var local_y := clampf(rect.get_center().y - body.scroll, 1.0, body.size.y - 1.0)
-		hit = body.button_id(body.position + Vector2(rect.end.x - 8.0, local_y))
+		hit = WikiBodyHits.button_id(body.rows(), body.position, body.size, body.scroll,
+			body.position + Vector2(rect.end.x - 8.0, local_y))
 		if hit != "":
 			break
 	assert_true(str(hit).begins_with("promote:"), "the body missed the promote action")
-	assert_eq(body.button_id(body.position + Vector2(-4.0, 10.0)), "",
+	assert_eq(WikiBodyHits.button_id(body.rows(), body.position, body.size, body.scroll,
+		body.position + Vector2(-4.0, 10.0)), "",
 		"an outside tap still named a door")
 	body.queue_free()
 

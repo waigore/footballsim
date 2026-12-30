@@ -204,11 +204,13 @@ func tap(p: Vector2) -> bool:
 		return false
 	if WikiStatBlock.tap(screen, p):
 		return true
-	var door: String = screen.body.button_id(p)
+	var door: String = WikiBodyHits.button_id(screen.body.rows(), screen.body.position,
+		screen.body.size, screen.body.scroll, p)
 	if door != "":
 		screen.click(door)
 		return true
-	var target: Dictionary = screen.body.hit(p)
+	var target: Dictionary = WikiBodyHits.hit(screen.body.rows(), screen.body.position,
+		screen.body.size, screen.body.scroll, p)
 	if target.is_empty():
 		return false
 	screen.push(str(target.get("page", "")), str(target.get("id", "")))
