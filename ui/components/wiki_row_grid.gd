@@ -5,7 +5,7 @@ extends RefCounted
 static func paint(parent: Control, row: Dictionary, palette: Dictionary) -> void:
 	var groups: Array = row.get("groups", [])
 	var cols: int = maxi(int(row.get("cols", 3)), 1)
-	var row_h: float = float(row.get("row_h", WikiBody.GRID_ROW))
+	var row_h: float = float(row.get("row_h", WikiBodyLayout.GRID_ROW))
 	var gutter := ResponsiveGrid.GUTTER
 	var cell_w: float = ResponsiveGrid.cell_width(parent.size.x, cols, gutter)
 	var title_ink: Color = palette.get("ink", WikiChrome.GOLD) \

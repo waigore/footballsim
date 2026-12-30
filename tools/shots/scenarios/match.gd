@@ -1277,11 +1277,20 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 
 	const SEED := 3370
 	const OUT_DIR := "res://shots/ux_vlm"
+	const AUDIT_SUBPOSES := {"encyclopedia": ["encyclopedia-club", "encyclopedia-manager",
+		"encyclopedia-player-simplified", "encyclopedia-player-full", "encyclopedia-drawer"]}
+	const GEOMETRY_AUDIT_EXEMPTIONS := {}
+	const AUDIT_CLUB := "ENG-MUN1"
+	const AUDIT_PLAYER := "B. Fernandes"
 
 
 	var league: LeagueHost = null
 	var want: Dictionary = {}
 	var audit_geometry := false
+	var audit_only := false
+	var audit_viewport := "desktop"
+	var audit_baseline := ""
+	var audit_json := ""
 	var _geom_checked := 0
 	var _geom_findings: Array = []
 
@@ -1290,6 +1299,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
 		boot()
 		await _frames(3)
+		await _apply_audit_viewport()
 		scene.paused = true
 		if scene.actors != null:
 			scene.actors.time = 0.0
@@ -1315,29 +1325,82 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		print("EXIT density=%s window=%s want=%d" % [
 			str(root.oversampling_override), str(DisplayServer.window_get_size()), want.size()])
 		if audit_geometry:
-			if _geom_checked == 0:
-				printerr("GEOMETRY_AUDIT FAIL checked=0 (no screens audited)")
-				quit(1)
-				return
-			if not _geom_findings.is_empty():
-				printerr("GEOMETRY_AUDIT FAIL count=%d screens=%d" % [_geom_findings.size(), _geom_checked])
-				for f in _geom_findings:
-					printerr("  [%s] %s (%s) %s: %s" % [
-						str(f.get("density", "")), str(f.get("screen_id", "")),
-						str(f.get("rule", "")), str(f.get("locator", "")),
-						str(f.get("detail", ""))])
-				quit(1)
-				return
-			print("GEOMETRY_AUDIT OK screens=%d findings=0" % _geom_checked)
+			_finish_geometry_audit()
 		quit()
+
+	func _finish_geometry_audit() -> void:
+		if _geom_checked == 0:
+			printerr("GEOMETRY_AUDIT FAIL count=0 screens=0 (no screens audited)")
+			quit(1)
+			return
+		var findings: Array = _geom_findings.duplicate()
+		if audit_baseline != "":
+			var base := UiRobotAudit.load_known_findings(audit_baseline)
+			var rec := UiRobotAudit.reconcile_baseline(findings, base)
+			findings = []
+			findings.append_array(rec["new_findings"])
+			findings.append_array(rec["stale_baseline"])
+		if audit_json != "":
+			_write_audit_json(findings)
+		if findings.is_empty():
+			print("GEOMETRY_AUDIT OK screens=%d findings=0" % _geom_checked)
+			return
+		printerr("GEOMETRY_AUDIT FAIL count=%d screens=%d" % [findings.size(), _geom_checked])
+		for f in findings:
+			printerr("  [%s] %s (%s) %s: %s" % [
+				str(f.get("density", "")), str(f.get("screen_id", "")),
+				str(f.get("rule", "")), str(f.get("locator", "")),
+				str(f.get("detail", ""))])
+		quit(1)
+
+	func _write_audit_json(findings: Array) -> void:
+		var dir := audit_json.get_base_dir()
+		if not dir.is_empty():
+			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+		var f := FileAccess.open(audit_json, FileAccess.WRITE)
+		if f == null:
+			return
+		f.store_string(JSON.stringify({
+			"summary": {"screens": _geom_checked, "findings": findings.size()},
+			"findings": findings,
+		}, "  "))
+		f.close()
+
+	func _apply_audit_viewport() -> void:
+		if audit_viewport == "desktop":
+			return
+		var target := Vector2i(411, 914) if audit_viewport == "phone_portrait" else Vector2i(913, 411)
+		root.size = target
+		scene.touch = true
+		if scene.get("dev") != null:
+			scene.dev.ui_scale = 1.0
+		scene._sync_overlay_scale()
+		await _frames(3)
 
 	func _parse_want() -> void:
 		want.clear()
 		audit_geometry = false
+		audit_only = false
+		audit_viewport = "desktop"
+		audit_baseline = ""
+		audit_json = ""
 		for arg in OS.get_cmdline_user_args():
 			var text := str(arg)
 			if text == "--audit-geometry":
 				audit_geometry = true
+				continue
+			if text == "--audit-only":
+				audit_geometry = true
+				audit_only = true
+				continue
+			if text.begins_with("--audit-viewport="):
+				audit_viewport = text.substr(17).strip_edges()
+				continue
+			if text.begins_with("--audit-baseline="):
+				audit_baseline = text.substr(17).strip_edges()
+				continue
+			if text.begins_with("--audit-json="):
+				audit_json = text.substr(13).strip_edges()
 				continue
 			if not text.begins_with("--screens="):
 				continue
@@ -1876,8 +1939,59 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		scene.wiki_host.open_page(WikiModel.LEAGUE, "")
 		await _frames(4)
 		await _catalogue_shot("encyclopedia")
+		if audit_geometry and _needed("encyclopedia"):
+			for sub in AUDIT_SUBPOSES["encyclopedia"]:
+				await _audit_subpose(str(sub))
 		scene.wiki_host.close()
 		await _frames(2)
+
+	func _audit_subpose(sub_id: String) -> void:
+		match sub_id:
+			"encyclopedia-club":
+				scene.wiki_host.open_page(WikiModel.TEAM, AUDIT_CLUB)
+				await _frames(4)
+				_scroll_wiki_section("TACTICAL PROFILE")
+				await _frames(3)
+			"encyclopedia-manager":
+				scene.wiki_host.open_page(WikiModel.MANAGER, AUDIT_CLUB)
+				await _frames(4)
+				_scroll_wiki_section("TEMPERAMENT")
+				await _frames(3)
+			"encyclopedia-player-simplified":
+				await _subpose_player("SIMPLIFIED")
+			"encyclopedia-player-full":
+				await _subpose_player("FULL")
+			"encyclopedia-drawer":
+				scene.wiki_host.open_page(WikiModel.TEAM, AUDIT_CLUB)
+				await _frames(4)
+				_scroll_wiki_section("TACTICAL PROFILE")
+				await _frames(2)
+				scene.wiki_host.screen.click("bar:toggle:club:style_press")
+				await _frames(3)
+			_:
+				return
+		await _audit_screen_geometry(sub_id)
+
+	func _subpose_player(mode: String) -> void:
+		var previous := Prefs.load_attrs()
+		Prefs.save_attrs(mode)
+		scene.wiki_host.open_page(WikiModel.PLAYER, TestSquad.id_of(AUDIT_CLUB, AUDIT_PLAYER))
+		await _frames(4)
+		_scroll_wiki_section("ATTRIBUTES")
+		await _frames(3)
+		Prefs.save_attrs(previous)
+
+	func _scroll_wiki_section(section: String) -> void:
+		var screen = scene.wiki_host.screen
+		if screen == null or screen.body == null:
+			return
+		for row in screen.body.rows():
+			if str(row.get("k", "")) != "section":
+				continue
+			if str(row.get("text", "")) != section:
+				continue
+			screen.body.scroll_to(maxf((row["rect"] as Rect2).position.y - 60.0, 0.0))
+			return
 
 	func _catalogue_shot(screen_id: String) -> void:
 		if not _needed(screen_id):
@@ -1887,19 +2001,20 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		scene.overlay.sync_type_density()
 		await _frames(5)
 		_freeze_match_pose()
-		RenderingServer.force_draw(false)
-		var tex: ViewportTexture = scene.get_viewport().get_texture()
-		if tex == null:
-			print("SHOT %s skipped (no renderer)" % screen_id)
-		else:
-			var img: Image = tex.get_image()
-			if img == null:
-				print("SHOT %s skipped (no image)" % screen_id)
+		if not audit_only:
+			RenderingServer.force_draw(false)
+			var tex: ViewportTexture = scene.get_viewport().get_texture()
+			if tex == null:
+				print("SHOT %s skipped (no renderer)" % screen_id)
 			else:
-				var path := "%s/%s.png" % [OUT_DIR, screen_id]
-				img.save_png(path)
-				print("SHOT %-18s %s density=%.2f path=%s" % [
-					screen_id, str(img.get_size()), root.oversampling_override, path])
+				var img: Image = tex.get_image()
+				if img == null:
+					print("SHOT %s skipped (no image)" % screen_id)
+				else:
+					var path := "%s/%s.png" % [OUT_DIR, screen_id]
+					img.save_png(path)
+					print("SHOT %-18s %s density=%.2f path=%s" % [
+						screen_id, str(img.get_size()), root.oversampling_override, path])
 		if audit_geometry:
 			await _audit_screen_geometry(screen_id)
 
@@ -1928,27 +2043,55 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			row["density"] = density_tag
 			_geom_findings.append(row)
 
+	func _geometry_rule_findings(screen_id: String, ctrl: Control) -> Array:
+		var out: Array = []
+		out.append_array(UiRobotAudit.check_label_containment(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_row_containment(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_clipped_labels(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_scroll_end_gap(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_track_alignment(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_column_alignment(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_global_overlaps(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_outer_margins(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_band_clearance(screen_id, ctrl))
+		out.append_array(_wizard_band_findings(screen_id))
+		return out
+
+	func _sweep_rule_findings(screen_id: String, ctrl: Control) -> Array:
+		var out: Array = []
+		out.append_array(UiRobotAudit.check_label_containment(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_row_containment(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_clipped_labels(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_track_alignment(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_column_alignment(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_global_overlaps(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_outer_margins(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_band_clearance(screen_id, ctrl))
+		return out
+
 	func _audit_screen_geometry(screen_id: String) -> void:
 		var ctrl := _active_ui_root()
 		if ctrl == null:
 			return
 		_geom_checked += 1
-		_append_geom_findings(UiRobotAudit.check_label_containment(screen_id, ctrl), "1x")
-		_append_geom_findings(UiRobotAudit.check_clipped_labels(screen_id, ctrl), "1x")
-		_append_geom_findings(UiRobotAudit.check_scroll_end_gap(screen_id, ctrl), "1x")
-		_append_geom_findings(_wizard_band_findings(screen_id), "1x")
+		var tag := "1x" if audit_viewport == "desktop" else audit_viewport
+		_append_geom_findings(_geometry_rule_findings(screen_id, ctrl), tag)
+		var swept := await UiRobotAuditScroll.sweep(screen_id, ctrl,
+			func() -> Array: return _sweep_rule_findings(screen_id, ctrl))
+		_append_geom_findings(swept, tag)
 		if screen_id == "match-hud" or screen_id == "match-hud-hidden":
+			return
+		if audit_viewport != "desktop":
 			return
 		ChromeDensity.sync(1.0, null, 2.0)
 		_refresh_active_ui()
 		await _frames(2)
 		ctrl = _active_ui_root()
 		if ctrl != null:
-			_append_geom_findings(UiRobotAudit.check_label_containment(screen_id, ctrl), "2x_retina")
-			_append_geom_findings(UiRobotAudit.check_clipped_labels(screen_id, ctrl), "2x_retina")
-			_append_geom_findings(UiRobotAudit.check_scroll_end_gap(screen_id, ctrl),
-				"2x_retina")
-			_append_geom_findings(_wizard_band_findings(screen_id), "2x_retina")
+			_append_geom_findings(_geometry_rule_findings(screen_id, ctrl), "2x_retina")
+			var swept_retina := await UiRobotAuditScroll.sweep(screen_id, ctrl,
+				func() -> Array: return _sweep_rule_findings(screen_id, ctrl))
+			_append_geom_findings(swept_retina, "2x_retina")
 		scene._sync_overlay_scale()
 		_refresh_active_ui()
 		await _frames(1)

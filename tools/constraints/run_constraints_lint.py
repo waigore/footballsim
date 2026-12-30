@@ -56,7 +56,7 @@ def domain_commands(domain: str, root: Path = ROOT) -> list[list[str]]:
         cmds.append([*lead, "--oracle", str(paths["oracle"])])
     if paths["model"].is_file():
         cmds.append([*lead, "--alloy", str(paths["model"])])
-    if domain == "league-setup":
+    if domain in ("league-setup", "seed-ratings"):
         cmds.append([*lead, "--prove"])
     return cmds
 

@@ -16,6 +16,7 @@ scope every step to the finishing cycle, and also write
 |----|---------|-------|
 | C-ROLL-01 | `season_index` and `season_label` move together by exactly one. | A, C |
 | C-ROLL-02 | Every declared step runs exactly once, in the declared order; the boundary outcome is cited, not restated. | A, C |
+| C-ROLL-04 | `detail_switch` applies queued `pending_detail` transitions for the finishing cycle atomically, clears them, keeps Full leagues first, leaves a Full league, promotes a Fast host of a relegated custom club, bootstraps upgraded clubs, and preserves downgraded history. | A, C |
 
 The boundary outcome belongs to availability (`C-AVAIL-05`); cup-ties clearing
 belongs to market (`C-ELIG-09`). Both are citations.
@@ -30,6 +31,7 @@ python tools/constraints/check.py --domain rollover --alloy tools/formal/rollove
 ```
 
 Tier A is `ConstraintOracles.after("rollover", …)`. Tier C is
-`tools/formal/rollover/`; the broken variants skip, reorder and repeat a step.
+`tools/formal/rollover/`; the broken variants skip, reorder, repeat a step or
+drop the last Full league.
 
 Do not carry IDs in `.gd` comments; the registry is the machine view.

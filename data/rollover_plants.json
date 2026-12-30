@@ -42,6 +42,19 @@
       "alloy": {"broken": "step_repeated"}
     },
     {
+      "name": "detail_switch_loses_full",
+      "expected": ["C-ROLL-04"],
+      "scope": "rollover",
+      "overrides": {"detail_full_count": 0},
+      "alloy": {"broken": "detail_switch_loses_full"}
+    },
+    {
+      "name": "detail_switch_leaves_pending",
+      "expected": ["C-ROLL-04"],
+      "scope": "rollover",
+      "overrides": {"detail_pending_left": 1}
+    },
+    {
       "name": "control_noop",
       "expected": ["C-ROLL-01"],
       "scope": "rollover",
