@@ -74,6 +74,10 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 	trace.append("contracts")
 
 
+	outcome["replenished"] = FastSquadReplenish.apply(season.save, index, from_date, comps)
+	trace.append("fast_replenish")
+
+
 	outcome["cleared"] = _clear_live(season, hemisphere, comps)
 	trace.append("clear_live")
 
@@ -100,6 +104,7 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 		"archived_players": int(outcome.get("archived_players", 0)),
 		"coefficients": outcome.get("coefficients", 0),
 		"aged": outcome.get("aged", {}), "contracts": outcome.get("contracts", {}),
+		"replenished": outcome.get("replenished", {}),
 		"cleared": int(outcome.get("cleared", 0)),
 		"pools": outcome.get("pools", 0),
 		"fixtures": int(outcome.get("fixtures", 0)),

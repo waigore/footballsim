@@ -450,3 +450,107 @@ func test_a_fast_club_promoted_into_a_full_league_is_bootstrapped() -> void:
 	assert_eq(fx.job_seats(other), 0, "the rollover seeded a manager seat for a fast club")
 	assert_eq(fx.club_formation(other), "",
 		"the rollover picked a lineup for a fast club")
+
+
+func test_a_mixed_cycle_rollover_replenishes_a_thin_fast_club() -> void:
+	var season = fx.world("replenish_full")
+	assert_not_null(season, "the replenish world save did not restore")
+	TestSeasonMint.mark_finished(season)
+	var ch_order: Array = fx.standings_ids(season, "CH")
+	var club_id := str(ch_order[ch_order.size() - 1])
+	fx.thin_club(club_id, 14, 0)
+	var before: Dictionary = fx.senior_counts(club_id)
+	assert_eq(int(before["total"]), 14, "the thinned fast club kept too many seniors")
+	assert_eq(int(before["gk"]), 0, "the thinned fast club kept a goalkeeper")
+	var result: Dictionary = fx.rollover(season)
+	assert_true(bool(result.get("ok", false)), "the mixed rollover refused")
+	var after: Dictionary = fx.senior_counts(club_id)
+	assert_gte(int(after["total"]), 18, "the fast club stayed below 18 seniors (%s)" % club_id)
+	assert_gte(int(after["gk"]), 2, "the fast club stayed below 2 goalkeepers")
+	var rows: Array = fx.new_players(club_id, 1)
+	assert_eq(rows.size(), 4, "the replenish added the wrong number of players")
+	for raw in rows:
+		var row: Dictionary = raw
+		assert_true(str(row["id"]).begins_with("R1-"), "a new player id lost its season prefix")
+		assert_eq(str(row["roster"]), "senior", "a replacement joined the academy")
+		assert_eq(str(row["squad"]), "sub", "a replacement started in the XI")
+		assert_eq(str(row["homegrown_club_id"]), club_id, "a replacement lost homegrown status")
+		assert_between(int(row["age"]), 18, 25, "a replacement age left 18..25")
+		var subs: Dictionary = JSON.parse_string(str(row["subs"]))
+		assert_gt(subs.size(), 20, "a replacement carried too few sub-stats")
+		for key in subs.keys():
+			var value := int(subs[key])
+			assert_true(value >= 1 and value <= 99, "a sub-stat left 1..99: %s" % str(key))
+		var ovr: int = fx.card_ovr(subs, str(row["role"]))
+		assert_eq(int(row["ovr"]), ovr, "a replacement overall drifted from its card")
+		var number := int(row["number"])
+		assert_true(number >= 1 and number <= 99, "a replacement shirt number left 1..99")
+		assert_eq(fx.count("SELECT COUNT(*) AS n FROM player WHERE club_id = ? AND number = ?;",
+			[club_id, number]), 1, "a replacement shirt number was not unique")
+		var contract: Dictionary = fx.active_contract(str(row["id"]))
+		assert_eq(str(contract.get("status", "")), "active", "a replacement has no contract")
+		assert_eq(str(contract.get("club_id", "")), club_id,
+			"a replacement contract sits elsewhere")
+		assert_eq(int(contract.get("season_index", -1)), 1,
+			"a replacement contract named another season")
+		assert_gt(int(contract.get("wage", 0)), 0, "a replacement contract paid no wage")
+
+
+func test_a_fast_only_cycle_rollover_replenishes_its_clubs() -> void:
+	var season = fx.world("replenish_fast")
+	assert_not_null(season, "the fast replenish world save did not restore")
+	fx.finish_competition(season, "BSA")
+	var bsa_order: Array = fx.standings_ids(season, "BSA")
+	var club_id := str(bsa_order[bsa_order.size() - 1])
+	fx.thin_club(club_id, 15, 1)
+	var cycle: String = fx.south_america_cycle()
+	var result: Dictionary = fx.rollover_fast(season, cycle)
+	assert_true(bool(result.get("ok", false)), "the fast rollover refused")
+	assert_true(bool(result.get("fast", false)), "the fast rollover did not mark itself fast")
+	var after: Dictionary = fx.senior_counts(club_id)
+	assert_gte(int(after["total"]), 18, "the fast club stayed below 18 seniors")
+	assert_gte(int(after["gk"]), 2, "the fast club stayed below 2 goalkeepers")
+	assert_eq(fx.new_players(club_id, 1).size(), 3,
+		"the fast rollover added the wrong number of players")
+	var parsed: Variant = JSON.parse_string(str(season.save.meta.get(
+		fx.cycle_trace_key(season, cycle), "[]")))
+	var trace: Array = parsed if parsed is Array else []
+	var step_at := trace.find("fast_replenish")
+	assert_eq(step_at, trace.find("contracts") + 1,
+		"fast_replenish is not declared right after contracts")
+	assert_lt(step_at, trace.find("clear_live"), "fast_replenish ran after clear_live")
+
+
+func test_fast_replenishment_is_deterministic_and_idempotent() -> void:
+	var first = fx.world("replenish_det_a")
+	assert_not_null(first, "the first deterministic save did not restore")
+	var rows_a: Array = _replenish_probe(first)
+	var again: Dictionary = fx.apply_replenish(first, 2,
+		str(first.save.current_date()), ["CH"])
+	assert_eq(int(again.get("players", -1)), 0,
+		"a repeated replenishment minted more players")
+	assert_true(bool(again.get("ok", false)), "a repeated replenishment refused")
+	fx.close_world(first)
+	var second = fx.world("replenish_det_b")
+	assert_not_null(second, "the second deterministic save did not restore")
+	var rows_b: Array = _replenish_probe(second)
+	assert_eq(JSON.stringify(rows_a), JSON.stringify(rows_b),
+		"replenishment changed for the same seed and club")
+
+
+func _replenish_probe(season) -> Array:
+	TestSeasonMint.mark_finished(season)
+	var ch_order: Array = fx.standings_ids(season, "CH")
+	var club_id := str(ch_order[ch_order.size() - 1])
+	fx.thin_club(club_id, 13, 1)
+	var result: Dictionary = fx.rollover(season)
+	assert_true(bool(result.get("ok", false)), "the deterministic rollover refused")
+	var out: Array = []
+	for raw in fx.new_players(club_id, 1):
+		var row: Dictionary = raw
+		var contract: Dictionary = fx.active_contract(str(row["id"]))
+		out.append({
+			"player": row, "wage": int(contract.get("wage", 0)),
+			"end": str(contract.get("end_date", "")),
+		})
+	return out
