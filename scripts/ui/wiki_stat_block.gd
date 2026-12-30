@@ -319,7 +319,7 @@ static func append_card(rows: Array, block: Dictionary, width: float, _compact: 
 		var chip: Dictionary = raw_chip
 		var tw: float = WikiText.width(UiTheme.bold(), str(chip.get("text", "")), 11) + 24.0
 		if not chip_items.is_empty() and chip_w + tw > width:
-			y = WikiBodyLayout._append_door(rows, {"k": "door", "items": chip_items},
+			y = WikiBlockLayout.append_door(rows, {"k": "door", "items": chip_items},
 				width, y, touch)
 			y += 2.0
 			chip_items = []
@@ -329,11 +329,11 @@ static func append_card(rows: Array, block: Dictionary, width: float, _compact: 
 			"on": bool(chip.get("active", false)), "weight": tw})
 		chip_w += tw
 	if not chip_items.is_empty():
-		y = WikiBodyLayout._append_door(rows, {"k": "door", "items": chip_items},
+		y = WikiBlockLayout.append_door(rows, {"k": "door", "items": chip_items},
 			width, y, touch)
 		y += 2.0
 	if bool(block.get("leaderboard", false)) and str(block.get("door_id", "")) != "":
-		y = WikiBodyLayout._append_door(rows, {"k": "door", "items": [{
+		y = WikiBlockLayout.append_door(rows, {"k": "door", "items": [{
 			"text": "VIEW LEADERBOARD", "id": str(block.get("door_id", "")),
 			"accent": "", "on": false}]}, width, y, touch)
 	return y
