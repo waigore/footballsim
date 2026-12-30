@@ -246,6 +246,31 @@ func test_the_oracle_reports_a_wrong_bump_and_a_broken_trace() -> void:
 		"a missing step was not reported")
 
 
+func test_the_detail_switch_oracle_reports_refusals_and_missing_bootstrap() -> void:
+	var season = _fresh("detail_switch_oracle")
+	assert_not_null(season, "the detail switch oracle save did not restore")
+	var refused := _ctx()
+	(refused["detail_switch"] as Dictionary)["ok"] = false
+	(refused["detail_switch"] as Dictionary)["reason"] = "last_full_league"
+	assert_true(_ids(RolloverConstraints.scan("rollover", refused)).has("C-ROLL-04"),
+		"a refused detail switch was not reported")
+	var zero := _ctx()
+	(zero["detail_switch"] as Dictionary)["full_count"] = 0
+	assert_true(_ids(RolloverConstraints.scan("rollover", zero)).has("C-ROLL-04"),
+		"a detail switch that left no Full league was not reported")
+	var unordered := _ctx()
+	(unordered["detail_switch"] as Dictionary)["full_first"] = false
+	(unordered["detail_switch"] as Dictionary)["missing_bootstrap"] = ["CH-1"]
+	var report := RolloverConstraints.scan("rollover", unordered)
+	var details: Array = []
+	for row in report.get("breaches", []):
+		details.append(str((row as Dictionary).get("detail", "")))
+	assert_true(details.has("detail_switch did not keep Full leagues first"),
+		"a broken Full-first order was not reported")
+	assert_true(details.has("detail_switch upgraded CH-1 without its full bootstrap"),
+		"a missing bootstrap was not reported")
+
+
 func test_a_planted_bump_or_order_breach_trips_its_predicate() -> void:
 	for name in ["bump_two", "label_wrong", "dropped_step", "swapped_steps",
 			"duplicated_step", "detail_switch_loses_full", "detail_switch_leaves_pending"]:
