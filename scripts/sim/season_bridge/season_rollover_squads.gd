@@ -34,6 +34,7 @@ static func review(season: LeagueSeason, hemisphere: String, competitions: Array
 	steps.append("jobs_review")
 	var academy: Variant = {}
 	var youth: Variant = {}
+	var developed: Variant = {}
 	var replenished: Variant = {}
 	if not cup_only:
 		academy = AcademyPromotion.run_ai_rollover(season.save, start,
@@ -42,6 +43,7 @@ static func review(season: LeagueSeason, hemisphere: String, competitions: Array
 	if not cup_only:
 		youth = YouthIntake.apply(season.save, index, start,
 			full_comps if scoped else scoped_comps)
+		developed = _develop(season, competitions, scoped, played_index, start, hemisphere)
 		replenished = _replenish(season, competitions, scoped, index, start)
 	steps.append("youth")
 	DevelopmentBootstrap.ensure_new(season.save)
@@ -70,6 +72,7 @@ static func review(season: LeagueSeason, hemisphere: String, competitions: Array
 	result["jobs"] = jobs
 	result["youth"] = youth
 	result["academy"] = academy
+	result["developed"] = developed
 	result["replenished"] = replenished
 	return {"trace": steps, "outcome": result}
 
@@ -83,14 +86,31 @@ static func _full_competitions(season: LeagueSeason, competitions: Array) -> Arr
 	return out
 
 
-static func _replenish(season: LeagueSeason, competitions: Array, scoped: bool, index: int,
-		start: String) -> Variant:
-	var fast_comps: Array = []
+static func _fast_competitions(season: LeagueSeason, competitions: Array,
+		scoped: bool) -> Array:
+	var out: Array = []
 	var source: Array = competitions if scoped else season.save.fast_competition_ids()
 	for raw in source:
 		var cid := str(raw)
-		if season.save.is_fast(cid) and not fast_comps.has(cid):
-			fast_comps.append(cid)
+		if season.save.is_fast(cid) and not out.has(cid):
+			out.append(cid)
+	return out
+
+
+static func _develop(season: LeagueSeason, competitions: Array, scoped: bool,
+		played_index: int, start: String, hemisphere: String) -> Variant:
+	var fast_comps := _fast_competitions(season, competitions, scoped)
+	if fast_comps.is_empty() and hemisphere != SeasonHemisphere.EUROPE:
+		return {}
+	var developed := FastDevelopment.apply(season.save, played_index, start, fast_comps,
+		hemisphere, scoped)
+	SeasonFastCache.invalidate(season.save.path)
+	return developed
+
+
+static func _replenish(season: LeagueSeason, competitions: Array, scoped: bool, index: int,
+		start: String) -> Variant:
+	var fast_comps := _fast_competitions(season, competitions, scoped)
 	if fast_comps.is_empty():
 		return {}
 	return FastSquadReplenish.apply(season.save, index, start, fast_comps)

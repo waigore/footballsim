@@ -193,6 +193,7 @@ func _outcome() -> Dictionary:
 		"amortised": outcome.get("amortised", 0), "loans": outcome.get("loans"),
 		"contracts": outcome.get("contracts"), "jobs": outcome.get("jobs"),
 		"youth": outcome.get("youth"), "academy": outcome.get("academy"),
+		"developed": outcome.get("developed", {}),
 		"fixtures": outcome.get("fixtures", 0),
 		"entries": outcome.get("entries"), "pools": outcome.get("pools"),
 		"lists": outcome.get("lists"), "sanctions": outcome.get("sanctions"),

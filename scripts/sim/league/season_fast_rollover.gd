@@ -74,6 +74,12 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 	trace.append("contracts")
 
 
+	outcome["developed"] = FastDevelopment.apply(season.save, played_index, from_date,
+		comps, hemisphere, true)
+	SeasonFastCache.invalidate(season.save.path)
+	trace.append("fast_dev")
+
+
 	outcome["replenished"] = FastSquadReplenish.apply(season.save, index, from_date, comps)
 	trace.append("fast_replenish")
 
@@ -104,6 +110,7 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 		"archived_players": int(outcome.get("archived_players", 0)),
 		"coefficients": outcome.get("coefficients", 0),
 		"aged": outcome.get("aged", {}), "contracts": outcome.get("contracts", {}),
+		"developed": outcome.get("developed", {}),
 		"replenished": outcome.get("replenished", {}),
 		"cleared": int(outcome.get("cleared", 0)),
 		"pools": outcome.get("pools", 0),
