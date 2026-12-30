@@ -960,7 +960,7 @@ func test_detail_rollover_rejects_the_last_full_league_and_null_seasons() -> voi
 func test_the_detail_bootstrap_guards_null_and_empty_inputs() -> void:
 	var season = fx.restore("bootstrap_guards")
 	assert_not_null(season, "the bootstrap guard save did not restore")
-	var save: LeagueSave = season.save
+	var save = season.save
 	var null_leagues: Dictionary = SimulationDetailClubBootstrap.bootstrap_leagues(
 		null, ["BSA"], "", 1)
 	assert_eq(int(null_leagues.get("clubs", -1)), 0, "a null save bootstrapped clubs")
@@ -991,7 +991,7 @@ func test_the_detail_bootstrap_guards_null_and_empty_inputs() -> void:
 func test_the_detail_bootstrap_guards_promoted_maps() -> void:
 	var season = fx.world("promoted_guards")
 	assert_not_null(season, "the promoted guard world did not restore")
-	var save: LeagueSave = season.save
+	var save = season.save
 	assert_true(SimulationDetailBootstrap.bootstrap_promoted(null, {"x": "CH"}, "", 1).is_empty(),
 		"the bridge promoted from a null save")
 	var empty_before: Array = SimulationDetailBootstrap.bootstrap_promoted(save, {}, "", 1)
@@ -1013,10 +1013,13 @@ func test_the_detail_bootstrap_guards_promoted_maps() -> void:
 func test_the_upgrade_bootstrap_fits_over_budget_fast_wages() -> void:
 	var season = fx.restore("bootstrap_wage_fit")
 	assert_not_null(season, "the wage fit save did not restore")
-	var save: LeagueSave = season.save
+	var save = season.save
 	var club_id := str(fx.standings_ids(season, "CH")[0])
 	var club := PLDatabase.row("SELECT * FROM club WHERE id = ?;", [club_id])
-	MarketFinance.ensure_club(save, club, 1)
+	PLDatabase.execute(
+		"INSERT OR IGNORE INTO club_finance (club_id, cash, reputation, revenue_base, "
+		+ "wage_budget, updated_on, season_index) VALUES (?, 0, 50, 0, 1, ?, 1);",
+		[club_id, str(save.current_date())])
 	PLDatabase.execute(
 		"UPDATE player_contract SET wage = 100000 WHERE club_id = ? AND status = 'active';",
 		[club_id])
@@ -1037,7 +1040,7 @@ func test_the_upgrade_bootstrap_fits_over_budget_fast_wages() -> void:
 func test_the_upgrade_bootstrap_resyncs_development_sub_stats() -> void:
 	var season = fx.restore("bootstrap_resync")
 	assert_not_null(season, "the resync save did not restore")
-	var save: LeagueSave = season.save
+	var save = season.save
 	var club_id := str(fx.standings_ids(season, "CH")[0])
 	var club := PLDatabase.row("SELECT * FROM club WHERE id = ?;", [club_id])
 	var player_id: String = str(fx.first_player_of(club_id))
@@ -1064,12 +1067,12 @@ func test_the_upgrade_bootstrap_resyncs_development_sub_stats() -> void:
 func test_the_detail_rollover_clears_matching_pending_and_syncs_meta() -> void:
 	var season = fx.world("detail_rollover_clear")
 	assert_not_null(season, "the clear-pending world did not restore")
-	var save: LeagueSave = season.save
+	var save = season.save
 	PLDatabase.execute(
 		"UPDATE save_competition SET pending_detail = 'fast' WHERE competition_id = 'BSA';")
 	save.reload()
 	var cleared: Dictionary = SimulationDetail.apply_rollover(
-		season, SeasonHemisphere.SOUTH_AMERICA, [], 1, str(save.current_date()))
+		season, fx.south_america_cycle(), [], 1, str(save.current_date()))
 	assert_true(bool(cleared.get("ok", false)), "clearing a matching pending switch refused")
 	assert_eq(int(cleared.get("changed", -1)), 1, "clearing a pending switch was not counted")
 	assert_eq(save.pending_detail_of("BSA"), "", "a matching pending switch stayed pending")
@@ -1103,7 +1106,7 @@ func test_the_detail_rollover_clears_matching_pending_and_syncs_meta() -> void:
 	save.put_meta("conmebol", "off")
 	SimulationDetail.queue_competition(save, "BSA", "full")
 	var upgraded: Dictionary = SimulationDetail.apply_rollover(
-		season, SeasonHemisphere.SOUTH_AMERICA, [], 1, str(save.current_date()))
+		season, fx.south_america_cycle(), [], 1, str(save.current_date()))
 	assert_true(bool(upgraded.get("ok", false)), "the BSA upgrade refused")
 	assert_eq(str(save.meta.get("cups_off", "")), "Argentina",
 		"the upgrade kept the newly Full nation's cups off")
@@ -1114,7 +1117,7 @@ func test_the_detail_rollover_clears_matching_pending_and_syncs_meta() -> void:
 func test_the_detail_rollover_scopes_custom_entries_and_skips_unplaced_hosts() -> void:
 	var season = fx.world("detail_rollover_customs")
 	assert_not_null(season, "the custom rollover world did not restore")
-	var save: LeagueSave = season.save
+	var save = season.save
 	var ch_club := str(fx.standings_ids(season, "CH")[0])
 	var pl_club := str(fx.standings_ids(season, "PL")[0])
 	save.put_meta(CustomClubLoadCheck.META_KEY, JSON.stringify([
@@ -1137,7 +1140,7 @@ func test_the_detail_rollover_scopes_custom_entries_and_skips_unplaced_hosts() -
 func test_the_detail_rollover_skips_a_custom_club_with_no_competition() -> void:
 	var season = fx.world("detail_rollover_orphan")
 	assert_not_null(season, "the orphan custom world did not restore")
-	var save: LeagueSave = season.save
+	var save = season.save
 	var orphan := str(fx.standings_ids(season, "BSA")[0])
 	PLDatabase.execute("UPDATE club SET competition_id = '' WHERE id = ?;", [orphan])
 	save.put_meta(CustomClubLoadCheck.META_KEY, JSON.stringify([
@@ -1152,14 +1155,14 @@ func test_the_detail_rollover_skips_a_custom_club_with_no_competition() -> void:
 func test_an_upgrade_reports_a_club_without_a_squad_bootstrap() -> void:
 	var season = fx.world("detail_missing_bootstrap")
 	assert_not_null(season, "the missing-bootstrap world did not restore")
-	var save: LeagueSave = season.save
+	var save = season.save
 	var clubs: Array = fx.standings_ids(season, "BSA")
 	var thinned := str(clubs[0])
 	var gone: Array = fx.thin_club(thinned, 0, 0)
 	assert_false(gone.is_empty(), "the thinned club kept its squad")
 	SimulationDetail.queue_competition(save, "BSA", "full")
 	var result: Dictionary = SimulationDetail.apply_rollover(
-		season, SeasonHemisphere.SOUTH_AMERICA, [], 1, str(save.current_date()))
+		season, fx.south_america_cycle(), [], 1, str(save.current_date()))
 	assert_true(bool(result.get("ok", false)), "the thin-club upgrade refused")
 	assert_true((result.get("missing_bootstrap", []) as Array).has(thinned),
 		"a club without registration bootstrap was not reported")
