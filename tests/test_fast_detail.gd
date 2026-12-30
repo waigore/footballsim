@@ -538,6 +538,41 @@ func test_fast_replenishment_is_deterministic_and_idempotent() -> void:
 		"replenishment changed for the same seed and club")
 
 
+func test_replenish_owners_split_roster_and_mint() -> void:
+	var season = fx.world("replenish_owners")
+	assert_not_null(season, "the replenish owners world save did not restore")
+	TestSeasonMint.mark_finished(season)
+	var ch_order: Array = fx.standings_ids(season, "CH")
+	var club_id := str(ch_order[ch_order.size() - 1])
+	fx.thin_club(club_id, 13, 1)
+	var snapshot: Dictionary = FastSquadRoster.read(["CH"], "R1-")
+	var clubs: Array = snapshot["clubs"]
+	assert_gt(clubs.size(), 0, "the roster snapshot found no fast clubs")
+	var club: Dictionary = {}
+	for raw in clubs:
+		if str((raw as Dictionary).get("id", "")) == club_id:
+			club = raw
+	assert_false(club.is_empty(), "the roster snapshot dropped %s" % club_id)
+	var state: Dictionary = snapshot["state"]
+	var senior: Array = (state["senior"] as Dictionary).get(club_id, [])
+	var gk: int = int((state["gk"] as Dictionary).get(club_id, 0))
+	assert_eq(senior.size(), 13, "the roster snapshot counted the wrong seniors")
+	assert_eq(gk, 1, "the roster snapshot counted the wrong keepers")
+	var medians: Dictionary = snapshot["medians"]
+	assert_true(medians.has("CH"), "the roster snapshot missed the CH median")
+	var need := maxi(maxi(0, 2 - gk), 18 - senior.size())
+	var player_rows: Array = []
+	var contract_rows: Array = []
+	var seed := int(str(season.save.meta.get("seed", "0")))
+	var made := FastSquadMint.plan_club(club, state, medians, seed, 1,
+		str(season.save.current_date()), "R1-", player_rows, contract_rows)
+	assert_eq(made, need, "the mint planner added the wrong number of players")
+	assert_eq(player_rows.size(), need, "the mint planner filled the wrong player rows")
+	assert_eq(contract_rows.size(), need, "the mint planner filled the wrong contract rows")
+	assert_eq(fx.new_players(club_id, 1).size(), 0,
+		"planning wrote replacement players to the save")
+
+
 func _replenish_probe(season) -> Array:
 	TestSeasonMint.mark_finished(season)
 	var ch_order: Array = fx.standings_ids(season, "CH")
