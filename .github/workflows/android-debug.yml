@@ -1,7 +1,7 @@
 name: Android debug
 
 # Debug APK for a pull request into the long-lived android-debug branch.
-# Exports that pull request's head commit with Godot 4.7.2 and publishes a
+# Exports that pull request's head commit with Godot 4.8 and publishes a
 # GitHub Release tagged android-debug/<YYYY-MM-DD>/<sha>. A push to the branch does not build.
 
 on:
@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      GODOT_VERSION: "4.7.2"
+      GODOT_VERSION: "4.8"
       ANDROID_CMDLINE_TOOLS: "13114758"
       ANDROID_BUILD_TOOLS: "35.0.1"
     steps:

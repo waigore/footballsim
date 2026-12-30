@@ -298,7 +298,7 @@ jobs:
       - name: Setup Godot
         uses: chickensoft-games/setup-godot@v2
         with:
-          version: 4.7.2
+          version: 4.8.0
           use-dotnet: false
           include-templates: false
 
@@ -306,9 +306,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .godot/imported
-          key: godot-imported-${{ runner.os }}-4.7.2-${{ hashFiles('project.godot') }}
+          key: godot-imported-${{ runner.os }}-4.8.0-${{ hashFiles('project.godot') }}
           restore-keys: |
-            godot-imported-${{ runner.os }}-4.7.2-
+            godot-imported-${{ runner.os }}-4.8.0-
 
       - name: Verify tooling
         run: |
@@ -418,7 +418,7 @@ jobs:
         if: fromJSON(needs.changes.outputs.shard_count) == 1
         uses: chickensoft-games/setup-godot@v2
         with:
-          version: 4.7.2
+          version: 4.8.0
           use-dotnet: false
           include-templates: false
 
@@ -427,9 +427,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .godot/imported
-          key: godot-imported-${{ runner.os }}-4.7.2-${{ hashFiles('project.godot') }}
+          key: godot-imported-${{ runner.os }}-4.8.0-${{ hashFiles('project.godot') }}
           restore-keys: |
-            godot-imported-${{ runner.os }}-4.7.2-
+            godot-imported-${{ runner.os }}-4.8.0-
 
       - name: Import project
         if: fromJSON(needs.changes.outputs.shard_count) == 1
@@ -500,7 +500,7 @@ jobs:
       - name: Setup Godot
         uses: chickensoft-games/setup-godot@v2
         with:
-          version: 4.7.2
+          version: 4.8.0
           use-dotnet: false
           include-templates: false
 
@@ -508,9 +508,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .godot/imported
-          key: godot-imported-${{ runner.os }}-4.7.2-${{ hashFiles('project.godot') }}
+          key: godot-imported-${{ runner.os }}-4.8.0-${{ hashFiles('project.godot') }}
           restore-keys: |
-            godot-imported-${{ runner.os }}-4.7.2-
+            godot-imported-${{ runner.os }}-4.8.0-
 
       - name: Import project
         run: godot --headless --path . --import --quit
@@ -535,7 +535,7 @@ jobs:
       - name: Setup Godot
         uses: chickensoft-games/setup-godot@v2
         with:
-          version: 4.7.2
+          version: 4.8.0
           use-dotnet: false
           include-templates: false
 
@@ -543,9 +543,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .godot/imported
-          key: godot-imported-${{ runner.os }}-4.7.2-${{ hashFiles('project.godot') }}
+          key: godot-imported-${{ runner.os }}-4.8.0-${{ hashFiles('project.godot') }}
           restore-keys: |
-            godot-imported-${{ runner.os }}-4.7.2-
+            godot-imported-${{ runner.os }}-4.8.0-
 
       - name: Import / compile project
         run: godot --headless --path . --import --quit
@@ -591,7 +591,7 @@ jobs:
         if: needs.changes.outputs.ui == 'true'
         uses: chickensoft-games/setup-godot@v2
         with:
-          version: 4.7.2
+          version: 4.8.0
           use-dotnet: false
           include-templates: false
 
@@ -600,9 +600,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .godot/imported
-          key: godot-imported-${{ runner.os }}-4.7.2-${{ hashFiles('project.godot') }}
+          key: godot-imported-${{ runner.os }}-4.8.0-${{ hashFiles('project.godot') }}
           restore-keys: |
-            godot-imported-${{ runner.os }}-4.7.2-
+            godot-imported-${{ runner.os }}-4.8.0-
 
       - name: Import project and install xvfb
         if: needs.changes.outputs.ui == 'true'
