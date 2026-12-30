@@ -95,6 +95,63 @@ def _maybe_guard_ids(source: str) -> set[str]:
     return set(re.findall(r'_maybe\("([^"]+)"', source))
 
 
+REQUIRED_ENCYCLOPEDIA_SUBPOSES = (
+    "encyclopedia-club",
+    "encyclopedia-manager",
+    "encyclopedia-player-simplified",
+    "encyclopedia-player-full",
+    "encyclopedia-drawer",
+)
+
+
+def _audit_subposes(source: str) -> dict[str, list[str]]:
+    block = re.search(r"const AUDIT_SUBPOSES := \{(.*?)\}", source, re.S)
+    if not block:
+        return {}
+    out: dict[str, list[str]] = {}
+    for key, values in re.findall(r'"([^"]+)":\s*\[(.*?)\]', block.group(1), re.S):
+        out[key] = re.findall(r'"([^"]+)"', values)
+    return out
+
+
+def _geometry_exemptions(source: str) -> dict[str, str]:
+    block = re.search(r"const GEOMETRY_AUDIT_EXEMPTIONS := \{(.*?)\}", source, re.S)
+    if not block:
+        return {}
+    return dict(re.findall(r'"([^"]+)":\s*"([^"]*)"', block.group(1)))
+
+
+def _check_geometry_poses(screens: list[dict]) -> None:
+    source = MATCH_SCENARIO.read_text(encoding="utf-8")
+    ids = {str(screen["id"]) for screen in screens}
+    graded = _catalogue_shot_ids(source)
+    subposes = _audit_subposes(source)
+    _assert(
+        "encyclopedia" in subposes,
+        "AUDIT_SUBPOSES has no encyclopedia entry",
+    )
+    _assert(
+        "_audit_screen_geometry(screen_id)" in source,
+        "_catalogue_shot no longer audits geometry on every graded screen",
+    )
+    for key, subs in subposes.items():
+        _assert(key in ids, f"AUDIT_SUBPOSES key {key} is not a catalogue screen")
+        for sub in subs:
+            _assert(sub not in graded, f"sub-pose {sub} duplicates a graded screen id")
+            _assert(sub not in ids, f"sub-pose {sub} collides with a catalogue id")
+    for required in REQUIRED_ENCYCLOPEDIA_SUBPOSES:
+        _assert(
+            required in subposes.get("encyclopedia", []),
+            f"required encyclopedia geometry sub-pose {required} is missing",
+        )
+    exemptions = _geometry_exemptions(source)
+    for exempt, reason in exemptions.items():
+        _assert(exempt in ids, f"stale geometry audit exemption {exempt}")
+        _assert(reason.strip() != "", f"geometry audit exemption {exempt} needs a reason")
+    missing = sorted(ids - graded - set(exemptions))
+    _assert(not missing, f"screens with no geometry audit pose: {missing}")
+
+
 def _lambda_shot_pairs(source: str) -> list[tuple[str, str]]:
     lines = source.splitlines()
     pairs: list[tuple[str, str]] = []
@@ -763,6 +820,7 @@ def main() -> int:
     ):
         _assert(required in ids, f"{required} missing")
     _check_pose_parity(screens)
+    _check_geometry_poses(screens)
     _check_cta_map(screens)
     _check_cta_requirement(screens)
     _check_cta_enforcement(screens)

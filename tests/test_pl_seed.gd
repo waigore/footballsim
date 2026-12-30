@@ -1045,3 +1045,143 @@ func test_the_israeli_market_rows_windows_and_region_ship() -> void:
 	assert_eq(LeagueRegions.region_id("Israel"), "europe", "Israel is not in Europe")
 	assert_eq(LeagueRegions.countries_in("europe").has("Israel"), true,
 		"Israel is not in the authored Europe order")
+
+
+const SEED_BANDS := {
+	"PL": [84, 71], "LL": [84, 71], "LL2": [74, 64], "LL3": [68, 58],
+	"LL4": [62, 52], "BL": [84, 71], "BL2": [76, 62], "CH": [78, 68],
+	"L1": [72, 63], "L2": [68, 59], "NL": [64, 55], "SA": [84, 73],
+	"SB": [74, 64], "SC3": [67, 57], "SD": [61, 51], "ER": [78, 68],
+	"ED": [70, 60], "FL": [82, 68], "FL2": [72, 62], "LP1": [80, 66],
+	"LP2": [70, 58], "JP": [78, 64], "CPL": [70, 58], "SPL": [80, 64],
+	"SCH": [72, 58], "SL1": [63, 54], "SL2": [55, 46], "TSL": [78, 64],
+	"TL1": [70, 58], "GSL": [76, 62], "GSL2": [68, 56], "CZ1": [76, 62],
+	"CZ2": [68, 56], "ELS": [74, 61], "OBO": [66, 55], "ASV": [73, 61],
+	"SUP": [65, 54], "ABL": [76, 63], "AL2": [67, 56], "DSL": [74, 62],
+	"DSL2": [67, 55], "SSL": [74, 62], "SCL": [67, 55], "IPL": [72, 58],
+	"IL2": [66, 54], "EKS": [74, 62], "PL1": [66, 56], "ALM": [68, 60],
+	"J1L": [73, 65], "J2L": [65, 58], "KL1": [70, 63], "KL2": [64, 57],
+	"BSA": [80, 68], "BSB": [72, 62], "APD": [80, 66], "APN": [72, 62],
+	"CPA": [76, 64], "CPB": [66, 58], "URU1": [74, 62], "URU2": [64, 56],
+	"ECU1": [75, 63], "ECU2": [64, 56], "CHI1": [74, 62], "CHI2": [65, 57]
+}
+
+
+func _seed_median(values: Array) -> float:
+	var sorted := values.duplicate()
+	sorted.sort()
+	var count := sorted.size()
+	if count == 0:
+		return 0.0
+	var mid := int(count * 0.5)
+	if count % 2 == 1:
+		return float(sorted[mid])
+	return (float(sorted[mid - 1]) + float(sorted[mid])) * 0.5
+
+
+func _seed_round(value: float) -> int:
+	var low := int(floor(value))
+	var high := int(ceil(value))
+	if is_equal_approx(value, float(low)):
+		return low
+	if absf(value - (float(low) + 0.5)) < 0.0000001:
+		return low if low % 2 == 0 else high
+	return int(round(value))
+
+
+func test_unmatched_players_follow_the_competition_band_and_club_anchor() -> void:
+	var matched := {}
+	var unmatched := {}
+	var club_comp := {}
+	for row in PLDatabase.rows(
+			"SELECT c.id AS club_id, c.competition_id, p.name, p.ovr, p.ratings_matched "
+			+ "FROM player p JOIN club c ON c.id = p.club_id WHERE c.stub = 0;"):
+		var club_id := str(row["club_id"])
+		var cid := str(row["competition_id"])
+		club_comp[club_id] = cid
+		if int(row["ratings_matched"]) == 1:
+			if not matched.has(club_id):
+				matched[club_id] = []
+			(matched[club_id] as Array).append(int(row["ovr"]))
+		else:
+			if not unmatched.has(club_id):
+				unmatched[club_id] = []
+			(unmatched[club_id] as Array).append([str(row["name"]), int(row["ovr"])])
+	var positions := {}
+	var sizes := {}
+	for row in PLDatabase.rows("SELECT club_id, competition_id, position FROM table_row;"):
+		var pos := int(row["position"])
+		positions[str(row["club_id"])] = pos
+		var cid := str(row["competition_id"])
+		sizes[cid] = maxi(int(sizes.get(cid, 0)), pos)
+	var checked := 0
+	var oxford_seen := 0
+	for club_id in unmatched:
+		var cid := str(club_comp[club_id])
+		assert_true(SEED_BANDS.has(cid), "%s has no band in the seed band table" % cid)
+		var band: Array = SEED_BANDS[cid]
+		var high := int(band[0])
+		var low := int(band[1])
+		var m: Array = matched.get(club_id, [])
+		var anchor := 0
+		if m.size() >= 5:
+			anchor = clampi(_seed_round(_seed_median(m)), low, high)
+		elif positions.has(club_id):
+			var pos := int(positions[club_id])
+			var size := maxi(int(sizes.get(cid, 0)), 2)
+			var fallback := float(high) - float(pos - 1) * (
+				(float(high) - float(low)) / float(size - 1))
+			anchor = clampi(_seed_round(fallback), low, high)
+		else:
+			anchor = clampi(_seed_round((float(high) + float(low)) * 0.5), low, high)
+		if club_id == "ENG-OXF1":
+			assert_eq(anchor, 67, "Oxford United's League One anchor is not 67")
+		var vals: Array = []
+		var total := 0
+		for item in unmatched[club_id]:
+			var pname := str(item[0])
+			var ovr := int(item[1])
+			vals.append(ovr)
+			total += ovr
+			assert_gte(ovr, low, "%s %s is below the %s band %d" % [club_id, pname, cid, low])
+			assert_lte(ovr, high, "%s %s is above the %s band %d" % [club_id, pname, cid, high])
+			assert_lte(absi(ovr - anchor), 3,
+				"%s %s is %d away from the %d anchor" % [club_id, pname, ovr, anchor])
+			if club_id == "ENG-OXF1":
+				assert_gte(ovr, 64, "Oxford United %s is below 64" % pname)
+				assert_lte(ovr, 69, "Oxford United %s is above 69" % pname)
+				oxford_seen += 1
+			checked += 1
+		if m.size() >= 5:
+			var mean := float(total) / float(vals.size())
+			var med := _seed_median(vals)
+			assert_lte(absf(mean - float(anchor)), 3.0001,
+				"%s unmatched mean %f misses anchor %d" % [club_id, mean, anchor])
+			assert_lte(absf(med - float(anchor)), 3.0001,
+				"%s unmatched median %f misses anchor %d" % [club_id, med, anchor])
+			var matched_mid := _seed_median(m)
+			if float(low) <= matched_mid and matched_mid <= float(high):
+				assert_lte(absf(mean - matched_mid), 3.0001,
+					"%s unmatched mean %f misses matched median %f" % [club_id, mean, matched_mid])
+				assert_lte(absf(med - matched_mid), 3.0001,
+					"%s unmatched median %f misses matched median %f" % [club_id, med, matched_mid])
+	assert_gt(checked, 10000, "the seed lost its unmatched players")
+	assert_eq(oxford_seen, 9, "Oxford United should have nine unmatched players")
+
+
+func test_no_unmatched_non_stub_player_keeps_the_premier_league_default() -> void:
+	var row := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM player p JOIN club c ON c.id = p.club_id "
+		+ "WHERE c.stub = 0 AND p.ratings_matched = 0 AND p.ovr >= 75 "
+		+ "AND c.competition_id IN ('L1','L2','NL','SC3','SD');")
+	assert_eq(int(row["n"]), 0, "a lower-tier unmatched player is still rated 75+")
+	var oxford := PLDatabase.rows(
+		"SELECT p.ovr FROM player p JOIN club c ON c.id = p.club_id "
+		+ "WHERE c.name = 'Oxford United' AND p.ratings_matched = 0;")
+	assert_eq(oxford.size(), 9, "Oxford United should have nine unmatched players")
+	var total := 0
+	for line in oxford:
+		total += int(line["ovr"])
+	assert_almost_eq(float(total) / 9.0, 66.0, 0.0001,
+		"Oxford United's unmatched players should average 66.0")
+
