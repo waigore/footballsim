@@ -130,9 +130,9 @@ static func _step_flush(state: Dictionary) -> void:
 		return
 	if flush.flush_tables("", 300) > 0:
 		return
-	if flush.flush_stats(600) > 0:
+	if flush.flush_stats(6000) > 0:
 		return
-	if flush.flush_forms(600) > 0:
+	if flush.flush_forms(6000) > 0:
 		return
 	if not bool(state.get("forms_pruned", false)):
 		state["forms_pruned"] = true

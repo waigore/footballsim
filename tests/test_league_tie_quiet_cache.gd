@@ -49,6 +49,7 @@ func _drop_temp() -> void:
 	PLDatabase.execute("DELETE FROM league_fixture WHERE competition_id = 'TQC';")
 	PLDatabase.execute("DELETE FROM cup_tie WHERE competition_id = 'TQC';")
 	PLDatabase.execute("DELETE FROM cup_round WHERE competition_id = 'TQC';")
+	PLDatabase.execute("DELETE FROM group_member WHERE competition_id = 'TQC';")
 
 
 func _install_round(defer_store: bool) -> void:
@@ -171,6 +172,66 @@ func test_a_deferred_quiet_install_holds_rows_until_taken() -> void:
 	var again := LeagueTieQuietCache.take_deferred()
 	assert_eq((again.get("ties", []) as Array).size(), 0,
 		"taking the deferred blob did not drain it")
+
+
+func test_uefa_table_order_and_settled_reuse_the_quiet_cache() -> void:
+	LeagueTieQuietCache.begin()
+	var season_index: int = season.save.season_index()
+	var rows := [
+		{"club_id": "ITA-INT1", "club_name": "Inter", "points": 3, "gf": 2, "ga": 1,
+			"away_gf": 1, "won": 1, "away_won": 0},
+		{"club_id": "ITA-MIL1", "club_name": "Milan", "points": 0, "gf": 1, "ga": 2,
+			"away_gf": 1, "won": 0, "away_won": 0},
+	]
+	var first := LeagueUefaTable.order(rows, "UCL", season_index)
+	assert_eq(first.size(), 2, "the quiet order dropped a row")
+	var before := PLDatabase.query_count
+	var second := LeagueUefaTable.order(rows, "UCL", season_index)
+	assert_eq(second, first, "the quiet order cache returned other rows")
+	assert_eq(PLDatabase.query_count, before, "the quiet order cache missed its second read")
+	var settled := LeagueUefaTable.season_settled(season_index)
+	before = PLDatabase.query_count
+	assert_eq(LeagueUefaTable.season_settled(season_index), settled,
+		"the settled cache changed its answer")
+	assert_eq(PLDatabase.query_count, before, "the settled cache missed its second read")
+	PLDatabase.invalidate_caches()
+	assert_null(LeagueTieQuietCache.lookup("clear|probe"),
+		"an epoch change kept a quiet value")
+	LeagueTieQuietCache.end()
+
+
+func test_group_queries_reuse_the_quiet_cache_and_forget() -> void:
+	PLDatabase.insert_many("group_member", ["competition_id", "group_id", "club_id"],
+		[["TQC", "A", "ua"], ["TQC", "B", "ub"]], "REPLACE")
+	LeagueTieQuietCache.begin()
+	var groups := LeagueGroupFixtures.groups("TQC")
+	assert_eq(groups, ["A", "B"], "the quiet groups cache lost a group")
+	var before := PLDatabase.query_count
+	assert_eq(LeagueGroupFixtures.groups("TQC"), groups,
+		"the quiet groups cache missed its second read")
+	var clubs := LeagueGroupFixtures.clubs("TQC", "A")
+	assert_eq(clubs, ["ua"], "the quiet members cache lost its club")
+	before = PLDatabase.query_count
+	assert_eq(LeagueGroupFixtures.clubs("TQC", "A"), clubs,
+		"the quiet members cache missed its second read")
+	assert_eq(PLDatabase.query_count, before, "the quiet members cache queried again")
+	assert_eq(LeagueGroupFixtures.group_of("TQC", "ua"), "A",
+		"the quiet group map read the wrong group")
+	before = PLDatabase.query_count
+	assert_eq(LeagueGroupFixtures.group_of("TQC", "ub"), "B",
+		"the quiet group map missed its second club")
+	assert_eq(PLDatabase.query_count, before, "the quiet group map queried again")
+	LeagueTieQuietCache.forget_groups("TQC")
+	assert_null(LeagueTieQuietCache.lookup("gf_members|TQC|A"),
+		"forget_groups left a member entry")
+	LeagueTieQuietCache.end()
+
+
+func test_preload_rows_handles_empty_and_empty_fixtures() -> void:
+	assert_eq(SeasonMidseasonPreload._load_league_rows_all([], "2026-07-01"), {},
+		"empty leagues produced rows")
+	assert_eq(SeasonMidseasonPreload._load_league_rows_all(["TQC"], "2026-07-01"), {},
+		"a league without pending fixtures produced rows")
 
 
 func test_prime_and_preload_seed_one_round_and_its_active_rows() -> void:
