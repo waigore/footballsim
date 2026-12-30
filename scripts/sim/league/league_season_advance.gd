@@ -46,7 +46,7 @@ static func _reload(ctx: Dictionary) -> Dictionary:
 	season.rules = season.save.rules
 	if season.save.status() != "complete":
 		SeasonFastRollover.drain(season)
-	if season.save.status() == "complete" or SeasonHemisphere.cycle_over(season):
+	if season.save.status() == "complete" or SeasonCycleState.cycle_over(season):
 		ctx["settling"] = true
 	return {"ok": true}
 
@@ -189,7 +189,7 @@ static func _finish(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 		return {"ok": true, "result": ctx["result"]}
 	SeasonFastRollover.drain(season)
 	if (target != "" and season.record.fixtures.unplayed() == 0) \
-			or SeasonHemisphere.finished_cycle(season) != "":
+			or SeasonCycleState.finished_cycle(season) != "":
 		season.save.set_status("complete")
 		SeasonSettle.apply(season)
 		ctx["result"] = {"ok": true, "date": date, "played": played, "pending": [],

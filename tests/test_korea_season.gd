@@ -76,13 +76,13 @@ func _finish_kl1(season) -> void:
 
 
 func _roll(season) -> Dictionary:
-	var cycle := SeasonHemisphere.finished_cycle(season) if SeasonHemisphere.multi_cycle(season) \
+	var cycle := SeasonCycleState.finished_cycle(season) if SeasonCycleState.multi_cycle(season) \
 		else ""
 	var played: int = SeasonHemisphereRollover.index_of(season.save, cycle) if cycle != "" \
 		else season.save.season_index()
 	return SeasonRolloverRun.new(season, {
 		"hemisphere": cycle,
-		"competitions": SeasonHemisphere.competitions(season, cycle) if cycle != "" else [],
+		"competitions": SeasonCycleState.competitions(season, cycle) if cycle != "" else [],
 		"played_index": played,
 		"index": played + 1,
 		"played_label": SeasonHemisphereRollover.label_of(season.save, cycle) if cycle != "" \
@@ -274,7 +274,7 @@ func test_a_mixed_save_rolls_korea_without_moving_europe() -> void:
 	assert_eq(SeasonHemisphere.label(season.save, SeasonHemisphere.KOREA), "2026",
 		"the Korean label is not the calendar year")
 	_finish_kl1(season)
-	assert_true(SeasonHemisphere.finished(season, SeasonHemisphere.KOREA),
+	assert_true(SeasonCycleState.finished(season, SeasonHemisphere.KOREA),
 		"the Korean cycle is not finished")
 	var result := _roll(season)
 	assert_true(bool(result.get("ok", false)), "the Korean hemisphere rollover failed")

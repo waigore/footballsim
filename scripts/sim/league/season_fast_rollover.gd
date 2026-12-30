@@ -13,7 +13,7 @@ static func drain(season: LeagueSeason) -> Array:
 	var guard := 0
 	while guard < SeasonHemisphere.CYCLES.size() * 2:
 		guard += 1
-		var cycle := SeasonHemisphere.finished_cycle(season, true)
+		var cycle := SeasonCycleState.finished_cycle(season, true)
 		if cycle == "":
 			break
 		var result := run(season, cycle)
@@ -30,18 +30,18 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 		return {"ok": false, "reason": "no_cycle"}
 	if not season.save.ensure_open():
 		return {"ok": false, "reason": "no_save"}
-	if not SeasonHemisphere.fast_only(season, hemisphere):
+	if not SeasonCycleState.fast_only(season, hemisphere):
 		return {"ok": false, "reason": "full_cycle"}
-	if not SeasonHemisphere.finished(season, hemisphere):
+	if not SeasonCycleState.finished(season, hemisphere):
 		return {"ok": false, "reason": "cycle_open"}
 	season.save.reload()
 	season.rules_by = season.save.rules_by
 	season.rules = season.save.rules
-	var comps := SeasonHemisphere.competitions(season, hemisphere)
+	var comps := SeasonCycleState.competitions(season, hemisphere)
 	var played_index := SeasonHemisphere.index_of(season.save, hemisphere)
 	var played_label := SeasonHemisphere.label(season.save, hemisphere)
 	var index := played_index + 1
-	var label := _next_label(hemisphere, played_label)
+	var label := SeasonHemisphere.next_rollover_label(hemisphere, played_label)
 	var from_date := str(season.save.current_date())
 	var others_before := _other_cycles(season, hemisphere)
 	var trace: Array = []
@@ -249,9 +249,3 @@ static func _other_cycles(season: LeagueSeason, hemisphere: String) -> Dictionar
 			SeasonHemisphere.index_of(season.save, str(cycle)),
 			SeasonHemisphere.label(season.save, str(cycle))]
 	return out
-
-
-static func _next_label(hemisphere: String, played_label: String) -> String:
-	if SeasonHemisphere.split_year(hemisphere) or played_label.length() < 4:
-		return SeasonCalendar.next_label(played_label)
-	return str(int(played_label.left(4)) + 1)
