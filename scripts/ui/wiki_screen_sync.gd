@@ -341,6 +341,7 @@ func set_bar(action: String) -> bool:
 		screen.state.open_bar = "" if str(screen.state.open_bar) == slot else slot
 	else:
 		screen.state.open_bar = ""
+	screen.state.stat_expanded = {}
 	relayout(true)
 	if verb == "toggle" and str(screen.state.open_bar) == slot and screen.body != null:
 		for raw in screen.body.rows():
