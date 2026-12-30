@@ -395,3 +395,100 @@ func test_the_hub_date_reveals_its_weekday_on_hover() -> void:
 	assert_eq(FixtureCalendar.day_label(date), str(rig.season().state()["day"]),
 		"the hub date and the season clock disagree")
 	rig.leave_season()
+
+
+func _table_row(i: int) -> Dictionary:
+	return {"position": i + 1, "club_id": "C%d" % i, "club_abbr": "C%d" % i,
+		"club_name": "Club %d" % i, "played": 0, "won": 0, "drawn": 0, "lost": 0,
+		"gf": 0, "ga": 0, "points": 0, "home_played": 0, "home_won": 0,
+		"home_drawn": 0, "home_lost": 0, "home_gf": 0, "home_ga": 0,
+		"away_played": 0, "away_won": 0, "away_drawn": 0, "away_lost": 0,
+		"away_gf": 0, "away_ga": 0, "form": []}
+
+
+func _row_item(items: Array, id: String) -> Dictionary:
+	for raw in items:
+		if str((raw as Dictionary).get("id", "")) == id:
+			return raw
+	return {}
+
+
+func test_table_tabs_filter_chips_fast_tags_and_notice() -> void:
+	var table := LeagueTableView.new()
+	add_child(table.board)
+	table.mode = LeagueTableView.COMPACT
+	var vp := Vector2(1600, 900)
+	table.board.size = vp
+	var comps := [
+		{"id": "PL", "short": "Premier League", "name": "Premier League", "detail": "full"},
+		{"id": "LL", "short": "La Liga", "name": "La Liga", "detail": "fast"},
+		{"id": "BL", "short": "Bundesliga", "name": "Bundesliga", "detail": "fast"},
+	]
+	var view := {"table": [_table_row(0), _table_row(1)], "rules": {},
+		"competitions": comps, "league_tab": "PL", "detail": "fast", "fast_notice": true}
+	var items: Array = table.layout(vp, view)
+	for id in ["tbl:filter:all", "tbl:filter:full", "tbl:filter:fast",
+			"tbl:league:PL", "tbl:league:LL", "detail:open", "rules:open"]:
+		assert_false(_row_item(items, id).is_empty(), "the table lost %s" % id)
+	assert_true(str(_row_item(items, "tbl:league:LL").get("label", "")).ends_with(" · FAST"),
+		"the fast tab lost its FAST tag")
+	assert_true(str(view.get("notice", "")).begins_with("FAST SIM ·"),
+		"the fast table lost its notice")
+	var detail_rect: Rect2 = _row_item(items, "detail:open")["rect"]
+	var rules_rect: Rect2 = _row_item(items, "rules:open")["rect"]
+	assert_lt(detail_rect.end.x, rules_rect.position.x,
+		"the DETAIL button sits right of RULES")
+	assert_true(table.press("tbl:filter:fast", null), "the FAST filter did not press")
+	assert_eq(table.detail_filter, "fast", "the FAST filter did not select fast detail")
+	items = table.layout(vp, view)
+	assert_true(bool(_row_item(items, "tbl:league:LL").get("selected", false)),
+		"the FAST filter did not select the La Liga tab")
+	assert_true(_row_item(items, "tbl:league:PL").is_empty(),
+		"the FAST filter kept the Full tab visible")
+	table.board.queue_free()
+
+
+func test_hub_filters_scope_full_first_and_auto_full() -> void:
+	var plan := [
+		{"id": "f1", "competition_id": "LL", "detail": "fast", "auto_full": false,
+			"watched": 0, "home_club_id": "A", "away_club_id": "B"},
+		{"id": "f2", "competition_id": "PL", "detail": "full", "auto_full": false,
+			"watched": 0, "home_club_id": "C", "away_club_id": "D"},
+		{"id": "f3", "competition_id": "LL", "detail": "fast", "auto_full": true,
+			"watched": 1, "home_club_id": "E", "away_club_id": "F"},
+		{"id": "f4", "competition_id": "BSA", "detail": "fast", "auto_full": true,
+			"watched": 0, "home_club_id": "G", "away_club_id": "H"},
+	]
+	var view := {"filters": {"league": "", "interest": false}, "scope": "", "interests": []}
+	var flags := LeagueHubFilters.flags(view, plan)
+	assert_eq(flags["comps"], ["PL", "LL", "BSA"],
+		"the hub chips did not pin Full first")
+	assert_eq(str(flags["scope"]), "full", "a mixed day did not default to FULL")
+	var shown := LeagueHubFilters.shown(plan, flags)
+	assert_eq(shown.map(func(fx): return str(fx["id"])), ["f2", "f3", "f4"],
+		"the FULL scope did not keep auto-Full fast fixtures")
+	var strip := LeagueHubFilters.strip(Vector2(1600, 900), flags, plan, false, 58.0, 0.0)
+	var ids: Array = []
+	for item in strip["items"]:
+		ids.append(str((item as Dictionary).get("id", "")))
+	assert_true(ids.has("hubscope:full") and ids.has("hubscope:all"),
+		"the scope chips went missing")
+	view["scope"] = "all"
+	flags = LeagueHubFilters.flags(view, plan)
+	assert_eq(LeagueHubFilters.shown(plan, flags).size(), 4,
+		"ALL did not restore the fast fixtures")
+	assert_eq(LeaguePlanSheet.auto_tag(plan[2]), "FULL · WATCH",
+		"a watched fast tie lost its tag")
+	assert_eq(LeaguePlanSheet.auto_tag(plan[3]), "FULL · FOLLOWED",
+		"a followed fast tie lost its tag")
+	assert_eq(LeaguePlanSheet.auto_tag(plan[0]), "", "a plain fast tie grew a tag")
+	var items: Array = LeaguePlanSheet.layout(plan, {}, 24.0, 1576.0, 80.0, false,
+		Vector2(1600, 900))
+	var fast_head := false
+	for item in items:
+		if str((item as Dictionary).get("kind", "")) == "league_head" \
+				and str((item as Dictionary).get("competition", "")) == "LL":
+			assert_true(bool((item as Dictionary).get("fast", false)),
+				"a fast competition head lost its FAST flag")
+			fast_head = true
+	assert_true(fast_head, "the plan layout lost the La Liga head")
