@@ -3,8 +3,8 @@ extends RefCounted
 
 
 const RESULT_KINDS := ["match_result", "upset"]
-const SPECIAL_KINDS := ["title_swing", "relegation_swing", "cup_final", "continental_round",
-	"cup_draw"]
+const SPECIAL_KINDS := ["title_swing", "relegation_swing", "cup_final", "continental_round"]
+const DRAW_KINDS := ["cup_draw"]
 
 const GENERIC := [
 	"The competition update has been recorded with the latest confirmed details from the fixture or draw.",
@@ -53,44 +53,78 @@ const FAMILIES := {
 	},
 	"special": {
 		"heads": [
-			"{comp} CUP DRAW SETS UP NEXT ROUND",
-			"{comp} DRAW CONFIRMED FOR {stage}",
-			"{comp} DRAW REVEALS FRESH TIES",
 			"{home} AND {away} SERVE UP {score} THRILLER",
-			"{comp} RACE SHIFTS AFTER LATEST RESULT",
 			"{home} TAKE {score} RESULT IN {comp}",
 			"{comp} DELIVERS HEADLINE MOMENT",
+			"{comp} {stage} ENDS IN {score} RESULT",
+			"{home} AND {away} MEET IN {comp} {stage}",
+			"{comp} RACE MOVES AFTER LATEST RESULT",
 		],
 		"decks": [
 			"{comp} produced a decisive moment as {home} and {away} met in the latest round.",
-			"The draw for {comp} has been confirmed, setting up the next set of ties.",
 			"The latest result in {comp} between {home} and {away} ended {score} and changed the picture.",
 			"A {score} result in {comp} has reshaped the competition's latest chapter.",
-			"The latest draw in {comp} has been made with {stage} now set for the next round.",
-			"The competition picture in {comp} moved again after the latest confirmed update.",
+			"The competition picture in {comp} moved again after the latest confirmed result.",
+			"{home} and {away} met in {comp}, with the match ending {score}.",
 		],
 		"paras": [
 			[
 				"{comp} delivered a headline moment as {home} and {away} met with the result finishing {score}.",
-				"The latest draw in {comp} has been made, with {stage} now set for the next round of ties.",
 				"{home} and {away} played out a {score} contest in {comp}, and the outcome will echo through the competition.",
-				"The competition record has been updated after the latest development in {comp}.",
+				"The competition record has been updated after the latest result in {comp} between {home} and {away}.",
 			],
 			[
 				"The match was settled by the goals recorded as {scorers}.",
 				"The competition record shows the score at {score}, with the goals credited to {scorers}.",
-				"The draw was conducted for {stage}, and the fixtures are now set for the next round.",
-				"The official record now holds the latest confirmed update for {comp}.",
+				"The official record now holds the latest confirmed result for {comp}.",
 			],
 			[
 				"The result moves the competition's story forward and sets up the next round of fixtures.",
-				"Clubs across {comp} will now turn their attention to what the latest development means for the race.",
+				"Clubs across {comp} will now turn their attention to what the latest result means for the race.",
 				"The next round will show whether this moment becomes a turning point in {comp}.",
 			],
 		],
 		"shorts": [
-			["A fresh competition update has been added to the official record."],
-			["The latest confirmed fixture or draw detail is now part of the competition file."],
+			["A fresh competition result has been added to the official record."],
+			["The latest confirmed score is now part of the competition file."],
+			["Clubs will now prepare for the next round of competition fixtures."],
+		],
+	},
+	"draw": {
+		"heads": [
+			"{comp} DRAW SETS UP NEXT ROUND",
+			"{comp} DRAW CONFIRMED FOR {stage}",
+			"{comp} DRAW REVEALS FRESH TIES",
+			"{comp} DRAW OPENS NEXT ROUND OF TIES",
+			"{comp} {stage} DRAW SETS UP CLASHES",
+		],
+		"decks": [
+			"The draw for {comp} has been confirmed, setting up the next set of ties.",
+			"The latest draw in {comp} has been made with {stage} now set for the next round.",
+			"The {comp} draw has been made, with the next round of ties now confirmed.",
+			"The competition picture in {comp} moved again after the latest confirmed draw.",
+			"{comp} have confirmed the draw for the next round of the competition.",
+		],
+		"paras": [
+			[
+				"The latest draw in {comp} has been made, with {stage} now set for the next round of ties.",
+				"The draw for {comp} has been confirmed, setting up the next set of ties.",
+				"The competition record has been updated after the latest draw in {comp}.",
+			],
+			[
+				"The draw was conducted for {stage}, and the fixtures are now set for the next round.",
+				"The official record now holds the latest confirmed draw for {comp}.",
+				"The draw details for {comp} are now held in the competition file.",
+			],
+			[
+				"Clubs across {comp} will now turn their attention to what the draw means for the race.",
+				"The next round will show which ties become the turning points in {comp}.",
+				"Supporters can now look ahead to the ties set by the draw.",
+			],
+		],
+		"shorts": [
+			["A fresh cup draw has been added to the official record."],
+			["The latest confirmed draw detail is now part of the competition file."],
 			["Clubs will now prepare for the next round of competition fixtures."],
 		],
 	},
@@ -98,6 +132,8 @@ const FAMILIES := {
 
 
 static func family_of(kind: String) -> String:
+	if DRAW_KINDS.has(kind):
+		return "draw"
 	if SPECIAL_KINDS.has(kind):
 		return "special"
 	return "result"
@@ -148,15 +184,18 @@ static func _role1_variants(facts: Dictionary, base: Array) -> Array:
 
 static func compose(rng: RandomNumberGenerator, article: Dictionary, facts: Dictionary) -> Dictionary:
 	var kind := NewsCopyText.clean(article.get("kind", "")).to_lower()
-	var table: Dictionary = FAMILIES[family_of(kind)]
+	var family := family_of(kind)
+	var table: Dictionary = FAMILIES[family]
 	var data := slots(facts)
 	var headline := NewsCopyText.choose_headline(rng, table["heads"], data)
 	var deck := NewsCopyText.choose_deck(rng, table["decks"], data)
 	var paras: Array = table["paras"]
 	var shorts: Array = table["shorts"]
+	var role1: Array = paras[1]
+	if family != "draw":
+		role1 = _role1_variants(facts, paras[1])
 	var body: Array = []
 	body.append(NewsCopyText.paragraph(rng, paras[0], shorts[0], GENERIC[0], data))
-	body.append(NewsCopyText.paragraph(rng, _role1_variants(facts, paras[1]), shorts[1],
-		GENERIC[1], data))
+	body.append(NewsCopyText.paragraph(rng, role1, shorts[1], GENERIC[1], data))
 	body.append(NewsCopyText.paragraph(rng, paras[2], shorts[2], GENERIC[2], data))
 	return {"headline": headline, "deck": deck, "body": body}
