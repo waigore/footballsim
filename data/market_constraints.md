@@ -109,6 +109,7 @@ deferred table may only name them.
 | C-RAT-01 | Every non-empty `rationale` stored on a bid, deal or loan is a valid v1 snapshot: a known track, bounded player, buyer position-group (at most four incumbents, severity in `0.0..1.0`) and finance blocks, a `prospect` block iff the track is `prospect`, and a `loan` block matching `dev_loan` or `option_exercise`. | A, B |
 | C-RAT-02 | Every AI-created bid, non-god AI deal and AI loan records a non-empty valid rationale at creation; legacy pre-migration rows and direct god creations are exempt. | A, B |
 | C-RAT-03 | When a bidding war settles into a deal or loan, the resulting record's rationale matches the winning bid's frozen rationale verbatim. | A, B |
+| C-FAST-01 | Fast transfer-window checkpoints are idempotent per association and window marker, deterministic for the save seed, association and window id, only move players between Fast clubs and free agents (never from Full clubs or players in a live deal, war or loan), leave every moved player at one club with a unique 1..99 shirt number, an active contract at the destination and the prior contract marked moved, write zero deal, ledger, war or bid rows, and leave every selling Fast club with at least 18 senior players and 2 senior goalkeepers. | A |
 
 ## Tier A: the runtime oracle
 

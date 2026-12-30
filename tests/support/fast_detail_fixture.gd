@@ -209,6 +209,31 @@ func count(sql: String, binds: Array = []) -> int:
 	return int(PLDatabase.row(sql, binds).get("n", 0))
 
 
+func rows(sql: String, binds: Array = []) -> Array:
+	return PLDatabase.rows(sql, binds)
+
+
+func execute(sql: String, binds: Array = []) -> bool:
+	return PLDatabase.execute(sql, binds)
+
+
+func create_season(name: String, comps: Array, seed: int):
+	TestScratch.save_dir = save_dir
+	PLDatabase.cache_dir = cache_dir
+	var made = LeagueSeason.create(name, "generated", "", seed, comps)
+	if made != null:
+		opened.append(made)
+	return made
+
+
+func set_market_assert(value: bool) -> void:
+	MarketConstraints.assert_on_breach = value
+
+
+func scan_world() -> Dictionary:
+	return MarketConstraints.scan("world")
+
+
 func schema_info(season) -> Dictionary:
 	var save = season.save
 	var detail := PLDatabase.row(
