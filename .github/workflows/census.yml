@@ -54,7 +54,7 @@ jobs:
         shard: [0, 1, 2, 3]
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Detect project ready
         id: project
@@ -68,7 +68,7 @@ jobs:
 
       - name: Setup Python
         if: steps.project.outputs.ready == 'true'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
@@ -103,7 +103,7 @@ jobs:
 
       - name: Upload shard rows
         if: ${{ always() && steps.project.outputs.ready == 'true' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: census-${{ matrix.anchor }}-${{ matrix.shard }}
           path: .gd-tools/census-results/*.jsonl
@@ -120,7 +120,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Detect project ready
         id: project
@@ -133,7 +133,7 @@ jobs:
 
       - name: Setup Python
         if: steps.project.outputs.ready == 'true'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
@@ -155,7 +155,7 @@ jobs:
 
       - name: Collect shard rows
         if: steps.project.outputs.ready == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: census-*
           path: .gd-tools/census-results
