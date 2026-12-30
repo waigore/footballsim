@@ -153,35 +153,29 @@ static func _attribute(state: Dictionary, fx: Dictionary, score: Vector2i) -> vo
 		str(fx.get("kickoff", "")), score)
 
 
-static func _sparse_buffers(state: Dictionary, n: int) -> Array:
-	var goals: PackedInt32Array
+static func _sparse_buffers(state: Dictionary) -> Array:
 	var raw_goals: Variant = state.get("goal_buf")
+	var goals: PackedInt32Array
 	if raw_goals is PackedInt32Array:
 		goals = raw_goals
-		if goals.size() < n:
-			goals.resize(maxi(n, 24))
 	else:
 		goals = PackedInt32Array()
-		goals.resize(maxi(n, 24))
+		goals.resize(24)
 		state["goal_buf"] = goals
-	var assists: PackedInt32Array
 	var raw_assists: Variant = state.get("assist_buf")
+	var assists: PackedInt32Array
 	if raw_assists is PackedInt32Array:
 		assists = raw_assists
-		if assists.size() < n:
-			assists.resize(maxi(n, 24))
 	else:
 		assists = PackedInt32Array()
-		assists.resize(maxi(n, 24))
+		assists.resize(24)
 		state["assist_buf"] = assists
 	var goal_touch: Array = state.get("goal_touch", [])
 	if not state.has("goal_touch"):
 		state["goal_touch"] = goal_touch
-	goal_touch.clear()
 	var assist_touch: Array = state.get("assist_touch", [])
 	if not state.has("assist_touch"):
 		state["assist_touch"] = assist_touch
-	assist_touch.clear()
 	return [goals, assists, goal_touch, assist_touch]
 
 
@@ -192,51 +186,71 @@ static func _attribute_fields(state: Dictionary, cid: String, fixture_id: String
 	if rng == null:
 		rng = RandomNumberGenerator.new()
 		state["attr_rng"] = rng
-	_attribute_side(state, cid, fixture_id, kickoff, home, score.x, score.y, 0, base, rng)
-	_attribute_side(state, cid, fixture_id, kickoff, away, score.y, score.x, 1, base, rng)
+	var days: Dictionary = state.get("kickoff_days", {})
+	if not state.has("kickoff_days"):
+		state["kickoff_days"] = days
+	var cached_day: Variant = days.get(kickoff)
+	var day: int
+	if cached_day == null:
+		day = FixtureCalendar.days_from(kickoff)
+		days[kickoff] = day
+	else:
+		day = int(cached_day)
+	var buffers := _sparse_buffers(state)
+	_attribute_side(state, cid, fixture_id, kickoff, home, score.x, score.y, 0, base, rng,
+		day, buffers)
+	_attribute_side(state, cid, fixture_id, kickoff, away, score.y, score.x, 1, base, rng,
+		day, buffers)
 
 
 static func _attribute_side(state: Dictionary, cid: String, fixture_id: String,
 		kickoff: String, club: String, scored: int, conceded: int, side: int, base: int,
-		rng: RandomNumberGenerator) -> void:
+		rng: RandomNumberGenerator, day: int, buffers: Array) -> void:
 	var flush: SeasonMidseasonFlush = state["flush"]
 	var cache: SeasonMidseasonCache = state["cache"]
 	var data_v: Variant = cache.attrs.get(club)
-	if not data_v is Array or (data_v as Array).is_empty():
+	if data_v == null:
 		data_v = cache.attr(club)
 		if not data_v is Array or (data_v as Array).is_empty():
 			return
 	var data: Array = data_v
 	var ids: PackedStringArray = data[0]
-	var n := int(data[10])
+	var n: int = data[10]
 	if n == 0:
 		return
-	var outfield := int(data[12])
+	var outfield: int = data[12]
 	var gw: PackedFloat64Array = data[1]
 	var aw: PackedFloat64Array = data[2]
 	var gw_cum: PackedFloat64Array = data[3]
 	var aw_cum: PackedFloat64Array = data[4]
-	var gw_total := float(data[5])
-	var aw_total := float(data[6])
+	var gw_total: float = data[5]
+	var aw_total: float = data[6]
 	rng.seed = base + 17 + side * 7919
-	var buffers := _sparse_buffers(state, n)
 	var goals: PackedInt32Array = buffers[0]
 	var assists: PackedInt32Array = buffers[1]
 	var goal_touch: Array = buffers[2]
 	var assist_touch: Array = buffers[3]
-	for _goal in range(maxi(scored, 0)):
-		var scorer := SeasonMidseasonSampler.pick_cum(rng, gw, gw_cum, gw_total, -1)
-		if scorer < 0:
-			continue
-		if goals[scorer] == 0:
-			goal_touch.append(scorer)
-		goals[scorer] = goals[scorer] + 1
-		if outfield >= 2:
-			var helper := SeasonMidseasonSampler.pick_cum(rng, aw, aw_cum, aw_total, scorer)
-			if helper >= 0:
-				if assists[helper] == 0:
-					assist_touch.append(helper)
-				assists[helper] = assists[helper] + 1
+	if goals.size() < n:
+		goals.resize(maxi(n, 24))
+		state["goal_buf"] = goals
+	if assists.size() < n:
+		assists.resize(maxi(n, 24))
+		state["assist_buf"] = assists
+	if scored > 0:
+		for _goal in range(scored):
+			var scorer := SeasonMidseasonSampler.pick_cum(rng, gw, gw_cum, gw_total, -1)
+			if scorer < 0:
+				continue
+			if goals[scorer] == 0:
+				goal_touch.append(scorer)
+			goals[scorer] = goals[scorer] + 1
+			if outfield >= 2:
+				var helper := SeasonMidseasonSampler.pick_cum(rng, aw, aw_cum, aw_total,
+					scorer)
+				if helper >= 0:
+					if assists[helper] == 0:
+						assist_touch.append(helper)
+					assists[helper] = assists[helper] + 1
 	var bonus: float = 0.0
 	var result: String = PlayerForm.RESULT_DRAW
 	if scored > conceded:
@@ -250,15 +264,13 @@ static func _attribute_side(state: Dictionary, cid: String, fixture_id: String,
 	flush.stat_store.add_side(club, cid, ids, goals, goal_touch, assists, assist_touch)
 	if flush.form_store != null:
 		flush.form_store.add_team(club, ids, defs, fixture_id, kickoff, result, clean,
-			goals, goal_touch, assists, assist_touch)
+			goals, goal_touch, assists, assist_touch, day)
 	for raw in goal_touch:
-		goal_touch_reset(goals, int(raw))
+		goals[int(raw)] = 0
+	goal_touch.clear()
 	for raw in assist_touch:
-		goal_touch_reset(assists, int(raw))
-
-
-static func goal_touch_reset(buffer: PackedInt32Array, index: int) -> void:
-	buffer[index] = 0
+		assists[int(raw)] = 0
+	assist_touch.clear()
 
 
 static func fixture_prize(state: Dictionary, fx: Dictionary, score: Vector2i) -> void:

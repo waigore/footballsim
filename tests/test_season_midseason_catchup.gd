@@ -409,3 +409,40 @@ func test_stats_store_accumulates_goals_from_touched_indices() -> void:
 	assert_eq(int(assist_totals[1]), 2, "the stats store lost the accumulated assists")
 	assert_eq(int((stats.lines["club-b|BSA"] as Array)[3]), 1,
 		"the stats store lost a separate club line")
+
+
+func test_fast_sampler_reuses_its_buffers_without_changing_results() -> void:
+	var fresh := {}
+	var reused := {}
+	var rng_a := RandomNumberGenerator.new()
+	var rng_b := RandomNumberGenerator.new()
+	for i in range(64):
+		var lh := 0.35 + float(i % 11) * 0.17
+		var la := 0.25 + float(i % 7) * 0.19
+		var seed := 9000 + i * 131
+		rng_a.seed = seed
+		var first := SeasonMidseasonSampler._sample_bivar(fresh, rng_a, lh, la)
+		rng_b.seed = seed
+		var again := SeasonMidseasonSampler._sample_bivar(reused, rng_b, lh, la)
+		assert_true(again == first, "the fast sampler changed with a repeated seed")
+		assert_true(first.x >= 0 and first.x <= SeasonMidseasonSampler.MAX_GOALS,
+			"the fast sampler returned an out-of-range home score")
+		assert_true(first.y >= 0 and first.y <= SeasonMidseasonSampler.MAX_GOALS,
+			"the fast sampler returned an out-of-range away score")
+
+
+func test_pick_cum_skips_zero_weight_and_excluded_players() -> void:
+	var weights := PackedFloat64Array([0.0, 0.4, 0.0, 0.6])
+	var cum := PackedFloat64Array([0.0, 0.4, 0.4, 1.0])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	for i in range(64):
+		var picked := SeasonMidseasonSampler.pick_cum(rng, weights, cum, 1.0, 3)
+		assert_eq(picked, 1, "pick_cum returned a zero-weight or excluded player")
+	rng.seed = 78
+	for i in range(64):
+		var picked2 := SeasonMidseasonSampler.pick_cum(rng, weights, cum, 1.0, -1)
+		assert_true(picked2 == 1 or picked2 == 3,
+			"pick_cum returned a zero-weight player")
+	assert_eq(SeasonMidseasonSampler.pick_cum(rng, PackedFloat64Array(), PackedFloat64Array(),
+		0.0, -1), -1, "pick_cum invented a player from empty weights")
