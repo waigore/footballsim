@@ -401,6 +401,48 @@ func test_the_layout_maps_a_table_row_to_its_date_cells() -> void:
 	assert_eq(str(named[0]["id"]), "ENG-ARS1", "the zone lost its club")
 
 
+func test_the_body_layout_builds_every_chart_block_kind() -> void:
+	var built := WikiBodyLayout.build([
+		{"k": "radar", "height": 200.0},
+		{"k": "radarlegend", "legend": [{"label": "PRESS"}, {"label": "TEMPO"}]},
+		{"k": "spark", "points": [1.0, 2.0, 3.0]},
+		{"k": "curve", "history": [1.0, 2.0], "projection": [], "current": [], "peak": 4.0,
+			"label": "CAREER"},
+	], 300.0, false, false)
+	var rows: Array = built["rows"]
+	var radar: Dictionary = rows[0]
+	assert_eq(str(radar["k"]), "radar", "a radar block changed kind")
+	assert_almost_eq((radar["rect"] as Rect2).size.y, 200.0, 0.01,
+		"a radar block ignored its height")
+	assert_eq(str((rows[1] as Dictionary)["k"]), "radarlegend", "a radar legend changed kind")
+	assert_eq(((rows[1] as Dictionary)["legend"] as Array).size(), 2,
+		"a radar legend lost items")
+	assert_eq(str((rows[2] as Dictionary)["k"]), "spark", "a spark block changed kind")
+	assert_almost_eq(((rows[2] as Dictionary)["rect"] as Rect2).size.y,
+		WikiBodyLayout.SPARK_H, 0.01, "a spark block left its height")
+	assert_eq(str((rows[3] as Dictionary)["k"]), "curve", "a curve block changed kind")
+	assert_almost_eq(((rows[3] as Dictionary)["rect"] as Rect2).size.y,
+		WikiBodyLayout.CURVE_H, 0.01, "a curve block left its height")
+	assert_gte(float(built["height"]), 200.0 + WikiBodyLayout.SPARK_H,
+		"chart rows overlap")
+
+
+func test_the_body_layout_delegates_its_block_families() -> void:
+	var body := FileAccess.get_file_as_string("res://scripts/ui/wiki_body_layout.gd")
+	assert_false(body.is_empty(), "the body layout did not load")
+	for helper in ["static func _append_kv(", "static func _append_curve(",
+			"static func _append_door("]:
+		assert_eq(body.find(helper), -1, "WikiBodyLayout still owns %s" % helper)
+	var kv := FileAccess.get_file_as_string("res://scripts/ui/wiki_kv_layout.gd")
+	assert_true(kv.contains("static func append_kv("), "WikiKvLayout lost kv layout")
+	assert_true(kv.contains("static func append_facts("), "WikiKvLayout lost facts layout")
+	var chart := FileAccess.get_file_as_string("res://scripts/ui/wiki_chart_layout.gd")
+	assert_true(chart.contains("static func append_curve_group("),
+		"WikiChartLayout lost curve group layout")
+	var block := FileAccess.get_file_as_string("res://scripts/ui/wiki_block_layout.gd")
+	assert_true(block.contains("static func append_door("), "WikiBlockLayout lost door layout")
+
+
 func test_wiki_text_owns_the_ascent_read() -> void:
 	var text := FileAccess.get_file_as_string(WIKI)
 	assert_false(text.is_empty(), "the shared text module did not load")
