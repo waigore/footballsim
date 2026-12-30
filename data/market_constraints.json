@@ -751,6 +751,33 @@
         "A"
       ],
       "scope": "news"
+    },
+    {
+      "id": "C-RAT-01",
+      "text": "Every non-empty rationale stored on a bid, deal, or loan is a valid v1 snapshot: a known track, player, buyer position-group (at most four incumbents and severity in 0.0..1.0) and financial blocks within bounds, a prospect block iff the track is prospect, and a loan block matching dev_loan or option_exercise.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "rationale"
+    },
+    {
+      "id": "C-RAT-02",
+      "text": "Every AI-created bid, non-god AI deal, and AI loan records a non-empty valid rationale at creation; pre-migration legacy rows and direct god creations are exempt.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "rationale"
+    },
+    {
+      "id": "C-RAT-03",
+      "text": "When a bidding war settles into a deal or loan, the resulting record's rationale matches the winning bid's frozen rationale verbatim.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "rationale"
     }
   ]
 }

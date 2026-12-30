@@ -10,7 +10,7 @@ const CONVERTED := "converted"
 const FIELDS := ["id", "player_id", "parent_club_id", "loanee_club_id", "season_index",
 	"start_date", "end_date", "wage_parent", "wage_loanee", "fee", "option_kind", "buy_fee",
 	"trigger_kind", "trigger_value", "years", "status", "deal_id", "returned_on",
-	"return_reason"]
+	"return_reason", "rationale"]
 
 static func available() -> bool:
 	return PLDatabase.table_exists("player_loan")
@@ -41,7 +41,7 @@ static func update(loan_id: String, fields: Dictionary) -> bool:
 	var sets := PackedStringArray()
 	var values: Array = []
 	for key in fields:
-		if not FIELDS.has(str(key)):
+		if not FIELDS.has(str(key)) or str(key) == "rationale":
 			continue
 		sets.append(str(key) + " = ?")
 		values.append(fields[key])

@@ -2358,6 +2358,21 @@
       "id": "C-STAT-07",
       "owner": "stat-cohorts",
       "cited_by": []
+    },
+    {
+      "id": "C-RAT-01",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-RAT-02",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-RAT-03",
+      "owner": "market",
+      "cited_by": []
     }
   ]
 }

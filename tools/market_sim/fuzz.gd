@@ -91,13 +91,23 @@ static func run(options: Dictionary) -> Dictionary:
 		if not found.is_empty():
 			breaches = found
 			break
+	var ai_probe := {}
+	var ai_failure := ""
+	if not lite and plant == "" and stop_at < 0 and breaches.is_empty():
+		ai_probe = _ai_rationale(season)
+		if bool(ai_probe.get("covered", false)):
+			covered["ai_rationale"] = true
+		if not bool(ai_probe.get("ok", false)):
+			ai_failure = "the AI rationale probe failed: %s" % ", ".join(PackedStringArray(
+				ai_probe.get("problems", [])))
 	season.close()
 	var hash := _hash(JSON.stringify(transcript))
 	var duration := Time.get_ticks_msec() - started
 	var counts := MarketConstraints.registry_counts()
 	var completed := stop_at < 0 or stop_at >= actions.size()
 	var out := {
-		"ok": breaches.is_empty() and (plant == "" or planted or not completed),
+		"ok": breaches.is_empty() and (plant == "" or planted or not completed)
+			and ai_failure == "",
 		"seed": seed_value, "clubs": club_ids.size(), "days": days,
 		"deals": deals, "steps": actions.size(), "executed": executed,
 		"transcript": transcript, "actions": transcript, "hash": hash, "covered": covered,
@@ -110,6 +120,11 @@ static func run(options: Dictionary) -> Dictionary:
 			"detail": str(breaches[0].get("detail", "")),
 			"command": _replay(seed_value, clubs, days, deals, stop_at, plant, executed),
 		}
+	if not ai_probe.is_empty():
+		out["ai"] = ai_probe
+	if ai_failure != "":
+		out["ok"] = false
+		out["reason"] = ai_failure
 	if plant != "" and not planted and completed:
 		out["ok"] = false
 		out["reason"] = "the plant was never reached"
@@ -169,10 +184,113 @@ static func _coverage_missing(covered: Dictionary, days: int) -> bool:
 		"arrears_completeness", "cup_settle", "uefa_win"]
 	if days >= 30:
 		required.append("month_tick")
+	required.append("ai_rationale")
 	for key in required:
 		if not covered.has(str(key)):
 			return true
 	return false
+
+
+static func _ai_rationale(season: LeagueSeason) -> Dictionary:
+	var save: LeagueSave = season.save
+	var day := FixtureCalendar.add_days(START, 1)
+	if not MarketWindows.any_open(day):
+		return {"ok": false, "covered": false, "reason": "window_closed",
+			"problems": ["no window is open for the AI probe"]}
+	MarketSandbox.fund_wage_room()
+	PLDatabase.execute("UPDATE club_finance SET cash = MAX(cash, 300000000);")
+	MarketNeeds.invalidate()
+	var before_deals := _ids_of("deal")
+	var before_bids := _ids_of("market_bid")
+	var before_loans := _ids_of("player_loan")
+	var seed_value := absi(int(str(save.meta.get("seed", "0"))))
+	var rules_ai: Dictionary = MarketRules.section("ai")
+	var old_rate := float(rules_ai.get("deals_per_club_day", 0.028))
+	rules_ai["deals_per_club_day"] = 1.0
+	MarketAi.run_day(save, day)
+	rules_ai["deals_per_club_day"] = old_rate
+	for row in PLDatabase.rows(
+			"SELECT id, closes_on FROM market_war WHERE state = 'open' ORDER BY id;"):
+		var closes := str((row as Dictionary).get("closes_on", day))
+		MarketWars.resolve(str((row as Dictionary).get("id", "")), closes)
+	_ai_loan(save, day, seed_value)
+	var new_bids := _new_rows("market_bid", before_bids)
+	var new_deals := _new_rows("deal", before_deals)
+	var new_loans := _new_rows("player_loan", before_loans)
+	var problems: Array = []
+	for row in new_bids:
+		_check_row(row, "bid", problems)
+	for row in new_deals:
+		_check_row(row, "deal", problems)
+	for row in new_loans:
+		_check_row(row, "loan", problems)
+	for item in MarketConstraints.scan("world").get("breaches", []):
+		var raw_id := str((item as Dictionary).get("id", ""))
+		if raw_id.begins_with("C-RAT"):
+			problems.append("%s: %s" % [raw_id, str((item as Dictionary).get("detail", ""))])
+	if new_bids.is_empty() or new_deals.is_empty() or new_loans.is_empty():
+		problems.append("the AI created %d bids, %d deals and %d loans" % [new_bids.size(),
+			new_deals.size(), new_loans.size()])
+	return {"ok": problems.is_empty(),
+		"covered": problems.is_empty() and not new_bids.is_empty() and not new_deals.is_empty()
+			and not new_loans.is_empty(),
+		"bids": new_bids.size(), "deals": new_deals.size(), "loans": new_loans.size(),
+		"problems": problems}
+
+
+static func _ai_loan(save: LeagueSave, day: String, seed_value: int) -> void:
+	for row in MarketTick.clubs():
+		var club_id := str(row)
+		if _prime_surplus(club_id):
+			var out := MarketAiLoans.lend(save, day, club_id, seed_value)
+			if bool(out.get("ok", false)):
+				return
+
+
+static func _prime_surplus(club_id: String) -> bool:
+	var squad := PLDatabase.rows(
+		"SELECT id FROM player WHERE club_id = ?" + PlayerRoster.senior()
+		+ " ORDER BY ovr DESC, id;", [club_id])
+	if squad.is_empty():
+		return false
+	for row in squad:
+		PLDatabase.execute("UPDATE player SET age = 26 WHERE id = ?;",
+			[str((row as Dictionary).get("id", ""))])
+	var last := str((squad[squad.size() - 1] as Dictionary).get("id", ""))
+	PLDatabase.execute("UPDATE player SET age = 19, ovr = 67 WHERE id = ?;", [last])
+	return true
+
+
+static func _ids_of(table: String) -> Dictionary:
+	var out := {}
+	if not PLDatabase.table_exists(table):
+		return out
+	for row in PLDatabase.rows("SELECT id FROM " + table + " ORDER BY id;"):
+		out[str((row as Dictionary).get("id", ""))] = true
+	return out
+
+
+static func _new_rows(table: String, before: Dictionary) -> Array:
+	var out: Array = []
+	if not PLDatabase.table_exists(table):
+		return out
+	for row in PLDatabase.rows("SELECT * FROM " + table + " ORDER BY id;"):
+		if before.has(str((row as Dictionary).get("id", ""))):
+			continue
+		out.append(row)
+	return out
+
+
+static func _check_row(row: Dictionary, label: String, problems: Array) -> void:
+	var raw := str(row.get("rationale", ""))
+	if MarketRationale.is_empty(raw):
+		problems.append("an AI %s carries no rationale (%s)" % [label,
+			str(row.get("id", ""))])
+		return
+	var found := ConstraintRationale.problems(raw)
+	if not found.is_empty():
+		problems.append("an AI %s has an invalid rationale (%s): %s" % [label,
+			str(row.get("id", "")), str(found[0])])
 
 
 static func _plan(days: int, deals: int, clubs: Array, rng: RandomNumberGenerator,

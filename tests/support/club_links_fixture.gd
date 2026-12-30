@@ -41,8 +41,31 @@ static func fresh(name: String) -> LeagueSeasonReport:
 	if season == null:
 		return null
 	LeagueSave.dir = _save_dir
+	LeagueSave.current = season.save
 	PLDatabase.cache_dir = _cache_dir
 	return season
+
+
+static func reset_rules() -> void:
+	MarketRules._rules = {}
+
+
+static func set_prospect_share(value: float) -> void:
+	var pipeline: Dictionary = MarketRules.section("pipeline")
+	pipeline["prospect_share"] = value
+
+
+static func scan(scope: String, deal_id: String = "") -> Dictionary:
+	return MarketConstraints.scan(scope, deal_id)
+
+
+static func tick_day(seed_value: int, war_id: String, count: int, wanted: int,
+		date: String) -> String:
+	for offset in range(1, 200):
+		var day := FixtureCalendar.add_days(date, offset)
+		if absi(MarketSeed.mix(seed_value, "%s|%s" % [day, war_id], 25)) % count == wanted:
+			return day
+	return FixtureCalendar.add_days(date, 1)
 
 
 static func close_all(seasons: Array) -> void:

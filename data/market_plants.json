@@ -1069,6 +1069,38 @@
         "INSERT OR REPLACE INTO interest_event (season_index, date, kind, subkind, club_id, other_club_id, player_id, manager_id, ref_kind, ref_id, payload, viewed, dedupe_key) SELECT season_index, opened_on, 'transfer', 'signed', from_club_id, to_club_id, player_id, '', 'deal', id, '{}', 0, 'transfer|deal|' || id || '|signed|plant05' FROM deal WHERE id = ?;",
         "INSERT OR REPLACE INTO interest_event (season_index, date, kind, subkind, club_id, other_club_id, player_id, manager_id, ref_kind, ref_id, payload, viewed, dedupe_key) SELECT season_index, opened_on, 'transfer', 'unregistered', to_club_id, from_club_id, player_id, '', 'deal', id, '{\"detail\":\"list_full\"}', 0, 'unregistered|' || to_club_id || '|' || player_id || '|PL' FROM deal WHERE id = ?;"
       ]
+    },
+    {
+      "name": "rationale_bad_track",
+      "expected": [
+        "C-RAT-01"
+      ],
+      "scope": "deal",
+      "sql": [
+        "UPDATE deal SET rationale = '{\"v\":1,\"track\":\"mystery_track\"}' WHERE id = ?;"
+      ]
+    },
+    {
+      "name": "rationale_missing_ai",
+      "expected": [
+        "C-RAT-02"
+      ],
+      "scope": "deal",
+      "sql": [
+        "UPDATE deal SET deal_terms = '{\"ai\":true}', rationale = '{}' WHERE id = ?;"
+      ]
+    },
+    {
+      "name": "rationale_war_mismatch",
+      "expected": [
+        "C-RAT-03"
+      ],
+      "scope": "deal",
+      "sql": [
+        "UPDATE deal SET war_id = 'war:plant', rationale = '{\"v\":1,\"track\":\"squad_depth\",\"player\":{\"pos\":\"CM\",\"group\":\"MID\",\"age\":20,\"ovr\":60,\"pot\":60,\"value\":0,\"ask\":0,\"listed\":false},\"buyer_group\":{\"group\":\"MID\",\"league_median\":60,\"depth\":5,\"required\":6,\"best_ovr\":60,\"severity\":0.25,\"incumbents\":[]},\"finance\":{\"budget_before\":0,\"fee\":0,\"budget_share_pct\":0,\"wage_room_before\":-1,\"weekly_wage\":0}}' WHERE id = ?;",
+        "INSERT OR REPLACE INTO market_war (id, season_index, player_id, from_club_id, kind, window_id, country, opens_on, closes_on, state, winner_bid_id, winner_deal_id, ask, god) SELECT 'war:plant', 0, player_id, from_club_id, kind, '', '', '', '', 'settled', 'bid:plant', id, 0, '' FROM deal WHERE id = ?;",
+        "INSERT OR REPLACE INTO market_bid (id, war_id, buyer_id, state, rationale) SELECT 'bid:plant', 'war:plant', to_club_id, 'won', '{}' FROM deal WHERE id = ?;"
+      ]
     }
   ]
 }
