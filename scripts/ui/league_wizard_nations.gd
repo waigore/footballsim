@@ -6,8 +6,7 @@ const ROW_GAP := 4.0
 const HEAD_GAP := 12.0
 const CONTINENTAL_GAP := 12.0
 const SECTION_GAP := 24.0
-const REASONS := {"uefa": "NEEDS A EUROPEAN NATION", "conmebol": "NEEDS A SOUTH AMERICAN NATION",
-	"afc": "NEEDS AN ASIA-OCEANIA NATION"}
+const COMPACT_ROOM := 512.0
 
 
 static func nation_groups(view: Dictionary) -> Array:
@@ -184,12 +183,13 @@ static func _row(view: Dictionary, nation: String, floors: Dictionary, x: float,
 		"options": LeagueWizardCustom.floor_choices(nation)})
 	var ready := LeagueFloors.cups_eligible(nation, floors)
 	var cups_off: Array = view.get("cups_off", [])
+	var cups_on := ready and not cups_off.has(nation)
 	items.append({"id": "wcups:" + nation, "kind": "tick",
 		"label": LeagueFloors.cups_label(nation),
 		"hint": LeagueFloors.SEP.join(PackedStringArray(LeagueFloors.cup_names(nation))),
 		"rect": Rect2(control_x + select_w, y, cups_w, toggle_h),
-		"selected": ready and not cups_off.has(nation), "disabled": not ready,
-		"reason": "" if ready else "CUPS NEED A LEAGUE"})
+		"selected": cups_on, "disabled": not ready,
+		"reason": "" if cups_on else "FAST SIM"})
 	return items
 
 
@@ -199,9 +199,24 @@ static func _continental(view: Dictionary, floors: Dictionary, continental: Dict
 	var key := LeagueWizardRegions.continental_key(region_id)
 	if key == "":
 		key = "uefa"
-	var reason := str(REASONS.get(key, REASONS["uefa"]))
+	var narrow := room < COMPACT_ROOM
+	var codes := str(continental.get("adds", "")).trim_prefix("ADDS ")
+	var chosen := live and bool(view.get(key, false))
+	var label := str(continental.get("label", ""))
+	var sub := ""
+	var reason := ""
+	if not live:
+		reason = "FAST SIM" if narrow else "FAST SIM · PICK A FULL NATION FOR FULL"
+		if narrow:
+			label = "%s (%s)" % [str(continental.get("id", "")), codes]
+		else:
+			label = "%s (%s)" % [label, codes]
+	elif chosen:
+		sub = ("FULL · " + codes) if narrow \
+			else ("FULL · " + codes + " · untick for Fast Sim")
+	else:
+		sub = ("FAST SIM · " + codes) if narrow \
+			else ("FAST SIM · " + codes + " · tick for Full")
 	return {"id": "w" + key, "kind": "continental", "region": region_id,
-		"label": str(continental.get("label", "")), "sub": str(continental.get("adds", "")),
-		"rect": Rect2(x, y, room, row_h),
-		"selected": live and bool(view.get(key, false)), "disabled": not live,
-		"reason": "" if live else reason}
+		"label": label, "sub": sub, "rect": Rect2(x, y, room, row_h),
+		"selected": chosen, "disabled": not live, "reason": reason}

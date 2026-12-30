@@ -87,7 +87,7 @@ static func create_over(screen: Object, drop: Array) -> void:
 static func create(screen: Object) -> LeagueBusyJob:
 	var comps: Array = LeagueWizardActions.competitions_of(screen)
 	if comps.is_empty():
-		screen.state.wizard["error"] = "Pick at least one nation to include."
+		screen.state.wizard["error"] = "Pick at least one nation for Full Simulation."
 		screen.refresh()
 		return null
 	var name := LeagueStartSheet.save_name(str(screen.state.wizard.get("name", "")))

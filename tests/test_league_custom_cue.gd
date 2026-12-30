@@ -91,12 +91,13 @@ func test_new_league_surfaces_custom_clubs_above_competitions() -> void:
 	assert_eq(str(cue.get("label", "")), "PLACE CLUBS", "the cue door is not labelled")
 	var items: Array = screen.sheets.start.wizard_layout(Vector2(1600, 900), view)
 	var panel := _cue_of(items)
-	assert_eq(str(panel.get("label", "")), "CUSTOM CLUBS · 2 SAVED",
+	assert_eq(str(panel.get("label", "")),
+		"CUSTOM CLUBS · 2 SAVED · Custom clubs can only be placed in Full leagues.",
 		"the cue row does not count the saved clubs")
 	var field := _item(items, "name")
 	var comps := {}
 	for raw in items:
-		if str((raw as Dictionary).get("label", "")) == "COMPETITIONS":
+		if str((raw as Dictionary).get("label", "")) == "FULL SIMULATION":
 			comps = raw
 	assert_gte((panel["rect"] as Rect2).position.y, (field["rect"] as Rect2).end.y,
 		"the cue row sits on SAVE NAME")
@@ -148,7 +149,8 @@ func test_the_cue_action_opens_placement_and_reflects_swaps() -> void:
 	assert_eq(str(_item(screen.buttons, "wplace").get("label", "")), "EDIT SWAPS",
 		"the cue kept the PLACE CLUBS label after a swap")
 	var panel := _cue_of(screen.sheets.start.wizard_layout(Vector2(1600, 900), view))
-	assert_eq(str(panel.get("label", "")), "CUSTOM CLUBS · 2 SAVED · 1 PLACED",
+	assert_eq(str(panel.get("label", "")),
+		"CUSTOM CLUBS · 2 SAVED · 1 PLACED · Custom clubs can only be placed in Full leagues.",
 		"the cue row does not show the placed count")
 	screen.state.wizard["floors"] = {}
 	screen.state.wizard["competitions"] = []
