@@ -409,3 +409,82 @@ func test_stats_store_accumulates_goals_from_touched_indices() -> void:
 	assert_eq(int(assist_totals[1]), 2, "the stats store lost the accumulated assists")
 	assert_eq(int((stats.lines["club-b|BSA"] as Array)[3]), 1,
 		"the stats store lost a separate club line")
+
+
+func test_fast_sampler_reuses_its_buffers_without_changing_results() -> void:
+	var fresh := {}
+	var reused := {}
+	var rng_a := RandomNumberGenerator.new()
+	var rng_b := RandomNumberGenerator.new()
+	for i in range(64):
+		var lh := 0.35 + float(i % 11) * 0.17
+		var la := 0.25 + float(i % 7) * 0.19
+		var seed := 9000 + i * 131
+		rng_a.seed = seed
+		var first := SeasonMidseasonSampler._sample_bivar(fresh, rng_a, lh, la)
+		rng_b.seed = seed
+		var again := SeasonMidseasonSampler._sample_bivar(reused, rng_b, lh, la)
+		assert_true(again == first, "the fast sampler changed with a repeated seed")
+		assert_true(first.x >= 0 and first.x <= SeasonMidseasonSampler.MAX_GOALS,
+			"the fast sampler returned an out-of-range home score")
+		assert_true(first.y >= 0 and first.y <= SeasonMidseasonSampler.MAX_GOALS,
+			"the fast sampler returned an out-of-range away score")
+
+
+func test_pick_cum_skips_zero_weight_and_excluded_players() -> void:
+	var weights := PackedFloat64Array([0.0, 0.4, 0.0, 0.6])
+	var cum := PackedFloat64Array([0.0, 0.4, 0.4, 1.0])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	for i in range(64):
+		var picked := SeasonMidseasonSampler.pick_cum(rng, weights, cum, 1.0, 3)
+		assert_eq(picked, 1, "pick_cum returned a zero-weight or excluded player")
+	rng.seed = 78
+	for i in range(64):
+		var picked2 := SeasonMidseasonSampler.pick_cum(rng, weights, cum, 1.0, -1)
+		assert_true(picked2 == 1 or picked2 == 3,
+			"pick_cum returned a zero-weight player")
+	assert_eq(SeasonMidseasonSampler.pick_cum(rng, PackedFloat64Array(), PackedFloat64Array(),
+		0.0, -1), -1, "pick_cum invented a player from empty weights")
+
+
+func test_write_batches_cover_full_and_remainder_chunks() -> void:
+	var built := _begin("Write Batches", "generated", ["BSA"], false, [], false, false, false,
+		"europe", 6606)
+	assert_false(bool(built.get("failed", false)), str(built.get("error", "")))
+	var fields: Array = SeasonMidseasonFlush.TABLE_FIELDS
+	SeasonMidseasonWrite.fixtures([])
+	SeasonMidseasonWrite.ties([])
+	SeasonMidseasonWrite.tables([], fields)
+	SeasonMidseasonWrite.stats([])
+	SeasonMidseasonWrite.forms([])
+	var fixture_rows: Array = []
+	var tie_rows: Array = []
+	var table_rows: Array = []
+	var stat_rows: Array = []
+	var form_rows: Array = []
+	for i in range(2600):
+		fixture_rows.append(["write-fx-%d" % i, "BSA", "", 1, 0, -1, -1, 0, "", ""])
+		form_rows.append(["write-p-%d" % i, "write-fx-%d" % i, "2026-08-01", 0, 6.0, 0, 0,
+			"draw"])
+		stat_rows.append(["write-p-%d" % i, "BSA", "write-c-%d" % i, 0, 1, 0, 0, 0])
+	for i in range(2300):
+		tie_rows.append({"cid": "BSA", "round_id": "R1", "tie_index": i, "home_goals": 1,
+			"away_goals": 0, "winner": "x", "pens_home": -1, "pens_away": -1, "extra_time": 0})
+	for i in range(1000):
+		var row := {"club": "write-c-%d" % i, "comp": "BSA", "season": 0}
+		for field in fields:
+			row[field] = 0
+		table_rows.append(row)
+	SeasonMidseasonWrite.fixtures(fixture_rows)
+	SeasonMidseasonWrite.ties(tie_rows)
+	SeasonMidseasonWrite.tables(table_rows, fields)
+	SeasonMidseasonWrite.tables_additive(table_rows, fields)
+	SeasonMidseasonWrite.stats(stat_rows)
+	SeasonMidseasonWrite.forms(form_rows)
+	assert_eq(_count("SELECT COUNT(*) AS n FROM player_form WHERE player_id LIKE 'write-%';"),
+		2600, "the batched form write lost rows")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM league_player_stat WHERE player_id LIKE "
+		+ "'write-%';"), 2600, "the batched stat write lost rows")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM league_table WHERE club_id LIKE 'write-%';"),
+		1000, "the batched table write lost rows")

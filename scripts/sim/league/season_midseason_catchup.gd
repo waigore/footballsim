@@ -58,6 +58,7 @@ static func begin(season: LeagueSeason, seed_scores: Dictionary = {}) -> Diction
 		"phase": "preload", "setup": "lists", "quiet": true,
 		"season_seed": int(season.rng.seed),
 		"cond": FixtureConditions.multiplier("clear"),
+		"forms_empty": _forms_empty(),
 	}
 	LeagueInterest.quiet_installs = true
 	LeagueTieQuietCache.begin()
@@ -67,6 +68,12 @@ static func begin(season: LeagueSeason, seed_scores: Dictionary = {}) -> Diction
 		if PLDatabase.execute("DROP INDEX IF EXISTS player_form_recent_idx;"):
 			state["form_index_dropped"] = true
 	return state
+
+
+static func _forms_empty() -> bool:
+	if not PLDatabase.table_exists("player_form"):
+		return false
+	return PLDatabase.row("SELECT 1 AS n FROM player_form LIMIT 1;").is_empty()
 
 
 static func slice(state: Dictionary, budget_usec: int = 0) -> void:
@@ -123,13 +130,14 @@ static func _step_flush(state: Dictionary) -> void:
 		state["tables_done"] = true
 		if flush.flush_tables("", 0) > 0:
 			return
-	if flush.flush_stats(600) > 0:
+	if flush.flush_stats(3000) > 0:
 		return
 	if flush.flush_forms(2000) > 0:
 		return
 	if not bool(state.get("forms_pruned", false)):
 		state["forms_pruned"] = true
-		flush.prune_forms()
+		if not bool(state.get("forms_empty", false)):
+			flush.prune_forms()
 		return
 	if not bool(state.get("prizes_absorbed", false)):
 		state["prizes_absorbed"] = true

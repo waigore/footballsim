@@ -50,7 +50,7 @@ func add(player_id: String, fixture_id: String, kickoff: String, rating: float,
 func add_team(club_id: String, ids: PackedStringArray, defs: PackedByteArray,
 		fixture_id: String, kickoff: String, result: String, clean: bool,
 		goals: PackedInt32Array, goal_touch: Array,
-		assists: PackedInt32Array, assist_touch: Array) -> void:
+		assists: PackedInt32Array, assist_touch: Array, day: int = -1) -> void:
 	if not persistent:
 		return
 	var line: Dictionary
@@ -59,7 +59,8 @@ func add_team(club_id: String, ids: PackedStringArray, defs: PackedByteArray,
 	else:
 		line = {"ids": ids, "defs": defs, "matches": []}
 		clubs[club_id] = line
-	var day := FixtureCalendar.days_from(kickoff)
+	if day < 0:
+		day = FixtureCalendar.days_from(kickoff)
 	var matches: Array = line["matches"]
 	if matches.size() >= PlayerForm.LIMIT:
 		var oldest: Array = matches[0]

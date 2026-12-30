@@ -65,24 +65,24 @@ static func tally_match(home_row: Dictionary, away_row: Dictionary, home_goals: 
 		away_pts = win_pts
 		hkey = "lost"
 		akey = "won"
-	home_row["played"] = int(home_row["played"]) + 1
-	home_row["gf"] = int(home_row["gf"]) + home_goals
-	home_row["ga"] = int(home_row["ga"]) + away_goals
-	home_row["points"] = int(home_row["points"]) + home_pts
-	home_row["home_played"] = int(home_row["home_played"]) + 1
-	home_row["home_gf"] = int(home_row["home_gf"]) + home_goals
-	home_row["home_ga"] = int(home_row["home_ga"]) + away_goals
-	home_row[hkey] = int(home_row[hkey]) + 1
-	home_row["home_" + hkey] = int(home_row["home_" + hkey]) + 1
-	away_row["played"] = int(away_row["played"]) + 1
-	away_row["gf"] = int(away_row["gf"]) + away_goals
-	away_row["ga"] = int(away_row["ga"]) + home_goals
-	away_row["points"] = int(away_row["points"]) + away_pts
-	away_row["away_played"] = int(away_row["away_played"]) + 1
-	away_row["away_gf"] = int(away_row["away_gf"]) + away_goals
-	away_row["away_ga"] = int(away_row["away_ga"]) + home_goals
-	away_row[akey] = int(away_row[akey]) + 1
-	away_row["away_" + akey] = int(away_row["away_" + akey]) + 1
+	home_row["played"] += 1
+	home_row["gf"] += home_goals
+	home_row["ga"] += away_goals
+	home_row["points"] += home_pts
+	home_row["home_played"] += 1
+	home_row["home_gf"] += home_goals
+	home_row["home_ga"] += away_goals
+	home_row[hkey] += 1
+	home_row["home_" + hkey] += 1
+	away_row["played"] += 1
+	away_row["gf"] += away_goals
+	away_row["ga"] += home_goals
+	away_row["points"] += away_pts
+	away_row["away_played"] += 1
+	away_row["away_gf"] += away_goals
+	away_row["away_ga"] += home_goals
+	away_row[akey] += 1
+	away_row["away_" + akey] += 1
 
 
 static func table_from_fixtures(club_ids: Array, fixtures: Array, rules: Dictionary,

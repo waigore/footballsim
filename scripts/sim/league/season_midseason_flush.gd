@@ -59,19 +59,27 @@ func add_table_result(club_id: String, competition_id: String, goals_for: int,
 
 func add_table_match(home_id: String, away_id: String, cid: String, home_goals: int,
 		away_goals: int, rules: Dictionary) -> void:
-	var hkey := "%s|%s" % [home_id, cid]
-	if not tables.has(hkey):
-		var hrow := {"club": home_id, "comp": cid, "season": season_index}
+	var hkey := home_id + "|" + cid
+	var hrow_v: Variant = tables.get(hkey)
+	var hrow: Dictionary
+	if hrow_v is Dictionary:
+		hrow = hrow_v
+	else:
+		hrow = {"club": home_id, "comp": cid, "season": season_index}
 		for field in TABLE_FIELDS:
 			hrow[field] = 0
 		tables[hkey] = hrow
-	var akey := "%s|%s" % [away_id, cid]
-	if not tables.has(akey):
-		var arow := {"club": away_id, "comp": cid, "season": season_index}
+	var akey := away_id + "|" + cid
+	var arow_v: Variant = tables.get(akey)
+	var arow: Dictionary
+	if arow_v is Dictionary:
+		arow = arow_v
+	else:
+		arow = {"club": away_id, "comp": cid, "season": season_index}
 		for field in TABLE_FIELDS:
 			arow[field] = 0
 		tables[akey] = arow
-	LeagueStandingsRank.tally_match(tables[hkey], tables[akey], home_goals, away_goals, rules)
+	LeagueStandingsRank.tally_match(hrow, arow, home_goals, away_goals, rules)
 
 
 func add_form_line(player_id: String, fixture_id: String, kickoff: String, rating: float,
