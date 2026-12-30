@@ -455,9 +455,14 @@ func test_table_tabs_filter_chips_fast_tags_and_notice() -> void:
 	assert_false(table.press("tbl:filter:bogus", null), "an unknown filter pressed")
 	assert_true(table.press("tbl:filter:full", null), "the FULL filter did not press")
 	items = table.layout(vp, view)
-	assert_true(bool(_row_item(items, "tbl:league:PL").get("selected", false)),
-		"the FULL filter did not select the Premier League tab")
+	assert_true(bool(_row_item(items, "tbl:filter:full").get("selected", false)),
+		"the FULL filter did not select its chip")
+	assert_true(_row_item(items, "tbl:league:LL").is_empty(),
+		"the FULL filter kept a Fast tab visible")
 	assert_true(table.press("tbl:filter:all", null), "the ALL filter did not press")
+	items = table.layout(vp, view)
+	assert_false(_row_item(items, "tbl:league:LL").is_empty(),
+		"the ALL filter did not bring the Fast tab back")
 	assert_almost_eq(LeagueTableLayout.filter_h(Vector2(400.0, 820.0), true, true), 50.0, 0.01,
 		"the touch filter row height is wrong")
 	table.board.queue_free()

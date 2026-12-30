@@ -4,13 +4,15 @@ extends RefCounted
 
 static func build(screen: Object, state: Dictionary, rules: Dictionary) -> Dictionary:
 	var table_view := table_is(screen)
-	var filter := table_view.detail_filter if table_view != null else "all"
 	var comps: Array = state.get("competitions", [])
 	var sheets: Variant = screen.get("sheets")
 	var book: Variant = (sheets as Object).get("book") if sheets is Object else null
 	var raw_table: Variant = (book as Object).get("table") if book is Object else null
 	var raw_tab: Variant = (raw_table as Object).get("league_tab") if raw_table is Object else null
+	var raw_filter: Variant = (raw_table as Object).get("detail_filter") \
+		if raw_table is Object else null
 	var tab := str(raw_tab) if raw_tab != null else ""
+	var filter := str(raw_filter) if raw_filter != null else "all"
 	if tab == "" or not has_comp(comps, tab):
 		tab = str(state.get("primary", "PL"))
 	if filter != "all":
