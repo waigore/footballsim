@@ -525,26 +525,27 @@ func test_flush_slices_drain_batches_in_one_step() -> void:
 		flush.stat_store.add_side(club_id, "BSA", ids, goals, [], assists, [])
 		flush.form_store.add_team(club_id, ids, defs, "slice-fx-%d" % club, "2026-08-01",
 			"win", false, goals, [], assists, [])
+	flush.table_store.add_match("slice-club-0", "slice-club-1", "BSA", 1, 0, 3, 1)
 	var state := {
-		"flush": flush, "flush_ready": true, "deferred_done": true, "tables_done": true,
+		"flush": flush, "flush_ready": true, "deferred_done": true,
 		"forms_pruned": true, "prizes_absorbed": true, "pending": true, "phase": "flush",
 	}
 	var before := PLDatabase.query_count
 	var steps := 0
-	while not flush.stat_store.lines.is_empty() and steps < 10:
+	while (not flush.table_store.rows.is_empty() or not flush.stat_store.lines.is_empty() \
+			or not flush.form_store.clubs.is_empty()) and steps < 10:
 		SeasonMidseasonCatchup._step_flush(state)
 		steps += 1
-	assert_eq(steps, 1, "the stats slice split a full batch across steps")
-	while not flush.form_store.clubs.is_empty() and steps < 20:
-		SeasonMidseasonCatchup._step_flush(state)
-		steps += 1
-	assert_eq(steps, 2, "a form slice split a full batch across steps")
-	assert_eq(PLDatabase.query_count - before, 2,
-		"draining 1000 stat and form rows took more than one write per store")
+	assert_eq(steps, 3, "a flush split a full batch across steps")
+	assert_eq(PLDatabase.query_count - before, 3,
+		"draining the tables, 1000 stat and 1000 form rows took extra writes")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM league_table WHERE club_id LIKE "
+		+ "'slice-club-%';"), 2, "the table slice lost rows")
 	assert_eq(_count("SELECT COUNT(*) AS n FROM league_player_stat WHERE player_id LIKE "
 		+ "'slice-p-%';"), 1000, "the stats slice lost rows")
 	assert_eq(_count("SELECT COUNT(*) AS n FROM player_form WHERE player_id LIKE "
 		+ "'slice-p-%';"), 1000, "the form slice lost rows")
+	PLDatabase.execute("DELETE FROM league_table WHERE club_id LIKE 'slice-club-%';")
 	PLDatabase.execute("DELETE FROM league_player_stat WHERE player_id LIKE 'slice-p-%';")
 	PLDatabase.execute("DELETE FROM player_form WHERE player_id LIKE 'slice-p-%';")
 
