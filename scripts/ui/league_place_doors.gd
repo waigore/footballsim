@@ -189,7 +189,8 @@ static func prune(screen: Object, sheet: LeaguePlaceSheet, comps: Array) -> void
 		sheet.focus_override = ""
 	var dropped := before.size() - kept.size()
 	screen.state.wizard["place_notice"] = "" if dropped == 0 \
-		else "Dropped %d swap(s): that league or custom club is no longer included." % dropped
+		else ("Dropped %d swap(s): that league is now in Fast Sim or that custom club "
+			+ "is no longer available.") % dropped
 
 
 static func placements_of(screen: Object) -> Array:

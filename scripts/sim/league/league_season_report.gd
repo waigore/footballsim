@@ -2,6 +2,10 @@ class_name LeagueSeasonReport
 extends "res://scripts/sim/league/league_season_interest.gd"
 
 
+const SUMMARY_CATCHUP := "CATCH-UP · SUMMARY"
+const SUMMARY_FAST := "%s · FAST SIM"
+
+
 static func create(name: String, calendar_mode: String, _advance_mode: String = "",
 		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
@@ -27,11 +31,22 @@ func report(fixture_id: String) -> Dictionary:
 	var fx := record.fixtures.one(fixture_id)
 	if fx.is_empty():
 		return {}
-	return {
+	var out := {
 		"fixture": fx, "score": [int(fx["home_goals"]), int(fx["away_goals"])],
 		"events": record.report.events(fixture_id), "highlights": record.report.clips.list(fixture_id),
 		"played": str(fx["status"]) == "played",
 	}
+	if int(fx.get("summary_only", 0)) == 1:
+		out["summary_only"] = true
+		out["summary_caption"] = summary_caption(str(fx.get("competition_id", "")))
+	return out
+
+
+func summary_caption(competition_id: String) -> String:
+	if save != null and save.is_fast(competition_id):
+		var short := PLRepository.shared().competition_name(competition_id).to_upper()
+		return SUMMARY_FAST % short
+	return SUMMARY_CATCHUP
 
 
 func goal_clip(fixture_id: String, goal_index: int) -> Dictionary:

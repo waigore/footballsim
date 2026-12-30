@@ -54,7 +54,8 @@ static func nations(comps: Array, docs: Dictionary = {}, ctx: Dictionary = {}) -
 		var nation := str(entry.get("nation", OTHER))
 		var group: Dictionary = by.get(nation, {})
 		if group.is_empty():
-			group = {"nation": nation, "flag": entry.get("flag", null), "leagues": []}
+			group = {"nation": nation, "flag": entry.get("flag", null), "leagues": [],
+				"order": int(entry.get("nation_order", authored.size()))}
 			by[nation] = group
 			if nation != OTHER:
 				out.append(group)
@@ -155,7 +156,12 @@ static func find(entries: Array, league: String) -> Dictionary:
 
 
 static func label(entry: Dictionary) -> String:
-	return "%s · %s" % [str(entry.get("nation", "")), str(entry.get("label", ""))]
+	var text := "%s · %s" % [str(entry.get("nation", "")), str(entry.get("label", ""))]
+	if bool(entry.get("full_only", false)):
+		return text + " (FULL)"
+	if str(entry.get("detail", "")) == "fast":
+		return text + LeagueFloors.SEP + "FAST"
+	return text
 
 
 static func title_case(raw: String) -> String:

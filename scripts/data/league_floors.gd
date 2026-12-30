@@ -4,7 +4,7 @@ extends RefCounted
 
 const OFF := ""
 
-const OFF_LABEL := "NOT IN THIS SAVE"
+const OFF_LABEL := "FAST SIM"
 
 const SEP := " · "
 

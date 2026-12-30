@@ -255,7 +255,8 @@ func test_the_custom_clubs_cue_renders_as_controls() -> void:
 	assert_eq(panel.size, (cue_item["rect"] as Rect2).size, "the cue panel lost its size")
 	assert_false((panel.get_node("Caption") as Label).visible,
 		"the wide cue drew a second caption line")
-	assert_eq((panel.get_node("Value") as Label).text, "CUSTOM CLUBS · 2 SAVED · 1 PLACED",
+	assert_eq((panel.get_node("Value") as Label).text,
+		"CUSTOM CLUBS · 2 SAVED · 1 PLACED · Custom clubs can only be placed in Full leagues.",
 		"the cue panel lost its counts")
 	var action := _button_named("EDIT SWAPS")
 	assert_not_null(action, "the cue action did not land as a button Control")
@@ -271,7 +272,8 @@ func test_the_custom_clubs_cue_renders_as_controls() -> void:
 	var caption := card.get_node("Caption") as Label
 	assert_true(caption.visible, "the compact cue hid its caption")
 	assert_eq(caption.text, "CUSTOM CLUBS", "the compact cue lost its caption")
-	assert_eq((card.get_node("Value") as Label).text, "2 SAVED · 1 PLACED",
+	assert_eq((card.get_node("Value") as Label).text,
+		"2 SAVED · 1 PLACED · Full leagues only.",
 		"the compact cue lost its counts")
 	var compact_action := _button_named("EDIT SWAPS")
 	assert_not_null(compact_action, "the compact cue action painted no Control")
@@ -454,7 +456,8 @@ func test_the_league_heading_and_the_first_country_never_share_pixels() -> void:
 		var head := _shown(sheet.wizard_board._captions)[0] as Label
 		var region := _shown(sheet.wizard_board.controls("region_head"))[0] as LeagueRegionHead
 		var first := region.get_node("Label") as Label
-		assert_eq(head.text, "COMPETITIONS", "the competitions caption went missing at %s" % vp)
+		assert_eq(head.text, "FULL SIMULATION",
+			"the full simulation caption went missing at %s" % vp)
 		assert_eq(first.text, "EUROPE", "the region header went missing at %s" % vp)
 		var head_ink := _ink(head)
 		var first_ink := Rect2(region.position + first.position,
@@ -473,7 +476,8 @@ func test_region_headers_paint_chevron_summary_and_a_full_width_rule() -> void:
 	assert_eq(heads.size(), 3, "the wizard painted the wrong number of region headers")
 	var europe := heads[0] as LeagueRegionHead
 	assert_eq(europe.label, "EUROPE", "Europe's header lost its label")
-	assert_eq(europe.summary, "1/19 · UEFA", "Europe's header lost its live summary")
+	assert_eq(europe.summary, "1/19 FULL · UEFA FULL",
+		"Europe's header lost its live summary")
 	assert_true(europe.expanded, "the active region header read collapsed")
 	assert_eq((europe.get_node("Chevron") as Label).text, "▾", "the expanded chevron is wrong")
 	assert_eq(europe.position, _item_rect(items, "wfold:europe").position,
@@ -481,10 +485,11 @@ func test_region_headers_paint_chevron_summary_and_a_full_width_rule() -> void:
 	assert_eq(europe.size, _item_rect(items, "wfold:europe").size,
 		"Europe's header lost its layout size")
 	var south := heads[1] as LeagueRegionHead
-	assert_eq(south.summary, "0/6", "South America's header summary is wrong")
+	assert_eq(south.summary, "0/6 FULL · CONMEBOL FAST",
+		"South America's header summary is wrong")
 	assert_false(south.expanded, "the inactive region header read expanded")
 	assert_eq((south.get_node("Chevron") as Label).text, "▸", "the collapsed chevron is wrong")
-	assert_eq((heads[2] as LeagueRegionHead).summary, "0/3",
+	assert_eq((heads[2] as LeagueRegionHead).summary, "0/3 FULL · AFC FAST",
 		"Asia-Oceania's header summary is wrong")
 	var rule := europe.get_node("Rule") as ColorRect
 	assert_eq(rule.position, Vector2(0.0, europe.size.y + 4.0),
@@ -494,7 +499,7 @@ func test_region_headers_paint_chevron_summary_and_a_full_width_rule() -> void:
 	var label := europe.get_node("Label") as Label
 	var summary := europe.get_node("Summary") as Label
 	assert_true(summary.visible, "Europe's summary label is hidden")
-	assert_eq(summary.text, "1/19 · UEFA", "Europe's painted summary is wrong")
+	assert_eq(summary.text, "1/19 FULL · UEFA FULL", "Europe's painted summary is wrong")
 	assert_gte(summary.position.x, label.position.x + label.size.x + 8.0 - 0.01,
 		"Europe's summary sits less than 8 units from its label")
 	assert_lte(summary.position.x + summary.size.x, europe.size.x + 0.01,
@@ -585,7 +590,7 @@ func test_new_league_form_items_span_the_usable_width() -> void:
 			"the name field left its margin at %s" % vp)
 		assert_almost_eq(_item_rect(items, "name").size.x, w, 0.01,
 			"the name field did not fill the form at %s" % vp)
-		var comps := _item_by_label(items, "COMPETITIONS")
+		var comps := _item_by_label(items, "FULL SIMULATION")
 		assert_almost_eq((comps["rect"] as Rect2).position.x, 24.0, 0.01,
 			"COMPETITIONS left its margin at %s" % vp)
 		assert_almost_eq((comps["rect"] as Rect2).size.x, w, 0.01,

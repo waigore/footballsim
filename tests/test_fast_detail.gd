@@ -82,6 +82,22 @@ func test_a_fast_matchday_settles_summary_only_without_events_or_form() -> void:
 	assert_eq(fx.condition_count(), 0, "the fast batch wrote player condition")
 
 
+func test_a_fast_summary_report_carries_the_fast_sim_caption() -> void:
+	var season = fx.restore("fast_report")
+	assert_not_null(season, "the fast report save did not restore")
+	var date: String = fx.next_date(season, "CH", str(season.save.current_date()))
+	assert_ne(date, "", "the save carries no pending Championship fixture")
+	var rows: Array = fx.fixtures_on(season, "CH", date)
+	assert_false(rows.is_empty(), "the Championship day holds no fixture")
+	fx.play_day(season, date)
+	var fid := str((rows[0] as Dictionary)["id"])
+	var report: Dictionary = season.report(fid)
+	assert_true(bool(report.get("summary_only", false)),
+		"a fast report lost its summary-only flag")
+	assert_eq(str(report.get("summary_caption", "")), "CHAMPIONSHIP · FAST SIM",
+		"a fast report lost its FAST SIM caption")
+
+
 func test_fast_league_tables_and_stats_accumulate_additively() -> void:
 	var season = fx.restore("fast_accumulate")
 	assert_not_null(season, "the accumulate save did not restore")

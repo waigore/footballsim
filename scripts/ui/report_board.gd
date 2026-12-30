@@ -53,6 +53,7 @@ var _score: Label = null
 var _away: Label = null
 var _date: Label = null
 var _story: ReportStory = null
+var _summary: Label = null
 var _captions: Array = []
 var _headline_heads: Array = []
 var _headlines: Array = []
@@ -80,6 +81,11 @@ func _init() -> void:
 			ChromeDensity.read_size(CAPTION_SIZE), true, UiTheme.color(&"text")))
 	_story = ReportStory.new()
 	add_child(_story)
+	_summary = WikiText.wrapped(self, "SummaryNote",
+		ChromeDensity.read_size(MatchStoryBlock.TEXT_SIZE), false, UiTheme.color(&"text"),
+		"", Vector2.ZERO, Vector2.ZERO)
+	_summary.add_theme_constant_override("line_spacing", 2)
+	_summary.visible = false
 	_hide_header()
 	BoardPool.hide_tail(_captions, 0)
 
@@ -91,7 +97,7 @@ func settle(items: Array, vp: Vector2) -> void:
 	_hide_header()
 	BoardPool.hide_tail(_captions, 0)
 	var used := {"head": 0, "result": 0, "play": 0, "note": 0, "story": 0,
-		"hl_head": 0, "headline": 0}
+		"summary": 0, "hl_head": 0, "headline": 0}
 	_head_hits.clear()
 	_settle_header()
 	var places := LeagueReportSheet.columns(vp)
@@ -131,10 +137,15 @@ func settle(items: Array, vp: Vector2) -> void:
 			"story":
 				_story.show_item(rect, item.get("story", {}))
 				used["story"] = 1
+			"summary":
+				_show_summary(rect, item)
+				used["summary"] = 1
 	strip.settle(strip_items, view.get("fixture", {}) if view.get("fixture", {}) is Dictionary
 		else {}, [float(places["w"]), float(places["w"])])
 	if int(used["story"]) == 0:
 		_story.dismiss()
+	if int(used["summary"]) == 0:
+		_summary.visible = false
 	BoardPool.hide_tail(_pool("head_label"), used["head"])
 	BoardPool.hide_tail(_pool("head_rule"), used["head"])
 	for i in range(int(used["head"]), _head_hovers.size()):
@@ -163,6 +174,14 @@ func settle(items: Array, vp: Vector2) -> void:
 
 func _hide_header() -> void:
 	ReportHeader.hide(_home, _score, _away, _date)
+
+
+func _show_summary(rect: Rect2, item: Dictionary) -> void:
+	_summary.text = ""
+	_summary.position = rect.position
+	_summary.size = rect.size
+	_summary.text = str(item.get("label", ""))
+	_summary.visible = true
 
 
 func _settle_header() -> void:

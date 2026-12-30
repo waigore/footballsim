@@ -14,6 +14,7 @@ const TICK_H := 34.0
 const AUTO_H := 42.0
 const MODE := "setup"
 const ROW_RESERVE := 198.0
+const AGENCY := "Following a club in a Fast league runs its matches in Full detail."
 
 
 var hints := DateHints.new()
@@ -84,22 +85,27 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var split := ResponsiveGrid.layout(vp, ResponsiveGrid.MIN_COL_W, 2, ResponsiveGrid.GUTTER)
 	var usable := float(split["usable_w"])
 	var gutter := float(split["gutter"])
+	var note_h: float = InterestBoard.note_h()
+	items.append({"id": "", "kind": "note",
+		"label": LeagueColumns.fit_name(AGENCY, UiTheme.medium(), InterestBoard.NOTE_SIZE, usable),
+		"rect": Rect2(ResponsiveGrid.MARGIN, HEADER + 2.0, usable, note_h)})
+	var content_top: float = HEADER + note_h + 12.0
 	if int(split["cols"]) >= 2:
 		var left_w := clampf(usable * 0.4, 360.0, 540.0)
 		var right_w := maxf(usable - left_w - gutter, 1.0)
-		_left(items, Rect2(ResponsiveGrid.MARGIN, HEADER + 12.0, left_w, vp.y), view, touch)
-		_right(items, Rect2(ResponsiveGrid.MARGIN + left_w + gutter, HEADER + 12.0,
+		_left(items, Rect2(ResponsiveGrid.MARGIN, content_top, left_w, vp.y), view, touch)
+		_right(items, Rect2(ResponsiveGrid.MARGIN + left_w + gutter, content_top,
 			right_w, vp.y), view, touch, vp)
 		return items
 	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
 	var tab_w: float = (usable - CHIP_GAP) * 0.5
 	var picked := str(view.get("tab", "pick")) == "pick"
 	items.append({"id": "setup:tab:pick", "kind": "chip", "label": "PICK CLUBS",
-		"rect": Rect2(ResponsiveGrid.MARGIN, HEADER + 8.0, tab_w, chip_h)})
+		"rect": Rect2(ResponsiveGrid.MARGIN, content_top, tab_w, chip_h)})
 	items.append({"id": "setup:tab:selected", "kind": "chip",
 		"label": "SELECTED (%d)" % count,
-		"rect": Rect2(ResponsiveGrid.MARGIN + tab_w + CHIP_GAP, HEADER + 8.0, tab_w, chip_h)})
-	var top := HEADER + chip_h + 16.0
+		"rect": Rect2(ResponsiveGrid.MARGIN + tab_w + CHIP_GAP, content_top, tab_w, chip_h)})
+	var top := content_top + chip_h + 10.0
 	var box := Rect2(ResponsiveGrid.MARGIN, top, usable, vp.y)
 	if picked:
 		_right(items, box, view, touch, vp)
