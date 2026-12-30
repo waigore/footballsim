@@ -38,6 +38,7 @@ const TAB_PAD := 16.0
 const TAB_MIN_W := 44.0
 const NARROW_VP := 620.0
 const FILTER_GAP := 6.0
+const FILTER_IDS := ["all", "full", "fast"]
 
 
 static func has_fast(comps: Array) -> bool:
@@ -87,20 +88,21 @@ static func _filter_items(stats: Dictionary, filter: String, touch: bool, narrow
 	var chip_h: float = UiChrome.tap_h(TAB_CHIP_H, touch)
 	var x := 24.0
 	var chips_w := 0.0
-	var pairs := [["all", "ALL"], ["full", "FULL (%d)" % int(stats["full"])],
-		["fast", "FAST (%d)" % int(stats["fast"])]]
-	for pair in pairs:
-		var fid := str(pair[0])
-		var text := str(pair[1])
+	for fid in FILTER_IDS:
+		var text := "ALL"
+		if fid == "full":
+			text = "FULL (%d)" % int(stats["full"])
+		elif fid == "fast":
+			text = "FAST (%d)" % int(stats["fast"])
 		var w: float = maxf(ChromeRhythm.width(UiTheme.bold(), text,
 			PinnedStrip.SWITCH_SIZE) + TAB_PAD, TAB_MIN_W)
-		var chosen := (filter == "" or filter == "all") if fid == "all" else filter == fid
+		var chosen: bool = (filter == "" or filter == "all") if fid == "all" else filter == fid
 		items.append({"id": "tbl:filter:" + fid, "kind": "choice", "label": text,
 			"hint": "filter competition tabs", "selected": chosen, "pinned": true,
 			"rect": Rect2(x, y, w, chip_h)})
 		x += w + FILTER_GAP
 		chips_w = x - 24.0
-	var top := y + (chip_h + FILTER_GAP if narrow else 0.0)
+	var top: float = y + (chip_h + FILTER_GAP if narrow else 0.0)
 	return {"items": items, "chips_w": chips_w, "top": top}
 
 

@@ -10,6 +10,7 @@ const NOTE_TOP := 22.0
 const DRAW_W := 150.0
 const CHIP_H := 28.0
 const CHIP_GAP := 6.0
+const FILTER_IDS := ["all", "full", "fast"]
 
 var hints := DateHints.new()
 
@@ -155,13 +156,14 @@ func _detail_rows(items: Array, view: Dictionary, vp: Vector2, y: float,
 func _filter_chips(items: Array, full_n: int, fast_n: int, y: float, touch: bool) -> float:
 	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
 	var x := 24.0
-	var pairs := [["all", "ALL"], ["full", "FULL (%d)" % full_n],
-		["fast", "FAST (%d)" % fast_n]]
-	for pair in pairs:
-		var fid := str(pair[0])
-		var text := str(pair[1])
+	for fid in FILTER_IDS:
+		var text := "ALL"
+		if fid == "full":
+			text = "FULL (%d)" % full_n
+		elif fid == "fast":
+			text = "FAST (%d)" % fast_n
 		var chosen := detail_filter == fid
-		var label := ("• " if chosen else "") + text
+		var label: String = ("• " if chosen else "") + text
 		var w: float = maxf(ChromeRhythm.width(UiTheme.bold(), label, ChipPill.READ_SIZE)
 			+ 18.0, 60.0)
 		items.append({"id": "cups:filter:" + fid, "kind": "chip", "label": label,
