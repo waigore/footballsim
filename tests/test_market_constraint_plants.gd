@@ -123,6 +123,11 @@ func test_deal_plants() -> void:
 	_probe("deal_player_stale")
 
 
+func test_clause_plants() -> void:
+	_probe("clause_open_above")
+	_probe("clause_met_stale")
+
+
 func test_registration_and_eligibility_plants() -> void:
 	_probe("reg_club_stale")
 	_probe("elig_ineligible")
