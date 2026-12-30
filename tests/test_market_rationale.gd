@@ -31,23 +31,15 @@ func _fresh(name: String):
 
 
 func _club(competition_id: String, offset: int = 0) -> String:
-	return str(PLDatabase.row(
-		"SELECT c.id FROM club c WHERE c.competition_id = ? AND c.stub = 0 AND EXISTS "
-		+ "(SELECT 1 FROM player p WHERE p.club_id = c.id) ORDER BY c.id LIMIT 1 OFFSET ?;",
-		[competition_id, offset]).get("id", ""))
+	return str(PLDatabase.row( "SELECT c.id FROM club c WHERE c.competition_id = ? AND c.stub = 0 AND EXISTS " + "(SELECT 1 FROM player p WHERE p.club_id = c.id) ORDER BY c.id LIMIT 1 OFFSET ?;", [competition_id, offset]).get("id", ""))
 
 
 func _best_buyer() -> String:
-	return str(PLDatabase.row(
-		"SELECT c.id FROM club c JOIN club_finance f ON f.club_id = c.id "
-		+ "WHERE c.competition_id = 'PL' AND c.stub = 0 ORDER BY f.reputation DESC, "
-		+ "f.cash DESC, c.id LIMIT 1;").get("id", ""))
+	return str(PLDatabase.row( "SELECT c.id FROM club c JOIN club_finance f ON f.club_id = c.id " + "WHERE c.competition_id = 'PL' AND c.stub = 0 ORDER BY f.reputation DESC, " + "f.cash DESC, c.id LIMIT 1;").get("id", ""))
 
 
 func _player_at(club_id: String, offset: int = 0) -> String:
-	return str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' "
-		+ "ORDER BY ovr DESC, id LIMIT 1 OFFSET ?;", [club_id, offset]).get("id", ""))
+	return str(PLDatabase.row( "SELECT id FROM player WHERE club_id = ? AND roster = 'senior' " + "ORDER BY ovr DESC, id LIMIT 1 OFFSET ?;", [club_id, offset]).get("id", ""))
 
 
 func _fund(club_id: String, cash: int = 900000000) -> void:
@@ -57,8 +49,7 @@ func _fund(club_id: String, cash: int = 900000000) -> void:
 
 
 func _player_row(player_id: String) -> Dictionary:
-	return PLDatabase.row("SELECT id, name, pos, age, ovr, club_id FROM player WHERE id = ?;",
-		[player_id])
+	return PLDatabase.row("SELECT id, name, pos, age, ovr, club_id FROM player WHERE id = ?;", [player_id])
 
 
 func _deal_row(deal_id: String) -> Dictionary:
@@ -69,8 +60,7 @@ func _deal_row(deal_id: String) -> Dictionary:
 
 func _valid(raw: String, track: String, context: String) -> Dictionary:
 	var found := ConstraintRationale.problems(raw)
-	assert_true(found.is_empty(), "%s: the snapshot is invalid (%s): %s" % [context, str(found),
-		raw])
+	assert_true(found.is_empty(), "%s: the snapshot is invalid (%s): %s" % [context, str(found), raw])
 	var snap := MarketRationale.parse(raw)
 	assert_eq(str(snap.get("track", "")), track, "%s: the track is wrong" % context)
 	return snap
@@ -124,23 +114,19 @@ func test_the_builder_produces_valid_v1_snapshots_for_every_track() -> void:
 			extra = {"ask": fee, "kind": "obligation", "trigger_kind": "appearances_n"}
 		var raw := MarketRationale.build(track, buyer, player_id, DATE, fee, weekly, extra)
 		var snap := _valid(raw, track, "track %s" % track)
-		assert_eq(raw, MarketRationale.build(track, buyer, player_id, DATE, fee, weekly, extra),
-			"the %s snapshot is not deterministic" % track)
+		assert_eq(raw, MarketRationale.build(track, buyer, player_id, DATE, fee, weekly, extra), "the %s snapshot is not deterministic" % track)
 		assert_eq(int(snap.get("v", 0)), 1, "the version is not one")
 		var player_block: Dictionary = snap.get("player", {})
 		assert_eq(str(player_block.get("pos", "")), pos, "the player position drifted")
-		assert_eq(str(player_block.get("group", "")), MarketNeeds.group_of(pos),
-			"the player group drifted")
-		assert_eq(int(player_block.get("age", -1)), int(player.get("age", 0)),
-			"the player age drifted")
+		assert_eq(str(player_block.get("group", "")), MarketNeeds.group_of(pos), "the player group drifted")
+		assert_eq(int(player_block.get("age", -1)), int(player.get("age", 0)), "the player age drifted")
 		assert_eq(int(player_block.get("ovr", -1)), ovr, "the player ovr drifted")
 		assert_eq(int(player_block.get("pot", -1)), 88, "the development potential was not used")
 		assert_true(int(player_block.get("value", 0)) > 0, "the valuation is missing")
 		assert_gte(int(player_block.get("ask", -1)), 0, "the ask is negative")
 		assert_true(player_block.get("listed", true) == false, "an unmarked player read listed")
 		var group: Dictionary = snap.get("buyer_group", {})
-		assert_eq(str(group.get("group", "")), MarketNeeds.group_of(pos),
-			"the buyer group drifted")
+		assert_eq(str(group.get("group", "")), MarketNeeds.group_of(pos), "the buyer group drifted")
 		var incumbents: Array = group.get("incumbents", [])
 		assert_lte(incumbents.size(), 4, "more than four incumbents")
 		for i in range(incumbents.size()):
@@ -155,11 +141,8 @@ func test_the_builder_produces_valid_v1_snapshots_for_every_track() -> void:
 				assert_true(ordered, "the incumbents are not sorted")
 		if track == MarketRationale.PROSPECT:
 			var prospect: Dictionary = snap.get("prospect", {})
-			assert_eq(int(prospect.get("pot_gap", -999)),
-				int(player_block["pot"]) - int(group["league_median"]),
-				"the prospect gap is wrong")
-			assert_true(MarketRationale.WEIGHT_KINDS.has(str(prospect.get("weight_kind", ""))),
-				"the scouting weight kind is unknown")
+			assert_eq(int(prospect.get("pot_gap", -999)), int(player_block["pot"]) - int(group["league_median"]), "the prospect gap is wrong")
+			assert_true(MarketRationale.WEIGHT_KINDS.has(str(prospect.get("weight_kind", ""))), "the scouting weight kind is unknown")
 			assert_true(snap.has("prospect"), "the prospect track lost its block")
 		else:
 			assert_false(snap.has("prospect"), "%s carries a prospect block" % track)
@@ -171,8 +154,7 @@ func test_the_builder_produces_valid_v1_snapshots_for_every_track() -> void:
 		elif track == MarketRationale.OPTION_EXERCISE:
 			var loan: Dictionary = snap.get("loan", {})
 			assert_eq(str(loan.get("kind", "")), "obligation", "the buy-out kind drifted")
-			assert_eq(str(loan.get("trigger_kind", "")), "appearances_n",
-				"the buy-out trigger drifted")
+			assert_eq(str(loan.get("trigger_kind", "")), "appearances_n", "the buy-out trigger drifted")
 		else:
 			assert_false(snap.has("loan"), "%s carries a loan block" % track)
 		var finance: Dictionary = snap.get("finance", {})
@@ -191,27 +173,21 @@ func test_the_builder_produces_valid_v1_snapshots_for_every_track() -> void:
 	PLDatabase.execute("INSERT OR REPLACE INTO market_shed (player_id, club_id, "
 		+ "competition_id, season_index, date) VALUES (?, ?, 'PL', 0, ?);",
 		[player_id, seller, DATE])
-	var marked := MarketRationale.parse(MarketRationale.build(MarketRationale.SHED_TARGET, buyer,
-		player_id, DATE, 2_500_000, 5000))
-	assert_true(bool((marked.get("player", {}) as Dictionary).get("listed", false)),
-		"a marked player did not read listed")
+	var marked := MarketRationale.parse(MarketRationale.build(MarketRationale.SHED_TARGET, buyer, player_id, DATE, 2_500_000, 5000))
+	assert_true(bool((marked.get("player", {}) as Dictionary).get("listed", false)), "a marked player did not read listed")
 
 
 func test_shortlist_track_prefers_shed_then_depth_then_quality() -> void:
 	var shortage := {"median": 70, "groups": {"MID": {"depth": 4, "required": 6, "best": 80,
 		"severity": 0.4}}}
-	assert_eq(MarketRationale.shortlist_track(shortage, "MID", true), MarketRationale.SHED_TARGET,
-		"a shed mark did not win")
-	assert_eq(MarketRationale.shortlist_track(shortage, "MID", false), MarketRationale.SQUAD_DEPTH,
-		"a depth shortage did not win")
+	assert_eq(MarketRationale.shortlist_track(shortage, "MID", true), MarketRationale.SHED_TARGET, "a shed mark did not win")
+	assert_eq(MarketRationale.shortlist_track(shortage, "MID", false), MarketRationale.SQUAD_DEPTH, "a depth shortage did not win")
 	var quality := {"median": 70, "groups": {"MID": {"depth": 5, "required": 6, "best": 60,
 		"severity": 0.4}}}
-	assert_eq(MarketRationale.shortlist_track(quality, "MID", false),
-		MarketRationale.QUALITY_UPGRADE, "a dominant quality gap did not win")
+	assert_eq(MarketRationale.shortlist_track(quality, "MID", false), MarketRationale.QUALITY_UPGRADE, "a dominant quality gap did not win")
 	var full := {"median": 70, "groups": {"MID": {"depth": 7, "required": 6, "best": 60,
 		"severity": 0.4}}}
-	assert_eq(MarketRationale.shortlist_track(full, "MID", false),
-		MarketRationale.QUALITY_UPGRADE, "a full group did not upgrade")
+	assert_eq(MarketRationale.shortlist_track(full, "MID", false), MarketRationale.QUALITY_UPGRADE, "a full group did not upgrade")
 
 
 func test_ai_deals_and_bids_freeze_a_valid_rationale() -> void:
@@ -251,8 +227,7 @@ func test_ai_deals_and_bids_freeze_a_valid_rationale() -> void:
 			raw = str(_deal_row(deal_id).get("rationale", ""))
 		var snap := _valid(raw, track, "ai %s" % track)
 		if track == MarketRationale.SHED_TARGET:
-			assert_true(bool((snap.get("player", {}) as Dictionary).get("listed", false)),
-				"the shed target lost its listed flag")
+			assert_true(bool((snap.get("player", {}) as Dictionary).get("listed", false)), "the shed target lost its listed flag")
 
 
 func test_the_prospect_attempt_beats_a_shed_mark() -> void:
@@ -279,8 +254,7 @@ func test_the_prospect_attempt_beats_a_shed_mark() -> void:
 	elif str(verdict.get("deal", "")) != "":
 		raw = str(_deal_row(str(verdict["deal"])).get("rationale", ""))
 	var snap := _valid(raw, MarketRationale.PROSPECT, "prospect over shed")
-	assert_true(bool((snap.get("player", {}) as Dictionary).get("listed", false)),
-		"the shed-marked prospect lost its listed flag")
+	assert_true(bool((snap.get("player", {}) as Dictionary).get("listed", false)), "the shed-marked prospect lost its listed flag")
 
 
 func test_first_option_invocation_builds_a_fresh_snapshot_for_the_parent() -> void:
@@ -293,10 +267,8 @@ func test_first_option_invocation_builds_a_fresh_snapshot_for_the_parent() -> vo
 	_fund(rival)
 	ClubLinks.forge(parent, seller, ClubLinks.AFFILIATION, {"first_option": 1}, DATE)
 	var wage := int(MarketContracts.active_of_player(player).get("wage", 5000))
-	var rival_rationale := MarketRationale.build(MarketRationale.SQUAD_DEPTH, rival, player, DATE,
-		6_000_000, wage)
-	var opened := MarketWars.open(season.save, rival, player,
-		_war_terms(player, 6_000_000, rival_rationale), DATE)
+	var rival_rationale := MarketRationale.build(MarketRationale.SQUAD_DEPTH, rival, player, DATE, 6_000_000, wage)
+	var opened := MarketWars.open(season.save, rival, player, _war_terms(player, 6_000_000, rival_rationale), DATE)
 	assert_true(bool(opened.get("ok", false)), "the war did not open")
 	var war_id := str(opened.get("war", ""))
 	var rival_bid := MarketWarRecords.active_bid(war_id, rival)
@@ -304,20 +276,16 @@ func test_first_option_invocation_builds_a_fresh_snapshot_for_the_parent() -> vo
 	assert_false(parent_bid.is_empty(), "the parent club did not invoke its option")
 	var parent_raw := str(parent_bid.get("rationale", ""))
 	var snap := _valid(parent_raw, MarketRationale.FIRST_OPTION, "first option")
-	assert_ne(parent_raw, str(rival_bid.get("rationale", "")),
-		"the parent inherited the rival's rationale")
-	assert_eq(int(parent_bid.get("fee", 0)), int(rival_bid.get("fee", 0)),
-		"the parent did not meet the lead")
+	assert_ne(parent_raw, str(rival_bid.get("rationale", "")), "the parent inherited the rival's rationale")
+	assert_eq(int(parent_bid.get("fee", 0)), int(rival_bid.get("fee", 0)), "the parent did not meet the lead")
 	var pos := str(_player_row(player).get("pos", ""))
-	assert_eq(str((snap.get("buyer_group", {}) as Dictionary).get("group", "")),
-		MarketNeeds.group_of(pos), "the parent snapshot named the wrong group")
+	assert_eq(str((snap.get("buyer_group", {}) as Dictionary).get("group", "")), MarketNeeds.group_of(pos), "the parent snapshot named the wrong group")
 	var raised := MarketWars.raise(war_id, rival, {"fee": 8_000_000}, DATE)
 	assert_true(bool(raised.get("ok", false)), "the rival could not raise")
 	ClubLinkWars.meet(MarketWarRecords.load(war_id), DATE)
 	var matched := MarketWarRecords.active_bid(war_id, parent)
 	assert_eq(int(matched.get("fee", 0)), 8_000_000, "the parent did not match the lead")
-	assert_eq(str(matched.get("rationale", "")), parent_raw,
-		"matching a bid overwrote the frozen rationale")
+	assert_eq(str(matched.get("rationale", "")), parent_raw, "matching a bid overwrote the frozen rationale")
 
 
 func test_war_settlement_copies_the_winning_rationale_verbatim_into_a_deal() -> void:
@@ -327,10 +295,8 @@ func test_war_settlement_copies_the_winning_rationale_verbatim_into_a_deal() -> 
 	var player := _player_at(seller)
 	_fund(buyer)
 	var wage := int(MarketContracts.active_of_player(player).get("wage", 5000))
-	var rationale := MarketRationale.build(MarketRationale.QUALITY_UPGRADE, buyer, player, DATE,
-		12_000_000, wage)
-	var opened := MarketWars.open(season.save, buyer, player,
-		_war_terms(player, 12_000_000, rationale), DATE)
+	var rationale := MarketRationale.build(MarketRationale.QUALITY_UPGRADE, buyer, player, DATE, 12_000_000, wage)
+	var opened := MarketWars.open(season.save, buyer, player, _war_terms(player, 12_000_000, rationale), DATE)
 	assert_true(bool(opened.get("ok", false)), "the war did not open")
 	var war_id := str(opened.get("war", ""))
 	var bid := MarketWarRecords.active_bid(war_id, buyer)
@@ -342,8 +308,7 @@ func test_war_settlement_copies_the_winning_rationale_verbatim_into_a_deal() -> 
 	_squad_and_budget_drift(buyer, player)
 	var settled := MarketWars.force(war_id, bid_id, DATE)
 	var after_war := MarketWarRecords.load(war_id)
-	assert_eq(str(after_war.get("state", "")), MarketWarRecords.SETTLED,
-		"the war did not seal: %s" % JSON.stringify(settled))
+	assert_eq(str(after_war.get("state", "")), MarketWarRecords.SETTLED, "the war did not seal: %s" % JSON.stringify(settled))
 	var deal_id := str(after_war.get("winner_deal_id", ""))
 	assert_true(deal_id != "", "the war lost its winning deal")
 	var deal := _deal_row(deal_id)
@@ -357,16 +322,13 @@ func test_war_settlement_copies_the_winning_rationale_verbatim_into_a_deal() -> 
 	var path := PLDatabase.current_path()
 	PLDatabase.close()
 	assert_true(PLDatabase.open_path(path), "the save did not reopen")
-	assert_eq(str(_deal_row(deal_id).get("rationale", "")), frozen,
-		"the rationale did not survive save and reload")
+	assert_eq(str(_deal_row(deal_id).get("rationale", "")), frozen, "the rationale did not survive save and reload")
 	var deal_report := TestClubLinksFixture.scan("deal", deal_id)
 	for item in deal_report.get("breaches", []):
-		assert_ne(str((item as Dictionary).get("id", "")).left(5), "C-RAT",
-			"the deal scan flagged a rationale breach: %s" % str(item))
+		assert_ne(str((item as Dictionary).get("id", "")).left(5), "C-RAT", "the deal scan flagged a rationale breach: %s" % str(item))
 	var world_report := TestClubLinksFixture.scan("world")
 	for item in world_report.get("breaches", []):
-		assert_ne(str((item as Dictionary).get("id", "")).left(5), "C-RAT",
-			"the world scan flagged a rationale breach: %s" % str(item))
+		assert_ne(str((item as Dictionary).get("id", "")).left(5), "C-RAT", "the world scan flagged a rationale breach: %s" % str(item))
 
 
 func test_a_loan_war_settlement_copies_the_rationale_into_the_loan() -> void:
@@ -376,22 +338,19 @@ func test_a_loan_war_settlement_copies_the_rationale_into_the_loan() -> void:
 	var player := _player_at(seller)
 	_fund(buyer)
 	var wage := maxi(int(MarketContracts.active_of_player(player).get("wage", 5000)), 5000)
-	var rationale := MarketRationale.build(MarketRationale.SQUAD_DEPTH, buyer, player, DATE, 0,
-		wage)
+	var rationale := MarketRationale.build(MarketRationale.SQUAD_DEPTH, buyer, player, DATE, 0, wage)
 	var terms := {"kind": "loan", "fee": 0, "loan_fee": 0, "buy_fee": 0,
 		"obligation_kind": "none", "wage": wage, "years": 1, "agent_fee": 0,
 		"signing_bonus": 0, "sell_on": 0.0, "rationale": rationale}
 	var opened := MarketWars.open(season.save, buyer, player, terms, DATE)
-	assert_true(bool(opened.get("ok", false)), "the loan war did not open: %s"
-		% str(opened.get("reason", "")))
+	assert_true(bool(opened.get("ok", false)), "the loan war did not open: %s" % str(opened.get("reason", "")))
 	var war_id := str(opened.get("war", ""))
 	var bid := MarketWarRecords.active_bid(war_id, buyer)
 	var bid_id := str(bid.get("id", ""))
 	var frozen := str(bid.get("rationale", ""))
 	var settled := MarketWars.force(war_id, bid_id, DATE)
 	var after_war := MarketWarRecords.load(war_id)
-	assert_eq(str(after_war.get("state", "")), MarketWarRecords.SETTLED,
-		"the loan war did not seal: %s" % JSON.stringify(settled))
+	assert_eq(str(after_war.get("state", "")), MarketWarRecords.SETTLED, "the loan war did not seal: %s" % JSON.stringify(settled))
 	var loan_id := str(after_war.get("winner_deal_id", ""))
 	var loan := MarketLoanRecords.load(loan_id)
 	assert_eq(str(loan.get("status", "")), MarketLoanRecords.ACTIVE, "the loan did not seal")
@@ -409,23 +368,18 @@ func test_dev_loan_and_option_exercise_record_loan_rationales() -> void:
 	var surplus := str(squad[squad.size() - 1])
 	PLDatabase.execute("UPDATE player SET age = 19, ovr = 67 WHERE id = ?;", [surplus])
 	var lent := MarketAiLoans.lend(season.save, DATE, lender, 9)
-	assert_true(bool(lent.get("ok", false)), "the development loan failed: %s"
-		% JSON.stringify(lent))
-	var loan := PLDatabase.row("SELECT * FROM player_loan WHERE player_id = ? AND status = "
-		+ "'active';", [surplus])
+	assert_true(bool(lent.get("ok", false)), "the development loan failed: %s" % JSON.stringify(lent))
+	var loan := PLDatabase.row("SELECT * FROM player_loan WHERE player_id = ? AND status = " + "'active';", [surplus])
 	var raw := str(loan.get("rationale", ""))
 	var snap := _valid(raw, MarketRationale.DEV_LOAN, "dev loan")
 	var loan_block: Dictionary = snap.get("loan", {})
 	assert_eq(str(loan_block.get("why", "")), str(lent.get("why", "")), "the loan trigger drifted")
-	assert_eq(int(loan_block.get("parent_median", -1)), MarketLoanBack.squad_median(lender),
-		"the parent median drifted")
+	assert_eq(int(loan_block.get("parent_median", -1)), MarketLoanBack.squad_median(lender), "the parent median drifted")
 	assert_false(bool(loan_block.get("linked_feeder", true)), "it invented a feeder link")
 	var finance: Dictionary = snap.get("finance", {})
 	assert_eq(int(finance.get("fee", -1)), 0, "a free development loan carried a fee")
-	assert_eq(int(finance.get("weekly_wage", -1)), int(loan.get("wage_loanee", -2)),
-		"the weekly wage is not the borrower's share")
-	assert_eq(int((snap.get("player", {}) as Dictionary).get("ask", -1)), 0,
-		"a development loan kept a seller ask")
+	assert_eq(int(finance.get("weekly_wage", -1)), int(loan.get("wage_loanee", -2)), "the weekly wage is not the borrower's share")
+	assert_eq(int((snap.get("player", {}) as Dictionary).get("ask", -1)), 0, "a development loan kept a seller ask")
 
 	season = _fresh("option_rationale")
 	var parent := _club("PL", 0)
@@ -434,26 +388,18 @@ func test_dev_loan_and_option_exercise_record_loan_rationales() -> void:
 	_fund(loanee)
 	var contract := MarketContracts.active_of_player(player_id)
 	var wage := int(contract.get("wage", 5000))
-	var proposed := MarketLoans.propose(season.save, parent, loanee, player_id, {
-		"wage": wage, "wage_loanee": wage, "start_date": DATE, "end_date": "2027-05-31",
-		"fee": 0, "option_kind": "option", "buy_fee": 2_000_000, "trigger_kind": "",
-		"trigger_value": ""}, DATE)
+	var proposed := MarketLoans.propose(season.save, parent, loanee, player_id, { "wage": wage, "wage_loanee": wage, "start_date": DATE, "end_date": "2027-05-31", "fee": 0, "option_kind": "option", "buy_fee": 2_000_000, "trigger_kind": "", "trigger_value": ""}, DATE)
 	var loan_id := str(proposed.get("loan", ""))
 	assert_true(loan_id != "", "the option loan did not propose")
 	var sealed := MarketLoans.seal(loan_id, DATE)
 	assert_true(bool(sealed.get("ok", false)), "the option loan did not seal")
 	var exercised := MarketLoans.exercise_option(loan_id, DATE)
-	assert_eq(str(exercised.get("state", "")), MarketLoanRecords.CONVERTED,
-		"the option did not convert: %s" % str(exercised.get("reason", "")))
+	assert_eq(str(exercised.get("state", "")), MarketLoanRecords.CONVERTED, "the option did not convert: %s" % str(exercised.get("reason", "")))
 	var deal := _deal_row(str(exercised.get("deal", "")))
-	var option_snap := _valid(str(deal.get("rationale", "")), MarketRationale.OPTION_EXERCISE,
-		"option exercise")
-	assert_eq(str((option_snap.get("loan", {}) as Dictionary).get("kind", "")), "option",
-		"the option buy-out lost its kind")
-	assert_eq(int((option_snap.get("player", {}) as Dictionary).get("ask", -1)), 2_000_000,
-		"the option ask is not the buy fee")
-	assert_eq(int((option_snap.get("finance", {}) as Dictionary).get("fee", -1)), 2_000_000,
-		"the option fee is not the buy fee")
+	var option_snap := _valid(str(deal.get("rationale", "")), MarketRationale.OPTION_EXERCISE, "option exercise")
+	assert_eq(str((option_snap.get("loan", {}) as Dictionary).get("kind", "")), "option", "the option buy-out lost its kind")
+	assert_eq(int((option_snap.get("player", {}) as Dictionary).get("ask", -1)), 2_000_000, "the option ask is not the buy fee")
+	assert_eq(int((option_snap.get("finance", {}) as Dictionary).get("fee", -1)), 2_000_000, "the option fee is not the buy fee")
 
 
 func test_daily_war_tick_spares_prospect_and_first_option_bids() -> void:
@@ -489,53 +435,44 @@ func test_daily_war_tick_spares_prospect_and_first_option_bids() -> void:
 		if track != "":
 			rationale = MarketRationale.build(track, buyer, player_id, DATE,
 				int(spec["fee"]), wage)
-		var opened := MarketWars.open(season.save, buyer, player_id,
-			_war_terms(player_id, int(spec["fee"]), rationale), DATE)
+		var opened := MarketWars.open(season.save, buyer, player_id, _war_terms(player_id, int(spec["fee"]), rationale), DATE)
 		assert_true(bool(opened.get("ok", false)), "%s: the war did not open" % str(spec["name"]))
 		var war_id := str(opened.get("war", ""))
 		var rival_fee := int(spec["fee"]) * 2
 		if bool(spec["rival"]):
-			var joined := MarketWars.join(war_id, rival,
-				_war_terms(player_id, rival_fee, ""), DATE)
-			assert_true(bool(joined.get("ok", false)), "%s: the rival did not join"
-				% str(spec["name"]))
+			var joined := MarketWars.join(war_id, rival, _war_terms(player_id, rival_fee, ""), DATE)
+			assert_true(bool(joined.get("ok", false)), "%s: the rival did not join" % str(spec["name"]))
 		var count: int = 2 if bool(spec["rival"]) else 1
 		var day := TestClubLinksFixture.tick_day(_seed_value(season), war_id, count, 0, DATE)
 		MarketWarSettle.tick_bid(MarketWarRecords.load(war_id), day)
 		var bid := MarketWarRecords.active_bid(war_id, buyer)
 		var state: String = "active" if not bid.is_empty() else "withdrawn"
-		assert_eq(state, str(spec["expect"]), "%s: the bid ended %s" % [str(spec["name"]),
-			state])
+		assert_eq(state, str(spec["expect"]), "%s: the bid ended %s" % [str(spec["name"]), state])
 
 
 func test_a_legacy_save_migrates_the_rationale_columns_to_empty() -> void:
 	var season = _fresh("legacy_rationale")
 	for table in ["market_bid", "deal", "player_loan"]:
 		PLDatabase.execute("ALTER TABLE %s DROP COLUMN rationale;" % table)
-		assert_false(LeagueSaveSchema.columns(table).has("rationale"),
-			"%s kept its rationale column" % table)
+		assert_false(LeagueSaveSchema.columns(table).has("rationale"), "%s kept its rationale column" % table)
 	LeagueSaveMigrate.ensure(season.save)
 	for table in ["market_bid", "deal", "player_loan"]:
-		assert_true(LeagueSaveSchema.columns(table).has("rationale"),
-			"%s did not gain its rationale column" % table)
+		assert_true(LeagueSaveSchema.columns(table).has("rationale"), "%s did not gain its rationale column" % table)
 	for table in ["market_bid", "deal", "player_loan"]:
 		PLDatabase.execute("ALTER TABLE %s DROP COLUMN rationale;" % table)
 	LeagueSaveMigrate.run()
 	for table in ["market_bid", "deal", "player_loan"]:
-		assert_true(LeagueSaveSchema.columns(table).has("rationale"),
-			"run() did not add the %s rationale column" % table)
+		assert_true(LeagueSaveSchema.columns(table).has("rationale"), "run() did not add the %s rationale column" % table)
 	var world_report := TestClubLinksFixture.scan("world")
 	for item in world_report.get("breaches", []):
-		assert_ne(str((item as Dictionary).get("id", "")).left(5), "C-RAT",
-			"a migrated save flagged a rationale breach: %s" % str(item))
+		assert_ne(str((item as Dictionary).get("id", "")).left(5), "C-RAT", "a migrated save flagged a rationale breach: %s" % str(item))
 
 
 func test_the_rationale_plants_are_caught_and_the_control_holds() -> void:
 	for plant in ["rationale_bad_track", "rationale_missing_ai", "rationale_war_mismatch"]:
 		var expected := str(MarketPlants.expected(MarketPlants.plant(plant))[0])
 		var out := MarketSandbox.run("constraints", {"plant": plant, "seed": "7591"})
-		assert_true(bool(out.get("ok", false)), "%s was missed: %s" % [plant,
-			str(out.get("reason", ""))])
+		assert_true(bool(out.get("ok", false)), "%s was missed: %s" % [plant, str(out.get("reason", ""))])
 		assert_true(bool(out.get("caught", false)), "%s did not catch %s" % [plant, expected])
 		assert_eq(str(out.get("expected", "")), expected, "%s named another id" % plant)
 	var control := MarketSandbox.run("constraints", {"plant": "control_noop", "seed": "7591"})
@@ -558,8 +495,7 @@ func _sellable_pick(buyer: String) -> Dictionary:
 			var group := MarketNeeds.group_of(str((row as Dictionary).get("pos", "")))
 			var required := int(need.get(group, 0))
 			var depth := MarketNeeds.group_depth(seller, group)
-			var rank := MarketNeeds.rank_of(seller, group,
-				int((row as Dictionary).get("ovr", 0)))
+			var rank := MarketNeeds.rank_of(seller, group, int((row as Dictionary).get("ovr", 0)))
 			var mult := MarketNeeds.seller_mult(depth, required, rank)
 			if mult < best_mult:
 				best_mult = mult
