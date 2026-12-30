@@ -411,7 +411,7 @@ func test_key_facts_follow_the_fixed_order_and_values() -> void:
 		var entry: Dictionary = raw
 		injury_labels[str(entry["label"])] = str(entry["value"])
 	assert_eq(injury_labels["EVENT"], "INJURY · MUSCLE", "injury event fact")
-	assert_eq(injury_labels["RETURN"], FixtureCalendar.day_label("2026-10-15"),
+	assert_eq(injury_labels["RETURN"], "15/OCT/2026",
 		"injury return fact")
 	assert_eq(injury_labels["PLAYER"], "L. Test", "injury player fact")
 	var suspension_facts := _rich_facts()
