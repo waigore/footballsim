@@ -61,6 +61,18 @@ static func active_ids_of(save: LeagueSave, confederation: String) -> Array:
 	return out
 
 
+static func detail_of(save: LeagueSave, competition_id: String) -> String:
+	if save == null or competition_id == "":
+		return "full"
+	var confederation := confederation_of(competition_id)
+	var region := "europe"
+	if confederation == CONMEBOL:
+		region = "south_america"
+	elif confederation == AFC:
+		region = "asia_oceania"
+	return "full" if has_full_region(save, region) else "fast"
+
+
 static func has_full_region(save: LeagueSave, region_id: String) -> bool:
 	if save == null:
 		return false

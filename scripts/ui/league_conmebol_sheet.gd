@@ -38,6 +38,12 @@ func stage_layout(vp: Vector2, view: Dictionary) -> Array:
 	var items: Array = []
 	var width := vp.x - 48.0
 	var y := HEADER + 12.0
+	if bool(view.get("fast_notice", false)):
+		items.append({"id": "", "kind": "note",
+			"label": LeagueColumns.fit_name(LeagueTableChrome.fast_notice(vp),
+				UiTheme.medium(), 10, width),
+			"rect": Rect2(24.0, y, width, 18.0)})
+		y += 24.0
 	var comp := str(view.get("comp", ""))
 	var tabs: Array = view.get("tabs", [])
 	var half := (width - 12.0) * 0.5
@@ -123,8 +129,11 @@ func draw_hub_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictio
 func draw_stage_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		hints_out: DateHints) -> void:
 	var touch := bool(view.get("touch", false))
+	var caption := str(view.get("stage", ""))
+	if str(view.get("detail", "full")) == "fast":
+		caption = "FAST SIM  ·  " + caption
 	var band: Dictionary = LeagueExtra.header(c, vp, fonts, _upper(str(view.get("comp", ""))),
-		str(view.get("stage", "")), 96.0, true, touch)
+		caption, 96.0, true, touch)
 	_band_hint(band, hints_out, fonts, "")
 
 # gd-tools: no cover end

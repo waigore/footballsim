@@ -41,6 +41,7 @@ const DISPLAY := {
 
 static func index(active_id: String) -> Dictionary:
 	var items: Array = []
+	var save := LeagueSave.current
 	for comp in PLCompetitions.all():
 		var id := str(comp["id"])
 		var item := {
@@ -48,6 +49,7 @@ static func index(active_id: String) -> Dictionary:
 			"short": str(SHORT.get(id, str(comp["short_name"]).to_upper())),
 			"accent": ACCENT if id == active_id else "",
 			"country": LeagueTiers.country_of(id),
+			"detail": _detail_of(save, id),
 		}
 		if id != active_id:
 			item["target"] = {"page": WikiModel.LEAGUE, "id": id}
@@ -60,6 +62,7 @@ static func index(active_id: String) -> Dictionary:
 			"text": str(comp.get("short_name", id)).to_upper(),
 			"short": str(SHORT.get(id, id)),
 			"accent": ACCENT if id == active_id else "",
+			"detail": _detail_of(save, id),
 		}
 		if id != active_id:
 			item["target"] = {"page": WikiModel.LEAGUE, "id": id}
@@ -72,13 +75,35 @@ static func index(active_id: String) -> Dictionary:
 			"text": str(comp.get("short_name", cid)).to_upper(),
 			"short": str(SHORT.get(cid, str(comp.get("short_name", cid)).to_upper())),
 			"accent": ACCENT if cid == active_id else "",
+			"detail": _detail_of(save, cid),
 		}
 		if cid != active_id:
 			cup_item["target"] = {"page": WikiModel.CUP, "id": cid}
 		items.append(cup_item)
+	var ordered: Array = []
+	var fast_items: Array = []
+	for item in items:
+		if str((item as Dictionary).get("detail", "full")) == "fast":
+			fast_items.append(item)
+		else:
+			ordered.append(item)
+	ordered.append_array(fast_items)
+	items = ordered
 	for key in ["text", "short"]:
 		_distinct(items, key)
 	return {"k": "chips", "strip": true, "items": items}
+
+
+static func _detail_of(save: LeagueSave, competition_id: String) -> String:
+	if save == null or competition_id == "":
+		return "full"
+	if CompetitionRules.kind(competition_id) == "league":
+		return save.detail_of(competition_id)
+	if CompetitionRules.is_cup(competition_id):
+		return LeagueCup.detail_of(save, competition_id)
+	if CompetitionRules.is_continental(competition_id):
+		return LeagueContinental.detail_of(save, competition_id)
+	return "full"
 
 
 static func _distinct(items: Array, key: String) -> void:

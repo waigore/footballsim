@@ -19,7 +19,8 @@ static func page(club_id: String, _mode: String = "SIMPLIFIED") -> Dictionary:
 	var out := _page_shell(club, club_id)
 	out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))
 	out["blocks"].append({"k": "chips", "items": [_manager_chip(club, club_id)]})
-	out["blocks"].append({"k": "section", "text": _record_heading(meta, bound, active)})
+	out["blocks"].append({"k": "section",
+		"text": _record_heading(meta, bound, active, str(club.get("competition", "")))})
 	out["blocks"].append({"k": "kv", "items": _summary_items(club), "card": true})
 	out["blocks"].append_array(WikiFinalsHonours.club_blocks(club_id, str(club.get("competition", ""))))
 	WikiTeamFinance.append_blocks(out, club_id)
@@ -58,11 +59,15 @@ static func _page_shell(club: Dictionary, club_id: String) -> Dictionary:
 	}
 
 
-static func _record_heading(meta: Dictionary, bound: bool, active: bool) -> String:
+static func _record_heading(meta: Dictionary, bound: bool, active: bool,
+		competition_id: String = "") -> String:
 	if not bound:
 		return WikiLedger.record_label(str(meta.get("season_label", "")))
 	if active:
-		return "SEASON  ·  IN PLAY"
+		var save := LeagueSave.current
+		if save != null and save.is_fast(competition_id):
+			return "SEASON  ·  FAST SIM"
+		return "SEASON  ·  FULL SIM"
 	return "SEASON  ·  NOT IN THIS SAVE"
 
 
