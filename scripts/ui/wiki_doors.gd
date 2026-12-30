@@ -78,14 +78,12 @@ static func press(screen: Object, id: String) -> bool:
 
 
 static func _intercept(screen: Object, id: String) -> bool:
-	var radar_picker = screen.get("radar_picker")
-	if radar_picker != null and radar_picker.is_open():
+	if WikiScreenFlows.is_open(screen, WikiScreenFlows.RADAR_PICKER):
 		return not id.begins_with("radar_pick:")
-	var promote_flow = screen.get("promote")
-	if promote_flow != null and promote_flow.is_open():
+	if WikiScreenFlows.is_open(screen, WikiScreenFlows.PROMOTE):
 		answer_promote(screen, id)
 		return true
-	if screen.ffp_clear != null and screen.ffp_clear.is_open():
+	if WikiScreenFlows.is_open(screen, WikiScreenFlows.FFP_CLEAR):
 		answer_clear(screen, id)
 		return true
 	return screen.interest.click(id)

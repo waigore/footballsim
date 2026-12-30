@@ -276,9 +276,7 @@ func test_the_player_page_opens_full_and_its_door_flips_it() -> void:
 	await get_tree().process_frame
 	var at: Vector2 = screen.body.position + door_rect.position \
 		+ Vector2(door_rect.size.x * 0.5, door_rect.size.y * 0.5 - screen.body.scroll)
-	assert_eq(WikiBodyHits.button_id(screen.body.rows(), screen.body.position,
-		screen.body.size, screen.body.scroll, at), "attrs:FULL",
-		"the door does not answer its own press")
+	assert_eq(screen.body.button_id(at), "attrs:FULL", "the door does not answer its own press")
 	screen.click("attrs:FULL")
 	assert_eq(Prefs.load_attrs(), "FULL", "the door did not flip the reading")
 	await get_tree().process_frame
@@ -308,15 +306,15 @@ func test_the_league_table_keeps_its_heading_while_the_rows_scroll() -> void:
 			break
 	assert_false(head.is_empty(), "the league page laid out no table heading")
 	assert_true(bool(head.get("sticky", false)), "the table heading is still a scrolling row")
-	var top: float = WikiBodyHits.head_rect(head, screen.body.scroll).position.y
+	var top: float = screen.body.head_rect(head).position.y
 	screen.body.scroll_to(top + 60.0)
 	assert_gt(screen.body.scroll, 0.0, "the table did not scroll")
-	assert_eq(WikiBodyHits.head_rect(head, screen.body.scroll).position.y, 0.0,
+	assert_eq(screen.body.head_rect(head).position.y, 0.0,
 		"the heading scrolled away from its rows")
 	var deep: float = float(head["table_end"]) - screen.body.size.y
 	if deep > 0.0:
 		screen.body.scroll_to(deep)
-		var pinned: Rect2 = WikiBodyHits.head_rect(head, screen.body.scroll)
+		var pinned: Rect2 = screen.body.head_rect(head)
 		assert_gte(pinned.end.y, 0.0, "the heading left the body at the end of its table")
 		assert_lte(pinned.position.y, screen.body.size.y, "the heading fell below the body")
 	screen.body.scroll_to(0.0)

@@ -18,10 +18,15 @@ static func hub(screen: Object) -> Dictionary:
 			if ids.has(str(fx.get("competition_id", ""))):
 				plan.append(fx)
 	var cards: Array = []
+	var has_fast := false
 	for cid in ids:
-		cards.append(LeagueAfc.card(save, str(cid)))
+		var card := LeagueAfc.card(save, str(cid))
+		card["detail"] = LeagueContinental.detail_of(save, str(cid))
+		if str(card["detail"]) == "fast":
+			has_fast = true
+		cards.append(card)
 	return {"date": date, "day": FixtureCalendar.day_label(date) if date != "" else "",
-		"cards": cards, "tonight": plan,
+		"cards": cards, "tonight": plan, "fast_notice": has_fast,
 		"interests": season.record.interest.interests() if season != null else [],
 		"touch": bool(screen.touch)}
 
@@ -40,8 +45,10 @@ static func stage(screen: Object) -> Dictionary:
 	var comps: Array = []
 	for cid in ids:
 		comps.append({"id": str(cid), "short": short(str(cid))})
+	var detail := LeagueContinental.detail_of(save, comp)
 	return {"comp": comp, "short": short(comp), "stage": LeagueAfc.stage_label(comp) \
 			if comp != "" else "",
+		"detail": detail, "fast_notice": detail == "fast",
 		"comps": comps, "tab": tab, "tabs": [
 			{"id": TABLE, "label": LeagueAfc.badge(LeagueAfc.table_stage(comp)) \
 				if comp != "" else "TABLES"},

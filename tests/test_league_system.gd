@@ -5,6 +5,7 @@ var SAVE_DIR := TestScratch.dir("saves_test_system_109")
 var CACHE_DIR := TestScratch.dir("cache_test_system_109")
 var PREFS := TestScratch.file("test_league_system_109.cfg")
 const SEED := 7
+const DETAIL_PRISTINE := "_detail_pristine.sqlite"
 
 var game = null
 var open_ready := false
@@ -19,6 +20,13 @@ func before_all() -> void:
 	assert_not_null(built, "the system pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
+	var detail = LeagueSeason.create("_detail_ui_pristine", "generated", "", SEED, ["PL", "LL"])
+	assert_not_null(detail, "the detail UI pristine was not created")
+	PLDatabase.execute(
+		"UPDATE save_competition SET detail = 'fast' WHERE competition_id = 'LL';")
+	detail.save.reload()
+	TestSeasonMint.snapshot(detail, SAVE_DIR, DETAIL_PRISTINE)
+	detail.close()
 	open_ready = true
 	game = Node2D.new()
 	game.set_script(load("res://scripts/main.gd"))
@@ -113,7 +121,7 @@ func test_the_hub_opens_the_system_sheet_and_back_returns() -> void:
 	for item in screen().buttons:
 		if str(item["kind"]) == "row":
 			rows.append(str(item["id"]))
-	assert_eq(rows, ["sys:quick", "sys:save", "sys:load", "sys:menu", "sys:quit"],
+	assert_eq(rows, ["sys:detail", "sys:quick", "sys:save", "sys:load", "sys:menu", "sys:quit"],
 		"the System sheet is missing an action")
 	press_id("back")
 	assert_eq(screen().mode, LeagueModes.MODE_HUB, "BACK did not return to the hub")
@@ -294,6 +302,150 @@ func test_back_from_the_load_list_returns_to_the_system_sheet() -> void:
 		"BACK from a load list opened over the season did not return to System")
 	press_id("back")
 	assert_eq(screen().mode, LeagueModes.MODE_HUB, "BACK from System did not return to the hub")
+	_leave()
+
+
+func _detail_season(name: String) -> LeagueSeason:
+	assert_true(open_ready, "the detail pristine was never minted")
+	var previous: LeagueSeason = LeagueSeason.active
+	var slug := LeagueSaveCatalog.slugify("detail-" + name)
+	var season := TestSeasonMint.restore(SAVE_DIR, slug, DETAIL_PRISTINE, previous)
+	assert_not_null(season, "could not restore %s: %s" % [name, LeagueSave.last_error])
+	season.save.put_meta("name", name.strip_edges())
+	game.menus.league.show_season(season)
+	return season
+
+
+func _nation(nations: Array, country: String) -> Dictionary:
+	for raw in nations:
+		if str((raw as Dictionary).get("country", "")) == country:
+			return raw
+	return {}
+
+
+func _row_item(items: Array, id: String) -> Dictionary:
+	for raw in items:
+		if str((raw as Dictionary).get("id", "")) == id:
+			return raw
+	return {}
+
+
+func test_simulation_detail_queues_cancels_locks_and_shows_locks() -> void:
+	var restored = _detail_season("detail_flow")
+	var scr: Control = screen()
+	assert_true(LeagueDetailDoors.open(scr), "the detail screen did not open")
+	assert_eq(scr.mode, LeagueModes.MODE_DETAIL, "the detail screen did not open")
+	var view: Dictionary = scr.current_view()
+	assert_eq(int(view["pending_count"]), 0, "a fresh save had pending detail")
+	var regions: Array = view["regions"]
+	assert_eq(regions.size(), 1, "the Europe-only save drew another region")
+	var europe: Dictionary = regions[0]
+	assert_true(bool(europe["expanded"]), "a region with a Full nation started collapsed")
+	var england := _nation(europe["nations"], "England")
+	var spain := _nation(europe["nations"], "Spain")
+	assert_eq(str(england["badge"]), "FULL", "the Full nation lost its badge")
+	assert_eq(str(spain["badge"]), "FAST", "the Fast nation lost its badge")
+	scr.click("detail:floor:Spain")
+	view = scr.current_view()
+	assert_eq(str(view["floor_open"]), "Spain", "the Spain floor list did not open")
+	var lights: Array = []
+	for item in scr.buttons:
+		lights.append(str(item.get("id", "")))
+	assert_true(lights.has("wpick:Spain:LL"), "the floor list did not offer La Liga")
+	scr.click("wpick:Spain:LL")
+	assert_eq(restored.save.pending_detail_of("LL"), "full", "the Spain pick did not queue")
+	view = scr.current_view()
+	assert_eq(int(view["pending_count"]), 1, "the queued pick is not counted")
+	assert_true(str(view["pending_summary"]).contains("Queued: Spain"),
+		"the queued line lost Spain")
+	assert_true(str(view["pending_summary"]).contains("FULL"),
+		"the queued line lost its target detail")
+	assert_true(str(_nation(view["regions"][0]["nations"], "Spain")["badge"]).begins_with("→ FULL"),
+		"the Spain badge lost its target")
+	var items: Array = scr.sheets.detail.layout(scr.design_vp(), view)
+	assert_false(_row_item(items, "detail:cancel:Spain").is_empty(),
+		"the pending nation lost its CANCEL chip")
+	scr.click("detail:cancel:Spain")
+	assert_eq(restored.save.pending_detail_of("LL"), "", "CANCEL did not clear the queued pick")
+	assert_eq(int(scr.current_view()["pending_count"]), 0, "CANCEL left a pending count")
+	scr.click("detail:floor:England")
+	scr.click("wpick:England:")
+	view = scr.current_view()
+	assert_eq(str(view["error"]), SimulationDetail.LAST_FULL_REASON,
+		"dropping the last Full league gave no reason")
+	assert_eq(restored.save.pending_detail_of("PL"), "",
+		"a rejected downgrade wrote a pending switch")
+	restored.save.put_meta(CustomClubLoadCheck.META_KEY,
+		JSON.stringify([{"slot_id": "ENG-ARS1", "club_name": "Redbridge FC"}]))
+	scr.refresh()
+	view = scr.current_view()
+	var locked := _nation(view["regions"][0]["nations"], "England")
+	assert_eq(str(locked["badge"]), "LOCKED · FULL", "a custom-club nation lost its lock badge")
+	assert_eq(str(locked["lock_reason"]), "Locked to Full: hosts custom club Redbridge FC",
+		"the custom-club lock lost its reason")
+	restored.save.put_meta(CustomClubLoadCheck.META_KEY, "[]")
+	scr.refresh()
+	scr.click("back")
+	LeagueBusy.run_to_end(scr)
+	assert_eq(scr.mode, LeagueModes.MODE_HUB, "BACK did not return to the hub")
+	_leave()
+
+
+func test_system_row_shows_queued_count_and_cancel_all() -> void:
+	var restored = _detail_season("system_entry")
+	var scr: Control = screen()
+	LeagueSystemActions.open(scr)
+	var row := _row_item(scr.buttons, "sys:detail")
+	assert_false(row.is_empty(), "SYSTEM lost the SIMULATION DETAIL row")
+	assert_true(str(row.get("hint", "")).contains(
+		"switch leagues between Full and Fast at next season boundary"),
+		"the detail row lost its hint")
+	var queued := SimulationDetail.queue_nation_floor(restored.save, "Spain", "LL")
+	assert_true(bool(queued.get("ok", false)), "the API could not queue Spain")
+	scr.refresh()
+	row = _row_item(scr.buttons, "sys:detail")
+	assert_true(str(row.get("hint", "")).contains("· 1 queued"),
+		"the SYSTEM row lost its queued count")
+	scr.click("sys:detail")
+	assert_eq(scr.mode, LeagueModes.MODE_DETAIL, "the SYSTEM row did not open detail")
+	var items: Array = scr.sheets.detail.layout(scr.design_vp(), scr.current_view())
+	var cancel_all := _row_item(items, "detail:cancelall")
+	assert_false(bool(cancel_all.get("disabled", true)),
+		"CANCEL ALL stayed disabled with a queued switch")
+	scr.click("detail:cancelall")
+	assert_eq(int(scr.current_view()["pending_count"]), 0,
+		"CANCEL ALL did not clear the queue")
+	scr.click("back")
+	LeagueBusy.run_to_end(scr)
+	assert_eq(scr.mode, LeagueModes.MODE_SYSTEM, "BACK did not return to SYSTEM")
+	_leave()
+
+
+func test_detail_region_fold_and_floor_keyboard() -> void:
+	var restored = _detail_season("detail_keys")
+	var scr: Control = screen()
+	LeagueDetailDoors.open(scr)
+	scr.click("detail:fold:europe")
+	assert_false(bool(scr.current_view()["regions"][0]["expanded"]),
+		"fold did not collapse Europe")
+	scr.click("detail:fold:europe")
+	assert_true(bool(scr.current_view()["regions"][0]["expanded"]),
+		"fold did not reopen Europe")
+	scr.click("detail:floor:Spain")
+	var list: FloorList = scr.pinned.list
+	assert_not_null(list, "the floor list overlay did not mount")
+	assert_true(list.visible, "the floor list stayed hidden")
+	assert_true(scr.key(KEY_DOWN), "Down was not claimed by the open floor list")
+	assert_true(scr.key(KEY_ENTER), "Enter was not claimed by the open floor list")
+	assert_eq(restored.save.pending_detail_of("LL"), "full",
+		"keyboard pick did not queue La Liga")
+	scr.click("detail:floor:Spain")
+	assert_true(scr.key(KEY_ESCAPE), "Esc was not claimed by the open floor list")
+	assert_eq(str(scr.current_view()["floor_open"]), "",
+		"Esc did not close the floor list")
+	scr.click("back")
+	LeagueBusy.run_to_end(scr)
+	assert_eq(scr.mode, LeagueModes.MODE_HUB, "BACK did not return to the hub")
 	_leave()
 
 

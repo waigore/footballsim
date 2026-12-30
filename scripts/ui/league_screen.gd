@@ -62,6 +62,8 @@ const MODE_JOB_PICK := LeagueModes.MODE_JOB_PICK
 
 const MODE_RULES := LeagueModes.MODE_RULES
 
+const MODE_DETAIL := LeagueModes.MODE_DETAIL
+
 
 var ui_scale := 1.0
 var touch := false

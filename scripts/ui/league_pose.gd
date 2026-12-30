@@ -41,6 +41,7 @@ const METADATA := {
 	LeagueScreen.MODE_JOB: {"reading": "jobs", "build": "job"},
 	LeagueScreen.MODE_JOB_PICK: {"reading": "jobs", "build": "job_pick"},
 	LeagueScreen.MODE_RULES: {"cue": true, "build": "rules"},
+	LeagueModes.MODE_DETAIL: {"build": "detail"},
 }
 
 var mode := ""

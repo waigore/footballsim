@@ -50,3 +50,9 @@ static func cancel_competition(save: LeagueSave, competition_id: String) -> Dict
 
 static func cancel_all(save: LeagueSave) -> Dictionary:
 	return SimulationDetailQueue.cancel_all(save)
+
+
+static func apply_rollover(season: LeagueSeason, hemisphere: String, competitions: Array,
+		next_index: int, start_date: String) -> Dictionary:
+	return SimulationDetailRollover.apply_transitions(season, hemisphere, competitions, next_index,
+		start_date)

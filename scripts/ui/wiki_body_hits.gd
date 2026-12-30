@@ -2,16 +2,30 @@ class_name WikiBodyHits
 extends RefCounted
 
 
-static func content_point(position: Vector2, size: Vector2, scroll: float, p: Vector2) -> Vector2:
-	var local := p - position
-	if not Rect2(Vector2.ZERO, size).has_point(local):
+const ACTION_PAD := 4.0
+
+
+static func content_point(p: Vector2, origin: Vector2, area: Vector2,
+		scroll: float) -> Vector2:
+	var local := p - origin
+	if not Rect2(Vector2.ZERO, area).has_point(local):
 		return Vector2(-1.0, -1.0)
 	local.y += scroll
 	return local
 
 
-static func hit(rows: Array, position: Vector2, size: Vector2, scroll: float, p: Vector2) -> Dictionary:
-	var local := content_point(position, size, scroll, p)
+static func head_rect(row: Dictionary, scroll: float) -> Rect2:
+	var rect: Rect2 = row["rect"]
+	var top: float = rect.position.y - scroll
+	var body_end: float = float(row.get("table_end", rect.end.y)) - scroll
+	var floor_y: float = maxf(body_end - rect.size.y, 0.0)
+	return Rect2(rect.position.x, clampf(top, 0.0, maxf(floor_y, top)),
+		rect.size.x, rect.size.y)
+
+
+static func hit(rows: Array, p: Vector2, origin: Vector2, area: Vector2,
+		scroll: float) -> Dictionary:
+	var local := content_point(p, origin, area, scroll)
 	if local.x < 0.0:
 		return {}
 	for row in rows:
@@ -21,11 +35,17 @@ static func hit(rows: Array, position: Vector2, size: Vector2, scroll: float, p:
 	return {}
 
 
-static func button_id(rows: Array, position: Vector2, size: Vector2, scroll: float, p: Vector2) -> String:
-	var head := head_door(rows, position, size, scroll, p)
+static func stat_at(rows: Array, p: Vector2, origin: Vector2, area: Vector2,
+		scroll: float) -> Dictionary:
+	return WikiStatBlock.stat_at(rows, content_point(p, origin, area, scroll))
+
+
+static func button_id(rows: Array, p: Vector2, origin: Vector2, area: Vector2,
+		scroll: float) -> String:
+	var head := head_door(rows, p - origin, area, scroll)
 	if head != "":
 		return head
-	var local := content_point(position, size, scroll, p)
+	var local := content_point(p, origin, area, scroll)
 	if local.x < 0.0:
 		return ""
 	for row in rows:
@@ -40,8 +60,8 @@ static func button_id(rows: Array, position: Vector2, size: Vector2, scroll: flo
 			continue
 		if kind == "drawer":
 			var close: Rect2 = row["close"]
-			var area := Rect2((row["rect"] as Rect2).position + close.position, close.size)
-			if area.has_point(local):
+			var close_area := Rect2((row["rect"] as Rect2).position + close.position, close.size)
+			if close_area.has_point(local):
 				return "bar:close:%s" % str(row.get("slot_key", ""))
 			continue
 		if kind != "trow":
@@ -54,25 +74,23 @@ static func button_id(rows: Array, position: Vector2, size: Vector2, scroll: flo
 	return ""
 
 
-static func head_door(rows: Array, position: Vector2, size: Vector2, scroll: float,
-		p: Vector2) -> String:
-	var local := p - position
-	if not Rect2(Vector2.ZERO, size).has_point(local):
+static func head_door(rows: Array, local: Vector2, area: Vector2, scroll: float) -> String:
+	if not Rect2(Vector2.ZERO, area).has_point(local):
 		return ""
 	for i in range(rows.size() - 1, -1, -1):
-		var head_row: Dictionary = rows[i]
-		if not bool(head_row.get("sticky", false)):
+		var row: Dictionary = rows[i]
+		if not bool(row.get("sticky", false)):
 			continue
-		var table_id := str(head_row.get("table_id", ""))
+		var table_id := str(row.get("table_id", ""))
 		if table_id == "":
 			continue
-		var head := head_rect(head_row, scroll)
-		if head.end.y <= 0.0 or head.position.y > size.y:
+		var head := head_rect(row, scroll)
+		if head.end.y <= 0.0 or head.position.y > area.y:
 			continue
 		if not head.has_point(local):
 			continue
-		var col := WikiTableLayout.head_column(head_row, local.x)
-		var cols: Array = head_row.get("col_ids", [])
+		var col := WikiTableLayout.head_column(row, local.x)
+		var cols: Array = row.get("col_ids", [])
 		var col_id := str(cols[col]) if col >= 0 and col < cols.size() else ""
 		return "wikisort:%s:%s" % [table_id, col_id]
 	return ""
@@ -85,11 +103,12 @@ static func action_hit(row: Dictionary, local: Vector2) -> bool:
 	var rect: Rect2 = row["rect"]
 	var left := WikiTableLayout.cell_start(row, widths.size() - 1, rect)
 	var right := rect.position.x + rect.size.x
-	return local.x >= left - 4.0 and local.x <= right
+	return local.x >= left - ACTION_PAD and local.x <= right
 
 
-static func row_at(rows: Array, position: Vector2, size: Vector2, scroll: float, p: Vector2) -> int:
-	var local := content_point(position, size, scroll, p)
+static func row_at(rows: Array, p: Vector2, origin: Vector2, area: Vector2,
+		scroll: float) -> int:
+	var local := content_point(p, origin, area, scroll)
 	if local.x < 0.0:
 		return -1
 	for i in range(rows.size()):
@@ -98,9 +117,17 @@ static func row_at(rows: Array, position: Vector2, size: Vector2, scroll: float,
 	return -1
 
 
-static func head_rect(row: Dictionary, scroll: float) -> Rect2:
-	var rect: Rect2 = row["rect"]
-	var top: float = rect.position.y - scroll
-	var body_end: float = float(row.get("table_end", rect.end.y)) - scroll
-	var floor_y: float = maxf(body_end - rect.size.y, 0.0)
-	return Rect2(rect.position.x, clampf(top, 0.0, maxf(floor_y, top)), rect.size.x, rect.size.y)
+static func club_at(names: InterestNames, p: Vector2, origin: Vector2,
+		area: Vector2) -> String:
+	var local := p - origin
+	if not Rect2(Vector2.ZERO, area).has_point(local):
+		return ""
+	return names.at(local)
+
+
+static func entity_at(names: InterestNames, p: Vector2, origin: Vector2,
+		area: Vector2) -> Dictionary:
+	var local := p - origin
+	if not Rect2(Vector2.ZERO, area).has_point(local):
+		return {}
+	return names.entity_at(local)

@@ -18,10 +18,17 @@ static func key(screen, code: int) -> bool:
 		if screen.mode == screen.MODE_WIZARD and LeagueWizardActions.floor_open(screen) != "":
 			LeagueWizardActions.close_floor(screen)
 			return true
+		if screen.mode == LeagueScreen.MODE_DETAIL \
+				and LeagueDetailDoors.floor_open(screen) != "":
+			LeagueDetailDoors.close_floor(screen)
+			return true
 		go_back(screen)
 		return true
 	if screen.mode == screen.MODE_WIZARD and LeagueWizardActions.floor_open(screen) != "":
 		if _floor_key(screen, code):
+			return true
+	if screen.mode == LeagueScreen.MODE_DETAIL and LeagueDetailDoors.floor_open(screen) != "":
+		if LeagueDetailDoors.floor_key(screen, code):
 			return true
 	if screen.mode == screen.MODE_HUB and (code == KEY_ENTER or code == KEY_KP_ENTER):
 		LeagueBusy.next(screen, LeagueBusy.CONTINUE,

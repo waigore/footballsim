@@ -39,7 +39,8 @@
     "match-narrative",
     "match-trace",
     "feeder-network",
-    "stat-cohorts"
+    "stat-cohorts",
+    "seed-ratings"
   ],
   "facts": [
     {
@@ -1699,6 +1700,11 @@
       ]
     },
     {
+      "id": "C-ROLL-04",
+      "owner": "rollover",
+      "cited_by": []
+    },
+    {
       "id": "C-SETUP-01",
       "owner": "league-setup",
       "cited_by": []
@@ -2352,6 +2358,26 @@
     {
       "id": "C-STAT-07",
       "owner": "stat-cohorts",
+      "cited_by": []
+    },
+    {
+      "id": "C-SEED-01",
+      "owner": "seed-ratings",
+      "cited_by": []
+    },
+    {
+      "id": "C-SEED-02",
+      "owner": "seed-ratings",
+      "cited_by": []
+    },
+    {
+      "id": "C-SEED-03",
+      "owner": "seed-ratings",
+      "cited_by": []
+    },
+    {
+      "id": "C-SEED-04",
+      "owner": "seed-ratings",
       "cited_by": []
     }
   ]

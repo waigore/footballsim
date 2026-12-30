@@ -41,3 +41,5 @@ const MODE_JOB := "job"
 const MODE_JOB_PICK := "job_pick"
 
 const MODE_RULES := "rules"
+
+const MODE_DETAIL := "detail"

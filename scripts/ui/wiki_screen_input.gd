@@ -9,52 +9,6 @@ func _init(host: Control) -> void:
 	screen = host
 
 
-func _flow_open() -> bool:
-	if _promote_open():
-		return true
-	if _radar_picker_open():
-		return true
-	return screen.ffp_clear != null and screen.ffp_clear.is_open()
-
-
-func _radar_picker():
-	if screen == null:
-		return null
-	return screen.get("radar_picker")
-
-
-func _radar_picker_open() -> bool:
-	var picker = _radar_picker()
-	return picker != null and picker.is_open()
-
-
-func _promote_open() -> bool:
-	var flow = screen.get("promote")
-	return flow != null and flow.is_open()
-
-
-func _picker():
-	if screen == null:
-		return null
-	return screen.get("picker")
-
-
-func _picker_open() -> bool:
-	var picker = _picker()
-	return picker != null and picker.is_open()
-
-
-func _jump():
-	if screen == null:
-		return null
-	return screen.get("jump")
-
-
-func _jump_open() -> bool:
-	var jump = _jump()
-	return jump != null and jump.is_open()
-
-
 func _tab_key(code: int, shift: bool = false) -> bool:
 	if not WikiTabs.desktop(screen.design_vp()):
 		return false
@@ -88,16 +42,8 @@ func _tab_key(code: int, shift: bool = false) -> bool:
 
 
 func button_at(p: Vector2) -> String:
-	if _radar_picker_open():
-		return _radar_picker().button_at(p)
-	if _picker_open():
-		return _picker().button_at(p)
-	if _jump_open():
-		return _jump().button_at(p)
-	if _promote_open():
-		return screen.promote.hit(p)
-	if screen.ffp_clear != null and screen.ffp_clear.is_open():
-		return screen.ffp_clear.hit(p)
+	if WikiScreenFlows.overlay_open(screen):
+		return WikiScreenFlows.button_at(screen, p)
 	if layer() != null and layer().owns(p):
 		var found: String = layer().button_at(p)
 		return found if found != "" else "search:outside"
@@ -129,19 +75,7 @@ func search_open() -> bool:
 
 
 func scroll_by(delta: float, dx: float = 0.0) -> void:
-	if _radar_picker_open():
-		_radar_picker().scroll_by(delta)
-		screen.queue_redraw()
-		return
-	if _picker_open():
-		_picker().scroll_by(delta)
-		screen.queue_redraw()
-		return
-	if _jump_open():
-		_jump().scroll_by(delta)
-		screen.queue_redraw()
-		return
-	if _flow_open():
+	if WikiScreenFlows.scroll_by(screen, delta):
 		return
 	var band: Rect2 = WikiHeader.strip_band(screen.design_vp(), screen.touch)
 	if not is_zero_approx(dx) and absf(dx) >= absf(delta) and screen.strip.overflows() \
@@ -167,9 +101,7 @@ func scroll_to(at: float) -> void:
 
 
 func wheel(event: InputEventMouseButton) -> bool:
-	if _radar_picker_open():
-		return false
-	if not event.pressed or _picker_open() or _jump_open():
+	if not event.pressed or WikiScreenFlows.wheel_blocked(screen):
 		return false
 	var horizontal := event.button_index == MOUSE_BUTTON_WHEEL_LEFT \
 		or event.button_index == MOUSE_BUTTON_WHEEL_RIGHT
@@ -186,7 +118,7 @@ func wheel(event: InputEventMouseButton) -> bool:
 
 
 func click(id: String) -> void:
-	if _flow_open():
+	if WikiScreenFlows.modal_open(screen):
 		WikiDoors.press(screen, id)
 		return
 	var own := field()
@@ -198,19 +130,17 @@ func click(id: String) -> void:
 
 
 func tap(p: Vector2) -> bool:
-	if _flow_open() or _picker_open() or _jump_open():
+	if WikiScreenFlows.overlay_open(screen):
 		return false
 	if screen.body == null:
 		return false
 	if WikiStatBlock.tap(screen, p):
 		return true
-	var door: String = WikiBodyHits.button_id(screen.body.rows(), screen.body.position,
-		screen.body.size, screen.body.scroll, p)
+	var door: String = screen.body.button_id(p)
 	if door != "":
 		screen.click(door)
 		return true
-	var target: Dictionary = WikiBodyHits.hit(screen.body.rows(), screen.body.position,
-		screen.body.size, screen.body.scroll, p)
+	var target: Dictionary = screen.body.hit(p)
 	if target.is_empty():
 		return false
 	screen.push(str(target.get("page", "")), str(target.get("id", "")))
@@ -218,33 +148,7 @@ func tap(p: Vector2) -> bool:
 
 
 func key(code: int, shift: bool = false) -> bool:
-	if _radar_picker_open():
-		_radar_picker().key(code)
-		screen.queue_redraw()
-		return true
-	if _picker_open():
-		if code == KEY_ESCAPE or code == KEY_BACKSPACE:
-			_picker().close()
-			screen.queue_redraw()
-		return true
-	if _jump_open():
-		if code == KEY_ESCAPE or code == KEY_BACKSPACE:
-			_jump().close(screen)
-			screen.queue_redraw()
-		return true
-	if _promote_open():
-		match code:
-			KEY_ENTER, KEY_KP_ENTER:
-				screen.promote.answer(screen)
-			KEY_ESCAPE, KEY_BACKSPACE:
-				screen.promote.cancel(screen)
-		return true
-	if screen.ffp_clear != null and screen.ffp_clear.is_open():
-		match code:
-			KEY_ENTER, KEY_KP_ENTER:
-				screen.ffp_clear.answer(screen)
-			KEY_ESCAPE, KEY_BACKSPACE:
-				screen.ffp_clear.cancel(screen)
+	if WikiScreenFlows.key(screen, code):
 		return true
 	if screen.interest.is_open() and (code == KEY_ESCAPE or code == KEY_BACKSPACE):
 		screen.interest.close()
@@ -278,7 +182,7 @@ func key(code: int, shift: bool = false) -> bool:
 
 
 func shortcut(event: InputEventKey) -> bool:
-	if _flow_open() or _picker_open() or _jump_open():
+	if WikiScreenFlows.overlay_open(screen):
 		return false
 	var own := field()
 	if own == null or not own.available():
@@ -300,7 +204,7 @@ static func modifiers(event: InputEventKey) -> int:
 
 
 func text_key(code: int, unicode: int) -> bool:
-	if _flow_open() or _picker_open() or _jump_open():
+	if WikiScreenFlows.overlay_open(screen):
 		return false
 	var own := field()
 	if own == null or not own.focused or not own.field_shown():

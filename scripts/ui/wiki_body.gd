@@ -111,18 +111,28 @@ func content_height() -> float:
 	return ChromeRhythm.scroll_extent(_raw_height, size.y)
 
 
+func hit(p: Vector2) -> Dictionary:
+	return WikiBodyHits.hit(_rows, p, position, size, scroll)
+
+
+func stat_at(p: Vector2) -> Dictionary:
+	return WikiBodyHits.stat_at(_rows, p, position, size, scroll)
+
+
+func button_id(p: Vector2) -> String:
+	return WikiBodyHits.button_id(_rows, p, position, size, scroll)
+
+
 func club_at(p: Vector2) -> String:
-	var local := p - position
-	if not Rect2(Vector2.ZERO, size).has_point(local):
-		return ""
-	return names.at(local)
+	return WikiBodyHits.club_at(names, p, position, size)
 
 
 func entity_at(p: Vector2) -> Dictionary:
-	var local := p - position
-	if not Rect2(Vector2.ZERO, size).has_point(local):
-		return {}
-	return names.entity_at(local)
+	return WikiBodyHits.entity_at(names, p, position, size)
+
+
+func head_rect(row: Dictionary) -> Rect2:
+	return WikiBodyHits.head_rect(row, scroll)
 
 
 func _ensure_layer() -> void:
@@ -157,7 +167,7 @@ func _sync() -> void:
 	if followed_hash != _followed_hash:
 		_followed_hash = followed_hash
 		_epoch += 1
-	var focus_row: int = WikiBodyHits.row_at(_rows, position, size, scroll, mouse) \
+	var focus_row := WikiBodyHits.row_at(_rows, mouse, position, size, scroll) \
 		if mouse.x > -500.0 else -1
 	var heads: Array = []
 	var used := 0
@@ -183,7 +193,7 @@ func _sync() -> void:
 	_pool.hide_from(used)
 	var head_used := 0
 	for row in heads:
-		var head := WikiBodyHits.head_rect(row, scroll)
+		var head := head_rect(row)
 		if head.end.y <= 0.0 or head.position.y > size.y:
 			continue
 		var node := _sticky_pool.take(head_used) as WikiRow

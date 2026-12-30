@@ -4,7 +4,9 @@ open util/ordering[Step] as ord
 
 // The season bump moves index and label together by one. A run's trace maps
 // every declared step to a position so that each step is visited exactly once
-// and in the declared order.
+// and in the declared order. A Comp models one queued detail_switch: the
+// pending value replaces the stored detail, pending clears, and at least one
+// Full league survives the apply.
 
 sig Step {}
 
@@ -20,6 +22,19 @@ sig Bump {
 
 sig Run {
   trace: Step -> one Int
+}
+
+abstract sig Detail {}
+one sig FullDetail, FastDetail extends Detail {}
+
+abstract sig Pending {}
+one sig NoPending, FullPending, FastPending extends Pending {}
+
+sig Comp {
+  before_detail: one Detail,
+  pending: one Pending,
+  after_detail: one Detail,
+  after_pending: one Pending
 }
 
 fact bump {
@@ -40,6 +55,16 @@ fact trace_ordered {
   all r: Run, s, t: Step | ord/lt[s, t] implies r.trace[s] < r.trace[t]
 }
 
+fact detail_switch_law {
+  all c: Comp |
+    (c.pending = NoPending implies c.after_detail = c.before_detail) and
+    (c.pending = FullPending implies c.after_detail = FullDetail) and
+    (c.pending = FastPending implies c.after_detail = FastDetail) and
+    c.after_pending = NoPending
+  some c: Comp | c.before_detail = FullDetail
+  some c: Comp | c.after_detail = FullDetail
+}
+
 // C-ROLL-01
 assert C_ROLL_01 {
   all b: Bump |
@@ -53,6 +78,17 @@ assert C_ROLL_02 {
   all r: Run, s, t: Step | ord/lt[s, t] implies r.trace[s] < r.trace[t]
 }
 
-check C_ROLL_01 for 2 Seed, 1 Bump, 0 Step, 0 Run
-check C_ROLL_02 for 0 Seed, 0 Bump, 4 Step, 1 Run
-run sanity { } for 2 Seed, 1 Bump, 4 Step, 1 Run
+// C-ROLL-04
+assert C_ROLL_04 {
+  all c: Comp |
+    (c.pending = NoPending implies c.after_detail = c.before_detail) and
+    (c.pending = FullPending implies c.after_detail = FullDetail) and
+    (c.pending = FastPending implies c.after_detail = FastDetail) and
+    c.after_pending = NoPending
+  some c: Comp | c.after_detail = FullDetail
+}
+
+check C_ROLL_01 for 2 Seed, 1 Bump, 4 Step, 1 Run, 3 Comp
+check C_ROLL_02 for 0 Seed, 0 Bump, 4 Step, 1 Run, 3 Comp
+check C_ROLL_04 for 0 Seed, 0 Bump, 0 Step, 0 Run, 3 Comp
+run sanity { } for 2 Seed, 1 Bump, 4 Step, 1 Run, 3 Comp
