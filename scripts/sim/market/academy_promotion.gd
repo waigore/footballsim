@@ -87,6 +87,7 @@ static func promote(player_id: String, date: String, actor: String = "god") -> D
 		MarketRegistrationGate.verify(player_id, club_id, str(list_id), "youth", "", season)
 	PLDatabase.transaction("COMMIT;")
 	_news(player_id, club_id, day)
+	NewsIngest.from_youth_promotion(player_id, club_id, day)
 	_invalidate(club_id)
 	return {"ok": true, "code": MarketRegistration.OK, "player": player_id, "club_id": club_id,
 		"number": number, "wage": wage, "homegrown_club_id": homegrown,
@@ -256,6 +257,7 @@ static func _news(player_id: String, club_id: String, date: String) -> void:
 		+ "VALUES (?, ?, 'promoted', '', ?, '', ?, ?, '', 0, ?);",
 		[LeagueSave.current.season_index() if LeagueSave.current != null else 0, date,
 			player_id, club_id, club_id, key])
+	NewsIngest.from_promoted(player_id, club_id, date)
 
 
 static func _invalidate(club_id: String) -> void:

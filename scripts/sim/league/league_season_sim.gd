@@ -120,6 +120,7 @@ static func _record_league(season: LeagueSeason, fx: Dictionary, score: Vector2i
 		home, away)
 	JobTick.after_fixture(season.save, fixture_id, home, away, score.x, score.y, "",
 		str(fx["kickoff"]))
+	NewsIngest.from_match(season, fx, events)
 
 
 static func _record(season: LeagueSeason, fx: Dictionary, score: Vector2i, seed: int,
@@ -146,6 +147,7 @@ static func _record(season: LeagueSeason, fx: Dictionary, score: Vector2i, seed:
 	LeagueHighlights.store_auto(season.record, int(season.rng.seed), fixture_id, events, home, away)
 	JobTick.after_fixture(season.save, fixture_id, home, away, score.x, score.y, "",
 		str(fx["kickoff"]))
+	NewsIngest.from_match(season, fx, events)
 
 
 static func _events(fx: Dictionary, score: Vector2i, seed: int, hxi: Array,

@@ -114,6 +114,11 @@ func _assert_catchup_green(season, opening: String) -> void:
 		"SELECT COUNT(*) AS n FROM goal_highlight g JOIN league_fixture f "
 		+ "ON f.id = g.fixture_id WHERE f.summary_only = 1;")
 	assert_eq(clips, 0, "a summary-only fixture carries goal highlights")
+	var quiet_news := _count(
+		"SELECT COUNT(*) AS n FROM news_article a JOIN league_fixture f "
+		+ "ON a.ref_kind = 'fixture' AND a.ref_id = f.id WHERE f.summary_only = 1;")
+	assert_eq(quiet_news, 0, "the mid-season catch-up wrote news for a summary-only fixture")
+	assert_false(NewsIngest.quiet, "the mid-season catch-up left news quiet")
 	var bad_stats := _count(
 		"SELECT COUNT(*) AS n FROM league_player_stat WHERE summary_goals <> goals;")
 	assert_eq(bad_stats, 0, "a player stat total does not equal its attributed summary goals")
