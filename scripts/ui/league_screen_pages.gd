@@ -27,6 +27,7 @@ func reset_hub_state() -> void:
 	screen.state.report = {}
 	screen.state.roundup = []
 	screen.state.report_back = screen.MODE_HUB
+	screen.state.stats_return = {}
 	LeagueReportActions.reset(screen)
 	screen.nav.clear()
 
@@ -47,6 +48,7 @@ func land_hub() -> void:
 func open_season(target: LeagueSeason, show_podium: bool = false) -> void:
 	screen.season = target
 	reset_hub_state()
+	screen.state.stats_return = {}
 	LeagueHubFilters.reset(screen.state)
 
 
@@ -84,6 +86,7 @@ func close() -> void:
 	screen.visible = false
 	screen.mode = LeagueScreen.MODE_HUB
 	screen.delete.clear()
+	screen.state.stats_return = {}
 
 	screen.focus.blur()
 

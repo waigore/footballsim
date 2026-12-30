@@ -247,7 +247,8 @@ func test_the_rankings_tab_names_both_horizons() -> void:
 			rus = true
 	assert_true(lie, "Liechtenstein does not read CUP ONLY")
 	assert_false(rus, "Russia should not appear in the ranking")
-	var devices := {"europe:tab:rankings": "the stage has no RANKINGS tab"}
+	var devices := {"europe:tab:rankings": "the stage has no RANKINGS tab",
+		"statjump:club.uefa_five_year:continent": "the rankings tab lost its leaderboard door"}
 	for touch in [false, true]:
 		fake.touch = touch
 		view["touch"] = touch
@@ -256,6 +257,13 @@ func test_the_rankings_tab_names_both_horizons() -> void:
 		var ids := _ids(items)
 		for door in devices.keys():
 			assert_true(ids.has(str(door)), str(devices[door]))
+		for item in items:
+			if str((item as Dictionary).get("id", "")) != "statjump:club.uefa_five_year:continent":
+				continue
+			var rect: Rect2 = (item as Dictionary)["rect"]
+			assert_lte(rect.end.x, vp.x - 24.0 + 0.01,
+				"the leaderboard door ran off the sheet at %s" % vp)
+			assert_gte(rect.size.y, 44.0, "the leaderboard door is under a finger at %s" % vp)
 		var ranked := 0
 		for item in items:
 			if str(item.get("kind", "")) != "eu_rank":

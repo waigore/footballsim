@@ -123,6 +123,8 @@ func refresh() -> void:
 		body_top = LeagueTableChrome.header_h(vp)
 	var content: Array = screen.body.set_sheet(items, vp, screen.mode != screen._last_mode,
 		bottom_bar(items, view, vp), body_top)
+	if screen.mode == LeagueScreen.MODE_STATS:
+		screen.sheets.stats.apply_focus_scroll(screen)
 	screen.body.cue = pose.cue()
 	screen.body.layout_cue()
 	var fonts: Dictionary = UiChrome.fonts()
