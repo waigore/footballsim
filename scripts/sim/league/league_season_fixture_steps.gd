@@ -16,6 +16,7 @@ static func build_for_context(ctx: Dictionary, cid: String, index: int) -> Dicti
 	var fixtures := build_fixtures(str(ctx["saved_mode"]), comp_rules,
 		int(ctx["seed"]) + index * 97, cid, int(info.get("years", 0)))
 	if fixtures.is_empty():
+		NewsIngest.quiet = false
 		return {"ok": false, "error": "the fixtures could not be built for %s" % cid}
 	comp_rules["season_start"] = str(fixtures[0]["kickoff"])
 	comp_rules["season_end"] = str(fixtures[fixtures.size() - 1]["kickoff"])

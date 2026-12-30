@@ -120,7 +120,6 @@ static func finish_create(screen: Object, job: LeagueBusyJob) -> void:
 	screen.set("overwrite_drop", [])
 	var created: LeagueSeason = job.result as LeagueSeason
 	if created == null:
-		NewsIngest.quiet = false
 		screen.state.wizard["error"] = job.error if job.error != "" \
 			else "The season could not be created."
 		screen.mode = screen.MODE_WIZARD
