@@ -1,3 +1,4 @@
+class_name GdToolsCoverage
 extends Node
 
 ## Coverage tracker autoload for gd-tools.
@@ -15,29 +16,17 @@ extends Node
 ## collects coverage while a human plays. The JSON output matches the
 ## post-run hook contract exactly.
 
-const TRACKER_NAME = "_GDTCoverage"
+## Shared instrumentation core (branch validation, operand wrapping,
+## header scanning, tracker injection, short-circuit derivation,
+## payload assembly, atomic writes). The native collector preloads
+## the same module; this autoload only owns playtest-vs-hook lifecycle.
+const CORE := preload("res://addons/gd-tools-coverage/coverage_core.gd")
 
-## Every branch_type this collector knows how to measure. A plan that
-## carries anything else was produced by a newer plan generator than
-## this collector implements; instrumenting it would silently
-## mis-measure the unknown arms, so the plan is rejected instead.
-const KNOWN_BRANCH_TYPES: Array[String] = [
-	"if_true",
-	"elif_true",
-	"if_false",
-	"loop_body",
-	"match_case",
-	"ternary_true",
-	"ternary_false",
-	"and_site",
-	"and_right",
-	"and_short",
-	"or_site",
-	"or_right",
-	"or_short",
-	"assert_true",
-	"assert_false",
-]
+## Tracker symbol injected into instrumented source. A ``class_name``
+## static callable (not the ``_GDTCoverage`` autoload singleton) so
+## instrumented ``static func`` bodies compile: autoload singleton
+## lookup is not available inside static functions.
+const TRACKER_NAME = "GdToolsCoverage"
 
 const PLAYTEST_ENV = "GD_TOOLS_COVERAGE_PLAYTEST"
 
@@ -45,10 +34,16 @@ const PLAYTEST_INTERVAL_ENV = "GD_TOOLS_COVERAGE_PLAYTEST_INTERVAL"
 
 const DEFAULT_PLAYTEST_INTERVAL: float = 5.0
 
-var _hits: Dictionary = {}
-var _derived: Dictionary = {}
+## Hit storage is class-level (static) so the ``GdToolsCoverage.hit``
+## static entrypoints used by instrumented code — including inside
+## ``static func`` bodies, where the autoload node is unreachable —
+## record into exactly the storage the ``_GDTCoverage`` instance
+## reads via ``get_hits()``. Instance methods below access the same
+## static dictionaries.
+static var _hits: Dictionary = {}
+static var _derived: Dictionary = {}
 
-var _active: bool = false
+static var _active: bool = false
 
 var _plan: Dictionary = {}
 
@@ -92,18 +87,16 @@ func _ready() -> void:
 	# via set_active(true) after all autoloads have initialized.
 
 
-func hit(file_id: int, line_id: int) -> void:
-	# Single bool check for minimal overhead when inactive.
+static func hit(file_id: int, line_id: int) -> void:
+	# Single bool check for minimal overhead when inactive. Static so
+	# instrumented `static func` bodies can record hits before (and
+	# without) any autoload instance being reachable.
 	if not _active:
 		return
-	if not _hits.has(file_id):
-		_hits[file_id] = {}
-	if not _hits[file_id].has(line_id):
-		_hits[file_id][line_id] = 0
-	_hits[file_id][line_id] += 1
+	CORE.record_hit(_hits, file_id, line_id)
 
 
-func hit_ret(file_id: int, line_id: int, value: Variant) -> Variant:
+static func hit_ret(file_id: int, line_id: int, value: Variant) -> Variant:
 	## Record one instrumented hit and pass the tracked value through.
 	##
 	## Injected around ternary operands and boolean-operator sites/right
@@ -113,7 +106,7 @@ func hit_ret(file_id: int, line_id: int, value: Variant) -> Variant:
 	return value
 
 
-func hit_bool(file_id: int, true_id: int, false_id: int, value: Variant) -> Variant:
+static func hit_bool(file_id: int, true_id: int, false_id: int, value: Variant) -> Variant:
 	## Record exactly one boolean-arm hit and pass the value through.
 	##
 	## Injected around assert conditions: the condition's truth decides
@@ -228,23 +221,9 @@ func _write_playtest_snapshot(final: bool = false) -> void:
 
 func _build_coverage_json(hits: Dictionary, omitted: Array = []) -> Dictionary:
 	# Matches the post-run hook output contract exactly so every
-	# reporter consumes playtest sessions unchanged.
-	var files: Array = []
-	_derive_short_hits(hits)
-	for file_id in hits:
-		var file_hits: Dictionary = hits[file_id]
-		var hits_dict: Dictionary = {}
-		for line_id in file_hits:
-			hits_dict[str(line_id)] = file_hits[line_id]
-		files.append({"file_id": int(file_id), "hits": hits_dict})
-	var data := {
-		"version": 1,
-		"generated_at": Time.get_datetime_string_from_system(true, false) + "Z",
-		"files": files
-	}
-	if not omitted.is_empty():
-		data["omitted"] = omitted
-	return data
+	# reporter consumes playtest sessions unchanged. Payload assembly
+	# and short-circuit derivation live in the shared core.
+	return CORE.build_coverage_json(hits, omitted, _derived)
 
 
 func _write_json(path: String, data: Dictionary) -> bool:
@@ -259,17 +238,16 @@ func _write_json(path: String, data: Dictionary) -> bool:
 			)
 			return false
 
-	var file = FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
+	# Atomic write (``.tmp`` sibling renamed over the target) via the
+	# shared core, so a killed playtest cannot leave a truncated
+	# payload that reporters would read as a valid session.
+	if not CORE.write_json_atomic(path, data):
 		_log_error(
 			"Cannot write coverage output.",
 			"Cannot open file for writing: " + path,
 			"Check file permissions and path validity."
 		)
 		return false
-
-	file.store_string(JSON.stringify(data, "  "))
-	file = null
 	return true
 
 
@@ -331,8 +309,11 @@ func _instrument_file(file_entry: Dictionary) -> bool:
 		)
 		return false
 
+	var warning_ignores: Array = file_entry.get("warning_ignores", [])
 	var original_source: String = script.source_code
-	var instrumented: String = _inject_trackers(original_source, file_id, lines)
+	var instrumented: String = _inject_trackers(
+			original_source, file_id, lines, warning_ignores
+	)
 	script.source_code = instrumented
 	var err: int = script.reload(true)
 	if err != OK:
@@ -362,194 +343,64 @@ func _instrument_file(file_entry: Dictionary) -> bool:
 func _derive_short_arms(file_id: int, lines: Array) -> void:
 	## Pair each ``<op>_short`` point with its operator's site and right
 	## point ids so coverage aggregation can derive short-circuit hits.
-	##
-	## Short-circuit arms have no span of their own: the collector records
-	## the site whenever the whole expression evaluates and the right arm
-	## whenever the right operand evaluates, so ``short = site - right``
-	## counts the evaluations the operator skipped. The plan emits each
-	## right operand immediately followed by its short arm, so pairing by
-	## most recent same-operator right is exact, including for chains.
-	var site_by_operator: Dictionary = {}
-	var last_right: Dictionary = {}
-	var pairs: Dictionary = {}
-	for entry in lines:
-		var branch_type := str(entry.get("branch_type", ""))
-		if branch_type.ends_with("_site"):
-			site_by_operator[branch_type.trim_suffix("_site")] = int(entry["id"])
-		elif branch_type.ends_with("_right"):
-			last_right[branch_type.trim_suffix("_right")] = int(entry["id"])
-		elif branch_type.ends_with("_short"):
-			var operator := branch_type.trim_suffix("_short")
-			if site_by_operator.has(operator) and last_right.has(operator):
-				pairs[int(entry["id"])] = [
-					site_by_operator[operator],
-					last_right[operator],
-				]
+	## Pairing logic lives in the shared core; this wrapper only stores
+	## the resulting pairs in the collector-owned ``_derived`` map.
+	var pairs: Dictionary = CORE._derive_short_arms(lines)
 	if not pairs.is_empty():
 		_derived[file_id] = pairs
 
 
 func _derive_short_hits(hits: Dictionary) -> void:
 	## Fold derived short-circuit arm hits into the recorded hit counts.
-	##
-	## ``short = site - right`` clamped at zero: a negative result would
-	## mean the wrap double-fired, which is a defect, not a measurement.
-	for file_id in _derived:
-		if not hits.has(file_id):
-			continue
-		var pairs: Dictionary = _derived[file_id]
-		for short_id in pairs:
-			var site_hits := int(hits[file_id].get(pairs[short_id][0], 0))
-			var right_hits := int(hits[file_id].get(pairs[short_id][1], 0))
-			var short_hits := maxi(0, site_hits - right_hits)
-			if short_hits > 0:
-				hits[file_id][short_id] = short_hits
+	CORE._derive_short_hits(hits, _derived)
+
+
+# === Shared instrumentation delegations ===
+
+# The implementations live in coverage_core.gd; these thin static
+# wrappers keep the collector's historical helper names callable
+# (including via the _GDTCoverage instance) and pin the tracker
+# symbol to GdToolsCoverage.
 
 
 static func _extract_indent(line: String) -> String:
-	var indent: String = ""
-	for c in line:
-		if c == " " or c == "\t":
-			indent += c
-		else:
-			break
-	return indent
+	return CORE._extract_indent(line)
 
 
-static func _detect_body_indent(source_lines: PackedStringArray, pattern_index: int) -> String:
-	# Scan lines after the pattern line to find the next non-empty line
-	# and use its indentation as the body indent.
-	var i: int = pattern_index + 1
-	while i < source_lines.size():
-		var line: String = source_lines[i]
-		if not line.strip_edges().is_empty():
-			return _extract_indent(line)
-		i += 1
-	# Fallback: if no non-empty line found, use the pattern indent plus one tab.
-	return _extract_indent(source_lines[pattern_index]) + "\t"
+static func _detect_body_indent(
+		source_lines: PackedStringArray, pattern_index: int
+) -> String:
+	return CORE._detect_body_indent(source_lines, pattern_index)
 
 
-static func _inject_trackers(source: String, file_id: int, lines: Array) -> String:
-	var wrapped := _wrap_expression_operands(source, file_id, lines)
-	var source_lines: PackedStringArray = wrapped.split("\n")
-	var sorted_lines: Array = lines.duplicate(true)
-	sorted_lines.sort_custom(func(a, b): return int(a["line"]) > int(b["line"]))
-	for entry in sorted_lines:
-		# Ternary and boolean-operator arms are instrumented by wrapping
-		# their operand text (see _wrap_expression_operands); a
-		# line-inserted hit() on the shared anchor line fires both arms
-		# in lockstep and can never report an uncovered arm.
-		if entry.get("operand_span") != null:
-			continue
-		# Short-circuit arms are derived at aggregation as site - right; a
-		# line-inserted hit() would fire whenever the statement runs
-		# rather than when the operator skipped its right operand.
-		if str(entry.get("branch_type", "")).ends_with("_short"):
-			continue
-		var target_line_num: int = int(entry["line"])
-		var line_id: int = int(entry["id"])
-		var target_index: int = target_line_num - 1
-		if target_index < 0 or target_index >= source_lines.size():
-			continue
-		var target_line: String = source_lines[target_index]
-		var branch_type = entry.get("branch_type", "")
-		if branch_type == null:
-			branch_type = ""
-		var insert_index: int
-		var indent: String
-		if branch_type in ["match_case", "if_false", "elif_true"]:
-			# Inject AFTER the branch line (inside the body).
-			# match_case patterns, else: and elif: lines must have trackers
-			# placed inside their body — injecting before these lines would
-			# insert a statement between the if/elif/else keywords, breaking
-			# the GDScript block structure (orphaned else/elif = syntax error).
-			insert_index = target_index + 1
-			indent = _detect_body_indent(source_lines, target_index)
-		else:
-			# Inject BEFORE the tracked line (existing behavior)
-			insert_index = target_index
-			indent = _extract_indent(target_line)
-		var tracker_call: String = "%s%s.hit(%d, %d)" % [indent, TRACKER_NAME, file_id, line_id]
-		source_lines.insert(insert_index, tracker_call)
-	return "\n".join(source_lines)
+static func _find_header_end(
+		source_lines: PackedStringArray, start_index: int
+) -> int:
+	return CORE._find_header_end(source_lines, start_index)
+
+
+static func _inject_trackers(
+		source: String,
+		file_id: int,
+		lines: Array,
+		warning_ignores: Array = []
+) -> String:
+	return CORE._inject_trackers(
+			source, file_id, lines, warning_ignores, TRACKER_NAME
+	)
 
 
 static func _offset_of(source: String, line: int, col: int) -> int:
-	## Absolute character offset of a 1-based line/column position, or -1.
-	var source_lines := source.split("\n")
-	if line < 1 or line > source_lines.size() or col < 1:
-		return -1
-	var offset := 0
-	for i in range(line - 1):
-		offset += source_lines[i].length() + 1
-	var target := offset + (col - 1)
-	if target > source.length():
-		return -1
-	return target
+	return CORE._offset_of(source, line, col)
 
 
-static func _wrap_expression_operands(source: String, file_id: int, lines: Array) -> String:
-	## Replace each tracked operand with a value-preserving tracker call.
-	##
-	## The plan records the source span of every ternary arm operand and
-	## boolean-operator site/right operand. Wrapping the operand records
-	## the arm's hit exactly when that operand evaluates, keeping values,
-	## evaluation order, and single evaluation intact. Line numbers are
-	## unchanged: a wrapper never adds or removes a newline, so the
-	## line-based insertion that follows stays valid.
-	##
-	## Assert conditions carry two arm ids (assert_true/assert_false)
-	## over one shared span: the pair becomes a single value-aware
-	## hit_bool wrap that records exactly one arm per evaluation.
-	var spans: Array = []
-	var assert_pairs: Dictionary = {}
-	for entry in lines:
-		var branch_type := str(entry.get("branch_type", ""))
-		var span: Variant = entry.get("operand_span")
-		if span == null:
-			continue
-		if branch_type == "assert_true" or branch_type == "assert_false":
-			var key := str(span)
-			if not assert_pairs.has(key):
-				assert_pairs[key] = {
-					"span": span,
-					"assert_true": -1,
-					"assert_false": -1,
-				}
-			assert_pairs[key][branch_type] = int(entry["id"])
-			continue
-		var start := _offset_of(source, int(span[0]), int(span[1]))
-		var end := _offset_of(source, int(span[2]), int(span[3]))
-		if start < 0 or end < 0 or start >= end or end > source.length():
-			# Fail open: an unusable span leaves the arm uninstrumented
-			# rather than corrupting the source.
-			continue
-		spans.append({"start": start, "end": end, "kind": "ret", "id": int(entry["id"])})
-	for key in assert_pairs:
-		var pair: Dictionary = assert_pairs[key]
-		if int(pair["assert_true"]) < 0 or int(pair["assert_false"]) < 0:
-			# Fail open: an incomplete pair leaves the assert uninstrumented.
-			continue
-		var span: Array = pair["span"]
-		var start := _offset_of(source, int(span[0]), int(span[1]))
-		var end := _offset_of(source, int(span[2]), int(span[3]))
-		if start < 0 or end < 0 or start >= end or end > source.length():
-			continue
-		spans.append({
-			"start": start,
-			"end": end,
-			"kind": "bool",
-			"true_id": int(pair["assert_true"]),
-			"false_id": int(pair["assert_false"]),
-		})
-	if spans.is_empty():
-		return source
-	spans.sort_custom(func(a, b):
-		if int(a["start"]) != int(b["start"]):
-			return int(a["start"]) < int(b["start"])
-		return int(a["end"]) > int(b["end"])
-	)
-	return _wrap_spans(source, file_id, spans, 0, 0, source.length())
+static func _wrap_expression_operands(
+		source: String,
+		file_id: int,
+		lines: Array,
+		tracker_name: String = TRACKER_NAME
+) -> String:
+	return CORE._wrap_expression_operands(source, file_id, lines, tracker_name)
 
 
 static func _wrap_spans(
@@ -558,51 +409,10 @@ static func _wrap_spans(
 		spans: Array,
 		index: int,
 		from: int,
-		to: int
+		to: int,
+		tracker_name: String = TRACKER_NAME
 ) -> String:
-	## Emit source[from:to] with spans[index..] wrapped in place.
-	##
-	## Spans are sorted ascending by start (outer span before inner on a
-	## tie), so a span's children are the following entries fully contained
-	## in it; they are wrapped recursively inside the operand text.
-	var result := ""
-	var cursor := from
-	var i := index
-	while i < spans.size():
-		var span: Dictionary = spans[i]
-		var start := int(span["start"])
-		var end := int(span["end"])
-		if start >= to or end > to:
-			break
-		if start < cursor:
-			i += 1
-			continue
-		var children: Array = []
-		var j := i + 1
-		while j < spans.size() and int(spans[j]["end"]) <= end:
-			children.append(spans[j])
-			j += 1
-		result += source.substr(cursor, start - cursor)
-		var operand := _wrap_spans(source, file_id, children, 0, start, end)
-		if str(span.get("kind", "ret")) == "bool":
-			result += "%s.hit_bool(%d, %d, %d, %s)" % [
-				TRACKER_NAME,
-				file_id,
-				int(span["true_id"]),
-				int(span["false_id"]),
-				operand,
-			]
-		else:
-			result += "%s.hit_ret(%d, %d, %s)" % [
-				TRACKER_NAME,
-				file_id,
-				int(span["id"]),
-				operand,
-			]
-		cursor = end
-		i = j
-	result += source.substr(cursor, to - cursor)
-	return result
+	return CORE._wrap_spans(source, file_id, spans, index, from, to, tracker_name)
 
 
 func _load_plan(path: String) -> Dictionary:
@@ -719,12 +529,9 @@ func _validate_branch_type(line_entry: Dictionary) -> bool:
 	## Loud-failure handshake: instrumenting an unknown branch type would
 	## silently mis-measure the unknown arms, so the plan is rejected
 	## instead of reporting numbers that look trustworthy but are not.
-	var branch_type: Variant = line_entry.get("branch_type")
-	if branch_type == null:
+	if CORE._validate_branch_type(line_entry):
 		return true
-	var type_name := str(branch_type)
-	if type_name.is_empty() or type_name in KNOWN_BRANCH_TYPES:
-		return true
+	var type_name := str(line_entry.get("branch_type", ""))
 	_log_error(
 		"Unsupported coverage plan.",
 		(
