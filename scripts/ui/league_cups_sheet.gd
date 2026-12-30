@@ -162,7 +162,7 @@ func _filter_chips(items: Array, full_n: int, fast_n: int, y: float, touch: bool
 			text = "FULL (%d)" % full_n
 		elif fid == "fast":
 			text = "FAST (%d)" % fast_n
-		var chosen := detail_filter == fid
+		var chosen: bool = detail_filter == fid
 		var label: String = ("• " if chosen else "") + text
 		var w: float = maxf(ChromeRhythm.width(UiTheme.bold(), label, ChipPill.READ_SIZE)
 			+ 18.0, 60.0)

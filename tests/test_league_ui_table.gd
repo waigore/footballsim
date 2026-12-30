@@ -445,6 +445,21 @@ func test_table_tabs_filter_chips_fast_tags_and_notice() -> void:
 		"the FAST filter did not select the La Liga tab")
 	assert_true(_row_item(items, "tbl:league:PL").is_empty(),
 		"the FAST filter kept the Full tab visible")
+	table.detail_filter = "all"
+	var narrow: Array = table.layout(Vector2(400.0, 820.0), view)
+	assert_false(_row_item(narrow, "tbl:filter:all").is_empty(),
+		"the narrow filter row went missing")
+	assert_lt((_row_item(narrow, "tbl:filter:all")["rect"] as Rect2).end.y,
+		(_row_item(narrow, "tbl:league:PL")["rect"] as Rect2).position.y,
+		"the narrow filter row sits beside the tabs")
+	assert_false(table.press("tbl:filter:bogus", null), "an unknown filter pressed")
+	assert_true(table.press("tbl:filter:full", null), "the FULL filter did not press")
+	items = table.layout(vp, view)
+	assert_true(bool(_row_item(items, "tbl:league:PL").get("selected", false)),
+		"the FULL filter did not select the Premier League tab")
+	assert_true(table.press("tbl:filter:all", null), "the ALL filter did not press")
+	assert_almost_eq(LeagueTableLayout.filter_h(Vector2(400.0, 820.0), true, true), 50.0, 0.01,
+		"the touch filter row height is wrong")
 	table.board.queue_free()
 
 

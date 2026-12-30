@@ -10,6 +10,28 @@ var round_sheet := LeagueCupSheet.new()
 var bracket := LeagueCupBracket.new()
 
 
+class StubFilterCup extends RefCounted:
+	var detail_filter := "all"
+
+
+class StubCupsSheet extends RefCounted:
+	var detail_filter := "all"
+
+
+class StubCupsBook extends RefCounted:
+	var cup := StubFilterCup.new()
+	var cups := StubCupsSheet.new()
+
+
+class StubCupsScreen extends Node:
+	var mode := "cups"
+	var sheets := StubCupsBook.new()
+	var refreshes := 0
+
+	func refresh() -> void:
+		refreshes += 1
+
+
 func before_all() -> void:
 	add_child(sheet.strip)
 	add_child(round_sheet.strip)
@@ -529,3 +551,55 @@ func test_cup_card_keeps_its_name_full_and_hint_clear_of_the_pill_and_chip() -> 
 		card._pill.position.x - 8.0 + 0.01,
 		"the long-name caption overlaps the stage pill")
 	card.queue_free()
+
+
+func test_fast_cups_show_filter_chips_fast_notice_and_cards() -> void:
+	sheet.detail_filter = "all"
+	var cups: Array = [_cup("FAC"), _cup("CDR")]
+	cups[1]["detail"] = "fast"
+	var items: Array = sheet.cups_layout(DESKTOP, {"cups": cups, "touch": false})
+	var ids: Array = []
+	for item in items:
+		ids.append(str((item as Dictionary).get("id", "")))
+	for id in ["cups:filter:all", "cups:filter:full", "cups:filter:fast"]:
+		assert_true(ids.has(id), "the mixed cup list lost %s" % id)
+	var labels: Array = []
+	for note in _of_kind(items, "note"):
+		labels.append(str(note.get("label", "")))
+	assert_true(str(labels).contains("FAST SIM ·"), "the mixed cup list lost its Fast notice")
+	assert_eq(_of_kind(items, "cup_card").size(), 2, "the mixed cup list dropped a card")
+	sheet.detail_filter = "fast"
+	var only_fast: Array = sheet.cups_layout(DESKTOP, {"cups": cups, "touch": false})
+	assert_eq(_of_kind(only_fast, "cup_card").size(), 1, "the FAST filter kept a Full cup")
+	sheet.detail_filter = "full"
+	var only_full: Array = sheet.cups_layout(DESKTOP, {"cups": cups, "touch": false})
+	assert_eq(_of_kind(only_full, "cup_card").size(), 1, "the FULL filter kept a Fast cup")
+	sheet.detail_filter = "all"
+
+
+func test_fast_cup_detail_shows_caption_and_notice() -> void:
+	var view := _round_view()
+	view["detail"] = "fast"
+	view["stage_name"] = "FIRST ROUND"
+	assert_true(LeagueCupSheet.caption(view).begins_with("FAST SIM"),
+		"the fast cup caption lost FAST SIM")
+	var labels: Array = []
+	for note in _of_kind(_round_open(DESKTOP, view), "note"):
+		labels.append(str(note.get("label", "")))
+	assert_true(str(labels).contains("FAST SIM ·"), "the fast cup detail lost its notice")
+
+
+func test_cup_filter_doors_route_between_cups_and_cup() -> void:
+	var screen := StubCupsScreen.new()
+	add_child(screen)
+	assert_true(LeagueCupDoors.press(screen, "cups:filter:fast"),
+		"the cup filter door was not claimed")
+	assert_eq(screen.sheets.cups.detail_filter, "fast", "the cups list did not take FAST")
+	assert_eq(screen.refreshes, 1, "the cups list did not repaint")
+	screen.mode = "cup"
+	LeagueCupDoors.press(screen, "cups:filter:full")
+	assert_eq(screen.sheets.cup.detail_filter, "full", "the cup detail did not take FULL")
+	LeagueCupDoors.press(screen, "cups:filter:nope")
+	assert_eq(screen.sheets.cup.detail_filter, "full", "an unknown filter changed the cup detail")
+	assert_eq(screen.refreshes, 2, "an unknown filter should not repaint")
+	screen.queue_free()

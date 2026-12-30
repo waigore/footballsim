@@ -286,23 +286,10 @@ func press(id: String, save: LeagueSave) -> bool:
 	return _press_mode(id.substr(9), save)
 
 
-static func _first_for(save: LeagueSave, filter: String) -> String:
-	if save == null:
-		return ""
-	for raw in save.actives:
-		var cid := str(raw)
-		if filter == "all" or save.detail_of(cid) == filter:
-			return cid
-	return ""
-
-
-func _press_filter(wanted: String, save: LeagueSave) -> bool:
+func _press_filter(wanted: String, _save: LeagueSave) -> bool:
 	if not ["all", "full", "fast"].has(wanted) or wanted == detail_filter:
 		return false
 	detail_filter = wanted
-	if save != null and wanted != "all" \
-			and (league_tab == "" or save.detail_of(league_tab) != wanted):
-		league_tab = _first_for(save, wanted)
 	return true
 
 
