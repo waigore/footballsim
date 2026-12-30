@@ -26,7 +26,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-PLAN_VERSION = 9
+PLAN_VERSION = 10
 COVERAGE_VERSION = 1
 
 
@@ -253,6 +253,39 @@ def self_test() -> int:
             shutil.move(str(inner / name), str(wrapped / name))
         if len(find_shards(nested)) != 1:
             problems.append("self-test: nested coverage artifact layout not found")
+        site_plan = {
+            "version": PLAN_VERSION,
+            "files": [{
+                "file_id": 0,
+                "path": "res://site.gd",
+                "lines": [
+                    {"line": 1, "id": 0, "type": "statement"},
+                    {"line": 1, "id": 1, "type": "site"},
+                    {"line": 1, "id": 2, "type": "branch"},
+                ],
+            }],
+        }
+        site_cov = {
+            "version": COVERAGE_VERSION,
+            "files": [{"file_id": 0, "hits": {"0": 1, "1": 1, "2": 0}}],
+        }
+        lines, hit, branches, hit_b = _summary(site_plan, site_cov)
+        if (lines, hit, branches, hit_b) != (3, 2, 1, 0):
+            problems.append(
+                f"self-test: site point counted as {branches} branches / {hit} hits, "
+                "expected 1 branch and 2 hits"
+            )
+        stale = root / "stale"
+        _write_shard(stale, "s1", [(a, 0), (b, 1)], {a: [0, 1], b: []})
+        stale_plan = _read_json(stale / "s1" / "plan.json")
+        stale_plan["version"] = 9
+        (stale / "s1" / "plan.json").write_text(json.dumps(stale_plan), encoding="utf-8")
+        try:
+            merge(stale, stale / "out")
+        except ShardMergeError:
+            pass
+        else:
+            problems.append("self-test: plan version 9 was merged instead of refused")
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
