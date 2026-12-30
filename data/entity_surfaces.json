@@ -77,7 +77,7 @@
       "players": true
     },
     {
-      "path": "scripts/ui/stats_board.gd",
+      "path": "scripts/ui/stats_board_rows.gd",
       "clubs": true,
       "players": true
     },

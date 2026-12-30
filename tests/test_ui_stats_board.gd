@@ -142,7 +142,7 @@ func test_a_matchday_row_names_its_day_its_leagues_and_its_results() -> void:
 	assert_eq((day["count"] as Label).text, "10 RESULTS", "the row lost its result count")
 	assert_true((day["marks"] as Label).visible, "the row hid its competitions")
 	assert_eq((day["marks"] as Label).text,
-		StatsBoard.competition_short(str((row["leagues"] as Array)[0])),
+		StatsBoardRows.competition_short(str((row["leagues"] as Array)[0])),
 		"the row lost its competition mark")
 
 
@@ -231,7 +231,7 @@ func test_the_matchday_and_leader_grids_follow_the_responsive_grid() -> void:
 							(cells[b] as Dictionary)["rect"] as Rect2),
 							"two %s rows overlap at %s" % [kind, vp])
 			var leaders := _of_kind(items, "leader")
-			var bands := StatsBoard.leader_bands(cell_w)
+			var bands := StatsBoardRows.leader_bands(cell_w)
 			for j in range(leaders.size()):
 				var box: Rect2 = (leaders[j] as Dictionary)["rect"]
 				var club_id := "club:ENG-C%d" % j
@@ -273,12 +273,12 @@ func test_matchday_marks_clear_the_result_count_and_hide_when_short() -> void:
 		assert_almost_eq((_of_kind(narrow, "day")[0] as Dictionary)["rect"].size.x,
 			TestUiGridProbe.cell_width(TestUiGridProbe.usable_width(Vector2(300, 600)), 1),
 			0.01, "the narrow day row left its cell")
-	var wide_bands := StatsBoard.leader_bands(500.0)
+	var wide_bands := StatsBoardRows.leader_bands(500.0)
 	assert_almost_eq(float(wide_bands["name_w"]), 220.0, 0.01, "the leader name band drifted")
 	assert_almost_eq(float(wide_bands["club_x"]), 252.0, 0.01, "the leader club band drifted")
 	assert_almost_eq(float(wide_bands["club_w"]), 208.0, 0.01, "the leader club room drifted")
 	assert_almost_eq(float(wide_bands["value_right"]), 490.0, 0.01, "the leader value edge drifted")
-	var tight := StatsBoard.leader_bands(300.0)
+	var tight := StatsBoardRows.leader_bands(300.0)
 	assert_almost_eq(float(tight["name_w"]), 140.0, 0.01, "the narrow leader name floor drifted")
 	assert_almost_eq(float(tight["club_w"]), 88.0, 0.01, "the narrow leader club room drifted")
 
