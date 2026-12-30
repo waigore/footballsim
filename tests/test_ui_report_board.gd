@@ -6,17 +6,21 @@ const PHONE := Vector2(913, 411)
 const VIEWPORTS := [DESKTOP, PHONE]
 
 var sheet := LeagueReportSheet.new()
+var chrome := LeagueChromeView.new()
 
 
 func before_all() -> void:
 	sheet.board.names = sheet.names
 	sheet.board.hints = sheet.hints
 	add_child(sheet.report_layer())
+	add_child(chrome)
 
 
 func after_all() -> void:
 	if is_instance_valid(sheet.board):
 		sheet.board.queue_free()
+	if is_instance_valid(chrome):
+		chrome.queue_free()
 
 
 func _fixture(played: bool = true) -> Dictionary:
@@ -49,6 +53,18 @@ func _roundup_view() -> Dictionary:
 		"touch": false}
 
 
+func _summary_view(caption: String = "CHAMPIONSHIP · FAST SIM") -> Dictionary:
+	var fx := _fixture(true)
+	fx["summary_only"] = 1
+	fx["competition_id"] = "CH"
+	fx["events"] = []
+	return {"fixture": fx, "events": [], "highlights": [], "interests": [],
+		"player_interests": [], "roundup": [], "day": "2026-08-15", "touch": false,
+		"summary_only": true, "summary_caption": caption,
+		"summary_note": LeagueReportView.SUMMARY_NOTE, "match_story": {},
+		"clip_loading": false}
+
+
 func _rich_roundup_view() -> Dictionary:
 	var first := _fixture(true)
 	first["competition_id"] = "premier_league"
@@ -77,6 +93,21 @@ func _open(vp: Vector2, view: Dictionary) -> Array:
 	var items: Array = sheet.layout(vp, view)
 	sheet.board.size = vp
 	return items
+
+
+func _chrome_labels(view: Dictionary, vp: Vector2 = DESKTOP) -> Array:
+	sheet.hints.clear()
+	chrome.size = vp
+	chrome.begin()
+	chrome.rect(Rect2(Vector2.ZERO, vp), Color(0.008, 0.014, 0.018, 0.94))
+	sheet.draw_chrome(chrome, vp, UiChrome.fonts(), view, sheet.hints)
+	chrome.end()
+	var out: Array = []
+	for child in chrome.get_children():
+		var node := child as Control
+		if node != null and node.visible and node is Label:
+			out.append((node as Label).text)
+	return out
 
 
 func _pool(kind: String) -> Array:
@@ -326,3 +357,75 @@ func test_a_void_report_names_both_sides_short() -> void:
 		_open(vp, view)
 		assert_eq(sheet.board._date.text, "VOID · BOTH SIDES SHORT",
 			"the header did not name the void at %s" % vp)
+
+
+func test_a_summary_only_report_renders_cleanly_on_desktop_and_phone() -> void:
+	for vp in VIEWPORTS:
+		var view := _summary_view()
+		view["touch"] = vp == PHONE
+		var items := _open(vp, view)
+		var notes: Array = []
+		for item in items:
+			var kind := str((item as Dictionary).get("kind", ""))
+			assert_ne(kind, "event", "a summary report laid out an event row at %s" % vp)
+			assert_ne(kind, "play", "a summary report laid out a clip button at %s" % vp)
+			if kind == "summary":
+				notes.append(item)
+		assert_eq(notes.size(), 1, "a summary report laid out no note at %s" % vp)
+		var rect: Rect2 = (notes[0] as Dictionary)["rect"]
+		assert_almost_eq(rect.position.x, 24.0, 0.01, "the summary note left the gutter at %s" % vp)
+		assert_almost_eq(rect.end.x, vp.x - 24.0, 0.01, "the summary note ran wide at %s" % vp)
+		var lines: Array = MatchStoryBlock.wrap_lines(LeagueReportView.SUMMARY_NOTE,
+			vp.x - 48.0)
+		assert_almost_eq(rect.size.y,
+			float(maxi(lines.size(), 1)) * MatchStoryBlock.line_height(), 0.01,
+			"the summary note rect did not fit its wrapped lines at %s" % vp)
+		assert_true(sheet.board._summary.visible, "the summary note was not painted at %s" % vp)
+		assert_eq(sheet.board._summary.text, LeagueReportView.SUMMARY_NOTE,
+			"the summary note lost its copy at %s" % vp)
+		assert_eq(sheet.board._summary.position, rect.position,
+			"the summary note moved off its rect at %s" % vp)
+		assert_eq(sheet.board._summary.size, rect.size,
+			"the summary note lost its size at %s" % vp)
+		assert_true(sheet.board._home.visible and sheet.board._away.visible
+			and sheet.board._score.visible, "the summary report lost its header at %s" % vp)
+		assert_true(sheet.board._date.visible, "the summary report lost its date at %s" % vp)
+		assert_eq(sheet.board._date.text, "15/AUG/2026", "the summary date changed at %s" % vp)
+		for cap in sheet.board._captions:
+			assert_false((cap as Control).visible,
+				"a summary report drew an event column caption at %s" % vp)
+		assert_eq(_shown(_pool("play")).size(), 0,
+			"a summary report drew a clip button at %s" % vp)
+		assert_eq(_shown(sheet.board.strip._lines).size(), 0,
+			"a summary report drew an event line at %s" % vp)
+
+
+func test_a_summary_report_header_names_the_fast_sim_caption() -> void:
+	for vp in VIEWPORTS:
+		var view := _summary_view()
+		view["touch"] = vp == PHONE
+		var labels := _chrome_labels(view, vp)
+		assert_true(labels.has("MATCH REPORT"), "the summary header lost its kicker at %s" % vp)
+		assert_true(labels.has("CHAMPIONSHIP · FAST SIM"),
+			"the summary header lost its FAST SIM caption at %s: %s" % [vp, labels])
+		var normal := _single_view()
+		normal["touch"] = vp == PHONE
+		var plain := _chrome_labels(normal, vp)
+		assert_false(plain.has("CHAMPIONSHIP · FAST SIM"),
+			"a full report showed a summary caption at %s" % vp)
+
+
+func test_a_summary_scoreline_names_extra_time_and_penalties() -> void:
+	var fx := _fixture(true)
+	fx["home_goals"] = 1
+	fx["away_goals"] = 1
+	fx["extra_time"] = 1
+	var view := _summary_view()
+	view["fixture"] = fx
+	_open(DESKTOP, view)
+	assert_eq(sheet.board._score.text, "1 – 1  AET", "an extra-time summary lost its AET tag")
+	fx["pens_home"] = 4
+	fx["pens_away"] = 3
+	_open(DESKTOP, view)
+	assert_eq(sheet.board._score.text, "1 – 1  (4–3 PENS)",
+		"a penalty summary lost its shootout score")

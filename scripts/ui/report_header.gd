@@ -52,15 +52,19 @@ static func show(
 		hints.add(DateHints.strip(UiTheme.medium(), label, Vector2(24.0, date_y),
 			ReportChrome.DATE_SIZE), date)
 	var story_h := float(view.get("story_height", 0.0))
-	_show_captions(captions, fx, board.size, bold, interest, names,
-		MatchStoryBlock.caption_shift(story_h) + shift)
-	EntityLabel.settle_flags(board, 4)
+	var summary := bool(view.get("summary_only", false))
+	if not summary:
+		_show_captions(captions, fx, board.size, bold, interest, names,
+			MatchStoryBlock.caption_shift(story_h) + shift)
+	EntityLabel.settle_flags(board, 2 if summary else 4)
 
 
 static func scoreline(fx: Dictionary) -> String:
 	var score := "%d – %d" % [int(fx.get("home_goals", 0)), int(fx.get("away_goals", 0))]
 	if int(fx.get("pens_home", -1)) >= 0:
 		score += "  (%d–%d PENS)" % [int(fx.get("pens_home", 0)), int(fx.get("pens_away", 0))]
+	elif bool(fx.get("extra_time", false)):
+		score += "  AET"
 	return score
 
 

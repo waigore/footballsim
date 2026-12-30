@@ -93,18 +93,9 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		board.settle(items, vp)
 		return items
 	var report := {"fixture": view.get("fixture", {}), "events": view.get("events", [])}
-	var clips := {}
-	for row in view.get("highlights", []):
-		clips[int(row.get("goal_index", -1))] = row
-	var numbered: Array = []
-	var goal := 0
-	var fx: Dictionary = view.get("fixture", {})
-	for e in LeagueRoundup.lines(report):
-		var ordinal := -1
-		if LeagueRoundup.is_goal(e):
-			ordinal = goal
-			goal += 1
-		numbered.append({"event": e, "goal": ordinal, "fx": fx})
+	var plan := _numbered(report, view)
+	var clips: Dictionary = plan["clips"]
+	var numbered: Array = plan["numbered"]
 
 
 	var head_shift := 0.0
@@ -122,6 +113,8 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		items.append(story_block["item"])
 	var places := columns(vp)
 	var top := events_top(story_h, head_shift)
+	if bool(view.get("summary_only", false)) and str(view.get("summary_note", "")) != "":
+		items.append(_summary_note_item(view, vp, top))
 	var cursors := {"home": top, "away": top}
 	var row_h := row_h()
 	var clip_h := clip_h()
@@ -148,6 +141,31 @@ func report_layer() -> Control:
 	return board
 
 
+static func _summary_note_item(view: Dictionary, vp: Vector2, top: float) -> Dictionary:
+	var note := str(view.get("summary_note", ""))
+	var width := maxf(vp.x - 48.0, 1.0)
+	var lines: Array = MatchStoryBlock.wrap_lines(note, width)
+	var height := float(maxi(lines.size(), 1)) * MatchStoryBlock.line_height()
+	return {"id": "", "kind": "summary", "label": note,
+		"rect": Rect2(24.0, top, width, height)}
+
+
+static func _numbered(report: Dictionary, view: Dictionary) -> Dictionary:
+	var clips := {}
+	for row in view.get("highlights", []):
+		clips[int(row.get("goal_index", -1))] = row
+	var numbered: Array = []
+	var goal := 0
+	var fx: Dictionary = view.get("fixture", {})
+	for e in LeagueRoundup.lines(report):
+		var ordinal := -1
+		if LeagueRoundup.is_goal(e):
+			ordinal = goal
+			goal += 1
+		numbered.append({"event": e, "goal": ordinal, "fx": fx})
+	return {"clips": clips, "numbered": numbered}
+
+
 # gd-tools: no cover start
 
 func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
@@ -163,6 +181,8 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 
 		right = LeagueExtra.primary_rect(vp, 140.0,
 			bool(view.get("touch", false))).size.x + 12.0
+	else:
+		caption = str(view.get("summary_caption", ""))
 	LeagueExtra.header(c, vp, fonts, kicker, caption, right, true,
 		bool(view.get("touch", false)))
 

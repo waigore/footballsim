@@ -145,6 +145,15 @@ func test_a_july_league_catch_up_settles_fixtures_tables_form_and_stats() -> voi
 		"a generated save claimed seeded real scores")
 	assert_true(int(summary.get("fast_sim", 0)) > 0, "the catch-up ran no fast simulation")
 	_assert_catchup_green(season, SeasonStart.epoch("europe"))
+	var summary_fx := PLDatabase.row(
+		"SELECT id FROM league_fixture WHERE summary_only = 1 ORDER BY id LIMIT 1;")
+	assert_false(summary_fx.is_empty(), "the catch-up left no summary-only fixture")
+	if not summary_fx.is_empty():
+		var catchup_report: Dictionary = season.report(str(summary_fx["id"]))
+		assert_true(bool(catchup_report.get("summary_only", false)),
+			"a catch-up report lost its summary-only flag")
+		assert_eq(str(catchup_report.get("summary_caption", "")), "CATCH-UP · SUMMARY",
+			"a catch-up report lost its catch-up caption")
 	var table_sql := (
 		"SELECT club_id, played, won, drawn, lost, gf, ga, points, home_played, home_won, "
 		+ "home_drawn, home_lost, home_gf, home_ga, away_played, away_won, away_drawn, "
