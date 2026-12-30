@@ -45,6 +45,8 @@ deferred table may only name them.
 | C-DEAL-02 | `signed`, money, contract, registration and the `signed` deal event commit in one transaction; news is a projection written after commit. | A, C |
 | C-DEAL-03 | At most one live deal per player. | A |
 | C-DEAL-04 | Every signed deal leaves the player at the buying club: `player.club_id = to_club_id` at signing and after. | A |
+| C-CLAUSE-01 | An AI opening or joining permanent bid for a player whose contract in force when the bid opened had a positive release clause R never has fee > R; the opening fee is `min(ordinary fee, R)`. Exception: when joining an open war where another club already has an active bid at or above R, the AI may bid up to its ordinary fee, still bounded by valuation × `min(bid multiplier, need ceiling)` and `85%` of budget. | A, B |
+| C-CLAUSE-02 | For every stored `market_bid` row, `clause_met = 1` exactly when the player's release clause R on the contract in force when the bid opened is positive and the stored fee `>= R`; a join or raise that changes the fee recomputes `clause_met`. | A, B |
 | C-ELIG-01 | Selectable implies a registration row that is not `ineligible`, `pending` or `unlisted`. | A |
 | C-ELIG-02 | League fixtures never cup-tie; one domestic cup never bars another; single-match supercups never cup-tie. | A, C |
 | C-ELIG-03 | Cup-tied appearance iff pitch entry (starter or used substitute); unused bench and friendlies do not count; AUTO and WATCH agree. | A, B |
@@ -106,6 +108,7 @@ deferred table may only name them.
 | C-NEWS-03 | One move per saga: every event of one saga describes the same seller, buyer and player move (per-row perspective may permute the two clubs); the rendered direction is seller → buyer. | A, B |
 | C-NEWS-04 | Null-safe render: no rendered Interest News detail contains `<null>`, an empty counterparty arrow, or a lone `→`; club-only events render club-only prose. | A |
 | C-NEWS-05 | Per-saga dedupe: each `UNREGISTERED` stage with deal/war context keeps a saga-scoped dedupe key, so two different deals for the same player and club that both fail registration yield two `UNREGISTERED` stages (one per saga key). | A |
+| C-FAST-01 | Fast transfer-window checkpoints are idempotent per association and window marker, deterministic for the save seed, association and window id, only move players between Fast clubs and free agents (never from Full clubs or players in a live deal, war or loan), leave every moved player at one club with a unique 1..99 shirt number, an active contract at the destination and the prior contract marked moved, write zero deal, ledger, war or bid rows, and leave every selling Fast club with at least 18 senior players and 2 senior goalkeepers. | A |
 
 ## Tier A: the runtime oracle
 
@@ -137,7 +140,7 @@ sandbox and the suite turn off so a planted breach is reported, not fatal.
 **Proving it is not vacuous.** `tests/test_market_constraints.gd` plants a
 breach for every tiered ID and asserts the ID is reported; without the plant
 the same scan is clean. Every plant lives once in `data/market_plants.json`
-(69 plants) and is loaded by `MarketPlants`, so the sandbox, the fuzz verb, the
+(79 plants) and is loaded by `MarketPlants`, so the sandbox, the fuzz verb, the
 suite and the Alloy gate share one name per defect. One plant, `control_noop`,
 is flagged `miss`: its SQL touches only `deal.war_id`, a column no family
 reads, so it must never report its id — the must-miss control that proves the
@@ -190,11 +193,11 @@ five statements; everything that needs a club-wide measure (C-AMORT-02,
 C-FFP-01, C-FFP-03, C-WAGE-*) runs at the rollover instead.
 
 **Tier B and C.** The seeded fuzz (`market_sim fuzz`) covers one `wage_budget`
-refusal, one forced wage override, one arrears refusal and one completeness
-exemption, and the run fails when any is missing. The Alloy model declares
-`C-WAGE-*` and `C-ARREARS-*` on their own small signatures; `broken/wage_skipped.als`
-and `broken/arrears_ignored.als` must each yield a counterexample, or the tier-2
-Alloy job fails.
+refusal, one forced wage override, one arrears refusal, one completeness
+exemption and one release-clause bid, and the run fails when any is missing.
+The Alloy model declares `C-WAGE-*` and `C-ARREARS-*` on their own small
+signatures; `broken/wage_skipped.als` and `broken/arrears_ignored.als` must
+each yield a counterexample, or the tier-2 Alloy job fails.
 
 **C-FFP-02 is now complete.** `MarketFFP.projected_cost` costs the amortisation,
 the wage, the agent fee, the signing bonus, solidarity and training; the commit
@@ -220,6 +223,15 @@ oracle edits; the fuzz never enters the merge gate.
 ### News scope
 
 The `news` oracle scans transfer `interest_event` rows with their deal/war context and the saga copy render. It proves `C-NEWS-01..05`; the seeded fuzz covers `C-NEWS-01..03`, and the five news plants in the corpus (`news_saga_key_split`, `news_unregistered_without_saga_stage`, `news_saga_foreign_move`, `news_render_null_name`, `news_unregistered_shared_dedupe`) prove each predicate is caught.
+
+### Clause scope
+
+The `world` oracle scans stored `market_bid` rows against the release clause
+on the contract that covered the bid's opening day. `C-CLAUSE-01` catches a
+permanent bid above the clause with no earlier rival at the clause (a raised
+bid is exempt); `C-CLAUSE-02` catches a stale `clause_met`. The seeded fuzz
+runs one clause war, and the plants `clause_open_above` and `clause_met_stale`
+prove each predicate is caught.
 
 ## Tier C: the Alloy model
 

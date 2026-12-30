@@ -425,6 +425,16 @@
       "cited_by": []
     },
     {
+      "id": "C-CLAUSE-01",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-CLAUSE-02",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
       "id": "C-DEV-01",
       "owner": "development",
       "cited_by": []
@@ -1699,6 +1709,11 @@
         "season-geometry",
         "availability"
       ]
+    },
+    {
+      "id": "C-FAST-01",
+      "owner": "market",
+      "cited_by": []
     },
     {
       "id": "C-ROLL-04",

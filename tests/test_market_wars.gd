@@ -558,3 +558,33 @@ func test_war_guards_refuse_without_side_effects() -> void:
 	MarketWars.withdraw(live_id, _club(2), DATE, "alone")
 	assert_eq(str(MarketWars.withdraw(live_id, _club(2), DATE).get("state", "")),
 		MarketWars.COLLAPSED, "a second withdraw on an empty war drifted")
+
+
+func test_war_bids_derive_clause_met_on_open_join_and_raise() -> void:
+	var season = _fresh("War Clause Met")
+	var seller := _club(0)
+	var player := _player_at(seller)
+	PLDatabase.execute(
+		"UPDATE player_contract SET release_clause = 1000000 WHERE player_id = ? "
+		+ "AND status = 'active';", [player])
+	var open_terms := _terms(player, 400_000)
+	open_terms["clause_met"] = 1
+	var opened_war := MarketWars.open(season.save, _club(1), player, open_terms, DATE)
+	var war_id := str(opened_war.get("war", ""))
+	assert_true(war_id != "", "the clause war did not open: %s" % str(opened_war))
+	assert_eq(int(MarketWarRecords.active_bid(war_id, _club(1)).get("clause_met", -1)), 0,
+		"an opening below-clause bid kept a stale clause_met")
+	var join_terms := _terms(player, 500_000)
+	join_terms["clause_met"] = 1
+	var joined := MarketWars.join(war_id, _club(2), join_terms, DATE)
+	assert_eq(str(joined.get("action", "")), "joined", "the second club did not join")
+	assert_eq(int(MarketWarRecords.active_bid(war_id, _club(2)).get("clause_met", -1)), 0,
+		"a joining below-clause bid kept a stale clause_met")
+	MarketWars.raise(war_id, _club(1), {"fee": 1_200_000}, DATE)
+	var raised := MarketWarRecords.active_bid(war_id, _club(1))
+	assert_eq(int(raised.get("fee", 0)), 1_200_000, "the raise did not move the fee")
+	assert_eq(int(raised.get("clause_met", -1)), 1,
+		"a raise to the clause did not recompute clause_met")
+	MarketWars.raise(war_id, _club(2), {"fee": 900_000, "clause_met": 1}, DATE)
+	assert_eq(int(MarketWarRecords.active_bid(war_id, _club(2)).get("clause_met", -1)), 0,
+		"a raise below the clause kept a stale clause_met")
