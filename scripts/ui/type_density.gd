@@ -5,7 +5,7 @@ extends RefCounted
 const MAX := 4.0
 
 static func window_stretch(view: Viewport) -> float:
-	if view == null or not DisplayCaps.can_read_frame():
+	if view == null:
 		return 1.0
 	var visible: Vector2 = view.get_visible_rect().size
 	var window := DisplayCaps.window_size()

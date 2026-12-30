@@ -216,6 +216,16 @@ func test_a_headless_run_uses_the_stock_path() -> void:
 	assert_almost_eq(TypeDensity.apply(null, 2.19), 0.0, 0.001, "a missing viewport was given a density")
 	host.queue_free()
 
+func test_headless_window_metrics_use_the_reference_frame() -> void:
+	var before := DisplayServer.window_get_size()
+	var fallback := Vector2(ChromeDensity.REF_H * 16.0 / 9.0, ChromeDensity.REF_H)
+	assert_eq(ChromeDensity.window_points(), fallback,
+		"the default headless window invented a chrome frame")
+	DisplayServer.window_set_size(Vector2i(1280, 720))
+	assert_eq(ChromeDensity.window_points(), Vector2(1280.0, 720.0),
+		"a resized headless window lost its frame")
+	DisplayServer.window_set_size(before)
+
 func test_a_viewport_with_no_size_reports_no_stretch() -> void:
 	var host := Node2D.new()
 	add_child(host)
