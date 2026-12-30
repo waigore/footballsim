@@ -309,7 +309,7 @@ func test_touch_table_rows_are_finger_sized() -> void:
 		var r: Rect2 = row["rect"]
 		assert_gte(r.size.y, 48.0, "a touch row is shorter than 48 units")
 		if not previous.is_empty() and int(row["index"]) == int(previous["index"]) + 1:
-			assert_almost_eq(r.position.y - (previous["rect"] as Rect2).position.y, WikiBody.TAP_ROW_H, 0.01,
+			assert_almost_eq(r.position.y - (previous["rect"] as Rect2).position.y, WikiBodyLayout.TAP_ROW_H, 0.01,
 				"two touch rows in one table do not share the finger pitch")
 		previous = row
 

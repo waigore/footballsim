@@ -2,28 +2,6 @@ class_name WikiBody
 extends Control
 
 
-const MARGIN := WikiBodyLayout.MARGIN
-const COMPACT_MARGIN := WikiBodyLayout.COMPACT_MARGIN
-const GAP := WikiBodyLayout.GAP
-const COMPACT_GAP := WikiBodyLayout.COMPACT_GAP
-const SECTION_H := WikiBodyLayout.SECTION_H
-const SECTION_COMPACT_H := WikiBodyLayout.SECTION_COMPACT_H
-const NOTE_H := WikiBodyLayout.NOTE_H
-const KV_H := WikiBodyLayout.KV_H
-const BAR_H := WikiBodyLayout.BAR_H
-const SPARK_H := WikiBodyLayout.SPARK_H
-const SPARK_COMPACT_H := WikiBodyLayout.SPARK_COMPACT_H
-const CURVE_H := WikiBodyLayout.CURVE_H
-const CURVE_COMPACT_H := WikiBodyLayout.CURVE_COMPACT_H
-const MINI_CURVE_H := WikiBodyLayout.MINI_CURVE_H
-const MINI_CURVE_COMPACT_H := WikiBodyLayout.MINI_CURVE_COMPACT_H
-const CHIP_H := WikiBodyLayout.CHIP_H
-const GRID_HEAD := WikiBodyLayout.GRID_HEAD
-const GRID_ROW := WikiBodyLayout.GRID_ROW
-const GRID_COMPACT_ROW := WikiBodyLayout.GRID_COMPACT_ROW
-const DOOR_H := WikiBodyLayout.DOOR_H
-const TAP_ROW_H := WikiBodyLayout.TAP_ROW_H
-
 var f_bold: FontFile
 var f_med: FontFile
 var f_body: FontFile

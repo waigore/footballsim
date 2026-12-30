@@ -1299,6 +1299,8 @@ func test_wiki_body_delegates_its_hit_testing() -> void:
 	for helper in ["func _head_door(", "func _action_hit(", "func _content_point("]:
 		assert_eq(text.find(helper), -1, "WikiBody still owns %s" % helper)
 	assert_true(text.contains("WikiBodyHits.button_id("), "WikiBody lost its hit-test owner")
+	assert_eq(text.find("const SECTION_H := WikiBodyLayout"), -1,
+		"WikiBody still forwards a layout constant")
 	var owner := FileAccess.get_file_as_string("res://scripts/ui/wiki_body_hits.gd")
 	assert_true(owner.contains("static func button_id("), "WikiBodyHits lost the door lookup")
 	assert_true(owner.contains("static func head_rect("), "WikiBodyHits lost the sticky head")
