@@ -150,21 +150,21 @@ static func _pick_y(pa: PackedFloat64Array, gx: int, uy: float, t00: float,
 
 static func pick_cum(rng: RandomNumberGenerator, weights: PackedFloat64Array,
 		cum: PackedFloat64Array, total: float, exclude: int) -> int:
-	var n := weights.size()
-	var has_ex := exclude >= 0 and exclude < n
-	var skip := weights[exclude] if has_ex else 0.0
-	var avail := total - skip
+	var n: int = weights.size()
+	var has_ex: bool = exclude >= 0 and exclude < n
+	var skip: float = weights[exclude] if has_ex else 0.0
+	var avail: float = total - skip
 	if avail <= 0.0:
 		for i in range(n):
 			if i != exclude:
 				return i
 		return -1
-	var roll := rng.randf() * avail
-	var lo := 0
-	var hi := n - 1
+	var roll: float = rng.randf() * avail
+	var lo: int = 0
+	var hi: int = n - 1
 	while lo < hi:
-		var mid := (lo + hi) >> 1
-		var c := cum[mid]
+		var mid: int = (lo + hi) >> 1
+		var c: float = cum[mid]
 		if has_ex and mid >= exclude:
 			c -= skip
 		if c >= roll:

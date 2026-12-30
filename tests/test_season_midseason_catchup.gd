@@ -446,3 +446,45 @@ func test_pick_cum_skips_zero_weight_and_excluded_players() -> void:
 			"pick_cum returned a zero-weight player")
 	assert_eq(SeasonMidseasonSampler.pick_cum(rng, PackedFloat64Array(), PackedFloat64Array(),
 		0.0, -1), -1, "pick_cum invented a player from empty weights")
+
+
+func test_write_batches_cover_full_and_remainder_chunks() -> void:
+	var built := _begin("Write Batches", "generated", ["BSA"], false, [], false, false, false,
+		"europe", 6606)
+	assert_false(bool(built.get("failed", false)), str(built.get("error", "")))
+	var fields: Array = SeasonMidseasonFlush.TABLE_FIELDS
+	SeasonMidseasonWrite.fixtures([])
+	SeasonMidseasonWrite.ties([])
+	SeasonMidseasonWrite.tables([], fields)
+	SeasonMidseasonWrite.stats([])
+	SeasonMidseasonWrite.forms([])
+	var fixture_rows: Array = []
+	var tie_rows: Array = []
+	var table_rows: Array = []
+	var stat_rows: Array = []
+	var form_rows: Array = []
+	for i in range(2600):
+		fixture_rows.append(["write-fx-%d" % i, "BSA", "", 1, 0, -1, -1, 0, "", ""])
+		form_rows.append(["write-p-%d" % i, "write-fx-%d" % i, "2026-08-01", 0, 6.0, 0, 0,
+			"draw"])
+		stat_rows.append(["write-p-%d" % i, "BSA", "write-c-%d" % i, 0, 1, 0, 0, 0])
+	for i in range(2300):
+		tie_rows.append({"cid": "BSA", "round_id": "R1", "tie_index": i, "home_goals": 1,
+			"away_goals": 0, "winner": "x", "pens_home": -1, "pens_away": -1, "extra_time": 0})
+	for i in range(1000):
+		var row := {"club": "write-c-%d" % i, "comp": "BSA", "season": 0}
+		for field in fields:
+			row[field] = 0
+		table_rows.append(row)
+	SeasonMidseasonWrite.fixtures(fixture_rows)
+	SeasonMidseasonWrite.ties(tie_rows)
+	SeasonMidseasonWrite.tables(table_rows, fields)
+	SeasonMidseasonWrite.tables_additive(table_rows, fields)
+	SeasonMidseasonWrite.stats(stat_rows)
+	SeasonMidseasonWrite.forms(form_rows)
+	assert_eq(_count("SELECT COUNT(*) AS n FROM player_form WHERE player_id LIKE 'write-%';"),
+		2600, "the batched form write lost rows")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM league_player_stat WHERE player_id LIKE "
+		+ "'write-%';"), 2600, "the batched stat write lost rows")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM league_table WHERE club_id LIKE 'write-%';"),
+		1000, "the batched table write lost rows")
