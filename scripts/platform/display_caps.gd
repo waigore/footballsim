@@ -21,6 +21,10 @@ static func is_headless() -> bool:
 	return DisplayServer.get_name() == "headless"
 
 
+static func window_metrics_ready() -> bool:
+	return not (is_headless() and window_size() == Vector2(64.0, 64.0))
+
+
 static func is_mobile() -> bool:
 	return OS.has_feature("mobile")
 

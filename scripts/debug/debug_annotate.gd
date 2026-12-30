@@ -82,7 +82,7 @@ static func fit_area(vp: Vector2, keyboard: float) -> Rect2:
 func _keyboard_inset() -> float:
 	var vp := get_viewport_rect().size
 	var window := DisplayCaps.window_size()
-	if window.y <= 0.0:
+	if window.y <= 0.0 or not DisplayCaps.window_metrics_ready():
 		window = vp
 	return keyboard_inset(SoftKeyboard.height(), vp, window)
 
