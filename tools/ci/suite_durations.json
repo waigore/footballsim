@@ -80,6 +80,7 @@
     "tests/test_entity_doors.gd": 0.4,
     "tests/test_entity_search.gd": 31.6,
     "tests/test_europe_stage_board.gd": 0.1,
+    "tests/test_fast_detail.gd": 150.0,
     "tests/test_feeder_network_constraints.gd": 6.7,
     "tests/test_finals_bracket_geometry.gd": 0.1,
     "tests/test_fixture_calendar.gd": 0.5,
