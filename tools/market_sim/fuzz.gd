@@ -5,7 +5,8 @@ const START := "2026-08-20"
 const BUDGET_MS := 120000
 const MAX_DEALS := 400
 const SPECIALS := ["window_edge_first", "clearance_pass", "clearance_fail", "force", "block",
-	"obligation", "wage_refuse", "wage_force", "arrears", "cup", "uefa_win", "window_edge_last"]
+	"obligation", "wage_refuse", "wage_force", "arrears", "cup", "uefa_win", "window_edge_last",
+	"clause"]
 
 static func run(options: Dictionary) -> Dictionary:
 	var seed_value := int(str(options.get("seed", "7")))
@@ -59,6 +60,8 @@ static func run(options: Dictionary) -> Dictionary:
 			MarketFinanceFlows.month(str(action.get("day", "")))
 			found = _breaches_of(MarketConstraints.after_month())
 			covered["month_tick"] = true
+		elif kind == "clause":
+			found = _breaches_of(MarketConstraints.scan("world"))
 		elif deal_id != "":
 			found = _breaches_of(MarketConstraints.after_deal(deal_id))
 			found.append_array(_breaches_of(MarketConstraints.scan("news")))
@@ -166,7 +169,7 @@ static func _replay(seed_value: int, clubs: int, days: int, deals: int,
 static func _coverage_missing(covered: Dictionary, days: int) -> bool:
 	var required := ["window_edge", "clearance_pass", "clearance_fail", "force", "block",
 		"obligation", "wage_budget", "wage_override", "arrears_refuse",
-		"arrears_completeness", "cup_settle", "uefa_win"]
+		"arrears_completeness", "cup_settle", "uefa_win", "clause"]
 	if days >= 30:
 		required.append("month_tick")
 	for key in required:
@@ -209,6 +212,8 @@ static func _plan(days: int, deals: int, clubs: Array, rng: RandomNumberGenerato
 			pl[mini(1, pl.size() - 1)], ["arrears_refuse", "arrears_completeness"])
 		seq = _add(actions, seq, mini(7, last), "cup", "", "", ["cup_settle"])
 		seq = _add(actions, seq, mini(8, last), "uefa_win", "", "", ["uefa_win"])
+		seq = _add(actions, seq, mini(6, last), "clause", pl[0], pl[mini(1, pl.size() - 1)],
+			["clause"])
 		seq = _add(actions, seq, last, "window_edge_last", pl[0], pl[mini(2, pl.size() - 1)],
 			["window_edge"])
 		var remaining := maxi(deals - SPECIALS.size(), 0)
@@ -282,6 +287,8 @@ static func _act(season: LeagueSeason, action: Dictionary, used: Dictionary,
 			return _cup(season, action)
 		"uefa_win":
 			return _uefa_win(season, action)
+		"clause":
+			return _clause(season, action, used, rng)
 		"month":
 			return {}
 		_:
@@ -478,6 +485,70 @@ static func _uefa_win(season: LeagueSeason, action: Dictionary) -> Dictionary:
 	if paid:
 		cover.append("uefa_win")
 	return {"deal": "", "state": "", "reason": "", "signed": false, "cover": cover}
+
+
+static func _clause(season: LeagueSeason, action: Dictionary, used: Dictionary,
+		rng: RandomNumberGenerator) -> Dictionary:
+	var from := str(action.get("from", ""))
+	var to := str(action.get("to", ""))
+	if from == "" or to == "" or from == to:
+		return {}
+	var player := _pick_clause_player(from, used, rng)
+	if player == "":
+		return {}
+	var contract := MarketDealRecords.active_contract(player)
+	var clause := int(contract.get("release_clause", 0))
+	if clause <= 0:
+		return {}
+	var rival := _rival_club(to, from)
+	if rival == "":
+		return {}
+	var date := str(action.get("day", ""))
+	var wage := maxi(int(contract.get("wage", 2000)), 2000)
+	var base := {"kind": MarketDeals.PERMANENT, "wage": wage, "years": 3, "agent_fee": 0,
+		"signing_bonus": 0, "sell_on": 0.0}
+	var open_terms := base.duplicate(true)
+	open_terms["fee"] = clause
+	open_terms["clause_met"] = 0
+	var war := MarketWars.open(season.save, to, player, open_terms, date)
+	var war_id := str(war.get("war", ""))
+	if war_id == "":
+		return {}
+	used[player] = true
+	var cover: Array = []
+	var join_terms := base.duplicate(true)
+	join_terms["fee"] = clause + maxi(int(round(float(clause) * 0.25)), 1)
+	join_terms["clause_met"] = 0
+	var joined := MarketWars.join(war_id, rival, join_terms, date)
+	if str(joined.get("action", "")) == "joined":
+		cover.append("clause")
+	var raised := MarketWars.raise(war_id, to, {"fee": join_terms["fee"]}, date)
+	if bool(raised.get("ok", false)):
+		cover.append("clause_raise")
+	return {"deal": "", "state": str(war.get("state", "")), "reason": "", "signed": false,
+		"cover": cover}
+
+
+static func _pick_clause_player(club_id: String, used: Dictionary,
+		rng: RandomNumberGenerator) -> String:
+	var pool: Array = []
+	for row in PLDatabase.rows(
+			"SELECT p.id FROM player p JOIN player_contract c ON c.player_id = p.id "
+			+ "AND c.status = 'active' WHERE p.club_id = ? AND c.release_clause > 0 "
+			+ "ORDER BY p.id;", [club_id]):
+		var player_id := str(row.get("id", ""))
+		if player_id != "" and not used.has(player_id):
+			pool.append(player_id)
+	if pool.is_empty():
+		return ""
+	return str(pool[rng.randi_range(0, pool.size() - 1)])
+
+
+static func _rival_club(buyer: String, seller: String) -> String:
+	return str(PLDatabase.row(
+		"SELECT id FROM club WHERE stub = 0 AND id <> ? AND id <> ? "
+		+ "AND competition_id = (SELECT competition_id FROM club WHERE id = ?) "
+		+ "ORDER BY id LIMIT 1;", [buyer, seller, buyer]).get("id", ""))
 
 
 static func _stamped(deal_id: String, reason: String) -> bool:

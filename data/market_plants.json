@@ -1069,6 +1069,31 @@
         "INSERT OR REPLACE INTO interest_event (season_index, date, kind, subkind, club_id, other_club_id, player_id, manager_id, ref_kind, ref_id, payload, viewed, dedupe_key) SELECT season_index, opened_on, 'transfer', 'signed', from_club_id, to_club_id, player_id, '', 'deal', id, '{}', 0, 'transfer|deal|' || id || '|signed|plant05' FROM deal WHERE id = ?;",
         "INSERT OR REPLACE INTO interest_event (season_index, date, kind, subkind, club_id, other_club_id, player_id, manager_id, ref_kind, ref_id, payload, viewed, dedupe_key) SELECT season_index, opened_on, 'transfer', 'unregistered', to_club_id, from_club_id, player_id, '', 'deal', id, '{\"detail\":\"list_full\"}', 0, 'unregistered|' || to_club_id || '|' || player_id || '|PL' FROM deal WHERE id = ?;"
       ]
+    },
+    {
+      "name": "clause_open_above",
+      "expected": [
+        "C-CLAUSE-01"
+      ],
+      "scope": "world",
+      "sql": [
+        "UPDATE player_contract SET release_clause = 1000000 WHERE player_id = (SELECT player_id FROM deal WHERE id = ?) AND club_id = (SELECT from_club_id FROM deal WHERE id = ?);",
+        "INSERT OR REPLACE INTO market_war (id, season_index, player_id, from_club_id, kind, window_id, country, opens_on, closes_on, state, ask) SELECT 'war:plant-clause-01', season_index, player_id, from_club_id, 'permanent', '', '', COALESCE(signed_on, opened_on), COALESCE(signed_on, opened_on), 'open', 1 FROM deal WHERE id = ?;",
+        "INSERT OR REPLACE INTO market_bid (id, war_id, buyer_id, fee, wage, years, agent_fee, signing_bonus, sell_on, loan_fee, obligation_kind, buy_fee, clause_met, state, reason, opened_on, updated_on) SELECT 'bid:plant-clause-01', 'war:plant-clause-01', to_club_id, 2000000, 0, 3, 0, 0, 0, 0, 'none', 0, 1, 'active', '', COALESCE(signed_on, opened_on), COALESCE(signed_on, opened_on) FROM deal WHERE id = ?;"
+      ]
+    },
+    {
+      "name": "clause_met_stale",
+      "expected": [
+        "C-CLAUSE-02"
+      ],
+      "scope": "world",
+      "sql": [
+        "UPDATE player_contract SET release_clause = 5000000 WHERE player_id = (SELECT player_id FROM deal WHERE id = ?) AND club_id = (SELECT from_club_id FROM deal WHERE id = ?);",
+        "INSERT OR REPLACE INTO market_war (id, season_index, player_id, from_club_id, kind, window_id, country, opens_on, closes_on, state, ask) SELECT 'war:plant-clause-02', season_index, player_id, from_club_id, 'permanent', '', '', COALESCE(signed_on, opened_on), COALESCE(signed_on, opened_on), 'open', 1 FROM deal WHERE id = ?;",
+        "INSERT OR REPLACE INTO market_bid (id, war_id, buyer_id, fee, wage, years, agent_fee, signing_bonus, sell_on, loan_fee, obligation_kind, buy_fee, clause_met, state, reason, opened_on, updated_on) SELECT 'bid:plant-clause-02', 'war:plant-clause-02', to_club_id, 1000000, 0, 3, 0, 0, 0, 0, 'none', 0, 1, 'active', '', COALESCE(signed_on, opened_on), COALESCE(signed_on, opened_on) FROM deal WHERE id = ?;"
+      ],
+      "fuzz": true
     }
   ]
 }
