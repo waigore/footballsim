@@ -10,22 +10,33 @@ const TROPHY_KINDS := ["cup_final", "title_swing", "relegation_swing", "continen
 
 static func qualify(season: Variant, fx: Dictionary, events: Array) -> String:
 	var cid := str(fx.get("competition_id", ""))
-	if cid == "" or CompetitionRules.kind(cid) == "friendly":
+	if cid == "":
+		return ""
+	var comp_kind := CompetitionRules.kind(cid)
+	if comp_kind == "friendly":
 		return ""
 	var stage := str(fx.get("stage", ""))
-	var kind := CompetitionRules.kind(cid)
-	if stage == "F" and (CompetitionRules.is_cup(cid) or kind == "continental"):
+	if stage == "F" and (CompetitionRules.is_cup(cid) or comp_kind == "continental"):
 		return "cup_final"
-	if kind == "continental" and stage != "" and stage != "LP":
+	if comp_kind == "continental" and stage != "" and stage != "LP":
 		return "continental_round"
-	var tag := str(MatchStorylines.story(fx, events).get("tag", ""))
+	var home := str(fx.get("home_club_id", ""))
+	var away := str(fx.get("away_club_id", ""))
+	var big := absi(int(fx.get("home_goals", 0)) - int(fx.get("away_goals", 0))) >= 4
+	var watched := int(fx.get("watched", 0)) == 1
+	if bool(fx.get("summary_only", false)):
+		if watched or big or MatchStorylines.is_derby(home, away):
+			return "match_result"
+		return ""
+	var info := NewsIngestTags.evaluate(season, fx, events)
+	var tag := str(info.get("tag", ""))
 	if tag == "NEW LEADERS":
 		return "title_swing"
 	if tag == "UPSET":
 		return "upset"
-	if _relegation(season, fx):
+	if bool(info.get("bottom", false)):
 		return "relegation_swing"
-	if _worthy(fx, tag):
+	if watched or big or MatchStorylines.is_derby(home, away) or MATCH_TAGS.has(tag):
 		return "match_result"
 	return ""
 
@@ -64,18 +75,14 @@ static func from_fast_match(season: Variant, fixture: Dictionary) -> int:
 	var fixture_id := str(fixture.get("id", ""))
 	if fixture_id == "":
 		return 0
-	var row := fixture.duplicate(true)
-	var db := PLDatabase.row("SELECT * FROM league_fixture WHERE id = ?;", [fixture_id])
-	if not db.is_empty():
-		row = db
-	row["status"] = "played"
-	row["summary_only"] = 1
+	var row := fixture
 	var kind := qualify(season, row, [])
 	if kind == "":
 		return 0
 	var date := str(row.get("kickoff", "")).substr(0, 10)
 	var facts := NewsIngestFacts.blank()
 	NewsIngestFacts.fixture(facts, row)
+	facts["summary_only"] = true
 	facts["scorers"] = []
 	facts["shots"] = []
 	NewsIngestFacts.seal(facts, "competitions", kind, date)
@@ -101,40 +108,6 @@ static func from_cup_draw(season: Variant, competition_id: String, round_id: Str
 		"dedupe": "cup_draw|%s|%s" % [competition_id, round_id], "facts": facts,
 		"ref_kind": "competition", "ref_id": competition_id, "visual_kind": "trophy",
 		"season_index": season.save.season_index()}, season.save)
-
-
-static func _worthy(fx: Dictionary, tag: String) -> bool:
-	if int(fx.get("watched", 0)) == 1:
-		return true
-	if MatchStorylines.is_derby(str(fx.get("home_club_id", "")),
-			str(fx.get("away_club_id", ""))):
-		return true
-	if absi(int(fx.get("home_goals", 0)) - int(fx.get("away_goals", 0))) >= 4:
-		return true
-	return MATCH_TAGS.has(tag)
-
-
-static func _relegation(season: Variant, fx: Dictionary) -> bool:
-	var cid := str(fx.get("competition_id", ""))
-	if CompetitionRules.kind(cid) != "league" or not PLDatabase.table_exists("league_table"):
-		return false
-	var rules := CompetitionRules.rules(cid)
-	if season != null and season.save != null:
-		rules = season.save.rules_for(cid)
-	var down := maxi(int(rules.get("relegation_places", 0)),
-		int(rules.get("floor_places", 0)))
-	if down <= 0:
-		return false
-	var sql := "SELECT t.club_id AS club_id FROM league_table t JOIN club c ON c.id = t.club_id "
-	sql += "WHERE t.competition_id = ? ORDER BY " + LeagueStandings.order_sql(cid) + ";"
-	var rows := PLDatabase.rows(sql, [cid])
-	if rows.size() <= down:
-		return false
-	var bottom := {}
-	for i in range(rows.size() - down, rows.size()):
-		bottom[str(rows[i].get("club_id", ""))] = true
-	return bottom.has(str(fx.get("home_club_id", ""))) \
-		or bottom.has(str(fx.get("away_club_id", "")))
 
 
 static func _scorers(fixture_id: String) -> Array:
