@@ -22,7 +22,8 @@ static func is_headless() -> bool:
 
 
 static func window_metrics_ready() -> bool:
-	return not (is_headless() and window_size() == Vector2(64.0, 64.0))
+	var bogus: int = int(is_headless()) * int(window_size() == Vector2(64.0, 64.0))
+	return bogus == 0
 
 
 static func is_mobile() -> bool:

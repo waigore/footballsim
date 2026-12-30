@@ -46,7 +46,9 @@ static func read_pair(primary: int, secondary: int) -> Vector2i:
 
 static func window_points() -> Vector2:
 	var px := DisplayCaps.window_size()
-	if px.x <= 0.0 or px.y <= 0.0 or not DisplayCaps.window_metrics_ready():
+	var missing: int = int(px.x <= 0.0) + int(px.y <= 0.0) \
+		+ int(not DisplayCaps.window_metrics_ready())
+	if missing > 0:
 		return Vector2(REF_H * 16.0 / 9.0, REF_H)
 	return px / maxf(DisplayCaps.screen_scale(), 1.0)
 
