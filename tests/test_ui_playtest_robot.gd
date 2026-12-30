@@ -19,6 +19,18 @@ class _LeagueDoorSource:
 		return Vector2(913.0, 411.0)
 
 
+class _ScrollSurface:
+	extends Control
+	var scroll := 0.0
+	var content := 0.0
+
+	func max_scroll() -> float:
+		return maxf(content - size.y, 0.0)
+
+	func scroll_to(at: float) -> void:
+		scroll = clampf(at, 0.0, max_scroll())
+
+
 func test_occlusion_detector_catches_wrong_hit_and_opaque_blocker() -> void:
 	var doors := [{"id": "play", "rect": Rect2(10, 10, 120, 48), "visible": true, "disabled": false}]
 	var bad_hit := func(_p: Vector2) -> String:
@@ -558,4 +570,43 @@ func test_outer_margin_and_band_clearance_rules() -> void:
 	next_band.position = Vector2(0.0, 104.0)
 	assert_eq(UiRobotAudit.check_band_clearance("settings", root).size(), 0,
 		"a zero-alpha band raised a finding")
+	root.queue_free()
+
+
+func test_scroll_sweep_audits_below_fold_stops_and_restores_scroll() -> void:
+	var root := Control.new()
+	root.size = Vector2(400.0, 300.0)
+	var surface := _ScrollSurface.new()
+	surface.size = Vector2(400.0, 200.0)
+	surface.content = 500.0
+	root.add_child(surface)
+	add_child(root)
+	var seen: Array = []
+	var audit := func() -> Array:
+		seen.append(surface.scroll)
+		return [UiRobotAudit.make_finding("encyclopedia-club", "outer_margin", "Row", "detail")]
+	var findings: Array = await UiRobotAuditScroll.sweep("encyclopedia-club", root, audit)
+	assert_eq(seen, [0.0, 150.0, 300.0], "the scroll sweep did not step 0.75x through max_scroll")
+	assert_eq(surface.scroll, 0.0, "the sweep did not restore the scroll offset")
+	assert_eq(findings.size(), 3)
+	assert_true(str(findings[0]["detail"]).contains("offset=0"))
+	assert_true(str(findings[2]["detail"]).contains("offset=300"))
+	root.queue_free()
+
+
+func test_scroll_sweep_audits_a_fitting_surface_once() -> void:
+	var root := Control.new()
+	root.size = Vector2(400.0, 300.0)
+	var surface := _ScrollSurface.new()
+	surface.size = Vector2(400.0, 200.0)
+	surface.content = 200.0
+	root.add_child(surface)
+	add_child(root)
+	var calls: Array = []
+	var audit := func() -> Array:
+		calls.append(surface.scroll)
+		return []
+	var findings: Array = await UiRobotAuditScroll.sweep("encyclopedia-club", root, audit)
+	assert_eq(calls.size(), 1, "a fitting surface was not audited exactly once")
+	assert_eq(findings.size(), 0)
 	root.queue_free()
