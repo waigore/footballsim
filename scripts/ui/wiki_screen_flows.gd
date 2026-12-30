@@ -83,7 +83,7 @@ static func key(screen: Object, code: int) -> bool:
 	return false
 
 
-static func _confirm_key(flow, screen: Object, code: int) -> void:
+static func _confirm_key(flow: Object, screen: Object, code: int) -> void:
 	match code:
 		KEY_ENTER, KEY_KP_ENTER:
 			flow.answer(screen)
