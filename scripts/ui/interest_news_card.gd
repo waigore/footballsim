@@ -24,6 +24,7 @@ const PLAYER_H := 18.0
 const MOVE_H := 20.0
 const MOVE_STACK_H := 46.0
 const OUTCOME_H := 18.0
+const RATIONALE_LINE := 14.0
 const RULE_BLOCK := 12.0
 const STAGE_LINE := 14.0
 const STAGE_GAP := 2.0
@@ -37,6 +38,7 @@ var _date: Label = null
 var _club: Label = null
 var _headline: Label = null
 var _detail: Label = null
+var _rationale: Label = null
 var _new: Label = null
 var _seller: Label = null
 var _buyer: Label = null
@@ -53,7 +55,12 @@ var _visible_stages := 0
 static func measure_saga(event: Dictionary, width: float) -> float:
 	var cursor := SAGA_TOP + SAGA_HEADER + PLAYER_H
 	cursor += MOVE_STACK_H if stacked(event, width) else MOVE_H
-	cursor += OUTCOME_H + RULE_BLOCK
+	cursor += OUTCOME_H
+	var rationale := str(event.get("rationale", ""))
+	if rationale != "":
+		cursor += float(_rationale_lines(rationale, maxf(width - EDGE - INSET, 80.0))) \
+			* RATIONALE_LINE
+	cursor += RULE_BLOCK
 	var avail := maxf(width - EDGE - INSET, 80.0)
 	for raw in event.get("stages", []):
 		var stage: Dictionary = raw
@@ -76,6 +83,10 @@ static func stacked(event: Dictionary, width: float) -> bool:
 static func _lines_for(text: String, width: float) -> int:
 	var chars := maxi(int(width / STAGE_CHARS), 18)
 	return maxi(int(ceil(float(text.length()) / float(chars))), 1)
+
+
+static func _rationale_lines(text: String, width: float) -> int:
+	return WikiWrap.lines(UiTheme.medium(), text, DETAIL_SIZE, width)
 
 
 func _init() -> void:
@@ -113,6 +124,11 @@ func _build() -> void:
 	_detail = LeafText.label("Detail", DETAIL_SIZE, HORIZONTAL_ALIGNMENT_LEFT, false)
 	_detail.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_detail)
+	_rationale = LeafText.label("Rationale", DETAIL_SIZE, HORIZONTAL_ALIGNMENT_LEFT, false)
+	_rationale.add_theme_color_override("font_color", UiTheme.color(&"soft"))
+	_rationale.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rationale.visible = false
+	add_child(_rationale)
 	_new = LeafText.label("New", BADGE_SIZE, HORIZONTAL_ALIGNMENT_RIGHT, true)
 	_new.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_new)
@@ -160,6 +176,7 @@ func _show_flat(event: Dictionary) -> void:
 	_club.text = str(event.get("club_name", "")).to_upper()
 	_headline.text = str(event.get("headline", ""))
 	_detail.text = str(event.get("detail", ""))
+	_rationale.visible = false
 	_seller.visible = false
 	_buyer.visible = false
 	_arrow.visible = false
@@ -174,6 +191,8 @@ func _show_saga(event: Dictionary) -> void:
 	_club.visible = false
 	_headline.text = str(event.get("player_name", "")).to_upper()
 	_detail.text = str(event.get("outcome", ""))
+	_rationale.text = str(event.get("rationale", ""))
+	_rationale.visible = _rationale.text != ""
 	_seller.visible = true
 	_buyer.visible = true
 	_rule.visible = true
@@ -256,6 +275,12 @@ func _settle_saga(w: float) -> void:
 	LeafText.place(_detail, Vector2(INSET, cursor + 12.0), DETAIL_SIZE,
 		maxf(w - EDGE - INSET, 40.0))
 	cursor += OUTCOME_H
+	if _rationale.visible:
+		var avail_r := maxf(w - EDGE - INSET, 80.0)
+		var lines_r := _rationale_lines(_rationale.text, avail_r)
+		_rationale.position = Vector2(INSET, cursor)
+		_rationale.size = Vector2(avail_r, float(lines_r) * RATIONALE_LINE)
+		cursor += float(lines_r) * RATIONALE_LINE
 	_rule.position = Vector2(INSET, cursor + 4.0)
 	_rule.size = Vector2(maxf(w - EDGE - INSET, 0.0), 1.0)
 	cursor += RULE_BLOCK

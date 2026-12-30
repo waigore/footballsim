@@ -162,6 +162,7 @@ static func panels(state: String, overrides: Dictionary = {}) -> Dictionary:
 	return {
 		"details": bool(overrides.get("details", false)),
 		"trail": bool(overrides.get("trail", trail)),
+		"rationale": bool(overrides.get("rationale", false)),
 	}
 
 
