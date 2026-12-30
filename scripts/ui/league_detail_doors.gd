@@ -12,7 +12,7 @@ static var ROUTES := {
 
 
 static func press(screen: Object, id: String) -> bool:
-	if str(screen.get("mode")) == LeagueScreen.MODE_DETAIL:
+	if str(screen.get("mode")) == LeagueModes.MODE_DETAIL:
 		if id.begins_with("wpick:"):
 			var parts := id.substr(6).split(":", true, 1)
 			if parts.size() == 2:
@@ -43,9 +43,9 @@ static func open(screen: Object, _rest: String = "") -> bool:
 		return false
 	screen.state.detail["error"] = ""
 	screen.state.detail["floor_open"] = ""
-	if screen.mode != LeagueScreen.MODE_DETAIL:
+	if screen.mode != LeagueModes.MODE_DETAIL:
 		screen.pages.push_page()
-	screen.mode = LeagueScreen.MODE_DETAIL
+	screen.mode = LeagueModes.MODE_DETAIL
 	screen.refresh()
 	return true
 
