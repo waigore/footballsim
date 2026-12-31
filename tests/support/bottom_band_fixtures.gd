@@ -222,8 +222,6 @@ static func surface_rects(sid: String, vp: Vector2, touch: bool) -> Array:
 			return _league_drawer_metric_rects(vp)
 		"league_drawer_view":
 			return _league_drawer_view_rects(vp, touch)
-		"league_detail_sheet":
-			return _league_detail_rects(vp, touch)
 		"main_menu_layout":
 			return _main_menu_layout_rects(vp)
 		"main_menu_screen":
@@ -457,32 +455,6 @@ static func _league_drawer_view_rects(vp: Vector2, touch: bool) -> Array:
 	view.sync(vp, panel, "hub")
 	var out := control_rects(view)
 	_scratch_drop(root, view)
-	return out
-
-
-static func _league_detail_rects(vp: Vector2, touch: bool) -> Array:
-	var sheet := LeagueDetailSheet.new()
-	var view := {
-		"touch": touch, "pending_count": 0, "error": "", "pending_summary": "",
-		"floor_open": "england",
-		"regions": [{
-			"id": "europe", "label": "EUROPE", "full": 1, "playable": 1,
-			"pending": 0, "expanded": true, "next_season_label": "",
-			"nations": [{
-				"country": "england", "name": "ENGLAND",
-				"labels": ["LEAGUE ONE", "LEAGUE TWO", "NATIONAL"],
-				"ids": ["ENG-3", "ENG-4", ""], "chosen": 1, "badge": "FULL",
-				"kind": "full", "locked": false, "lock_reason": "",
-				"has_pending": false, "pending_note": "",
-			}],
-		}],
-	}
-	var out: Array = []
-	for raw in sheet.layout(vp, view):
-		var item: Dictionary = raw
-		if bool(item.get("pinned", false)) or bool(item.get("overlay", false)):
-			out.append(_rect(str(item.get("id", "")), item["rect"] as Rect2))
-	sheet.board.free()
 	return out
 
 
