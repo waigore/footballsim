@@ -805,7 +805,7 @@ func test_the_stage_rounds_entrants_and_tables_follow_the_grid() -> void:
 				if str(item.get("kind", "")) == "eu_entrant":
 					entrants.append(item)
 			assert_eq(entrants.size(), 5, "the entrants tab lost a club at %s" % vp)
-			var row_h: float = 44.0 if touch else LeagueEuropeStage.ROW_H
+			var row_h: float = UiChrome.tap_h(LeagueEuropeStage.row_height(false), touch)
 			for i in range(entrants.size()):
 				var rect: Rect2 = (entrants[i] as Dictionary)["rect"]
 				assert_almost_eq(rect.size.x, cell_w, 0.01,

@@ -27,7 +27,7 @@ static func columns_at(vp: Vector2, touch: bool) -> bool:
 
 
 static func tie_height(touch: bool) -> float:
-	return maxf(TIE_H, UiChrome.TAP_H) if touch else TIE_H
+	return UiChrome.tap_h(CupTieCard.tie_height(TIE_H), touch)
 
 
 static func caption(view: Dictionary) -> String:

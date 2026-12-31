@@ -1440,18 +1440,21 @@ func test_the_war_sheet_paints_the_live_bids_header_at_the_bid_column_edge() -> 
 func test_market_board_text_at_right_alignment_is_opt_in() -> void:
 	var board := MarketBoard.new()
 	add_child(board)
-	var band_h: float = ChromeRhythm.pitch(18.0, UiTheme.bold(), 10)
+	var caption_role := &"caption"
+	var caption_font: Font = UiTypography.font(caption_role)
+	var band_h: float = ChromeRhythm.pitch(18.0, caption_font, caption_role)
 	var rect := Rect2(40.0, 10.0, 300.0, band_h)
-	var left_label := WikiText.new_label(10, true, UiTheme.color(&"dim"))
+	var left_label := WikiText.new_label(caption_role, true, UiTheme.color(&"dim"))
 	board.add_child(left_label)
-	MarketBoardChrome.text_at(left_label, rect, "caption", {"label": "LIVE BIDS · 2 LIVE"}, 10)
-	var width: float = ChromeRhythm.width(UiTheme.bold(), "LIVE BIDS · 2 LIVE", 10)
+	MarketBoardChrome.text_at(left_label, rect, "caption",
+		{"label": "LIVE BIDS · 2 LIVE"}, caption_role)
+	var width: float = ChromeRhythm.width(caption_font, "LIVE BIDS · 2 LIVE", caption_role)
 	assert_almost_eq(left_label.position.x, rect.position.x, 0.01,
 		"the default caption moved off its left edge")
-	var right_label := WikiText.new_label(10, true, UiTheme.color(&"dim"))
+	var right_label := WikiText.new_label(caption_role, true, UiTheme.color(&"dim"))
 	board.add_child(right_label)
 	MarketBoardChrome.text_at(right_label, rect, "caption",
-		{"label": "LIVE BIDS · 2 LIVE", "align": "right"}, 10)
+		{"label": "LIVE BIDS · 2 LIVE", "align": "right"}, caption_role)
 	assert_almost_eq(right_label.position.x, rect.end.x - width, 0.01,
 		"a right-aligned caption is not flush with its band right edge")
 	assert_almost_eq(right_label.position.x + right_label.size.x, rect.end.x, 0.01,

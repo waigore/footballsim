@@ -3,31 +3,30 @@ extends RefCounted
 
 
 static func text_at(label: Label, rect: Rect2, kind: String, item: Dictionary,
-		note_size: int) -> void:
-	var px := note_size
+		note_size: Variant = &"caption") -> void:
+	var role: StringName = &"caption"
+	if note_size is StringName or note_size is String:
+		role = StringName(note_size)
 	var ink: Color = UiTheme.color(&"dim")
-	var bold := false
 	if kind == "caption":
-		px = SheetLane.CAPTION_SIZE
+		role = &"caption"
 		ink = UiTheme.color(&"dim")
-		bold = true
 	elif kind == "title":
-		px = SheetLane.TITLE_SIZE
+		role = &"subhead"
 		ink = UiTheme.color(&"gold")
-		bold = true
-	var font: Font = UiTheme.bold() if bold else UiTheme.medium()
-	label.add_theme_font_override("font", font)
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(px))
+	var font: Font = UiTypography.font(role)
+	WikiText.style(label, role, false, ink)
 	label.add_theme_color_override("font_color", ink)
 	label.visible = true
-	var base: float = maxf(16.0 if kind == "title" else 14.0, ChromeRhythm.ascent(font, px))
+	var px: float = float(UiTypography.size(role))
+	var base: float = maxf(16.0 if kind == "title" else 14.0, ChromeRhythm.ascent(font, role))
 	var text := str(item.get("label", ""))
 	if str(item.get("align", "")) == "right":
 		WikiText.right(label, text, rect.position.x + rect.size.x, rect.position.y + base)
 		return
 	var flag: Texture2D = item.get("flag", null) as Texture2D
 	var lead: float = EntityLabel.flag_at(label.get_parent(), 0,
-		Vector2(rect.position.x, rect.position.y + base - float(px) * 1.15), float(px), flag)
+		Vector2(rect.position.x, rect.position.y + base - px * 1.15), px, flag)
 	EntityLabel.settle_flags(label.get_parent(), 1 if flag != null else 0)
 	WikiText.fill(label, text, Vector2(rect.position.x + lead, rect.position.y + base),
 		maxf(rect.size.x - lead, 0.0))
@@ -61,12 +60,13 @@ static func door_at(door: Panel, rect: Rect2, item: Dictionary) -> void:
 		box.set_border_width_all(width)
 	door.add_theme_stylebox_override("panel", box)
 	var label := door.get_node("Text") as Label
+	var role: StringName = &"lead" if primary else &"meta"
 	label.visible = true
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(15 if primary else 12))
+	UiTypography.apply(label, role)
 	label.add_theme_color_override("font_color", ink)
-	WikiText.center(label, ChromeRhythm.chip(str(item.get("label", "")), UiTheme.bold(),
-		15 if primary else 12, rect), rect.size.x * 0.5,
-		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), 15 if primary else 12))
+	var font: Font = UiTypography.font(role)
+	WikiText.center(label, ChromeRhythm.chip(str(item.get("label", "")), font, role, rect),
+		rect.size.x * 0.5, ChromeRhythm.row_baseline(rect.size.y, font, role))
 
 
 static func field_at(field: Dictionary, rect: Rect2, item: Dictionary) -> void:
@@ -75,9 +75,10 @@ static func field_at(field: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var value := str(item.get("value", ""))
 	var label: Label = field["value"]
 	var ink: Color = UiTheme.color(&"text") if value != "" else UiTheme.color(&"dim")
-	var px: int = ChromeDensity.read_size(12)
-	WikiText.style(label, px, true, ink)
-	var baseline: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), 12)
+	var role: StringName = &"meta"
+	WikiText.style(label, role, true, ink)
+	var baseline: float = ChromeRhythm.row_baseline(rect.size.y,
+		UiTypography.font(role), role)
 	WikiText.fill(label, value if value != "" else str(item.get("hint", "")),
 		Vector2(12.0, baseline), maxf(rect.size.x - 24.0, 0.0))
 
@@ -103,20 +104,22 @@ static func card_at(card: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	BoardPool.at(panel, rect, fill, 9, edge, width)
 	var icon: TextureRect = card["icon"]
 	var tex: Texture2D = item.get("flag", null) as Texture2D
-	var bold := UiTheme.bold()
+	var name_font: Font = UiTypography.font(MarketBoardLayout.NAME_SIZE)
+	var value_font: Font = UiTypography.font(MarketBoardLayout.VALUE_SIZE)
+	var note_font: Font = UiTypography.font(MarketBoardLayout.NOTE_SIZE)
 	var mark_lead := BoardPool.mark_lead(card, item, rect, MarketBoardLayout.PAD_X, picked)
 	var rationale_text := str(item.get("rationale", ""))
-	var layout := _card_lines(rect, bold, mark_lead, rationale_text)
+	var layout := _card_lines(rect, name_font, mark_lead, rationale_text)
 	var lines: Array = layout["lines"]
 	var rationale_box: float = layout["box"]
 	var name_top: float = float(lines[0]) \
-		- ChromeRhythm.ascent(bold, MarketBoardLayout.NAME_SIZE)
+		- ChromeRhythm.ascent(name_font, MarketBoardLayout.NAME_SIZE)
 	var box := EntityLabel.flag_box(clampf(float(
-		ChromeDensity.read_size(MarketBoardLayout.NAME_SIZE)), 10.0,
+		UiTypography.size(MarketBoardLayout.NAME_SIZE)), 10.0,
 		MarketBoardLayout.FLAG_CAP))
 	icon.texture = tex
 	icon.position = Vector2(MarketBoardLayout.PAD_X + mark_lead,
-		name_top + (ChromeRhythm.box_h(bold, MarketBoardLayout.NAME_SIZE) - box.y) * 0.5)
+		name_top + (ChromeRhythm.box_h(name_font, MarketBoardLayout.NAME_SIZE) - box.y) * 0.5)
 	icon.size = box
 	icon.visible = tex != null
 	var ink: Color = UiTheme.color(&"text") if live else UiTheme.color(&"dim")
@@ -124,63 +127,63 @@ static func card_at(card: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var gap: float = box.x + ChromeRhythm.CLEAR if tex != null else 0.0
 	var name_x := MarketBoardLayout.PAD_X + mark_lead + gap
 	var value := str(item.get("value", ""))
-	var value_w: float = UiChrome.text_width(bold, value, MarketBoardLayout.VALUE_SIZE)
+	var value_w: float = UiChrome.text_width(value_font, value, MarketBoardLayout.VALUE_SIZE)
 	var fee_gap: float = MarketBoardLayout.FEE_GAP if value != "" else 0.0
 	var name_room: float = maxf(rect.size.x - name_x - value_w \
 		- MarketBoardLayout.PAD_X - fee_gap, 0.0)
 	var name: Label = card["name"]
-	WikiText.style(name, ChromeDensity.read_size(MarketBoardLayout.NAME_SIZE), true, ink)
-	WikiText.fill(name, ChromeRhythm.fit(str(item.get("name", "")), bold,
+	WikiText.style(name, MarketBoardLayout.NAME_SIZE, true, ink)
+	WikiText.fill(name, ChromeRhythm.fit(str(item.get("name", "")), name_font,
 		MarketBoardLayout.NAME_SIZE, name_room),
 		Vector2(name_x, float(lines[0])), name_room)
 	var value_label: Label = card["value"]
-	WikiText.style(value_label, ChromeDensity.read_size(MarketBoardLayout.VALUE_SIZE), true,
-		value_ink)
+	WikiText.style(value_label, MarketBoardLayout.VALUE_SIZE, true, value_ink)
 	WikiText.right(value_label, value, rect.size.x - MarketBoardLayout.PAD_X, float(lines[0]))
 	var note: Label = card["note"]
 	var note_room := maxf(rect.size.x - name_x - MarketBoardLayout.PAD_X, 0.0)
 	var note_ink: Color = UiTheme.color(&"gold") if lead else UiTheme.color(&"dim")
-	WikiText.style(note, ChromeDensity.read_size(MarketBoardLayout.NOTE_SIZE), true, note_ink)
-	WikiText.fill(note, ChromeRhythm.fit(str(item.get("note", "")), bold,
+	WikiText.style(note, MarketBoardLayout.NOTE_SIZE, true, note_ink)
+	WikiText.fill(note, ChromeRhythm.fit(str(item.get("note", "")), note_font,
 		MarketBoardLayout.NOTE_SIZE, note_room),
 		Vector2(name_x, float(lines[1])), note_room)
 	value_label.visible = value != ""
 	note.visible = str(item.get("note", "")) != ""
-	_paint_card_rationale(card, rect, bold, mark_lead, rationale_text, lines, rationale_box)
+	_paint_card_rationale(card, rect, note_font, mark_lead, rationale_text, lines,
+		rationale_box)
 
 
-static func _card_lines(rect: Rect2, bold: Font, mark_lead: float,
+static func _card_lines(rect: Rect2, name_font: Font, mark_lead: float,
 		rationale_text: String) -> Dictionary:
+	var note_font: Font = UiTypography.font(MarketBoardLayout.NOTE_SIZE)
 	if rationale_text == "":
 		return {"lines": ChromeRhythm.stack_baselines(rect.size.y, MarketBoardLayout.PAD_Y,
-			bold, MarketBoardLayout.NAME_SIZE, MarketBoardLayout.NOTE_SIZE), "box": 0.0}
-	var name_box := ChromeRhythm.box_h(bold, MarketBoardLayout.NAME_SIZE)
-	var note_box := ChromeRhythm.box_h(bold, MarketBoardLayout.NOTE_SIZE)
+			name_font, MarketBoardLayout.NAME_SIZE, MarketBoardLayout.NOTE_SIZE), "box": 0.0}
+	var name_box := ChromeRhythm.box_h(name_font, MarketBoardLayout.NAME_SIZE)
+	var note_box := ChromeRhythm.box_h(note_font, MarketBoardLayout.NOTE_SIZE)
 	var room := maxf(rect.size.x - MarketBoardLayout.PAD_X * 2.0 - mark_lead, 1.0)
-	var box := float(WikiWrap.lines(bold, rationale_text,
+	var box := float(WikiWrap.lines(note_font, rationale_text,
 		UiTypography.size(&"caption"), room)) * note_box
 	var span := name_box + ChromeRhythm.CLEAR + note_box + ChromeRhythm.CLEAR + box
 	var top := maxf((rect.size.y - span) * 0.5, MarketBoardLayout.PAD_Y)
-	var ascent_name := ChromeRhythm.ascent(bold, MarketBoardLayout.NAME_SIZE)
-	var ascent_note := ChromeRhythm.ascent(bold, MarketBoardLayout.NOTE_SIZE)
+	var ascent_name := ChromeRhythm.ascent(name_font, MarketBoardLayout.NAME_SIZE)
+	var ascent_note := ChromeRhythm.ascent(note_font, MarketBoardLayout.NOTE_SIZE)
 	return {"box": box, "lines": [top + ascent_name,
 		top + name_box + ChromeRhythm.CLEAR + ascent_note,
 		top + name_box + ChromeRhythm.CLEAR + note_box + ChromeRhythm.CLEAR + ascent_note]}
 
 
-static func _paint_card_rationale(card: Dictionary, rect: Rect2, bold: Font,
+static func _paint_card_rationale(card: Dictionary, rect: Rect2, note_font: Font,
 		mark_lead: float, text: String, lines: Array, box: float) -> void:
 	var rationale: Label = card["rationale"]
 	rationale.visible = text != ""
 	if text == "":
 		return
-	WikiText.style(rationale, UiTypography.size(&"caption"), true,
-		UiTheme.color(&"soft"))
+	WikiText.style(rationale, &"caption", true, UiTheme.color(&"soft"))
 	rationale.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rationale.clip_text = false
 	rationale.text = text
 	rationale.position = Vector2(MarketBoardLayout.PAD_X + mark_lead,
-		float(lines[2]) - ChromeRhythm.ascent(bold, MarketBoardLayout.NOTE_SIZE))
+		float(lines[2]) - ChromeRhythm.ascent(note_font, MarketBoardLayout.NOTE_SIZE))
 	rationale.size = Vector2(maxf(rect.size.x - MarketBoardLayout.PAD_X * 2.0 - mark_lead, 0.0),
 		box)
 
@@ -214,7 +217,7 @@ static func make_field(parent: Control, index: int) -> Dictionary:
 	var panel := Panel.new()
 	panel.name = "Field%d" % index
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var value := WikiText.label(panel, "Value", 12, true, UiTheme.color(&"text"))
+	var value := WikiText.label(panel, "Value", &"meta", true, UiTheme.color(&"text"))
 	value.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	parent.add_child(panel)
 	return {"panel": panel, "value": value}

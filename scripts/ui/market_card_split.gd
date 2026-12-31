@@ -3,20 +3,21 @@ extends RefCounted
 
 
 const CLUB_LABEL := "CLUB"
-const CLUB_SIZE := 12
+const CLUB_SIZE := &"meta"
 const CLUB_MIN_W := 44.0
 const CLUB_GAP := 4.0
 const TOGGLE_MIN_W := 44.0
 
 
 static func club_width() -> float:
-	return ChromeRhythm.plate_w(CLUB_LABEL, UiTheme.bold(), CLUB_SIZE, CLUB_MIN_W)
+	return ChromeRhythm.plate_w(CLUB_LABEL, UiTypography.font(CLUB_SIZE), CLUB_SIZE,
+		CLUB_MIN_W)
 
 
 static func toggle_width(label: String) -> float:
 	if label == "":
 		return 0.0
-	return ChromeRhythm.plate_w(label, UiTheme.bold(), &"meta", TOGGLE_MIN_W)
+	return ChromeRhythm.plate_w(label, UiTypography.font(&"meta"), &"meta", TOGGLE_MIN_W)
 
 
 static func card_split(lane_x: float, lane_end: float, y: float, h: float, club_id: String,
