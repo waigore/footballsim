@@ -87,8 +87,6 @@ providers:
       - --no-auto-update
       - -m
       - deepseek/deepseek-v4.1-flash
-      - --effort
-      - medium
       - --max-turns
       - "120"
       - --config
@@ -125,8 +123,6 @@ providers:
       - --no-auto-update
       - -m
       - deepseek/deepseek-v4.1-flash
-      - --effort
-      - medium
       - --max-turns
       - "60"
       - --config
