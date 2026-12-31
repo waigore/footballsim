@@ -72,9 +72,9 @@ static func squads(ctx: Dictionary) -> Dictionary:
 		state["bootstrapped"] = true
 		return {"ok": true, "again": true}
 	if (state["market"] as Dictionary).is_empty():
-		state["market"] = MarketLists.submit_all_state(str(ctx["first"]))
+		state["market"] = MarketListsSubmitAll.submit_all_state(str(ctx["first"]))
 		return {"ok": true, "again": true}
-	if not MarketLists.submit_all_step(state["market"], LISTS_BATCH):
+	if not MarketListsSubmitAll.submit_all_step(state["market"], LISTS_BATCH):
 		return {"ok": true, "again": true}
 	ctx["squads_state"] = {}
 	return {"ok": true}
