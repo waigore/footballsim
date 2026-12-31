@@ -334,7 +334,8 @@ func test_the_compile_bar_renders_as_a_control() -> void:
 
 func test_the_body_and_rows_paint_nothing_by_hand() -> void:
 	for path in ["res://scripts/ui/wiki_body.gd", "res://scripts/ui/wiki_body_layout.gd",
-			"res://scripts/ui/wiki_header.gd", "res://scripts/ui/wiki_chrome.gd",
+			"res://scripts/ui/wiki_header.gd", "res://scripts/ui/wiki_header_paint.gd",
+			"res://scripts/ui/wiki_chrome.gd",
 			"res://scripts/ui/wiki_chrome_view.gd", "res://scripts/ui/wiki_strip_row.gd",
 			"res://scripts/ui/wiki_text.gd", "res://ui/components/wiki_row.gd",
 			"res://ui/components/wiki_strip_chip.gd"]:

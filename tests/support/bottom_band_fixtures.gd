@@ -507,7 +507,7 @@ static func _wiki_rects(vp: Vector2, touch: bool) -> Array:
 	wiki.ui_scale = 1.0
 	wiki.touch = touch
 	wiki.open("league", "")
-	WikiHeader.paint(wiki)
+	WikiHeaderPaint.paint(wiki)
 	var out := control_rects(wiki.chrome)
 	var br := WikiHeader.body_rect(vp, HudLayout.is_compact(vp), touch,
 		not wiki.strip.chips.is_empty())

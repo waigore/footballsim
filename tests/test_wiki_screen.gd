@@ -704,7 +704,7 @@ func test_the_screen_chrome_renders_buttons_and_lines_as_controls() -> void:
 	wiki.touch = false
 	wiki.open(WikiModel.LEAGUE, "")
 	await get_tree().process_frame
-	WikiHeader.paint(wiki)
+	WikiHeaderPaint.paint(wiki)
 	var view: WikiChromeView = wiki.chrome
 	assert_gt(view._panels.size(), 0, "the chrome drew no door panels")
 	var saw_back := false
@@ -714,7 +714,7 @@ func test_the_screen_chrome_renders_buttons_and_lines_as_controls() -> void:
 	assert_true(saw_back, "the chrome registered no back door")
 	wiki.open(WikiModel.TEAM, "ENG-MUN1")
 	await get_tree().process_frame
-	WikiHeader.paint(wiki)
+	WikiHeaderPaint.paint(wiki)
 	assert_gt(view._labels.size(), 0, "the club header drew no labels")
 
 
@@ -734,7 +734,7 @@ func test_the_wiki_scrollbar_thumb_tracks_the_padded_extent() -> void:
 	add_child(view)
 	var box := Rect2(24.0, 80.0, 800.0, 300.0)
 	view.begin()
-	WikiHeader._furniture(screen, view, Vector2(411.0, 914.0), box)
+	WikiHeaderPaint.furniture(screen, view, Vector2(411.0, 914.0), box)
 	view.end()
 	var track := view._fills.items[0] as ColorRect
 	var thumb := view._fills.items[1] as ColorRect
@@ -745,7 +745,7 @@ func test_the_wiki_scrollbar_thumb_tracks_the_padded_extent() -> void:
 	assert_lt(thumb.size.y, raw_only, "the wiki scrollbar thumb measured the raw height")
 	body.scroll_to(body.max_scroll())
 	view.begin()
-	WikiHeader._furniture(screen, view, Vector2(411.0, 914.0), box)
+	WikiHeaderPaint.furniture(screen, view, Vector2(411.0, 914.0), box)
 	view.end()
 	var end_thumb := view._fills.items[1] as ColorRect
 	assert_almost_eq(end_thumb.position.y + end_thumb.size.y,
@@ -902,7 +902,7 @@ func test_the_columns_door_opens_a_modal_picker_that_consumes_its_presses() -> v
 	assert_gt(wiki.overlay.get_index(), wiki.body.get_index(),
 		"the picker overlay sits under the scrolling body")
 	assert_gt(wiki.overlay._labels.size(), 0, "the picker overlay drew no labels")
-	WikiHeader.paint(wiki)
+	WikiHeaderPaint.paint(wiki)
 	var built: Dictionary = wiki.picker.layout(wiki.design_vp())
 	var panel: Rect2 = built["panel"]
 	var close_rect: Rect2 = built["close"]
@@ -992,7 +992,7 @@ func test_the_picker_scrolls_its_list_instead_of_the_page() -> void:
 	await _picker_team_page()
 	wiki.touch = true
 	wiki.click("squadcols:open")
-	WikiHeader.paint(wiki)
+	WikiHeaderPaint.paint(wiki)
 	var built: Dictionary = wiki.picker.layout(wiki.design_vp())
 	assert_gt(float(built["max_scroll"]), 0.0, "the phone picker list does not overflow")
 	var page_scroll: float = wiki.body.scroll
@@ -1094,7 +1094,7 @@ func test_the_picker_hints_follow_the_bound_season_and_auto_hidden_columns() -> 
 	if WikiTabs.desktop(wiki.design_vp()):
 		wiki.click("tab:SQUAD")
 	wiki.click("squadcols:open")
-	WikiHeader.paint(wiki)
+	WikiHeaderPaint.paint(wiki)
 	var built: Dictionary = wiki.picker.layout(wiki.design_vp())
 	assert_eq(str(_option_item(built, "cond").get("hint", "")), "",
 		"COND showed SEASON ONLY while a season was bound")
@@ -1128,7 +1128,7 @@ func test_desktop_tabs_filter_blocks_reset_scroll_and_remember_the_tab() -> void
 	wiki.touch = false
 	wiki.open(WikiModel.TEAM, "ENG-MUN1")
 	await get_tree().process_frame
-	WikiHeader.paint(wiki)
+	WikiHeaderPaint.paint(wiki)
 	assert_eq(str(wiki.current().get("tab", "")), "OVERVIEW",
 		"a club page did not open on OVERVIEW")
 	var tab_ids: Array = []
@@ -1194,7 +1194,7 @@ func test_phone_sections_band_opens_a_scrollable_list_and_scrolls_to_the_heading
 	wiki.touch = true
 	wiki.open(WikiModel.TEAM, "ENG-MUN1")
 	await get_tree().process_frame
-	WikiHeader.paint(wiki)
+	WikiHeaderPaint.paint(wiki)
 	var vp: Vector2 = wiki.design_vp()
 	assert_false(WikiTabs.desktop(vp), "the phone did not stay on continuous scroll")
 	var band: Rect2 = WikiNavBand.band_rect_at(wiki, vp)
@@ -1254,7 +1254,7 @@ func test_phone_sections_band_opens_a_scrollable_list_and_scrolls_to_the_heading
 	assert_true(wiki.is_open(), "an outside press closed the page")
 	wiki.open(WikiModel.LEAGUE, "")
 	await get_tree().process_frame
-	WikiHeader.paint(wiki)
+	WikiHeaderPaint.paint(wiki)
 	var strip: Rect2 = WikiHeader.strip_band(vp, true)
 	var league_band: Rect2 = WikiNavBand.band_rect_at(wiki, vp)
 	assert_gte(league_band.position.y, strip.end.y,
@@ -1331,7 +1331,7 @@ func test_the_page_column_fills_the_usable_width_without_the_cap() -> void:
 	wiki.touch = false
 	wiki.open(WikiModel.TEAM, "ENG-MUN1")
 	await get_tree().process_frame
-	WikiHeader.paint(wiki)
+	WikiHeaderPaint.paint(wiki)
 	var vp: Vector2 = wiki.design_vp()
 	assert_almost_eq(vp.x, 1600.0, 0.5, "the desktop test viewport moved")
 	var tabs: Array = []
@@ -2599,7 +2599,7 @@ func test_the_encyclopedia_header_paints_separate_bands_on_desktop() -> void:
 		wiki.touch = false
 		wiki.ui_scale = 1.0
 		wiki.open(WikiModel.LEAGUE, "")
-		WikiHeader.paint(wiki)
+		WikiHeaderPaint.paint(wiki)
 		var vp: Vector2 = wiki.design_vp()
 		assert_almost_eq(vp.x, 1600.0, 0.5, "the desktop test viewport moved")
 		var m1: Dictionary = WikiHeader.metrics(vp, false, false, false, false)
@@ -2609,11 +2609,11 @@ func test_the_encyclopedia_header_paints_separate_bands_on_desktop() -> void:
 			"a root page painted breadcrumb doors at density %s" % density)
 		_assert_header_bands(wiki, vp, m1, false)
 		wiki.push(WikiModel.TEAM, "ENG-MUN1")
-		WikiHeader.paint(wiki)
+		WikiHeaderPaint.paint(wiki)
 		var m_team: Dictionary = WikiHeader.metrics(vp, false, false, false, true)
 		_assert_header_bands(wiki, vp, m_team, true)
 		wiki.push(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
-		WikiHeader.paint(wiki)
+		WikiHeaderPaint.paint(wiki)
 		var m2: Dictionary = WikiHeader.metrics(vp, false, false, false, true)
 		var want_head: float = 179.0 if density == 1.0 else 195.0
 		assert_almost_eq(float(m2["head"]), want_head, 0.01,
@@ -2638,7 +2638,7 @@ func test_the_portrait_touch_header_keeps_44_unit_crumb_pills() -> void:
 	screen.open(WikiModel.LEAGUE, "")
 	screen.push(WikiModel.TEAM, "ENG-MUN1")
 	screen.push(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
-	WikiHeader.paint(screen)
+	WikiHeaderPaint.paint(screen)
 	assert_almost_eq(screen.design_vp().x, 411.0, 0.5, "the portrait viewport moved")
 	assert_false(WikiHeader.compact(screen), "the portrait phone fell into compact mode")
 	var m: Dictionary = WikiHeader.metrics(vp, false, true, false, true)
@@ -2672,7 +2672,7 @@ func test_a_deep_breadcrumb_trail_keeps_its_most_recent_pills() -> void:
 	for club in ["ENG-MUN1", "ENG-MCI1", "ENG-ARS1", "ENG-CHE1", "ENG-LIV1",
 			"ENG-IPS1", "ENG-TOT1", "ENG-BUR1"]:
 		screen.push(WikiModel.TEAM, str(club))
-	WikiHeader.paint(screen)
+	WikiHeaderPaint.paint(screen)
 	var trail: Array = screen.crumb_pages()
 	assert_gte(trail.size(), 8, "the deep trail did not grow")
 	var doors: Array = _crumb_doors(screen)
@@ -2733,12 +2733,12 @@ func test_the_nav_band_picker_and_jump_start_under_the_measured_header() -> void
 	wiki.search.state.expanded = false
 	wiki.search.blur()
 	wiki.open(WikiModel.LEAGUE, "")
-	WikiHeader.paint(wiki)
+	WikiHeaderPaint.paint(wiki)
 	var vp: Vector2 = wiki.design_vp()
 	_assert_nav_aligned(wiki, vp, 168.0)
 	wiki.push(WikiModel.TEAM, "ENG-MUN1")
 	wiki.push(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
-	WikiHeader.paint(wiki)
+	WikiHeaderPaint.paint(wiki)
 	var m: Dictionary = WikiHeader.metrics(vp, false, false, false, true)
 	assert_almost_eq(float(m["head"]), 179.0, 0.01, "the depth-2 header height moved")
 	_assert_nav_aligned(wiki, vp, float(m["head"]))
@@ -3472,3 +3472,33 @@ func test_ranking_sections_stay_hidden_without_an_active_continental_save() -> v
 		var text := str((raw as Dictionary).get("text", ""))
 		assert_false(text == "CONMEBOL RANKING" or text == "AFC ORDER",
 			"a snapshot club page drew a continental ranking section")
+
+
+func test_wiki_header_paint_owns_the_header_chrome() -> void:
+	var header := FileAccess.get_file_as_string("res://scripts/ui/wiki_header.gd")
+	assert_false(header.is_empty(), "the wiki header did not load")
+	for helper in ["func paint(", "static func _title_block(", "static func _subtitle(",
+			"static func _crumbs(", "static func _cover_band(", "static func _add_bar_hint(",
+			"static func _reading(", "static func _furniture("]:
+		assert_eq(header.find(helper), -1, "WikiHeader still owns %s" % helper)
+	var paint := FileAccess.get_file_as_string("res://scripts/ui/wiki_header_paint.gd")
+	assert_false(paint.is_empty(), "the wiki header paint owner did not load")
+	assert_true(paint.contains("static func paint("), "WikiHeaderPaint lost the header paint")
+	assert_true(paint.contains("static func furniture("),
+		"WikiHeaderPaint lost the header furniture")
+	assert_true(paint.contains("WikiHeader.metrics("),
+		"WikiHeaderPaint did not read the header layout")
+
+
+func test_wiki_header_paint_owner_renders_the_league_header() -> void:
+	wiki.touch = false
+	wiki.open(WikiModel.LEAGUE, "")
+	await get_tree().process_frame
+	var view: WikiChromeView = wiki.chrome
+	WikiHeaderPaint.paint(wiki)
+	var saw_back := false
+	for b in wiki.buttons:
+		if str(b["id"]) == "back":
+			saw_back = true
+	assert_gt(view._labels.size(), 0, "the header paint owner drew no labels")
+	assert_true(saw_back, "the header paint owner registered no back door")
