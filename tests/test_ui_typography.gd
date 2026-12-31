@@ -145,7 +145,6 @@ func test_the_audit_is_silent_when_switched_off_and_dedupes_when_on() -> void:
 
 
 func _root_with_pair() -> Control:
-	TestTypographyProbe.sync(1.0)
 	var root := Control.new()
 	root.theme = UiTheme.theme()
 	root.size = Vector2(400, 120)
@@ -171,6 +170,28 @@ func test_the_control_audit_passes_a_role_based_pair() -> void:
 	var findings: Array = UiRobotAudit.check_typography("synthetic-typography", root)
 	assert_eq(findings.size(), 0, "a valid pair was flagged: %s" % str(findings))
 	root.free()
+
+
+func test_the_control_and_record_audits_pass_a_paired_row_at_2x_retina() -> void:
+	UiRobotAudit.reset_typography_exempt_for_tests()
+	TestTypographyProbe.sync(2.0)
+	var root := _root_with_pair()
+	var findings: Array = UiRobotAudit.check_typography("synthetic-typography-2x", root)
+	assert_eq(findings.size(), 0, "a valid 2x pair was flagged: %s" % str(findings))
+	var sizes: Vector2i = UiTypography.pair(&"body", &"caption")
+	assert_true(UiTypography.allowed_sizes().has(sizes.x),
+		"the 2x pair size %d is missing from the allowed set" % sizes.x)
+	UiTypography.set_audit(true)
+	UiTypography.clear_records()
+	UiTypography.record(&"chrome", &"body", sizes.x, Rect2(10, 10, 120, 30))
+	UiTypography.record(&"chrome", &"caption", sizes.y, Rect2(10, 50, 120, 30))
+	var records: Array = UiRobotAudit.check_typography_records("synthetic-2x-records",
+		Rect2(0, 0, 400, 200), &"chrome")
+	assert_eq(records.size(), 0, "a valid 2x pair record was flagged: %s" % str(records))
+	UiTypography.clear_records()
+	UiTypography.set_audit(false)
+	root.free()
+	TestTypographyProbe.sync(1.0)
 
 
 func test_the_control_audit_catches_a_raw_size_and_missing_role() -> void:
