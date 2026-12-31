@@ -135,12 +135,12 @@ func test_the_korea_cup_crowns_one_winner_and_redraws_on_its_own_rollover() -> v
 	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 1, "
 		+ "away_goals = 0 WHERE competition_id = 'KL1' AND status <> 'played';")
 	season.record.standings.recompute()
-	assert_true(SeasonHemisphere.finished(season, SeasonHemisphere.KOREA),
+	assert_true(SeasonCycleState.finished(season, SeasonHemisphere.KOREA),
 		"the Korean cycle is not finished")
 	var played: int = SeasonHemisphereRollover.index_of(season.save, SeasonHemisphere.KOREA)
 	var result := SeasonRolloverRun.new(season, {
 		"hemisphere": SeasonHemisphere.KOREA,
-		"competitions": SeasonHemisphere.competitions(season, SeasonHemisphere.KOREA),
+		"competitions": SeasonCycleState.competitions(season, SeasonHemisphere.KOREA),
 		"played_index": played, "index": played + 1,
 		"played_label": SeasonHemisphereRollover.label_of(season.save, SeasonHemisphere.KOREA),
 		"from_date": str(season.save.current_date()),

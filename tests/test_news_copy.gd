@@ -20,9 +20,11 @@ const KINDS := {
 }
 const FAMILIES := [
 	["transfers", "signed"], ["transfers", "interest_open"], ["transfers", "blocked"],
-	["transfers", "loan"], ["competitions", "match_result"], ["competitions", "cup_draw"],
+	["transfers", "loan"], ["transfers", "bid_withdrawn"], ["transfers", "unregistered"],
+	["competitions", "match_result"], ["competitions", "cup_draw"],
+	["competitions", "cup_final"], ["competitions", "title_swing"],
 	["managers", "sack"], ["managers", "trophy"], ["players", "injury"],
-	["players", "milestone"],
+	["players", "milestone"], ["players", "youth_promotion"],
 ]
 const BAD_TOKENS := ["<null>", "null", "None", "  ", " ,", "..", "{", "}", "_"]
 
@@ -158,7 +160,17 @@ func _tuned_facts(kind: String) -> Dictionary:
 	if kind == "suspension":
 		f["detail"] = "red"
 		f["detail_text"] = "red"
+	if kind == "youth_promotion":
+		f["milestone_label"] = ""
+		f["milestone_value"] = 0
 	return f
+
+
+func _combined_text(out: Dictionary) -> String:
+	var parts: Array = [str(out.get("headline", "")), str(out.get("deck", ""))]
+	for para in out.get("body", []):
+		parts.append(str(para))
+	return " ".join(parts).to_lower()
 
 
 func _check_text(text: String, label: String) -> void:
@@ -718,3 +730,80 @@ func test_award_player_and_text_helper_edge_cases() -> void:
 		"long headline was accepted")
 	assert_false(NewsCopyText.deck_ok(""), "empty deck was accepted")
 	assert_false(NewsCopyText.deck_ok("no period"), "unfinished deck was accepted")
+
+
+func test_cup_draw_and_played_matches_use_separate_templates() -> void:
+	for seed_value in range(0, 40):
+		var draw_out := NewsCopy.compose(_article("competitions", "cup_draw",
+			seed_value, 51, "", _tuned_facts("cup_draw")))
+		var draw_text := _combined_text(draw_out)
+		assert_true(draw_text.find("draw") >= 0,
+			"cup_draw seed %d never mentioned the draw: %s" % [seed_value, draw_text])
+		for banned in ["result", "match ended", "scoreline", "thriller", "harbour united",
+				"riverside fc", "goals"]:
+			assert_false(draw_text.find(str(banned)) >= 0,
+				"cup_draw seed %d carried match copy %s: %s" % [seed_value, str(banned), draw_text])
+		for kind in ["cup_final", "title_swing", "relegation_swing", "continental_round"]:
+			var played_out := NewsCopy.compose(_article("competitions", str(kind),
+				seed_value, 52, "", _tuned_facts(str(kind))))
+			var played_text := _combined_text(played_out)
+			assert_false(played_text.find("draw") >= 0,
+				"%s seed %d carried draw copy: %s" % [str(kind), seed_value, played_text])
+
+
+func test_bid_withdrawn_and_unregistered_use_dedicated_copy() -> void:
+	for seed_value in range(0, 40):
+		var withdrawn_out := NewsCopy.compose(_article("transfers", "bid_withdrawn",
+			seed_value, 61, "", _tuned_facts("bid_withdrawn")))
+		var withdrawn_text := _combined_text(withdrawn_out)
+		for active in ["enter race", "entered the race", "opened the bidding",
+				"opened their pursuit", "raised their offer", "raised their bid",
+				"step up pursuit", "draws harbour united interest", "make move for",
+				"made their position clear"]:
+			assert_false(withdrawn_text.find(str(active)) >= 0,
+				"bid_withdrawn seed %d used active pursuit copy %s: %s" % [seed_value,
+					str(active), withdrawn_text])
+		assert_true(withdrawn_text.find("withdraw") >= 0
+				or withdrawn_text.find("pulled out") >= 0
+				or withdrawn_text.find("ended their pursuit") >= 0
+				or withdrawn_text.find("step back") >= 0
+				or withdrawn_text.find("no longer pursuing") >= 0,
+			"bid_withdrawn seed %d lacked withdrawal copy: %s" % [seed_value, withdrawn_text])
+		var unregistered_out := NewsCopy.compose(_article("transfers", "unregistered",
+			seed_value, 62, "", _tuned_facts("unregistered")))
+		var unregistered_text := _combined_text(unregistered_out)
+		for failed in ["move to harbour united blocked", "falls through",
+				"did not go through", "failed to go through", "remains with valley town",
+				"stays where they are", "hits the rocks"]:
+			assert_false(unregistered_text.find(str(failed)) >= 0,
+				"unregistered seed %d used failed-move copy %s: %s" % [seed_value,
+					str(failed), unregistered_text])
+		assert_true(unregistered_text.find("registration") >= 0,
+			"unregistered seed %d lost the registration block: %s" % [seed_value,
+				unregistered_text])
+		assert_true(unregistered_text.find("signed") >= 0
+				or unregistered_text.find("signing") >= 0
+				or unregistered_text.find("joins") >= 0
+				or unregistered_text.find("completed the move") >= 0,
+			"unregistered seed %d lost the completed signing: %s" % [seed_value,
+				unregistered_text])
+
+
+func test_milestone_and_record_never_use_academy_copy_and_promotion_is_separate() -> void:
+	for seed_value in range(0, 40):
+		for kind in ["milestone", "record", "streak"]:
+			var out := NewsCopy.compose(_article("players", str(kind), seed_value, 71, "",
+				_tuned_facts(str(kind))))
+			var text := _combined_text(out)
+			for banned in ["academy promote", "promoted by", "youth promotion",
+					"first team"]:
+				assert_false(text.find(str(banned)) >= 0,
+					"%s seed %d used academy copy %s: %s" % [str(kind), seed_value,
+						str(banned), text])
+		var promoted_out := NewsCopy.compose(_article("players", "youth_promotion",
+			seed_value, 72, "", _tuned_facts("youth_promotion")))
+		var promoted_text := _combined_text(promoted_out)
+		assert_true(promoted_text.find("promot") >= 0
+				or promoted_text.find("academy") >= 0,
+			"youth_promotion seed %d lost promotion copy: %s" % [seed_value,
+				promoted_text])

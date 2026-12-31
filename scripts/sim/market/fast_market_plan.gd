@@ -16,13 +16,24 @@ const FWD_ROLES := ["RW", "LW", "ST"]
 
 
 static func state(group: Dictionary, clubs: Dictionary, players: Array) -> Dictionary:
-	var comps: Array = group["competitions"]
-	var club_ids: Array = group["clubs"]
 	var state := {
 		"senior": {}, "gk": {}, "buckets": {}, "numbers": {}, "max_ord": {}, "ovr_sum": {},
 		"club_squad": {}, "pool": {}, "taken": {}, "cand_ids": [], "comp_ovrs": {},
 		"comp_senior": {}, "comp_medians": {}, "moved_by_comp": {},
 	}
+	_seed_clubs(state, group, clubs)
+	for raw in players:
+		_seed_player(state, raw, clubs)
+	var cand_ids: Array = state["cand_ids"]
+	cand_ids.sort()
+	var comp_ovrs: Dictionary = state["comp_ovrs"]
+	for cid in comp_ovrs.keys():
+		(state["comp_medians"] as Dictionary)[str(cid)] = _median(comp_ovrs[cid] as Array)
+	_index_buckets(state, state["pool"] as Dictionary, cand_ids)
+	return state
+
+
+static func _seed_clubs(state: Dictionary, group: Dictionary, clubs: Dictionary) -> void:
 	var senior: Dictionary = state["senior"]
 	var gk: Dictionary = state["gk"]
 	var buckets: Dictionary = state["buckets"]
@@ -30,12 +41,10 @@ static func state(group: Dictionary, clubs: Dictionary, players: Array) -> Dicti
 	var max_ord: Dictionary = state["max_ord"]
 	var ovr_sum: Dictionary = state["ovr_sum"]
 	var club_squad: Dictionary = state["club_squad"]
-	var pool: Dictionary = state["pool"]
-	var cand_ids: Array = state["cand_ids"]
+	var moved_by_comp: Dictionary = state["moved_by_comp"]
 	var comp_ovrs: Dictionary = state["comp_ovrs"]
 	var comp_senior: Dictionary = state["comp_senior"]
-	var moved_by_comp: Dictionary = state["moved_by_comp"]
-	for raw in club_ids:
+	for raw in group["clubs"]:
 		var club_id := str(raw)
 		senior[club_id] = 0
 		gk[club_id] = 0
@@ -44,53 +53,63 @@ static func state(group: Dictionary, clubs: Dictionary, players: Array) -> Dicti
 		max_ord[club_id] = -1
 		ovr_sum[club_id] = 0
 		club_squad[club_id] = {}
-		moved_by_comp[str((clubs[club_id] as Dictionary).get("competition_id", ""))] = 0
-	for raw in comps:
+		var comp := str((clubs[club_id] as Dictionary).get("competition_id", ""))
+		moved_by_comp[comp] = 0
+	for raw in group["competitions"]:
 		comp_ovrs[str(raw)] = []
 		comp_senior[str(raw)] = 0
-	for raw in players:
-		var row: Dictionary = raw
-		var pid := str(row.get("id", ""))
-		var club_id := str(row.get("club_id", ""))
-		var role := str(row.get("role", ""))
-		var bucket := _bucket(role)
-		var ovr := int(row.get("ovr", 0))
-		var number := int(row.get("number", 0))
-		if club_id == "":
-			pool[pid] = {"id": pid, "club_id": "", "role": role, "bucket": bucket,
-				"ovr": ovr, "number": 0, "ord": 0, "start": "",
-				"abs": int(row.get("has_abs", 0)) == 1,
-				"disc": int(row.get("has_disc", 0)) == 1}
-			cand_ids.append(pid)
-			continue
-		if not numbers.has(club_id):
-			continue
-		if number > 0:
-			(numbers[club_id] as Dictionary)[number] = true
-		max_ord[club_id] = maxi(int(max_ord[club_id]), int(row.get("ord", -1)))
-		if str(row.get("roster", "senior")) != "senior":
-			continue
-		senior[club_id] = int(senior[club_id]) + 1
-		if bucket == "GK":
-			gk[club_id] = int(gk[club_id]) + 1
-		var counts: Dictionary = buckets[club_id]
-		counts[bucket] = int(counts.get(bucket, 0)) + 1
-		ovr_sum[club_id] = int(ovr_sum[club_id]) + ovr
-		(club_squad[club_id] as Dictionary)[pid] = ovr
-		pool[pid] = {"id": pid, "club_id": club_id, "role": role, "bucket": bucket,
-			"ovr": ovr, "number": number, "ord": int(row.get("ord", 0)),
-			"start": str(row.get("start_date", "")),
-			"abs": int(row.get("has_abs", 0)) == 1, "disc": int(row.get("has_disc", 0)) == 1}
+
+
+static func _seed_player(state: Dictionary, raw: Variant, clubs: Dictionary) -> void:
+	var row: Dictionary = raw
+	var pool: Dictionary = state["pool"]
+	var cand_ids: Array = state["cand_ids"]
+	var pid := str(row.get("id", ""))
+	var club_id := str(row.get("club_id", ""))
+	var role := str(row.get("role", ""))
+	var bucket := _bucket(role)
+	var ovr := int(row.get("ovr", 0))
+	if club_id == "":
+		pool[pid] = _pool_entry(pid, "", role, bucket, ovr, 0, 0, "", row)
 		cand_ids.append(pid)
-		var cid := str((clubs[club_id] as Dictionary).get("competition_id", ""))
-		if comp_ovrs.has(cid):
-			(comp_ovrs[cid] as Array).append(ovr)
-			comp_senior[cid] = int(comp_senior[cid]) + 1
-	cand_ids.sort()
-	for cid in comp_ovrs.keys():
-		(state["comp_medians"] as Dictionary)[str(cid)] = _median(comp_ovrs[cid] as Array)
-	_index_buckets(state, pool, cand_ids)
-	return state
+		return
+	var numbers: Dictionary = state["numbers"]
+	if not numbers.has(club_id):
+		return
+	var number := int(row.get("number", 0))
+	if number > 0:
+		(numbers[club_id] as Dictionary)[number] = true
+	var max_ord: Dictionary = state["max_ord"]
+	max_ord[club_id] = maxi(int(max_ord[club_id]), int(row.get("ord", -1)))
+	if str(row.get("roster", "senior")) != "senior":
+		return
+	var senior: Dictionary = state["senior"]
+	senior[club_id] = int(senior[club_id]) + 1
+	if bucket == "GK":
+		var gk: Dictionary = state["gk"]
+		gk[club_id] = int(gk[club_id]) + 1
+	var counts: Dictionary = (state["buckets"] as Dictionary)[club_id]
+	counts[bucket] = int(counts.get(bucket, 0)) + 1
+	var ovr_sum: Dictionary = state["ovr_sum"]
+	ovr_sum[club_id] = int(ovr_sum[club_id]) + ovr
+	((state["club_squad"] as Dictionary)[club_id] as Dictionary)[pid] = ovr
+	pool[pid] = _pool_entry(pid, club_id, role, bucket, ovr, number,
+		int(row.get("ord", 0)), str(row.get("start_date", "")), row)
+	cand_ids.append(pid)
+	var cid := str((clubs[club_id] as Dictionary).get("competition_id", ""))
+	var comp_ovrs: Dictionary = state["comp_ovrs"]
+	if comp_ovrs.has(cid):
+		(comp_ovrs[cid] as Array).append(ovr)
+		var comp_senior: Dictionary = state["comp_senior"]
+		comp_senior[cid] = int(comp_senior[cid]) + 1
+
+
+static func _pool_entry(pid: String, club_id: String, role: String, bucket: String,
+		ovr: int, number: int, ord: int, start: String, row: Dictionary) -> Dictionary:
+	return {"id": pid, "club_id": club_id, "role": role, "bucket": bucket,
+		"ovr": ovr, "number": number, "ord": ord, "start": start,
+		"abs": int(row.get("has_abs", 0)) == 1,
+		"disc": int(row.get("has_disc", 0)) == 1}
 
 
 static func _index_buckets(state: Dictionary, pool: Dictionary, cand_ids: Array) -> void:

@@ -234,30 +234,9 @@ static func _check_club_priors(ctx: Dictionary) -> Array:
 	if not (raw is Dictionary) or (raw as Dictionary).is_empty():
 		return []
 	var data: Dictionary = raw
-	var assoc_five: Dictionary = {}
-	var raw_assoc: Variant = data.get("association_five", {})
-	if raw_assoc is Dictionary:
-		assoc_five = raw_assoc
-	var club_totals: Dictionary = {}
-	var raw_totals: Variant = data.get("club_totals", {})
-	if raw_totals is Dictionary:
-		club_totals = raw_totals
-	var club_assoc: Dictionary = {}
-	var raw_assoc_of: Variant = data.get("club_association", {})
-	if raw_assoc_of is Dictionary:
-		club_assoc = raw_assoc_of
-	var direct: Array = []
-	var raw_direct: Variant = data.get("direct", [])
-	if raw_direct is Array:
-		direct = raw_direct
-	var weak: Array = []
-	var raw_weak: Variant = data.get("weak", [])
-	if raw_weak is Array:
-		weak = raw_weak
-	var reserve: Array = []
-	var raw_reserve: Variant = data.get("reserve", [])
-	if raw_reserve is Array:
-		reserve = raw_reserve
+	var assoc_five := _prior_dict(data, "association_five")
+	var club_totals := _prior_dict(data, "club_totals")
+	var club_assoc := _prior_dict(data, "club_association")
 	var found: Array = []
 	for raw_club in club_totals.keys():
 		var club_id := str(raw_club)
@@ -267,6 +246,31 @@ static func _check_club_priors(ctx: Dictionary) -> Array:
 		if total > association * 0.90 + 0.001:
 			found.append(breach(ID_CLUB_PRIORS,
 				"%s holds %.3f, over 0.90 x %s's %.3f" % [club_id, total, iso, association]))
+	found.append_array(_check_prior_entries(_prior_list(data, "direct"),
+		_prior_list(data, "weak"), _prior_list(data, "reserve"), club_totals, club_assoc,
+		assoc_five))
+	return found
+
+
+static func _prior_dict(data: Dictionary, key: String) -> Dictionary:
+	var raw: Variant = data.get(key, {})
+	var out: Dictionary = {}
+	if raw is Dictionary:
+		out = raw
+	return out
+
+
+static func _prior_list(data: Dictionary, key: String) -> Array:
+	var raw: Variant = data.get(key, [])
+	var out: Array = []
+	if raw is Array:
+		out = raw
+	return out
+
+
+static func _check_prior_entries(direct: Array, weak: Array, reserve: Array,
+		club_totals: Dictionary, club_assoc: Dictionary, assoc_five: Dictionary) -> Array:
+	var found: Array = []
 	var seen: Dictionary = {}
 	var min_direct := 1.0e30
 	for raw_club in direct:
@@ -287,6 +291,7 @@ static func _check_club_priors(ctx: Dictionary) -> Array:
 		min_direct = minf(min_direct, total)
 	var max_weak := -1.0e30
 	var weak_below := 0
+	var reserve_below := 0
 	for raw_club in weak:
 		var club_id := str(raw_club)
 		var iso := str(club_assoc.get(club_id, ""))
@@ -294,18 +299,17 @@ static func _check_club_priors(ctx: Dictionary) -> Array:
 		max_weak = maxf(max_weak, total)
 		if total < float(assoc_five.get(iso, 0.0)) * 0.20:
 			weak_below += 1
+	for raw_club in reserve:
+		var club_id := str(raw_club)
+		var iso := str(club_assoc.get(club_id, ""))
+		if float(club_totals.get(club_id, 0.0)) < float(assoc_five.get(iso, 0.0)) * 0.20:
+			reserve_below += 1
 	if not direct.is_empty() and not weak.is_empty() and min_direct <= max_weak + 0.0001:
 		found.append(breach(ID_CLUB_PRIORS,
 			"a weaker entrant holds %.3f, not under the direct minimum %.3f"
 			% [max_weak, min_direct]))
 	if not weak.is_empty() and weak_below == 0:
 		found.append(breach(ID_CLUB_PRIORS, "no weaker entrant sits below its association floor"))
-	var reserve_below := 0
-	for raw_club in reserve:
-		var club_id := str(raw_club)
-		var iso := str(club_assoc.get(club_id, ""))
-		if float(club_totals.get(club_id, 0.0)) < float(assoc_five.get(iso, 0.0)) * 0.20:
-			reserve_below += 1
 	if not reserve.is_empty() and reserve_below == 0:
 		found.append(breach(ID_CLUB_PRIORS, "no reserve stub sits below its association floor"))
 	return found

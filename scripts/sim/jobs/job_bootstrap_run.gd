@@ -38,72 +38,96 @@ static func step(state: Dictionary, budget_usec: int = STEP_BUDGET_USEC) -> bool
 	var save: LeagueSave = state["save"]
 	var clubs: Array = state["clubs"]
 	if phase == "seats":
-		var started := Time.get_ticks_usec()
-		var index := int(state["club_index"])
-		var known: Dictionary = state["known"]
-		var seats := int(state["seats"])
-		while index < clubs.size():
-			var club: Dictionary = clubs[index]
-			index += 1
-			if known.has(str(club.get("id", ""))):
-				continue
-			JobBootstrap.seed_club(save, club)
-			seats += 1
-			if budget_usec >= 0 and Time.get_ticks_usec() - started >= budget_usec:
-				break
-		state["club_index"] = index
-		state["seats"] = seats
-		if index >= clubs.size():
-			state["phase"] = "top_up"
-		return false
+		return _step_seats(state, save, clubs, budget_usec)
 	if phase == "top_up":
-		if int(state["missing"]) < 0:
-			var target := maxi(4, int(round(float(clubs.size()) * 0.17)))
-			state["missing"] = maxi(target - JobPeople.count_unemployed(), 0)
-		var missing := int(state["missing"])
-		var started := Time.get_ticks_usec()
-		var i := int(state["top_index"])
-		while i < missing:
-			JobBootstrap.top_up_one(save, clubs, i)
-			i += 1
-			if budget_usec >= 0 and Time.get_ticks_usec() - started >= budget_usec:
-				break
-		state["top_index"] = i
-		state["pool"] = i
-		if i >= missing:
-			state["phase"] = "repair"
-		return false
+		return _step_top_up(state, save, clubs, budget_usec)
 	if phase == "repair":
-		var started := Time.get_ticks_usec()
-		var index := int(state["rep_index"])
-		var repaired := int(state["repaired"])
-		while index < clubs.size():
-			repaired += JobBootstrap.repair_one(save, clubs[index])
-			index += 1
-			if budget_usec >= 0 and Time.get_ticks_usec() - started >= budget_usec:
-				break
-		state["rep_index"] = index
-		state["repaired"] = repaired
-		if index >= clubs.size():
-			state["phase"] = "clear"
-			state["clear_keys"] = _cache_keys()
-			state["clear_index"] = 0
-		return false
-	var repo := PLRepository.shared()
+		return _step_repair(state, save, clubs, budget_usec)
 	if phase == "clear":
-		var keys: Array = state["clear_keys"]
-		var started_c := Time.get_ticks_usec()
-		var ci := int(state["clear_index"])
-		while ci < keys.size():
-			repo.forget_club(str(keys[ci]))
-			ci += 1
-			if budget_usec >= 0 and Time.get_ticks_usec() - started_c >= 3000:
-				break
-		state["clear_index"] = ci
-		if ci < keys.size():
-			return false
-		state["phase"] = "done"
+		return _step_clear(state, budget_usec)
+	return _finish(state, clubs)
+
+
+static func _step_seats(state: Dictionary, save: LeagueSave, clubs: Array,
+		budget_usec: int) -> bool:
+	var started := Time.get_ticks_usec()
+	var index := int(state["club_index"])
+	var known: Dictionary = state["known"]
+	var seats := int(state["seats"])
+	while index < clubs.size():
+		var club: Dictionary = clubs[index]
+		index += 1
+		if known.has(str(club.get("id", ""))):
+			continue
+		JobBootstrap.seed_club(save, club)
+		seats += 1
+		if budget_usec >= 0 and Time.get_ticks_usec() - started >= budget_usec:
+			break
+	state["club_index"] = index
+	state["seats"] = seats
+	if index >= clubs.size():
+		state["phase"] = "top_up"
+	return false
+
+
+static func _step_top_up(state: Dictionary, save: LeagueSave, clubs: Array,
+		budget_usec: int) -> bool:
+	if int(state["missing"]) < 0:
+		var target := maxi(4, int(round(float(clubs.size()) * 0.17)))
+		state["missing"] = maxi(target - JobPeople.count_unemployed(), 0)
+	var missing := int(state["missing"])
+	var started := Time.get_ticks_usec()
+	var i := int(state["top_index"])
+	while i < missing:
+		JobBootstrap.top_up_one(save, clubs, i)
+		i += 1
+		if budget_usec >= 0 and Time.get_ticks_usec() - started >= budget_usec:
+			break
+	state["top_index"] = i
+	state["pool"] = i
+	if i >= missing:
+		state["phase"] = "repair"
+	return false
+
+
+static func _step_repair(state: Dictionary, save: LeagueSave, clubs: Array,
+		budget_usec: int) -> bool:
+	var started := Time.get_ticks_usec()
+	var index := int(state["rep_index"])
+	var repaired := int(state["repaired"])
+	while index < clubs.size():
+		repaired += JobBootstrap.repair_one(save, clubs[index])
+		index += 1
+		if budget_usec >= 0 and Time.get_ticks_usec() - started >= budget_usec:
+			break
+	state["rep_index"] = index
+	state["repaired"] = repaired
+	if index >= clubs.size():
+		state["phase"] = "clear"
+		state["clear_keys"] = _cache_keys()
+		state["clear_index"] = 0
+	return false
+
+
+static func _step_clear(state: Dictionary, budget_usec: int) -> bool:
+	var repo := PLRepository.shared()
+	var keys: Array = state["clear_keys"]
+	var started := Time.get_ticks_usec()
+	var ci := int(state["clear_index"])
+	while ci < keys.size():
+		repo.forget_club(str(keys[ci]))
+		ci += 1
+		if budget_usec >= 0 and Time.get_ticks_usec() - started >= 3000:
+			break
+	state["clear_index"] = ci
+	if ci < keys.size():
 		return false
+	state["phase"] = "done"
+	return false
+
+
+static func _finish(state: Dictionary, clubs: Array) -> bool:
+	var repo := PLRepository.shared()
 	PLDatabase.transaction("COMMIT;")
 	repo.invalidate()
 	state["result"] = {"ok": true, "seats": int(state["seats"]), "pool": int(state["pool"]),

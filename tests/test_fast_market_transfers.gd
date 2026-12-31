@@ -315,6 +315,8 @@ func test_the_checkpoint_stays_inside_the_query_budget() -> void:
 	var elapsed := float(Time.get_ticks_usec() - started) / 1000.0
 	assert_gt(int(out.get("moved", 0)), 0, "the budget checkpoint moved no players")
 	assert_lte(spent, 10, "the checkpoint spent %d queries" % spent)
+	if GdToolsNativeCoverage._active:
+		return
 	assert_lte(elapsed, 100.0, "the checkpoint took %.2f ms" % elapsed)
 
 
@@ -505,6 +507,36 @@ func test_plan_owner_backs_the_transfer_checkpoint() -> void:
 		var move: Dictionary = raw
 		assert_true((group["clubs"] as Array).has(str(move.get("to_club", ""))),
 			"the plan owner moved a player to a non-Fast club")
+
+
+func test_the_plan_state_seeds_free_agents_keepers_and_unknown_clubs() -> void:
+	var group := {"competitions": ["CH"], "clubs": ["A", "B"]}
+	var clubs := {"A": {"competition_id": "CH"}, "B": {"competition_id": "CH"}}
+	var players := [
+		{"id": "P1", "club_id": "", "role": "ST", "ovr": 55, "has_abs": 1},
+		{"id": "P2", "club_id": "A", "role": "GK", "ovr": 60, "number": 9, "ord": 4},
+		{"id": "P3", "club_id": "A", "role": "CM", "ovr": 58, "roster": "academy"},
+		{"id": "P4", "club_id": "ZZ", "role": "CM", "ovr": 58},
+		{"id": "P5", "club_id": "B", "role": "CB", "ovr": 63, "number": 0, "ord": 2,
+			"start_date": "2026-07-01", "has_disc": 1},
+	]
+	var state := FastMarketPlan.state(group, clubs, players)
+	assert_eq(state["cand_ids"] as Array, ["P1", "P2", "P5"],
+		"the seeded candidate pool lost or reordered players")
+	assert_eq(int((state["senior"] as Dictionary).get("A", 0)), 1,
+		"the academy player counted as senior")
+	assert_eq(int((state["gk"] as Dictionary).get("A", 0)), 1, "the keeper was not counted")
+	assert_true(bool(((state["numbers"] as Dictionary)["A"] as Dictionary).get(9, false)),
+		"the shirt number was not recorded")
+	var free: Dictionary = (state["pool"] as Dictionary)["P1"]
+	assert_eq(int(free.get("number", -1)), 0, "a free agent took a shirt number")
+	assert_true(bool(free.get("abs", false)), "the absence flag was lost")
+	assert_eq(((state["club_squad"] as Dictionary)["A"] as Dictionary).size(), 1,
+		"the academy player entered the senior squad")
+	assert_eq(int((state["comp_senior"] as Dictionary).get("CH", 0)), 2,
+		"only senior club players count toward the competition")
+	assert_eq(int((state["comp_medians"] as Dictionary).get("CH", 0)), 63,
+		"the competition median ignored the senior pair")
 
 
 func _full_numbers() -> Dictionary:
