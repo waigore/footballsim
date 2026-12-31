@@ -901,3 +901,149 @@ func test_the_picker_card_drops_lines_as_it_shrinks() -> void:
 		assert_eq(card._meta.visible, bool(spec[2]),
 			"formation and manager did not drop next at h=%s" % spec[0])
 	card.queue_free()
+
+
+func _paint_roles(painter: Callable) -> Array:
+	var canvas := Control.new()
+	canvas.size = DESKTOP
+	var painted: Array = [false]
+	canvas.draw.connect(func() -> void:
+		if not painted[0]:
+			painted[0] = true
+			painter.call(canvas))
+	UiTypography.clear_records()
+	UiTypography.set_audit(true)
+	add_child(canvas)
+	canvas.queue_redraw()
+	for i in range(5):
+		if painted[0]:
+			break
+		await get_tree().process_frame
+	UiTypography.set_audit(false)
+	var out: Array = UiTypography.records().duplicate()
+	UiTypography.clear_records()
+	canvas.free()
+	assert_true(painted[0], "the test canvas never painted")
+	return out
+
+
+func _roles_of(records: Array) -> Array:
+	var out: Array = []
+	for rec in records:
+		out.append(rec["role"])
+	return out
+
+
+func test_hud_chrome_records_role_and_legacy_text_on_the_hud_layer() -> void:
+	TestTypographyProbe.sync_layers(2.0, 1.0)
+	var ink := HudChrome.new()
+	var font: Font = UiTheme.bold()
+	var records: Array = await _paint_roles(func(c: CanvasItem) -> void:
+		ink.text(c, Vector2(10, 40), "HOME", &"title", Color.WHITE, font)
+		ink.text(c, Vector2(10, 80), "AWAY", "caption", Color.WHITE, font)
+		ink.text(c, Vector2(10, 120), "90:00", 34, Color.WHITE, font))
+	TestTypographyProbe.sync(1.0)
+	assert_eq(_roles_of(records), [&"title", &"caption", &"display"],
+		"the HUD recorded the wrong roles")
+	assert_eq(records[0]["surface"], &"hud", "HUD text was recorded off the HUD layer")
+	assert_eq(records[1]["px"], 20, "HUD text ignored the HUD floor")
+	var box: Rect2 = records[0]["rect"]
+	assert_almost_eq(box.position.y, 40.0 - font.get_ascent(22), 0.01,
+		"the HUD record lost its baseline")
+
+
+func test_chrome_text_records_roles_and_alignment() -> void:
+	TestTypographyProbe.sync(1.0)
+	var records: Array = await _paint_roles(func(c: CanvasItem) -> void:
+		UiChrome.text(c, Vector2(10, 40), "HOME", &"title")
+		UiChrome.text(c, Vector2(10, 80), "AWAY", 13)
+		UiChrome.text_r(c, 300.0, 120.0, "90:00", "body")
+		UiChrome.text_px(c, Vector2(10, 160), "RAW", 13))
+	assert_eq(_roles_of(records), [&"title", &"body", &"body"],
+		"chrome text recorded the wrong roles")
+	assert_eq(records[0]["surface"], &"chrome", "chrome text was recorded off its layer")
+	var box: Rect2 = records[2]["rect"]
+	assert_almost_eq(box.end.x, 300.0, 0.01, "right-aligned text missed its edge")
+
+
+func test_wordmark_and_sheet_headers_use_closed_roles() -> void:
+	TestTypographyProbe.sync(1.0)
+	var fonts: Dictionary = UiChrome.fonts()
+	var mark: Array = await _paint_roles(func(c: CanvasItem) -> void:
+		UiChrome.wordmark_c(c, 400.0, 60.0, &"display", fonts["bold"]))
+	assert_eq(_roles_of(mark), [&"display", &"display"], "the wordmark lost its role")
+	var head: Rect2 = mark[0]["rect"]
+	var tail: Rect2 = mark[1]["rect"]
+	assert_almost_eq((head.position.x + tail.end.x) * 0.5, 400.0, 0.01,
+		"the wordmark is off centre")
+	var headers: Array = await _paint_roles(func(c: CanvasItem) -> void:
+		UiChrome.sheet_header(c, DESKTOP, fonts, "SETTINGS", "ESC")
+		UiChrome.sheet_header(c, PHONE, fonts, "SETTINGS"))
+	assert_eq(_roles_of(headers), [&"label", &"hero", &"headline"],
+		"the sheet headers picked the wrong roles")
+
+
+func test_buttons_and_chips_default_to_closed_roles() -> void:
+	TestTypographyProbe.sync(1.0)
+	var font: Font = UiTheme.bold()
+	var cache: Dictionary = {}
+	var r := Rect2(20, 20, 200, 44)
+	var records: Array = await _paint_roles(func(c: CanvasItem) -> void:
+		UiChrome.button(c, cache, r, "PLAY", font, true, -1, "ENTER")
+		UiChrome.button(c, cache, r, "BACK", font, false, null)
+		UiChrome.button(c, cache, r, "NEXT", font, false, &"title")
+		UiChrome.button(c, cache, r, "PREV", font, false, "subhead")
+		UiChrome.button(c, cache, r, "LOCK", font, false, 22, "", false)
+		UiChrome.chip(c, cache, r, "LIVE", font))
+	assert_eq(_roles_of(records),
+		[&"lead", &"caption", &"meta", &"title", &"subhead", &"title", &"body"],
+		"buttons and chips picked the wrong roles")
+
+
+func test_league_chrome_takes_role_and_raw_sizes() -> void:
+	TestTypographyProbe.sync(1.0)
+	var view := LeagueChromeView.new()
+	add_child(view)
+	view.begin()
+	UiChrome.text_px(view, Vector2(10, 40), "RAW", 17)
+	UiChrome.text_c(view, 200.0, 80.0, "MID", &"title")
+	UiChrome.text_r(view, 300.0, 120.0, "END", "lead")
+	view.end()
+	var sizes: Dictionary = {}
+	for node in view.find_children("*", "Label", true, false):
+		var leaf: Label = node
+		sizes[leaf.text] = leaf.get_theme_font_size("font_size")
+	view.free()
+	assert_eq(sizes, {"RAW": 17, "MID": 22, "END": 15}, "league chrome lost the resolved sizes")
+
+
+func test_wiki_and_leaf_text_accept_roles() -> void:
+	TestTypographyProbe.sync(1.0)
+	var font: Font = UiTheme.bold()
+	var want: float = font.get_string_size("SQUAD", HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	assert_almost_eq(WikiText.width(font, "SQUAD", &"title"), want, 0.01,
+		"wiki width ignored the role")
+	assert_eq(WikiText.fit(font, "SQUAD", &"title", want + 1.0), "SQUAD",
+		"wiki fit cut text that fits its role")
+	var leaf: Label = LeafText.label("Leaf", &"body", HORIZONTAL_ALIGNMENT_LEFT, false)
+	leaf.text = "SQUAD"
+	assert_eq(leaf.get_meta(&"typography_role"), &"body", "wiki style lost the role")
+	assert_almost_eq(WikiText.ascent(leaf, &"title"), UiTheme.medium().get_ascent(22), 0.01,
+		"wiki ascent ignored the role")
+	LeafText.place(leaf, Vector2(10, 60), &"title", 200.0)
+	assert_eq(leaf.get_meta(&"typography_role"), &"title", "leaf placement lost the role")
+	assert_almost_eq(leaf.position.y, 60.0 - font.get_ascent(22), 0.01,
+		"leaf placement missed the role baseline")
+	LeafText.place_right(leaf, Vector2(300, 100), &"lead")
+	assert_eq(leaf.get_theme_font_size("font_size"), 15, "right placement lost the role size")
+	leaf.free()
+
+
+func test_rhythm_measures_roles_without_a_font() -> void:
+	TestTypographyProbe.sync(1.0)
+	assert_almost_eq(ChromeRhythm.ascent(null, &"section"), 20.0, 0.01,
+		"fontless ascent ignored the role")
+	assert_almost_eq(ChromeRhythm.clear(null, &"section", &"caption"), 14.0, 0.01,
+		"clearance ignored the roles")
+	assert_eq(ChromeRhythm.fit("SQUAD", UiTheme.bold(), &"title", 1.0), "",
+		"fit kept text with no room for an ellipsis")
