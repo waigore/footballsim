@@ -358,6 +358,22 @@ func test_a_mixed_save_is_two_continent() -> void:
 	assert_eq(south, ["BSA", "APD"], "South America's competition list is wrong")
 
 
+func test_cycle_state_alone_owns_the_cycle_queries() -> void:
+	var hemisphere := SeasonHemisphere.new()
+	var state := SeasonCycleState.new()
+	for query in ["competitions", "multi_cycle", "finished_cycle", "scoped"]:
+		assert_true(state.has_method(query), "SeasonCycleState lost %s" % query)
+		assert_false(hemisphere.has_method(query), "SeasonHemisphere still forwards %s" % query)
+	var season = _fresh("cycle_owner")
+	var actives: Array = season.save.actives.duplicate()
+	var south := SeasonCycleState.competitions(season, SeasonHemisphere.SOUTH_AMERICA)
+	var inside: Array = SeasonCycleState.scoped(season, south, func() -> Array:
+		return season.save.actives.duplicate())
+	assert_eq(inside, south, "the scoped call saw competitions outside its cycle")
+	assert_eq(season.save.actives, actives, "the scoped call did not restore the actives")
+	assert_true(season.record.fixtures.scope.is_empty(), "the scoped call left a fixture scope")
+
+
 func test_rolling_one_hemisphere_leaves_the_other_live() -> void:
 	var season = _fresh("two_continent_roll")
 	for cid in SeasonCycleState.competitions(season, SeasonHemisphere.SOUTH_AMERICA):
