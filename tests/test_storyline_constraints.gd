@@ -170,8 +170,14 @@ func _knockout_fixture(cid: String, stage: String, leg: int) -> Dictionary:
 
 
 func test_knockout_legs_facts_and_hooks_follow_the_round_rules() -> void:
-	var comps: Array = PLRepository.shared().cups() + PLRepository.shared().continentals()
-	assert_true(comps.size() > 0, "the season has no cup or continental competitions")
+	var comps: Array = []
+	for row in PLDatabase.rows("SELECT id, rules FROM competition ORDER BY id;"):
+		var parsed: Variant = row.get("rules", "{}")
+		if parsed is String:
+			parsed = JSON.parse_string(str(parsed))
+		comps.append({"id": str(row.get("id", "")),
+			"rules": parsed if parsed is Dictionary else {}})
+	assert_true(comps.size() > 0, "the season has no competitions")
 	var checked := 0
 	for raw in comps:
 		var comp: Dictionary = raw
