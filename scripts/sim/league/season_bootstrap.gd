@@ -4,9 +4,10 @@ extends RefCounted
 
 static func create(name: String, rules: Dictionary, seed: int = 0,
 		competitions: Array = ["PL"], status: String = "in_progress",
-		placements: Array = [], custom_competitions: Array = []) -> LeagueSave:
+		placements: Array = [], custom_competitions: Array = [],
+		full: Variant = null) -> LeagueSave:
 	var state := SeasonBootstrapRun.begin(name, rules, seed, competitions, status,
-		placements, custom_competitions)
+		placements, custom_competitions, full)
 	while not SeasonBootstrapRun.step(state, -1):
 		pass
 	if not bool(state.get("ok", true)):

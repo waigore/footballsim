@@ -3,8 +3,9 @@ extends RefCounted
 
 
 static func create(name: String, rules: Dictionary, seed: int = 0,
-		competitions: Array = ["PL"], status: String = "in_progress") -> LeagueSave:
-	var state := LeagueSaveBootRun.begin(name, rules, seed, competitions, status)
+		competitions: Array = ["PL"], status: String = "in_progress",
+		full: Variant = null) -> LeagueSave:
+	var state := LeagueSaveBootRun.begin(name, rules, seed, competitions, status, full)
 	while not LeagueSaveBootRun.step(state, -1):
 		pass
 	if not bool(state.get("ok", true)):

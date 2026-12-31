@@ -4092,7 +4092,7 @@ class denmark_shots extends "res://tools/shots/scenario.gd":
 	func _print_table(screen: LeagueScreen, season: LeagueSeason, competition_id: String) -> void:
 		var rules := season.save.rules_for(competition_id)
 		var bands := LeagueTableChrome.bands_for(rules, competition_id)
-		var split: Variant = LeagueTableView._split_divider({"rules": rules,
+		var split: Variant = LeagueTableSplits.divider({"rules": rules,
 			"league_tab": competition_id}, LeagueTableSort.new(),
 			season.record.standings.table(competition_id))
 		print("TABLE tab=%s bands=%s labels=%s divider=%s" % [

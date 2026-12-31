@@ -777,7 +777,8 @@ screens:
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
   - scripts/ui/league_table_layout.gd
-  - scripts/ui/league_table_groups.gd
+  - scripts/ui/league_table_strips.gd
+  - scripts/ui/league_table_splits.gd
   - scripts/ui/league_table_view_builder.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-table-1600.jpg
 - id: league-detail

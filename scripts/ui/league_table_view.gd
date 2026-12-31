@@ -15,7 +15,6 @@ const META_GROUP := "table_group"
 const ROW_H := 22.0
 const TAP_ROW_H := 49.0
 const ZONE_BAND_W := 4.0
-const THREE_BANDS := {14: "GSL", 16: "CZ1"}
 
 const COMPACT_COLS := LeagueColumns.COMPACT_COLS
 const FORM_COLS := LeagueFormColumns.FORM_COLS
@@ -31,14 +30,7 @@ var detail_filter := "all"
 var cache := {}
 var names := InterestNames.new()
 var board := TableBoard.new()
-var tab_scroll := 0.0
-var tab_max := 0.0
-var tab_band := Rect2()
-var _tab_seen := ""
-var group_scroll := 0.0
-var group_max := 0.0
-var group_band := Rect2()
-var _group_seen := ""
+var strips := LeagueTableStrips.new()
 
 
 func attach(save: LeagueSave) -> void:
@@ -73,10 +65,10 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var places := LeagueTableLayout.places(Rect2(24.0, 0.0, row_w, row_h), reading, rows)
 	var comps: Array = view.get("competitions", [])
 	var touch := bool(view.get("touch", false))
-	var has_fast := LeagueTableLayout.has_fast(comps)
+	var has_fast := LeagueTableStrips.has_fast(comps)
 	var show_band := comps.size() > 1 or has_fast
-	var tab_h: float = LeagueTableLayout.strip_h(vp, has_fast, touch) if show_band else 0.0
-	var group_h: float = LeagueTableGroups.row_h(touch) if grouped else 0.0
+	var tab_h: float = LeagueTableStrips.strip_h(vp, has_fast, touch) if show_band else 0.0
+	var group_h: float = LeagueTableStrips.group_row_h(touch) if grouped else 0.0
 	var extra: float = LeagueTableHead.arrow_extra(places, reading == FULL, order.key,
 		order.dir, touch)
 	var base := LeagueTableChrome.header_h(vp)
@@ -85,41 +77,16 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var items: Array = []
 	if bool(view.get("fast_notice", false)):
 		view["notice"] = LeagueTableChrome.fast_notice(vp)
-	var shown_comps := LeagueTableLayout.visible_comps(comps, detail_filter)
-	var current := LeagueTableLayout.current_tab(shown_comps, league_tab)
-	var seen_key := "%s|%s" % [current, detail_filter]
-	var strip: Dictionary = {}
-	if show_band:
-		strip = LeagueTableLayout.tabs(comps, current, vp, tab_scroll, seen_key != _tab_seen,
-			detail_filter, touch)
-		tab_scroll = float(strip["scroll"])
-		tab_max = float(strip["max_scroll"])
-		tab_band = strip["view"] as Rect2
-		items.append_array(strip["items"] as Array)
-	else:
-		tab_scroll = 0.0
-		tab_max = 0.0
-		tab_band = Rect2()
-	_tab_seen = seen_key
-	if grouped:
-		var group_strip := LeagueTableGroups.tabs(groups, str(view.get("league_tab", "")),
-			group_tab, vp, touch, tab_h, group_scroll, group_tab != _group_seen)
-		group_scroll = float(group_strip["scroll"])
-		group_max = float(group_strip["max_scroll"])
-		group_band = group_strip["view"] as Rect2
-		items.append_array(group_strip["items"] as Array)
-	else:
-		group_scroll = 0.0
-		group_max = 0.0
-		group_band = Rect2()
-	_group_seen = group_tab if grouped else ""
+	strips.apply_tabs(items, comps, show_band, detail_filter, league_tab, vp, touch)
+	strips.apply_groups(items, groups, grouped, str(view.get("league_tab", "")),
+		group_tab, vp, touch, tab_h)
 	items.append_array(LeagueTableHead.cells(places, reading == FULL, order.key, touch,
 		tab_h + group_h, order.dir, extra, base))
 	if reading == FORM:
 		items.append(LeagueTableLayout.form_caption(places, row_w, top))
 		top += LeagueFormColumns.CAPTION_H
 	var interest := LeagueInterestMark.set_of(view.get("interests", []))
-	var splits := _split_dividers(view, order, rows)
+	var splits := LeagueTableSplits.dividers(view, order, rows)
 	items.append_array(LeagueTableLayout.rows(rows, places, interest, view, top, row_h, row_w,
 		-1, 0.0, "", false, reading == FULL, splits, view.get("zones", {}),
 		view.get("markers", {})))
@@ -141,97 +108,6 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		bool(view.get("bar_shown", true))))
 	board.settle(items, reading)
 	return items
-
-
-static func _split_divider(view: Dictionary, order: LeagueTableSort, rows: Array) -> Dictionary:
-	var marks := _split_dividers(view, order, rows)
-	return marks[0] if not marks.is_empty() else {}
-
-
-static func _split_dividers(view: Dictionary, order: LeagueTableSort, rows: Array) -> Array:
-	if order.key != "":
-		return []
-	var rules: Dictionary = view.get("rules", {})
-	if int(rules.get("split_after", 0)) <= 0:
-		return []
-	var bands: Variant = rules.get("split_bands", [])
-	if bands is Array and (bands as Array).size() >= 3 and THREE_BANDS.has(rows.size()):
-		return _three_bands(bands, rows.size(), int(rules.get("split_after", 0)))
-	var after := int(rules.get("split_after", 0))
-	var cid := str(view.get("league_tab", ""))
-	if IsraeliSplit.META.has(cid):
-		return israeli_divider(cid, after)
-	if rows.size() != 12:
-		return []
-	if cid == "SSL":
-		var locked := not TwoBandSplit.locked(LeagueSave.current, cid).is_empty()
-		var label := "CHAMPIONSHIP / RELEGATION SPLIT AFTER MD %d" % after
-		if locked:
-			label = "CHAMPIONSHIP (1–6) / RELEGATION (7–12)"
-		return [{"after": 6, "height": 18.0, "locked": locked, "label": label}]
-	if DanishSplit.META.has(cid):
-		var locked := not DanishSplit.locked(LeagueSave.current, cid).is_empty()
-		var upper := "CHAMPIONSHIP" if cid == "DSL" else "PROMOTION"
-		var lower := "QUALIFICATION" if cid == "DSL" else "RELEGATION"
-		var label := "%s / %s SPLIT AFTER MD %d" % [upper, lower, after]
-		if locked:
-			label = "%s (1–6) / %s (7–12)" % [upper, lower]
-		return [{"after": 6, "height": 18.0, "locked": locked, "label": label}]
-	var korea := str(rules.get("cycle", "")) == SeasonHemisphere.KOREA
-	var locked := not _split_lock(after, korea).is_empty()
-	var label := "TOP SIX / BOTTOM SIX" if locked else "TOP 6 / BOTTOM 6 SPLIT AFTER MD %d" % after
-	if korea:
-		label = "FINAL A / FINAL B LOCKED" if locked \
-			else "FINAL A / FINAL B SPLIT AFTER MD %d" % after
-	return [{"after": 6, "height": 18.0, "locked": locked, "label": label}]
-
-
-static func israeli_divider(cid: String, after: int) -> Array:
-	var locked := not IsraeliSplit.locked(LeagueSave.current, cid).is_empty()
-	var upper: String = "CHAMPIONSHIP" if cid == "IPL" else "PROMOTION"
-	var label: String = "%s / RELEGATION SPLIT AFTER MD %d" % [upper, after]
-	if locked and cid == "IPL":
-		label = "CHAMPIONSHIP 1–6 (36 MDs) / RELEGATION 7–14 (33 MDs)"
-	elif locked:
-		label = "PROMOTION 1–8 / RELEGATION 9–16 (37 MDs)"
-	var sizes: Dictionary = IsraeliSplit.SIZES.get(cid, {})
-	return [{"after": int(sizes.get("top", 6)), "height": 18.0, "locked": locked,
-		"label": label}]
-
-
-static func _split_lock(after: int, korea := false) -> Dictionary:
-	if korea:
-		return TwoBandSplit.locked(LeagueSave.current, "KL1")
-	if after == AustrianSplit.AFTER:
-		return AustrianSplit.locked(LeagueSave.current, AustrianSplit.ABL)
-	return TwoBandSplit.locked(LeagueSave.current, "SPL")
-
-
-static func _three_bands(bands: Array, clubs: int, after: int) -> Array:
-	var czech := str(THREE_BANDS[clubs]) == CzechSplit.CZ1
-	var lock: Dictionary = GreekSplit.locked(LeagueSave.current, GreekSplit.GSL)
-	if czech:
-		lock = CzechSplit.locked(LeagueSave.current, CzechSplit.CZ1)
-	return band_marks(bands, clubs, after, not lock.is_empty(), czech)
-
-
-static func band_marks(bands: Array, clubs: int, after: int, locked: bool, czech: bool) -> Array:
-	var first := int(bands[0])
-	var second := first + int(bands[1])
-	var top := "1-%d" % first
-	var mid := "%d-%d" % [first + 1, second]
-	var low := "%d-%d" % [second + 1, clubs]
-	var upper := "SPLIT AFTER MD %d · %s / %s" % [after, top, mid]
-	var lower := "SPLIT AFTER MD %d · %s / %s" % [after, mid, low]
-	if locked:
-		upper = "%s / %s LOCKED" % [top, mid]
-		lower = "%s LOCKED / %s" % [mid, low]
-	if locked and not czech:
-		upper += " · %s HALVED PTS" % mid
-	return [
-		{"after": first, "height": 18.0, "locked": locked, "label": upper},
-		{"after": second, "height": 18.0, "locked": locked, "label": lower},
-	]
 
 
 static func group_ids(rows: Array) -> Array:

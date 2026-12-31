@@ -131,24 +131,24 @@ func test_the_danish_split_divider_names_each_band() -> void:
 	for i in range(12):
 		rows.append({"club_id": "D%d" % i, "position": i + 1, "club_name": "D%d" % i})
 	var dsl := {"rules": LeagueRulesStore.normalize({"competition_id": "DSL"}), "league_tab": "DSL"}
-	var marks := LeagueTableView._split_dividers(dsl, LeagueTableSort.new(), rows)
+	var marks := LeagueTableSplits.dividers(dsl, LeagueTableSort.new(), rows)
 	assert_eq(marks.size(), 1, "the Superliga table lost its divider")
 	assert_eq(int((marks[0] as Dictionary).get("after", -1)), 6, "the divider is not after six")
 	assert_eq(str((marks[0] as Dictionary).get("label", "")),
 		"CHAMPIONSHIP / QUALIFICATION SPLIT AFTER MD 22", "the Superliga divider label moved")
 	var dsl2 := {"rules": LeagueRulesStore.normalize({"competition_id": "DSL2"}),
 		"league_tab": "DSL2"}
-	marks = LeagueTableView._split_dividers(dsl2, LeagueTableSort.new(), rows)
+	marks = LeagueTableSplits.dividers(dsl2, LeagueTableSort.new(), rows)
 	assert_eq(str((marks[0] as Dictionary).get("label", "")),
 		"PROMOTION / RELEGATION SPLIT AFTER MD 22", "the Betinia Liga divider label moved")
 	season.save.put_meta("split_lock_dsl", "{\"settled\":true}")
 	season.save.put_meta("split_lock_dsl2", "{\"settled\":true}")
-	marks = LeagueTableView._split_dividers(dsl, LeagueTableSort.new(), rows)
+	marks = LeagueTableSplits.dividers(dsl, LeagueTableSort.new(), rows)
 	assert_true(bool((marks[0] as Dictionary).get("locked", false)),
 		"the Superliga divider did not read its lock")
 	assert_eq(str((marks[0] as Dictionary).get("label", "")),
 		"CHAMPIONSHIP (1–6) / QUALIFICATION (7–12)", "the locked Superliga divider label moved")
-	marks = LeagueTableView._split_dividers(dsl2, LeagueTableSort.new(), rows)
+	marks = LeagueTableSplits.dividers(dsl2, LeagueTableSort.new(), rows)
 	assert_eq(str((marks[0] as Dictionary).get("label", "")),
 		"PROMOTION (1–6) / RELEGATION (7–12)", "the locked Betinia Liga divider label moved")
 	season.save.put_meta("split_lock_dsl", "{}")

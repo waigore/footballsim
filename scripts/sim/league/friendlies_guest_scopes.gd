@@ -76,7 +76,7 @@ static func quality() -> Array:
 			guest_ids[str(raw_guest)] = true
 		var cup_counts := FriendliesScopeQueries.fixture_club_counts(cup["fixtures"] as Array)
 		var candidates := _candidates(non_stub, windows, dates, host, host_nation,
-			demand, counts, cup_counts, games)
+			demand, counts, cup_counts, games, busy, cid)
 		var guest_infos := _guest_infos(guests, non_stub)
 		_check_top_flight(found, cid, guest_infos, candidates, host_nation, needed)
 		_check_quality(found, cid, guest_infos, candidates, host_nation, guest_ids)
@@ -86,7 +86,7 @@ static func quality() -> Array:
 static func _candidates(non_stub: Dictionary, windows: Dictionary, dates: Array,
 		host: String, host_nation: String,
 		demand: Dictionary, counts: Dictionary, cup_counts: Dictionary,
-		games: int) -> Array:
+		games: int, busy: Dictionary, own_cid: String) -> Array:
 	var out: Array = []
 	for raw in non_stub.keys():
 		var club := str(raw)
@@ -111,6 +111,8 @@ static func _candidates(non_stub: Dictionary, windows: Dictionary, dates: Array,
 		var cap := Friendlies.MAX_TIES if demand.has(league) else Friendlies.GUEST_MAX_TIES
 		var others := int(counts.get(club, 0)) - int(cup_counts.get(club, 0))
 		if others + games > cap:
+			continue
+		if _busy_elsewhere(busy, dates, club, own_cid):
 			continue
 		out.append({"id": club, "tier": maxi(LeagueTiers.tier_of(league), 0),
 			"nation": nation})

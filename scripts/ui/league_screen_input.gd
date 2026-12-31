@@ -127,23 +127,24 @@ func _table_strip_scroll(delta: float, dx: float) -> bool:
 	var step: float = dx if not is_zero_approx(dx) else delta
 	if is_zero_approx(step):
 		return false
-	if table.group_max > 0.0 and (table.group_band.has_point(screen.drag_from) \
-			or table.group_band.has_point(screen.mouse)):
-		var group_at: float = clampf(table.group_scroll + step, 0.0, table.group_max)
-		if is_equal_approx(group_at, table.group_scroll):
+	var strips: LeagueTableStrips = table.strips
+	if strips.group_max > 0.0 and (strips.group_band.has_point(screen.drag_from) \
+			or strips.group_band.has_point(screen.mouse)):
+		var group_at: float = clampf(strips.group_scroll + step, 0.0, strips.group_max)
+		if is_equal_approx(group_at, strips.group_scroll):
 			return true
-		table.group_scroll = group_at
+		strips.group_scroll = group_at
 		screen.refresh()
 		return true
-	if table.tab_max <= 0.0:
+	if strips.tab_max <= 0.0:
 		return false
-	if not table.tab_band.has_point(screen.drag_from) \
-			and not table.tab_band.has_point(screen.mouse):
+	if not strips.tab_band.has_point(screen.drag_from) \
+			and not strips.tab_band.has_point(screen.mouse):
 		return false
-	var at: float = clampf(table.tab_scroll + step, 0.0, table.tab_max)
-	if is_equal_approx(at, table.tab_scroll):
+	var at: float = clampf(strips.tab_scroll + step, 0.0, strips.tab_max)
+	if is_equal_approx(at, strips.tab_scroll):
 		return true
-	table.tab_scroll = at
+	strips.tab_scroll = at
 	screen.refresh()
 	return true
 

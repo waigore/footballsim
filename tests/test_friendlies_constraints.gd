@@ -208,6 +208,85 @@ func test_fast_detail_active_leagues_are_not_full_demand() -> void:
 	assert_false(leagues.has("LL"), "a fast-detail league was counted as full demand")
 
 
+func test_a_reserved_supercup_date_blocks_a_friendly() -> void:
+	var season = _fresh("reserved_clash")
+	assert_not_null(season, "the reserved-date probe save did not open")
+	PLDatabase.execute("DELETE FROM league_fixture WHERE competition_id = 'CS';")
+	PLDatabase.execute("DELETE FROM cup_round WHERE competition_id = 'CS';")
+	PLDatabase.execute(
+		"UPDATE competition SET rules = json_set(rules, '$.rounds[0].date', '2026-08-10') "
+		+ "WHERE id = 'CS';")
+	PLDatabase.execute(
+		"UPDATE league_fixture SET kickoff = '2026-08-10' WHERE id = "
+		+ "(SELECT id FROM league_fixture WHERE competition_id = 'FR' ORDER BY id LIMIT 1);")
+	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
+	assert_true(FriendliesCalendarScopes.reserved_dates().has("2026-08-10"),
+		"the reserved supercup date was not detected")
+	var breaches := FriendliesCalendarScopes.no_clash()
+	var reserved := false
+	for raw in breaches:
+		var detail := str((raw as Dictionary).get("detail", ""))
+		if detail.contains("reserved date 2026-08-10"):
+			reserved = true
+	assert_true(reserved, "a friendly on a reserved date did not trip C-FRIEND-07: %s"
+		% JSON.stringify(breaches))
+
+
+func test_quality_ignores_busy_better_candidates() -> void:
+	var season = _fresh("quality_busy")
+	assert_not_null(season, "the busy-candidate probe save did not open")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO save_meta (key, value) VALUES ('friendly_windows', ?);",
+		[JSON.stringify({
+			"PL": {"start": "2026-07-01", "end": "2026-08-14", "mw1": "2026-08-15"},
+			"LL": {"start": "2026-07-01", "end": "2026-08-14", "mw1": "2026-08-15"},
+			"CH": {"start": "2026-07-01", "end": "2026-08-14", "mw1": "2026-08-15"}})])
+	PLDatabase.execute(
+		"UPDATE league_fixture SET away_club_id = 'ENG-BIR1' WHERE competition_id = 'FRH_PL' "
+		+ "AND away_club_id = 'ESP-RSO1';")
+	PLDatabase.execute(
+		"UPDATE league_fixture SET home_club_id = 'ENG-BIR1' WHERE competition_id = 'FRH_PL' "
+		+ "AND home_club_id = 'ESP-RSO1';")
+	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
+	var planted := _frh_quality_breaches()
+	assert_gt(planted.size(), 0, "the planted lower-tier guest did not trip quality")
+	var dates: Array = []
+	for row in PLDatabase.rows(
+			"SELECT DISTINCT kickoff FROM league_fixture WHERE competition_id = 'FRH_PL' "
+			+ "ORDER BY kickoff;"):
+		dates.append(str(row["kickoff"]))
+	var ll_clubs: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE competition_id = 'LL' AND stub = 0 ORDER BY id;"):
+		ll_clubs.append(str(row["id"]))
+	assert_gt(dates.size(), 0, "the England cup has no dates")
+	assert_gt(ll_clubs.size(), 0, "the probe save has no La Liga clubs")
+	var index := 0
+	for date in dates:
+		for club in ll_clubs:
+			index += 1
+			PLDatabase.execute(
+				"INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, "
+				+ "home_club_id, away_club_id, status, stage, season_index, venue) "
+				+ "VALUES (?, 'PL', ?, ?, '15:00', ?, ?, 'pending', '', 0, '');",
+				["qbusy-%d" % index, 950 + index, date, club, club])
+	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
+	var found := _frh_quality_breaches()
+	assert_eq(found.size(), 0,
+		"a busy La Liga club was treated as an available better guest: %s" % JSON.stringify(found))
+
+
+func _frh_quality_breaches() -> Array:
+	var out: Array = []
+	for item in FriendliesGuestScopes.quality():
+		if str((item as Dictionary).get("detail", "")).begins_with("FRH_PL"):
+			out.append(item)
+	return out
+
+
 func test_the_corpus_matches_the_registry() -> void:
 	var registry: Dictionary = JSON.parse_string(
 		FileAccess.get_file_as_string("res://data/friendlies_constraints.json"))

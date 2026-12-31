@@ -291,6 +291,19 @@
         "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, stage, season_index, venue) VALUES ('plant-skew-1', 'FR', 900, (SELECT kickoff FROM league_fixture WHERE competition_id = 'FR' AND id NOT LIKE 'plant-skew-%' ORDER BY kickoff, id LIMIT 1), '15:00', 'ENG-ARS1', 'ENG-AVL1', 'pending', '', 0, '');",
         "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, stage, season_index, venue) VALUES ('plant-skew-2', 'FR', 901, (SELECT kickoff FROM league_fixture WHERE competition_id = 'FR' AND id NOT LIKE 'plant-skew-%' ORDER BY kickoff, id LIMIT 1), '15:00', 'ENG-ARS1', 'ENG-AVL1', 'pending', '', 0, '');"
       ]
+    },
+    {
+      "name": "reserved_date_clash",
+      "expected": [
+        "C-FRIEND-07"
+      ],
+      "scope": "friendlies",
+      "sql": [
+        "DELETE FROM league_fixture WHERE competition_id = 'CS';",
+        "DELETE FROM cup_round WHERE competition_id = 'CS';",
+        "UPDATE competition SET rules = json_set(rules, '$.rounds[0].date', '2026-08-10') WHERE id = 'CS';",
+        "UPDATE league_fixture SET kickoff = '2026-08-10' WHERE id = (SELECT id FROM league_fixture WHERE competition_id = 'FR' ORDER BY id LIMIT 1);"
+      ]
     }
   ]
 }

@@ -256,3 +256,38 @@ func test_apply_tolerates_missing_controls() -> void:
 	assert_eq(secondary.get_meta(&"typography_pair_id"), 0, "a half pair invented a pair id")
 	assert_eq(secondary.get_theme_font_size(&"font_size"), 10, "the lone secondary lost its size")
 	secondary.free()
+
+
+func test_unknown_roles_emit_audit_telemetry_and_apply_pair_falls_back() -> void:
+	TestTypographyProbe.sync(1.0)
+	UiRobotAudit.reset_typography_exempt_for_tests()
+	UiTypography.set_audit(true)
+	UiTypography.clear_records()
+	expect_push_error("UiTypography: unknown role 'bogus'")
+	UiTypography.size(&"bogus")
+	var recs: Array = UiTypography.records()
+	assert_eq(recs.size(), 1, "unknown role did not record audit telemetry")
+	assert_eq(StringName((recs[0] as Dictionary).get("role", &"")), &"bogus",
+		"unknown role telemetry lost the role")
+	var findings: Array = UiRobotAudit.check_typography_records("synthetic-unknown",
+		Rect2(0, 0, 400, 200), &"chrome")
+	var rules: Array = []
+	for f in findings:
+		rules.append(str((f as Dictionary).get("rule", "")))
+	assert_true(rules.has("typography_unknown_role"), "unknown telemetry was not reported")
+	UiTypography.clear_records()
+	UiTypography.set_audit(false)
+	var primary := Label.new()
+	var secondary := Label.new()
+	expect_push_error("UiTypography: unknown role 'bogus'")
+	expect_push_error("UiTypography: unknown role 'nope'")
+	var sizes: Vector2i = UiTypography.apply_pair(primary, secondary, &"bogus", &"nope")
+	assert_eq(sizes, UiTypography.pair(&"caption", &"caption"),
+		"apply_pair did not fall back to caption for unknown roles")
+	assert_eq(primary.get_meta(&"typography_role"), &"caption",
+		"apply_pair did not stamp the fallback role")
+	assert_eq(secondary.get_meta(&"typography_role"), &"caption",
+		"apply_pair did not stamp the secondary fallback role")
+	primary.free()
+	secondary.free()
+	UiTypography.clear_records()

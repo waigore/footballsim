@@ -94,13 +94,13 @@ func test_the_split_divider_reads_its_label_and_sort_gate() -> void:
 		rows.append({"club_id": "T%d" % i, "position": i + 1, "played": 0, "won": 0,
 			"drawn": 0, "lost": 0, "gf": 0, "ga": 0, "points": 0, "club_name": "T%d" % i})
 	var view := {"rules": {"split_after": 33}}
-	var split := LeagueTableView._split_divider(view, LeagueTableSort.new(), rows)
+	var split := LeagueTableSplits.divider(view, LeagueTableSort.new(), rows)
 	assert_eq(int(split.get("after", -1)), 6, "the default sort lost its divider")
 	assert_eq(str(split.get("label", "")), "TOP 6 / BOTTOM 6 SPLIT AFTER MD 33",
 		"the unlocked divider lost its caption")
 	var sorted := LeagueTableSort.new()
 	sorted.key = "points"
-	assert_true(LeagueTableView._split_divider(view, sorted, rows).is_empty(),
+	assert_true(LeagueTableSplits.divider(view, sorted, rows).is_empty(),
 		"a non-position sort kept the divider")
 
 
@@ -115,7 +115,7 @@ func _blank_rows(count: int) -> Array:
 func test_greece_emits_dividers_after_four_and_eight() -> void:
 	var rows := _blank_rows(14)
 	var view := {"rules": {"split_after": 26, "split_bands": [4, 4, 6]}}
-	var marks := LeagueTableView._split_dividers(view, LeagueTableSort.new(), rows)
+	var marks := LeagueTableSplits.dividers(view, LeagueTableSort.new(), rows)
 	assert_eq(marks.size(), 2, "Super League 1 did not emit two dividers")
 	assert_eq(int((marks[0] as Dictionary).get("after", -1)), 4,
 		"the first divider is not after four")
@@ -127,7 +127,7 @@ func test_greece_emits_dividers_after_four_and_eight() -> void:
 
 func test_czechia_emits_dividers_after_six_and_ten() -> void:
 	var view := {"rules": {"split_after": 30, "split_bands": [6, 4, 6]}}
-	var marks := LeagueTableView._split_dividers(view, LeagueTableSort.new(), _blank_rows(16))
+	var marks := LeagueTableSplits.dividers(view, LeagueTableSort.new(), _blank_rows(16))
 	assert_eq(marks.size(), 2, "Chance Liga did not emit two dividers")
 	assert_eq(int((marks[0] as Dictionary).get("after", -1)), 6,
 		"the first divider is not after six")
@@ -140,13 +140,13 @@ func test_czechia_emits_dividers_after_six_and_ten() -> void:
 
 
 func test_locked_bands_read_locked_and_only_greece_halves() -> void:
-	var czech := LeagueTableView.band_marks([6, 4, 6], 16, 30, true, true)
+	var czech := LeagueTableSplits.band_marks([6, 4, 6], 16, 30, true, true)
 	assert_eq(str((czech[0] as Dictionary)["label"]), "1-6 / 7-10 LOCKED",
 		"the Czech top divider did not lock")
 	assert_eq(str((czech[1] as Dictionary)["label"]), "7-10 LOCKED / 11-16",
 		"the Czech lower divider did not lock")
 	assert_true(bool((czech[0] as Dictionary)["locked"]), "the Czech divider is not locked")
-	var greek := LeagueTableView.band_marks([4, 4, 6], 14, 26, true, false)
+	var greek := LeagueTableSplits.band_marks([4, 4, 6], 14, 26, true, false)
 	assert_eq(str((greek[0] as Dictionary)["label"]), "1-4 / 5-8 LOCKED · 5-8 HALVED PTS",
 		"the Greek locked divider lost its halved-points cue")
 
@@ -356,9 +356,9 @@ func test_the_pinned_strip_leaves_sticky_heads_to_the_board() -> void:
 
 
 func test_a_single_competition_draws_no_tab_strip() -> void:
-	assert_true((LeagueTableLayout.tabs([], "", DESKTOP)["items"] as Array).is_empty(),
+	assert_true((LeagueTableStrips.tabs([], "", DESKTOP)["items"] as Array).is_empty(),
 		"an empty catalogue drew a tab strip")
-	var one := LeagueTableLayout.tabs([{"id": "PL"}], "PL", DESKTOP)
+	var one := LeagueTableStrips.tabs([{"id": "PL"}], "PL", DESKTOP)
 	assert_true((one["items"] as Array).is_empty(), "a single competition drew a tab strip")
 
 
@@ -372,18 +372,18 @@ func test_the_tab_strip_scrolls_and_keeps_the_selected_chip_in_view() -> void:
 	view.board.size = PHONE
 	var items: Array = view.layout(PHONE, {"table": _table(), "competitions": comps,
 		"rules": LeagueRulesTemplates.defaults()})
-	assert_gt(view.tab_max, 0.0, "a busy strip did not offer a sideways scroll")
+	assert_gt(view.strips.tab_max, 0.0, "a busy strip did not offer a sideways scroll")
 	var last := _chip(items, "tbl:league:LIB")
-	assert_gte((last["rect"] as Rect2).position.x, view.tab_band.position.x - 0.5,
+	assert_gte((last["rect"] as Rect2).position.x, view.strips.tab_band.position.x - 0.5,
 		"the selected chip sat before the strip view")
-	assert_lte((last["rect"] as Rect2).end.x, view.tab_band.end.x + 0.5,
+	assert_lte((last["rect"] as Rect2).end.x, view.strips.tab_band.end.x + 0.5,
 		"the selected chip sat past the strip view")
 	view.league_tab = "PL"
 	view.layout(PHONE, {"table": _table(), "competitions": comps,
 		"rules": LeagueRulesTemplates.defaults()})
 	var first := _chip(view.layout(PHONE, {"table": _table(), "competitions": comps,
 		"rules": LeagueRulesTemplates.defaults()}), "tbl:league:PL")
-	assert_gte((first["rect"] as Rect2).position.x, view.tab_band.position.x - 0.5,
+	assert_gte((first["rect"] as Rect2).position.x, view.strips.tab_band.position.x - 0.5,
 		"the first chip was left off the strip")
 	view.league_tab = ""
 

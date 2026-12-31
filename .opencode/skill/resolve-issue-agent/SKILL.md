@@ -5,7 +5,8 @@ description: |-
   on it (code, wiki follow-ups including Design Records when required, and
   formal verification when the issue requires predicates/registry/oracle/fuzz/
   Alloy checks), open fix PR(s), put screenshots/logs under the wiki Evidence
-  hierarchy, wait until fix PR(s) are merged, then comment with proof + PR
+  hierarchy, arm squash auto-merge, and stop (babysit-pr-agent handles CI
+  retries); on a subsequent pass after fix PR(s) merge, comment with proof + PR
   links, add resolved, and remove todo. One issue per run. Ask the user only
   on true blockers. Safe for continuous/hourly dispatch with no user message.
   Use when the user or automation asks to resolve a todo issue, work an open
