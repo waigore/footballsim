@@ -77,7 +77,7 @@ func _roll(season, cycle: String) -> Dictionary:
 		else season.save.season_index()
 	return SeasonRolloverRun.new(season, {
 		"hemisphere": cycle,
-		"competitions": SeasonHemisphere.competitions(season, cycle) if cycle != "" else [],
+		"competitions": SeasonCycleState.competitions(season, cycle) if cycle != "" else [],
 		"played_index": played,
 		"index": played + 1,
 		"played_label": SeasonHemisphereRollover.label_of(season.save, cycle) if cycle != "" \
@@ -205,10 +205,10 @@ func test_a_mixed_save_moves_korean_clubs_without_touching_england() -> void:
 	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 2, "
 		+ "away_goals = 0 WHERE competition_id = 'KL1' AND status <> 'played';")
 	season.record.standings.recompute()
-	assert_true(SeasonHemisphere.finished(season, SeasonHemisphere.KOREA),
+	assert_true(SeasonCycleState.finished(season, SeasonHemisphere.KOREA),
 		"the Korean cycle is not finished")
 	var england := _members("PL")
-	var bracket: Dictionary = SeasonHemisphere.scoped(season, ["KL1", "KL2"],
+	var bracket: Dictionary = SeasonCycleState.scoped(season, ["KL1", "KL2"],
 		func() -> Dictionary: return LeaguePlayoffs.build(season, "KL2"))
 	assert_false(bracket.is_empty(), "the scoped play-off did not build beside England")
 	var k1: Array = season.record.standings.table("KL1")

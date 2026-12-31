@@ -82,7 +82,7 @@ static func _scope_ids(active: Array, season: LeagueSeason, hemisphere: String,
 		competitions: Array) -> Array:
 	var source: Array = competitions
 	if source.is_empty() and hemisphere != "":
-		source = SeasonHemisphere.competitions(season, hemisphere)
+		source = SeasonCycleState.competitions(season, hemisphere)
 	elif source.is_empty():
 		source = active
 	var out: Array = []

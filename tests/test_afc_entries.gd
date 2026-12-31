@@ -187,7 +187,7 @@ func test_finals_close_and_the_august_draw_restart_afc() -> void:
 		+ "IN ('ACLE', 'ACL2');"), 0, "the closed season kept AFC fixtures")
 	assert_eq(LeagueAfcState.pump(season), 0, "the closed season redrew before 1 August")
 	assert_true(LeagueAfc.stage_label("ACLE").begins_with("DRAW"), "the card hides the draw")
-	assert_false(SeasonHemisphere.cups_done(season, SeasonHemisphere.EUROPE),
+	assert_false(SeasonCycleState.cups_done(season, SeasonHemisphere.EUROPE),
 		"the awaiting AFC season reads as finished")
 	season.save.set_date("2027-07-30")
 	assert_false(LeagueAfcDraw.tick(season), "AFC drew before 1 August")
