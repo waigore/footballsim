@@ -75,7 +75,7 @@ func test_a_row_reads_its_action_and_hint() -> void:
 	assert_eq((panel.get_node("Hint") as Label).text, str(row["hint"]),
 		"the row lost its hint")
 	assert_eq((panel.get_node("Label") as Label).get_theme_font_size("font_size"),
-		ChromeDensity.read_size(SystemBoard.ROW_LABEL_SIZE), "the row lost its readable label")
+		UiTypography.size(SystemBoard.ROW_LABEL_SIZE), "the row lost its readable label")
 	var style := panel.get_theme_stylebox("panel") as StyleBoxFlat
 	assert_eq(style.bg_color, UiTheme.color(&"panel"), "the row left its panel ground")
 
@@ -317,10 +317,10 @@ func test_rows_and_naming_controls_stay_contained_across_densities() -> void:
 			var label := (sheet.board._rows[0] as Panel).get_node("Label") as Label
 			var hint := (sheet.board._rows[0] as Panel).get_node("Hint") as Label
 			assert_eq(label.get_theme_font_size("font_size"),
-				ChromeDensity.read_size(SystemBoard.ROW_LABEL_SIZE),
+				UiTypography.size(SystemBoard.ROW_LABEL_SIZE),
 				"row label size drifted at %s" % profile["name"])
 			assert_eq(hint.get_theme_font_size("font_size"),
-				ChromeDensity.read_size(SystemBoard.ROW_HINT_SIZE),
+				UiTypography.size(SystemBoard.ROW_HINT_SIZE),
 				"row hint size drifted at %s" % profile["name"])
 			assert_eq(UiRobotAudit.check_label_containment("league-system", sheet.board).size(), 0,
 				"label escaped its panel at %s naming=%s" % [profile["name"], naming])

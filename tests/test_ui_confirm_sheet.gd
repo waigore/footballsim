@@ -209,9 +209,11 @@ func test_closing_puts_the_sheet_away() -> void:
 
 func test_the_labels_carry_the_theme_roles() -> void:
 	_open(DESKTOP)
-	assert_eq(sheet._title_label.theme_type_variation, ConfirmSheet.TITLE_ROLE,
+	assert_eq(sheet._title_label.theme_type_variation,
+		UiTypography.TYPE_OF[ConfirmSheet.TITLE_ROLE],
 		"the title left its theme role")
-	assert_eq(sheet._body_label.theme_type_variation, ConfirmSheet.BODY_ROLE,
+	assert_eq(sheet._body_label.theme_type_variation,
+		UiTypography.TYPE_OF[ConfirmSheet.BODY_ROLE],
 		"the body left its theme role")
 	assert_eq(sheet._ok.text, "QUIT", "the confirm label did not read the argument")
 	assert_eq(sheet._no.text, "CANCEL", "the cancel label did not read the argument")

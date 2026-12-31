@@ -1210,7 +1210,7 @@ func test_season_start_buttons_name_their_covered_regions_and_compact_on_phones(
 				continue
 			var rect: Rect2 = item["rect"]
 			var width := font.get_string_size(str(item["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1,
-				ChromeDensity.read_size(LeagueStartSheet.CHOICE_SIZE)).x
+				UiTypography.size(LeagueStartSheet.CHOICE_SIZE)).x
 			assert_lte(width, rect.size.x - LeagueStartSheet.CHOICE_PAD * 2.0 + 0.01,
 				"a Season Start label overflowed its button at %s" % vp)
 

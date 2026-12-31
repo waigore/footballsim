@@ -184,7 +184,7 @@ func test_the_wordmark_descent_clears_the_tagline() -> void:
 		var brand_foot: float = sheet._brand.position.y + bold.get_height(px)
 		assert_lte(brand_foot, sheet._tagline.position.y,
 			"the wordmark runs into the tagline at %s" % vp)
-		assert_lte(sheet._tagline.position.y + bold.get_height(MenuLayout.TAGLINE_SIZE),
+		assert_lte(sheet._tagline.position.y + bold.get_height(UiTypography.size(MenuLayout.TAGLINE_SIZE)),
 			sheet._rule.position.y, "the tagline runs into its rule at %s" % vp)
 
 

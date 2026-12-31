@@ -399,9 +399,9 @@ func _report_view(clip: bool) -> Dictionary:
 	return view
 
 
-func _style(text: String, font: Font, size: int) -> float:
+func _style(text: String, font: Font, size: Variant) -> float:
 	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-		ChromeDensity.read_size(size)).x
+		UiTypography.resolve(size)).x
 
 
 func test_the_numeric_floors_are_the_ones_the_rule_names() -> void:
@@ -583,10 +583,10 @@ func test_a_system_row_stacks_its_label_and_hint_inside_the_row() -> void:
 				var label := panel.get_node("Label") as Label
 				var hint := panel.get_node("Hint") as Label
 				assert_eq(label.get_theme_font_size("font_size"),
-					ChromeDensity.read_size(SystemBoard.ROW_LABEL_SIZE),
+					UiTypography.size(SystemBoard.ROW_LABEL_SIZE),
 					"an action's label font drifted at %s density=%s" % [vp, d[1]])
 				assert_eq(hint.get_theme_font_size("font_size"),
-					ChromeDensity.read_size(SystemBoard.ROW_HINT_SIZE),
+					UiTypography.size(SystemBoard.ROW_HINT_SIZE),
 					"an action's hint font drifted at %s density=%s" % [vp, d[1]])
 				var label_top: float = ChromeRhythm.top(bold, SystemBoard.ROW_LABEL_SIZE,
 					label.position.y + ChromeRhythm.ascent(bold, SystemBoard.ROW_LABEL_SIZE))

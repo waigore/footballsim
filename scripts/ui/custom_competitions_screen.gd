@@ -32,7 +32,7 @@ func _card(row: Dictionary) -> void:
 	box.set_corner_radius_all(6)
 	badge.add_theme_stylebox_override("panel", box)
 	panel.add_child(badge)
-	var code := _label(badge, "Code", &"Band", 15, str(row.get("code", "")))
+	var code := _label(badge, "Code", &"lead", str(row.get("code", "")))
 	code.set_anchors_preset(Control.PRESET_FULL_RECT)
 	code.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	code.add_theme_color_override("font_color",

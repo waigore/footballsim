@@ -27,7 +27,7 @@ func _sync(profile: Dictionary) -> void:
 	add_child(focus)
 
 
-func _baseline(label: Label, font: Font, size: int) -> float:
+func _baseline(label: Label, font: Font, size: Variant) -> float:
 	return label.position.y + ChromeRhythm.ascent(font, size)
 
 
@@ -239,7 +239,7 @@ func test_new_league_save_name_field_centres_on_the_row_baseline() -> void:
 			assert_eq(value.text, "Premier League 2026",
 				"the save-name field lost its value at %s" % profile["name"])
 			assert_eq(value.get_theme_font_size("font_size"),
-				ChromeDensity.read_size(StartBoard.FIELD_SIZE),
+				UiTypography.size(StartBoard.FIELD_SIZE),
 				"the save-name field ignored display density at %s" % profile["name"])
 			assert_almost_eq(_baseline(value, UiTheme.bold(), StartBoard.FIELD_SIZE),
 				ChromeRhythm.row_baseline(height, UiTheme.bold(), StartBoard.FIELD_SIZE), 0.01,
