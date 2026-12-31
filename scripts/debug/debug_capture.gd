@@ -55,9 +55,10 @@ func _init() -> void:
 	box.add_theme_stylebox_override("panel", frame)
 	box.visible = false
 	add_child(box)
-	readout = DebugChromeKit.label("", &"Caption", false)
+	readout = DebugChromeKit.label("", &"caption", false)
 	add_child(readout)
-	hint = DebugChromeKit.label(SMALL_HINT, &"Gold", false)
+	hint = DebugChromeKit.label(SMALL_HINT, &"lead", false)
+	hint.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	hint.set_anchors_preset(Control.PRESET_CENTER)
 	hint.visible = false
 	add_child(hint)
@@ -83,7 +84,8 @@ func _banner() -> PanelContainer:
 		panel.add_theme_stylebox_override("panel", chip)
 	else:
 		panel.add_theme_stylebox_override("panel", UiTheme.style(&"Panel", &"chip"))
-	banner_text = DebugChromeKit.label(BANNER, &"Gold", false)
+	banner_text = DebugChromeKit.label(BANNER, &"lead", false)
+	banner_text.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	banner_text.name = "Text"
 	banner_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	banner_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -100,8 +102,8 @@ func _banner() -> PanelContainer:
 static func banner_text_for(vp: Vector2) -> String:
 	if vp.x <= COMPACT_MAX_W:
 		return COMPACT_BANNER
-	var font: Font = UiTheme.font(&"Gold")
-	var px: int = UiTheme.font_size(&"Gold")
+	var font: Font = UiTypography.font(&"lead")
+	var px: int = UiTypography.size(&"lead")
 	var text_w: float = font.get_string_size(BANNER, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x \
 		if font != null else 0.0
 	var needed: float = ceilf(text_w) + 2.0 + float(DebugChromeKit.GAP) + CANCEL_W \
@@ -115,8 +117,8 @@ func layout_banner(vp: Vector2) -> void:
 	var text := banner_text_for(vp)
 	if banner_text != null:
 		banner_text.text = text
-	var font: Font = UiTheme.font(&"Gold")
-	var px: int = UiTheme.font_size(&"Gold")
+	var font: Font = UiTypography.font(&"lead")
+	var px: int = UiTypography.size(&"lead")
 	var text_w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x \
 		if font != null else 0.0
 	var width: float = ceilf(text_w) + 2.0 + float(DebugChromeKit.GAP) + CANCEL_W \

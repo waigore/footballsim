@@ -19,6 +19,20 @@ const DETAIL_PX := 10
 const DETAIL_LINE := 14.0
 const CLOSE_DESK := 28.0
 const CLOSE_TOUCH := 44.0
+const GLYPH_PX := 11
+const TAG_PX := 12
+const STACK_TAG_PX := 11
+const CUE_PX := 10
+const READOUT_GAP := 6.0
+const TRACK_GAP := 12.0
+const TRACK_OFFSET := 12.0
+const POLE_GAP := 6.0
+const COL_GAP := 8.0
+const PLAIN_BAR_MAX := 150.0
+const PLAIN_BAR_SHARE := 0.30
+const PLAIN_LABEL_GAP := 8.0
+const PLAIN_TRACK_GAP := 10.0
+const LEGACY_RIGHT := 46.0
 
 
 static func is_wide(width: float, compact: bool) -> bool:
@@ -29,6 +43,116 @@ static func bar_height(width: float, compact: bool, touch: bool) -> float:
 	if is_wide(width, compact):
 		return SCALE_TOUCH_H if touch else SCALE_H
 	return STACK_H
+
+
+static func text_width(font: Font, text: String, px: int) -> float:
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+
+
+static func glyph_width() -> float:
+	var font: Font = UiTheme.bold()
+	return maxf(text_width(font, "▾", GLYPH_PX), text_width(font, "▴", GLYPH_PX))
+
+
+static func tag_text(row: Dictionary) -> String:
+	return "%s · %d" % [str(row.get("tag", "")),
+		roundi(float(row.get("value", 0.0)) * 100.0)]
+
+
+static func tag_width(row: Dictionary, px: int = TAG_PX) -> float:
+	return text_width(UiTheme.bold(), tag_text(row), px)
+
+
+static func cue_base(meta: Variant) -> String:
+	if not (meta is Dictionary):
+		return ""
+	var out := str((meta as Dictionary).get("cue", ""))
+	if out.begins_with("· "):
+		out = out.substr(2)
+	elif out.begins_with("·"):
+		out = out.substr(1).strip_edges()
+	if out.ends_with(" ▲"):
+		out = out.substr(0, out.length() - 2)
+	return out
+
+
+static func open_cue_text(meta: Variant) -> String:
+	var base := cue_base(meta)
+	if base == "":
+		return ""
+	return "· " + base + " ▲"
+
+
+static func cue_display(meta: Variant) -> String:
+	if not (meta is Dictionary):
+		return ""
+	var raw := str((meta as Dictionary).get("cue", ""))
+	if raw == "":
+		return ""
+	return raw if raw.begins_with("·") else "· " + raw
+
+
+static func open_cue_width(meta: Variant) -> float:
+	var text := open_cue_text(meta)
+	if text == "":
+		return 0.0
+	return text_width(UiTheme.bold(), text, CUE_PX)
+
+
+static func wide_cols(rows: Array) -> Dictionary:
+	var glyph_w := glyph_width()
+	var tag_w := 0.0
+	var cue_w := 0.0
+	for raw in rows:
+		if not (raw is Dictionary):
+			continue
+		var row: Dictionary = raw
+		tag_w = maxf(tag_w, tag_width(row))
+		cue_w = maxf(cue_w, open_cue_width(row.get("meta", null)))
+	var readout_w: float = tag_w + READOUT_GAP + glyph_w
+	if cue_w > 0.0:
+		readout_w += READOUT_GAP + cue_w
+	return {"glyph_w": glyph_w, "tag_w": tag_w, "cue_w": cue_w,
+		"readout_w": readout_w}
+
+
+static func plain_cols(rows: Array) -> Dictionary:
+	var any_meta := false
+	var widths := {"val": 0.0, "cmp": 0.0, "delta": 0.0, "cue": 0.0}
+	for raw in rows:
+		if not (raw is Dictionary):
+			continue
+		var row: Dictionary = raw
+		var value := clampf(float(row.get("value", 0.0)), 0.0, 1.0)
+		var meta_raw: Variant = row.get("meta", null)
+		var meta: Dictionary = meta_raw if meta_raw is Dictionary else {}
+		var has_meta := not meta.is_empty()
+		if has_meta:
+			any_meta = true
+		var val_text: String = str(int(round(value * 100.0)))
+		if has_meta and meta.has("value"):
+			val_text = str(int(meta.get("value", 0)))
+		widths["val"] = maxf(widths["val"], text_width(UiTheme.bold(), val_text, 12))
+		if has_meta and meta.has("compared"):
+			widths["cmp"] = maxf(widths["cmp"],
+				text_width(UiTheme.medium(), "vs %d" % int(meta.get("compared", 0)), 11))
+			widths["delta"] = maxf(widths["delta"],
+				text_width(UiTheme.bold(), AttrView.delta_text(int(meta.get("delta", 0))), 11))
+		if has_meta:
+			widths["cue"] = maxf(widths["cue"], open_cue_width(meta))
+	if not any_meta:
+		return {}
+	var present: Array = []
+	var total := 0.0
+	for kind in ["val", "cmp", "delta", "cue"]:
+		var w := float(widths[kind])
+		if w <= 0.0:
+			continue
+		if not present.is_empty():
+			total += COL_GAP
+		present.append(kind)
+		total += w
+	return {"right_w": total, "widths": widths, "present": present}
 
 
 static func append_bar(rows: Array, item: Dictionary, width: float, compact: bool,

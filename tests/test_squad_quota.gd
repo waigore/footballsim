@@ -293,21 +293,21 @@ func test_the_rollover_runs_a_list_submission_step() -> void:
 func test_the_list_submission_step_batches_and_resumes() -> void:
 	var season := _fresh("Quota Batch Step")
 	assert_true(season.save.ensure_open(), "the batch save did not open")
-	var state := MarketLists.submit_all_state(OPEN_DATE)
+	var state := MarketListsSubmitAll.submit_all_state(OPEN_DATE)
 	var rows: Array = state["rows"]
 	assert_gt(rows.size(), 1, "the batch test saw too few clubs")
-	assert_false(MarketLists.submit_all_step(state, 1),
+	assert_false(MarketListsSubmitAll.submit_all_step(state, 1),
 		"a one-club batch finished every club in one step")
 	var guard := 0
 	while not bool(state.get("done", false)) and guard < rows.size() * 8 + 20:
 		guard += 1
-		MarketLists.submit_all_step(state, 1)
+		MarketListsSubmitAll.submit_all_step(state, 1)
 	assert_true(bool(state.get("done", false)), "the batched submission never finished")
 	assert_true(bool((state["out"] as Dictionary).get("ok", false)),
 		"the batched submission failed: %s" % str(state["out"]))
 	assert_gte(int((state["out"] as Dictionary).get("submitted", 0)), 1,
 		"the batched submission submitted no club")
-	assert_true(MarketLists.submit_all_step(state, 1),
+	assert_true(MarketListsSubmitAll.submit_all_step(state, 1),
 		"a finished submission rejected a repeated step")
 
 

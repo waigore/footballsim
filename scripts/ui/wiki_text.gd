@@ -2,15 +2,17 @@ class_name WikiText
 extends RefCounted
 
 
-static func width(font: Font, s: String, size: int) -> float:
-	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, WikiChrome.text_size(size)).x
+static func width(font: Font, s: String, size: Variant) -> float:
+	var px := UiTypography.size(StringName(size)) \
+		if (size is StringName or size is String) else UiTypography.legacy_size(int(size))
+	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 
 
-static func fit(font: Font, s: String, size: int, room: float) -> String:
+static func fit(font: Font, s: String, size: Variant, room: float) -> String:
 	return WikiChrome.fit(font, s, size, room)
 
 
-static func new_label(px: int, bold: bool, ink: Color) -> Label:
+static func new_label(px: Variant, bold: bool, ink: Color) -> Label:
 	var out := Label.new()
 	out.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	out.clip_text = true
@@ -19,14 +21,14 @@ static func new_label(px: int, bold: bool, ink: Color) -> Label:
 	return out
 
 
-static func label(parent: Node, node_name: String, px: int, bold: bool, ink: Color) -> Label:
+static func label(parent: Node, node_name: String, px: Variant, bold: bool, ink: Color) -> Label:
 	var out := new_label(px, bold, ink)
 	out.name = node_name
 	parent.add_child(out)
 	return out
 
 
-static func wrapped(parent: Node, node_name: String, px: int, bold: bool, ink: Color,
+static func wrapped(parent: Node, node_name: String, px: Variant, bold: bool, ink: Color,
 		text: String, at: Vector2, extent: Vector2) -> Label:
 	var out := label(parent, node_name, px, bold, ink)
 	out.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -39,14 +41,19 @@ static func wrapped(parent: Node, node_name: String, px: int, bold: bool, ink: C
 	return out
 
 
-static func ascent(label: Label, px: int) -> float:
+static func ascent(label: Label, px: Variant) -> float:
 	var font: Font = label.get_theme_font("font")
-	return font.get_ascent(px) if font != null else float(px)
+	var size := UiTypography.size(StringName(px)) \
+		if (px is StringName or px is String) else int(px)
+	return font.get_ascent(size) if font != null else float(size)
 
 
-static func style(label: Label, px: int, bold: bool, ink: Color) -> void:
-	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
-	label.add_theme_font_size_override("font_size", px)
+static func style(label: Label, px: Variant, bold: bool, ink: Color) -> void:
+	if px is StringName or px is String:
+		UiTypography.apply(label, StringName(px))
+	else:
+		label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
+		label.add_theme_font_size_override("font_size", int(px))
 	label.add_theme_color_override("font_color", ink)
 
 

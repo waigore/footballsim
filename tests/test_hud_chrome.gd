@@ -562,7 +562,7 @@ func test_the_tracked_card_answers_a_stats_tap() -> void:
 class LabelSurface extends HudChrome:
 	var texts: Array = []
 
-	func text(c: CanvasItem, pos: Vector2, s: String, size: int, color: Color, font: Font, outline: int = 0, outline_col: Color = Color(0, 0, 0, 0.5)) -> void:
+	func text(c: CanvasItem, pos: Vector2, s: String, size: Variant, color: Color, font: Font, outline: int = 0, outline_col: Color = Color(0, 0, 0, 0.5)) -> void:
 		texts.append({"s": s, "pos": pos, "size": size, "color": color})
 
 
@@ -573,7 +573,7 @@ class FeedSurface extends HudChrome:
 			_border: Color = BORDER) -> void:
 		pass
 
-	func text(_c: CanvasItem, pos: Vector2, s: String, size: int, color: Color,
+	func text(_c: CanvasItem, pos: Vector2, s: String, size: Variant, color: Color,
 			_font: Font, _outline: int = 0,
 			_outline_col: Color = Color(0, 0, 0, 0.5)) -> void:
 		texts.append({"s": s, "pos": pos, "size": size, "color": color})
@@ -2634,7 +2634,7 @@ class PaintSurface extends HudChrome:
 			_border: Color = BORDER) -> void:
 		pass
 
-	func text(_c: CanvasItem, pos: Vector2, s: String, size: int, color: Color,
+	func text(_c: CanvasItem, pos: Vector2, s: String, size: Variant, color: Color,
 			_font: Font, _outline: int = 0,
 			_outline_col: Color = Color(0, 0, 0, 0.5)) -> void:
 		texts.append({"s": s, "pos": pos, "size": size, "color": color})

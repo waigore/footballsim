@@ -15,32 +15,37 @@ const ROW_LEAD := 6.0
 const OPEN_PAD := 16.0
 
 
-static func ascent(font: Font, size: int) -> float:
+static func ascent(font: Font, size: Variant, surface: StringName = &"chrome") -> float:
+	var px := UiTypography.resolve(size, surface)
 	if font == null:
-		return float(ChromeDensity.read_size(size))
-	return font.get_ascent(ChromeDensity.read_size(size))
+		return float(px)
+	return font.get_ascent(px)
 
 
-static func descent(font: Font, size: int) -> float:
+static func descent(font: Font, size: Variant, surface: StringName = &"chrome") -> float:
+	var px := UiTypography.resolve(size, surface)
 	if font == null:
-		return float(ChromeDensity.read_size(size)) * 0.2
-	return font.get_descent(ChromeDensity.read_size(size))
+		return float(px) * 0.2
+	return font.get_descent(px)
 
 
-static func box_h(font: Font, size: int) -> float:
-	return ascent(font, size) + descent(font, size)
+static func box_h(font: Font, size: Variant, surface: StringName = &"chrome") -> float:
+	return ascent(font, size, surface) + descent(font, size, surface)
 
 
-static func top(font: Font, size: int, baseline_y: float) -> float:
-	return baseline_y - ascent(font, size)
+static func top(font: Font, size: Variant, baseline_y: float,
+		surface: StringName = &"chrome") -> float:
+	return baseline_y - ascent(font, size, surface)
 
 
-static func bottom(font: Font, size: int, baseline_y: float) -> float:
-	return baseline_y + descent(font, size)
+static func bottom(font: Font, size: Variant, baseline_y: float,
+		surface: StringName = &"chrome") -> float:
+	return baseline_y + descent(font, size, surface)
 
 
-static func clear(font: Font, top_size: int, bottom_size: int) -> float:
-	return descent(font, top_size) + ascent(font, bottom_size)
+static func clear(font: Font, top_size: Variant, bottom_size: Variant,
+		surface: StringName = &"chrome") -> float:
+	return descent(font, top_size, surface) + ascent(font, bottom_size, surface)
 
 
 static func bottom_band_rect(vp: Vector2, safe_bottom: float = 0.0) -> Rect2:
@@ -62,35 +67,43 @@ static func scroll_extent(raw: float, view: float, reserve: float = 0.0) -> floa
 	return raw
 
 
-static func stack_y(top_baseline: float, font: Font, top_size: int, bottom_size: int,
-		air: float = CLEAR) -> float:
-	return top_baseline + descent(font, top_size) + maxf(air, 0.0) + ascent(font, bottom_size)
+static func stack_y(top_baseline: float, font: Font, top_size: Variant,
+		bottom_size: Variant, air: float = CLEAR, surface: StringName = &"chrome") -> float:
+	return top_baseline + descent(font, top_size, surface) + maxf(air, 0.0) \
+		+ ascent(font, bottom_size, surface)
 
 
-static func pitch(design_h: float, font: Font, size: int, pad: float = ROW_PAD) -> float:
-	return maxf(design_h, box_h(font, size) + pad)
+static func pitch(design_h: float, font: Font, size: Variant, pad: float = ROW_PAD,
+		surface: StringName = &"chrome") -> float:
+	return maxf(design_h, box_h(font, size, surface) + pad)
 
 
-static func row_baseline(row_h: float, font: Font, size: int) -> float:
-	var asc := ascent(font, size)
-	var desc := descent(font, size)
+static func row_baseline(row_h: float, font: Font, size: Variant,
+		surface: StringName = &"chrome") -> float:
+	var asc := ascent(font, size, surface)
+	var desc := descent(font, size, surface)
 	var ceiling := row_h - desc
 	var low := minf(asc + INSET_Y, ceiling)
 	var high := maxf(ceiling - INSET_Y, low)
 	return clampf(row_h * 0.5 + (asc - desc) * 0.5, low, high)
 
 
-static func stack_baselines(row_h: float, inset: float, font: Font, top_size: int,
-		bottom_size: int, air: float = CLEAR) -> Array:
-	var span := box_h(font, top_size) + maxf(air, 0.0) + box_h(font, bottom_size)
+static func stack_baselines(row_h: float, inset: float, font: Font, top_size: Variant,
+		bottom_size: Variant, air: float = CLEAR,
+		surface: StringName = &"chrome") -> Array:
+	var span := box_h(font, top_size, surface) + maxf(air, 0.0) \
+		+ box_h(font, bottom_size, surface)
 	var top := maxf((row_h - span) * 0.5, inset)
-	var first := top + ascent(font, top_size)
-	return [first, top + box_h(font, top_size) + maxf(air, 0.0) + ascent(font, bottom_size)]
+	var first := top + ascent(font, top_size, surface)
+	return [first, top + box_h(font, top_size, surface) + maxf(air, 0.0)
+		+ ascent(font, bottom_size, surface)]
 
 
-static func stack_pitch(design_h: float, inset: float, font: Font, top_size: int,
-		bottom_size: int, air: float = CLEAR) -> float:
-	var span := box_h(font, top_size) + maxf(air, 0.0) + box_h(font, bottom_size)
+static func stack_pitch(design_h: float, inset: float, font: Font, top_size: Variant,
+		bottom_size: Variant, air: float = CLEAR,
+		surface: StringName = &"chrome") -> float:
+	var span := box_h(font, top_size, surface) + maxf(air, 0.0) \
+		+ box_h(font, bottom_size, surface)
 	return maxf(design_h, span + inset * 2.0)
 
 
@@ -104,49 +117,55 @@ static func room(rect: Rect2) -> Vector2:
 	return inset(rect).size
 
 
-static func width(font: Font, text: String, size: int) -> float:
+static func width(font: Font, text: String, size: Variant,
+		surface: StringName = &"chrome") -> float:
 	if font == null:
 		return 0.0
 	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-		ChromeDensity.read_size(size)).x
+		UiTypography.resolve(size, surface)).x
 
 
-static func holds(text: String, font: Font, size: int, room_w: float) -> bool:
-	return width(font, text, size) <= room_w + 0.01
+static func holds(text: String, font: Font, size: Variant, room_w: float,
+		surface: StringName = &"chrome") -> bool:
+	return width(font, text, size, surface) <= room_w + 0.01
 
 
-static func inscribed(text: String, font: Font, size: int, rect: Rect2) -> bool:
-	return holds(text, font, size, room(rect).x)
+static func inscribed(text: String, font: Font, size: Variant, rect: Rect2,
+		surface: StringName = &"chrome") -> bool:
+	return holds(text, font, size, room(rect).x, surface)
 
 
-static func plate_w(text: String, font: Font, size: int, floor_w: float = 0.0) -> float:
-	return maxf(width(font, text, size) + INSET_X * 2.0, floor_w)
+static func plate_w(text: String, font: Font, size: Variant, floor_w: float = 0.0,
+		surface: StringName = &"chrome") -> float:
+	return maxf(width(font, text, size, surface) + INSET_X * 2.0, floor_w)
 
 
-static func fit(text: String, font: Font, size: int, room_w: float) -> String:
+static func fit(text: String, font: Font, size: Variant, room_w: float,
+		surface: StringName = &"chrome") -> String:
 	if font == null or room_w <= 0.0:
 		return ""
-	if holds(text, font, size, room_w):
+	if holds(text, font, size, room_w, surface):
 		return text
-	if not holds(ELLIPSIS, font, size, room_w):
+	if not holds(ELLIPSIS, font, size, room_w, surface):
 		return ""
 	var cut := text
 	while cut.length() > 1:
 		cut = cut.substr(0, cut.length() - 1).strip_edges()
 		var probe := cut + ELLIPSIS
-		if holds(probe, font, size, room_w):
+		if holds(probe, font, size, room_w, surface):
 			return probe
 	return ELLIPSIS
 
 
-static func chip(text: String, font: Font, size: int, rect: Rect2, mark: String = "") -> String:
+static func chip(text: String, font: Font, size: Variant, rect: Rect2, mark: String = "",
+		surface: StringName = &"chrome") -> String:
 	var room_w := room(rect).x
 	var label := text if mark == "" else "%s %s" % [mark, text]
-	if holds(label, font, size, room_w):
+	if holds(label, font, size, room_w, surface):
 		return label
-	if mark != "" and holds(text, font, size, room_w):
+	if mark != "" and holds(text, font, size, room_w, surface):
 		return text
-	return fit(text, font, size, room_w)
+	return fit(text, font, size, room_w, surface)
 
 
 static func mark(kind: String) -> String:
