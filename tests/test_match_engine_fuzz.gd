@@ -1147,7 +1147,8 @@ func _open_home(home: String, away: String) -> float:
 func _open_away(home: String, away: String) -> float:
 	var ex := PoissonModel.side_exponents(home, away)
 	var total := _open_total(home, away)
-	return minf(total, sqrt(total * exp(ex.y)))
+	var ratio := exp(ex.y) / maxf(total, 0.0001)
+	return minf(total, total * pow(ratio, MatchPricingSheet.UNDERDOG_OPENNESS))
 
 func test_chance_quality_tracks_how_open_the_fixture_is() -> void:
 
