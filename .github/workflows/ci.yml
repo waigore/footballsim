@@ -631,13 +631,29 @@ jobs:
             exit 0
           fi
           echo "Capturing: ${AFFECTED}"
-          # Interim: the expanded layout rules from #3021/#3022 report but do not
-          # gate PRs until #3014 wires them and #3015 clears the baseline.
           xvfb-run -a --server-args="-screen 0 1920x1080x24" \
             godot --path . --resolution 1600x900 \
               --script res://tools/shots/run.gd \
-              -- --theme=ux_catalogue_shots --screens="${AFFECTED}" --audit-geometry \
-                --audit-advisory-layout
+              -- --theme=ux_catalogue_shots --screens="${AFFECTED}" --audit-geometry
+
+      - name: Deterministic layout audit (phone portrait)
+        if: needs.changes.outputs.ui == 'true'
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          AFFECTED="$(python tools/ux_vlm/pr_gate.py \
+            --base "origin/${{ github.base_ref }}" \
+            --list-affected)"
+          if [ -z "${AFFECTED}" ]; then
+            echo "No gradeable screens — skip phone audit."
+            exit 0
+          fi
+          echo "Auditing phone portrait: ${AFFECTED}"
+          xvfb-run -a --server-args="-screen 0 1920x1080x24" \
+            godot --path . --resolution 1600x900 \
+              --script res://tools/shots/run.gd \
+              -- --theme=ux_catalogue_shots --screens="${AFFECTED}" \
+                --audit-only --audit-viewport=phone_portrait
 
       - name: Upload live captures
         if: always() && needs.changes.outputs.ui == 'true'

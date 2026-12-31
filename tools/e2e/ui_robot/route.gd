@@ -8,6 +8,7 @@ var script_to_ids: Dictionary = {}
 var visited: Dictionary = {}
 var findings: Array = []
 var wall_deadline_msec := 0
+var density_2x_done: Dictionary = {}
 
 
 func _init(driver_in: UiRobotDriver, script_map: Dictionary, deadline_msec: int) -> void:
@@ -39,6 +40,7 @@ func _record(list: Array) -> void:
 		var row: Dictionary = f.duplicate()
 		row["viewport"] = driver.viewport_name
 		row["seed"] = driver.seed_value
+		row["density"] = driver.density_tag
 		findings.append(row)
 
 
@@ -65,7 +67,62 @@ func _audit_current_surface() -> String:
 	_record(UiRobotAudit.check_typography_records(sid, Rect2(Vector2.ZERO, dvp), type_surface))
 	UiTypography.clear_records()
 	await _audit_scroll_if_overflowed(sid, surface)
+	if not is_match and root_ctrl != null:
+		await _audit_layout_rules(sid, root_ctrl)
 	return sid
+
+
+func _layout_findings(sid: String, root_ctrl: Control) -> Array:
+	var out: Array = []
+	out.append_array(UiRobotAudit.check_track_alignment(sid, root_ctrl))
+	out.append_array(UiRobotAudit.check_column_alignment(sid, root_ctrl))
+	out.append_array(UiRobotAudit.check_global_overlaps(sid, root_ctrl))
+	out.append_array(UiRobotAudit.check_row_containment(sid, root_ctrl))
+	out.append_array(UiRobotAudit.check_outer_margins(sid, root_ctrl))
+	out.append_array(UiRobotAudit.check_band_clearance(sid, root_ctrl))
+	return out
+
+
+func _audit_layout_rules(sid: String, root_ctrl: Control) -> void:
+	_record(_layout_findings(sid, root_ctrl))
+	var swept := await UiRobotAuditScroll.sweep(sid, root_ctrl,
+		func() -> Array: return _layout_findings(sid, root_ctrl))
+	_record(swept)
+	if sid.is_empty() or density_2x_done.has(sid):
+		return
+	density_2x_done[sid] = true
+	var base_scale := driver.active_scale()
+	await _density_pass(sid, base_scale, 2.0, "2x")
+	await _restore_density(base_scale, 1.0)
+
+
+func _density_pass(sid: String, base_scale: float, density: float, tag: String) -> void:
+	ChromeDensity.sync(base_scale, null, density)
+	_refresh_surface()
+	await driver.frames(2)
+	driver.density_tag = tag
+	var surface := _collect_surface_doors()
+	var root_ctrl: Control = surface.get("root", null)
+	if root_ctrl == null:
+		return
+	_record(_layout_findings(sid, root_ctrl))
+	var swept := await UiRobotAuditScroll.sweep(sid, root_ctrl,
+		func() -> Array: return _layout_findings(sid, root_ctrl))
+	_record(swept)
+
+
+func _restore_density(base_scale: float, density: float) -> void:
+	ChromeDensity.sync(base_scale, null, density)
+	_refresh_surface()
+	await driver.frames(2)
+	driver.density_tag = "1x"
+
+
+func _refresh_surface() -> void:
+	var surface := _collect_surface_doors()
+	var root_ctrl: Control = surface.get("root", null)
+	if root_ctrl != null and root_ctrl.has_method("refresh"):
+		root_ctrl.call("refresh")
 
 
 func _audit_scroll_if_overflowed(sid: String, surface: Dictionary) -> void:

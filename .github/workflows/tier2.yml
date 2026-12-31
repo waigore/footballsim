@@ -646,7 +646,8 @@ jobs:
             godot --path . --resolution 1600x900 \
               --script res://tools/shots/run.gd \
                 -- --theme=ux_catalogue_shots --audit-geometry \
-                  --audit-advisory-layout
+                  --audit-baseline=tools/e2e/ui_robot/known_findings.json \
+                  --audit-json=.gd-tools/layout-audit.json
 
       - name: Full-catalogue UX VLM check (live)
         id: ux
@@ -669,6 +670,7 @@ jobs:
           name: ux-vlm-failures
           path: |
             .gd-tools/ux_vlm_failures.json
+            .gd-tools/layout-audit.json
             shots/ux_vlm/
           if-no-files-found: ignore
 
