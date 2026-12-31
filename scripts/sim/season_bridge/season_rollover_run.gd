@@ -87,10 +87,8 @@ func _advance_calendar() -> void:
 		SeasonCalendar.shift(season, 1)
 		label = SeasonHemisphere.next_label(season, played_label)
 		start = _start_date()
-	elif SeasonHemisphere.split_year(hemisphere):
-		label = SeasonCalendar.next_label(played_label)
 	else:
-		label = str(int(played_label.left(4)) + 1)
+		label = SeasonHemisphere.next_rollover_label(hemisphere, played_label)
 	trace.append("calendar")
 
 
@@ -228,7 +226,7 @@ func full_competitions() -> Array:
 func _scoped_full(fn: Callable) -> Variant:
 	if not _scoped():
 		return fn.call()
-	return SeasonHemisphere.scoped(season, full_competitions(), fn)
+	return SeasonCycleState.scoped(season, full_competitions(), fn)
 
 
 func _other_cycles() -> Dictionary:
@@ -269,6 +267,4 @@ func _install_fixtures() -> int:
 func _expected_label() -> String:
 	if not _scoped():
 		return SeasonHemisphere.next_label(season, played_label)
-	if SeasonHemisphere.split_year(hemisphere):
-		return SeasonCalendar.next_label(played_label)
-	return str(int(played_label.left(4)) + 1)
+	return SeasonHemisphere.next_rollover_label(hemisphere, played_label)

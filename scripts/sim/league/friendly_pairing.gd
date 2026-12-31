@@ -26,17 +26,20 @@ static func select_pool(clubs: Array, ties: Dictionary, count: int, opts: Dictio
 		rank[str((club as Dictionary).get("id", ""))] = rng.randi()
 	var picked: Array = []
 	var chosen_nations := {}
+	if distinct_nations and avoid_nation != "":
+		chosen_nations[avoid_nation] = true
 	var pool: Array = []
 	for raw in clubs:
 		var club: Dictionary = raw
 		var cid := str(club.get("id", ""))
 		if cid == "" or cid == host:
 			continue
+		if int(ties.get(cid, 0)) + games > FriendliesPool.cap_for(club):
+			continue
 		pool.append(club)
 	while picked.size() < count and not pool.is_empty():
 		pool.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			return _rank(a, b, ties, games, avoid_nation, chosen_nations,
-				distinct_nations, rank)
+			return _rank(a, b, ties, chosen_nations, distinct_nations, rank)
 		)
 		var chosen: Dictionary = pool.pop_front()
 		picked.append(chosen)
@@ -45,30 +48,26 @@ static func select_pool(clubs: Array, ties: Dictionary, count: int, opts: Dictio
 	return picked
 
 
-static func _rank(a: Dictionary, b: Dictionary, ties: Dictionary, games: int,
-		avoid_nation: String, chosen_nations: Dictionary, distinct_nations: bool,
-		rank: Dictionary) -> bool:
-	var ka := _sort_key(a, ties, games, avoid_nation, chosen_nations, distinct_nations, rank)
-	var kb := _sort_key(b, ties, games, avoid_nation, chosen_nations, distinct_nations, rank)
+static func _rank(a: Dictionary, b: Dictionary, ties: Dictionary,
+		chosen_nations: Dictionary, distinct_nations: bool, rank: Dictionary) -> bool:
+	var ka := _sort_key(a, ties, chosen_nations, distinct_nations, rank)
+	var kb := _sort_key(b, ties, chosen_nations, distinct_nations, rank)
 	for i in range(ka.size()):
 		if ka[i] != kb[i]:
 			return ka[i] < kb[i]
 	return str(a.get("id", "")) < str(b.get("id", ""))
 
 
-static func _sort_key(club: Dictionary, ties: Dictionary, games: int,
-		avoid_nation: String, chosen_nations: Dictionary, distinct_nations: bool,
+static func _sort_key(club: Dictionary, ties: Dictionary,
+		chosen_nations: Dictionary, distinct_nations: bool,
 		rank: Dictionary) -> Array:
 	var cid := str(club.get("id", ""))
 	var nation := nation_of(club)
 	var here := int(ties.get(cid, 0))
-	var cross := 0 if avoid_nation == "" or nation != avoid_nation else 1
-	var fit := 0 if here + games <= Friendlies.MAX_TIES else 1
-	var unique := 0
-	if distinct_nations and chosen_nations.has(nation):
-		unique = 1
+	var tier := FriendliesPool.tier_band(club)
+	var unique := 1 if distinct_nations and chosen_nations.has(nation) else 0
 	var fresh := 0 if here == 0 else 1
-	return [fit, cross, unique, fresh, here, int(rank.get(cid, 0))]
+	return [tier, unique, fresh, here, int(rank.get(cid, 0))]
 
 
 static func fill_oneoffs(clubs: Array, ties_in: Dictionary, seed: int,

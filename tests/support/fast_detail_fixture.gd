@@ -537,13 +537,13 @@ func standings_ids(season, competition_id: String) -> Array:
 
 
 func rollover(season) -> Dictionary:
-	var hemisphere := SeasonHemisphere.finished_cycle(season)
+	var hemisphere := SeasonCycleState.finished_cycle(season)
 	if hemisphere == "":
 		return {"ok": false, "reason": "season_open"}
 	var played := SeasonHemisphereRollover.index_of(season.save, hemisphere)
 	var plan := {
 		"hemisphere": hemisphere,
-		"competitions": SeasonHemisphere.competitions(season, hemisphere),
+		"competitions": SeasonCycleState.competitions(season, hemisphere),
 		"played_index": played, "index": played + 1,
 		"played_label": SeasonHemisphereRollover.label_of(season.save, hemisphere),
 		"from_date": str(season.save.current_date()),
