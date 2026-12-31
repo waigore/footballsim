@@ -5,6 +5,14 @@ const DESKTOP := Vector2(1600, 900)
 const LANDSCAPE := Vector2(730, 411)
 const PORTRAIT := Vector2(360, 640)
 const VIEWPORTS := [DESKTOP, LANDSCAPE, PORTRAIT]
+const DENSITY_CASES := [
+	[Vector2(1600, 900), 1.0, false],
+	[Vector2(1649, 900), 2.0, false],
+	[Vector2(1649, 900), 2.5, false],
+	[Vector2(360, 640), 1.0, true],
+	[Vector2(360, 640), 2.0, true],
+	[Vector2(360, 640), 2.5, true],
+]
 
 var sheet := LeagueReportSheet.new()
 var strip := PlanRowStrip.new()
@@ -20,6 +28,10 @@ func after_all() -> void:
 		sheet.board.queue_free()
 	if is_instance_valid(strip):
 		strip.queue_free()
+
+
+func after_each() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
 
 
 func _fixture(id: String, tag: String = "") -> Dictionary:
@@ -299,6 +311,127 @@ func test_a_flagged_headline_card_keeps_the_away_flag_gap_on_home() -> void:
 	assert_almost_eq(home_gap, away_gap, 0.01,
 		"the headline home flag gap differs from the away side")
 	card.queue_free()
+
+
+func test_headline_cards_contain_their_stack_at_every_density() -> void:
+	for case in DENSITY_CASES:
+		var vp: Vector2 = case[0]
+		var density := float(case[1])
+		var touch := bool(case[2])
+		ChromeDensity.sync(ChromeDensity.scale_for(vp), null, density)
+		for hub in [true, false]:
+			var floor_h: float = HeadlineStrip.CARD_TOUCH_H if touch \
+				else HeadlineStrip.CARD_H
+			assert_gte(HeadlineStrip.card_height(hub, touch), floor_h,
+				"the card shrank under its floor at %s x%.1f" % [vp, density])
+			var layout := HeadlineStrip.layout(vp, _stories(1), 80.0, touch, hub)
+			var rect: Rect2 = _rects(layout["items"], "headline")[0]
+			var card := HeadlineCard.new()
+			add_child(card)
+			card.size = rect.size
+			var entry := _entry("density-%s-%s-%s" % [vp, density, hub], "DERBY")
+			entry["competition_short"] = "PL"
+			card.show_entry(entry, hub, UiTheme.color(&"text"),
+				UiTheme.color(&"text"), touch)
+			var m := HeadlineCard.metrics(hub, touch)
+			var hook_end: float = card._hook.position.y + card._hook.size.y
+			assert_lte(hook_end, card.size.y - HeadlineCard.PAD + 0.5,
+				"the hook left the card at %s x%.1f hub=%s" % [vp, density, hub])
+			assert_gte(card._hook.position.y,
+				float(m["line2_bottom"]) + HeadlineCard.GAP - 0.5,
+				"the hook crowded the matchup at %s x%.1f hub=%s" % [vp, density, hub])
+			assert_almost_eq(card._comp.position.y
+				+ WikiText.ascent(card._comp, int(m["tag_px"])),
+				float(m["tag_base"]), 0.5,
+				"the short code left the pill baseline at %s x%.1f" % [vp, density])
+			if hub:
+				var chip_bottom: float = HeadlineCard.PAD \
+					+ UiChrome.tap_h(HeadlineCard.CHIP_H, touch) + 4.0
+				assert_gte(card._away.position.y, chip_bottom - 0.5,
+					"the matchup sits under the watch chip at %s x%.1f" % [vp, density])
+			else:
+				assert_almost_eq(card._cue.position.y
+					+ WikiText.ascent(card._cue, int(m["tag_px"])),
+					float(m["tag_base"]), 0.5,
+					"the report cue left the pill baseline at %s x%.1f" % [vp, density])
+			card.queue_free()
+
+
+func test_headline_strip_measures_its_heading_at_every_density() -> void:
+	for case in DENSITY_CASES:
+		var vp: Vector2 = case[0]
+		var density := float(case[1])
+		var touch := bool(case[2])
+		ChromeDensity.sync(ChromeDensity.scale_for(vp), null, density)
+		var layout := HeadlineStrip.layout(vp, _stories(2), 80.0, touch, true)
+		var head_rect: Rect2 = _rects(layout["items"], "headline_head")[0]
+		var head_box: float = ChromeRhythm.box_h(UiTheme.bold(), HeadlinePool.HEAD_PX)
+		assert_gte(head_rect.size.y + 0.5, head_box,
+			"the heading band clips its ink at %s x%.1f" % [vp, density])
+		assert_gte(head_rect.size.y, HeadlineStrip.HEAD_H - 0.01,
+			"the heading band fell under its floor at %s x%.1f" % [vp, density])
+		strip.position = Vector2.ZERO
+		strip.size = vp
+		strip.settle(layout["items"])
+		var head := strip._hl_heads[0] as Label
+		assert_eq(head.get_theme_font_size("font_size"),
+			UiTypography.resolve(HeadlinePool.HEAD_PX),
+			"a pooled heading kept a stale font size at %s x%.1f" % [vp, density])
+
+
+func test_the_first_competition_header_clears_the_headline_strip() -> void:
+	for case in DENSITY_CASES:
+		var vp: Vector2 = case[0]
+		var density := float(case[1])
+		var touch := bool(case[2])
+		ChromeDensity.sync(ChromeDensity.scale_for(vp), null, density)
+		var state := {
+			"date": "2026-09-01", "day": "01/SEP/2026", "played": 0, "total": 1,
+			"plan": [_fixture("row-0", "DERBY")], "table": [], "rules": {},
+			"storylines": _stories(2), "can_suggest": true, "interests": [],
+			"touch": touch,
+		}
+		var hub_items: Array = LeagueSheet.new().hub_layout(vp, state)
+		var hub_cards := _rects(hub_items, "headline")
+		var hub_heads := _rects(hub_items, "league_head")
+		assert_gt(hub_cards.size(), 0, "the hub lost its headline cards")
+		assert_gt(hub_heads.size(), 0, "the hub lost its competition header")
+		assert_gte(hub_heads[0].position.y,
+			(hub_cards[hub_cards.size() - 1] as Rect2).end.y \
+				+ HeadlineStrip.BOTTOM_GAP - 0.5,
+			"a hub header sits on the headline cards at %s x%.1f" % [vp, density])
+		var first := _fixture("res-0", "LATE WINNER")
+		first["status"] = "played"
+		first["home_goals"] = 2
+		first["away_goals"] = 1
+		var second := _fixture("res-1")
+		second["competition_id"] = "FA_CUP"
+		second["status"] = "played"
+		second["home_goals"] = 1
+		second["away_goals"] = 0
+		var headlines: Array = []
+		for i in range(2):
+			var entry := _entry("res-head-%d" % i, "DERBY", true)
+			entry["competition_short"] = "PL"
+			headlines.append(entry)
+		var view := {
+			"roundup": [{"fixture": first, "events": []},
+				{"fixture": second, "events": []}],
+			"storylines": {"title": "TODAY'S STORIES", "headlines": headlines,
+				"entries": {}},
+			"interests": [], "player_interests": [], "filters": {},
+			"day": "2026-09-01", "day_end": "2026-09-01", "touch": touch,
+		}
+		sheet.board.names = sheet.names
+		var result_items: Array = sheet.layout(vp, view)
+		var result_cards := _rects(result_items, "headline")
+		var result_heads := _rects(result_items, "league_head")
+		assert_gt(result_cards.size(), 0, "the Results sheet lost its cards")
+		assert_gt(result_heads.size(), 0, "the Results sheet lost its competition header")
+		assert_gte(result_heads[0].position.y,
+			(result_cards[result_cards.size() - 1] as Rect2).end.y \
+				+ HeadlineStrip.BOTTOM_GAP - 0.5,
+			"a Results header sits on the headline cards at %s x%.1f" % [vp, density])
 
 
 func _count(items: Array, kind: String) -> int:

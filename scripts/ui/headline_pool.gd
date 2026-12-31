@@ -17,6 +17,7 @@ static func settle(item: Dictionary, used: Dictionary, parent: Control,
 			head.size = rect.size
 			head.visible = true
 			head.text = str(item.get("label", ""))
+			_style_head(head)
 			return true
 		"headline":
 			var card := _card(parent, cards, int(used["headline"]))
@@ -43,6 +44,11 @@ static func name_zones(cards: Array) -> Array:
 			out.append({"club_id": zone["club_id"],
 				"rect": Rect2(rect.position + card.position, rect.size)})
 	return out
+
+
+static func _style_head(head: Label) -> void:
+	head.add_theme_font_override("font", UiTheme.bold())
+	head.add_theme_font_size_override("font_size", UiTypography.resolve(HEAD_PX))
 
 
 static func _head(parent: Control, pool: Array, index: int, prefix: String) -> Label:
