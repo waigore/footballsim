@@ -131,7 +131,7 @@ static func run(options: Dictionary) -> Dictionary:
 	if plant != "" and not planted and completed:
 		out["ok"] = false
 		out["reason"] = "the plant was never reached"
-	if completed and not lite and _coverage_missing(covered, days):
+	if completed and not lite and ai_failure == "" and _coverage_missing(covered, days):
 		out["ok"] = false
 		out["reason"] = "the corpus did not cover every required action"
 	if bench:
@@ -200,6 +200,7 @@ static func _ai_rationale(season: LeagueSeason) -> Dictionary:
 	if not MarketWindows.any_open(day):
 		return {"ok": false, "covered": false, "reason": "window_closed",
 			"problems": ["no window is open for the AI probe"]}
+	_settle_wars(day)
 	MarketSandbox.fund_wage_room()
 	PLDatabase.execute("UPDATE club_finance SET cash = MAX(cash, 300000000);")
 	MarketNeeds.invalidate()
@@ -212,10 +213,7 @@ static func _ai_rationale(season: LeagueSeason) -> Dictionary:
 	rules_ai["deals_per_club_day"] = 1.0
 	MarketAi.run_day(save, day)
 	rules_ai["deals_per_club_day"] = old_rate
-	for row in PLDatabase.rows(
-			"SELECT id, closes_on FROM market_war WHERE state = 'open' ORDER BY id;"):
-		var closes := str((row as Dictionary).get("closes_on", day))
-		MarketWars.resolve(str((row as Dictionary).get("id", "")), closes)
+	_settle_wars(day)
 	_ai_loan(save, day, seed_value)
 	var new_bids := _new_rows("market_bid", before_bids)
 	var new_deals := _new_rows("deal", before_deals)
@@ -239,6 +237,13 @@ static func _ai_rationale(season: LeagueSeason) -> Dictionary:
 			and not new_loans.is_empty(),
 		"bids": new_bids.size(), "deals": new_deals.size(), "loans": new_loans.size(),
 		"problems": problems}
+
+
+static func _settle_wars(day: String) -> void:
+	for row in PLDatabase.rows(
+			"SELECT id, closes_on FROM market_war WHERE state = 'open' ORDER BY id;"):
+		var closes := str((row as Dictionary).get("closes_on", day))
+		MarketWars.resolve(str((row as Dictionary).get("id", "")), closes)
 
 
 static func _ai_loan(save: LeagueSave, day: String, seed_value: int) -> void:
