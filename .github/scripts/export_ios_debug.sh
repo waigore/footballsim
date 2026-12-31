@@ -2,7 +2,7 @@
 # Export the project as a debug-signed iOS IPA (Godot preset "iOS Debug").
 #
 # CI only. Refuses to run elsewhere because it rewrites export_presets.cfg
-# team / version fields for this Godot 4.7 export.
+# team / version fields for this Godot 4.8 export.
 #
 # Required environment:
 #   IOS_EXPORT_CI=1

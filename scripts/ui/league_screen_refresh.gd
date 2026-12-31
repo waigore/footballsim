@@ -123,6 +123,8 @@ func refresh() -> void:
 		body_top = LeagueTableChrome.header_h(vp)
 	var content: Array = screen.body.set_sheet(items, vp, screen.mode != screen._last_mode,
 		bottom_bar(items, view, vp), body_top)
+	if screen.mode == LeagueScreen.MODE_STATS:
+		screen.sheets.stats.apply_focus_scroll(screen)
 	screen.body.cue = pose.cue()
 	screen.body.layout_cue()
 	var fonts: Dictionary = UiChrome.fonts()
@@ -139,8 +141,7 @@ func refresh() -> void:
 	screen.pinned.cache = screen.sheets.hub.cache
 	screen.pinned.size = vp
 	screen.pinned.strip.settle(screen.body.pinned, vp)
-	_sync_list(screen, items,
-		str(view.get("floor_open", "")) if screen.mode == LeagueScreen.MODE_WIZARD else "")
+	_sync_list(screen, items, _floor_open(screen, view))
 	screen.body.scroll_locked = screen.pinned.list_open()
 	screen.body.frozen = screen.delete_confirm_open() or LeagueBusy.busy(screen)
 	screen.panel.active = pose.reading()
@@ -167,6 +168,12 @@ func refresh() -> void:
 	_sync_bar(bar, vp, header_shows)
 	paint(vp, view)
 	QueryMeter.end(surface)
+
+
+static func _floor_open(screen: LeagueScreen, view: Dictionary) -> String:
+	if screen.mode == LeagueScreen.MODE_WIZARD or screen.mode == LeagueScreen.MODE_DETAIL:
+		return str(view.get("floor_open", ""))
+	return ""
 
 
 static func _sync_list(screen: LeagueScreen, items: Array, open: String) -> void:

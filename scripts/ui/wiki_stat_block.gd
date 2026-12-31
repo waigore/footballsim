@@ -53,12 +53,69 @@ static func tap(screen: Object, p: Vector2) -> bool:
 		if scope == "":
 			scope = StatMetrics.default_scope(str(found.get("metric", "")))
 		var position := position_for(kind, str(found.get("id", "")), scope)
+		screen.state.open_bar = ""
 		screen.state.stat_expanded = {"metric": str(found.get("metric", "")),
 			"kind": kind, "id": str(found.get("id", "")), "scope": scope,
 			"position": position}
 	screen.sync.relayout(true)
+	fit_view(screen, str(screen.state.stat_expanded.get("metric", "")))
 	screen.queue_redraw()
 	return true
+
+
+static func fit_view(screen: Object, metric: String) -> void:
+	if screen == null or screen.body == null or metric == "":
+		return
+	var anchor := Rect2()
+	var card := Rect2()
+	var rows: Array = screen.body.rows()
+	var card_index := -1
+	for i in range(rows.size()):
+		var row: Dictionary = rows[i]
+		if str(row.get("k", "")) == "statcard" and str(row.get("metric", "")) == metric:
+			card = row["rect"]
+			card_index = i
+			continue
+		if anchor.size.y > 0.0:
+			continue
+		for raw_cell in row.get("stat_cells", []):
+			var cell: Dictionary = raw_cell
+			var stat: Dictionary = cell.get("stat", {})
+			if str(stat.get("metric", "")) != metric:
+				continue
+			var local: Rect2 = cell["rect"]
+			var base: Rect2 = row["rect"]
+			anchor = Rect2(base.position + local.position, local.size)
+			break
+	if card_index >= 0:
+		for i in range(card_index + 1, rows.size()):
+			var row: Dictionary = rows[i]
+			var door_id := str(row.get("id", ""))
+			if str(row.get("k", "")) != "door":
+				break
+			if not door_id.begins_with("statscope:") and not door_id.begins_with("stathub:"):
+				break
+			card = card.expand((row["rect"] as Rect2).end)
+	var view: float = screen.body.size.y
+	if view <= 0.0:
+		return
+	var margin := 8.0
+	var scroll: float = screen.body.scroll
+	if anchor.size.y > 0.0:
+		if anchor.position.y < scroll + margin:
+			scroll = anchor.position.y - margin
+		elif anchor.end.y > scroll + view - margin:
+			scroll = anchor.end.y - view + margin
+	if card.size.y > 0.0:
+		if card.position.y < scroll + margin:
+			scroll = card.position.y - margin
+		elif card.end.y > scroll + view - margin:
+			scroll = card.end.y - view + margin
+	if anchor.size.y > 0.0:
+		var lowest: float = anchor.end.y - view + margin
+		var highest: float = anchor.position.y - margin
+		scroll = clampf(scroll, lowest, highest) if lowest <= highest else highest
+	screen.body.scroll_to(maxf(scroll, 0.0))
 
 
 static func set_scope(screen: Object, rest: String) -> bool:
@@ -262,7 +319,7 @@ static func append_card(rows: Array, block: Dictionary, width: float, _compact: 
 		var chip: Dictionary = raw_chip
 		var tw: float = WikiText.width(UiTheme.bold(), str(chip.get("text", "")), 11) + 24.0
 		if not chip_items.is_empty() and chip_w + tw > width:
-			y = WikiBodyLayout._append_door(rows, {"k": "door", "items": chip_items},
+			y = WikiBlockLayout.append_door(rows, {"k": "door", "items": chip_items},
 				width, y, touch)
 			y += 2.0
 			chip_items = []
@@ -272,11 +329,11 @@ static func append_card(rows: Array, block: Dictionary, width: float, _compact: 
 			"on": bool(chip.get("active", false)), "weight": tw})
 		chip_w += tw
 	if not chip_items.is_empty():
-		y = WikiBodyLayout._append_door(rows, {"k": "door", "items": chip_items},
+		y = WikiBlockLayout.append_door(rows, {"k": "door", "items": chip_items},
 			width, y, touch)
 		y += 2.0
 	if bool(block.get("leaderboard", false)) and str(block.get("door_id", "")) != "":
-		y = WikiBodyLayout._append_door(rows, {"k": "door", "items": [{
+		y = WikiBlockLayout.append_door(rows, {"k": "door", "items": [{
 			"text": "VIEW LEADERBOARD", "id": str(block.get("door_id", "")),
 			"accent": "", "on": false}]}, width, y, touch)
 	return y

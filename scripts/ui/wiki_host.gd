@@ -50,6 +50,10 @@ func is_open() -> bool:
 	return screen != null and screen.is_open()
 
 
+func is_showing() -> bool:
+	return is_open() and layer != null and layer.visible
+
+
 func open_page(page: String, id: String) -> void:
 	_open(page, id, port.select_open(), false)
 
@@ -157,6 +161,19 @@ func _on_player_interest_toggled(player_id: String) -> void:
 func close() -> void:
 	if screen != null:
 		screen.close()
+
+
+func reveal_from_stat_hub() -> void:
+	if layer == null or screen == null or not screen.is_open():
+		return
+	var scale := port.chrome_scale()
+	layer.transform = Transform2D.IDENTITY.scaled(Vector2(scale, scale))
+	screen.ui_scale = scale
+	screen.touch = port.touch()
+	layer.visible = true
+	screen.visible = true
+	screen.stat_hub_available = stat_hub_available()
+	screen.queue_redraw()
 
 func _on_screen_closed() -> void:
 	if layer != null:

@@ -34,6 +34,7 @@ import hashlib
 import json
 import re
 import sqlite3
+import statistics
 import ssl
 import sys
 import time
@@ -463,6 +464,7 @@ COMPETITIONS = {
         "name": "Premier League",
         "short_name": "PREMIER LEAGUE",
         "country": "England",
+        "strength": (84.0, 71.0),
         "rules": {
             "win_points": 3, "draw_points": 1, "relegation_places": 3,
             "ucl_places": 4, "uel_places": 1, "uecl_places": 1, "matchdays": 38,
@@ -475,6 +477,7 @@ COMPETITIONS = {
         "name": "La Liga",
         "short_name": "LA LIGA",
         "country": "Spain",
+        "strength": (84.0, 71.0),
         "rules": {
             # Spain runs the same 20-club, 38-matchday shape as England. The
             # band counts are La Liga's own: 1-4 UCL, 5th UEL and 6th UECL (the
@@ -561,6 +564,7 @@ COMPETITIONS = {
         "name": "Bundesliga",
         "short_name": "BUNDESLIGA",
         "country": "Germany",
+        "strength": (84.0, 71.0),
         "rules": {
             # The Bundesliga's 18-club, 34-matchday shape. Without a domestic
             # cup in the save, 1-4 go to the Champions League, 5th to the
@@ -579,6 +583,7 @@ COMPETITIONS = {
         "name": "2. Bundesliga",
         "short_name": "2. BUNDESLIGA",
         "country": "Germany",
+        "strength": (76.0, 62.0),
         "rules": {
             # 18 clubs, 34 matchdays. 1st and 2nd go up, 3rd plays the
             # Relegation against the Bundesliga's 16th; 17th and 18th are
@@ -4190,12 +4195,6 @@ STUB_COLORS = [
 ]
 
 
-## The band each cup stub's squad was authored at, keyed by the stub's own tier.
-## `cup_seed_data` carries the same ladder per club; this is the fallback a club
-## with no entry still needs.
-STUB_TIER_BASE = {3: 65.0, 4: 60.0, 5: 57.0, 6: 55.0}
-
-
 def _stub_club(cup_id: str, country: str, name: str, abbr: str, city: str,
                tier: int, region: str, band: int, pool: dict | None = None) -> dict:
     digest = hashlib.sha1(name.encode("utf-8")).hexdigest()
@@ -5770,8 +5769,13 @@ def remap_ratings(snapshot: dict, sheet: list[dict]) -> dict:
             if row is not None:
                 taken.add(row["player_id"])
                 assigned[str(player["id"])] = row
+    for club in snapshot["clubs"]:
+        if not int(club.get("stub", 0)):
+            _rating_band(str(club.get("competition_id", "PL")))
+    derived: dict[str, list[int]] = {}
     for club, options in squad_rows:
         competition_id = str(club.get("competition_id", "PL"))
+        stub = bool(int(club.get("stub", 0)))
         for player in club["players"]:
             starter = str(player.get("squad")) != "bench"
             row = assigned.get(str(player["id"]))
@@ -5784,22 +5788,49 @@ def remap_ratings(snapshot: dict, sheet: list[dict]) -> dict:
                 matched[competition_id] = matched.get(competition_id, 0) + 1
                 if starter:
                     xi_matched[competition_id] = xi_matched.get(competition_id, 0) + 1
-            else:
-                authored = player.get("subs") if int(club.get("stub", 0)) else None
-                if authored:
-                    player["subs"] = authored
-                else:
-                    club_base = float(player.get("club_base", 0.0)) or _club_base(snapshot, club)
-                    player["club_base"] = club_base
-                    player["subs"] = fc_ratings.synthesize(
-                        club_base, role, _wobble(str(player["name"])))
+                if not stub:
+                    player.pop("club_base", None)
+                card = _card_from_subs(player["subs"], role, intl_rep)
+                for attr in PLAYER_ATTRS:
+                    player[attr] = int(card[attr])
+                player["gk"] = card["gk"]
+                if not stub:
+                    derived.setdefault(str(club["id"]), []).append(int(card["ovr"]))
+            elif stub:
+                authored = player.get("subs")
+                if not authored:
+                    raise SystemExit(
+                        f"{club['id']}/{player['id']}: a stub player needs authored subs")
+                player["subs"] = authored
                 player["extras"] = {
                     "potential": 0, "weak_foot": 0, "skill_moves": 0, "work_rate": "",
                     "play_styles": "", "traits": "", "international_reputation": 1,
                 }
                 player["ratings_matched"] = 0
-                intl_rep = 1
-            card = _card_from_subs(player["subs"], role, intl_rep)
+                card = _card_from_subs(player["subs"], role, 1)
+                for attr in PLAYER_ATTRS:
+                    player[attr] = int(card[attr])
+                player["gk"] = card["gk"]
+    for club, options in squad_rows:
+        if int(club.get("stub", 0)):
+            continue
+        competition_id = str(club.get("competition_id", "PL"))
+        high, low = _rating_band(competition_id)
+        anchor = _club_base(snapshot, club, derived.get(str(club["id"]), []))
+        for player in club["players"]:
+            if assigned.get(str(player["id"])) is not None:
+                continue
+            role = str(player["role"])
+            wobble = _wobble(str(player["name"]))
+            target = _clamp(fc_ratings.half_up(anchor) + wobble, int(low), int(high))
+            player["club_base"] = anchor
+            player["subs"] = fc_ratings.synthesize_for(target, role, wobble)
+            player["extras"] = {
+                "potential": 0, "weak_foot": 0, "skill_moves": 0, "work_rate": "",
+                "play_styles": "", "traits": "", "international_reputation": 1,
+            }
+            player["ratings_matched"] = 0
+            card = _card_from_subs(player["subs"], role, 1)
             for attr in PLAYER_ATTRS:
                 player[attr] = int(card[attr])
             player["gk"] = card["gk"]
@@ -5934,24 +5965,50 @@ def _free(rows: list[dict], taken: set[str]) -> dict | None:
     return None
 
 
-def _club_base(snapshot: dict, club: dict) -> float:
-    """The strength band a synthesized squad sits in, from its table place.
+def _rating_band(competition_id: str) -> tuple[float, float]:
+    """The (high, low) overall band a competition declares in COMPETITIONS."""
+    spec = COMPETITIONS.get(str(competition_id))
+    strength = spec.get("strength") if isinstance(spec, dict) else None
+    if not strength or len(strength) != 2:
+        raise SystemExit(
+            f"{competition_id}: no strength band in COMPETITIONS for a non-stub club")
+    high, low = strength
+    return float(high), float(low)
 
-    A cup stub never sits in a shipped table, so its place cannot answer; its
-    tier does. The bands are the ones the stub squads were authored at, read off
-    `cup_seed_data`'s own ladder, so a fifth-tier cup entry does not come out
-    stronger than the League One side it plays.
+
+def _club_base(
+    snapshot: dict, club: dict, matched_overalls: list[int] | None = None
+) -> float:
+    """The anchor a synthesized squad is rated around.
+
+    A club with at least five matched players anchors on their median overall,
+    clamped to its competition's strength band. A sparse club follows the band
+    through its table place; a club with no table row sits at the midpoint.
     """
-    rows = [r for r in snapshot.get("table", [])
-            if str(r.get("club_id", "")) == str(club["id"])]
-    place = int(rows[0]["position"]) if rows else 0
-    if place <= 0:
-        if int(club.get("stub", 0)):
-            return float(STUB_TIER_BASE.get(int(club.get("tier", 5)), 57.0))
-        return 76.0
-    size = max(CLUB_COUNTS.get(str(club.get("competition_id", "PL")), 20), 2)
-    high, low = 80.0, 66.0
-    return high - float(place - 1) * ((high - low) / float(size - 1))
+    competition_id = str(club.get("competition_id", "PL"))
+    high, low = _rating_band(competition_id)
+    low_i, high_i = int(low), int(high)
+    matched = matched_overalls or []
+    if len(matched) >= 5:
+        return float(_clamp(statistics.median(matched), low_i, high_i))
+    positions: dict[str, int] = {}
+    sizes: dict[str, int] = {}
+    for row in snapshot.get("table", []):
+        position = int(row.get("position", 0))
+        club_id = str(row.get("club_id", ""))
+        if position <= 0 or not club_id:
+            continue
+        positions[club_id] = position
+        cid = str(row.get("competition_id", "PL"))
+        if position > sizes.get(cid, 0):
+            sizes[cid] = position
+    position = positions.get(str(club["id"]), 0)
+    if position <= 0:
+        return float(_clamp((high + low) / 2.0, low_i, high_i))
+    size = sizes.get(competition_id) or int(CLUB_COUNTS.get(competition_id, 20))
+    size = max(size, 2)
+    fallback = high - float(position - 1) * ((high - low) / float(size - 1))
+    return float(_clamp(fallback, low_i, high_i))
 
 
 def cmd_ratings(args: argparse.Namespace) -> int:
@@ -6407,6 +6464,7 @@ def audit_formation_catalogue(snapshot: dict) -> list[str]:
 def cmd_verify(args: argparse.Namespace) -> int:
     snapshot = load(args.snapshot)
     table = load_nationalities()
+    sheet = sheet_rows(RATINGS_SHEET)
     problems: list[str] = []
     problems.extend(audit_nationalities(snapshot, table))
     problems.extend(audit_formation_catalogue(snapshot))
@@ -6420,6 +6478,14 @@ def cmd_verify(args: argparse.Namespace) -> int:
     problems.extend(scotland_verify_problems(snapshot))
     problems.extend(italy_lower_verify_problems(snapshot))
     problems.extend(afc_problems(snapshot))
+    constraints_dir = str(ROOT / "tools" / "constraints")
+    if constraints_dir not in sys.path:
+        sys.path.insert(0, constraints_dir)
+    import domain_seed_ratings
+    problems.extend(domain_seed_ratings.audit_snapshot(
+        snapshot, COMPETITIONS, sys.modules[__name__],
+        source_text=Path(__file__).read_text(encoding="utf-8"),
+        db_path=SEED_DB, sheet=sheet, check_run=True))
     comps = [str(c["id"]) for c in snapshot["competitions"]]
     if SEED_DB.exists():
         con = sqlite3.connect(SEED_DB)

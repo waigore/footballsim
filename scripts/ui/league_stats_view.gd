@@ -2,16 +2,218 @@ class_name LeagueStatsView
 extends RefCounted
 
 
+const POSITION_GROUPS := ["", "GK", "CB", "FB", "PIVOT", "WING", "CAM", "ST"]
+const SCOPE_ORDER := [StatMetrics.LEAGUE, StatMetrics.COUNTRY,
+	StatMetrics.CONTINENT, StatMetrics.WORLD]
+
+
 static func build(screen: Object, state: Dictionary) -> Dictionary:
 	var season = screen.season
 	var filters: Dictionary = screen.state.stats_filter
 	var days: Array = _days(season, filters)
-	return {"name": state.get("name", ""), "complete": bool(state.get("complete", false)),
+	var tab := _tab(filters)
+	var view := {"name": state.get("name", ""), "complete": bool(state.get("complete", false)),
 		"reports": days, "interests": state.get("interests", []),
 		"player_interests": state.get("player_interests", []),
 		"played": int(state.get("played", 0)),
 		"competitions": state.get("competitions", []), "filters": filters,
-		"leaders": _leaders(season, filters), "touch": bool(screen.touch)}
+		"leaders": _leaders(season, filters), "touch": bool(screen.touch), "hub": tab,
+		"tab": tab}
+	if tab == "clubs":
+		_fill_hub(view, filters, StatMetrics.CLUB)
+	elif tab == "players":
+		_fill_hub(view, filters, StatMetrics.PLAYER)
+	return view
+
+
+static func _tab(filters: Dictionary) -> String:
+	var tab := str(filters.get("tab", "clubs"))
+	if tab == "clubs" or tab == "players" or tab == "matchdays":
+		return tab
+	return "clubs"
+
+
+static func _fill_hub(view: Dictionary, filters: Dictionary, kind: String) -> void:
+	var is_club := kind == StatMetrics.CLUB
+	var family_key := "club_family" if is_club else "player_family"
+	var metric_key := "club_metric" if is_club else "player_metric"
+	var families: Array = StatMetrics.CLUB_FAMILIES if is_club else StatMetrics.PLAYER_FAMILIES
+	var family := str(filters.get(family_key, families[0]))
+	if not families.has(family):
+		family = str(families[0])
+	filters[family_key] = family
+	var entries: Array = _entries(kind, family)
+	var metric := str(filters.get(metric_key, ""))
+	if not _has_entry(entries, metric):
+		metric = str((entries[0] as Dictionary).get("id", "")) if not entries.is_empty() else ""
+	filters[metric_key] = metric
+	var scope := _scope_for(str(filters.get("scope", "")), metric, is_club)
+	filters["scope"] = scope
+	var index := StatCohortIndex.shared()
+	var available_scope := index.available()
+	var ids: Array = []
+	if available_scope and scope != StatMetrics.WORLD:
+		ids = index.scope_ids(scope)
+	var scope_id := str(filters.get("scope_id", ""))
+	if scope == StatMetrics.WORLD or ids.is_empty():
+		scope_id = ""
+	elif scope_id == "" or not ids.has(scope_id):
+		scope_id = str(ids[0])
+	filters["scope_id"] = scope_id
+	var position := ""
+	if not is_club:
+		position = str(filters.get("position", ""))
+		if not POSITION_GROUPS.has(position):
+			position = ""
+		filters["position"] = position
+	var query := str(filters.get("query", ""))
+	var sort_desc := bool(filters.get("sort_desc", true))
+	filters["sort_desc"] = sort_desc
+	var focus: Dictionary = {}
+	var raw_focus: Variant = filters.get("focus")
+	if raw_focus is Dictionary:
+		focus = raw_focus as Dictionary
+	filters["focus"] = focus
+	var label := str(StatMetricCatalog.SCOPE_LABELS.get(scope, scope.to_upper()))
+	if available_scope and scope != StatMetrics.WORLD:
+		var computed := index.scope_label(metric, scope, scope_id)
+		if computed != "":
+			label = computed
+	if scope == StatMetrics.WORLD:
+		label = "WORLD"
+	view["hub_families"] = _family_items(families, family)
+	view["hub_metrics"] = _entry_items(entries, metric)
+	view["hub_scopes"] = _scope_items(scope)
+	view["hub_scope"] = scope
+	view["hub_scope_id"] = scope_id
+	view["hub_scope_ids"] = ids
+	view["hub_scope_index"] = ids.find(scope_id)
+	view["hub_scope_label"] = label
+	view["hub_positions"] = _position_items(position)
+	view["hub_query"] = query
+	view["hub_sort_desc"] = sort_desc
+	view["hub_family"] = family
+	view["hub_metric"] = metric
+	view["hub_metric_label"] = _metric_label(entries, metric)
+	view["scroll_focus"] = bool(filters.get("focus_scroll", false))
+	view.merge(_table(metric, kind, scope, scope_id, position, query, sort_desc,
+		focus, available_scope), true)
+
+
+static func _entries(kind: String, family: String) -> Array:
+	var out: Array = []
+	for raw in StatMetricCatalog.all_for(kind):
+		var item: Dictionary = raw
+		if str(item.get("hub_family", "")) == family:
+			out.append(item)
+	return out
+
+
+static func _has_entry(entries: Array, metric: String) -> bool:
+	if metric == "":
+		return false
+	for raw in entries:
+		if str((raw as Dictionary).get("id", "")) == metric:
+			return true
+	return false
+
+
+static func _metric_label(entries: Array, metric: String) -> String:
+	for raw in entries:
+		var item: Dictionary = raw
+		if str(item.get("id", "")) == metric:
+			return str(item.get("hub_label", ""))
+	return ""
+
+
+static func _scope_for(scope: String, metric: String, is_club: bool) -> String:
+	if scope == StatMetrics.POSITION_LEAGUE:
+		return StatMetrics.LEAGUE
+	if SCOPE_ORDER.has(scope):
+		return scope
+	if not is_club:
+		return StatMetrics.LEAGUE
+	var fallback := StatMetrics.default_scope(metric)
+	if fallback == StatMetrics.CONTINENT or fallback == StatMetrics.LEAGUE:
+		return fallback
+	return StatMetrics.LEAGUE
+
+
+static func _family_items(families: Array, family: String) -> Array:
+	var out: Array = []
+	for raw in families:
+		var key := str(raw)
+		out.append({"id": key,
+			"label": str(StatMetricCatalog.FAMILY_LABELS.get(key, key.to_upper())),
+			"selected": key == family})
+	return out
+
+
+static func _entry_items(entries: Array, metric: String) -> Array:
+	var out: Array = []
+	for raw in entries:
+		var item: Dictionary = raw
+		var id := str(item.get("id", ""))
+		out.append({"id": id, "label": str(item.get("hub_label", id)),
+			"selected": id == metric})
+	return out
+
+
+static func _scope_items(scope: String) -> Array:
+	var out: Array = []
+	for raw in SCOPE_ORDER:
+		var key := str(raw)
+		out.append({"id": key,
+			"label": str(StatMetricCatalog.SCOPE_LABELS.get(key, key.to_upper())),
+			"selected": key == scope})
+	return out
+
+
+static func _position_items(position: String) -> Array:
+	var out: Array = []
+	for raw in POSITION_GROUPS:
+		var key := str(raw)
+		out.append({"id": key, "label": "ALL" if key == "" else key,
+			"selected": key == position})
+	return out
+
+
+static func _table(metric: String, kind: String, scope: String, scope_id: String,
+		position: String, query: String, sort_desc: bool, focus: Dictionary,
+		available_scope: bool) -> Dictionary:
+	var is_club := kind == StatMetrics.CLUB
+	var rows: Array = []
+	var empty_note := ""
+	var compare_note := ""
+	var available := false
+	if metric != "" and available_scope:
+		var index := StatCohortIndex.shared()
+		var base := index.distribution(metric, scope, scope_id, "")
+		available = not base.is_empty()
+		if available:
+			var dist := index.distribution(metric, scope, scope_id, position)
+			rows = index.leaderboard(metric, scope, scope_id, position, query, sort_desc)
+			if rows.is_empty():
+				empty_note = "NO CLUBS MATCH THESE FILTERS." if is_club else "NO PLAYERS MATCH THESE FILTERS."
+			else:
+				_decorate(rows, metric, kind, focus)
+				if int(dist.get("count", 0)) < 2:
+					compare_note = "NOT ENOUGH CLUBS TO COMPARE." if is_club else "NOT ENOUGH PLAYERS TO COMPARE."
+		else:
+			empty_note = "NOT AVAILABLE IN THIS SAVE."
+	return {"hub_rows": rows, "hub_available": available, "hub_empty_note": empty_note,
+		"hub_compare_note": compare_note, "hub_focus": focus}
+
+
+static func _decorate(rows: Array, metric: String, kind: String, focus: Dictionary) -> void:
+	var target := "team" if kind == StatMetrics.CLUB else "player"
+	var focus_page := str(focus.get("page", ""))
+	var focus_id := str(focus.get("id", ""))
+	for raw in rows:
+		var row: Dictionary = raw
+		row["value_text"] = StatMetricCatalog.format(metric, row.get("value", 0.0))
+		row["pct_text"] = StatMetricCatalog.cue(metric, int(row.get("percentile", -1)))
+		row["focus"] = focus_page == target and focus_id == str(row.get("id", ""))
 
 
 static func _days(season: LeagueSeason, filters: Dictionary) -> Array:

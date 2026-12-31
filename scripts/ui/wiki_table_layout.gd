@@ -182,7 +182,7 @@ static func head_column(row: Dictionary, x: float) -> int:
 static func _abs_head_column(row: Dictionary, x: float) -> int:
 	var cols: Array = row.get("cols", [])
 	var widths: Array = row.get("widths", [])
-	var prefix := _prefix(widths)
+	var prefix := column_prefix(widths)
 	var pinned := mini(int(row.get("pinned", 0)), cols.size())
 	for i in range(pinned):
 		var left := float(prefix[i])
@@ -209,7 +209,7 @@ static func _column_width(fixed: bool, widths: Array, index: int, base_w: float)
 	return base_w * float(widths[index])
 
 
-static func _prefix(widths: Array) -> Array:
+static func column_prefix(widths: Array) -> Array:
 	var out := [0.0]
 	for raw in widths:
 		out.append(float(out[out.size() - 1]) + float(raw))

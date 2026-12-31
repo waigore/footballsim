@@ -26,6 +26,19 @@ static func label(parent: Node, node_name: String, px: int, bold: bool, ink: Col
 	return out
 
 
+static func wrapped(parent: Node, node_name: String, px: int, bold: bool, ink: Color,
+		text: String, at: Vector2, extent: Vector2) -> Label:
+	var out := label(parent, node_name, px, bold, ink)
+	out.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	out.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	out.clip_text = false
+	out.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	out.position = at
+	out.size = extent
+	out.text = text
+	return out
+
+
 static func ascent(label: Label, px: int) -> float:
 	var font: Font = label.get_theme_font("font")
 	return font.get_ascent(px) if font != null else float(px)

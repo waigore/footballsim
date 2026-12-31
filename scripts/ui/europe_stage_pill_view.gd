@@ -9,6 +9,10 @@ static func paint_chip(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 		&"gold" if on else &"border", &"ink" if on else &"soft", 0)
 
 
+static func paint_door(panel: Panel, rect: Rect2, item: Dictionary) -> void:
+	_paint(panel, rect, item, UiTheme.color(&"gold"), &"gold", &"ink", 0)
+
+
 static func paint_tab(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	var on := bool(item.get("selected", false))
 	_paint(panel, rect, item,

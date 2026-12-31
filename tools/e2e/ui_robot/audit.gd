@@ -621,32 +621,52 @@ static func check_clipped_controls(screen_id: String, doors: Array, bounds: Rect
 
 
 static func _label_ink_rect(lbl: Label) -> Dictionary:
-	var r := lbl.get_global_rect()
-	var txt := lbl.text.strip_edges()
-	if txt.is_empty() or r.size.x <= 0.5 or r.size.y <= 0.5:
-		return {"ok": false, "rect": Rect2(), "font_h": 0.0, "font_w": 0.0}
-	var font := lbl.get_theme_font("font")
-	var fsize := lbl.get_theme_font_size("font_size")
-	if fsize <= 0:
-		fsize = 16
-	if lbl.autowrap_mode == TextServer.AUTOWRAP_OFF and font != null:
-		var font_w := font.get_string_size(lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x
-		var font_h := font.get_height(fsize)
-		var tw := minf(r.size.x, font_w) if (lbl.clip_text
-			or lbl.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING) else font_w
-		var x0 := r.position.x
-		if lbl.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
-			x0 = r.end.x - tw
-		elif lbl.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER:
-			x0 = r.position.x + (r.size.x - tw) * 0.5
-		var y0 := r.position.y
-		if lbl.vertical_alignment == VERTICAL_ALIGNMENT_BOTTOM:
-			y0 = r.end.y - font_h
-		elif lbl.vertical_alignment == VERTICAL_ALIGNMENT_CENTER:
-			y0 = r.position.y + (r.size.y - font_h) * 0.5
-		return {"ok": true, "rect": Rect2(Vector2(x0, y0), Vector2(tw, font_h)),
-			"font_h": font_h, "font_w": font_w}
-	return {"ok": true, "rect": r, "font_h": r.size.y, "font_w": r.size.x}
+	return UiRobotAuditGeom.label_ink_rect(lbl)
+
+
+static func label_ink_rect(lbl: Label) -> Dictionary:
+	return UiRobotAuditGeom.label_ink_rect(lbl)
+
+
+static func visible_controls(root_control: Control) -> Array:
+	return UiRobotAuditGeom.visible_controls(root_control)
+
+
+static func effective_alpha(node: Node) -> float:
+	return UiRobotAuditGeom.effective_alpha(node)
+
+
+static func clip_rect_for(root_control: Control, node: Control) -> Rect2:
+	return UiRobotAuditGeom.clip_rect_for(root_control, node)
+
+
+static func is_scroll_body(node: Node) -> bool:
+	return UiRobotAuditGeom.is_scroll_body(node)
+
+
+static func check_track_alignment(screen_id: String, root_control: Control) -> Array:
+	return UiRobotAuditAlignment.check_track_alignment(screen_id, root_control)
+
+
+static func check_column_alignment(screen_id: String, root_control: Control) -> Array:
+	return UiRobotAuditAlignment.check_column_alignment(screen_id, root_control)
+
+
+static func check_global_overlaps(screen_id: String, root_control: Control,
+		doors: Array = []) -> Array:
+	return UiRobotAuditOverlap.check_global_overlaps(screen_id, root_control, doors)
+
+
+static func check_row_containment(screen_id: String, root_control: Control) -> Array:
+	return UiRobotAuditBounds.check_row_containment(screen_id, root_control)
+
+
+static func check_outer_margins(screen_id: String, root_control: Control) -> Array:
+	return UiRobotAuditBounds.check_outer_margins(screen_id, root_control)
+
+
+static func check_band_clearance(screen_id: String, root_control: Control) -> Array:
+	return UiRobotAuditBounds.check_band_clearance(screen_id, root_control)
 
 
 static func check_clipped_labels(screen_id: String, root_control: Control) -> Array:

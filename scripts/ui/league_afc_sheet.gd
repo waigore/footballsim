@@ -20,7 +20,15 @@ func hub_layout(vp: Vector2, view: Dictionary) -> Array:
 
 func stage_layout(vp: Vector2, view: Dictionary) -> Array:
 	stage_open = true
-	var items := LeagueAfcStage.layout(vp, view, HEADER + 6.0)
+	var top := HEADER + 6.0
+	var items: Array = []
+	if bool(view.get("fast_notice", false)):
+		items.append({"id": "", "kind": "note",
+			"label": LeagueColumns.fit_name(LeagueTableChrome.fast_notice(vp),
+				UiTheme.medium(), 10, vp.x - 48.0),
+			"rect": Rect2(24.0, top, vp.x - 48.0, 18.0)})
+		top += 24.0
+	items.append_array(LeagueAfcStage.layout(vp, view, top))
 	items.append(LeagueExtra.back_item(bool(view.get("touch", false))))
 	stage_board.view = view
 	stage_board.names = names
@@ -63,7 +71,10 @@ func draw_hub_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictio
 
 func draw_stage_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		_hints_out: DateHints) -> void:
+	var caption := str(view.get("stage", ""))
+	if str(view.get("detail", "full")) == "fast":
+		caption = "FAST SIM  ·  " + caption
 	LeagueExtra.header(c, vp, fonts, "AFC · " + str(view.get("short", "")),
-		str(view.get("stage", "")), 96.0, true, bool(view.get("touch", false)))
+		caption, 96.0, true, bool(view.get("touch", false)))
 
 # gd-tools: no cover end

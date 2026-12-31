@@ -46,10 +46,10 @@ static func build(blocks: Array, width: float, compact: bool, touch: bool,
 						break
 					group.append(next)
 					index += 1
-				y = WikiBodyLayout._append_curve_group(rows, group, width, compact, y)
+				y = WikiChartLayout.append_curve_group(rows, group, width, compact, y)
 				y += gap
 				continue
-			y = WikiBodyLayout._append_block(rows, block, width, compact, row_h, y, touch,
+			y = WikiBodyLayout.append_block(rows, block, width, compact, row_h, y, touch,
 				open_slot, open_stat)
 			y += gap
 			index += 1
@@ -75,7 +75,7 @@ static func build(blocks: Array, width: float, compact: bool, touch: bool,
 					open_slot, open_stat)
 				y += gap
 			for raw in body_blocks:
-				y = WikiBodyLayout._append_block(rows, raw as Dictionary, width, compact,
+				y = WikiBodyLayout.append_block(rows, raw as Dictionary, width, compact,
 					row_h, y, touch, open_slot, open_stat)
 				y += gap
 	var bottom := 0.0
@@ -94,7 +94,7 @@ static func _stacked(rows: Array, block: Dictionary, width: float, compact: bool
 	if str(block.get("k", "")) == "radar":
 		copy = block.duplicate(true)
 		copy["height"] = RADAR_STACK_H
-	return WikiBodyLayout._append_block(rows, copy, width, compact, row_h, y, touch,
+	return WikiBodyLayout.append_block(rows, copy, width, compact, row_h, y, touch,
 		open_slot, open_stat)
 
 
@@ -120,7 +120,7 @@ static func _lane(blocks: Array, width: float, compact: bool, row_h: float, y: f
 	var cursor := y
 	var gap: float = WikiBodyLayout.COMPACT_GAP if compact else WikiBodyLayout.GAP
 	for raw in blocks:
-		cursor = WikiBodyLayout._append_block(out, raw as Dictionary, width, compact, row_h,
+		cursor = WikiBodyLayout.append_block(out, raw as Dictionary, width, compact, row_h,
 			cursor, touch, open_slot, open_stat)
 		cursor += gap
 	if x_offset != 0.0:

@@ -15,6 +15,8 @@ const NARROW := 520.0
 const SWAP_W := 560.0
 const FINANCE_W := 720.0
 const ROW_RESERVE := 112.0
+const GUIDANCE := "Custom clubs can only be placed in Full leagues. " \
+	+ "Switch a league to Full Simulation in New League to place there."
 const FINANCE_LABELS := {"cash": "Opening cash (£)", "revenue_base": "Revenue base (£)",
 	"wage_budget": "Wage budget (£)", "reputation": "Reputation (1-99)"}
 
@@ -100,7 +102,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append(chip("place:tab:customs",
 		("• " if mine else "") + "CUSTOM CLUBS (%d)" % (view.get("customs", []) as Array).size(),
 		Rect2(ResponsiveGrid.MARGIN, y, tab_w, chip_h)))
-	items.append(chip("place:tab:league", ("" if mine else "• ") + "LEAGUE CLUBS",
+	items.append(chip("place:tab:league", ("" if mine else "• ") + "FULL LEAGUE CLUBS",
 		Rect2(ResponsiveGrid.MARGIN + tab_w + CHIP_GAP, y, tab_w, chip_h)))
 	var box := Rect2(ResponsiveGrid.MARGIN, y + chip_h + 10.0, usable, vp.y)
 	if mine:
@@ -116,6 +118,10 @@ func _swaps(items: Array, box: Rect2, view: Dictionary, touch: bool) -> float:
 	var y := box.position.y
 	var note_h: float = InterestBoard.note_h()
 	var caption_h: float = InterestBoard.caption_h()
+	for line in LeagueTableChrome.notice_lines(GUIDANCE, UiTheme.medium(), w):
+		items.append({"id": "", "kind": "note", "label": str(line),
+			"rect": Rect2(x, y, w, note_h)})
+		y += note_h + InterestBoard.BAND_GAP
 	var notice := str(view.get("notice", ""))
 	if notice != "":
 		items.append({"id": "", "kind": "note", "label": notice, "rect": Rect2(x, y, w, note_h)})
@@ -261,7 +267,7 @@ func _right(items: Array, box: Rect2, view: Dictionary, touch: bool, vp: Vector2
 	if str(view.get("query", "")) == "":
 		y = LeaguePicker.picker_panel(items, view, x, y, w, touch, vp, "place:")
 	var caption_h: float = InterestBoard.caption_h()
-	items.append({"id": "", "kind": "caption", "label": "ACTIVE LEAGUE CLUBS",
+	items.append({"id": "", "kind": "caption", "label": "FULL LEAGUE CLUBS",
 		"rect": Rect2(x, y, w, caption_h)})
 	y += caption_h + InterestBoard.BAND_GAP
 	var row_h: float = UiChrome.tap_h(

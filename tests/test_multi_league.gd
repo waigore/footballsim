@@ -955,6 +955,153 @@ func test_fill_tweak_clear_fill_keeps_the_region_consistent() -> void:
 		"South America's continental toggle is off after the refill")
 	assert_eq(str(floors.get("England", "")), "PL", "the refill touched Europe")
 
+func test_the_stat_hub_view_normalises_families_metrics_and_scopes() -> void:
+	assert_not_null(season, "the shared season was not created")
+	assert_true(season.save.ensure_open(), "the shared season save did not open")
+	var screen := FakeStats.new()
+	screen.season = season
+	screen.state.stats_filter = {"tab": "clubs", "club_family": "nope",
+		"club_metric": "nope", "scope": "nope", "scope_id": "nope",
+		"position": "ST", "query": "", "sort_desc": true, "focus": {}}
+	var clubs := LeagueStatsView.build(screen, season.state())
+	assert_eq(str(clubs["hub"]), "clubs", "the live view did not default to clubs")
+	assert_eq(str(clubs["hub_family"]), "coefficients", "an invalid family did not fall back")
+	assert_eq(str(clubs["hub_metric"]), "club.uefa_five_year",
+		"an invalid metric did not fall back to the first entry")
+	assert_eq(str(clubs["hub_scope"]), "continent", "a continental metric lost its default scope")
+	var index := StatCohortIndex.shared()
+	var regions: Array = index.scope_ids("continent")
+	assert_eq(str(clubs["hub_scope_id"]), str(regions[0]) if not regions.is_empty() else "",
+		"the first continental scope was not selected")
+	assert_eq((clubs["hub_families"] as Array).size(), 4, "the club hub lost a family chip")
+	assert_eq((clubs["hub_metrics"] as Array).size(), 5, "the coefficient family lost a metric chip")
+	assert_eq((clubs["hub_scopes"] as Array).size(), 4, "the hub lost a scope chip")
+	assert_eq(str(clubs["hub_scope_label"]), index.scope_label("club.uefa_five_year",
+		"continent", str(clubs["hub_scope_id"])), "the scope cycle lost its label")
+
+	screen.state.stats_filter = {"tab": "players", "player_family": "attributes",
+		"player_metric": "nope", "scope": "", "scope_id": "", "position": "nope",
+		"query": "", "sort_desc": true, "focus": {}}
+	var players := LeagueStatsView.build(screen, season.state())
+	assert_eq(str(players["hub"]), "players", "the live view lost its players tab")
+	assert_eq(str(players["hub_family"]), "attributes", "the attribute family did not stick")
+	assert_eq(str(players["hub_metric"]), "player.pac", "an invalid player metric did not fall back")
+	assert_eq(str(players["hub_scope"]), "league", "a player view did not default to the league scope")
+	assert_eq(str((players["filters"] as Dictionary)["position"]), "",
+		"an invalid position family did not clear")
+	assert_eq((players["hub_positions"] as Array).size(), 8,
+		"the position row lost its ALL chip or a family")
+	var leagues: Array = index.scope_ids("league")
+	assert_eq(str(players["hub_scope_id"]), str(leagues[0]) if not leagues.is_empty() else "",
+		"the first league scope was not selected")
+	assert_eq(str((players["hub_positions"] as Array)[0]["label"]), "ALL",
+		"the position row does not start with ALL")
+
+
+func test_the_stat_hub_actions_update_filters_and_sort() -> void:
+	assert_not_null(season, "the shared season was not created")
+	assert_true(season.save.ensure_open(), "the shared season save did not open")
+	var screen := FakeStats.new()
+	screen.season = season
+	screen.state.stats_filter = {"tab": "clubs", "club_family": "coefficients",
+		"club_metric": "club.uefa_five_year", "player_family": "overall",
+		"player_metric": "player.overall", "scope": "continent", "scope_id": "",
+		"position": "", "query": "ars", "sort_desc": true,
+		"focus": {"page": "team", "id": "ENG-ARS1"}}
+	assert_true(LeagueStatsActions.press(screen, "statstab:players"),
+		"the players tab door was not handled")
+	assert_eq(str(screen.state.stats_filter["tab"]), "players", "the tab did not switch")
+	assert_eq(str(screen.state.stats_filter["query"]), "", "switching tab kept the search query")
+	assert_true((screen.state.stats_filter["focus"] as Dictionary).is_empty(),
+		"switching tab kept the focused row")
+	screen.state.stats_filter["focus"] = {"page": "player", "id": "P1"}
+	assert_true(LeagueStatsActions.press(screen, "statsfamily:attributes"),
+		"the attribute family door was not handled")
+	assert_eq(str(screen.state.stats_filter["player_family"]), "attributes",
+		"the player family did not change")
+	assert_eq(str(screen.state.stats_filter["player_metric"]), "player.pac",
+		"a family switch did not pick its first metric")
+	assert_eq(str(screen.state.stats_filter["scope"]), "league",
+		"a metric switch did not reset the scope to its default")
+	assert_true((screen.state.stats_filter["focus"] as Dictionary).is_empty(),
+		"a family switch kept the focused row")
+	assert_true(LeagueStatsActions.press(screen, "statsmetric:player.overall"),
+		"the player metric door was not handled")
+	assert_eq(str(screen.state.stats_filter["player_family"]), "overall",
+		"a metric switch did not change its family")
+	assert_eq(str(screen.state.stats_filter["player_metric"]), "player.overall",
+		"the player metric did not change")
+	assert_true(LeagueStatsActions.press(screen, "statsscope:country"),
+		"the country scope door was not handled")
+	assert_eq(str(screen.state.stats_filter["scope"]), "country", "the scope did not change")
+	var countries: Array = StatCohortIndex.shared().scope_ids("country")
+	assert_eq(str(screen.state.stats_filter["scope_id"]),
+		str(countries[0]) if not countries.is_empty() else "",
+		"a scope switch did not pick its first cohort")
+	if countries.size() > 1:
+		assert_true(LeagueStatsActions.press(screen, "statscycle:1"),
+			"the scope cycle door was not handled")
+		assert_eq(str(screen.state.stats_filter["scope_id"]), str(countries[1]),
+			"the scope cycle did not step forward")
+	assert_true(LeagueStatsActions.press(screen, "statspos:ST"),
+		"the position door was not handled")
+	assert_eq(str(screen.state.stats_filter["position"]), "ST", "the position filter did not stick")
+	assert_true(LeagueStatsActions.press(screen, "statspos:all"),
+		"the ALL position door was not handled")
+	assert_eq(str(screen.state.stats_filter["position"]), "", "ALL did not clear the position")
+	var before_refreshes := screen.refreshes
+	assert_true(LeagueStatsActions.press(screen, "statssort:value"),
+		"the sort header was not handled")
+	assert_eq(bool(screen.state.stats_filter["sort_desc"]), false,
+		"the sort header did not flip the order")
+	assert_true(LeagueStatsActions.press(screen, "statssort:value"),
+		"the sort header did not flip back")
+	assert_eq(bool(screen.state.stats_filter["sort_desc"]), true, "the sort order did not return")
+	assert_eq(screen.refreshes, before_refreshes + 2, "the sort header did not repaint")
+	assert_true(LeagueStatsActions.press(screen, "statsscope:world"),
+		"the World scope door was not handled")
+	assert_eq(str(screen.state.stats_filter["scope_id"]), "",
+		"the World scope kept a cohort id")
+	assert_false(LeagueStatsActions.press(screen, "statscycle:1"),
+		"the World scope answered a cycle door")
+
+
+func test_the_stat_jump_door_opens_the_hub_from_europe() -> void:
+	var screen := FakeJumpScreen.new()
+	assert_true(LeagueStatsActions.press(screen,
+		"statjump:club.uefa_five_year:continent"), "the leaderboard door was not handled")
+	assert_eq(screen.mode, LeagueScreen.MODE_STATS, "the leaderboard door did not open the hub")
+	var filters: Dictionary = screen.state.stats_filter
+	assert_eq(str(filters["tab"]), "clubs", "the jump left the clubs tab")
+	assert_eq(str(filters["club_family"]), "coefficients", "the jump lost the metric family")
+	assert_eq(str(filters["club_metric"]), "club.uefa_five_year", "the jump lost the metric")
+	assert_eq(str(filters["scope"]), "continent", "the jump lost the continent scope")
+	assert_eq(str(filters["scope_id"]), "europe", "the UEFA jump did not pick Europe")
+	assert_eq(str(filters["query"]), "", "the jump kept a query")
+	assert_eq(bool(filters["sort_desc"]), true, "the jump did not sort best first")
+	assert_true((filters["focus"] as Dictionary).is_empty(), "the jump kept a focused row")
+	assert_eq(screen.refreshes, 1, "the jump did not repaint the hub")
+
+
+func test_the_stat_hub_back_requests_the_wiki_when_it_was_stashed() -> void:
+	assert_not_null(season, "the shared season was not created")
+	var screen := LeagueScreen.new()
+	screen.season = season
+	screen.mode = LeagueScreen.MODE_STATS
+	screen.nav.clear()
+	screen.state.stats_return = {"mode": LeagueScreen.MODE_TABLE,
+		"nav": [{"mode": LeagueScreen.MODE_HUB}]}
+	var sent: Array = []
+	screen.wiki_return_requested.connect(func() -> void: sent.append(true))
+	assert_true(LeagueDoors.can_back(screen), "a stashed wiki return did not enable BACK")
+	LeagueDoors.back(screen)
+	assert_eq(sent.size(), 1, "BACK at the hub root did not emit the wiki return")
+	assert_eq(screen.mode, LeagueScreen.MODE_STATS, "the sheet moved before the host answered")
+	screen.state.stats_return = {}
+	assert_false(LeagueDoors.can_back(screen),
+		"BACK stayed enabled with no stash and no nav page")
+	screen.queue_free()
+
 class FakeStats:
 	var state := LeagueUiState.new()
 	var season = null
@@ -998,6 +1145,24 @@ class FakeWizard:
 
 	func _init() -> void:
 		state.wizard = {"competitions": ["PL"]}
+
+	func refresh() -> void:
+		refreshes += 1
+
+class FakePages:
+	func push_page() -> void:
+		pass
+
+class FakeJumpScreen:
+	const MODE_STATS := LeagueScreen.MODE_STATS
+	const MODE_TABLE := LeagueScreen.MODE_TABLE
+	const MODE_HUB := LeagueScreen.MODE_HUB
+	var state := LeagueUiState.new()
+	var season = null
+	var mode := LeagueScreen.MODE_EUROPE_STAGE
+	var pages := FakePages.new()
+	var touch := false
+	var refreshes := 0
 
 	func refresh() -> void:
 		refreshes += 1

@@ -292,6 +292,7 @@ func test_stats_lists_reports_and_the_podium_when_available() -> void:
 	new_season()
 	press_nav("nav:stats")
 	assert_eq(screen().mode, "stats", "the panel did not open Stats")
+	press_id("statstab:matchdays")
 	var note := false
 	for item in screen().buttons:
 		if str(item["kind"]) == "note":
@@ -421,6 +422,108 @@ func test_the_pinned_doors_paint_on_a_layer_above_the_clipped_body() -> void:
 		assert_false(tband.encloses(item["rect"]), "%s sits inside the clipped band" % id)
 	assert_eq(readings, 3, "the table lost a reading door")
 	press_id("back")
+
+func test_the_stat_hub_deep_link_returns_to_the_wiki_and_the_table() -> void:
+	new_season()
+	press_nav("nav:table")
+	assert_eq(screen().mode, "table", "the table did not open before the club page")
+	var wiki = game.wiki_host
+	wiki.open_page_over_league("team", "ENG-ARS1")
+	await get_tree().process_frame
+	assert_true(wiki.is_open(), "the club page did not open over the league")
+	assert_false(game.menus.league_active(), "the league stayed painted under the page")
+	var page_before: Dictionary = wiki.screen.current().duplicate(true)
+	wiki.screen.emit_signal("stat_hub_requested", "club.cash", "country", "")
+	await get_tree().process_frame
+	assert_eq(screen().mode, "stats", "VIEW LEADERBOARD did not open the Stat Hub")
+	assert_true(game.menus.league_active(), "the league layer did not come back")
+	assert_false(wiki.layer.visible, "the wiki layer stayed over the hub")
+	assert_true(wiki.is_open(), "the deep link closed the encyclopedia")
+	var filters: Dictionary = screen().state.stats_filter
+	assert_eq(str(filters["tab"]), "clubs", "the jump did not open the clubs tab")
+	assert_eq(str(filters["club_family"]), "finances", "the jump lost the metric family")
+	assert_eq(str(filters["club_metric"]), "club.cash", "the jump lost the metric")
+	assert_eq(str(filters["scope"]), "country", "the jump lost the country scope")
+	assert_eq(str(filters["scope_id"]), "ENG", "the jump lost the club's country")
+	assert_eq(str((filters["focus"] as Dictionary).get("page", "")), "team",
+		"the jump lost its focus page")
+	assert_eq(str((filters["focus"] as Dictionary).get("id", "")), "ENG-ARS1",
+		"the jump lost its focused club")
+	assert_eq(str(wiki.screen.current().get("page", "")), str(page_before["page"]),
+		"the jump moved the wiki page")
+	assert_eq(str(wiki.screen.current().get("id", "")), str(page_before["id"]),
+		"the jump moved the wiki id")
+	var hub_row: Dictionary = {}
+	for item in screen().buttons:
+		if str(item["id"]) == "club:ENG-ARS1":
+			hub_row = item
+	assert_false(hub_row.is_empty(), "the focused club row is missing from the hub")
+	assert_true(bool((hub_row["row"] as Dictionary).get("focus", false)),
+		"the focused row lost its highlight")
+	assert_false(bool(filters.get("focus_scroll", true)), "the hub did not scroll once")
+	press_id("back")
+	await get_tree().process_frame
+	assert_eq(screen().mode, "table", "the stashed league sheet was not restored")
+	assert_true(wiki.layer.visible, "the wiki layer did not come back")
+	assert_eq(str(wiki.screen.current().get("page", "")), str(page_before["page"]),
+		"BACK did not restore the exact wiki page")
+	assert_eq(str(wiki.screen.current().get("id", "")), str(page_before["id"]),
+		"BACK did not restore the exact wiki id")
+	assert_false(game.menus.league_active(), "the league stayed painted over the returned page")
+	assert_true(screen().state.stats_return.is_empty(), "the return stash was kept after BACK")
+	wiki.screen.close()
+	await get_tree().process_frame
+	assert_eq(screen().mode, "table", "closing the page did not return to the table")
+	assert_true(game.menus.league_active(), "closing the page did not give the league back")
+	press_id("back")
+
+func test_a_stat_hub_row_returns_to_the_hub_before_the_league_sheet() -> void:
+	new_season()
+	press_nav("nav:table")
+	var wiki = game.wiki_host
+	wiki.open_page_over_league("team", "ENG-ARS1")
+	await get_tree().process_frame
+	wiki.screen.emit_signal("stat_hub_requested", "club.cash", "country", "")
+	await get_tree().process_frame
+	assert_eq(screen().mode, "stats", "the deep link did not open the hub")
+	press_id("club:ENG-MUN1")
+	await get_tree().process_frame
+	assert_true(wiki.is_open(), "a hub row did not open the club page")
+	assert_eq(str(wiki.screen.current().get("id", "")), "ENG-MUN1",
+		"the hub row opened another club")
+	wiki.screen.close()
+	await get_tree().process_frame
+	assert_true(game.menus.league_active(), "closing the page did not return to the hub")
+	assert_eq(screen().mode, "stats", "closing the page left the Stat Hub")
+	assert_eq(str(screen().state.stats_filter["club_metric"]), "club.cash",
+		"closing the page lost the hub filters")
+	press_id("statstab:players")
+	var player_id := ""
+	for item in screen().buttons:
+		if str(item["id"]).begins_with("player:"):
+			player_id = str(item["id"])
+			break
+	assert_true(player_id != "", "the Stat Hub listed no player rows")
+	press_id(player_id)
+	await get_tree().process_frame
+	assert_true(wiki.is_open(), "a player hub row did not open the player page")
+	assert_eq(str(wiki.screen.current().get("page", "")), "player",
+		"a player hub row opened another page")
+	wiki.screen.close()
+	await get_tree().process_frame
+	assert_eq(screen().mode, "stats", "closing the player page left the Stat Hub")
+	press_id("back")
+	await get_tree().process_frame
+	assert_eq(screen().mode, "table", "BACK at the hub root lost the stashed sheet")
+	assert_true(screen().state.stats_return.is_empty(), "the stashed sheet was not cleared")
+	press_id("back")
+
+func test_a_new_season_clears_a_stale_stat_hub_return() -> void:
+	new_season()
+	screen().state.stats_return = {"mode": "table", "nav": []}
+	new_season()
+	assert_true(screen().state.stats_return.is_empty(),
+		"a new season kept a stale Stat Hub return")
 
 func _clean() -> void:
 	TestScratch.clear(SAVE_DIR)

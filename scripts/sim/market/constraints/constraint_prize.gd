@@ -56,6 +56,8 @@ static func _place_shape() -> Array:
 		var cid := str((comp as Dictionary).get("id", ""))
 		if cid == "":
 			continue
+		if LeagueSave.current != null and LeagueSave.current.is_fast(cid):
+			continue
 		var pending := int(pending_counts.get(cid, 0))
 		var fixtures := int(fixture_counts.get(cid, 0))
 		if fixtures <= 0 or pending > 0:

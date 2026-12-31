@@ -2,15 +2,15 @@ class_name WikiSquadPickerLayout
 extends RefCounted
 
 
-const PAD := 12.0
-const GAP := 8.0
-const HDR_DESK := 34.0
-const HDR_TOUCH := 44.0
-const ROW_DESK := 32.0
-const ROW_TOUCH := 44.0
+const PAD := WikiPickerChrome.PAD
+const GAP := WikiPickerChrome.GAP
+const HDR_DESK := WikiPickerChrome.HDR_DESK
+const HDR_TOUCH := WikiPickerChrome.HDR_TOUCH
+const ROW_DESK := WikiPickerChrome.ROW_DESK
+const ROW_TOUCH := WikiPickerChrome.ROW_TOUCH
 const TITLE_H := 28.0
 const SUB_H := 24.0
-const FOOTER_H := 18.0
+const FOOTER_H := WikiPickerChrome.FOOTER_H
 const MAX_PANEL_W := 760.0
 
 
@@ -19,20 +19,11 @@ static func build(screen: Object, state: Dictionary, scroll_in: float,
 	var touch := false
 	if screen != null:
 		touch = bool(screen.touch)
-	var compact := HudLayout.is_compact(vp)
-	var has_strip := false
-	if screen != null and screen.get("strip") != null:
-		has_strip = not (screen.strip as WikiPageStrip).chips.is_empty()
-	var nav_h: float = WikiNavBand.height_at(screen, vp) if screen != null else 0.0
-	var body := WikiHeader.body_rect(vp, compact, touch, has_strip, nav_h, true,
+	var body := WikiPickerChrome.body_rect(screen, vp, true,
 		WikiHeader.crumbs_present(screen))
 	var panel_w: float = minf(body.size.x, MAX_PANEL_W)
-	var top: float = body.position.y
-	if touch and _search_field_shown(screen):
-		top = maxf(top, SearchBand.field_over_band(vp).end.y + GAP)
-	var bottom: float = body.end.y
-	var panel := Rect2(body.position.x + (body.size.x - panel_w) * 0.5, top, panel_w,
-		maxf(bottom - top, 80.0))
+	var top: float = WikiPickerChrome.body_top(screen, body, vp)
+	var panel := WikiPickerChrome.centered_panel(body, top, panel_w, body.end.y - top)
 	var inner_x := panel.position.x + PAD
 	var inner_w: float = maxf(panel.size.x - PAD * 2.0, 40.0)
 	var hdr_h: float = HDR_TOUCH if touch else HDR_DESK
@@ -62,13 +53,6 @@ static func build(screen: Object, state: Dictionary, scroll_in: float,
 		"content_h": content_h, "max_scroll": max_scroll, "footer_y": footer_y,
 		"items": built_items["items"], "touch": touch, "scroll": scroll,
 	}
-
-
-static func _search_field_shown(screen: Object) -> bool:
-	if screen == null or screen.get("search") == null:
-		return false
-	var search: SearchFocus = screen.search
-	return not bool(screen.touch) or search.field_shown()
 
 
 static func _presets(x: float, y: float, w: float, h: float) -> Array:

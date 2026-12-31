@@ -5,24 +5,16 @@ extends RefCounted
 static func paint(screen: Object, view: WikiChromeView, vp: Vector2,
 		built: Dictionary, state: Dictionary, scroll: float, usable: float) -> void:
 	var panel: Rect2 = built["panel"]
-	view.fill(Rect2(0.0, panel.position.y, vp.x, maxf(usable - panel.position.y, 0.0)),
-		UiTheme.color(&"scrim"))
-	view.panel(panel, UiChrome.C_PANEL, 8, Color(1.0, 1.0, 1.0, 0.18), 1)
-	var inner_x: float = built["inner_x"]
-	var hdr_y: float = built["hdr_y"]
-	var hdr_h: float = built["hdr_h"]
-	view.label(Vector2(inner_x + 2.0, hdr_y + hdr_h * 0.64), "SQUAD COLUMNS", 13, true,
-		WikiChrome.TEXT)
-	var close_rect: Rect2 = built["close"]
-	view.button(close_rect, "CLOSE", 12, close_rect.has_point(screen.mouse), false)
+	WikiPickerChrome.paint_scrim_and_panel(view, vp, panel, UiChrome.C_PANEL, usable)
+	WikiPickerChrome.paint_header(view, built, "SQUAD COLUMNS", "CLOSE", WikiChrome.TEXT,
+		screen.mouse)
 	_paint_presets(view, built, WikiSquadColumns.preset_of(state), screen.mouse)
 	var content: Rect2 = built["content"]
 	_paint_rows(view, built, content, screen.mouse)
-	_paint_track(view, built, content, scroll)
-	var footer: String = "Changes apply and save at once"
-	view.label(Vector2(inner_x, float(built["footer_y"]) + 12.0),
-		WikiChrome.fit(UiTheme.medium(), footer, 10, maxf(float(built["inner_w"]) - 8.0, 20.0)),
-		10, false, WikiChrome.DIM)
+	WikiPickerChrome.paint_track(view, content.position.x + content.size.x + 4.0, content,
+		float(built["content_h"]), float(built["max_scroll"]), scroll)
+	WikiPickerChrome.paint_footer(view, built, "Changes apply and save at once",
+		WikiChrome.DIM)
 
 
 static func _paint_presets(view: WikiChromeView, built: Dictionary, active: String,
@@ -94,18 +86,3 @@ static func _paint_option(view: WikiChromeView, item: Dictionary, full: Rect2, c
 	var state_ink: Color = UiTheme.color(&"gold") if on and not pinned else WikiChrome.DIM
 	view.text_right(content.position.x + content.size.x - 8.0, baseline, right_text, 11,
 		true, state_ink)
-
-
-static func _paint_track(view: WikiChromeView, built: Dictionary, content: Rect2,
-		scroll: float) -> void:
-	var max_scroll: float = built["max_scroll"]
-	if max_scroll <= 0.01:
-		return
-	var track := Rect2(content.position.x + content.size.x + 4.0, content.position.y,
-		3.0, content.size.y)
-	view.fill(track, Color(1.0, 1.0, 1.0, 0.07))
-	var frac: float = clampf(content.size.y / maxf(float(built["content_h"]), 1.0), 0.08, 1.0)
-	var thumb_h: float = maxf(track.size.y * frac, 12.0)
-	var offset: float = clampf(scroll / maxf(max_scroll, 0.001), 0.0, 1.0)
-	view.fill(Rect2(track.position.x, track.position.y + (track.size.y - thumb_h) * offset,
-		3.0, thumb_h), Color(1.0, 1.0, 1.0, 0.34))

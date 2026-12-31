@@ -14,6 +14,8 @@ signal entity_requested(page: String, id: String)
 
 signal goal_highlight_requested(fixture_id: String, goal_index: int)
 
+signal wiki_return_requested
+
 signal quit_requested
 
 const MODE_HUB := LeagueModes.MODE_HUB
@@ -59,6 +61,8 @@ const MODE_JOB := LeagueModes.MODE_JOB
 const MODE_JOB_PICK := LeagueModes.MODE_JOB_PICK
 
 const MODE_RULES := LeagueModes.MODE_RULES
+
+const MODE_DETAIL := LeagueModes.MODE_DETAIL
 
 
 var ui_scale := 1.0

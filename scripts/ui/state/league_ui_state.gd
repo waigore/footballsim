@@ -12,7 +12,15 @@ var wizard := {"name": "", "calendar_mode": "generated",
 	"error": ""}
 var europe := {"comp": "", "tab": "", "round": ""}
 var europe_draw := {"competition": "", "round": "", "revealed": 0, "done": false, "t": 0.0}
-var stats_filter := {"league": "", "month": "", "team": "", "stat": "goals"}
+var stats_filter := {
+	"league": "", "month": "", "team": "", "stat": "goals",
+	"tab": "clubs",
+	"club_family": "coefficients", "club_metric": "club.uefa_five_year",
+	"player_family": "overall", "player_metric": "player.overall",
+	"scope": "", "scope_id": "", "position": "", "query": "",
+	"sort_desc": true, "focus": {},
+}
+var stats_return := {}
 var report_filter := {"league": "", "interest": false}
 var hub_filter := {"league": "", "interest": false}
 var hub_filter_date := ""
@@ -25,6 +33,7 @@ var calendar_filter := ""
 var cups_round := ""
 var cup_focus := ""
 var rules := {"target": "", "club_id": "", "rank": 0, "cups": {}, "playoff": ""}
+var detail := {"toggled": {}, "floor_open": "", "error": ""}
 var draw_state := {"shown": 0, "clock": 0.0}
 var month := ""
 var day := ""

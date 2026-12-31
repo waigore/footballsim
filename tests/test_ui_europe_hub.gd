@@ -466,3 +466,24 @@ func test_europe_card_text_stays_clear_at_cell_widths() -> void:
 		assert_gte(alive.position.x, 16.0 - 0.01,
 			"the clubs-left label left its card at width %s" % width)
 		card.queue_free()
+
+
+func test_fast_europe_hub_and_stage_show_the_fast_notice() -> void:
+	var view := _view()
+	view["fast_notice"] = true
+	(view["cards"] as Array)[0]["detail"] = "fast"
+	var labels: Array = []
+	for item in _open(DESKTOP, view):
+		if str((item as Dictionary).get("kind", "")) == "note":
+			labels.append(str((item as Dictionary).get("label", "")))
+	assert_true(str(labels).contains("FAST SIM ·"), "the fast Europe hub lost its notice")
+	var card := sheet.europe_layer()._cards[0] as EuropeCard
+	assert_true(card._stage.text.begins_with("FAST"), "a fast Europe card lost its FAST badge")
+	var stage_view := _stage_view(false)
+	stage_view["detail"] = "fast"
+	stage_view["fast_notice"] = true
+	var stage_labels: Array = []
+	for item in stage.layout(DESKTOP, stage_view):
+		if str((item as Dictionary).get("kind", "")) == "note":
+			stage_labels.append(str((item as Dictionary).get("label", "")))
+	assert_true(str(stage_labels).contains("FAST SIM ·"), "the fast Europe stage lost its notice")

@@ -25,19 +25,10 @@ static func names() -> Dictionary:
 
 static func apply(save: LeagueSave, season_index: int, date: String,
 		competitions: Array = []) -> Dictionary:
-	if save == null or not save.ensure_open():
-		return {"ok": false, "reason": "no_save", "clubs": 0, "players": 0}
-	if date == "":
-		date = save.current_date()
-	var seed := int(str(save.meta.get("seed", "0")))
-	var scoped := not competitions.is_empty()
-	PLDatabase.transaction("BEGIN TRANSACTION;")
-	var totals := _intake_clubs(save, seed, season_index, date, scoped, competitions)
-	PLDatabase.transaction("COMMIT;")
-	MarketFinance.invalidate()
-	PLRepository.shared().invalidate()
-	return {"ok": true, "clubs": totals["clubs"], "players": totals["players"],
-		"by_club": totals["by_club"], "date": date}
+	var state := YouthIntakeRun.begin(save, season_index, date, competitions)
+	while not YouthIntakeRun.step(state, -1):
+		pass
+	return state["result"]
 
 
 static func _intake_clubs(save: LeagueSave, seed: int, season_index: int, date: String,
@@ -159,6 +150,7 @@ static func _nationality(club: Dictionary) -> String:
 		"BEL": "Belgium", "TUR": "Turkey", "CZE": "Czechia", "AUT": "Austria",
 		"POL": "Poland", "GRE": "Greece", "NOR": "Norway", "DEN": "Denmark",
 		"SUI": "Switzerland", "SWE": "Sweden", "ISR": "Israel",
+		"JPN": "Japan", "KOR": "South Korea", "AUS": "Australia", "NZL": "New Zealand",
 	}
 	if by_code.has(code):
 		return str(by_code[code])

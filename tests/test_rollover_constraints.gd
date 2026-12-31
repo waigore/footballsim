@@ -156,6 +156,8 @@ func _ctx() -> Dictionary:
 		"expected_label": "2027-28",
 		"others_before": {"norway": "0|2026"}, "others_after": {"norway": "0|2026"},
 		"trace": RolloverConstraints.steps().duplicate(),
+		"detail_switch": {"ok": true, "full_count": 1, "full_first": true,
+			"pending_left": 0, "missing_bootstrap": []},
 	}
 
 
@@ -184,16 +186,20 @@ func _mutate(ctx: Dictionary, spec: Dictionary) -> Dictionary:
 					var held: Variant = trace[first]
 					trace[first] = trace[second]
 					trace[second] = held
+			"detail_full_count":
+				(ctx["detail_switch"] as Dictionary)["full_count"] = int(override)
+			"detail_pending_left":
+				(ctx["detail_switch"] as Dictionary)["pending_left"] = int(override)
 	ctx["trace"] = trace
 	return ctx
 
 
 func test_the_clean_registry_reads_two_predicates_and_the_declared_order() -> void:
 	var counts := RolloverConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 2, "the registry should hold two predicates")
-	assert_eq(int(counts["checked"]), 2, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 3, "the registry should hold three predicates")
+	assert_eq(int(counts["checked"]), 3, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(RolloverConstraints.checked_ids().size(), 2, "every tiered predicate needs a check")
+	assert_eq(RolloverConstraints.checked_ids().size(), 3, "every tiered predicate needs a check")
 	var steps := RolloverConstraints.steps()
 	assert_gt(steps.size(), 10, "the declared rollover order is too short")
 	assert_eq(str(steps[0]), "settle", "the order does not start with settle")
@@ -226,7 +232,7 @@ func test_a_real_rollover_writes_one_row_per_declared_step() -> void:
 	})
 	assert_true(bool(report.get("ok", false)),
 		"a clean rollover reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 2, "the clean scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 3, "the clean scan did not run every predicate")
 
 
 func test_the_oracle_reports_a_wrong_bump_and_a_broken_trace() -> void:
@@ -240,9 +246,34 @@ func test_the_oracle_reports_a_wrong_bump_and_a_broken_trace() -> void:
 		"a missing step was not reported")
 
 
+func test_the_detail_switch_oracle_reports_refusals_and_missing_bootstrap() -> void:
+	var season = _fresh("detail_switch_oracle")
+	assert_not_null(season, "the detail switch oracle save did not restore")
+	var refused := _ctx()
+	(refused["detail_switch"] as Dictionary)["ok"] = false
+	(refused["detail_switch"] as Dictionary)["reason"] = "last_full_league"
+	assert_true(_ids(RolloverConstraints.scan("rollover", refused)).has("C-ROLL-04"),
+		"a refused detail switch was not reported")
+	var zero := _ctx()
+	(zero["detail_switch"] as Dictionary)["full_count"] = 0
+	assert_true(_ids(RolloverConstraints.scan("rollover", zero)).has("C-ROLL-04"),
+		"a detail switch that left no Full league was not reported")
+	var unordered := _ctx()
+	(unordered["detail_switch"] as Dictionary)["full_first"] = false
+	(unordered["detail_switch"] as Dictionary)["missing_bootstrap"] = ["CH-1"]
+	var report := RolloverConstraints.scan("rollover", unordered)
+	var details: Array = []
+	for row in report.get("breaches", []):
+		details.append(str((row as Dictionary).get("detail", "")))
+	assert_true(details.has("detail_switch did not keep Full leagues first"),
+		"a broken Full-first order was not reported")
+	assert_true(details.has("detail_switch upgraded CH-1 without its full bootstrap"),
+		"a missing bootstrap was not reported")
+
+
 func test_a_planted_bump_or_order_breach_trips_its_predicate() -> void:
 	for name in ["bump_two", "label_wrong", "dropped_step", "swapped_steps",
-			"duplicated_step"]:
+			"duplicated_step", "detail_switch_loses_full", "detail_switch_leaves_pending"]:
 		_probe(name)
 
 
@@ -435,12 +466,12 @@ func test_the_rollover_commit_scans_development() -> void:
 	assert_eq(str(report.get("scope", "")), "world", "the scan did not run the world scope")
 
 
-func test_the_registry_reads_eight_predicates() -> void:
+func test_the_registry_reads_nine_predicates() -> void:
 	var counts := DevelopmentConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 8, "the registry should hold eight predicates")
-	assert_eq(int(counts["checked"]), 8, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 9, "the registry should hold nine predicates")
+	assert_eq(int(counts["checked"]), 9, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(DevelopmentConstraints.checked_ids().size(), 8,
+	assert_eq(DevelopmentConstraints.checked_ids().size(), 9,
 		"every tiered predicate needs a check")
 
 
@@ -496,6 +527,8 @@ func test_the_scope_owners_dispatch_the_planted_checks() -> void:
 		"a clean world promotion shapes scope reported a breach")
 	assert_true(DevelopmentPromotionScopes.promotions({}).is_empty(),
 		"a promotion scope without a player reported a breach")
+	assert_true(DevelopmentProjectionScopes.projection({}).is_empty(),
+		"a clean projection scope reported a breach")
 	_dev_apply("sub_above_ceiling")
 	var bounds := DevelopmentTickScopes.bounds("")
 	assert_true(_dev_ids({"breaches": bounds}).has("C-DEV-02"),
@@ -583,6 +616,22 @@ func test_the_archetype_plants_trip_the_archetype_predicate() -> void:
 		var spec := TestPlants.plant(DEV_PLANT_PATH, name)
 		assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
 		var report := DevelopmentConstraints.scan("archetypes",
+			TestPlants.overrides(spec).duplicate(true))
+		for raw_id in TestPlants.expected(spec):
+			assert_true(_dev_ids(report).has(str(raw_id)),
+				"%s did not report %s (got %s)" % [name, str(raw_id), str(_dev_ids(report))])
+
+
+func test_the_projection_plants_trip_the_projection_predicate() -> void:
+	var clean := DevelopmentConstraints.scan("projection", {})
+	assert_true(bool(clean.get("ok", false)),
+		"the clean projection scope reported %s" % JSON.stringify(_dev_ids(clean)))
+	for name in ["projection_point_zero_stepped", "projection_free_agent_grows",
+			"projection_free_agent_mentored", "projection_card_disagrees",
+			"projection_ignores_intl_rep"]:
+		var spec := TestPlants.plant(DEV_PLANT_PATH, name)
+		assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
+		var report := DevelopmentConstraints.scan("projection",
 			TestPlants.overrides(spec).duplicate(true))
 		for raw_id in TestPlants.expected(spec):
 			assert_true(_dev_ids(report).has(str(raw_id)),

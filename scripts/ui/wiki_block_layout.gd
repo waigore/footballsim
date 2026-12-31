@@ -1,0 +1,111 @@
+class_name WikiBlockLayout
+extends RefCounted
+
+
+static func append_section(rows: Array, block: Dictionary, width: float,
+		compact: bool, y: float) -> float:
+	var h: float = WikiBodyLayout.SECTION_COMPACT_H if compact else WikiBodyLayout.SECTION_H
+	rows.append({"k": "section", "rect": Rect2(0.0, y, width, h),
+		"text": str(block.get("text", ""))})
+	return y + h
+
+
+static func append_note(rows: Array, block: Dictionary, width: float, y: float) -> float:
+	var text := str(block.get("text", ""))
+	var count := WikiWrap.lines(UiTheme.medium(), text, 10, width)
+	var h: float = maxf(WikiBodyLayout.NOTE_H, WikiBodyLayout.NOTE_TOP
+		+ float(count) * WikiBodyLayout.NOTE_LINE_H + WikiBodyLayout.NOTE_BOTTOM)
+	rows.append({"k": "note", "rect": Rect2(0.0, y, width, h), "text": text})
+	return y + h
+
+
+static func append_bars(rows: Array, block: Dictionary, width: float, compact: bool,
+		y: float, touch: bool = false, open_slot: String = "",
+		open_stat: String = "") -> float:
+	for raw in block.get("items", []):
+		if raw is Dictionary:
+			y = WikiBarLayout.append_bar(rows, WikiStatCues.prepare_bar(raw as Dictionary,
+				open_stat), width, compact, touch, y, open_slot)
+			var idx := rows.size() - 1
+			if idx >= 0 and str((rows[idx] as Dictionary).get("k", "")) == "drawer":
+				idx -= 1
+			if idx >= 0:
+				var cells := WikiStatCues.bar_cells(rows[idx] as Dictionary)
+				if not cells.is_empty():
+					(rows[idx] as Dictionary)["stat_cells"] = cells
+			continue
+		var row := WikiStatCues.plain_bar_row(raw as Array, width, touch, open_stat, y)
+		rows.append(row)
+		y += float((row["rect"] as Rect2).size.y)
+	return y + 4.0
+
+
+static func append_grid(rows: Array, block: Dictionary, width: float,
+		compact: bool, y: float, touch: bool = false,
+		open_stat: String = "") -> float:
+	var max_cols: int = maxi(int(block.get("cols", ResponsiveGrid.MAX_COLS)), 1)
+	var grid_cols: int = ResponsiveGrid.columns(width, ResponsiveGrid.MIN_COL_W, max_cols)
+	var grid_row_h: float = WikiBodyLayout.GRID_COMPACT_ROW if compact \
+		else WikiBodyLayout.GRID_ROW
+	if touch:
+		grid_row_h = WikiBodyLayout.TAP_ROW_H
+	var groups: Array = WikiStatCues.grid_groups(block.get("groups", []), open_stat)
+	var lines := int(ceil(float(groups.size()) / float(maxi(grid_cols, 1))))
+	for line in range(lines):
+		var chunk: Array = groups.slice(line * grid_cols, mini((line + 1) * grid_cols, groups.size()))
+		var deepest := 0
+		for group in chunk:
+			deepest = maxi(deepest, (group as Dictionary).get("cells", []).size())
+		var h: float = WikiBodyLayout.GRID_CARD_PAD + WikiBodyLayout.GRID_HEAD \
+			+ WikiBodyLayout.GRID_CARD_RULE + WikiBodyLayout.GRID_CARD_GAP \
+			+ float(deepest) * grid_row_h
+		rows.append({
+			"k": "gridrow", "rect": Rect2(0.0, y, width, h), "groups": chunk,
+			"cols": grid_cols, "rows": deepest, "row_h": grid_row_h,
+			"stat_cells": WikiStatCues.grid_cells(chunk, grid_cols, grid_row_h, width),
+		})
+		y += h
+		if line < lines - 1:
+			y += WikiBodyLayout.GRID_LINE_GAP
+	return y + 4.0
+
+
+static func append_door(rows: Array, block: Dictionary, width: float, y: float,
+		touch: bool = false) -> float:
+	var items: Array = block.get("items", [])
+	var total := 0.0
+	for raw in items:
+		total += maxf(float((raw as Dictionary).get("weight", 1.0)), 0.0)
+	if total <= 0.0:
+		total = float(maxi(items.size(), 1))
+	var h: float = maxf(WikiBodyLayout.DOOR_H, 44.0) if touch else WikiBodyLayout.DOOR_H
+	var x := 0.0
+	for i in range(items.size()):
+		var door: Dictionary = items[i]
+		var share: float = maxf(float(door.get("weight", 1.0)), 0.001) / total
+		var door_w: float = width * share
+		rows.append({
+			"k": "door", "rect": Rect2(x, y, maxf(door_w - 8.0, 1.0), h),
+			"text": str(door.get("text", "")), "id": str(door.get("id", "")),
+			"accent": str(door.get("accent", "")), "on": bool(door.get("on", false)),
+		})
+		x += door_w
+	return y + h
+
+
+static func append_chips(rows: Array, block: Dictionary, width: float,
+		compact: bool, y: float) -> float:
+	var per := 4 if compact else 8
+	var chips: Array = block.get("items", [])
+	var chip_w := width / float(per)
+	for i in range(chips.size()):
+		var line := int(i / per)
+		var rect := Rect2(float(i % per) * chip_w, y + float(line) * WikiBodyLayout.CHIP_H,
+			chip_w - 8.0, WikiBodyLayout.CHIP_H - 6.0)
+		var chip: Dictionary = chips[i]
+		rows.append({
+			"k": "chip", "rect": rect, "text": str(chip.get("text", "")),
+			"accent": str(chip.get("accent", "")), "target": chip.get("target", {}),
+			"flag": chip.get("flag", null),
+		})
+	return y + WikiBodyLayout.CHIP_H * float(ceil(float(chips.size()) / float(per)))

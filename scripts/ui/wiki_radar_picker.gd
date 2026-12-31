@@ -2,15 +2,15 @@ class_name WikiRadarPicker
 extends RefCounted
 
 
-const PAD := 12.0
-const GAP := 8.0
-const HDR_DESK := 34.0
-const HDR_TOUCH := 44.0
-const ROW_DESK := 32.0
-const ROW_TOUCH := 44.0
+const PAD := WikiPickerChrome.PAD
+const GAP := WikiPickerChrome.GAP
+const HDR_DESK := WikiPickerChrome.HDR_DESK
+const HDR_TOUCH := WikiPickerChrome.HDR_TOUCH
+const ROW_DESK := WikiPickerChrome.ROW_DESK
+const ROW_TOUCH := WikiPickerChrome.ROW_TOUCH
 const FIELD_DESK := 34.0
 const FIELD_TOUCH := 44.0
-const FOOTER_H := 18.0
+const FOOTER_H := WikiPickerChrome.FOOTER_H
 const NOTE_H := 44.0
 const MAX_PANEL_W := 560.0
 const MAX_ROWS := 12
@@ -39,16 +39,7 @@ func open(screen: Object, viewed_id: String) -> void:
 	highlight = -1
 	items = []
 	if screen != null:
-		if screen.get("search") != null:
-			var search: SearchFocus = screen.search
-			if search.state.open or search.focused:
-				search.blur()
-		if screen.get("interest") != null and screen.interest.is_open():
-			screen.interest.close()
-		if screen.get("jump") != null and screen.jump.is_open():
-			screen.jump.close()
-		if screen.get("picker") != null and screen.picker.is_open():
-			screen.picker.close()
+		WikiPickerChrome.dismiss_overlays(screen, true, true)
 		_ensure_field()
 		_field.text = ""
 		_field.grab_focus()
@@ -128,22 +119,14 @@ func _rebuild() -> void:
 
 func layout(vp: Vector2) -> Dictionary:
 	var touch: bool = bool(_screen.touch) if _screen != null else false
-	var compact := HudLayout.is_compact(vp)
-	var has_strip := false
-	if _screen != null and _screen.get("strip") != null:
-		has_strip = not (_screen.strip as WikiPageStrip).chips.is_empty()
-	var nav_h: float = WikiNavBand.height_at(_screen, vp) if _screen != null else 0.0
 	var bar_shown: bool = true
 	if _screen != null and _screen.get("status_bar") != null:
 		var status_bar = _screen.get("status_bar")
 		bar_shown = bool(status_bar.shown())
-	var body := WikiHeader.body_rect(vp, compact, touch, has_strip, nav_h, bar_shown)
+	var body := WikiPickerChrome.body_rect(_screen, vp, bar_shown, false)
 	var panel_w: float = minf(body.size.x, MAX_PANEL_W)
-	var top: float = body.position.y
-	if touch and _search_field_shown():
-		top = maxf(top, SearchBand.field_over_band(vp).end.y + GAP)
+	var top: float = WikiPickerChrome.body_top(_screen, body, vp)
 	var bottom: float = body.end.y
-	var inner_x: float = body.position.x + (body.size.x - panel_w) * 0.5 + PAD
 	var inner_w: float = maxf(panel_w - PAD * 2.0, 40.0)
 	var hdr_h: float = HDR_TOUCH if touch else HDR_DESK
 	var field_h: float = FIELD_TOUCH if touch else FIELD_DESK
@@ -151,7 +134,8 @@ func layout(vp: Vector2) -> Dictionary:
 	var rows_h: float = float(items.size()) * row_h if not items.is_empty() else NOTE_H
 	var desired: float = PAD + hdr_h + GAP + field_h + GAP + rows_h + GAP + FOOTER_H + PAD
 	var panel_h: float = minf(desired, maxf(bottom - top, 80.0))
-	var panel := Rect2(inner_x - PAD, top, panel_w, maxf(panel_h, 80.0))
+	var panel := WikiPickerChrome.centered_panel(body, top, panel_w, panel_h)
+	var inner_x: float = panel.position.x + PAD
 	var hdr_y: float = panel.position.y + PAD
 	var close_w: float = 44.0 if touch else 34.0
 	var close_rect := Rect2(inner_x + inner_w - close_w, hdr_y, close_w, hdr_h)
@@ -182,13 +166,6 @@ func layout(vp: Vector2) -> Dictionary:
 	}
 
 
-func _search_field_shown() -> bool:
-	if _screen == null or _screen.get("search") == null:
-		return false
-	var search: SearchFocus = _screen.search
-	return not bool(_screen.touch) or search.field_shown()
-
-
 func paint(screen: Object, view: WikiChromeView, vp: Vector2) -> void:
 	if not _open or screen == null:
 		return
@@ -196,23 +173,16 @@ func paint(screen: Object, view: WikiChromeView, vp: Vector2) -> void:
 	var built := layout(vp)
 	var panel: Rect2 = built["panel"]
 	var usable: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
-	view.fill(Rect2(0.0, panel.position.y, vp.x, maxf(usable - panel.position.y, 0.0)),
-		UiTheme.color(&"scrim"))
-	view.panel(panel, UiTheme.color(&"panel"), 8, Color(1.0, 1.0, 1.0, 0.18), 1)
-	var inner_x: float = built["inner_x"]
-	var hdr_y: float = built["hdr_y"]
-	var hdr_h: float = built["hdr_h"]
-	view.label(Vector2(inner_x + 2.0, hdr_y + hdr_h * 0.64), "COMPARE PLAYER", 13, true,
-		UiTheme.color(&"text"))
-	var close_rect: Rect2 = built["close"]
-	view.button(close_rect, "✕", 12, close_rect.has_point(screen.mouse), false)
+	WikiPickerChrome.paint_scrim_and_panel(view, vp, panel, UiTheme.color(&"panel"), usable)
+	WikiPickerChrome.paint_header(view, built, "COMPARE PLAYER", "✕",
+		UiTheme.color(&"text"), screen.mouse)
 	var list: Rect2 = built["list"]
 	_paint_rows(view, built, list, screen.mouse)
-	_paint_track(view, built, list)
-	var footer := "Up / Down moves   Enter picks   Esc exits"
-	view.label(Vector2(inner_x, float(built["footer_y"]) + 12.0),
-		WikiChrome.fit(UiTheme.medium(), footer, 10, maxf(float(built["inner_w"]) - 8.0, 20.0)),
-		10, false, UiTheme.color(&"dim"))
+	WikiPickerChrome.paint_track(view, list.position.x + list.size.x + 4.0, list,
+		float(built["rows"].size()) * float(built["row_h"]), float(built["max_scroll"]),
+		float(built["scroll"]))
+	WikiPickerChrome.paint_footer(view, built, "Up / Down moves   Enter picks   Esc exits",
+		UiTheme.color(&"dim"))
 
 
 static func _paint_rows(view: WikiChromeView, built: Dictionary, list: Rect2,
@@ -247,20 +217,6 @@ static func _paint_rows(view: WikiChromeView, built: Dictionary, list: Rect2,
 			UiTheme.color(&"text"))
 		view.text_right(list.position.x + list.size.x - 8.0, baseline, caption, 10, true,
 			UiTheme.color(&"soft"))
-
-
-static func _paint_track(view: WikiChromeView, built: Dictionary, list: Rect2) -> void:
-	var max_scroll: float = built["max_scroll"]
-	if max_scroll <= 0.01:
-		return
-	var track := Rect2(list.position.x + list.size.x + 4.0, list.position.y, 3.0, list.size.y)
-	view.fill(track, Color(1.0, 1.0, 1.0, 0.07))
-	var content_h: float = float(built["rows"].size()) * float(built["row_h"])
-	var frac: float = clampf(list.size.y / maxf(content_h, 1.0), 0.08, 1.0)
-	var thumb_h: float = maxf(track.size.y * frac, 12.0)
-	var offset: float = clampf(float(built["scroll"]) / maxf(max_scroll, 0.001), 0.0, 1.0)
-	view.fill(Rect2(track.position.x, track.position.y + (track.size.y - thumb_h) * offset,
-		3.0, thumb_h), Color(1.0, 1.0, 1.0, 0.34))
 
 
 func button_at(p: Vector2) -> String:

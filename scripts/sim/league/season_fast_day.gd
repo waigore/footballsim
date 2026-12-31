@@ -150,6 +150,9 @@ static func _finish(state: Dictionary) -> void:
 		var cid := str(raw)
 		if _needs_split(season, cid):
 			LeagueSplits.maybe_apply_for(season, cid)
+	for raw in (state["reports"] as Array):
+		var report: Dictionary = raw
+		NewsIngest.from_fast_match(season, report.get("fixture", {}))
 	PLRepository.shared().invalidate()
 	flush.clear()
 	state["cache"] = null

@@ -9,9 +9,9 @@ static func paint(root: Control, rect: Rect2, item: Dictionary) -> void:
 	root.position = rect.position
 	root.size = rect.size
 	var row: Dictionary = item["row"]
-	var line := rect.position.y + rect.size.y * 0.5 + 3.0
+	var line := rect.size.y * 0.5 + 3.0
 	var fields := _fields(row, str(row.get("special", "")))
-	var x := rect.position.x
+	var x := 0.0
 	for i in range(fields.size()):
 		var cell := _cell(root, i)
 		WikiText.fill(cell, str(fields[i]), Vector2(x, line), maxf(float(WIDTHS[i]) - 4.0, 10.0))

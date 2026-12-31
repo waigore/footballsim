@@ -11,26 +11,10 @@ static func build(season: LeagueSeason) -> Dictionary:
 	season.rules = save.rules
 	var date := save.current_date()
 	var complete := save.status() == "complete"
-	var comps: Array = []
-	var tables := {}
-	var gameweeks := {}
-	for cid in save.actives:
-		var rows := season.record.fixtures.on(date, str(cid))
-		var gw := save.matchday()
-		if not rows.is_empty():
-			gw = int(rows[0]["matchday"])
-		gameweeks[str(cid)] = gw
-		var table_rows := LeagueFormGuide.decorate(season.record.standings.table(str(cid)), str(cid))
-		tables[str(cid)] = table_rows
-		var comp := PLRepository.shared().competition(str(cid))
-		comps.append({
-			"id": str(cid), "name": str(comp.get("name", str(cid))),
-			"short": str(comp.get("short_name", str(cid))),
-			"matchday": gw,
-			"played": season.record.fixtures.played(str(cid)),
-			"total": season.record.fixtures.played(str(cid)) + season.record.fixtures.unplayed(str(cid)),
-			"complete": season.record.fixtures.unplayed(str(cid)) == 0,
-		})
+	var made := _competitions(season, save, date)
+	var comps: Array = made["comps"]
+	var tables: Dictionary = made["tables"]
+	var gameweeks: Dictionary = made["gameweeks"]
 	var primary := str(save.actives[0]) if not save.actives.is_empty() else "PL"
 	var summary: Dictionary = season.summary() if complete else {}
 	if complete:
@@ -85,6 +69,31 @@ static func build(season: LeagueSeason) -> Dictionary:
 		"continental": LeagueContinental.honours(save),
 		"summary": summary,
 	}
+
+
+static func _competitions(season: LeagueSeason, save: LeagueSave, date: String) -> Dictionary:
+	var comps: Array = []
+	var tables := {}
+	var gameweeks := {}
+	for cid in save.actives:
+		var rows := season.record.fixtures.on(date, str(cid))
+		var gw := save.matchday()
+		if not rows.is_empty():
+			gw = int(rows[0]["matchday"])
+		gameweeks[str(cid)] = gw
+		tables[str(cid)] = LeagueFormGuide.decorate(
+			season.record.standings.table(str(cid)), str(cid))
+		var comp := PLRepository.shared().competition(str(cid))
+		comps.append({
+			"id": str(cid), "name": str(comp.get("name", str(cid))),
+			"short": str(comp.get("short_name", str(cid))),
+			"detail": save.detail_of(str(cid)), "matchday": gw,
+			"played": season.record.fixtures.played(str(cid)),
+			"total": season.record.fixtures.played(str(cid))
+				+ season.record.fixtures.unplayed(str(cid)),
+			"complete": season.record.fixtures.unplayed(str(cid)) == 0,
+		})
+	return {"comps": comps, "tables": tables, "gameweeks": gameweeks}
 
 
 static func context(season: LeagueSeason) -> Dictionary:

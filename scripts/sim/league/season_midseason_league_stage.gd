@@ -11,7 +11,7 @@ static func step(state: Dictionary) -> void:
 			state["tables_locked"] = true
 			flush.apply_table_locks_and_penalties()
 			return
-		if flush.flush_tables("", 1000) > 0:
+		if flush.flush_tables("", 300) > 0:
 			return
 		state["phase"] = "cups"
 		return
@@ -43,6 +43,11 @@ static func step(state: Dictionary) -> void:
 
 
 static func _load_league_rows(state: Dictionary, cid: String) -> Array:
+	var cached: Variant = state.get("league_rows")
+	if cached is Dictionary and (cached as Dictionary).has(cid):
+		var rows: Array = (cached as Dictionary)[cid]
+		(cached as Dictionary).erase(cid)
+		return rows
 	var row := PLDatabase.row(
 		"SELECT json_group_array(json_array(id, kickoff, kickoff_time, stage, leg, "
 		+ "home_club_id, away_club_id)) AS rows FROM (SELECT id, kickoff, kickoff_time, "

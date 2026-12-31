@@ -109,15 +109,30 @@ static func apply_all() -> int:
 	for id in ids:
 		if apply(str(id), "", "", rosters.get(str(id), [])):
 			count += 1
+		PLRepository.shared().forget_club(str(id), rosters.get(str(id), []))
 	PLDatabase.transaction("COMMIT;")
-	PLRepository.shared().invalidate()
 	return count
 
 
 static func begin_state() -> Dictionary:
 	var ids: Array = []
-	for cid in _competition_ids():
-		ids.append_array(TeamData.team_ids(str(cid)))
+	var competitions := _competition_ids()
+	if not competitions.is_empty():
+		var allowed := {}
+		for cid in competitions:
+			allowed[str(cid)] = true
+		var by_comp := {}
+		for row in PLDatabase.rows(
+				"SELECT id, competition_id FROM club WHERE stub = 0 "
+				+ "ORDER BY competition_id, name;"):
+			var cid := str(row.get("competition_id", ""))
+			if not allowed.has(cid):
+				continue
+			if not by_comp.has(cid):
+				by_comp[cid] = []
+			(by_comp[cid] as Array).append(str(row["id"]))
+		for cid in competitions:
+			ids.append_array(by_comp.get(str(cid), []))
 	if ids.is_empty():
 		ids = TeamData.team_ids()
 	return {"ids": ids, "index": 0, "count": 0, "done": ids.is_empty()}
@@ -139,10 +154,10 @@ static func step_state(state: Dictionary, batch: int = 6) -> bool:
 	for raw in chunk:
 		if apply(str(raw), "", "", rosters.get(str(raw), [])):
 			state["count"] = int(state.get("count", 0)) + 1
+		PLRepository.shared().forget_club(str(raw), rosters.get(str(raw), []))
 	PLDatabase.transaction("COMMIT;")
 	state["index"] = stop
 	if stop >= ids.size():
-		PLRepository.shared().invalidate()
 		state["done"] = true
 		return true
 	return false

@@ -60,6 +60,8 @@ func _init(screen: LeagueScreen) -> void:
 	_bind(screen.sheets.job_pick, LeagueScreen.MODE_JOB_PICK, "layout", "draw_chrome",
 		"body_board")
 	_bind(screen.sheets.rules, LeagueScreen.MODE_RULES, "layout", "draw_chrome", "rules_layer")
+	_bind(screen.sheets.detail, LeagueScreen.MODE_DETAIL, "layout", "draw_chrome",
+		"detail_layer")
 
 
 func of(mode: String) -> LeaguePose:

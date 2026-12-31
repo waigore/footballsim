@@ -163,6 +163,9 @@ static func _deal(save: LeagueSave, day: String, club_id: String, pick: Dictiona
 	var fee := int(round(float(worth) * minf(bid_mult, ceiling)))
 	var fee_cap := int(float(budget) * 0.85)
 	fee = mini(fee, fee_cap)
+	var clause := MarketAttribution.release_clause(player_id)
+	if clause > 0 and not _rival_at_clause(player_id, club_id, clause):
+		fee = mini(fee, clause)
 	if fee < MarketRules.count("deal", "fee_min", 0):
 		return {}
 	var current_wage := int(contract.get("wage", 0))
@@ -206,6 +209,19 @@ static func _deal(save: LeagueSave, day: String, club_id: String, pick: Dictiona
 	var done := MarketDeals.seal(deal_id, day, {})
 	_forget(seller, club_id)
 	return done
+
+
+static func _rival_at_clause(player_id: String, club_id: String, clause: int) -> bool:
+	var war := MarketWars.live_for(player_id)
+	if war.is_empty():
+		return false
+	for raw in MarketWars.bids(str(war.get("id", "")), true):
+		var bid: Dictionary = raw
+		if str(bid.get("buyer_id", "")) == club_id:
+			continue
+		if int(bid.get("fee", 0)) >= clause:
+			return true
+	return false
 
 
 static func _forget(seller: String, buyer: String) -> void:

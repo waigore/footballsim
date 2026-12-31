@@ -8,6 +8,8 @@ const ROW_GAP := 8.0
 
 
 const ACTIONS := [
+	{"id": "sys:detail", "label": "SIMULATION DETAIL",
+		"hint": "switch leagues between Full and Fast at next season boundary"},
 	{"id": "sys:quick", "label": "QUICK SAVE", "hint": "overwrite this save"},
 	{"id": "sys:save", "label": "SAVE AS", "hint": "write a copy under a name"},
 	{"id": "sys:load", "label": "LOAD", "hint": "open another save — this one unloads"},
@@ -58,8 +60,11 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		var action: Dictionary = ACTIONS[i]
 		var ax: float = ResponsiveGrid.cell_x(i, cols, cell_w, gutter, x)
 		var ay: float = action_y + float(int(i / float(cols))) * (action_h + ROW_GAP)
+		var hint := str(action["hint"])
+		if str(action["id"]) == "sys:detail" and int(view.get("pending_detail", 0)) > 0:
+			hint += " · %d queued" % int(view.get("pending_detail", 0))
 		items.append({"id": str(action["id"]), "kind": "row", "label": str(action["label"]),
-			"hint": str(action["hint"]), "rect": Rect2(ax, ay, cell_w, action_h)})
+			"hint": hint, "rect": Rect2(ax, ay, cell_w, action_h)})
 
 	items.append({"id": "back", "kind": "button", "label": "BACK", "pinned": true,
 		"rect": LeagueExtra.back_rect(touch)})

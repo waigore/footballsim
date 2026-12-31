@@ -66,6 +66,13 @@ static func nation_row_h(touch: bool) -> float:
 	return LeagueWizardNationsMetrics.nation_row_h(touch)
 
 
+static func banner_text(vp: Vector2) -> String:
+	if vp.x >= COMPACT_W:
+		return "Selected leagues run in Full detail. All other leagues, cups and " \
+			+ "continental comps run in Fast Sim."
+	return "Unselected leagues, cups and continental comps run in Fast Sim."
+
+
 func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
@@ -84,8 +91,13 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	else:
 		y += 28.0
 
-	items.append(head_item("COMPETITIONS", 24.0, y, w, "caption"))
-	y += head_h() + SEC_GAP
+	items.append(head_item("FULL SIMULATION", 24.0, y, w, "caption"))
+	y += head_h() + 2.0
+	for line in LeagueTableChrome.notice_lines(banner_text(vp), UiTheme.bold(), w, 10):
+		items.append({"id": "", "kind": "caption", "label": str(line),
+			"rect": Rect2(24.0, y, w, NOTE_H)})
+		y += NOTE_H + 2.0
+	y += SEC_GAP - 2.0
 	var laid := LeagueWizardNations.layout(view, 24.0, y, w, touch)
 	items.append_array(laid["items"])
 	y = float(laid["y"])
@@ -198,6 +210,7 @@ static func cue_items(view: Dictionary, vp: Vector2, y: float, w: float, touch: 
 		var value := "%d SAVED" % saved
 		if placed > 0:
 			value += " · %d PLACED" % placed
+		value += " · Full leagues only."
 		items.append({"id": "", "kind": "cue", "label": value, "caption": "CUSTOM CLUBS",
 			"value_top": CUE_TOP + CUE_CAPTION_H + CUE_LINE_GAP, "row_h": btn_h,
 			"text_w": maxf(btn.position.x - panel.position.x - CUE_INSET - 8.0, 0.0),
@@ -212,6 +225,7 @@ static func cue_items(view: Dictionary, vp: Vector2, y: float, w: float, touch: 
 	var label := "CUSTOM CLUBS · %d SAVED" % saved
 	if placed > 0:
 		label += " · %d PLACED" % placed
+	label += " · Custom clubs can only be placed in Full leagues."
 	items.append({"id": "", "kind": "cue", "label": label,
 		"text_w": maxf(wide_btn.position.x - wide.position.x - CUE_INSET - 8.0, 0.0),
 		"rect": wide})
@@ -236,7 +250,7 @@ static func create_item(view: Dictionary, vp: Vector2, touch: bool) -> Dictionar
 static func empty_reason(items: Array) -> String:
 	for item in items:
 		if str(item.get("id", "")) == "create" and bool(item.get("emptied", false)):
-			return "Pick at least one nation to include."
+			return "Pick at least one nation for Full Simulation."
 	return ""
 
 

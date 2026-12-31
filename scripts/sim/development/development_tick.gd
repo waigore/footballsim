@@ -194,6 +194,12 @@ static func _club_grades(save: LeagueSave, seed: int) -> Dictionary:
 	return out
 
 
+static func has_mentor(player_id: String, players: Array) -> bool:
+	if player_id == "" or players.is_empty():
+		return false
+	return bool(mentor_index(players).get(player_id, false))
+
+
 static func mentor_index(players: Array) -> Dictionary:
 	var seniors := {}
 	for row in players:

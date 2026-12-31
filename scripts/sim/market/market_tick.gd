@@ -38,6 +38,7 @@ static func step(save: LeagueSave, day: String) -> void:
 	MarketWars.due(save, day)
 	if not enabled(save):
 		return
+	FastMarketTransfers.run_day(save, day)
 	MarketAi.run_day(save, day)
 	MarketAiLoans.run_day(save, day)
 	MarketCompleteness.ensure_day(save, day)

@@ -4,15 +4,18 @@ extends RefCounted
 
 var season_index := 0
 var persistent := false
+var plain_insert := false
 var clubs: Dictionary = {}
 var forms: Dictionary = {}
 var form_order: Array = []
 var form_order_pos := 0
 
 
-func _init(index: int = 0, persistent_mode: bool = false, legacy: Dictionary = {}) -> void:
+func _init(index: int = 0, persistent_mode: bool = false, legacy: Dictionary = {},
+		plain_forms: bool = false) -> void:
 	season_index = index
 	persistent = persistent_mode
+	plain_insert = plain_forms
 	forms = legacy
 
 
@@ -50,7 +53,7 @@ func add(player_id: String, fixture_id: String, kickoff: String, rating: float,
 func add_team(club_id: String, ids: PackedStringArray, defs: PackedByteArray,
 		fixture_id: String, kickoff: String, result: String, clean: bool,
 		goals: PackedInt32Array, goal_touch: Array,
-		assists: PackedInt32Array, assist_touch: Array) -> void:
+		assists: PackedInt32Array, assist_touch: Array, day: int = -1) -> void:
 	if not persistent:
 		return
 	var line: Dictionary
@@ -59,7 +62,8 @@ func add_team(club_id: String, ids: PackedStringArray, defs: PackedByteArray,
 	else:
 		line = {"ids": ids, "defs": defs, "matches": []}
 		clubs[club_id] = line
-	var day := FixtureCalendar.days_from(kickoff)
+	if day < 0:
+		day = FixtureCalendar.days_from(kickoff)
 	var matches: Array = line["matches"]
 	if matches.size() >= PlayerForm.LIMIT:
 		var oldest: Array = matches[0]
@@ -143,7 +147,7 @@ func flush(limit: int = 0) -> int:
 				break
 		if out.is_empty():
 			return 0
-		SeasonMidseasonWrite.forms(out)
+		SeasonMidseasonWrite.forms(out, plain_insert)
 		return out.size()
 	var out2: Array = []
 	if form_order_pos >= form_order.size():
@@ -161,7 +165,7 @@ func flush(limit: int = 0) -> int:
 		form_order_pos += 1
 	if out2.is_empty():
 		return 0
-	SeasonMidseasonWrite.forms(out2)
+	SeasonMidseasonWrite.forms(out2, plain_insert)
 	return out2.size()
 
 

@@ -97,7 +97,7 @@ def _sample(root: Path, reports: list[dict], paths: list[str]) -> Path:
     native = run / "native"
     native.mkdir(parents=True, exist_ok=True)
     plan = {
-        "version": 9,
+        "version": 10,
         "files": [
             {
                 "file_id": index,
