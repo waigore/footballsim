@@ -41,7 +41,7 @@ static func ladder_build(season, competition_id: String, rules: Dictionary) -> D
 
 static func ladder_scoped(season, comps: Array, competition_id: String,
 		rules: Dictionary) -> Dictionary:
-	return SeasonHemisphere.scoped(season, comps, func() -> Dictionary:
+	return SeasonCycleState.scoped(season, comps, func() -> Dictionary:
 		return LeagueLadderPlayoff.build(season, competition_id, rules))
 
 
