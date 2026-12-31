@@ -3,7 +3,7 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["tick", "promote", "world", "archetypes"]
+const SCOPES := ["tick", "promote", "world", "archetypes", "projection"]
 const DOMAIN := "development"
 
 const ID_DETERMINISM := "C-DEV-01"
@@ -14,6 +14,7 @@ const ID_ISOLATION := "C-DEV-05"
 const ID_PROMOTION := "C-DEV-06"
 const ID_INTAKE := "C-DEV-07"
 const ID_ARCHETYPES := "C-DEV-08"
+const ID_PROJECTION := "C-DEV-09"
 
 const SUB_KEYS := [
 	"acceleration", "sprint_speed", "agility", "balance", "stamina", "strength", "jumping",
@@ -32,6 +33,8 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 		return {"ok": false, "reason": "unknown_scope", "scope": scope}
 	if scope == "archetypes":
 		return _finish(scope, DevelopmentArchetypeScopes.archetypes(ctx))
+	if scope == "projection":
+		return _finish(scope, DevelopmentProjectionScopes.projection(ctx))
 	if not PLDatabase.table_exists("player_development"):
 		return _finish(scope, [])
 	var found: Array = []
@@ -48,6 +51,7 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 		found.append_array(DevelopmentWorldScopes.intakes())
 		found.append_array(DevelopmentWorldScopes.promotion_shapes())
 		found.append_array(DevelopmentArchetypeScopes.archetypes({}))
+		found.append_array(DevelopmentProjectionScopes.projection({}))
 	return _finish(scope, found)
 
 
@@ -57,7 +61,7 @@ static func registry_counts() -> Dictionary:
 
 static func checked_ids() -> Array:
 	return [ID_DETERMINISM, ID_BOUNDS, ID_CARD, ID_SHAPE, ID_ISOLATION, ID_PROMOTION,
-		ID_INTAKE, ID_ARCHETYPES]
+		ID_INTAKE, ID_ARCHETYPES, ID_PROJECTION]
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:

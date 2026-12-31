@@ -29,7 +29,7 @@ static func install_nation(ctx: Dictionary, top: String) -> void:
 	var dates := _hosted_dates(ctx, win, host_id)
 	if dates.size() < 2:
 		return
-	var eligible := _eligible_for_dates(ctx, dates)
+	var eligible := _eligible_for_dates(ctx, dates, 2)
 	var rng := Friendlies.rng_for(int(ctx["seed"]), int(ctx["season_index"]), "host|" + top)
 	var guests := FriendlyPairing.select_pool(eligible, ctx["ties"], 3, {
 		"rng": rng, "host": host_id, "avoid_nation": nation, "games": 2,
@@ -67,7 +67,8 @@ static func _hosted_dates(ctx: Dictionary, win: Dictionary, host_id: String) -> 
 		var next := FixtureCalendar.add_days(day, 1)
 		var dates: Array = [day, next]
 		if not _blocked_any(ctx, dates) and _free_on_all(ctx, dates, [host_id]) \
-				and _eligible_for_dates(ctx, dates).size() >= 4:
+				and _eligible_for_dates(ctx, dates, 2).size() >= 4 \
+				and int((ctx["ties"] as Dictionary).get(host_id, 0)) + 2 <= Friendlies.MAX_TIES:
 			return dates
 		day = next
 	return []
@@ -88,7 +89,7 @@ static func install_tour(ctx: Dictionary, cid: String, name: String, short: Stri
 		for i in range(games):
 			dates.append(FixtureCalendar.add_days(start, i))
 		if not _blocked_any(ctx, dates):
-			var eligible := _eligible_for_dates(ctx, dates)
+			var eligible := _eligible_for_dates(ctx, dates, games)
 			if eligible.size() >= size:
 				var host: Dictionary = {}
 				var pool: Array = []
@@ -130,17 +131,20 @@ static func install_tour(ctx: Dictionary, cid: String, name: String, short: Stri
 		start = FixtureCalendar.add_days(start, -1)
 
 
-static func _eligible_for_dates(ctx: Dictionary, dates: Array) -> Array:
+static func _eligible_for_dates(ctx: Dictionary, dates: Array, games: int) -> Array:
 	var out: Array = []
 	if _blocked_any(ctx, dates):
 		return out
 	var occupied: Dictionary = ctx["occupied"]
+	var ties: Dictionary = ctx["ties"]
 	for raw in ctx["clubs"]:
 		var club: Dictionary = raw
 		var cid := str(club["id"])
 		var ws := str(club.get("window_start", ""))
 		var we := str(club.get("window_end", ""))
 		if ws == "" or we == "" or ws > we:
+			continue
+		if int(ties.get(cid, 0)) + games > FriendliesPool.cap_for(club):
 			continue
 		var ok := true
 		for raw_date in dates:

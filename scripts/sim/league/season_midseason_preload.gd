@@ -26,6 +26,36 @@ static func step(state: Dictionary) -> void:
 		return
 
 
+static func _load_league_rows_all(league_ids: Array, epoch: String) -> Dictionary:
+	if league_ids.is_empty():
+		return {}
+	var marks := ConstraintCommon.marks(league_ids.size())
+	var row := PLDatabase.row(
+		"SELECT json_group_array(json_array(id, kickoff, kickoff_time, stage, leg, "
+		+ "home_club_id, away_club_id, competition_id)) AS rows FROM (SELECT id, kickoff, "
+		+ "kickoff_time, stage, leg, home_club_id, away_club_id, competition_id FROM "
+		+ "league_fixture WHERE status <> 'played' AND kickoff < ? AND competition_id IN ("
+		+ marks + ") ORDER BY competition_id, kickoff, kickoff_time, id);",
+		[epoch] + league_ids)
+	var raw := str(row.get("rows", "[]"))
+	if raw == "" or raw == "null":
+		return {}
+	var parsed: Variant = JSON.parse_string(raw)
+	if not parsed is Array:
+		return {}
+	var out := {}
+	for item in (parsed as Array):
+		if not item is Array:
+			continue
+		var row_arr: Array = item
+		var cid := str(row_arr[7])
+		row_arr.resize(7)
+		if not out.has(cid):
+			out[cid] = []
+		(out[cid] as Array).append(row_arr)
+	return out
+
+
 static func _step_setup(state: Dictionary) -> void:
 	var setup := str(state.get("setup", ""))
 	if setup == "lists":
@@ -54,6 +84,7 @@ static func _step_setup(state: Dictionary) -> void:
 		state["active_cups"] = active_cups
 		state["active_continental"] = active_cont
 		state["quiet_ids"] = quiet_ids
+		state["league_rows"] = _load_league_rows_all(league_ids, str(state["epoch"]))
 		state["setup"] = "quiet" if not quiet_ids.is_empty() else "clubs"
 		return
 	if setup == "quiet":

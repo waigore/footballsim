@@ -7,11 +7,39 @@ const WINDOW := 4
 static var _settled_cache: Dictionary = {}
 static var _settled_epoch := -1
 static var _settled_stamp := -1
+static var _quiet := false
+static var _quiet_cache: Dictionary = {}
+
+
+static func quiet_begin() -> void:
+	_quiet = true
+	_quiet_cache = {}
+
+
+static func quiet_end() -> void:
+	_quiet = false
+	_quiet_cache = {}
+
+
+static func quiet_clear() -> void:
+	_quiet_cache = {}
 
 
 static func order(rows: Array, competition_id: String, season_index: int) -> Array:
 	if rows.is_empty():
 		return []
+	if _quiet:
+		var key := "order|%s|%d" % [competition_id, season_index]
+		var cached: Variant = _quiet_cache.get(key, null)
+		if cached is Array:
+			return (cached as Array).duplicate(true)
+		var built := _order_now(rows, competition_id, season_index)
+		_quiet_cache[key] = built.duplicate(true)
+		return built
+	return _order_now(rows, competition_id, season_index)
+
+
+static func _order_now(rows: Array, competition_id: String, season_index: int) -> Array:
 	var opponents := _opponents(competition_id, rows)
 	var discipline := _discipline(competition_id, season_index)
 	var values := club_five_year(LeagueSave.current, season_index)
@@ -95,6 +123,18 @@ static func window_end(season_index: int) -> int:
 static func season_settled(season_index: int) -> bool:
 	if season_index < 0:
 		return true
+	if _quiet:
+		var key := "settled|%d" % season_index
+		var cached: Variant = _quiet_cache.get(key, null)
+		if cached != null:
+			return bool(cached)
+		var settled_quiet := _season_settled_read(season_index)
+		_quiet_cache[key] = settled_quiet
+		return settled_quiet
+	return _season_settled_read(season_index)
+
+
+static func _season_settled_read(season_index: int) -> bool:
 	if _settled_epoch != PLDatabase.db_epoch or _settled_stamp != PLDatabase.write_stamp:
 		_settled_cache.clear()
 		_settled_epoch = PLDatabase.db_epoch

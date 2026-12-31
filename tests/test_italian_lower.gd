@@ -606,6 +606,10 @@ func test_live_coppa_pool_selects_four_sc3_clubs() -> void:
 	var second = _restore(SETTLED)
 	TestItalyProbe.archive_write(second, 0)
 	PLDatabase.execute("UPDATE club SET competition_id = 'SB' WHERE id = 'ITA-ATU1';")
+	var displaced := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'SB' AND stub = 0 AND id <> 'ITA-ATU1' "
+		+ "ORDER BY id LIMIT 1;").get("id", ""))
+	PLDatabase.execute("UPDATE club SET competition_id = 'SC3' WHERE id = ?;", [displaced])
 	PLDatabase.invalidate_caches()
 	var adjusted := TestItalyProbe.cup_rows("Italy", 0, {}, {})
 	var adjusted_ci: Array = []

@@ -40,6 +40,7 @@
     "match-trace",
     "feeder-network",
     "stat-cohorts",
+    "news",
     "seed-ratings"
   ],
   "facts": [
@@ -424,6 +425,16 @@
       "cited_by": []
     },
     {
+      "id": "C-CLAUSE-01",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-CLAUSE-02",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
       "id": "C-DEV-01",
       "owner": "development",
       "cited_by": []
@@ -460,6 +471,11 @@
     },
     {
       "id": "C-DEV-08",
+      "owner": "development",
+      "cited_by": []
+    },
+    {
+      "id": "C-DEV-09",
       "owner": "development",
       "cited_by": []
     },
@@ -1700,6 +1716,11 @@
       ]
     },
     {
+      "id": "C-FAST-01",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
       "id": "C-ROLL-04",
       "owner": "rollover",
       "cited_by": []
@@ -2361,6 +2382,26 @@
       "cited_by": []
     },
     {
+      "id": "C-NHUB-01",
+      "owner": "news",
+      "cited_by": []
+    },
+    {
+      "id": "C-NHUB-02",
+      "owner": "news",
+      "cited_by": []
+    },
+    {
+      "id": "C-NHUB-03",
+      "owner": "news",
+      "cited_by": []
+    },
+    {
+      "id": "C-NHUB-04",
+      "owner": "news",
+      "cited_by": []
+    },
+    {
       "id": "C-SEED-01",
       "owner": "seed-ratings",
       "cited_by": []
@@ -2378,6 +2419,26 @@
     {
       "id": "C-SEED-04",
       "owner": "seed-ratings",
+      "cited_by": []
+    },
+    {
+      "id": "C-NHUB-05",
+      "owner": "news",
+      "cited_by": []
+    },
+    {
+      "id": "C-NHUB-06",
+      "owner": "news",
+      "cited_by": []
+    },
+    {
+      "id": "C-NHUB-07",
+      "owner": "news",
+      "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-13",
+      "owner": "friendlies",
       "cited_by": []
     }
   ]

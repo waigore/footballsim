@@ -20,10 +20,10 @@ Signatures: `State`, `Month`, `Tick`, `Club`, `Player`, `SubKey`, `Family`,
 `Change`, `Registration`, `Contract`, `Shortlist`, `Promotion` and `Intake`,
 plus the `Role`, `Roster` and `Squad` enums and a `Bool`.
 
-C-DEV-03 and C-DEV-08 are numeric identities over `FCRatings.card`. They stay
-on Tiers A + B and are deliberately absent from this model. C-DEV-08's Alloy
-unblocker is an `ArchetypeExample` signature if the archetype generator is
-modelled later.
+C-DEV-03, C-DEV-08 and C-DEV-09 are numeric identities over `FCRatings.card`.
+They stay on Tiers A + B and are deliberately absent from this model. C-DEV-08's
+Alloy unblocker is an `ArchetypeExample` signature if the archetype generator is
+modelled later; C-DEV-09 follows the same numeric identity path.
 
 The Alloy scope is finite, so `SubKey` stands for the 34 sub-stats
 structurally: the modelled fact is that every key has exactly one family, not a

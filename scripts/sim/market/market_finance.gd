@@ -30,31 +30,17 @@ static func available() -> bool:
 
 
 static func bootstrap(save: LeagueSave) -> Dictionary:
-	if save == null or not save.ensure_open() or not available():
-		return {"ok": false, "reason": "no_save", "clubs": 0}
-	if int(PLDatabase.row("SELECT COUNT(*) AS n FROM club_finance;").get("n", 0)) > 0:
-		return {"ok": true, "skipped": true, "clubs": 0}
-	var date := save.current_date()
-	var written := 0
-	var values: Array = []
-	var bindings: Array = []
-	var full := save.full_actives()
-	for club in PLDatabase.rows("SELECT * FROM club ORDER BY id;"):
-		var cid := str(club.get("competition_id", ""))
-		if not full.has(cid):
-			continue
-		var revenue := MarketWages.revenue_anchor(club)
-		var clubs := int(save.rules_for(cid).get("clubs", 20))
-		values.append("(?, ?, ?, ?, ?, ?, ?)")
-		bindings.append_array([str(club["id"]), MarketPurse.opening(revenue, cid, clubs),
-			MarketPurse.reputation(revenue, 0, clubs), revenue, MarketWages.wage_budget(club), date,
-			save.season_index()])
-		written += 1
-	if not values.is_empty():
-		PLDatabase.execute("INSERT INTO club_finance (club_id, cash, reputation, revenue_base, "
-			+ "wage_budget, updated_on, season_index) VALUES " + ", ".join(values) + ";",
-			bindings)
-	return {"ok": true, "skipped": false, "clubs": written}
+	var state := MarketFinanceRun.begin(save)
+	while not MarketFinanceRun.step(state, -1):
+		pass
+	return state["result"]
+
+
+static func bootstrap_insert(values: Array, binds: Array) -> bool:
+	return PLDatabase.execute(
+		"INSERT INTO club_finance (club_id, cash, reputation, revenue_base, "
+		+ "wage_budget, updated_on, season_index) VALUES "
+		+ ", ".join(PackedStringArray(values)) + ";", binds)
 
 
 static func ensure_club(save: LeagueSave, club: Dictionary,

@@ -28,3 +28,14 @@ func meta() -> Dictionary:
 
 static func competition_of(club_id: String) -> String:
 	return shared()._cached_competition_of(club_id)
+
+
+func forget_club(club_id: String, player_ids: Array = []) -> void:
+	if club_id == "":
+		return
+	_teams.erase(club_id)
+	_clubs.erase(club_id)
+	_club_rows.erase(club_id)
+	_club_competitions.erase(club_id)
+	for raw in player_ids:
+		_players.erase(str(raw))

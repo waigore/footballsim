@@ -209,17 +209,23 @@ static func _write_competition(cid: String, name: String, short: String, country
 static func _host_club(ctx: Dictionary, top: String) -> Dictionary:
 	var season: LeagueSeason = ctx["season"]
 	var club_by: Dictionary = ctx["club_by"]
+	var ties: Dictionary = ctx.get("ties", {})
 	var played := season.save.season_index() - 1
 	if played >= 0:
 		var rows := SeasonArchive.table(played, top)
 		for row in rows:
 			var cid := str((row as Dictionary).get("club_id", ""))
 			if int((row as Dictionary).get("position", 0)) == 1 and club_by.has(cid):
-				return club_by[cid]
+				var champion: Dictionary = club_by[cid]
+				if int(ties.get(cid, 0)) + 2 <= FriendliesPool.cap_for(champion):
+					return champion
 	var best := {}
 	for raw in ctx["clubs"]:
 		var club: Dictionary = raw
 		if str(club.get("competition_id", "")) != top:
+			continue
+		var club_id := str(club.get("id", ""))
+		if int(ties.get(club_id, 0)) + 2 > FriendliesPool.cap_for(club):
 			continue
 		if best.is_empty() or int(club.get("capacity", 0)) > int(best.get("capacity", 0)):
 			best = club
@@ -229,14 +235,19 @@ static func _host_club(ctx: Dictionary, top: String) -> Dictionary:
 static func _pick_tour_host(ctx: Dictionary, clubs: Array, ties: Dictionary, games: int,
 		rng: RandomNumberGenerator) -> Dictionary:
 	var rank := {}
+	var pool: Array = []
 	for raw in clubs:
-		rank[str((raw as Dictionary).get("id", ""))] = rng.randi()
-	var pool: Array = clubs.duplicate()
+		var club: Dictionary = raw
+		var cid := str(club.get("id", ""))
+		rank[cid] = rng.randi()
+		if not bool(club.get("demand", true)):
+			continue
+		if FriendliesPool.tier_band(club) != 0:
+			continue
+		if int(ties.get(cid, 0)) + games > FriendliesPool.cap_for(club):
+			continue
+		pool.append(club)
 	pool.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var ka := int(ties.get(str(a["id"]), 0)) + games <= Friendlies.MAX_TIES
-		var kb := int(ties.get(str(b["id"]), 0)) + games <= Friendlies.MAX_TIES
-		if ka != kb:
-			return ka
 		var ta := int(ties.get(str(a["id"]), 0))
 		var tb := int(ties.get(str(b["id"]), 0))
 		if ta != tb:
