@@ -56,8 +56,6 @@ static func asia_places(rules: Dictionary) -> Array:
 static func labels_for(bands: Array, short: bool, competition_id: String = "") -> Array:
 	return LeagueTableBands.labels_for(bands, short, competition_id)
 
-const NARROW_VP := 620.0
-
 const SENTENCE_VP := 760.0
 const GAP := 8.0
 const LEGEND_SIZE := 9
@@ -135,7 +133,7 @@ static func notice_reserve(text: String, font: Font, vp: Vector2, touch := false
 
 
 static func narrow(vp: Vector2) -> bool:
-	return vp.x < NARROW_VP
+	return vp.x < LeagueTableStrips.NARROW_VP
 
 
 static func caption(view: Dictionary, label: String) -> String:
@@ -180,11 +178,11 @@ static func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	if date != "" and caption_box != Rect2():
 		hints.add(DateHints.strip_right(fonts["bold"], label, caption_box.end.x, 34.0, 10), date)
 	var comps: Array = view.get("competitions", [])
-	if comps.size() > 1 or LeagueTableLayout.has_fast(comps):
+	if comps.size() > 1 or LeagueTableStrips.has_fast(comps):
 		var filter := str(view.get("filter", "all"))
-		var shown := LeagueTableLayout.visible_comps(comps, filter)
-		var current := LeagueTableLayout.current_tab(shown, str(view.get("league_tab", "")))
-		var tabs := LeagueTableLayout.tabs(comps, current, vp,
+		var shown := LeagueTableStrips.visible_comps(comps, filter)
+		var current := LeagueTableStrips.current_tab(shown, str(view.get("league_tab", "")))
+		var tabs := LeagueTableStrips.tabs(comps, current, vp,
 			float(view.get("tab_scroll", 0.0)), false, filter, touch)
 		var tab_view: Rect2 = tabs["view"]
 		for item in tabs["items"] as Array:

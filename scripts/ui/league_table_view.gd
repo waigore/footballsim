@@ -31,14 +31,7 @@ var detail_filter := "all"
 var cache := {}
 var names := InterestNames.new()
 var board := TableBoard.new()
-var tab_scroll := 0.0
-var tab_max := 0.0
-var tab_band := Rect2()
-var _tab_seen := ""
-var group_scroll := 0.0
-var group_max := 0.0
-var group_band := Rect2()
-var _group_seen := ""
+var strips := LeagueTableStrips.new()
 
 
 func attach(save: LeagueSave) -> void:
@@ -73,10 +66,10 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var places := LeagueTableLayout.places(Rect2(24.0, 0.0, row_w, row_h), reading, rows)
 	var comps: Array = view.get("competitions", [])
 	var touch := bool(view.get("touch", false))
-	var has_fast := LeagueTableLayout.has_fast(comps)
+	var has_fast := LeagueTableStrips.has_fast(comps)
 	var show_band := comps.size() > 1 or has_fast
-	var tab_h: float = LeagueTableLayout.strip_h(vp, has_fast, touch) if show_band else 0.0
-	var group_h: float = LeagueTableGroups.row_h(touch) if grouped else 0.0
+	var tab_h: float = LeagueTableStrips.strip_h(vp, has_fast, touch) if show_band else 0.0
+	var group_h: float = LeagueTableStrips.group_row_h(touch) if grouped else 0.0
 	var extra: float = LeagueTableHead.arrow_extra(places, reading == FULL, order.key,
 		order.dir, touch)
 	var base := LeagueTableChrome.header_h(vp)
@@ -85,34 +78,9 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var items: Array = []
 	if bool(view.get("fast_notice", false)):
 		view["notice"] = LeagueTableChrome.fast_notice(vp)
-	var shown_comps := LeagueTableLayout.visible_comps(comps, detail_filter)
-	var current := LeagueTableLayout.current_tab(shown_comps, league_tab)
-	var seen_key := "%s|%s" % [current, detail_filter]
-	var strip: Dictionary = {}
-	if show_band:
-		strip = LeagueTableLayout.tabs(comps, current, vp, tab_scroll, seen_key != _tab_seen,
-			detail_filter, touch)
-		tab_scroll = float(strip["scroll"])
-		tab_max = float(strip["max_scroll"])
-		tab_band = strip["view"] as Rect2
-		items.append_array(strip["items"] as Array)
-	else:
-		tab_scroll = 0.0
-		tab_max = 0.0
-		tab_band = Rect2()
-	_tab_seen = seen_key
-	if grouped:
-		var group_strip := LeagueTableGroups.tabs(groups, str(view.get("league_tab", "")),
-			group_tab, vp, touch, tab_h, group_scroll, group_tab != _group_seen)
-		group_scroll = float(group_strip["scroll"])
-		group_max = float(group_strip["max_scroll"])
-		group_band = group_strip["view"] as Rect2
-		items.append_array(group_strip["items"] as Array)
-	else:
-		group_scroll = 0.0
-		group_max = 0.0
-		group_band = Rect2()
-	_group_seen = group_tab if grouped else ""
+	strips.apply_tabs(items, comps, show_band, detail_filter, league_tab, vp, touch)
+	strips.apply_groups(items, groups, grouped, str(view.get("league_tab", "")),
+		group_tab, vp, touch, tab_h)
 	items.append_array(LeagueTableHead.cells(places, reading == FULL, order.key, touch,
 		tab_h + group_h, order.dir, extra, base))
 	if reading == FORM:

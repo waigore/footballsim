@@ -16,7 +16,7 @@ static func build(screen: Object, state: Dictionary, rules: Dictionary) -> Dicti
 	if tab == "" or not has_comp(comps, tab):
 		tab = str(state.get("primary", "PL"))
 	if filter != "all":
-		var allowed := LeagueTableLayout.visible_comps(comps, filter)
+		var allowed := LeagueTableStrips.visible_comps(comps, filter)
 		if not allowed.is_empty() and not has_comp(allowed, tab):
 			tab = str((allowed[0] as Dictionary).get("id", tab))
 	var tables: Dictionary = state.get("tables", {})
@@ -46,7 +46,7 @@ static func build(screen: Object, state: Dictionary, rules: Dictionary) -> Dicti
 		out["markers"] = italy["markers"]
 		out["notice"] = str(italy["notice"])
 	if table_view != null:
-		out["tab_scroll"] = table_view.tab_scroll
+		out["tab_scroll"] = table_view.strips.tab_scroll
 	return out
 
 
