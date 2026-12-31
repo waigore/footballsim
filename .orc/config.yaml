@@ -61,6 +61,10 @@ providers:
       - "{workdir}"
       - -m
       - auto
+      - --reasoning-effort
+      - medium
+      - --max-turns
+      - "80"
       - --always-approve
   # Docs: https://hermes-agent.nousresearch.com/docs/reference/cli-commands — -z oneshot, --yolo, --in
   # Do not pass Hermes -w/--worktree; agent-orc owns worktrees.
@@ -72,6 +76,8 @@ providers:
       - hermes
       - -z
       - "{prompt}"
+      - --reasoning
+      - medium
       - --yolo
       - --in
       - "{workdir}"
