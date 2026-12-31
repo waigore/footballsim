@@ -221,9 +221,17 @@ const NARROW := Vector2(360, 780)
 const CACHE_DIR := "cache_test_hub_filter"
 
 
+class _FakeSave:
+	extends RefCounted
+	var fast := {}
+
+	func is_fast(competition_id: String) -> bool:
+		return bool(fast.get(competition_id, false))
+
+
 class _FakeSeason:
 	extends RefCounted
-	var save: LeagueSave = null
+	var save = null
 
 
 class Fake extends Control:
@@ -520,8 +528,8 @@ func test_the_hub_chip_doors_toggle_and_clear_the_filter() -> void:
 
 func test_a_fast_league_chip_switches_the_scope_and_full_clears_it() -> void:
 	var fake := Fake.new()
-	var save := LeagueSave.new()
-	save.detail_by = {"PL": "full", "LL": "fast"}
+	var save := _FakeSave.new()
+	save.fast = {"LL": true}
 	var holder := _FakeSeason.new()
 	holder.save = save
 	fake.season = holder

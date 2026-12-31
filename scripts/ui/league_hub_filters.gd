@@ -92,7 +92,7 @@ static func flags(view: Dictionary, plan: Array) -> Dictionary:
 		"full_rows": full_rows}
 
 
-static func select_league(state: Object, save: LeagueSave, league: String) -> void:
+static func select_league(state: Object, save: Object, league: String) -> void:
 	var filter: Dictionary = state.hub_filter
 	var next := "" if str(filter.get("league", "")) == league else league
 	filter["league"] = next
@@ -101,7 +101,7 @@ static func select_league(state: Object, save: LeagueSave, league: String) -> vo
 	state.hub_scroll = 0.0
 
 
-static func select_scope(state: Object, save: LeagueSave, scope: String) -> void:
+static func select_scope(state: Object, save: Object, scope: String) -> void:
 	var resolved := "all" if scope == "all" else "full"
 	state.set_meta("hub_scope", resolved)
 	if resolved == "full":

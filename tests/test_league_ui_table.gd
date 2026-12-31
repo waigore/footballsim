@@ -570,11 +570,13 @@ func test_phone_tables_clear_the_filter_chips_and_header_doors() -> void:
 		var rules: Rect2 = _row_item(items, "rules:open")["rect"]
 		assert_lt(detail.end.x, rules.position.x + 0.01,
 			"DETAIL collides with RULES at %s" % vp)
-		var guards: Array = [LeagueExtra.back_rect(true)]
-		var nav: Rect2 = LeagueExtra.nav_rect(vp)
-		if nav.size.x > 0.0:
+		var guards: Array = [Rect2(24.0, 6.0, 96.0, 44.0)]
+		var panel := LeaguePanel.new()
+		panel.touch = true
+		var nav: Rect2 = panel.tab_rect(vp)
+		if nav.position.x < vp.x * 0.5:
 			guards.append(nav)
-		var search: Rect2 = LeagueExtra.search_door_rect(vp)
+		var search: Rect2 = SearchBand.door_rect(vp)
 		if search.size.x > 0.0:
 			guards.append(search)
 		for raw in guards:

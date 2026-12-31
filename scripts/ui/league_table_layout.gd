@@ -39,10 +39,6 @@ const TAB_MIN_W := 44.0
 const NARROW_VP := 620.0
 const FILTER_GAP := 6.0
 const FILTER_IDS := ["all", "full", "fast"]
-const HEADER_ACTION_W := 96.0
-const HEADER_ACTION_GAP := 8.0
-const HEADER_ACTION_MIN := 44.0
-const HEADER_EDGE := 24.0
 
 
 static func chip_h(touch: bool) -> float:
@@ -51,34 +47,6 @@ static func chip_h(touch: bool) -> float:
 
 static func strip_h(vp: Vector2, has_fast: bool, touch: bool) -> float:
 	return maxf(TAB_H, chip_h(touch)) + filter_h(vp, has_fast, touch)
-
-
-static func header_actions(vp: Vector2, touch: bool, has_finals: bool) -> Dictionary:
-	var count := 3 if has_finals else 2
-	var right: float = vp.x - HEADER_EDGE
-	var guard := 0.0
-	if touch:
-		guard = LeagueExtra.back_rect(true).end.x
-		var nav: Rect2 = LeagueExtra.nav_rect(vp)
-		if nav.size.x > 0.0:
-			guard = maxf(guard, nav.end.x)
-		var search: Rect2 = LeagueExtra.search_door_rect(vp)
-		if search.size.x > 0.0:
-			guard = maxf(guard, search.end.x)
-		guard += HEADER_ACTION_GAP
-	var width := HEADER_ACTION_W
-	if guard > 0.0:
-		var room: float = right - guard
-		var fit: float = (room - HEADER_ACTION_GAP * float(count - 1)) / float(count)
-		width = clampf(fit, HEADER_ACTION_MIN, HEADER_ACTION_W)
-	var total: float = width * float(count) + HEADER_ACTION_GAP * float(count - 1)
-	var left: float = maxf(right - total, guard)
-	var y: float = LeagueExtra.back_rect(touch).position.y
-	var h: float = LeagueExtra.back_rect(touch).size.y
-	var rules := Rect2(left + total - width, y, width, h)
-	var detail := Rect2(rules.position.x - HEADER_ACTION_GAP - width, y, width, h)
-	var finals := Rect2(detail.position.x - HEADER_ACTION_GAP - width, y, width, h)
-	return {"rules": rules, "detail": detail, "finals": finals}
 
 
 static func has_fast(comps: Array) -> bool:

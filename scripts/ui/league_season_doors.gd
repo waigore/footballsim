@@ -65,12 +65,12 @@ static func press(screen: Object, id: String) -> bool:
 	return DoorRoutes.press(ROUTES, screen, id)
 
 
-static func _save(screen: Object) -> LeagueSave:
+static func _save(screen: Object) -> Object:
 	var raw: Variant = screen.get("season")
 	if not (raw is Object):
 		return null
 	var held: Variant = (raw as Object).get("save")
-	return held if held is LeagueSave else null
+	return held if held is Object else null
 
 
 static func advance_to_date(screen: Object) -> void:

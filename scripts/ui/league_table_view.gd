@@ -126,7 +126,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append({"id": "back", "kind": "button", "label": "BACK", "pinned": true,
 		"rect": LeagueExtra.back_rect(touch)})
 	var has_finals := (view.get("rules", {}) as Dictionary).has("finals")
-	var actions: Dictionary = LeagueTableLayout.header_actions(vp, touch, has_finals)
+	var actions: Dictionary = LeagueTableChrome.header_actions(vp, touch, has_finals)
 	var rules_rect: Rect2 = actions["rules"]
 	var detail_rect: Rect2 = actions["detail"]
 	items.append({"id": "detail:open", "kind": "button", "label": "DETAIL", "pinned": true,
