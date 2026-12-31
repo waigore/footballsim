@@ -12,7 +12,26 @@ static func outcome_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	metrics.position -= rect.position
 	_paint_route(panel, item, route, sold)
 	_paint_metrics(panel, item, metrics, sold)
+	_paint_outcome_rationale(panel, rect, item, sold)
 	_paint_body(panel, rect, item, sold)
+
+
+static func _paint_outcome_rationale(panel: Panel, rect: Rect2, item: Dictionary,
+		sold: bool) -> void:
+	var label := panel.get_node("Rationale") as Label
+	var text := str(item.get("rationale", ""))
+	label.visible = sold and text != ""
+	if not label.visible:
+		return
+	var local: Rect2 = item.get("rationale_rect", Rect2())
+	local.position -= rect.position
+	WikiText.style(label, &"meta", false,
+		UiTheme.color(&"soft"))
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.clip_text = false
+	label.text = text
+	label.position = local.position
+	label.size = local.size
 
 
 static func _paint_route(panel: Panel, item: Dictionary, route: Rect2, sold: bool) -> void:
@@ -170,6 +189,8 @@ static func make_outcome(parent: Control, index: int) -> Panel:
 	WikiText.label(panel, "Delta", MarketBoardLayout.METRICS_SIZE, true,
 		UiTheme.color(&"gold"))
 	WikiText.label(panel, "Body", MarketBoardLayout.METRICS_SIZE, false,
+		UiTheme.color(&"soft"))
+	WikiText.label(panel, "Rationale", MarketBoardLayout.METRICS_SIZE, false,
 		UiTheme.color(&"soft"))
 	parent.add_child(panel)
 	return panel

@@ -60,6 +60,14 @@ static func _card(key: String, rows: Array, context: Dictionary) -> Dictionary:
 		_push_club(clubs, str((row as Dictionary).get("other_club_id", "")))
 	var first: Dictionary = rows[0]
 	var card_id := int(first.get("id", 0))
+	var rationale_raw := ""
+	if kind == "war":
+		rationale_raw = str(((context.get("wars", {}) as Dictionary).get(ref_id, {})
+			as Dictionary).get("rationale", ""))
+	elif kind == "deal":
+		rationale_raw = str(((context.get("deals", {}) as Dictionary).get(ref_id, {})
+			as Dictionary).get("rationale", ""))
+	var rationale := MarketRationaleCopy.compact(rationale_raw)
 	for row in rows:
 		card_id = mini(card_id, int((row as Dictionary).get("id", 0)))
 	var door := ""
@@ -73,7 +81,8 @@ static func _card(key: String, rows: Array, context: Dictionary) -> Dictionary:
 		"club_name": buyer_name if buyer_name != "" else seller_name,
 		"other_club_id": seller_id, "other_club_name": seller_name,
 		"club_ids": clubs, "headline": player_name.to_upper(), "detail": outcome,
-		"outcome": outcome, "player_id": player_id, "player_name": player_name,
+		"outcome": outcome, "rationale": rationale, "player_id": player_id,
+		"player_name": player_name,
 		"seller_id": seller_id, "seller_name": seller_name,
 		"buyer_id": buyer_id, "buyer_name": buyer_name,
 		"saga": true, "saga_key": key, "sort_key": key,

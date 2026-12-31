@@ -51,6 +51,7 @@ var report_back := "hub"
 var market_pages := {}
 var war_pick := ""
 var war_more := false
+var war_rationale := ""
 var loan_pick := ""
 var market_notice := ""
 var market_notice_day := ""
@@ -60,6 +61,7 @@ func clear_market() -> void:
 	market_pages = {}
 	war_pick = ""
 	war_more = false
+	war_rationale = ""
 	loan_pick = ""
 	market_notice = ""
 	market_notice_day = ""

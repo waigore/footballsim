@@ -1,0 +1,576 @@
+extends GdToolsTest
+
+const DATE := "2026-08-20"
+const SEED := 6150
+
+var opened: Array = []
+
+
+func before_all() -> void:
+	TestMarketFixture.open("market_rationale_ui", SEED)
+
+
+func after_all() -> void:
+	MarketProspects.reset()
+	TestMarketFixture.close_all(opened)
+
+
+func _fresh(name: String):
+	var season = TestMarketFixture.fresh(name)
+	assert_not_null(season, "%s was not restored" % name)
+	opened.append(season)
+	MarketNeeds.invalidate()
+	PLDatabase.execute("DELETE FROM club_link;")
+	PLDatabase.execute("DELETE FROM market_shed;")
+	return season
+
+
+func _club(index: int = 0) -> String:
+	return str(PLDatabase.row( "SELECT c.id FROM club c WHERE c.competition_id = 'PL' AND c.stub = 0 " + "AND EXISTS (SELECT 1 FROM player p WHERE p.club_id = c.id) ORDER BY c.id " + "LIMIT 1 OFFSET ?;", [index]).get("id", ""))
+
+
+func _player_at(club_id: String) -> String:
+	return str(PLDatabase.row( "SELECT id FROM player WHERE club_id = ? AND roster = 'senior' " + "ORDER BY ovr DESC, id LIMIT 1;", [club_id]).get("id", ""))
+
+
+func _wage(player_id: String) -> int:
+	return maxi(int(MarketContracts.active_of_player(player_id).get("wage", 5000)), 5000)
+
+
+func _terms(player_id: String, fee: int, rationale: String) -> Dictionary:
+	return {"kind": "permanent", "fee": fee, "wage": _wage(player_id), "years": 3,
+		"agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0, "rationale": rationale}
+
+
+func _raw(track: String, buyer: String, player: String, fee: int = 6_000_000,
+		extra: Dictionary = {}) -> String:
+	var raw := MarketRationale.build(track, buyer, player, DATE, fee, _wage(player), extra)
+	assert_false(MarketRationale.is_empty(raw), "the %s rationale did not build" % track)
+	return raw
+
+
+func _snapshot(track: String) -> Dictionary:
+	var snap := {
+		"v": 1, "track": track,
+		"player": {"pos": "CM", "group": "MID", "age": 18, "ovr": 68, "pot": 84,
+			"value": 45_000_000, "ask": 51_500_000, "listed": false},
+		"buyer_group": {"group": "MID", "league_median": 76, "depth": 7, "required": 6,
+			"best_ovr": 72, "severity": 0.0, "incumbents": [
+				{"id": "p1", "name": "Pedri", "pos": "CM", "age": 23, "ovr": 88},
+				{"id": "p2", "name": "De Jong", "pos": "CM", "age": 29, "ovr": 86}]},
+		"finance": {"budget_before": 120_000_000, "fee": 59_200_000, "budget_share_pct": 49,
+			"wage_room_before": 18_460_000, "weekly_wage": 62_000},
+	}
+	match track:
+		"prospect":
+			snap["prospect"] = {"pot_gap": 9, "weight_kind": "corridor", "weight": 1.5}
+			snap["buyer_group"]["league_median"] = 75
+		"squad_depth":
+			snap["buyer_group"]["depth"] = 5
+		"quality_upgrade":
+			snap["buyer_group"]["depth"] = 7
+			snap["buyer_group"]["league_median"] = 76
+		"shed_target":
+			snap["buyer_group"]["depth"] = 5
+			snap["player"]["listed"] = true
+		"dev_loan":
+			snap["loan"] = {"why": "surplus", "parent_median": 72, "linked_feeder": true}
+		"option_exercise":
+			snap["loan"] = {"kind": "option", "trigger_kind": "appearances_n"}
+	return snap
+
+
+func _raw_of(snap: Dictionary) -> String:
+	return JSON.stringify(snap)
+
+
+func _items_of(items: Array, kind: String) -> Array:
+	var out: Array = []
+	for item in items:
+		if str((item as Dictionary).get("kind", "")) == kind:
+			out.append(item)
+	return out
+
+
+func _item_with_id(items: Array, key: String) -> Dictionary:
+	for item in items:
+		if str((item as Dictionary).get("id", "")) == key:
+			return item
+	return {}
+
+
+func _bubble(items: Array, bid_id: String) -> Dictionary:
+	for item in items:
+		if str((item as Dictionary).get("kind", "")) != "bubble":
+			continue
+		var row: Dictionary = (item as Dictionary).get("row", {})
+		if str(row.get("id", "")) == bid_id:
+			return item
+	return {}
+
+
+func _note(items: Array, text: String) -> Dictionary:
+	for item in items:
+		if str((item as Dictionary).get("kind", "")) == "note" \
+				and str((item as Dictionary).get("label", "")) == text:
+			return item
+	return {}
+
+
+func test_every_track_reads_in_plain_english_without_raw_codes() -> void:
+	var expected := {
+		"prospect": "Prospect target · POT 84 (+9 vs league median) · Transfer corridor",
+		"squad_depth": "Squad depth needed · 5/6 midfielders (best 72)",
+		"quality_upgrade": "Quality upgrade · Midfielders best 72 vs league median 76",
+		"first_option": "First-option match · Affiliated parent club right",
+		"shed_target": "Listed target · Seller marked available (5/6 midfielders)",
+		"dev_loan": "Development loan · Surplus U21 minutes",
+		"option_exercise": "Loan buy-out · Option exercised",
+		"free_agent_topup": "Free-agent cover · Matchday squad floor",
+	}
+	for track in expected:
+		var raw := _raw_of(_snapshot(track))
+		var line := MarketRationaleCopy.compact(raw)
+		assert_eq(line, str(expected[track]), "the %s copy drifted" % track)
+		assert_false(line.contains("<null>"), "%s rendered a null" % track)
+		for code in ["squad_depth", "quality_upgrade", "first_option", "shed_target",
+				"dev_loan", "option_exercise", "free_agent_topup", "multi_club",
+				"scouting_pact", "appearances_n"]:
+			assert_false(line.contains(code), "%s leaked the raw code %s" % [track, code])
+		var sections := MarketRationaleCopy.sections(raw)
+		assert_eq(sections.size(), 4, "%s did not build four sections" % track)
+	var prospect := MarketRationaleCopy.sections(_raw_of(_snapshot("prospect")))
+	var trigger_lines: Array = (prospect[0] as Dictionary).get("lines", [])
+	assert_true(str(trigger_lines[0]).contains("POT 84 (+9 vs league median 75)"), "the prospect trigger lost the median")
+	assert_true(str(trigger_lines[1]).contains("Transfer corridor (1.5x weight)"), "the prospect trigger lost the scouting source")
+	var player_lines: Array = (prospect[1] as Dictionary).get("lines", [])
+	assert_true(str(player_lines[0]).contains("Val %s" % MarketCurrency.format(45_000_000)), "the player block lost the valuation")
+	assert_true(str(player_lines[0]).contains("Seller Ask %s" % MarketCurrency.format(51_500_000)), "the player block lost the seller ask")
+	var group_lines: Array = (prospect[2] as Dictionary).get("lines", [])
+	assert_true(str(group_lines[0]).contains("Need None"), "the group lost its severity band")
+	assert_true(str(group_lines[1]).contains("Pedri (CM, 23, 88)"), "the incumbents lost their line")
+	var finance_lines: Array = (prospect[3] as Dictionary).get("lines", [])
+	assert_true(str(finance_lines[0]).contains("Offer %s (49%% of budget)" % MarketCurrency.format(59_200_000)), "the finance offer lost its budget share")
+	assert_true(str(finance_lines[1]).contains("Wage room %s/wk" % MarketCurrency.format(355_000)), "the wage room did not read weekly")
+	assert_true(str(finance_lines[1]).contains("Offered %s/wk" % MarketCurrency.format(62_000)), "the offered wage did not read weekly")
+	var current := MarketRationaleCopy.sections(_raw_of(_snapshot("prospect")), 70_000_000)
+	assert_true(str(((current[3] as Dictionary).get("lines", []) as Array)[0]).contains( "Current bid %s" % MarketCurrency.format(70_000_000)), "the raised bid did not show its current fee")
+	var uncapped := _snapshot("squad_depth")
+	uncapped["finance"]["wage_room_before"] = -1
+	var uncapped_lines: Array = ( MarketRationaleCopy.sections(_raw_of(uncapped))[3] as Dictionary).get("lines", [])
+	assert_true(str(uncapped_lines[1]).contains("Wage room Uncapped"), "an uncapped wage budget did not read Uncapped")
+
+
+func test_weight_sources_and_severity_bands_read_in_plain_english() -> void:
+	var sources := {"multi_club": "Multi-club feeder", "affiliation": "Affiliated feeder",
+		"scouting_pact": "Scouting pact", "corridor": "Transfer corridor",
+		"base": "General scouting"}
+	for kind in sources:
+		assert_eq(MarketRationaleCopy.weight_source(str(kind)), str(sources[kind]), "the %s weight source drifted" % str(kind))
+		var snap := _snapshot("prospect")
+		(snap["prospect"] as Dictionary)["weight_kind"] = kind
+		var line := MarketRationaleCopy.compact(_raw_of(snap))
+		if kind == "base":
+			assert_false(line.contains("General scouting"), "the base source was appended to the compact line")
+		else:
+			assert_true(line.ends_with(str(sources[kind])), "the %s source was not appended" % str(kind))
+	assert_eq(MarketRationaleCopy.severity_band(0.0), "None", "zero severity drifted")
+	assert_eq(MarketRationaleCopy.severity_band(0.24), "Low", "low severity drifted")
+	assert_eq(MarketRationaleCopy.severity_band(0.49), "Moderate", "moderate severity drifted")
+	assert_eq(MarketRationaleCopy.severity_band(0.74), "High", "high severity drifted")
+	assert_eq(MarketRationaleCopy.severity_band(0.75), "Urgent", "urgent severity drifted")
+	assert_eq(MarketRationaleCopy.subtitle(_raw_of(_snapshot("prospect"))), "CM · AGE 18 · OVR 68 · POT 84", "the player subtitle drifted")
+	assert_eq(MarketRationaleCopy.subtitle({"pos": "ST", "age": 24, "ovr": 77, "pot": 0}), "ST · AGE 24 · OVR 77", "an unavailable potential was not omitted")
+	assert_eq(MarketRationaleCopy.subtitle({"age": 24}), "", "a player without a pos read text")
+
+
+func test_safe_parsing_omits_malformed_and_legacy_rationales() -> void:
+	for raw in ["", "{}", "x", "[]", "{\"v\":2,\"track\":\"prospect\"}",
+			"{\"v\":1,\"track\":\"mystery\"}"]:
+		assert_true(MarketRationaleCopy.parse(raw).is_empty(), "the malformed rationale parsed: %s" % raw)
+		assert_eq(MarketRationaleCopy.compact(raw), "", "a malformed rationale rendered copy")
+		assert_true(MarketRationaleCopy.sections(raw).is_empty(), "a malformed rationale rendered sections")
+	assert_eq(MarketRationaleCopy.compact({}), "", "an empty dictionary rendered copy")
+	var snap := _snapshot("option_exercise")
+	(snap["loan"] as Dictionary)["kind"] = "obligation"
+	assert_eq(MarketRationaleCopy.compact(_raw_of(snap)), "Loan buy-out · Mandatory obligation", "an obligation buy-out lost its wording")
+	(snap["loan"] as Dictionary)["kind"] = "option"
+	assert_eq(MarketRationaleCopy.compact(_raw_of(snap)), "Loan buy-out · Option exercised", "an option buy-out lost its wording")
+	var loan := _snapshot("dev_loan")
+	(loan["loan"] as Dictionary)["why"] = "non_eu"
+	assert_eq(MarketRationaleCopy.compact(_raw_of(loan)), "Development loan · Non-EU quota relief", "a non-EU loan lost its wording")
+
+
+func test_the_war_view_and_sheet_show_subtitle_rationale_toggle_and_breakdown() -> void:
+	var season = _fresh("war_rationale_ui")
+	var seller := _club(0)
+	var buyer := _club(1)
+	var rival := _club(2)
+	var player := _player_at(seller)
+	var raw_a := _raw("prospect", buyer, player, 6_000_000)
+	var raw_b := _raw("squad_depth", rival, player, 7_500_000)
+	var opened_war := MarketWars.open(season.save, buyer, player, _terms(player, 6_000_000, raw_a), DATE)
+	assert_true(bool(opened_war.get("ok", false)), "the probe war did not open")
+	var war_id := str(opened_war.get("war", ""))
+	var joined := MarketWars.join(war_id, rival, _terms(player, 7_500_000, raw_b), DATE)
+	assert_true(bool(joined.get("ok", false)), "the rival did not join the probe war")
+	var bid_a := str(MarketWarRecords.active_bid(war_id, buyer).get("id", ""))
+	var bid_b := str(MarketWarRecords.active_bid(war_id, rival).get("id", ""))
+	var screen := TestRationaleScreen.new(season)
+	screen.war_id = war_id
+	var view := LeagueMarketWarView.war(screen)
+	assert_eq(str(view.get("player_subtitle", "")), MarketRationaleCopy.subtitle(raw_a), "the war lost its player subtitle")
+	assert_false(str(view.get("player_subtitle", "")).contains("POT 0"), "the subtitle printed an unavailable potential")
+	var compact_a := MarketRationaleCopy.compact(raw_a)
+	var compact_b := MarketRationaleCopy.compact(raw_b)
+	var sheet := LeagueWarSheet.new()
+	var items: Array = sheet.layout(Vector2(1600, 900), view)
+	var subtitle := _note(items, str(view.get("player_subtitle", "")))
+	assert_false(subtitle.is_empty(), "the wide sheet lost the player subtitle")
+	var bubble_a := _bubble(items, bid_a)
+	assert_false(bubble_a.is_empty(), "the wide sheet lost the buyer bubble")
+	assert_eq(str(bubble_a.get("rationale", "")), compact_a, "the bid bubble lost the compact rationale")
+	var rect_a: Rect2 = bubble_a["rect"]
+	var extra := MarketBoardLayout.card_extra(compact_a, rect_a.size.x, true)
+	assert_almost_eq(rect_a.size.y, MarketBoardLayout.card_height(LeagueWarSheet.BUBBLE_H, false, extra), 0.01, "the bid bubble did not grow for its rationale")
+	var toggle := _item_with_id(items, "war:rationale:" + bid_a)
+	assert_false(toggle.is_empty(), "the wide sheet lost the inline scouting toggle")
+	assert_eq(str(toggle.get("label", "")), "SCOUTING", "the toggle lost its label")
+	assert_gte((toggle["rect"] as Rect2).size.x, 44.0, "the toggle is narrower than 44")
+	assert_almost_eq((toggle["rect"] as Rect2).size.y, rect_a.size.y, 0.01, "the inline toggle does not match its card height")
+	var force := _item_with_id(items, MarketMenu.ACT + "forcewar")
+	var block := _item_with_id(items, MarketMenu.ACT + "blockwar")
+	assert_false(force.is_empty(), "FORCE WINNER vanished from the open war")
+	assert_false(block.is_empty(), "BLOCK WINDOW vanished from the open war")
+	assert_true(LeagueMarketDoors.press(screen, "war:rationale:" + bid_a), "the scouting toggle door was refused")
+	assert_eq(str(screen.state.war_rationale), bid_a, "the scouting toggle did not open")
+	var opened_view := LeagueMarketWarView.war(screen)
+	assert_eq(str(opened_view.get("rationale_open", "")), bid_a, "the war view lost its open rationale")
+	var expanded: Array = sheet.layout(Vector2(1600, 900), opened_view)
+	var panels := _items_of(expanded, "rationale")
+	assert_eq(panels.size(), 1, "the open war showed the wrong number of panels")
+	var panel: Dictionary = panels[0]
+	assert_eq(str(panel.get("raw", "")), raw_a, "the war panel read the wrong snapshot")
+	assert_eq(int(panel.get("current_fee", 0)), 6_000_000, "the panel lost the current fee")
+	var panel_rect: Rect2 = panel["rect"]
+	assert_almost_eq(panel_rect.size.y, MarketRationalePanel.height_for(panel, panel_rect.size.x), 0.01, "the war panel height drifted from its section content")
+	var expanded_toggle := _item_with_id(expanded, "war:rationale:" + bid_a)
+	assert_eq(str(expanded_toggle.get("label", "")), "HIDE", "the toggle did not say HIDE")
+	var force2 := _item_with_id(expanded, MarketMenu.ACT + "forcewar")
+	var block2 := _item_with_id(expanded, MarketMenu.ACT + "blockwar")
+	assert_false(force2.is_empty(), "FORCE WINNER vanished when the panel expanded")
+	assert_false(block2.is_empty(), "BLOCK WINDOW vanished when the panel expanded")
+	assert_false(panel_rect.intersects(force2["rect"] as Rect2), "the scouting panel overlaps FORCE WINNER")
+	assert_false(panel_rect.intersects(block2["rect"] as Rect2), "the scouting panel overlaps BLOCK WINDOW")
+	assert_true(LeagueMarketDoors.press(screen, "war:rationale:" + bid_b), "the second bid's toggle was refused")
+	assert_eq(str(screen.state.war_rationale), bid_b, "the scouting toggle is not single-open")
+	var second: Array = sheet.layout(Vector2(1600, 900), LeagueMarketWarView.war(screen))
+	var second_panels := _items_of(second, "rationale")
+	assert_eq(second_panels.size(), 1, "two panels expanded at once")
+	assert_eq(str((second_panels[0] as Dictionary).get("raw", "")), raw_b, "the second panel read the first bid's snapshot")
+	assert_true(LeagueMarketDoors.press(screen, "war:rationale:" + bid_b), "the second toggle did not close")
+	assert_eq(str(screen.state.war_rationale), "", "the toggle did not collapse")
+	screen.state.clear_market()
+	screen.state.war_rationale = bid_a
+	screen.state.clear_market()
+	assert_eq(str(screen.state.war_rationale), "", "leaving the war kept the panel open")
+
+	var phone := TestRationaleScreen.new(season)
+	phone.war_id = war_id
+	phone.touch = true
+	phone.state.war_rationale = bid_a
+	var phone_view := LeagueMarketWarView.war(phone)
+	var phone_items: Array = sheet.layout(Vector2(913, 411), phone_view)
+	var phone_bubble := _bubble(phone_items, bid_a)
+	var phone_toggle := _item_with_id(phone_items, "war:rationale:" + bid_a)
+	assert_false(phone_toggle.is_empty(), "the phone sheet lost the scouting toggle")
+	var phone_toggle_rect: Rect2 = phone_toggle["rect"]
+	assert_gte(phone_toggle_rect.size.y, 44.0, "the phone scouting toggle is under 44 tall")
+	assert_gte(phone_toggle_rect.position.y, (phone_bubble["rect"] as Rect2).end.y, "the phone toggle sits above its bid card")
+	assert_eq(str(phone_toggle.get("label", "")), "HIDE SCOUTING BREAKDOWN", "the phone toggle lost its full label")
+	var phone_force := _item_with_id(phone_items, MarketMenu.ACT + "forcewar")
+	var phone_block := _item_with_id(phone_items, MarketMenu.ACT + "blockwar")
+	assert_gte((phone_force["rect"] as Rect2).size.y, 44.0, "the phone FORCE WINNER target is under 44 tall")
+	assert_gte((phone_block["rect"] as Rect2).size.y, 44.0, "the phone BLOCK WINDOW target is under 44 tall")
+	var phone_panels := _items_of(phone_items, "rationale")
+	assert_eq(phone_panels.size(), 1, "the phone sheet lost its scouting panel")
+	assert_false((phone_panels[0]["rect"] as Rect2).intersects(phone_force["rect"] as Rect2), "the phone panel overlaps FORCE WINNER")
+	assert_false((phone_panels[0]["rect"] as Rect2).intersects(phone_block["rect"] as Rect2), "the phone panel overlaps BLOCK WINDOW")
+
+	var board: Control = sheet.body_board()
+	add_child(board)
+	sheet.settle(phone_items, Vector2(913, 411))
+	var pooled := false
+	for child in board.get_children():
+		if child is MarketRationalePanel and (child as Control).visible:
+			pooled = true
+	assert_true(pooled, "the pooled panel did not paint")
+	board.queue_free()
+
+
+func test_a_settled_war_outcome_mirrors_the_winning_rationale_and_toggle() -> void:
+	var season = _fresh("outcome_rationale_ui")
+	var seller := _club(0)
+	var buyer := _club(1)
+	var player := _player_at(seller)
+	var raw := _raw("squad_depth", buyer, player, 6_000_000)
+	var opened_war := MarketWars.open(season.save, buyer, player, _terms(player, 6_000_000, raw), DATE)
+	assert_true(bool(opened_war.get("ok", false)), "the settled probe war did not open")
+	var war_id := str(opened_war.get("war", ""))
+	var bid_id := str(MarketWarRecords.active_bid(war_id, buyer).get("id", ""))
+	PLDatabase.execute("UPDATE market_war SET state = 'settled', winner_bid_id = ? WHERE id = ?;",
+		[bid_id, war_id])
+	PLDatabase.execute("UPDATE market_bid SET state = 'won' WHERE id = ?;", [bid_id])
+	var screen := TestRationaleScreen.new(season)
+	screen.war_id = war_id
+	var view := LeagueMarketWarView.war(screen)
+	assert_eq(str(view.get("outcome_rationale", "")), MarketRationaleCopy.compact(raw), "the sold outcome lost its compact rationale")
+	var sheet := LeagueWarSheet.new()
+	var vp := Vector2(1600, 900)
+	var items: Array = sheet.layout(vp, view)
+	var outcome := _items_of(items, "outcome")
+	assert_eq(outcome.size(), 1, "the sold outcome card vanished")
+	var outcome_item: Dictionary = outcome[0]
+	assert_eq(str(outcome_item.get("rationale", "")), MarketRationaleCopy.compact(raw), "the sold outcome card lost its rationale line")
+	var deal_h: float = LeagueWarSheet.OPEN_DEAL_H
+	var room := vp.x - SheetLane.MARGIN * 2.0 - MarketBoardLayout.PAD_X * 2.0
+	var band := MarketBoardLayout.outcome_rationale_band(MarketRationaleCopy.compact(raw), room)
+	assert_gt(band, 0.0, "the sold rationale band is empty")
+	assert_almost_eq((outcome_item["rect"] as Rect2).size.y, MarketBoardLayout.outcome_height(true, false, deal_h, band), 0.01, "the sold outcome did not grow for its rationale")
+	var winner_toggle := _item_with_id(items, "war:rationale:winner")
+	assert_false(winner_toggle.is_empty(), "the sold outcome lost its buyer toggle")
+	assert_eq(str(winner_toggle.get("label", "")), "BUYER SCOUTING BREAKDOWN", "the sold outcome toggle lost its label")
+	assert_true(LeagueMarketDoors.press(screen, "war:rationale:winner"), "the buyer scouting toggle was refused")
+	assert_eq(str(screen.state.war_rationale), "winner", "the winner toggle did not open")
+	var expanded: Array = sheet.layout(vp, LeagueMarketWarView.war(screen))
+	var panels := _items_of(expanded, "rationale")
+	assert_eq(panels.size(), 1, "the sold outcome did not expand one panel")
+	assert_eq(str((panels[0] as Dictionary).get("raw", "")), raw, "the sold panel read the wrong snapshot")
+	var timeline := items_after(expanded, "TIMELINE")
+	assert_false(timeline.is_empty(), "the sold outcome lost its timeline")
+	assert_gte((timeline["rect"] as Rect2).position.y, (panels[0]["rect"] as Rect2).end.y, "the timeline overlaps the sold scouting panel")
+
+	PLDatabase.execute("UPDATE market_war SET state = 'open', winner_bid_id = '' WHERE id = ?;",
+		[war_id])
+	PLDatabase.execute("UPDATE market_bid SET state = 'active' WHERE id = ?;", [bid_id])
+	var legacy_player := _player_at(_club(3))
+	var legacy_war := MarketWars.open(season.save, buyer, legacy_player, _war_terms_plain(legacy_player), DATE)
+	assert_true(bool(legacy_war.get("ok", false)), "the legacy probe war did not open")
+	var legacy_war_id := str(legacy_war.get("war", ""))
+	PLDatabase.execute("UPDATE market_war SET state = 'settled', winner_bid_id = (SELECT id "
+		+ "FROM market_bid WHERE war_id = ? ORDER BY id LIMIT 1) WHERE id = ?;",
+		[legacy_war_id, legacy_war_id])
+	var legacy_screen := TestRationaleScreen.new(season)
+	legacy_screen.war_id = legacy_war_id
+	var legacy := LeagueMarketWarView.war(legacy_screen)
+	assert_eq(str(legacy.get("outcome_rationale", "")), "", "a legacy settled war read rationale copy")
+	var legacy_items: Array = sheet.layout(vp, legacy)
+	var legacy_outcome: Array = _items_of(legacy_items, "outcome")
+	assert_eq(legacy_outcome.size(), 1, "the legacy settled outcome vanished")
+	assert_almost_eq(((legacy_outcome[0] as Dictionary)["rect"] as Rect2).size.y, MarketBoardLayout.outcome_height(true, false, deal_h), 0.01, "a legacy settled outcome changed its height")
+	assert_true(_item_with_id(legacy_items, "war:rationale:winner").is_empty(), "a legacy settled war rendered a scouting toggle")
+	assert_true(_items_of(legacy_items, "rationale").is_empty(), "a legacy settled war rendered scouting panels")
+
+
+func test_legacy_wars_fall_back_to_a_player_subtitle_and_keep_legacy_heights() -> void:
+	var season = _fresh("legacy_war_ui")
+	var seller := _club(0)
+	var buyer := _club(1)
+	var player := _player_at(seller)
+	var opened_war := MarketWars.open(season.save, buyer, player, _war_terms_plain(player), DATE)
+	assert_true(bool(opened_war.get("ok", false)), "the legacy war did not open")
+	var war_id := str(opened_war.get("war", ""))
+	var screen := TestRationaleScreen.new(season)
+	screen.war_id = war_id
+	var view := LeagueMarketWarView.war(screen)
+	assert_true(str(view.get("player_subtitle", "")).begins_with("CM") or str(view.get("player_subtitle", "")).contains(" · AGE "), "the legacy war showed no player subtitle")
+	var sheet := LeagueWarSheet.new()
+	var items: Array = sheet.layout(Vector2(1600, 900), view)
+	var bubble := _bubble(items, str(MarketWarRecords.active_bid(war_id, buyer).get("id", "")))
+	assert_false(bubble.is_empty(), "the legacy war lost its bubble")
+	assert_eq(str(bubble.get("rationale", "")), "", "a legacy bid showed rationale copy")
+	assert_almost_eq((bubble["rect"] as Rect2).size.y, MarketBoardLayout.card_height(LeagueWarSheet.BUBBLE_H, false), 0.01, "a legacy bid card changed its height")
+	assert_true(_items_of(items, "rationale").is_empty(), "a legacy war rendered a scouting panel")
+	for item in items:
+		if str((item as Dictionary).get("id", "")).begins_with("war:rationale:"):
+			assert_true(false, "a legacy war rendered a scouting toggle")
+
+
+func test_the_deal_inspector_briefing_and_scouting_breakdown_toggle() -> void:
+	var season = _fresh("deal_rationale_ui")
+	var seller := _club(0)
+	var buyer := _club(1)
+	var player := _player_at(seller)
+	var raw := _raw("squad_depth", buyer, player, 5_000_000)
+	var compact := MarketRationaleCopy.compact(raw)
+	var deal_id := TestRationaleScreen.sign_deal(season.save, seller, buyer, player, raw, DATE)
+	assert_true(deal_id != "", "the probe deal did not sign")
+	var screen := TestRationaleScreen.new(season)
+	screen.deal_id = deal_id
+	var view := LeagueMarketDealView.deal(screen)
+	assert_eq(str(view.get("state", "")), "signed", "the probe deal did not sign")
+	assert_eq(str(view.get("rationale_raw", "")), raw, "the deal view lost its rationale")
+	assert_eq(str(view.get("rationale", "")), compact, "the deal view lost its compact copy")
+	var buyer_name := str(view.get("to_name", ""))
+	assert_eq(str(view.get("briefing_rationale", "")), "Why %s moved: %s." % [buyer_name, compact], "the briefing rationale drifted")
+	var sheet := LeagueDealSheet.new()
+	var vp := Vector2(1600, 900)
+	var items: Array = sheet.layout(vp, view)
+	assert_false(_note(items, str(view.get("briefing_rationale", ""))).is_empty(), "the deal briefing did not show the buyer rationale")
+	var toggle := _item_with_id(items, "deal:rationale")
+	assert_false(toggle.is_empty(), "the deal inspector lost its scouting toggle")
+	assert_eq(str(toggle.get("label", "")), "SCOUTING BREAKDOWN", "the deal scouting toggle lost its label")
+	assert_true(_items_of(items, "rationale").is_empty(), "a collapsed deal showed its scouting panel")
+	assert_true(LeagueMarketDoors.press(screen, "deal:rationale"), "the deal scouting toggle was refused")
+	assert_true(bool(LeagueMarketDealView.deal(screen).get("rationale_open", false)), "the deal scouting toggle did not open")
+	var opened: Array = sheet.layout(vp, LeagueMarketDealView.deal(screen))
+	var panels := _items_of(opened, "rationale")
+	assert_eq(panels.size(), 1, "the deal inspector did not expand one panel")
+	var panel: Dictionary = panels[0]
+	assert_eq(str(panel.get("raw", "")), raw, "the deal panel read the wrong snapshot")
+	var panel_rect: Rect2 = panel["rect"]
+	assert_almost_eq(panel_rect.size.y, MarketRationalePanel.height_for(panel, panel_rect.size.x), 0.01, "the deal panel height drifted from its section content")
+	var open_toggle := _item_with_id(opened, "deal:rationale")
+	assert_eq(str(open_toggle.get("label", "")), "HIDE SCOUTING BREAKDOWN", "the open deal toggle lost its hide label")
+	assert_lt((open_toggle["rect"] as Rect2).position.y, panel_rect.position.y, "the deal panel sits above its toggle")
+	var details := _item_with_id(opened, "deal:details")
+	assert_gte((details["rect"] as Rect2).position.y, panel_rect.end.y, "the deal panel overlaps DETAILS")
+	assert_true(LeagueMarketDoors.press(screen, "deal:details"), "DETAILS was refused")
+	var both := LeagueMarketDealView.deal(screen)
+	assert_true(bool(both.get("details", false)), "DETAILS did not open")
+	assert_true(bool(both.get("rationale_open", false)), "DETAILS collapsed the scouting panel")
+	assert_true(LeagueMarketDoors.press(screen, "deal:rationale"), "the toggle did not close")
+	var closed := LeagueMarketDealView.deal(screen)
+	assert_false(bool(closed.get("rationale_open", true)), "the scouting panel did not close")
+	assert_true(bool(closed.get("details", false)), "closing scouting closed DETAILS")
+	assert_true(_items_of(sheet.layout(vp, closed), "rationale").is_empty(), "a collapsed deal still rendered a scouting panel")
+
+	var phone_items: Array = sheet.layout(Vector2(913, 411), LeagueMarketDealView.deal(screen))
+	var phone_toggle := _item_with_id(phone_items, "deal:rationale")
+	assert_gte((phone_toggle["rect"] as Rect2).size.y, 44.0, "the phone scouting toggle is under 44 tall")
+
+	var empty_checks: Dictionary = LeagueMarketDealView.deal(screen).duplicate(true)
+	empty_checks["checks"] = []
+	empty_checks["rationale_open"] = false
+	var empty_items: Array = sheet.layout(vp, empty_checks)
+	assert_false(_item_with_id(empty_items, "deal:rationale").is_empty(), "a deal with no compliance rows lost its scouting toggle")
+
+	var legacy_player := _player_at(_club(2))
+	var legacy := TestRationaleScreen.sign_deal(season.save, _club(2), _club(3), legacy_player, "", DATE)
+	assert_true(legacy != "", "the legacy probe deal did not sign")
+	var legacy_screen := TestRationaleScreen.new(season)
+	legacy_screen.deal_id = legacy
+	var legacy_view := LeagueMarketDealView.deal(legacy_screen)
+	assert_eq(str(legacy_view.get("rationale_raw", "")), "", "a legacy deal carried a rationale")
+	assert_eq(str(legacy_view.get("briefing_rationale", "")), "", "a legacy deal showed a briefing rationale")
+	var legacy_items: Array = sheet.layout(vp, legacy_view)
+	assert_true(_item_with_id(legacy_items, "deal:rationale").is_empty(), "a legacy deal rendered a scouting toggle")
+	assert_true(_items_of(legacy_items, "rationale").is_empty(), "a legacy deal rendered a scouting panel")
+	for item in legacy_items:
+		if str((item as Dictionary).get("kind", "")) == "note":
+			assert_false(str((item as Dictionary).get("label", "")).begins_with("Why "), "a legacy deal painted a reason line")
+
+
+func _war_terms_plain(player_id: String) -> Dictionary:
+	return {"kind": "permanent", "fee": 6_000_000, "wage": _wage(player_id), "years": 3,
+		"agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0}
+
+
+func items_after(items: Array, caption: String) -> Dictionary:
+	for item in items:
+		if str((item as Dictionary).get("kind", "")) == "caption" \
+				and str((item as Dictionary).get("label", "")) == caption:
+			return item
+	return {}
+
+
+func test_interest_news_saga_context_and_cards_render_the_buyer_rationale() -> void:
+	var season = _fresh("saga_rationale_ui")
+	var seller := _club(0)
+	var buyer := _club(1)
+	var player := _player_at(seller)
+	var raw_war := _raw("squad_depth", buyer, player, 6_000_000)
+	var opened_war := MarketWars.open(season.save, buyer, player, _terms(player, 6_000_000, raw_war), DATE)
+	assert_true(bool(opened_war.get("ok", false)), "the saga probe war did not open")
+	var war_id := str(opened_war.get("war", ""))
+	var war_context := LeagueInterestEvent.saga_context(["war|" + war_id])
+	var war_row: Dictionary = (war_context.get("wars", {}) as Dictionary).get(war_id, {})
+	assert_eq(str(war_row.get("rationale", "")), raw_war, "the saga context did not project the active bid rationale")
+	var deal_raw := _raw("quality_upgrade", buyer, player, 5_000_000)
+	var deal_id := TestRationaleScreen.sign_deal(season.save, seller, buyer, player, deal_raw, DATE)
+	assert_true(deal_id != "", "the saga probe deal did not sign")
+	var deal_context := LeagueInterestEvent.saga_context(["deal|" + deal_id])
+	var deal_row: Dictionary = (deal_context.get("deals", {}) as Dictionary).get(deal_id, {})
+	assert_eq(str(deal_row.get("rationale", "")), deal_raw, "the saga context did not read the deal rationale")
+	var context := {"deals": {deal_id: deal_row},
+		"wars": {war_id: {"from_club_id": seller, "buyer_id": buyer,
+			"resolved_player_id": player, "rationale": raw_war}},
+		"clubs": {seller: "Oxford United", buyer: "Barcelona"},
+		"players": {player: "Alexander Reid"}}
+	var rows := [{"id": 1, "club_id": buyer, "other_club_id": seller, "player_id": player,
+		"club_name": "Barcelona", "other_name": "Oxford United", "player_name": "Alexander Reid",
+		"subkind": "signed", "date": DATE, "payload": "{\"detail\":\"\"}", "viewed": 0}]
+	var cards := LeagueInterestNewsSagas.build({"deal|%s" % deal_id: rows}, context)
+	assert_eq(cards.size(), 1, "the saga builder lost the deal card")
+	var card: Dictionary = cards[0]
+	assert_eq(str(card.get("rationale", "")), MarketRationaleCopy.compact(deal_raw), "the transfer saga card lost the buyer rationale line")
+	var war_cards := LeagueInterestNewsSagas.build({"war|%s" % war_id: rows}, context)
+	assert_eq(str((war_cards[0] as Dictionary).get("rationale", "")), MarketRationaleCopy.compact(raw_war), "the war saga card lost the rationale line")
+	var legacy_context := context.duplicate(true)
+	(legacy_context["deals"] as Dictionary)[deal_id]["rationale"] = ""
+	var legacy_cards := LeagueInterestNewsSagas.build({"deal|%s" % deal_id: rows}, legacy_context)
+	assert_eq(str((legacy_cards[0] as Dictionary).get("rationale", "")), "", "a legacy saga card rendered rationale copy")
+	var card_width := 360.0
+	var without := (card as Dictionary).duplicate(true)
+	without["rationale"] = ""
+	var grew := InterestNewsCard.measure_saga(card, card_width) \
+		- InterestNewsCard.measure_saga(without, card_width)
+	var lines := WikiWrap.lines(UiTheme.medium(), str(card["rationale"]), InterestNewsCard.DETAIL_SIZE, maxf(card_width - InterestNewsCard.EDGE - InterestNewsCard.INSET, 80.0))
+	assert_almost_eq(grew, float(lines) * InterestNewsCard.RATIONALE_LINE, 0.01, "the saga card did not grow by the exact wrapped rationale height")
+	assert_eq(InterestNewsCard.measure_saga(without, card_width), InterestNewsCard.measure_saga(legacy_cards[0], card_width), "a legacy saga card changed its measured height")
+	var node := InterestNewsCard.new()
+	node.size = Vector2(card_width, InterestNewsCard.measure_saga(card, card_width))
+	node.show_event(card)
+	var label := node.get_node("Rationale") as Label
+	var rule := node.get_node("Rule") as ColorRect
+	assert_true(label.visible, "the saga card did not show its rationale label")
+	assert_eq(label.text, str(card["rationale"]), "the saga card lost its rationale text")
+	assert_lte(label.position.y + label.size.y, rule.position.y + 0.01, "the rationale text overlaps the saga divider")
+	var legacy_node := InterestNewsCard.new()
+	legacy_node.size = Vector2(card_width,
+		InterestNewsCard.measure_saga(legacy_cards[0], card_width))
+	legacy_node.show_event(legacy_cards[0])
+	assert_false((legacy_node.get_node("Rationale") as Label).visible, "a legacy saga card showed a rationale label")
+	node.free()
+	legacy_node.free()
+
+
+func test_the_scouting_panel_renders_four_sections_as_controls() -> void:
+	var raw := _raw_of(_snapshot("prospect"))
+	var item := {"raw": raw, "current_fee": 70_000_000}
+	for width in [900.0, 360.0]:
+		var height := MarketRationalePanel.height_for(item, width)
+		assert_gt(height, 0.0, "the scouting panel measured no height at %s" % str(width))
+		var panel := MarketRationalePanel.new()
+		panel.apply(Rect2(0, 0, width, height), item)
+		var headings: Array = []
+		var bodies: Array = []
+		for child in panel.get_children():
+			if not (child is Label) or not (child as Label).visible:
+				continue
+			var label := child as Label
+			if str(label.name).begins_with("Heading"):
+				headings.append(label.text)
+			elif str(label.name).begins_with("Body"):
+				bodies.append(label.text)
+		assert_eq(headings, ["TRIGGER", "PLAYER", "BUYER MID", "FINANCES"], "the scouting panel lost a section heading at %s" % str(width))
+		assert_eq(bodies.size(), 4, "the scouting panel lost a section body at %s" % str(width))
+		assert_true(str(bodies[0]).contains("Transfer corridor (1.5x weight)"), "the panel trigger lost its scouting source")
+		assert_true(str(bodies[2]).contains("Pedri (CM, 23, 88)"), "the panel buyer block lost its incumbents")
+		assert_true(str(bodies[3]).contains("Current bid %s" % MarketCurrency.format(70_000_000)), "the panel lost the raised bid")
+		panel.free()
+	var none := MarketRationalePanel.new()
+	none.apply(Rect2(0, 0, 400, 100), {"raw": "{}", "current_fee": 0})
+	assert_false(none.visible, "an empty rationale showed a scouting panel")
+	assert_eq(MarketRationalePanel.height_for({"raw": "{}", "current_fee": 0}, 400.0), 0.0, "an empty rationale measured a panel height")
+	none.free()

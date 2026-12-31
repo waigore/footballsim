@@ -32,6 +32,9 @@ static var ROUTES := {
 	"deal:": func(screen: Object, rest: String) -> bool:
 		open_deal(screen, rest)
 		return true,
+	"war:rationale:": func(screen: Object, rest: String) -> bool:
+		toggle_war_rationale(screen, rest)
+		return true,
 	"war:": func(screen: Object, rest: String) -> bool:
 		open_war(screen, rest)
 		return true,
@@ -219,6 +222,16 @@ static func club_of(deal: Dictionary) -> String:
 	return str((deal.get("deal", {}) as Dictionary).get("to_club_id", ""))
 
 
+static func toggle_war_rationale(screen: Object, key: String) -> void:
+	if key == "":
+		return
+	screen.state.war_rationale = "" if str(screen.state.war_rationale) == key else key
+	LeagueMarketNotice.clear(screen)
+	screen.refresh()
+	if str(screen.state.war_rationale) != "":
+		LeagueMarketScroll.reveal(screen, "war:rationale:" + key)
+
+
 static func open_war(screen: Object, war_id: String) -> void:
 	if war_id == "":
 		return
@@ -229,7 +242,7 @@ static func open_war(screen: Object, war_id: String) -> void:
 
 
 static func open_deal(screen: Object, deal_id: String) -> void:
-	if deal_id == "details" or deal_id == "trail":
+	if deal_id == "details" or deal_id == "trail" or deal_id == "rationale":
 		var deal := MarketDealRecords.load(str(screen.deal_id))
 		MarketDealCopy.toggle_panel(screen, str(deal.get("state", "")), deal_id)
 		screen.refresh()

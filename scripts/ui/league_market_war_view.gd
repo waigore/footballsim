@@ -45,6 +45,8 @@ static func war(screen: Object) -> Dictionary:
 	var state := str(war.get("state", ""))
 	var closed_at := MarketWarView.closed_date(events, war)
 	var winner := MarketWarView.winner_of(war, rows, events)
+	var winner_raw := str(_winning_bid(rows, war).get("rationale_raw", ""))
+	var player_subtitle := _subtitle(rows, player)
 	var fee: int = int(winner.get("fee", 0)) if state == MarketWars.SETTLED else 0
 	var deal_id: String = str(war.get("winner_deal_id", "")) if state == MarketWars.SETTLED else ""
 	var kind := MarketWarView.outcome_kind(state)
@@ -63,6 +65,10 @@ static func war(screen: Object) -> Dictionary:
 		"winner": winner, "winner_id": str(winner.get("id", "")),
 		"winner_name": str(winner.get("name", "")),
 		"winner_country": str(winner.get("country", "")),
+		"outcome_rationale": MarketRationaleCopy.compact(winner_raw),
+		"outcome_rationale_raw": winner_raw,
+		"player_subtitle": player_subtitle,
+		"rationale_open": str(screen.state.war_rationale),
 		"fee": fee, "ask_delta": MarketWarView.ask_delta(fee, ask)
 			if state == MarketWars.SETTLED else "",
 		"deal_id": deal_id, "can_open_deal": deal_id != "",
@@ -78,6 +84,30 @@ static func war(screen: Object) -> Dictionary:
 		"more": bool(screen.state.war_more),
 		"notice": LeagueMarketNotice.current(screen, LeagueMarketView.date(screen)),
 	}
+
+
+static func _winning_bid(rows: Array, war: Dictionary) -> Dictionary:
+	var target := str(war.get("winner_bid_id", ""))
+	for item in rows:
+		var row: Dictionary = item
+		if target != "" and str(row.get("id", "")) == target:
+			return row
+	if target != "":
+		return {}
+	for item in rows:
+		var row: Dictionary = item
+		if str(row.get("state", "")) == MarketWars.WON:
+			return row
+	return {}
+
+
+static func _subtitle(rows: Array, player: String) -> String:
+	for item in rows:
+		var row: Dictionary = item
+		var line := MarketRationaleCopy.subtitle(str(row.get("rationale_raw", "")))
+		if line != "":
+			return line
+	return MarketRationaleCopy.subtitle(DevelopmentView.card(player))
 
 
 static func _bid_rows(all_bids: Array, ranked: Array) -> Array:
@@ -120,10 +150,14 @@ static func bid_row(bid: Dictionary, rank: int, lead: bool, live: bool,
 	var fee := int(bid.get("fee", 0))
 	var score := float(bid.get("seller_score", 0.0))
 	var fee_norm: float = clampf(float(fee) / maxf(float(max_fee), 1.0), 0.0, 1.0)
+	var raw := str(bid.get("rationale", ""))
+	if MarketRationaleCopy.parse(raw).is_empty():
+		raw = ""
 	return {
 		"id": str(bid.get("id", "")), "state": str(bid.get("state", "")),
 		"buyer_id": buyer, "buyer_name": LeagueMarketView.club_name(buyer),
 		"buyer_country": EntityLabel.club_country(buyer),
 		"fee": fee, "score": score, "rank": rank, "lead": lead, "live": live,
-		"weight": fee_norm,
+		"weight": fee_norm, "rationale": MarketRationaleCopy.compact(raw),
+		"rationale_raw": raw,
 	}
