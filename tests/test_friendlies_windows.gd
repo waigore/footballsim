@@ -396,6 +396,53 @@ func test_fast_leagues_active_keep_the_guest_cap_and_avoid_fixture_clashes() -> 
 			continue
 		assert_lte(int(counts[raw_club]), Friendlies.GUEST_MAX_TIES,
 			"supply guest %s exceeded the four-tie cap" % str(raw_club))
+	var auto_fixture := {}
+	var watch_fixture := {}
+	var auto_kickoff := ""
+	for raw_pending in PLDatabase.rows(
+			"SELECT f.* FROM league_fixture f JOIN competition c ON c.id = f.competition_id "
+			+ "WHERE c.rules LIKE '%" + '"kind":"friendly"' + "%' AND f.status <> 'played' "
+			+ "ORDER BY f.kickoff, f.id;"):
+		var pending: Dictionary = raw_pending
+		var home_league := str(leagues.get(str(pending["home_club_id"]), ""))
+		var away_league := str(leagues.get(str(pending["away_club_id"]), ""))
+		if not fast.has(home_league) and not fast.has(away_league):
+			continue
+		if auto_fixture.is_empty():
+			auto_fixture = pending
+			auto_kickoff = str(pending["kickoff"])
+		elif str(pending["kickoff"]) > auto_kickoff:
+			watch_fixture = pending
+			break
+	assert_false(auto_fixture.is_empty(),
+		"no pending friendly involves a Fast guest for AUTO")
+	assert_false(watch_fixture.is_empty(),
+		"no later pending friendly involves a Fast guest for WATCH")
+	var auto_id := str(auto_fixture["id"])
+	var advances := 0
+	while str(season.save.current_date()) <= auto_kickoff and advances < 64:
+		advances += 1
+		season.advance()
+	assert_eq(str(PLDatabase.row(
+		"SELECT status FROM league_fixture WHERE id = ?;", [auto_id]).get("status", "")),
+		"played", "the Fast guest AUTO friendly stayed pending")
+	var watch_id := str(watch_fixture["id"])
+	assert_true(season.set_watch(watch_id, true), "a Fast guest friendly refused Watch")
+	var watch: Dictionary = season.start_watch(watch_id)
+	assert_eq(str(watch.get("fixture_id", "")), watch_id,
+		"the Fast guest watch did not open")
+	TestMatchEnvelope.finish_friendly(season, TestFriendliesFixture.SEED + 41,
+		str(watch["home"]), str(watch["away"]), 4, 3, 0)
+	assert_eq(str(PLDatabase.row(
+		"SELECT status FROM league_fixture WHERE id = ?;", [watch_id]).get("status", "")),
+		"played", "the watched Fast guest friendly stayed pending")
+	_assert_friendly_non_effects()
+
+
+func _assert_friendly_non_effects() -> void:
+	var found := FriendliesConstraintScopes._non_effects()
+	assert_eq(found.size(), 0,
+		"friendlies with supply guests wrote competition rows: %s" % JSON.stringify(found))
 
 
 func _create_plain(name: String, comps: Array, epoch: String, seed: int):
