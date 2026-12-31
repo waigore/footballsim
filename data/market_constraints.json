@@ -780,7 +780,7 @@
     },
     {
       "id": "C-RAT-01",
-      "text": "Every non-empty rationale stored on a bid, deal, or loan is a valid v1 snapshot: a known track, player, buyer position-group (at most four incumbents and severity in 0.0..1.0) and financial blocks within bounds, a prospect block iff the track is prospect, and a loan block matching dev_loan or option_exercise.",
+      "text": "Every non-empty rationale stored on a bid, deal, or loan is a valid v1 snapshot: a known track, player, buyer position-group (at most four incumbents and severity in 0.0..1.0) and financial blocks within bounds, a prospect block iff the track is prospect, a loan block matching dev_loan or option_exercise, and an optional release_clause block that, when present, is an object with a whole-number amount > 0, boolean met and capped flags, met == (finance.fee >= amount), and capped true only when met is true and finance.fee == amount.",
       "tiers": [
         "A",
         "B"

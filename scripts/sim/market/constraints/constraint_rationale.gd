@@ -42,6 +42,7 @@ static func problems(raw: String) -> Array:
 	out.append_array(_group_problems(snap.get("buyer_group", null)))
 	out.append_array(_finance_problems(snap.get("finance", null)))
 	out.append_array(_track_problems(snap, track))
+	out.append_array(_clause_problems(snap))
 	return out
 
 
@@ -169,6 +170,38 @@ static func _track_problems(snap: Dictionary, track: String) -> Array:
 				out.append("the loan buy-out trigger is not text")
 	elif has_loan:
 		out.append("a non-loan rationale carries a loan block")
+	return out
+
+
+static func _clause_problems(snap: Dictionary) -> Array:
+	if not snap.has("release_clause"):
+		return []
+	var value: Variant = snap.get("release_clause", null)
+	if not value is Dictionary:
+		return ["the release clause block is not an object"]
+	var block: Dictionary = value
+	var out: Array = []
+	var amount: Variant = block.get("amount", null)
+	var amount_ok := _is_int(amount) and float(amount) > 0.0
+	if not amount_ok:
+		out.append("the release clause amount is not a positive whole number")
+	var met: Variant = block.get("met", null)
+	if not (met is bool):
+		out.append("the release clause met flag is not a boolean")
+	var capped: Variant = block.get("capped", null)
+	if not (capped is bool):
+		out.append("the release clause capped flag is not a boolean")
+	var finance: Variant = snap.get("finance", null)
+	if amount_ok and finance is Dictionary:
+		var fee: Variant = (finance as Dictionary).get("fee", null)
+		if _is_int(fee):
+			var fee_int := int(fee)
+			var amount_int := int(amount)
+			if met is bool and bool(met) != (fee_int >= amount_int):
+				out.append("the release clause met flag disagrees with the fee")
+			if capped is bool and bool(capped) \
+					and (fee_int != amount_int or not (met is bool and bool(met))):
+				out.append("the release clause capped flag disagrees with the fee")
 	return out
 
 
