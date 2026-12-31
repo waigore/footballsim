@@ -438,21 +438,54 @@ func _ensure_full_clip(season: LeagueSeason) -> void:
 	season.save.ensure_open()
 	if _clip_total() > 0:
 		return
-	var full: Array = season.save.full_competition_ids()
-	if full.is_empty():
+	var fx := _clip_seed_fixture(season)
+	if fx.is_empty():
 		return
-	var marks: PackedStringArray = PackedStringArray()
-	for i in range(full.size()):
-		marks.append("?")
-	for raw in PLDatabase.rows(
-			"SELECT id, home_club_id, away_club_id, competition_id, stage, kickoff, matchday, status "
-			+ "FROM league_fixture WHERE status <> 'played' AND stage = '' "
-			+ "AND competition_id IN (" + ",".join(marks) + ") "
-			+ "ORDER BY kickoff, id LIMIT 80;",
-			full):
-		LeagueSeasonSim.fixture(season, raw as Dictionary)
-		if _clip_total() > 0:
-			return
+	var fixture := str(fx.get("id", ""))
+	var home := str(fx.get("home_club_id", ""))
+	var away := str(fx.get("away_club_id", ""))
+	if fixture == "" or home == "" or away == "":
+		return
+	var home_goals := int(fx.get("home_goals", 0))
+	var away_goals := int(fx.get("away_goals", 0))
+	if str(fx.get("status", "")) != "played" or home_goals + away_goals <= 0:
+		home_goals = 1
+		away_goals = 0
+		season.record.report.save_result(fixture, home_goals, away_goals, home, away)
+	var events: Array = season.record.report.events(fixture)
+	if _goal_event_count(events) == 0:
+		var scorer := PLDatabase.row(
+			"SELECT id, name FROM player WHERE club_id = ? ORDER BY id LIMIT 1;", [home])
+		season.record.report.add_events([{
+			"fixture_id": fixture, "minute": 20, "kind": "goal",
+			"player_id": str(scorer.get("id", "")), "club_id": home,
+			"detail": str(scorer.get("name", "")),
+		}])
+		events = season.record.report.events(fixture)
+	LeagueHighlights.store_auto(season.record, int(season.rng.seed), fixture, events, home, away)
+
+
+func _clip_seed_fixture(season: LeagueSeason) -> Dictionary:
+	var fallback := {}
+	for raw in season.record.fixtures.all():
+		var row: Dictionary = raw
+		if str(row.get("stage", "")) != "":
+			continue
+		if int(row.get("summary_only", 0)) == 1:
+			continue
+		if fallback.is_empty():
+			fallback = row
+		if str(row.get("status", "")) == "played" and int(row.get("home_goals", 0)) + int(row.get("away_goals", 0)) > 0:
+			return row
+	return fallback
+
+
+func _goal_event_count(events: Array) -> int:
+	var n := 0
+	for raw in events:
+		if str((raw as Dictionary).get("kind", "")) == "goal":
+			n += 1
+	return n
 
 
 func test_delete_all_names_the_exact_count_and_cancel_changes_nothing() -> void:
