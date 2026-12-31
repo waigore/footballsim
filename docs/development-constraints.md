@@ -14,6 +14,7 @@ the wiki page of the same name.
 | C-DEV-06 | Promotion flips membership atomically once, with a contract and registration, and refuses a re-promotion. | A, B, C |
 | C-DEV-07 | Youth intake writes academy staging, homegrown provenance and a development row, with no senior paperwork. | A, B, C |
 | C-DEV-08 | Four deterministic example curves stay identical across calls, use valid peak ages and club grades, keep 34 integer sub-stats in 1..99 with gloves frozen and under the archetype ceiling, and match `FCRatings.card` for every plotted overall. | A, B |
+| C-DEV-09 | The development projection emits the unstepped starting sub-stats, then matches 12 noiseless monthly ticks per year; free agents never grow before peak, never receive mentoring and decline at `FREE_AGENT_DOWN`; projected cards round half-up in 1..99 with gloves frozen and stored international reputation. | A, B |
 
 ## Checker
 
@@ -24,14 +25,15 @@ python tools/constraints/check.py --domain development --oracle scripts/sim/deve
 ```
 
 `DevelopmentTick.month` scans `tick` and `promote` after every month;
-`ConstraintOracles` runs `world` on `rollover`. The seeded corpus is
-`data/development_plants.json`; it holds a must-miss control.
+`ConstraintOracles` runs `world` and `projection` on `rollover`. The seeded corpus
+is `data/development_plants.json`; it holds a must-miss control.
 
 Tier C is `tools/formal/development/model.als` with one broken variant per
-modelled predicate under `tools/formal/development/broken/`. C-DEV-03 and
-C-DEV-08 stay on Tiers A + B: both are numeric identities over `FCRatings.card`,
-not structural facts. C-DEV-08's Alloy unblocker is an `ArchetypeExample`
-signature in the model. Run `python tools/formal/alloy_check.py --model
+modelled predicate under `tools/formal/development/broken/`. C-DEV-03, C-DEV-08
+and C-DEV-09 stay on Tiers A + B: they are numeric identities over
+`FCRatings.card`, not structural facts. C-DEV-08's Alloy unblocker is an
+`ArchetypeExample` signature in the model; C-DEV-09 follows the same numeric
+identity path. Run `python tools/formal/alloy_check.py --model
 tools/formal/development/model.als --broken-from data/development_plants.json`.
 
 Do not carry predicate IDs in `.gd` comments; the registry is the machine view.

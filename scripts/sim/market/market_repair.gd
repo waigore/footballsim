@@ -7,30 +7,10 @@ const PLAYABLE := 11
 
 
 static func repair(club_id: String, competition_id: String, date: String = "") -> Dictionary:
-	if club_id == "" or competition_id == "" or not MarketRegistration.available():
-		return {"ok": false, "code": "no_club"}
-	var out := {"ok": true, "club_id": club_id, "competition_id": competition_id,
-		"shed": 0, "relisted": 0, "released": 0, "blocking": "", "used": 0}
-	var shed_now := {}
-	var guard := 0
-	while over(club_id, competition_id) and guard < 64:
-		guard += 1
-		var pick := next_candidate(club_id, competition_id)
-		if pick == "":
-			out["blocking"] = MarketRepairFloors.stacking_block(club_id, competition_id)
-			break
-		if bool(shed(club_id, pick, competition_id, date).get("ok", false)):
-			out["shed"] = int(out["shed"]) + 1
-			shed_now[pick] = true
-			continue
-		break
-	out["relisted"] = relist(club_id, competition_id, date, shed_now)
-	out["used"] = MarketLists.slots_used(club_id, competition_id)
-	if over(club_id, competition_id):
-		out["ok"] = false
-		out["code"] = "provisional"
-		out["blocking"] = MarketRepairFloors.stacking_block(club_id, competition_id)
-	return out
+	var state := MarketRepairRun.begin(club_id, competition_id, date)
+	while not MarketRepairRun.step(state, -1):
+		pass
+	return state["out"]
 
 
 static func over(club_id: String, competition_id: String) -> bool:

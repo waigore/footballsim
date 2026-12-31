@@ -20,7 +20,7 @@ static func set_season(save: LeagueSave, hemisphere: String, index: int, label: 
 
 
 static func archive(season: LeagueSeason, hemisphere: String, played_index: int) -> int:
-	var comps := SeasonHemisphere.competitions(season, hemisphere)
+	var comps := SeasonCycleState.competitions(season, hemisphere)
 	return SeasonArchive.archive_cycle(season, comps, played_index)
 
 

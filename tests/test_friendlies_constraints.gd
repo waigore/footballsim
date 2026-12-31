@@ -75,13 +75,13 @@ func _probe(spec: Dictionary) -> void:
 			"%s did not trip %s: %s" % [name, str(raw_id), JSON.stringify(found)])
 
 
-func test_the_registry_reads_eight_friendlies_predicates() -> void:
+func test_the_registry_reads_every_friendlies_predicate() -> void:
 	var counts := FriendliesConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 11, "the registry should hold eleven predicates")
-	assert_eq(int(counts["checked"]), 11, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 12, "the registry should hold twelve predicates")
+	assert_eq(int(counts["checked"]), 12, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(FriendliesConstraints.checked_ids().size(), 11,
-		"the oracle checks eleven predicates")
+	assert_eq(FriendliesConstraints.checked_ids().size(), 12,
+		"the oracle checks twelve predicates")
 
 
 func test_split_scope_modules_feed_the_facade_on_a_clean_save() -> void:
@@ -106,7 +106,7 @@ func test_a_minted_multi_nation_save_is_green() -> void:
 	var report := FriendliesConstraints.scan("friendlies")
 	assert_true(bool(report.get("ok", false)),
 		"a minted season reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 11, "the clean scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 12, "the clean scan did not run every predicate")
 
 
 func test_every_plant_trips_its_predicate_and_the_control_stays_clean() -> void:
@@ -192,6 +192,18 @@ func test_an_unknown_scope_fails_closed() -> void:
 	var report := FriendliesConstraints.scan("moon")
 	assert_false(bool(report.get("ok", true)), "an unknown scope passed")
 	assert_eq(str(report.get("reason", "")), "unknown_scope", "the scan named another reason")
+
+
+func test_fast_detail_active_leagues_are_not_full_demand() -> void:
+	var season = _fresh("fast_detail_demand")
+	assert_not_null(season, "the fast-detail probe save did not open")
+	PLDatabase.execute(
+		"UPDATE save_competition SET detail = 'fast' WHERE competition_id = 'LL';")
+	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
+	var leagues := FriendliesScopeQueries.active_leagues()
+	assert_true(leagues.has("PL"), "the full-detail league dropped out of demand")
+	assert_false(leagues.has("LL"), "a fast-detail league was counted as full demand")
 
 
 func test_the_corpus_matches_the_registry() -> void:
@@ -305,4 +317,4 @@ func test_format_and_coverage_breaches_are_reported() -> void:
 	PLDatabase.execute("DELETE FROM save_competition;")
 	PLDatabase.execute("DELETE FROM save_meta WHERE key = 'competitions';")
 	report = FriendliesConstraints.scan("friendlies")
-	assert_eq(int(report.get("checked", 0)), 11, "the fallback active-league scan did not run")
+	assert_eq(int(report.get("checked", 0)), 12, "the fallback active-league scan did not run")

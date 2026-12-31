@@ -34,22 +34,59 @@ static func install(competition_id: String, groups: Array, fixtures: Array) -> v
 			group_rows.append([competition_id, LeagueGroups.letter(g), str(club)])
 	PLDatabase.insert_many("group_member", ["competition_id", "group_id", "club_id"],
 		group_rows, "REPLACE")
+	LeagueTieQuietCache.forget_groups(competition_id)
 	PLDatabase.transaction("COMMIT;")
 	LeagueInterest.note_install()
 	FixtureScheduler.settle(save)
 
 
 static func groups(competition_id: String) -> Array:
-	return LeagueGroups.groups_of(competition_id)
+	var key := "gf_groups|" + competition_id
+	if LeagueTieQuietCache.enabled:
+		var cached: Variant = LeagueTieQuietCache.lookup(key)
+		if cached is Array:
+			return (cached as Array).duplicate()
+	var fresh := LeagueGroups.groups_of(competition_id)
+	if LeagueTieQuietCache.enabled:
+		LeagueTieQuietCache.put(key, fresh.duplicate())
+	return fresh
 
 
 static func clubs(competition_id: String, group_id: String) -> Array:
-	return LeagueGroups.members(competition_id, group_id)
+	var key := "gf_members|%s|%s" % [competition_id, group_id]
+	if LeagueTieQuietCache.enabled:
+		var cached: Variant = LeagueTieQuietCache.lookup(key)
+		if cached is Array:
+			return (cached as Array).duplicate()
+	var fresh := LeagueGroups.members(competition_id, group_id)
+	if LeagueTieQuietCache.enabled:
+		LeagueTieQuietCache.put(key, fresh.duplicate())
+	return fresh
+
+
+static func group_of(competition_id: String, club_id: String) -> String:
+	if LeagueTieQuietCache.enabled:
+		var key := "gf_group_of_map|" + competition_id
+		var cached: Variant = LeagueTieQuietCache.lookup(key)
+		if not (cached is Dictionary):
+			cached = {}
+			for row in PLDatabase.rows(
+					"SELECT club_id, group_id FROM group_member WHERE competition_id = ? "
+					+ "ORDER BY club_id;", [competition_id]):
+				(cached as Dictionary)[str(row["club_id"])] = str(row["group_id"])
+			LeagueTieQuietCache.put(key, cached)
+		return str((cached as Dictionary).get(club_id, ""))
+	return LeagueGroups.group_of(competition_id, club_id)
 
 
 static func table(competition_id: String, group_id: String) -> Array:
+	var key := "group_table|%s|%s" % [competition_id, group_id]
+	if LeagueTieQuietCache.enabled:
+		var cached: Variant = LeagueTieQuietCache.lookup(key)
+		if cached is Array:
+			return (cached as Array).duplicate(true)
 	var rules := {"win_points": 3, "draw_points": 1}
-	var rankings := _rankings()
+	var rankings := rankings()
 	var fixtures := PLDatabase.rows(
 		"SELECT home_club_id, away_club_id, home_goals, away_goals FROM league_fixture "
 		+ "WHERE competition_id = ? AND stage = ? AND status = 'played';",
@@ -58,7 +95,7 @@ static func table(competition_id: String, group_id: String) -> Array:
 	for row in fixtures:
 		var away := str(row["away_club_id"])
 		away_gf[away] = int(away_gf.get(away, 0)) + int(row["away_goals"])
-	return LeagueStandings.table_from_fixtures(clubs(competition_id, group_id), fixtures,
+	var out := LeagueStandings.table_from_fixtures(clubs(competition_id, group_id), fixtures,
 		rules, false,
 		func(a: Dictionary, b: Dictionary) -> bool:
 			var ao := int(away_gf.get(str(a["club_id"]), 0))
@@ -70,6 +107,20 @@ static func table(competition_id: String, group_id: String) -> Array:
 			if not is_equal_approx(ra, rb):
 				return ra > rb
 			return LeagueStandings.by_club_id(a, b))
+	if LeagueTieQuietCache.enabled:
+		LeagueTieQuietCache.put(key, out.duplicate(true))
+	return out
+
+
+static func rankings() -> Dictionary:
+	if LeagueTieQuietCache.enabled:
+		var cached: Variant = LeagueTieQuietCache.lookup("conmebol_ranking")
+		if cached is Dictionary:
+			return cached
+	var fresh := _rankings()
+	if LeagueTieQuietCache.enabled:
+		LeagueTieQuietCache.put("conmebol_ranking", fresh)
+	return fresh
 
 
 static func _rankings() -> Dictionary:

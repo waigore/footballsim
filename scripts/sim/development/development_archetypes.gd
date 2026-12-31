@@ -25,9 +25,9 @@ const SPECS := {
 	},
 	"late_bloomer": {
 		"name": "LATE BLOOMER", "tag": "LATE PEAK", "phase": "GROWING · LATE PEAK",
-		"title": "LATE BLOOMER · LATE PEAK", "start_age": 18.0, "now_age": 24.0,
-		"end_age": 37.0, "peak_age": 31.5, "grade": 4, "mentored": true,
-		"seed": 3103, "start_level": 65, "ceiling_level": 80,
+		"title": "LATE BLOOMER · LATE PEAK", "start_age": 21.0, "now_age": 24.0,
+		"end_age": 37.0, "peak_age": 31.5, "grade": 2, "mentored": false,
+		"seed": 3103, "start_level": 65, "ceiling_level": 84,
 	},
 	"declining_veteran": {
 		"name": "DECLINING VETERAN", "tag": "PAST PEAK", "phase": "DECLINING · PAST PEAK",
@@ -133,12 +133,11 @@ static func _build(key: String) -> Dictionary:
 		var point_data: Dictionary = raw_point
 		var age := float(point_data.get("age", start_age))
 		var float_subs: Dictionary = point_data.get("subs", {})
-		var int_subs := {}
-		for raw_stat in float_subs:
+		var int_subs := DevelopmentCurve.round_subs(float_subs)
+		for raw_stat in int_subs:
 			var stat := str(raw_stat)
-			var value := clampi(FCRatings.half_up(float(float_subs[stat])), 1, 99)
 			var cap := int((spec["ceiling"] as Dictionary).get(stat, 99))
-			int_subs[stat] = mini(value, cap)
+			int_subs[stat] = mini(int(int_subs[stat]), cap)
 		var ovr := int(FCRatings.card(int_subs, ROLE, 1)["ovr"])
 		var point := {"age": age, "ovr": ovr, "subs": int_subs}
 		points.append(point)

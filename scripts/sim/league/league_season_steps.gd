@@ -19,6 +19,7 @@ static func begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	var custom := LeagueSeasonCustom.prepare(ctx)
 	if not bool(custom.get("ok", false)):
 		return {"ok": false, "error": str(custom.get("error", ""))}
+	NewsIngest.quiet = true
 	var wanted: Array = known_competitions(custom["shipped"])
 	ctx["wanted"] = wanted
 	var regions := regions_of(wanted)
@@ -28,19 +29,32 @@ static func begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	for i in range(wanted.size()):
 		var index := i
 		var cid := str(wanted[i])
-		job.push(func() -> Dictionary: return LeagueSeasonFixtureSteps.build_for_context(
-			ctx, cid, index))
+		job.push(func() -> Dictionary: return _build(ctx, cid, index))
 	job.push(func() -> Dictionary: return SeasonMidseasonSeedScores.collect(ctx))
 	job.push(func() -> Dictionary: return _open_save(ctx, job))
 	return {"ok": true}
 
 
+static func _build(ctx: Dictionary, cid: String, index: int) -> Dictionary:
+	var out := LeagueSeasonFixtureSteps.build_for_context(ctx, cid, index)
+	if not bool(out.get("ok", true)):
+		NewsIngest.quiet = false
+	return out
+
+
 static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
-	var save := SeasonBootstrap.create(str(ctx["name"]), ctx["rules_map"], int(ctx["seed"]),
-		ctx["wanted"], "building", ctx["placements"], ctx["custom_competitions"])
-	if save == null:
-		return _fail(ctx, LeagueSave.last_error if LeagueSave.last_error != "" \
-			else "The season could not be created.")
+	var boot: Dictionary = ctx.get("bootstrap_state", {})
+	if boot.is_empty():
+		boot = SeasonBootstrapRun.begin(str(ctx["name"]), ctx["rules_map"], int(ctx["seed"]),
+			ctx["wanted"], "building", ctx["placements"], ctx["custom_competitions"])
+		ctx["bootstrap_state"] = boot
+		return {"ok": true, "again": true}
+	if not SeasonBootstrapRun.step(boot, LeagueBusyJob.BUDGET_USEC):
+		return {"ok": true, "again": true}
+	ctx.erase("bootstrap_state")
+	if not bool(boot.get("ok", true)):
+		return _fail(ctx, str(boot.get("error", "The season could not be created.")))
+	var save: LeagueSave = boot["save"]
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	ctx["slug"] = save.slug
 	PLDatabase.defer_schedule = true
@@ -165,10 +179,29 @@ static func _finish(ctx: Dictionary) -> Dictionary:
 	var season: LeagueSeason = ctx["season"]
 	var save := season.save
 	PLDatabase.defer_schedule = false
-	var fixed := FixtureScheduler.apply(save)
-	LeagueInterest.resync()
-	FixturesConstraints.scan("fixtures")
-	InterestConstraints.scan("interest")
+	var phase := int(ctx.get("finish_phase", 0))
+	if phase == 0:
+		var sched: Dictionary = ctx.get("sched_state", {})
+		if sched.is_empty():
+			sched = FixtureSchedulerStep.begin(save)
+			ctx["sched_state"] = sched
+			return {"ok": true, "again": true}
+		if not FixtureSchedulerStep.step(sched, LeagueBusyJob.BUDGET_USEC):
+			return {"ok": true, "again": true}
+		ctx.erase("sched_state")
+		ctx["finish_fixed"] = sched["out"]
+		ctx["finish_phase"] = 1
+		return {"ok": true, "again": true}
+	var fixed: Dictionary = ctx.get("finish_fixed", {})
+	if phase == 1:
+		LeagueInterest.resync()
+		FixturesConstraints.scan("fixtures")
+		ctx["finish_phase"] = 2
+		return {"ok": true, "again": true}
+	if phase == 2:
+		InterestConstraints.scan("interest")
+		ctx["finish_phase"] = 3
+		return {"ok": true, "again": true}
 	if not (fixed.get("conflicts", []) as Array).is_empty():
 		ctx["schedule_conflict"] = fixed.get("conflicts", [])
 	var align: Variant = ctx.get("alignment", {})
@@ -189,12 +222,14 @@ static func _finish(ctx: Dictionary) -> Dictionary:
 			save.set_matchday(season.matchday_of(str(earliest["d"])))
 	save.set_status("in_progress")
 	PLDatabase.transaction("COMMIT;")
+	NewsIngest.quiet = false
 	LeagueSeasonCore.active = season
 	return {"ok": true, "result": season}
 
 
 static func abort_create(ctx: Dictionary) -> void:
 	PLDatabase.defer_schedule = false
+	NewsIngest.quiet = false
 	LeagueSave.close()
 	if str(ctx.get("slug", "")) != "":
 		LeagueSaveCatalog.remove(str(ctx["slug"]))

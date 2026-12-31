@@ -110,7 +110,7 @@ static func _sud_r16(season: LeagueSeason) -> Array:
 		return []
 	var rows: Array = []
 	for club in kopo:
-		var group := LeagueGroups.group_of("SUD", str(club))
+		var group := LeagueGroupFixtures.group_of("SUD", str(club))
 		rows.append({"club": str(club),
 			"group": ("SUD:%s" % group) if group != "" else ""})
 	var order := _derange(rows, winners, season.save, "conmebol-sud-r16")
@@ -216,7 +216,4 @@ static func _rng(save: LeagueSave, salt: String) -> RandomNumberGenerator:
 
 
 static func _scores() -> Dictionary:
-	var out := {}
-	for row in PLDatabase.rows("SELECT club_id, score FROM conmebol_club_ranking;"):
-		out[str(row["club_id"])] = float(row["score"])
-	return out
+	return LeagueGroupFixtures.rankings()

@@ -22,16 +22,20 @@ static func comp_fixtures(cid: String) -> Array:
 
 static func active_leagues() -> Array:
 	var out: Array = []
+	var has_rows := false
 	for row in PLDatabase.rows(
-			"SELECT competition_id FROM save_competition WHERE active = 1 "
+			"SELECT competition_id, detail FROM save_competition WHERE active = 1 "
 			+ "ORDER BY position, competition_id;"):
+		has_rows = true
+		if str(row.get("detail", "full")) == "fast":
+			continue
 		out.append(str(row["competition_id"]))
-	if out.is_empty():
+	if not has_rows:
 		var meta := PLDatabase.row("SELECT value FROM save_meta WHERE key = 'competitions';")
 		for part in str(meta.get("value", "")).split(",", false):
 			if part != "":
 				out.append(part)
-	if out.is_empty():
+	if not has_rows and out.is_empty():
 		for row in PLDatabase.rows("SELECT id, rules FROM competition ORDER BY rowid;"):
 			var parsed: Variant = JSON.parse_string(str(row.get("rules", "{}")))
 			if parsed is Dictionary \
@@ -49,6 +53,21 @@ static func active_clubs() -> Array:
 			"SELECT id FROM club WHERE stub = 0 AND", "competition_id", leagues,
 			" ORDER BY id;"):
 		out.append(str(row["id"]))
+	return out
+
+
+static func non_stub_clubs() -> Dictionary:
+	var out := {}
+	for row in PLDatabase.rows(
+			"SELECT id, competition_id FROM club WHERE stub = 0 ORDER BY id;"):
+		out[str(row["id"])] = str(row["competition_id"])
+	return out
+
+
+static func club_leagues() -> Dictionary:
+	var out := {}
+	for row in PLDatabase.rows("SELECT id, competition_id FROM club ORDER BY id;"):
+		out[str(row["id"])] = str(row["competition_id"])
 	return out
 
 

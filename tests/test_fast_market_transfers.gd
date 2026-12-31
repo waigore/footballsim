@@ -315,6 +315,8 @@ func test_the_checkpoint_stays_inside_the_query_budget() -> void:
 	var elapsed := float(Time.get_ticks_usec() - started) / 1000.0
 	assert_gt(int(out.get("moved", 0)), 0, "the budget checkpoint moved no players")
 	assert_lte(spent, 10, "the checkpoint spent %d queries" % spent)
+	if GdToolsNativeCoverage._active:
+		return
 	assert_lte(elapsed, 100.0, "the checkpoint took %.2f ms" % elapsed)
 
 
@@ -437,40 +439,104 @@ func test_pick_helpers_cover_free_agent_and_edge_branches() -> void:
 		"bucket_ids": {"GK": {}, "DEF": {}, "MID": {}, "FWD": {}}}
 	var free := {"id": "free", "club_id": "", "bucket": "MID", "role": "RDM", "ovr": 60,
 		"number": 0, "start": "", "abs": false, "disc": false}
-	assert_true(FastMarketTransfers._eligible(state, "B", free, 50.0, 70.0),
+	assert_true(FastMarketPlan._eligible(state, "B", free, 50.0, 70.0),
 		"a free agent was not eligible")
-	assert_false(FastMarketTransfers._eligible(state, "B", free, 61.0, 70.0),
+	assert_false(FastMarketPlan._eligible(state, "B", free, 61.0, 70.0),
 		"an out-of-band free agent was eligible")
 	(state["taken"] as Dictionary)["free"] = true
-	assert_false(FastMarketTransfers._eligible(state, "B", free, 50.0, 70.0),
+	assert_false(FastMarketPlan._eligible(state, "B", free, 50.0, 70.0),
 		"a taken player was eligible")
 	(state["taken"] as Dictionary).erase("free")
 	var same := {"id": "same", "club_id": "B", "bucket": "MID", "ovr": 60}
-	assert_false(FastMarketTransfers._eligible(state, "B", same, 50.0, 70.0),
+	assert_false(FastMarketPlan._eligible(state, "B", same, 50.0, 70.0),
 		"a buyer's own player was eligible")
 	var thin := {"id": "thin", "club_id": "T", "bucket": "MID", "ovr": 60}
-	assert_false(FastMarketTransfers._eligible(state, "B", thin, 50.0, 70.0),
+	assert_false(FastMarketPlan._eligible(state, "B", thin, 50.0, 70.0),
 		"a selling club below the senior floor could sell")
 	var keeper := {"id": "gk", "club_id": "S", "bucket": "GK", "ovr": 60}
-	assert_false(FastMarketTransfers._eligible(state, "B", keeper, 50.0, 70.0),
+	assert_false(FastMarketPlan._eligible(state, "B", keeper, 50.0, 70.0),
 		"a selling club below the keeper floor could sell")
 	(state["gk"] as Dictionary)["S"] = 3
-	assert_true(FastMarketTransfers._eligible(state, "B", keeper, 50.0, 70.0),
+	assert_true(FastMarketPlan._eligible(state, "B", keeper, 50.0, 70.0),
 		"a valid keeper sale was refused")
-	var move := FastMarketTransfers._apply(state, free, "B", "CH",
+	var move := FastMarketPlan._apply(state, free, "B", "CH",
 		{"B": {"competition_id": "CH"}})
 	assert_eq(str(move["from_club"]), "", "a free agent move named a seller")
 	assert_eq(int(move["number"]), 1, "the free agent did not take the first free shirt")
-	assert_eq(FastMarketTransfers._next_number(_full_numbers()), 99,
+	assert_eq(FastMarketPlan._next_number(_full_numbers()), 99,
 		"a full shirt list did not fall back")
-	assert_eq(FastMarketTransfers._median([]), 60, "an empty median did not default")
-	assert_eq(FastMarketTransfers._bucket("XYZ"), "MID", "an unknown role did not default")
-	assert_true(FastMarketTransfers._bucket_pick(state, "B", "GK", 50.0, 70.0, 60.0).is_empty(),
+	assert_eq(FastMarketPlan._median([]), 60, "an empty median did not default")
+	assert_eq(FastMarketPlan._bucket("XYZ"), "MID", "an unknown role did not default")
+	assert_true(FastMarketPlan._bucket_pick(state, "B", "GK", 50.0, 70.0, 60.0).is_empty(),
 		"an empty bucket returned a player")
-	assert_true(FastMarketTransfers._bucket_pick(state, "B", "GK", 70.0, 50.0, 60.0).is_empty(),
+	assert_true(FastMarketPlan._bucket_pick(state, "B", "GK", 70.0, 50.0, 60.0).is_empty(),
 		"an empty band returned a player")
-	assert_true(FastMarketTransfers._pick(state, "B", 50.0, 70.0, 60.0).is_empty(),
+	assert_true(FastMarketPlan._pick(state, "B", 50.0, 70.0, 60.0).is_empty(),
 		"a pick with no buckets returned a player")
+
+
+func test_plan_owner_backs_the_transfer_checkpoint() -> void:
+	var season = fx.restore("owners")
+	assert_not_null(season, "the owner save did not restore")
+	assert_true(season.save.ensure_open(), "the owner save did not open")
+	assert_eq(FastMarketTransfers.META_KEY, FastMarketWrite.META_KEY,
+		"the transfers facade drifted from the write meta key")
+	var fast_comps := FastMarketTransfers._fast_leagues(season.save)
+	var clubs := FastMarketTransfers._clubs_of(fast_comps)
+	var assocs := FastMarketWindows.associations(fast_comps, clubs)
+	assert_true(assocs.has("ENG"), "the owner save did not group England")
+	var group: Dictionary = assocs["ENG"]
+	var players := FastMarketTransfers._load_players(group["clubs"] as Array)
+	var state := FastMarketPlan.state(group, clubs, players)
+	assert_false((state["cand_ids"] as Array).is_empty(),
+		"the plan owner found no candidates")
+	assert_eq((state["cand_ids"] as Array).size(), (state["pool"] as Dictionary).size(),
+		"the plan owner indexed the wrong candidate pool")
+	for raw in group["clubs"]:
+		assert_true((state["senior"] as Dictionary).has(str(raw)),
+			"the plan owner skipped a Fast club")
+	var window: Dictionary = {}
+	for raw in FastMarketWindows.windows("2026-27", "ENG"):
+		if str((raw as Dictionary).get("close", "")) == DAY:
+			window = raw
+	assert_false(window.is_empty(), "the owner save had no summer close window")
+	var moves := FastMarketPlan.plan(state, clubs, group, "ENG", window,
+		int(str(season.save.meta.get("seed", "0"))))
+	assert_gt(moves.size(), 0, "the plan owner planned no moves")
+	for raw in moves:
+		var move: Dictionary = raw
+		assert_true((group["clubs"] as Array).has(str(move.get("to_club", ""))),
+			"the plan owner moved a player to a non-Fast club")
+
+
+func test_the_plan_state_seeds_free_agents_keepers_and_unknown_clubs() -> void:
+	var group := {"competitions": ["CH"], "clubs": ["A", "B"]}
+	var clubs := {"A": {"competition_id": "CH"}, "B": {"competition_id": "CH"}}
+	var players := [
+		{"id": "P1", "club_id": "", "role": "ST", "ovr": 55, "has_abs": 1},
+		{"id": "P2", "club_id": "A", "role": "GK", "ovr": 60, "number": 9, "ord": 4},
+		{"id": "P3", "club_id": "A", "role": "CM", "ovr": 58, "roster": "academy"},
+		{"id": "P4", "club_id": "ZZ", "role": "CM", "ovr": 58},
+		{"id": "P5", "club_id": "B", "role": "CB", "ovr": 63, "number": 0, "ord": 2,
+			"start_date": "2026-07-01", "has_disc": 1},
+	]
+	var state := FastMarketPlan.state(group, clubs, players)
+	assert_eq(state["cand_ids"] as Array, ["P1", "P2", "P5"],
+		"the seeded candidate pool lost or reordered players")
+	assert_eq(int((state["senior"] as Dictionary).get("A", 0)), 1,
+		"the academy player counted as senior")
+	assert_eq(int((state["gk"] as Dictionary).get("A", 0)), 1, "the keeper was not counted")
+	assert_true(bool(((state["numbers"] as Dictionary)["A"] as Dictionary).get(9, false)),
+		"the shirt number was not recorded")
+	var free: Dictionary = (state["pool"] as Dictionary)["P1"]
+	assert_eq(int(free.get("number", -1)), 0, "a free agent took a shirt number")
+	assert_true(bool(free.get("abs", false)), "the absence flag was lost")
+	assert_eq(((state["club_squad"] as Dictionary)["A"] as Dictionary).size(), 1,
+		"the academy player entered the senior squad")
+	assert_eq(int((state["comp_senior"] as Dictionary).get("CH", 0)), 2,
+		"only senior club players count toward the competition")
+	assert_eq(int((state["comp_medians"] as Dictionary).get("CH", 0)), 63,
+		"the competition median ignored the senior pair")
 
 
 func _full_numbers() -> Dictionary:

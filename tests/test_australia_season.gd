@@ -69,11 +69,11 @@ func _finish(competition_id: String) -> void:
 
 
 func _roll(season) -> Dictionary:
-	var cycle := SeasonHemisphere.finished_cycle(season) if SeasonHemisphere.multi_cycle(season) \
+	var cycle := SeasonCycleState.finished_cycle(season) if SeasonCycleState.multi_cycle(season) \
 		else ""
 	return SeasonRolloverRun.new(season, {
 		"hemisphere": cycle,
-		"competitions": SeasonHemisphere.competitions(season, cycle) if cycle != "" else [],
+		"competitions": SeasonCycleState.competitions(season, cycle) if cycle != "" else [],
 		"played_index": SeasonHemisphereRollover.index_of(season.save, cycle) if cycle != "" \
 			else season.save.season_index(),
 		"index": (SeasonHemisphereRollover.index_of(season.save, cycle) if cycle != "" \
@@ -140,6 +140,34 @@ func test_an_australia_only_save_rolls_over_in_mid_june() -> void:
 		"the Australian rollover tripped a rollover predicate")
 
 
+func test_cycle_state_owner_queries_both_cycles_and_scopes_fixtures() -> void:
+	var season = _fresh("cycle_state", MIXED_SNAP)
+	assert_true(SeasonCycleState.multi_cycle(season), "the mixed save is not multi-cycle")
+	assert_eq(SeasonCycleState.competitions(season, SeasonHemisphere.EUROPE), ["PL"],
+		"the Europe competitions drifted")
+	assert_eq(SeasonCycleState.competitions(season, SeasonHemisphere.AUSTRALIA), ["ALM"],
+		"the Australia competitions drifted")
+	assert_false(SeasonCycleState.fast_only(season, SeasonHemisphere.AUSTRALIA),
+		"a Full A-League read as Fast-only")
+	assert_false(SeasonCycleState.finished(season, SeasonHemisphere.AUSTRALIA),
+		"an unplayed Australian cycle read as finished")
+	assert_eq(SeasonCycleState.unplayed(season, SeasonHemisphere.AUSTRALIA), 156,
+		"the Australian cycle unplayed count drifted")
+	assert_true(SeasonCycleState.next_date(season, SeasonHemisphere.AUSTRALIA) != "",
+		"the Australian next date is empty")
+	assert_eq(SeasonCycleState.next_date_outside(season, SeasonHemisphere.EUROPE),
+		SeasonCycleState.next_date(season, SeasonHemisphere.AUSTRALIA),
+		"the cross-cycle next date drifted")
+	assert_eq(SeasonCycleState.finished_cycle(season), "",
+		"an open mixed save named a finished cycle")
+	var before: Array = season.save.actives.duplicate()
+	var scoped_actives: Array = SeasonCycleState.scoped(season, ["ALM"], func() -> Variant:
+		return season.save.actives.duplicate())
+	assert_eq(scoped_actives, ["ALM"], "the scoped cycle did not narrow the active list")
+	assert_eq(season.save.actives, before, "the scoped cycle did not restore the active list")
+	assert_eq(season.record.fixtures.scope, [], "the scoped cycle kept a fixture scope")
+
+
 func test_a_mixed_save_rolls_australia_without_moving_europe() -> void:
 	var season = _fresh("mixed_roll", MIXED_SNAP)
 	assert_eq(SeasonHemisphere.cycles(season),
@@ -147,7 +175,7 @@ func test_a_mixed_save_rolls_australia_without_moving_europe() -> void:
 	_finish("ALM")
 	assert_true(LeagueFinalsSeries.maybe_apply(season), "the mixed save did not install the finals")
 	assert_eq(_play_finals(season), 7, "the mixed Finals Series is not seven matches")
-	assert_true(SeasonHemisphere.finished(season, SeasonHemisphere.AUSTRALIA),
+	assert_true(SeasonCycleState.finished(season, SeasonHemisphere.AUSTRALIA),
 		"the Australian cycle is not finished")
 	var result := _roll(season)
 	assert_true(bool(result.get("ok", false)), "the Australian hemisphere rollover failed")
@@ -468,7 +496,7 @@ func test_the_australia_cup_crowns_one_winner_and_redraws_on_its_own_rollover() 
 	assert_false(notes.has("ACL TWO · AUSTRALIA CUP WINNER TO BE DECIDED"),
 		"a crowned Australia Cup still reads undecided")
 	_finish("ALM")
-	assert_true(SeasonHemisphere.finished(season, SeasonHemisphere.AUSTRALIA),
+	assert_true(SeasonCycleState.finished(season, SeasonHemisphere.AUSTRALIA),
 		"the Australian cycle is not finished")
 	var result := _roll(season)
 	assert_eq(str(result.get("hemisphere", "")), SeasonHemisphere.AUSTRALIA,

@@ -340,7 +340,7 @@ func test_the_archetype_inputs_stay_inside_the_agreed_bounds() -> void:
 	var expected := {
 		"wonderkid": [17.0, 18.0, 35.0, 26.0, 5, true],
 		"average_starter": [18.0, 25.0, 36.0, 27.0, 3, false],
-		"late_bloomer": [18.0, 24.0, 37.0, 31.5, 4, true],
+		"late_bloomer": [21.0, 24.0, 37.0, 31.5, 2, false],
 		"declining_veteran": [20.0, 32.0, 37.0, 27.0, 3, false],
 	}
 	for key in DevelopmentArchetypes.keys():
@@ -451,6 +451,224 @@ func test_the_archetype_curves_read_as_four_different_career_stages() -> void:
 		"the declining veteran climbed after his peak")
 	assert_lt(int(vet["points"][vet["points"].size() - 1]["ovr"]),
 		int((vet["current"] as Array)[1]), "the declining veteran does not slope down")
+
+
+func test_the_projection_steps_twelve_monthly_ticks_per_year() -> void:
+	var subs := _proj_subs("ST", 60)
+	var ceiling := _proj_ceiling(subs, "ST", 20)
+	var floor_map := _proj_floor(subs)
+	var grades := {"facilities": 4, "coaching": 3, "mentoring": 4}
+	var points := DevelopmentCurve.project(subs, ceiling, floor_map, 27.0, "ST", grades,
+		true, 18.0, 22.0, 77, "P-PARITY", 1234)
+	assert_eq(points.size(), 5, "four years should emit the start plus four points")
+	assert_almost_eq(float((points[0] as Dictionary)["age"]), 18.0, 0.0001,
+		"the first point is not at from_age")
+	var first_subs: Dictionary = (points[0] as Dictionary)["subs"]
+	for key in subs:
+		assert_almost_eq(float(first_subs[key]), float(subs[key]), 0.000001,
+			"the first point stepped %s" % str(key))
+	var oracle := _monthly_oracle(subs, ceiling, floor_map, 27.0, "ST", grades, true,
+		18.0, 22.0, false)
+	_assert_curves_match(points, oracle, subs, "the horizon parity drifted")
+	assert_eq(DevelopmentCurve.project(subs, ceiling, floor_map, 27.0, "ST", grades,
+		false, 25.0, 24.0), [], "a reversed horizon returned points")
+	var zero := DevelopmentCurve.project(subs, ceiling, floor_map, 27.0, "ST", grades,
+		false, 25.0, 25.0)
+	assert_eq(zero.size(), 1, "a zero-year horizon should emit only the start point")
+
+
+func test_free_agents_stagnate_ignore_mentoring_and_decline_faster() -> void:
+	var subs := _proj_subs("ST", 58)
+	var ceiling := _proj_ceiling(subs, "ST", 16)
+	var floor_map := _proj_floor(subs)
+	var grades := {"facilities": 5, "coaching": 5, "mentoring": 5}
+	var free_points := DevelopmentCurve.project(subs, ceiling, floor_map, 26.0, "ST", grades,
+		true, 20.0, 31.0, 811, "P-FA", 42, true)
+	var free_no_mentor := DevelopmentCurve.project(subs, ceiling, floor_map, 26.0, "ST",
+		grades, false, 20.0, 31.0, 811, "P-FA", 42, true)
+	assert_eq(JSON.stringify(free_points), JSON.stringify(free_no_mentor),
+		"a free agent projection applied mentoring")
+	var rose := ""
+	for index in range(1, free_points.size()):
+		var prev: Dictionary = (free_points[index - 1] as Dictionary)["subs"]
+		var cur: Dictionary = (free_points[index] as Dictionary)["subs"]
+		for key in subs:
+			if DevelopmentFamilies.frozen(str(key), "ST"):
+				assert_almost_eq(float(cur[key]), float(prev[key]), 0.000001,
+					"a free agent moved a frozen glove")
+				continue
+			if float(cur[key]) > float(prev[key]) + 0.000001:
+				rose = str(key)
+	assert_eq(rose, "", "a free agent grew at %s" % rose)
+	var peak_point: Dictionary = (free_points[6] as Dictionary)["subs"]
+	var tail_point: Dictionary = (free_points[free_points.size() - 1] as Dictionary)["subs"]
+	var fell := false
+	for key in subs:
+		if DevelopmentFamilies.frozen(str(key), "ST"):
+			continue
+		if float(tail_point[key]) < float(peak_point[key]) - 0.000001:
+			fell = true
+	assert_true(fell, "a free agent did not decline after the peak")
+	var oracle := _monthly_oracle(subs, ceiling, floor_map, 26.0, "ST", grades, true,
+		20.0, 31.0, true)
+	_assert_curves_match(free_points, oracle, subs, "free-agent parity drifted")
+
+
+func test_project_cards_round_half_up_and_read_international_reputation() -> void:
+	var rounded := DevelopmentCurve.round_subs({"acceleration": 70.4, "sprint_speed": 70.5,
+		"agility": 0.2, "balance": 199.0})
+	assert_eq(int(rounded["acceleration"]), 70, "70.4 should round down")
+	assert_eq(int(rounded["sprint_speed"]), 71, "70.5 should round half up")
+	assert_eq(int(rounded["agility"]), 1, "a low value should clamp to one")
+	assert_eq(int(rounded["balance"]), 99, "a high value should clamp to ninety-nine")
+	var subs := _proj_subs("CM", 61)
+	var ceiling := _proj_ceiling(subs, "CM", 18)
+	var floor_map := _proj_floor(subs)
+	var grades := {"facilities": 4, "coaching": 4, "mentoring": 3}
+	var plain := DevelopmentCurve.project_cards(subs, ceiling, floor_map, 27.0, "CM", grades,
+		true, 20.0, 24.0, 1, 321, "P-CARD", 77)
+	var rep := DevelopmentCurve.project_cards(subs, ceiling, floor_map, 27.0, "CM", grades,
+		true, 20.0, 24.0, 4, 321, "P-CARD", 77)
+	assert_eq(plain.size(), rep.size(), "the international-rep card changed the horizon")
+	var differed := false
+	for index in range(plain.size()):
+		var low: Dictionary = plain[index]
+		var high: Dictionary = rep[index]
+		var low_subs: Dictionary = low["subs"]
+		var high_subs: Dictionary = high["subs"]
+		for key in subs:
+			assert_true(typeof(low_subs[key]) == TYPE_INT, "%s is not an integer" % str(key))
+			assert_between(int(low_subs[key]), 1, 99, "%s left one to ninety-nine" % str(key))
+			if DevelopmentFamilies.frozen(str(key), "CM"):
+				assert_eq(int(low_subs[key]), int(subs[key]), "a projected glove moved")
+		assert_eq(int(low["ovr"]), int(FCRatings.card(low_subs, "CM", 1)["ovr"]),
+			"the projected OVR disagrees with the plain card")
+		assert_eq(int(high["ovr"]), int(FCRatings.card(high_subs, "CM", 4)["ovr"]),
+			"the projected OVR disagrees with the high-reputation card")
+		if int(low["ovr"]) != int(high["ovr"]):
+			differed = true
+	assert_true(differed, "a high international reputation never moved the projected OVR")
+
+
+func test_the_projection_matches_monthly_ticks_across_seeds() -> void:
+	for seed_value in range(8):
+		var role := "GK" if seed_value % 3 == 0 else "CM"
+		var subs := {}
+		for index in range(DevelopmentConstraints.SUB_KEYS.size()):
+			var key := str(DevelopmentConstraints.SUB_KEYS[index])
+			subs[key] = 45 + ((seed_value * 7 + index * 5) % 30)
+		var ceiling := {}
+		for key in subs:
+			ceiling[key] = mini(99, int(subs[key]) + 12 + (seed_value % 5))
+			if DevelopmentFamilies.frozen(str(key), role):
+				ceiling[key] = subs[key]
+		var floor_map := {}
+		for key in subs:
+			floor_map[key] = clampf(0.55 * float(subs[key]), 20.0, 55.0)
+		var grades := {"facilities": 1 + (seed_value % 5), "coaching": 1 + ((seed_value + 2) % 5),
+			"mentoring": 1 + ((seed_value + 3) % 5)}
+		var peak := 23.0 + float(seed_value % 11)
+		var from_age := 17.0 + float(seed_value % 4)
+		var to_age := from_age + 3.0
+		var has_mentor := seed_value % 2 == 0
+		var free_agent := seed_value % 4 == 1
+		var points := DevelopmentCurve.project(subs, ceiling, floor_map, peak, role, grades,
+			has_mentor, from_age, to_age, 500 + seed_value, "FUZZ-%02d" % seed_value,
+			9000 + seed_value, free_agent)
+		var oracle := _monthly_oracle(subs, ceiling, floor_map, peak, role, grades, has_mentor,
+			from_age, to_age, free_agent)
+		_assert_curves_match(points, oracle, subs, "seed %d parity drifted" % seed_value)
+
+
+func test_player_facts_include_extras_and_has_mentor_reuses_the_index() -> void:
+	var season := _fresh("player_facts")
+	assert_not_null(season, "the facts pristine was not restored")
+	var target := _youngest()
+	var facts := DevelopmentView.player_facts(target)
+	assert_true(facts.has("extras"), "player facts dropped extras")
+	var players := [_p("S1", "A", "ST", 27, 80), _p("Y1", "A", "ST", 20, 70)]
+	assert_true(DevelopmentTick.has_mentor("Y1", players), "has_mentor missed a mentor")
+	assert_false(DevelopmentTick.has_mentor("S1", players), "a senior mentored himself")
+	assert_false(DevelopmentTick.has_mentor("Y1", []), "an empty list returned a mentor")
+	assert_false(DevelopmentTick.has_mentor("", players), "an empty id returned a mentor")
+
+
+func _proj_subs(role: String, level: int) -> Dictionary:
+	var out := {}
+	for raw_key in DevelopmentFamilies.keys():
+		var key := str(raw_key)
+		out[key] = DevelopmentArchetypes.GLOVE_VALUE \
+			if DevelopmentFamilies.frozen(key, role) else level
+	return out
+
+
+func _proj_ceiling(subs: Dictionary, role: String, room: int) -> Dictionary:
+	var out := {}
+	for raw_key in subs:
+		var key := str(raw_key)
+		var start := int(subs[key])
+		out[key] = start if DevelopmentFamilies.frozen(key, role) \
+			else mini(FCRatings.MAX, start + room)
+	return out
+
+
+func _proj_floor(subs: Dictionary) -> Dictionary:
+	var out := {}
+	for raw_key in subs:
+		var key := str(raw_key)
+		out[key] = clampf(0.55 * float(subs[key]), 20.0, 55.0)
+	return out
+
+
+func _monthly_oracle(subs: Dictionary, ceiling: Dictionary, floor_map: Dictionary,
+		peak_age: float, role: String, grades: Dictionary, has_mentor: bool,
+		from_age: float, to_age: float, free_agent: bool) -> Array:
+	if from_age > to_age + 0.0001:
+		return []
+	var up := DevelopmentCurve.env_up(int(grades.get("facilities", 3)),
+		int(grades.get("coaching", 3)))
+	var down := DevelopmentCurve.env_down(int(grades.get("facilities", 3)),
+		int(grades.get("coaching", 3)))
+	var mentor_value := DevelopmentCurve.MENTOR_BASE \
+		if free_agent else DevelopmentCurve.mentor(int(grades.get("mentoring", 3)), has_mentor)
+	var current := {}
+	for raw_key in subs:
+		current[str(raw_key)] = float(subs[raw_key])
+	var out: Array = [{"age": from_age, "subs": current.duplicate()}]
+	var years := int(floor(to_age - from_age + 0.0001))
+	for year in range(years):
+		for month in range(1, 13):
+			var step_age := from_age + float(year * 12 + month) / 12.0
+			for raw_key in current:
+				var key := str(raw_key)
+				if DevelopmentFamilies.frozen(key, role):
+					continue
+				var family := DevelopmentFamilies.family_of(key)
+				var f_peak := DevelopmentCurve.family_peak(peak_age, family)
+				var value := DevelopmentCurve.phase(step_age, f_peak)
+				if free_agent and value > 0.0:
+					continue
+				var env := up if value > 0.0 \
+					else (DevelopmentCurve.FREE_AGENT_DOWN if free_agent else down)
+				current[key] = DevelopmentCurve.step_sub(float(current[key]),
+					float(ceiling.get(key, DevelopmentCurve.MAX_SUB)),
+					float(floor_map.get(key, DevelopmentCurve.MIN_SUB)), value, env,
+					mentor_value, 1.0)
+		out.append({"age": from_age + float(year + 1), "subs": current.duplicate()})
+	return out
+
+
+func _assert_curves_match(actual: Array, oracle: Array, subs: Dictionary, message: String) -> void:
+	assert_eq(actual.size(), oracle.size(), "%s: point count" % message)
+	for index in range(mini(actual.size(), oracle.size())):
+		var a: Dictionary = actual[index]
+		var o: Dictionary = oracle[index]
+		assert_almost_eq(float(a["age"]), float(o["age"]), 0.0001, "%s: age" % message)
+		var a_subs: Dictionary = a["subs"]
+		var o_subs: Dictionary = o["subs"]
+		for key in subs:
+			assert_almost_eq(float(a_subs[key]), float(o_subs[key]), 0.000001,
+				"%s at age %s key %s" % [message, str(a["age"]), str(key)])
 
 
 func _peak_ovr(curve: Dictionary) -> int:
