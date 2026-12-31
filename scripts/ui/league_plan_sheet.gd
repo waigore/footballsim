@@ -20,6 +20,16 @@ static func _place(vp: Vector2, touch: bool, left: float, right: float) -> Dicti
 		"h": LeagueReportCompact.row_h(touch), "gap": 0.0}
 
 
+static func auto_tag(fx: Dictionary) -> String:
+	if str(fx.get("detail", "full")) != "fast":
+		return ""
+	if int(fx.get("watched", 0)) == 1:
+		return "FULL · WATCH"
+	if bool(fx.get("auto_full", false)):
+		return "FULL · FOLLOWED"
+	return ""
+
+
 static func layout(plan: Array, interest: Dictionary, left: float, right: float,
 		top: float, touch := false, vp := Vector2.ZERO, doors: Dictionary = {}) -> Array:
 	var items: Array = []
@@ -48,13 +58,14 @@ static func layout(plan: Array, interest: Dictionary, left: float, right: float,
 			if door != "" and touch:
 				head_h = maxf(head_h, UiChrome.TAP_H)
 			items.append({"id": door, "kind": "league_head", "clickable": door != "",
+				"fast": str(fx.get("detail", "")) == "fast",
 				"rect": Rect2(left, y, right - left, head_h),
 				"competition": comp, "matchday": int(fx.get("matchday", 1)),
 				"stage": str(fx.get("stage", ""))})
 			y += head_h + gap
 			row_top = y
 		var played := str(fx.get("status", "")) == "played"
-		var tagged := str(fx.get("storyline_tag", "")) != ""
+		var tagged := str(fx.get("storyline_tag", "")) != "" or auto_tag(fx) != ""
 		var extra: float = 8.0 + StoryPill.height_for() if tagged else 0.0
 		var base_h: float = float(place["h"]) if compact and played \
 			else maxf(row_h, LeagueBlock.height(fx))
@@ -64,6 +75,7 @@ static func layout(plan: Array, interest: Dictionary, left: float, right: float,
 		var cell := Rect2(float(xs[col]), y, w, h)
 		items.append({"id": "fixture:" + str(fx["id"]), "kind": "row", "rect": cell,
 			"fixture": fx, "compact": compact and played, "base_h": base_h,
+			"auto_tag": auto_tag(fx),
 			"home_ink": LeagueInterestMark.ink(interest, str(fx.get("home_club_id", ""))),
 			"away_ink": LeagueInterestMark.ink(interest, str(fx.get("away_club_id", "")))})
 		tallest = maxf(tallest, h)

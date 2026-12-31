@@ -10,15 +10,10 @@ const GRADE_MAX := 5
 
 
 static func ensure(save: LeagueSave) -> Dictionary:
-	if save == null or not save.ensure_open():
-		return {"ok": false, "reason": "no_save", "clubs": 0, "players": 0}
-	if not PLDatabase.table_exists("club_academy"):
-		return {"ok": false, "reason": "no_tables", "clubs": 0, "players": 0}
-	PLDatabase.execute(LeagueSaveDdlDevelopment.ROSTER_INDEX)
-	var seed := int(str(save.meta.get("seed", "0")))
-	var clubs := _seed_academy(save, seed)
-	var players := _seed_players(save, seed, _grades_map())
-	return {"ok": true, "clubs": clubs, "players": players}
+	var state := DevelopmentBootstrapRun.begin(save)
+	while not DevelopmentBootstrapRun.step(state, -1):
+		pass
+	return state["result"]
 
 
 static func ensure_new(save: LeagueSave) -> Dictionary:
@@ -131,12 +126,13 @@ static func _seed_players(save: LeagueSave, seed: int, academy: Dictionary) -> i
 		binds.append(str(cid))
 	if marks.is_empty():
 		return 0
-	for row in PLDatabase.rows(
+	var rows := PLDatabase.rows(
 			"SELECT p.id, p.role, p.ovr, p.age, p.subs, p.date_of_birth, p.roster, p.club_id, "
 			+ "p.nationality, c.competition_id FROM player p JOIN club c ON c.id = p.club_id "
 			+ "LEFT JOIN player_development d ON d.player_id = p.id "
 			+ "WHERE d.player_id IS NULL AND c.competition_id IN ("
-			+ ",".join(PackedStringArray(marks)) + ");", binds):
+			+ ",".join(PackedStringArray(marks)) + ");", binds)
+	for row in rows:
 		var role := str(row.get("role", ""))
 		var ovr := int(row.get("ovr", 1))
 		var age := int(row.get("age", 24))

@@ -6,19 +6,58 @@ const REPORT_STAGE := "TIE"
 
 
 static func build(save: LeagueSave) -> Dictionary:
+	var state := begin_build(save)
+	while not step_build(state, -1):
+		pass
+	return state
+
+
+static func begin_build(save: LeagueSave) -> Dictionary:
 	var order := {}
 	for i in range(save.actives.size()):
 		order[str(save.actives[i])] = i
-	var rows := {}
-	var on := {}
-	var last := {}
-	for row in PLDatabase.rows(
-			"SELECT id, competition_id, matchday, kickoff, kickoff_time, home_club_id, "
-			+ "away_club_id, status, stage FROM league_fixture WHERE status <> 'played' "
-			+ "AND stage <> ?;", [REPORT_STAGE]):
-		var clean := {}
-		for key in (row as Dictionary):
-			clean[str(key)] = row[key]
+	return {"rows": {}, "on": {}, "order": order, "final": {}, "reserved": {},
+		"pending": {}, "dirty": {}, "_last": {}, "_rowid": 0, "_fetched": false,
+		"_save": save}
+
+
+static func step_build(state: Dictionary, limit: int = 3000) -> bool:
+	if bool(state.get("_built", false)):
+		return true
+	if not bool(state["_fetched"]):
+		var count := fetch_page(state, limit)
+		if limit > 0 and count >= limit:
+			return false
+		state["_fetched"] = true
+		return false
+	finalize_build(state)
+	return true
+
+
+static func fetch_page(state: Dictionary, limit: int) -> int:
+	var sql := "SELECT rowid AS __rid, id, competition_id, matchday, kickoff, kickoff_time, "
+	sql += "home_club_id, away_club_id, status, stage FROM league_fixture "
+	sql += "WHERE status <> 'played' AND stage <> ? AND rowid > ? ORDER BY rowid"
+	if limit > 0:
+		sql += " LIMIT ?;"
+		var fetched := PLDatabase.rows(sql, [REPORT_STAGE, int(state["_rowid"]), limit])
+		_ingest(state, fetched)
+		return fetched.size()
+	var all := PLDatabase.rows(sql + ";", [REPORT_STAGE, int(state["_rowid"])])
+	_ingest(state, all)
+	return all.size()
+
+
+static func _ingest(state: Dictionary, fetched: Array) -> void:
+	var rows: Dictionary = state["rows"]
+	var on: Dictionary = state["on"]
+	var last: Dictionary = state["_last"]
+	for row in fetched:
+		var clean: Dictionary = row
+		var rid := int(clean["__rid"])
+		clean.erase("__rid")
+		if rid > int(state["_rowid"]):
+			state["_rowid"] = rid
 		var id := str(clean["id"])
 		rows[id] = clean
 		_track_final(last, clean)
@@ -30,10 +69,20 @@ static func build(save: LeagueSave) -> Dictionary:
 			if not cell.has(club):
 				cell[club] = []
 			(cell[club] as Array).append(id)
+
+
+static func finalize_build(state: Dictionary) -> void:
+	if bool(state.get("_built", false)):
+		return
+	state["_built"] = true
+	var last: Dictionary = state["_last"]
 	var final := {}
 	for competition_id in last:
 		final[str(competition_id)] = str((last[competition_id] as Dictionary)["date"])
-	var reserved := reservations(save)
+	state["final"] = final
+	var reserved: Dictionary = reservations(state["_save"])
+	state["reserved"] = reserved
+	var on: Dictionary = state["on"]
 	var dirty := {}
 	for date in on:
 		var cell: Dictionary = on[date]
@@ -41,10 +90,11 @@ static func build(save: LeagueSave) -> Dictionary:
 			var extra := 1 if (reserved.get(date, {}) as Dictionary).has(club) else 0
 			if (cell[club] as Array).size() + extra > 1:
 				_mark(dirty, str(date), str(club))
-	return {
-		"rows": rows, "on": on, "dirty": dirty, "order": order, "final": final,
-		"reserved": reserved, "pending": {},
-	}
+	state["dirty"] = dirty
+	state.erase("_last")
+	state.erase("_rowid")
+	state.erase("_fetched")
+	state.erase("_save")
 
 
 static func reservations(save: LeagueSave) -> Dictionary:

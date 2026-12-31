@@ -59,5 +59,6 @@ static func player_facts(player_id: String) -> Dictionary:
 	if player_id == "":
 		return {}
 	return PLDatabase.row(
-		"SELECT id, club_id, role, ovr, age, date_of_birth, subs, roster FROM player WHERE id = ?;",
+		"SELECT id, club_id, role, ovr, age, date_of_birth, subs, roster, extras "
+		+ "FROM player WHERE id = ?;",
 		[player_id])

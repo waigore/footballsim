@@ -71,7 +71,7 @@ const ALLOWLISTS := {
 		"MarketConstraints", "MarketDealRecords", "MarketDeals",
 		"MarketDealRules", "MarketFinance", "MarketFinanceFlows", "MarketLoanObligations",
 		"MarketLoanRecords", "MarketLoans", "MarketPlants", "MarketRegistrationGate",
-		"PLDatabase"],
+		"MarketWars", "PLDatabase"],
 	"ledger": ["FixtureCalendar", "LeagueSave", "LeagueSeason",
 		"MarketAmortisation", "MarketCurrency", "MarketFinance", "MarketFinanceFlows",
 		"PLDatabase"],

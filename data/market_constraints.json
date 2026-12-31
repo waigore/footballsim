@@ -211,6 +211,24 @@
       "scope": "deal"
     },
     {
+      "id": "C-CLAUSE-01",
+      "text": "An AI opening or joining permanent bid for a player whose contract in force when the bid opened had a positive release clause R never has fee > R; the opening fee is min(ordinary fee, R). Exception: when joining an open war where another club already has an active bid at or above R, the AI may bid up to its ordinary fee, still bounded by valuation times min(bid multiplier, need ceiling) and 85% of budget.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "world"
+    },
+    {
+      "id": "C-CLAUSE-02",
+      "text": "For every stored market_bid row, clause_met = 1 exactly when the player's release clause R on the contract in force when the bid opened is positive and the stored fee >= R; a join or raise that changes the fee recomputes clause_met.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "world"
+    },
+    {
       "id": "C-ELIG-01",
       "text": "Selectable implies a registration row that is not ineligible, pending or unlisted.",
       "tiers": [
@@ -751,6 +769,14 @@
         "A"
       ],
       "scope": "news"
+    },
+    {
+      "id": "C-FAST-01",
+      "text": "Fast transfer-window checkpoints are idempotent per association and window marker, deterministic for the save seed, association and window id, only move players between Fast clubs and free agents (never from Full clubs or players in a live deal, war or loan), leave every moved player at one club with a unique 1..99 shirt number, an active contract at the destination and the prior contract marked moved, write zero deal, ledger, war or bid rows, and leave every selling Fast club with at least 18 senior players and 2 senior goalkeepers.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "fast"
     }
   ]
 }

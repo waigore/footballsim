@@ -238,10 +238,11 @@ func test_the_club_page_draws_its_season_race() -> void:
 		if str(row["k"]) == "spark":
 			spark_row = row
 	assert_false(spark_row.is_empty(), "the body laid the race out as nothing")
-	assert_eq((spark_row["rect"] as Rect2).size.y, WikiBody.SPARK_H, "the chart is not its own height")
+	assert_eq((spark_row["rect"] as Rect2).size.y, WikiBodyLayout.SPARK_H,
+		"the chart is not its own height")
 	for row in WikiBody.layout(page["blocks"], 800.0, true)["rows"]:
 		if str(row["k"]) == "spark":
-			assert_eq((row["rect"] as Rect2).size.y, WikiBody.SPARK_COMPACT_H,
+			assert_eq((row["rect"] as Rect2).size.y, WikiBodyLayout.SPARK_COMPACT_H,
 				"a compact body kept the desktop chart height")
 
 

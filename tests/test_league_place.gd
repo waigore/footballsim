@@ -758,7 +758,7 @@ func test_picker_row_replaces_the_chip_grid_and_respects_single_league() -> void
 	var wide := sheet.layout(DESKTOP, view)
 	var picker := _item(wide, "place:picker")
 	assert_false(picker.is_empty(), "the wide placement lost its league picker")
-	assert_eq(str(picker.get("label", "")), "England · Premier League",
+	assert_eq(str(picker.get("label", "")), "England · Premier League (FULL)",
 		"the closed picker named another league")
 	assert_true(picker.get("flag", null) != null, "the closed picker lost England's flag")
 	assert_true(bool(picker.get("disabled", false)), "a single-league placement left the picker live")
@@ -774,10 +774,10 @@ func test_picker_row_replaces_the_chip_grid_and_respects_single_league() -> void
 	var caption_rect := Rect2()
 	for raw in wide:
 		var item: Dictionary = raw
-		if str(item.get("label", "")) == "ACTIVE LEAGUE CLUBS":
+		if str(item.get("label", "")) == "FULL LEAGUE CLUBS":
 			caption_rect = item["rect"]
 	assert_gte(caption_rect.position.y, picker_rect.end.y,
-		"ACTIVE LEAGUE CLUBS sits above the picker row")
+		"FULL LEAGUE CLUBS sits above the picker row")
 	screen.click("place:picker")
 	assert_false(sheet.picker_open, "a single-league picker opened")
 	view = screen.current_view()
@@ -1053,8 +1053,8 @@ func test_placement_custom_leagues_group_by_anchor_and_standalone_trails_other()
 	assert_null(other.get("flag", "kept"), "the Other heading carried a flag")
 	assert_eq(str(view["league"]), "PL", "the picker defaulted away from the first league")
 	var closed: Array = sheet.layout(DESKTOP, view)
-	assert_eq(str(_item(closed, "place:picker").get("label", "")), "England · Premier League",
-		"the closed picker lost its nation label")
+	assert_eq(str(_item(closed, "place:picker").get("label", "")),
+		"England · Premier League (FULL)", "the closed picker lost its nation label")
 	var standalone_ref := CustomCompetitionSchema.ref_for(standalone_id)
 	screen.click("place:league:" + standalone_ref)
 	view = screen.current_view()
@@ -1062,7 +1062,7 @@ func test_placement_custom_leagues_group_by_anchor_and_standalone_trails_other()
 	assert_eq((view["picks"] as Array).size(), 6, "the standalone league listed the wrong clubs")
 	var after: Array = sheet.layout(DESKTOP, view)
 	assert_eq(str(_item(after, "place:picker").get("label", "")),
-		"Other · My Sunday League", "the Other closed label lost its nation")
+		"Other · My Sunday League (FULL)", "the Other closed label lost its nation")
 	screen.click("place:picker")
 	view = screen.current_view()
 	assert_true(bool(view["picker_open"]), "the picker did not open for the Other group")

@@ -56,6 +56,35 @@ static func entries(club_id: String) -> Array:
 	return out
 
 
+static func entries_map() -> Dictionary:
+	var out := {}
+	var continental := {}
+	for row in PLDatabase.rows(
+			"SELECT competition_id, member_id FROM competition_member "
+			+ "WHERE member_kind = 'club';"):
+		var cid := str(row.get("competition_id", ""))
+		if not UEFA_IDS.has(cid):
+			continue
+		if not continental.has(cid):
+			continental[cid] = is_uefa(cid)
+		if not bool(continental[cid]):
+			continue
+		var club_id := str(row.get("member_id", ""))
+		if club_id == "":
+			continue
+		if not out.has(club_id):
+			out[club_id] = []
+		(out[club_id] as Array).append(cid)
+	for club_id in out.keys():
+		var list: Array = out[club_id]
+		var ordered: Array = []
+		for cid in UEFA_IDS:
+			if list.has(str(cid)):
+				ordered.append(str(cid))
+		out[club_id] = ordered
+	return out
+
+
 static func association(club_id: String) -> String:
 	return PLRepository.shared().club_country(club_id)
 

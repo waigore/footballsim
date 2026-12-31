@@ -34,6 +34,9 @@ static func build(screen: Object) -> Dictionary:
 	view["customs"] = _customs(sheet, slot_of, by_slot)
 	view["swaps"] = _swaps(sheet, placements, by_slot, by_custom)
 	var groups := LeaguePicker.nations(_comps(sheet.clubs), LeagueWizardCustom.docs())
+	for raw in groups:
+		for entry in ((raw as Dictionary).get("leagues", []) as Array):
+			(entry as Dictionary)["full_only"] = true
 	var leagues := LeaguePicker.flat(groups)
 	view["nations"] = groups
 	view["leagues"] = leagues

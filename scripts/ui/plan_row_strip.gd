@@ -46,6 +46,8 @@ func settle(items: Array) -> void:
 					_head_hits)
 				var text := LeagueExtra.league_head_text(str(item.get("competition", "")),
 					int(item.get("matchday", 1)), str(item.get("stage", "")))
+				if bool(item.get("fast", false)):
+					text += "  [FAST]"
 				head.text = text + ("  ›" if clickable else "")
 			"row":
 				if bool(item.get("compact", false)):
@@ -179,16 +181,11 @@ func _head(index: int) -> Label:
 
 func _attach_row_tag(row: PlanRow, fx: Dictionary, base_h: float) -> void:
 	var tag := str(fx.get("storyline_tag", ""))
-	var pill := row.get_node_or_null("StoryTag") as StoryPill
-	if tag == "":
-		if pill != null:
-			pill.visible = false
+	var auto := LeaguePlanSheet.auto_tag(fx)
+	var pill := _pill(row, "StoryTag", tag)
+	var auto_pill := _pill(row, "AutoTag", auto)
+	if pill == null and auto_pill == null:
 		return
-	if pill == null:
-		pill = StoryPill.new()
-		pill.name = "StoryTag"
-		row.add_child(pill)
-	pill.show_tag(tag)
 	var bold := UiTheme.bold()
 	var name_px := LeagueReportCompact.name_px()
 	var baseline := 15.0
@@ -197,8 +194,27 @@ func _attach_row_tag(row: PlanRow, fx: Dictionary, base_h: float) -> void:
 		baseline = ChromeRhythm.row_baseline(line_h, bold, LeagueReportCompact.NAME_SIZE) \
 			if line_h > 0.0 else 0.0
 	var places := row.bands()
-	pill.position = Vector2(float(places["home_x"]),
-		baseline + ChromeRhythm.descent(bold, name_px) + 8.0)
+	var x := float(places["home_x"])
+	var y := baseline + ChromeRhythm.descent(bold, name_px) + 8.0
+	if pill != null:
+		pill.position = Vector2(x, y)
+		x += StoryPill.width_for(tag) + 6.0
+	if auto_pill != null:
+		auto_pill.position = Vector2(x, y)
+
+
+func _pill(row: PlanRow, node_name: String, tag: String) -> StoryPill:
+	var pill := row.get_node_or_null(node_name) as StoryPill
+	if tag == "":
+		if pill != null:
+			pill.visible = false
+		return null
+	if pill == null:
+		pill = StoryPill.new()
+		pill.name = node_name
+		row.add_child(pill)
+	pill.show_tag(tag)
+	return pill
 
 
 func _row(index: int) -> PlanRow:

@@ -713,7 +713,7 @@ func test_floor_choices_read_the_pyramid_top_down_with_what_they_buy() -> void:
 	var choices := LeagueFloors.floor_choices("England")
 	assert_eq(str((choices[0] as Dictionary)["id"]), LeagueFloors.OFF,
 		"the off option is not first")
-	assert_eq(str((choices[0] as Dictionary)["label"]), "NOT IN THIS SAVE",
+	assert_eq(str((choices[0] as Dictionary)["label"]), "FAST SIM",
 		"the off option lost its copy")
 	assert_eq(str((choices[1] as Dictionary)["label"]), "1 LEAGUE · PREMIER LEAGUE",
 		"the top floor does not name its league")
@@ -731,7 +731,7 @@ func test_floor_choices_read_the_pyramid_top_down_with_what_they_buy() -> void:
 		"Spain's bottom floor lost its cascade list")
 	assert_eq(str((LeagueFloors.floor_choices("Australia")[1] as Dictionary)["label"]),
 		"1 LEAGUE · A-LEAGUE MEN", "a single-league nation reads in the count-first form")
-	assert_eq(LeagueFloors.floor_label("England", ""), "NOT IN THIS SAVE",
+	assert_eq(LeagueFloors.floor_label("England", ""), "FAST SIM",
 		"the closed control would show a blank")
 
 
@@ -740,7 +740,7 @@ func test_every_shipped_floor_label_counts_its_own_top_down_names() -> void:
 		var chain: Array = LeagueTiers.chain(str(country))
 		var choices := LeagueFloors.floor_choices(str(country))
 		assert_eq(choices.size(), chain.size() + 1, "%s lost a floor option" % str(country))
-		assert_eq(LeagueFloors.floor_label(str(country), LeagueFloors.OFF), "NOT IN THIS SAVE",
+		assert_eq(LeagueFloors.floor_label(str(country), LeagueFloors.OFF), "FAST SIM",
 			"%s lost the off copy" % str(country))
 		for i in range(chain.size()):
 			var label := str((choices[i + 1] as Dictionary)["label"])

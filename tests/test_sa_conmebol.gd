@@ -751,3 +751,27 @@ func test_access_scope_modules_own_their_checks() -> void:
 	var report := ConmebolAccessConstraints.scan("determinism", drifted)
 	ConmebolAccessConstraints.assert_on_breach = true
 	assert_false(bool(report.get("ok", true)), "the facade did not dispatch determinism")
+
+
+func test_fast_conmebol_hub_and_stage_show_the_notice() -> void:
+	var sheet := LeagueConmebolSheet.new()
+	var view := {"cards": [{"id": "LIB", "name": "Copa Libertadores", "short": "LIBERTADORES",
+		"stage": "F1", "alive": 6, "next": "2026-02-03", "detail": "fast"}],
+		"tonight": [], "touch": false, "date": "2026-02-03", "day": "3/FEB/2026",
+		"interests": [], "fast_notice": true}
+	var labels: Array = []
+	for item in sheet.hub_layout(Vector2(1280, 720), view):
+		if str((item as Dictionary).get("kind", "")) == "note":
+			labels.append(str((item as Dictionary).get("label", "")))
+	assert_true(str(labels).contains("FAST SIM ·"), "the fast CONMEBOL hub lost its notice")
+	var rows: Array = [{"club_id": "CLUB0", "position": 1, "played": 0, "won": 0, "drawn": 0,
+		"lost": 0, "gf": 0, "ga": 0, "points": 0}]
+	var stage_view := {"comp": "LIB", "short": "LIBERTADORES", "stage": "GROUP STAGE",
+		"groups": [{"id": "A", "rows": rows}],
+		"tabs": [{"id": "groups", "label": "GROUP STAGE"}, {"id": "bracket", "label": "BRACKET"}],
+		"touch": false, "interests": [], "fast_notice": true, "detail": "fast"}
+	var stage_labels: Array = []
+	for item in sheet.stage_layout(Vector2(1280, 720), stage_view):
+		if str((item as Dictionary).get("kind", "")) == "note":
+			stage_labels.append(str((item as Dictionary).get("label", "")))
+	assert_true(str(stage_labels).contains("FAST SIM ·"), "the fast CONMEBOL stage lost its notice")

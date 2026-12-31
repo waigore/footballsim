@@ -138,6 +138,28 @@ static func _context(season: LeagueSeason, season_index: int, seed: int, start: 
 	var club_by := {}
 	for club in clubs:
 		club_by[str((club as Dictionary)["id"])] = club
+	var occupancy := _occupancy(save)
+	var occupied: Dictionary = occupancy["occupied"]
+	var blocked: Dictionary = occupancy["blocked"]
+	var earliest_existing := str(occupancy["earliest"])
+	if earliest_existing != "" and earliest_existing < start:
+		start = earliest_existing
+		if blocked.has(start):
+			start = FixtureCalendar.add_days(start, -1)
+	var venues := _venues(clubs)
+	var ties := {}
+	for club in clubs:
+		ties[str((club as Dictionary)["id"])] = 0
+	return {
+		"season": season, "season_index": season_index, "seed": seed,
+		"clubs": clubs, "club_by": club_by, "ties": ties,
+		"occupied": occupied, "blocked": blocked, "dates": _open_dates(start, end, blocked),
+		"venues": venues["neutral"], "all_venues": venues["all"], "day_counts": {},
+		"start": start, "end": end,
+	}
+
+
+static func _occupancy(save: LeagueSave) -> Dictionary:
 	var occupied := {}
 	var blocked := {}
 	var earliest_existing := ""
@@ -165,10 +187,10 @@ static func _context(season: LeagueSeason, season_index: int, seed: int, start: 
 		var cell: Dictionary = occupied[date]
 		for club in (reserved[date] as Dictionary).keys():
 			cell[str(club)] = true
-	if earliest_existing != "" and earliest_existing < start:
-		start = earliest_existing
-		if blocked.has(start):
-			start = FixtureCalendar.add_days(start, -1)
+	return {"occupied": occupied, "blocked": blocked, "earliest": earliest_existing}
+
+
+static func _open_dates(start: String, end: String, blocked: Dictionary) -> Array:
 	var dates: Array = []
 	var day := FixtureCalendar.days_from(start)
 	var last := FixtureCalendar.days_from(end)
@@ -178,6 +200,10 @@ static func _context(season: LeagueSeason, season_index: int, seed: int, start: 
 		if blocked.has(date):
 			continue
 		dates.append(date)
+	return dates
+
+
+static func _venues(clubs: Array) -> Dictionary:
 	var venues: Array = []
 	var all_venues: Array = []
 	for club in clubs:
@@ -201,16 +227,7 @@ static func _context(season: LeagueSeason, season_index: int, seed: int, start: 
 		if not all_venues.has(venue):
 			all_venues.append(venue)
 	all_venues.sort()
-	var ties := {}
-	for club in clubs:
-		ties[str((club as Dictionary)["id"])] = 0
-	return {
-		"season": season, "season_index": season_index, "seed": seed,
-		"clubs": clubs, "club_by": club_by, "ties": ties,
-		"occupied": occupied, "blocked": blocked, "dates": dates,
-		"venues": venues, "all_venues": all_venues, "day_counts": {},
-		"start": start, "end": end,
-	}
+	return {"neutral": venues, "all": all_venues}
 
 
 static func _clear() -> void:

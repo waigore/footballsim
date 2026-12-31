@@ -167,6 +167,16 @@ func test_a_rank_row_names_both_horizons_and_a_special_case() -> void:
 	var place := root.get_node("Cell0") as Label
 	assert_eq(place.get_theme_color("font_color"), UiTheme.color(&"gold"),
 		"the place column lost its gold ink")
+	assert_almost_eq(place.position.x, 0.0, 0.01,
+		"the place cell doubled the row origin")
+	assert_gte(place.position.y, 0.0, "the place cell left its row")
+	for i in range(6):
+		var cell := root.get_node("Cell%d" % i) as Label
+		assert_lte(cell.position.y + cell.size.y, ROW.size.y + 2.0,
+			"ranking cell %d dropped below its row" % i)
+	var last := root.get_node("Cell5") as Label
+	assert_lte(last.position.x + last.size.x, ROW.size.x + 0.01,
+		"the last ranking cell ran past its row")
 	var width := root.get_child_count()
 	EuropeStageRankView.paint(root, ROW, {"row": {"rank": 2, "association": "LIE",
 		"five_year": 4.5, "this_season": 1.0, "places_now": 1, "places_next": 1,

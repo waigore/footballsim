@@ -32,12 +32,13 @@ static func state(floors: Dictionary, countries: Array) -> int:
 static func summary(floors: Dictionary, countries: Array, continental: Dictionary,
 		region_id: String, on: bool) -> String:
 	var counts := active_counts(floors, countries)
-	var text := "%d/%d" % [int(counts["active"]), int(counts["playable"])]
-	if continental.is_empty() or not on:
+	var text := "%d/%d FULL" % [int(counts["active"]), int(counts["playable"])]
+	if continental.is_empty():
 		return text
-	if not LeagueWizardNations.region_continental_ready(floors, region_id):
-		return text
-	return "%s · %s" % [text, str(continental.get("id", ""))]
+	var continental_on := on and LeagueWizardNations.region_continental_ready(
+		floors, region_id)
+	return "%s · %s %s" % [text, str(continental.get("id", "")),
+		"FULL" if continental_on else "FAST"]
 
 
 static func initial_closed(floors: Dictionary) -> Array:

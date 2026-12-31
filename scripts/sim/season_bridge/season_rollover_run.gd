@@ -17,6 +17,7 @@ var runners: Dictionary = {}
 var trace: Array = []
 var outcome: Dictionary = {}
 var others_before: Dictionary = {}
+var promoted_before: Dictionary = {}
 
 
 func _init(owner: LeagueSeason, plan: Dictionary) -> void:
@@ -44,10 +45,13 @@ func run() -> Dictionary:
 
 
 func _settle() -> void:
+	promoted_before = SeasonRolloverPromotions.map_clubs(season.save,
+		competitions if _scoped() else season.save.actives)
 	var settled := SeasonSettle.apply_hemisphere(season, competitions) if _scoped() \
 		else SeasonSettle.apply(season)
 	trace.append("settle")
-	var sanctioned := MarketFFPSanctions.settle(season.save, season.save.current_date())
+	var sanctions := _scoped_full(func() -> Variant:
+		return MarketFFPSanctions.settle(season.save, season.save.current_date()))
 	trace.append("ffp_sanctions")
 	var archived: Variant = SeasonHemisphereRollover.archive(season, hemisphere, played_index) \
 		if _scoped() else SeasonArchive.write(season, played_index)
@@ -55,7 +59,7 @@ func _settle() -> void:
 		SeasonArchive.archive_players(season, competitions, played_index)
 	trace.append("archive")
 	outcome["settled"] = not settled.is_empty()
-	outcome["sanctions"] = sanctioned
+	outcome["sanctions"] = sanctions
 	outcome["archived"] = archived
 
 
@@ -68,7 +72,7 @@ func _close_books() -> void:
 			.get("settled", 0))
 	trace.append("uefa_coefficients")
 	var amortised := MarketAmortisation.post_due_for_save(season.save, index,
-		season.save.current_date())
+		season.save.current_date(), full_competitions())
 	trace.append("amortise")
 	outcome["coefficients"] = coefficients
 	outcome["amortised"] = amortised
@@ -91,6 +95,7 @@ func _advance_calendar() -> void:
 
 
 func _review_squads() -> void:
+	SeasonRolloverPromotions.bootstrap(season.save, promoted_before, start, index)
 	var reviewed: Dictionary = SeasonRolloverSquads.review(
 		season, hemisphere, competitions, index, played_index, start)
 	for step in (reviewed["trace"] as Array):
@@ -107,6 +112,10 @@ func _bump_season() -> void:
 		season.save.put_meta("%s_%s" % [SeasonSettle.LINKED_KEY, hemisphere], "")
 		SeasonHemisphereRollover.set_season(season.save, hemisphere, index, label)
 	trace.append("season_bump")
+	var switched := SimulationDetail.apply_rollover(season, hemisphere, competitions, index,
+		start)
+	outcome["detail_switch"] = switched
+	trace.append("detail_switch")
 	SeasonRolloverCups.prepare(season, hemisphere, label)
 	trace.append("cup_pools_reset")
 
@@ -137,16 +146,20 @@ func _rebuild_competitions() -> void:
 
 
 func _apply_market() -> void:
-	var applied := MarketFFPSanctions.apply_all(season.save)
-	MarketFFPSanctions.sync_state(season.save, index, season.save.current_date())
+	var applied := MarketFFPSanctions.apply_all(season.save, full_competitions())
+	_scoped_full(func() -> Variant:
+		return MarketFFPSanctions.sync_state(season.save, index, season.save.current_date()))
 	trace.append("ffp_apply")
-	var lists := MarketLists.submit_all(start)
+	var lists: Variant = _scoped_full(func() -> Variant:
+		return MarketLists.submit_all(start))
 	trace.append("lists")
 	season.record.standings.recompute()
 	trace.append("standings")
-	LineupSelection.apply_all()
+	_scoped_full(func() -> Variant:
+		return LineupSelection.apply_all())
 	trace.append("xi")
-	MarketFinanceFlows.roll(season.save, start)
+	_scoped_full(func() -> Variant:
+		return MarketFinanceFlows.roll(season.save, start))
 	if not _scoped() or hemisphere == SeasonHemisphere.EUROPE:
 		outcome["links"] = ClubLinkSeason.rollover(season.save, index, start)
 	trace.append("finance_roll")
@@ -172,6 +185,7 @@ func _seal() -> void:
 		"expected_label": _expected_label(),
 		"others_before": others_before, "others_after": _other_cycles(),
 		"trace": trace,
+		"detail_switch": outcome.get("detail_switch", {}),
 		"uefa_access": UefaAccessConstraints.context(season.save, played_index),
 	})
 
@@ -184,10 +198,12 @@ func _outcome() -> Dictionary:
 		"amortised": outcome.get("amortised", 0), "loans": outcome.get("loans"),
 		"contracts": outcome.get("contracts"), "jobs": outcome.get("jobs"),
 		"youth": outcome.get("youth"), "academy": outcome.get("academy"),
+		"developed": outcome.get("developed", {}),
 		"fixtures": outcome.get("fixtures", 0),
 		"entries": outcome.get("entries"), "pools": outcome.get("pools"),
 		"lists": outcome.get("lists"), "sanctions": outcome.get("sanctions"),
 		"applied": outcome.get("applied"), "coefficients": outcome.get("coefficients", 0),
+		"detail_switch": outcome.get("detail_switch", {}),
 	}
 	if _scoped():
 		out["hemisphere"] = hemisphere
@@ -196,6 +212,23 @@ func _outcome() -> Dictionary:
 
 func _scoped() -> bool:
 	return hemisphere != ""
+
+
+func full_competitions() -> Array:
+	var out: Array = []
+	if not _scoped():
+		return out
+	for raw in competitions:
+		var cid := str(raw)
+		if season.save.is_full(cid):
+			out.append(cid)
+	return out
+
+
+func _scoped_full(fn: Callable) -> Variant:
+	if not _scoped():
+		return fn.call()
+	return SeasonHemisphere.scoped(season, full_competitions(), fn)
 
 
 func _other_cycles() -> Dictionary:

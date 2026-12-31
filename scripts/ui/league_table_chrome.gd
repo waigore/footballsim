@@ -113,7 +113,15 @@ static func caption(view: Dictionary, label: String) -> String:
 		parts.append(str(view.get("name", "")))
 	if label != "":
 		parts.append(label)
+	if str(view.get("detail", "")) == "fast":
+		parts.append("[FAST]")
 	return " · ".join(PackedStringArray(parts))
+
+
+static func fast_notice(vp: Vector2) -> String:
+	if narrow(vp):
+		return "FAST SIM · FOLLOW A CLUB OR WATCH FOR FULL DETAIL"
+	return "FAST SIM · SUMMARY RESULTS — FOLLOW A CLUB OR MARK WATCH FOR FULL DETAIL"
 
 # gd-tools: no cover start
 
@@ -125,6 +133,8 @@ static func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	var touch := bool(view.get("touch", false))
 	var bar_shown := bool(view.get("bar_shown", true))
 	var right: float = LeagueExtra.primary_right(vp, SEARCH_RIGHT_W, touch)
+	right += LeagueExtra.primary_right(vp, RULES_W, touch)
+	right += LeagueExtra.primary_right(vp, RULES_W, touch)
 	if (view.get("rules", {}) as Dictionary).has("finals"):
 		right += LeagueExtra.primary_right(vp, RULES_W, touch)
 	var band: Dictionary = LeagueExtra.header(c, vp, fonts, "LEAGUE TABLE", caption(view, label),
@@ -137,10 +147,12 @@ static func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	if date != "" and caption_box != Rect2():
 		hints.add(DateHints.strip_right(fonts["bold"], label, caption_box.end.x, 34.0, 10), date)
 	var comps: Array = view.get("competitions", [])
-	if comps.size() > 1:
-		var current := LeagueTableLayout.current_tab(comps, str(view.get("league_tab", "")))
+	if comps.size() > 1 or LeagueTableLayout.has_fast(comps):
+		var filter := str(view.get("filter", "all"))
+		var shown := LeagueTableLayout.visible_comps(comps, filter)
+		var current := LeagueTableLayout.current_tab(shown, str(view.get("league_tab", "")))
 		var tabs := LeagueTableLayout.tabs(comps, current, vp,
-			float(view.get("tab_scroll", 0.0)))
+			float(view.get("tab_scroll", 0.0)), false, filter, touch)
 		var tab_view: Rect2 = tabs["view"]
 		for item in tabs["items"] as Array:
 			if str(item.get("kind", "")) != "choice":

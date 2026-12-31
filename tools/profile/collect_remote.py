@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tier-0 collector: drive Godot 4.7's built-in script/server profiler remotely.
+"""Tier-0 collector: drive Godot 4.8's built-in script/server profiler remotely.
 
 Stock Godot can be profiled with no custom build: launch the game with
 `--remote-debug tcp://127.0.0.1:PORT`, then speak the engine's debugger wire

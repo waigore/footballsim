@@ -31,6 +31,7 @@ static func build(screen: Object, _state: Dictionary, season: LeagueSeason) -> D
 		if sheet.alerts != "" else 0
 	view["categories"] = LeagueInterestAlerts.CATEGORIES
 	var groups := LeaguePicker.nations(active_leagues(save), LeagueWizardCustom.docs())
+	_detail_order(groups, save)
 	var flat := LeaguePicker.flat(groups)
 	view["nations"] = groups
 	view["leagues"] = flat
@@ -43,6 +44,37 @@ static func build(screen: Object, _state: Dictionary, season: LeagueSeason) -> D
 	else:
 		view["picks"] = _clubs_in(league, marked)
 	return view
+
+
+static func _detail_order(groups: Array, save: LeagueSave) -> void:
+	for raw in groups:
+		var group: Dictionary = raw
+		for entry_raw in group.get("leagues", []):
+			var entry: Dictionary = entry_raw
+			entry["detail"] = save.detail_of(str(entry.get("id", "")))
+		(group["leagues"] as Array).sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var ar := 0 if str(a.get("detail", "")) != "fast" else 1
+			var br := 0 if str(b.get("detail", "")) != "fast" else 1
+			if ar != br:
+				return ar < br
+			var ap := int(a.get("position", 0))
+			var bp := int(b.get("position", 0))
+			if ap != bp:
+				return ap < bp
+			return str(a.get("id", "")) < str(b.get("id", "")))
+	groups.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var af := _group_full(a)
+		var bf := _group_full(b)
+		if af != bf:
+			return af
+		return int(a.get("order", 0)) < int(b.get("order", 0)))
+
+
+static func _group_full(group: Dictionary) -> bool:
+	for raw in group.get("leagues", []):
+		if str((raw as Dictionary).get("detail", "")) != "fast":
+			return true
+	return false
 
 
 static func active_leagues(save: LeagueSave) -> Array:

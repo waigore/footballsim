@@ -24,6 +24,16 @@
         "C-AVAIL-05",
         "C-ELIG-09"
       ]
+    },
+    {
+      "id": "C-ROLL-04",
+      "text": "The detail_switch step applies queued pending_detail transitions for the finishing cycle in one transaction, clears those pending values, keeps all Full leagues ordered before Fast leagues, and leaves at least one Full league; any Fast lower tier receiving a relegated custom club (and its upper close-up tiers) is promoted to Full; every upgraded league's clubs carry club_finance, club_academy, synced player_development, club_seat/manager contracts, player_registration, squad lists and an initial lineup, while downgraded leagues keep their archives, memberships and active contracts.",
+      "tiers": [
+        "A",
+        "C"
+      ],
+      "scope": "rollover",
+      "owner": "rollover"
     }
   ],
   "steps": [
@@ -45,6 +55,7 @@
     "player_form",
     "reset_wars",
     "season_bump",
+    "detail_switch",
     "cup_pools_reset",
     "europe_entries",
     "conmebol_entries",
@@ -68,9 +79,14 @@
     "calendar",
     "age",
     "contracts",
+    "fast_dev",
+    "fast_replenish",
     "clear_live",
     "season_bump",
+    "detail_switch",
     "cup_pools_reset",
+    "continental_entries",
+    "cup_pools",
     "fixtures"
   ]
 }

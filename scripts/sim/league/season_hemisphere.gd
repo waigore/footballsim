@@ -67,6 +67,13 @@ static func next_label(season: LeagueSeason, played: String) -> String:
 	return SeasonCalendar.next_label(played)
 
 
+static func next_season_label(save: LeagueSave, cycle: String) -> String:
+	var played: String = label(save, cycle)
+	if split_year(cycle) or played.length() < 4:
+		return SeasonCalendar.next_label(played)
+	return str(int(played.left(4)) + 1)
+
+
 static func year_label(save: LeagueSave, hemisphere: String) -> String:
 	for cid in YEAR_LEAGUES.get(hemisphere, []):
 		if not save.actives.has(cid):

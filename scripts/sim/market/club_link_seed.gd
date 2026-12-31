@@ -17,22 +17,7 @@ static func specs() -> Array:
 
 
 static func ensure(save: LeagueSave) -> Dictionary:
-	if save == null or not save.ensure_open() or not ClubLinks.available():
-		return {"ok": false, "reason": "no_save", "links": 0}
-	if str(save.meta.get(META_KEY, "")) == "1":
-		return {"ok": true, "skipped": true, "links": 0}
-	var date := save.current_date()
-	var written := 0
-	for raw in specs():
-		var spec: Dictionary = raw
-		var fields := {}
-		for key in ClubLinks.FIELDS:
-			if spec.has(key):
-				fields[key] = spec[key]
-		fields["group_name"] = str(spec.get("group", ""))
-		var out := ClubLinks.forge(str(spec.get("parent", "")), str(spec.get("feeder", "")),
-			str(spec.get("kind", "")), fields, date, "seed")
-		if bool(out.get("ok", false)):
-			written += 1
-	save.put_meta(META_KEY, "1")
-	return {"ok": true, "skipped": false, "links": written}
+	var state := ClubLinkSeedRun.begin(save)
+	while not ClubLinkSeedRun.step(state, -1):
+		pass
+	return state["result"]

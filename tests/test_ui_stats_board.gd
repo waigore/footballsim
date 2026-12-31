@@ -142,7 +142,7 @@ func test_a_matchday_row_names_its_day_its_leagues_and_its_results() -> void:
 	assert_eq((day["count"] as Label).text, "10 RESULTS", "the row lost its result count")
 	assert_true((day["marks"] as Label).visible, "the row hid its competitions")
 	assert_eq((day["marks"] as Label).text,
-		StatsBoard.competition_short(str((row["leagues"] as Array)[0])),
+		StatsBoardRows.competition_short(str((row["leagues"] as Array)[0])),
 		"the row lost its competition mark")
 
 
@@ -231,7 +231,7 @@ func test_the_matchday_and_leader_grids_follow_the_responsive_grid() -> void:
 							(cells[b] as Dictionary)["rect"] as Rect2),
 							"two %s rows overlap at %s" % [kind, vp])
 			var leaders := _of_kind(items, "leader")
-			var bands := StatsBoard.leader_bands(cell_w)
+			var bands := StatsBoardRows.leader_bands(cell_w)
 			for j in range(leaders.size()):
 				var box: Rect2 = (leaders[j] as Dictionary)["rect"]
 				var club_id := "club:ENG-C%d" % j
@@ -273,12 +273,12 @@ func test_matchday_marks_clear_the_result_count_and_hide_when_short() -> void:
 		assert_almost_eq((_of_kind(narrow, "day")[0] as Dictionary)["rect"].size.x,
 			TestUiGridProbe.cell_width(TestUiGridProbe.usable_width(Vector2(300, 600)), 1),
 			0.01, "the narrow day row left its cell")
-	var wide_bands := StatsBoard.leader_bands(500.0)
+	var wide_bands := StatsBoardRows.leader_bands(500.0)
 	assert_almost_eq(float(wide_bands["name_w"]), 220.0, 0.01, "the leader name band drifted")
 	assert_almost_eq(float(wide_bands["club_x"]), 252.0, 0.01, "the leader club band drifted")
 	assert_almost_eq(float(wide_bands["club_w"]), 208.0, 0.01, "the leader club room drifted")
 	assert_almost_eq(float(wide_bands["value_right"]), 490.0, 0.01, "the leader value edge drifted")
-	var tight := StatsBoard.leader_bands(300.0)
+	var tight := StatsBoardRows.leader_bands(300.0)
 	assert_almost_eq(float(tight["name_w"]), 140.0, 0.01, "the narrow leader name floor drifted")
 	assert_almost_eq(float(tight["club_w"]), 88.0, 0.01, "the narrow leader club room drifted")
 
@@ -294,3 +294,169 @@ func test_a_complete_board_offers_the_podium_door() -> void:
 		"the secondary door left its panel fill")
 	assert_eq((podium.get_node("Text") as Label).get_theme_color("font_color"),
 		UiTheme.color(&"text"), "the secondary door left its text ink")
+
+
+func _hub_view(tab: String, extra: Dictionary = {}) -> Dictionary:
+	var view := {
+		"name": "SEASON ONE", "complete": false, "touch": false, "hub": tab,
+		"filters": {"league": "", "month": "", "team": "", "stat": "goals"},
+		"hub_families": [
+			{"id": "coefficients", "label": "COEFFICIENTS", "selected": false},
+			{"id": "finances", "label": "FINANCES", "selected": true}],
+		"hub_metrics": [
+			{"id": "club.cash", "label": "CASH", "selected": true},
+			{"id": "club.wage_bill", "label": "WAGE BILL", "selected": false}],
+		"hub_scopes": [
+			{"id": "league", "label": "LEAGUE", "selected": true},
+			{"id": "country", "label": "COUNTRY", "selected": false},
+			{"id": "continent", "label": "CONTINENT", "selected": false},
+			{"id": "world", "label": "WORLD", "selected": false}],
+		"hub_scope": "league", "hub_scope_id": "PL",
+		"hub_scope_label": "PREMIER LEAGUE", "hub_query": "", "hub_sort_desc": true,
+		"hub_positions": [
+			{"id": "", "label": "ALL", "selected": true},
+			{"id": "GK", "label": "GK", "selected": false},
+			{"id": "CB", "label": "CB", "selected": false},
+			{"id": "FB", "label": "FB", "selected": false},
+			{"id": "PIVOT", "label": "PIVOT", "selected": false},
+			{"id": "WING", "label": "WING", "selected": false},
+			{"id": "CAM", "label": "CAM", "selected": false},
+			{"id": "ST", "label": "ST", "selected": false}],
+		"hub_rows": [
+			{"id": "ENG-ARS1", "club_id": "ENG-ARS1", "name": "Arsenal",
+				"value_text": "£125.0M", "pct_text": "P94", "rank": 1, "focus": false},
+			{"id": "ENG-MUN1", "club_id": "ENG-MUN1", "name": "Manchester United",
+				"value_text": "£110.0M", "pct_text": "P90", "rank": 2, "focus": true}],
+		"hub_available": true, "hub_empty_note": "", "hub_compare_note": "",
+		"scroll_focus": true,
+	}
+	view.merge(extra, true)
+	return view
+
+
+func _ids(items: Array) -> Array:
+	var out: Array = []
+	for item in items:
+		out.append(str((item as Dictionary).get("id", "")))
+	return out
+
+
+func _shown_dicts(pool: Array) -> int:
+	var shown := 0
+	for entry in pool:
+		if ((entry as Dictionary)["root"] as Control).visible:
+			shown += 1
+	return shown
+
+
+func _item(items: Array, id: String) -> Dictionary:
+	for raw in items:
+		if str((raw as Dictionary).get("id", "")) == id:
+			return raw as Dictionary
+	return {}
+
+
+func test_the_hub_club_view_lays_out_tabs_filters_and_rows() -> void:
+	for vp in VIEWPORTS:
+		var touch: bool = vp == PHONE
+		var items := _open(vp, _hub_view("clubs", {"touch": touch}))
+		var ids := _ids(items)
+		for need in ["statstab:clubs", "statstab:players", "statstab:matchdays",
+				"statsfamily:finances", "statsmetric:club.cash",
+				"statsscope:league", "statscycle:-1", "statscycle:1", "statsquery",
+				"statssort:value", "club:ENG-ARS1", "club:ENG-MUN1"]:
+			assert_true(ids.has(need), "%s is missing at %s" % [need, vp])
+		var head := _item(items, "statssort:value")
+		assert_eq(str(head.get("kind", "")), "hubhead", "the header lost its kind")
+		assert_eq(str(head.get("name_label", "")), "CLUB", "the header lost its club label")
+		assert_eq(int((_item(items, "club:ENG-MUN1")["row"] as Dictionary)["rank"]), 2,
+			"the focused row lost its rank")
+		var row_h: float = 44.0 if touch else LeagueStatsSheet.ROW_H
+		assert_almost_eq((_item(items, "club:ENG-ARS1")["rect"] as Rect2).size.y, row_h, 0.01,
+			"a hub row left its pitch at %s" % vp)
+		for id in ["statstab:clubs", "statsfamily:finances", "statsmetric:club.cash",
+				"statsscope:league", "statscycle:-1", "statsquery", "statssort:value",
+				"club:ENG-ARS1"]:
+			var rect: Rect2 = _item(items, id)["rect"]
+			assert_gte(rect.position.x, 24.0 - 0.01, "%s left the margin at %s" % [id, vp])
+			assert_lte(rect.end.x, vp.x - 24.0 + 0.01, "%s ran off the sheet at %s" % [id, vp])
+			if touch:
+				assert_gte(rect.size.y, UiTokens.TAP_H, "%s is under a finger at %s" % [id, vp])
+		assert_eq(_shown_dicts(sheet.strip._hubheads), 1, "the header lost its pooled control")
+		assert_eq(_shown_dicts(sheet.strip._hubrows), 2, "the rows lost their pooled controls")
+		var focused: Dictionary = sheet.strip._hubrows[1] as Dictionary
+		var plain: Dictionary = sheet.strip._hubrows[0] as Dictionary
+		assert_true((focused["mark"] as Panel).visible, "the focused row lost its gold dot")
+		assert_false((plain["mark"] as Panel).visible, "an unfocused row gained a dot")
+		assert_eq((focused["name"] as Label).get_theme_color("font_color"),
+			UiTheme.color(&"gold"), "the focused row lost its gold name")
+
+
+func test_the_hub_player_view_offers_position_chips_and_player_rows() -> void:
+	var rows: Array = [{"id": "P1", "name": "Kylian Mbappe", "club_name": "Real Madrid",
+		"club_id": "RMA", "value_text": "91", "pct_text": "P99", "rank": 1, "focus": true}]
+	var items := _open(PHONE, _hub_view("players", {"touch": true, "hub_rows": rows,
+		"hub_scope": "world", "hub_scope_label": "WORLD", "hub_sort_desc": false,
+		"hub_query": "mba"}))
+	var ids := _ids(items)
+	for need in ["statstab:players", "statspos:all", "statspos:GK", "statspos:CB",
+			"statspos:FB", "statspos:PIVOT", "statspos:WING", "statspos:CAM", "statspos:ST",
+			"player:P1", "statssort:value", "statsquery"]:
+		assert_true(ids.has(need), "%s is missing from the player hub" % need)
+	assert_false(ids.has("statscycle:-1"), "a World cohort drew a cycle arrow")
+	assert_eq(str(_item(items, "statssort:value").get("name_label", "")), "PLAYER",
+		"the player header lost its label")
+	assert_eq(str(_item(items, "statssort:value").get("value_label", "")), "VALUE ▲",
+		"the descending sort lost its arrow")
+	var field := sheet.strip._field.get_node("Value") as Label
+	assert_eq(field.text, "mba", "the player search field lost its query")
+	var row := sheet.strip._hubrows[0] as Dictionary
+	assert_eq((row["name"] as Label).text, "Kylian Mbappe", "the player row lost its name")
+	assert_eq((row["sub"] as Label).text, "Real Madrid", "the player row lost its club")
+	assert_true((row["sub"] as Label).visible, "the player row hid its club line")
+	assert_eq((row["value"] as Label).text, "91", "the player row lost its value")
+	assert_eq((row["pct"] as Label).text, "P99", "the player row lost its percentile")
+	assert_true((row["mark"] as Panel).visible, "the focused player row lost its dot")
+
+
+func test_the_hub_empty_compare_and_unavailable_states_say_so() -> void:
+	var missing: Array = []
+	var gone := _open(DESKTOP, _hub_view("clubs", {"hub_available": false,
+		"hub_rows": [], "hub_empty_note": "NOT AVAILABLE IN THIS SAVE."}))
+	for item in gone:
+		if str((item as Dictionary).get("kind", "")) == "note":
+			missing.append(str((item as Dictionary).get("label", "")))
+	assert_has(missing, "NOT AVAILABLE IN THIS SAVE.", "the unavailable state said something else")
+	assert_true(_item(gone, "statssort:value").is_empty(),
+		"an unavailable metric kept its sort header")
+	var empty: Array = []
+	var filtered := _open(DESKTOP, _hub_view("clubs", {"hub_rows": [],
+		"hub_empty_note": "NO CLUBS MATCH THESE FILTERS."}))
+	for item in filtered:
+		if str((item as Dictionary).get("kind", "")) == "note":
+			empty.append(str((item as Dictionary).get("label", "")))
+	assert_has(empty, "NO CLUBS MATCH THESE FILTERS.", "the empty club filter lost its copy")
+	var short_rows: Array = [{"id": "ENG-ARS1", "club_id": "ENG-ARS1", "name": "Arsenal",
+		"value_text": "£125.0M", "pct_text": "—", "rank": 1, "focus": false}]
+	var thin := _open(DESKTOP, _hub_view("clubs", {"hub_rows": short_rows,
+		"hub_compare_note": "NOT ENOUGH CLUBS TO COMPARE."}))
+	var notes: Array = []
+	for item in thin:
+		if str((item as Dictionary).get("kind", "")) == "note":
+			notes.append(str((item as Dictionary).get("label", "")))
+	assert_has(notes, "NOT ENOUGH CLUBS TO COMPARE.", "a one-club cohort lost its note")
+	var last := _item(thin, "club:ENG-ARS1")["rect"] as Rect2
+	var trailing := 0.0
+	for item in thin:
+		var rect: Rect2 = (item as Dictionary)["rect"]
+		trailing = maxf(trailing, rect.end.y)
+	assert_gte(trailing - last.end.y, 24.0 - 0.01, "the table lost its trailing air")
+
+
+func test_the_legacy_stats_view_without_a_hub_key_stays_matchdays() -> void:
+	var ids := _ids(_open(DESKTOP, _view()))
+	for gone in ids:
+		assert_false(str(gone).begins_with("statstab:"),
+			"a synthetic legacy view gained a tab row")
+	assert_true(ids.has("statsleague:"), "a legacy view lost its league chips")
+	assert_true(ids.has("statssort:value") == false, "a legacy view gained a sort header")

@@ -65,7 +65,7 @@ func test_the_wizard_offers_the_afc_toggle_under_asia_oceania() -> void:
 	assert_false(dark.is_empty(), "the wizard drew no AFC toggle")
 	assert_eq(str(dark.get("region", "")), "asia_oceania", "the AFC toggle sits in another region")
 	assert_true(bool(dark.get("disabled", false)), "AFC is live with no Asian nation")
-	assert_eq(str(dark.get("reason", "")), "NEEDS AN ASIA-OCEANIA NATION",
+	assert_eq(str(dark.get("reason", "")), "FAST SIM · PICK A FULL NATION FOR FULL",
 		"the dark AFC toggle does not say why")
 	view = {"floors": {"England": "PL", "Japan": "J1L"}, "afc": true}
 	var lit := _toggle(LeagueWizardNations.layout(view, 24.0, 80.0, 1232.0, false)["items"])

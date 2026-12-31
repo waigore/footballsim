@@ -312,3 +312,142 @@ func _transcript(name: String) -> Array:
 			str(row.get("from_club_id", "")), str(row.get("to_club_id", "")),
 			int(row.get("fee", 0)), str(row.get("state", ""))])
 	return out
+
+
+func _seller_club() -> String:
+	return str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id DESC LIMIT 1;"
+		).get("id", ""))
+
+
+func _buyer_club(offset: int, seller: String) -> String:
+	return str(PLDatabase.row(
+		"SELECT f.club_id FROM club_finance f JOIN club c ON c.id = f.club_id "
+		+ "WHERE c.stub = 0 AND f.club_id <> ? ORDER BY f.reputation DESC, f.club_id "
+		+ "LIMIT 1 OFFSET ?;", [seller, offset]).get("club_id", ""))
+
+
+func _clause_player(seller: String, clause: int) -> String:
+	var player_id := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' ORDER BY ovr ASC, id "
+		+ "LIMIT 1;", [seller]).get("id", ""))
+	if player_id != "":
+		PLDatabase.execute(
+			"UPDATE player_contract SET release_clause = ? WHERE player_id = ? "
+			+ "AND status = 'active';", [clause, player_id])
+	return player_id
+
+
+func _active_contract(player_id: String) -> Dictionary:
+	return PLDatabase.row(
+		"SELECT * FROM player_contract WHERE player_id = ? AND status = 'active' "
+		+ "ORDER BY start_date DESC LIMIT 1;", [player_id])
+
+
+func _deal_pick(player_id: String, worth: int) -> Dictionary:
+	var player := PLDatabase.row("SELECT * FROM player WHERE id = ?;", [player_id])
+	return {"player": player, "player_id": player_id,
+		"seller": str(player.get("club_id", "")), "contract": _active_contract(player_id),
+		"value": worth, "willing": true}
+
+
+func _ordinary_fee(player_id: String, worth: int, severity_value: float, seed_value: int) -> int:
+	var bid_mult := 0.94 + 0.16 * MarketAi._unit(seed_value, DATE, player_id, 2)
+	var ceiling := MarketNeeds.need_ceiling(severity_value)
+	return int(round(float(worth) * minf(bid_mult, ceiling)))
+
+
+func test_ai_opening_fee_is_capped_at_a_lower_release_clause() -> void:
+	var season = _fresh("AI Clause Cap")
+	MarketSandbox.fund_wage_room()
+	var seller := _seller_club()
+	var buyer := _buyer_club(0, seller)
+	var player := _clause_player(seller, 1_000_000)
+	var worth := 60_000_000
+	assert_gt(_ordinary_fee(player, worth, 1.0, 77), 1_000_000,
+		"the probe ordinary fee is not above the clause")
+	var out := MarketAi._deal(season.save, DATE, buyer, _deal_pick(player, worth), 1.0,
+		1_000_000_000, 77)
+	var war_id := str(out.get("war", ""))
+	assert_true(war_id != "", "the capped bid did not open a war: %s" % str(out))
+	var bid := MarketWarRecords.active_bid(war_id, buyer)
+	assert_eq(int(bid.get("fee", 0)), 1_000_000, "the opening bid passed the release clause")
+	assert_eq(int(bid.get("clause_met", 0)), 1, "a bid at the clause is not marked clause met")
+
+
+func test_the_budget_cap_stays_below_a_higher_release_clause() -> void:
+	var season = _fresh("AI Clause Budget")
+	MarketSandbox.fund_wage_room()
+	var seller := _seller_club()
+	var buyer := _buyer_club(0, seller)
+	var player := _clause_player(seller, 50_000_000)
+	var out := MarketAi._deal(season.save, DATE, buyer, _deal_pick(player, 100_000_000), 1.0,
+		10_000_000, 77)
+	var war_id := str(out.get("war", ""))
+	assert_true(war_id != "", "the budget-capped bid did not open a war: %s" % str(out))
+	var bid := MarketWarRecords.active_bid(war_id, buyer)
+	assert_eq(int(bid.get("fee", 0)), 8_500_000, "the budget cap did not bind first")
+	assert_eq(int(bid.get("clause_met", 0)), 0, "a below-clause bid is marked clause met")
+
+
+func test_no_clause_and_a_higher_clause_keep_the_ordinary_fee() -> void:
+	var first = _fresh("AI Clause None")
+	MarketSandbox.fund_wage_room()
+	var seller := _seller_club()
+	var buyer := _buyer_club(0, seller)
+	var worth := 20_000_000
+	var player := _clause_player(seller, 0)
+	var expected := _ordinary_fee(player, worth, 0.5, 77)
+	var none := MarketAi._deal(first.save, DATE, buyer, _deal_pick(player, worth), 0.5,
+		1_000_000_000, 77)
+	var none_bid := MarketWarRecords.active_bid(str(none.get("war", "")), buyer)
+	assert_eq(int(none_bid.get("fee", 0)), expected, "a player with no clause changed fee")
+	var second = _fresh("AI Clause Higher")
+	MarketSandbox.fund_wage_room()
+	player = _clause_player(seller, expected + 5_000_000)
+	var higher := MarketAi._deal(second.save, DATE, buyer, _deal_pick(player, worth), 0.5,
+		1_000_000_000, 77)
+	var higher_bid := MarketWarRecords.active_bid(str(higher.get("war", "")), buyer)
+	assert_eq(int(higher_bid.get("fee", 0)), expected, "a clause above the fee cut the bid")
+	assert_eq(int(higher_bid.get("clause_met", 0)), 0, "an unmet higher clause reads met")
+
+
+func test_a_joining_ai_bid_may_pass_the_clause_when_a_rival_already_met_it() -> void:
+	var season = _fresh("AI Clause Rival")
+	MarketSandbox.fund_wage_room()
+	var seller := _seller_club()
+	var first := _buyer_club(0, seller)
+	var second := _buyer_club(1, seller)
+	var player := _clause_player(seller, 1_000_000)
+	var worth := 20_000_000
+	var expected := _ordinary_fee(player, worth, 1.0, 77)
+	assert_gt(expected, 1_000_000, "the probe ordinary fee is not above the clause")
+	var opened := MarketAi._deal(season.save, DATE, first, _deal_pick(player, worth), 1.0,
+		1_000_000_000, 77)
+	var war_id := str(opened.get("war", ""))
+	assert_true(war_id != "", "the first club did not open a war: %s" % str(opened))
+	assert_eq(int(MarketWarRecords.active_bid(war_id, first).get("fee", 0)), 1_000_000,
+		"the opening bid did not stop at the clause")
+	var joined := MarketAi._deal(season.save, DATE, second, _deal_pick(player, worth), 1.0,
+		1_000_000_000, 77)
+	assert_eq(str(joined.get("action", "")), "joined", "the second club did not join")
+	var bid := MarketWarRecords.active_bid(war_id, second)
+	assert_eq(int(bid.get("fee", 0)), expected, "the join ignored a rival at the clause")
+	assert_eq(int(bid.get("clause_met", 0)), 1, "a clause-met join is not marked")
+	var third = _fresh("AI Clause No Rival")
+	MarketSandbox.fund_wage_room()
+	_clause_player(seller, 1_000_000)
+	var other := _buyer_club(1, seller)
+	var below := {"kind": "permanent", "fee": 500_000,
+		"wage": maxi(int(_active_contract(player).get("wage", 0)), 2000),
+		"years": 3, "agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0}
+	var live := MarketWars.open(third.save, first, player, below, DATE)
+	var live_id := str(live.get("war", ""))
+	assert_true(live_id != "", "the below-clause war did not open: %s" % str(live))
+	var capped := MarketAi._deal(third.save, DATE, other, _deal_pick(player, worth), 1.0,
+		1_000_000_000, 77)
+	assert_eq(str(capped.get("action", "")), "joined", "the join beneath the clause failed")
+	var capped_bid := MarketWarRecords.active_bid(live_id, other)
+	assert_eq(int(capped_bid.get("fee", 0)), 1_000_000,
+		"a join with no rival at the clause passed it")
+	assert_eq(int(capped_bid.get("clause_met", 0)), 1, "a join at the clause is not marked met")

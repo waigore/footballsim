@@ -13,25 +13,10 @@ static var apply_calls := 0
 
 
 static func apply(save: LeagueSave) -> Dictionary:
-	apply_calls += 1
-	var out := {"ok": true, "moved": [], "conflicts": [], "errors": []}
-	if save == null or PLDatabase.get_db() == null:
-		return out
-	var index := FixtureScheduleIndex.build(save)
-	var blocked := {}
-	var guard := 0
-	while guard < MAX_MOVES:
-		var hit := FixtureScheduleIndex.first(index, blocked)
-		if hit.is_empty():
-			break
-		guard += 1
-		_reconcile(save, index, hit, blocked, out)
-	if not (out["moved"] as Array).is_empty():
-		FixtureScheduleIndex.flush(index)
-		PLRepository.shared().invalidate()
-	out["ok"] = (out["conflicts"] as Array).is_empty() and (out["errors"] as Array).is_empty()
-	_store(save, out)
-	return out
+	var state := FixtureSchedulerStep.begin(save)
+	while not FixtureSchedulerStep.step(state, -1):
+		pass
+	return state["out"]
 
 
 static func _reconcile(save: LeagueSave, index: Dictionary, hit: Dictionary,

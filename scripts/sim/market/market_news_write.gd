@@ -54,6 +54,7 @@ static func create(kind: String, deal: Dictionary, date: String) -> bool:
 			str(deal.get("to_club_id", "")), str(deal.get("war_id", "")), key):
 		return false
 	_capture_deal(date, kind, deal, deal_id)
+	NewsIngest.from_market(season, kind, key)
 	prune(season)
 	return true
 
@@ -109,6 +110,7 @@ static func war(kind: String, war: Dictionary, date: String, bidder_id: String =
 			war_id, payload_detail, extra)
 		LeagueInterestEvent.capture_transfer(save, date, kind, bidder_id, seller, player, "war",
 			war_id, payload_detail, extra)
+	NewsIngest.from_market(season, kind, key, {"detail": payload_detail})
 	prune(season)
 	return true
 
@@ -158,6 +160,7 @@ static func registration(club_id: String, player_id: String, competition_id: Str
 		var extra := {"deal_id": deal_id, "war_id": resolved_war}
 		LeagueInterestEvent.capture_transfer(LeagueSave.current, date,
 			MarketNews.UNREGISTERED, club_id, seller, player_id, ref_kind, ref_id, code, extra)
+	NewsIngest.from_market(season, MarketNews.UNREGISTERED, key, {"reason_code": code})
 	prune(season)
 	return true
 
@@ -178,6 +181,7 @@ static func listing(kind: String, club_id: String, player_id: String, competitio
 	if LeagueSave.current != null:
 		LeagueInterestEvent.capture_transfer(LeagueSave.current, date, kind, club_id,
 			from_id if to_id != "" else to_id, player_id, "club", club_id, detail)
+	NewsIngest.from_market(season, kind, key, {"detail": detail})
 	prune(season)
 	return true
 
@@ -202,6 +206,7 @@ static func ffp(kind: String, club_id: String, points: int, date: String,
 	if LeagueSave.current != null:
 		LeagueInterestEvent.capture_transfer(LeagueSave.current, date, kind, club_id, "",
 			"", "club", club_id, str(points))
+	NewsIngest.from_market(season, kind, key, {"points": points})
 	prune(season)
 	return true
 
@@ -217,6 +222,7 @@ static func club_link(kind: String, parent_id: String, feeder_id: String,
 	var season := _season()
 	if not _insert(season, date, kind, "", "", parent_id, feeder_id, parent_id, "", key):
 		return false
+	NewsIngest.from_market(season, kind, key)
 	prune(season)
 	return true
 

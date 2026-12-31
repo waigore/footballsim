@@ -73,7 +73,7 @@ static func apply_at_table_start(competition_id: String, season: int = -1) -> in
 	return binds.size()
 
 
-static func apply_all(save: LeagueSave) -> int:
+static func apply_all(save: LeagueSave, competitions: Array = []) -> int:
 	if save == null:
 		return 0
 	var index := save.season_index()
@@ -85,6 +85,8 @@ static func apply_all(save: LeagueSave) -> int:
 		var club_id := str(row.get("club_id", ""))
 		var league := PLRepository.competition_of(club_id)
 		if league == "" or not MarketEligibility.is_domestic(league):
+			continue
+		if not competitions.is_empty() and not competitions.has(league):
 			continue
 		applied += _apply_club(club_id, league, index)
 	PLDatabase.transaction("COMMIT;")

@@ -86,6 +86,9 @@ func settle(items: Array) -> void:
 			"eu_rank":
 				EuropeStageRankView.paint(_rank(used["rank"]), rect, item)
 				used["rank"] += 1
+			"door":
+				EuropeStagePillView.paint_door(_chip(used["chip"]), rect, item)
+				used["chip"] += 1
 	WikiNodePool.hide_tail(_chips, used["chip"])
 	WikiNodePool.hide_tail(_tabs, used["tab"])
 	WikiNodePool.hide_tail(_cols, used["col"])

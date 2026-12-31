@@ -13,10 +13,11 @@ func _init(index: int = 0) -> void:
 func add_side(club_id: String, cid: String, ids: PackedStringArray,
 		goals: PackedInt32Array, goal_touch: Array,
 		assists: PackedInt32Array, assist_touch: Array) -> void:
-	var key := "%s|%s" % [club_id, cid]
+	var key := club_id + "|" + cid
+	var stored: Variant = lines.get(key)
 	var line: Array
-	if lines.has(key):
-		line = lines[key]
+	if stored is Array:
+		line = stored
 	else:
 		var goal_totals := PackedInt32Array()
 		goal_totals.resize(ids.size())
@@ -37,12 +38,14 @@ func add_side(club_id: String, cid: String, ids: PackedStringArray,
 
 func flush(limit: int = 0, cid: String = "") -> int:
 	var keys: Array = []
+	var estimate := 0
 	for key in lines.keys():
 		var line: Array = lines[key]
 		if cid != "" and str(line[1]) != cid:
 			continue
 		keys.append(key)
-		if limit > 0 and keys.size() >= limit:
+		estimate += (line[0] as PackedStringArray).size()
+		if limit > 0 and estimate >= limit:
 			break
 	if keys.is_empty():
 		return 0

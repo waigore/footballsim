@@ -401,6 +401,48 @@ func test_the_layout_maps_a_table_row_to_its_date_cells() -> void:
 	assert_eq(str(named[0]["id"]), "ENG-ARS1", "the zone lost its club")
 
 
+func test_the_body_layout_builds_every_chart_block_kind() -> void:
+	var built := WikiBodyLayout.build([
+		{"k": "radar", "height": 200.0},
+		{"k": "radarlegend", "legend": [{"label": "PRESS"}, {"label": "TEMPO"}]},
+		{"k": "spark", "points": [1.0, 2.0, 3.0]},
+		{"k": "curve", "history": [1.0, 2.0], "projection": [], "current": [], "peak": 4.0,
+			"label": "CAREER"},
+	], 300.0, false, false)
+	var rows: Array = built["rows"]
+	var radar: Dictionary = rows[0]
+	assert_eq(str(radar["k"]), "radar", "a radar block changed kind")
+	assert_almost_eq((radar["rect"] as Rect2).size.y, 200.0, 0.01,
+		"a radar block ignored its height")
+	assert_eq(str((rows[1] as Dictionary)["k"]), "radarlegend", "a radar legend changed kind")
+	assert_eq(((rows[1] as Dictionary)["legend"] as Array).size(), 2,
+		"a radar legend lost items")
+	assert_eq(str((rows[2] as Dictionary)["k"]), "spark", "a spark block changed kind")
+	assert_almost_eq(((rows[2] as Dictionary)["rect"] as Rect2).size.y,
+		WikiBodyLayout.SPARK_H, 0.01, "a spark block left its height")
+	assert_eq(str((rows[3] as Dictionary)["k"]), "curve", "a curve block changed kind")
+	assert_almost_eq(((rows[3] as Dictionary)["rect"] as Rect2).size.y,
+		WikiBodyLayout.CURVE_H, 0.01, "a curve block left its height")
+	assert_gte(float(built["height"]), 200.0 + WikiBodyLayout.SPARK_H,
+		"chart rows overlap")
+
+
+func test_the_body_layout_delegates_its_block_families() -> void:
+	var body := FileAccess.get_file_as_string("res://scripts/ui/wiki_body_layout.gd")
+	assert_false(body.is_empty(), "the body layout did not load")
+	for helper in ["static func _append_kv(", "static func _append_curve(",
+			"static func _append_door("]:
+		assert_eq(body.find(helper), -1, "WikiBodyLayout still owns %s" % helper)
+	var kv := FileAccess.get_file_as_string("res://scripts/ui/wiki_kv_layout.gd")
+	assert_true(kv.contains("static func append_kv("), "WikiKvLayout lost kv layout")
+	assert_true(kv.contains("static func append_facts("), "WikiKvLayout lost facts layout")
+	var chart := FileAccess.get_file_as_string("res://scripts/ui/wiki_chart_layout.gd")
+	assert_true(chart.contains("static func append_curve_group("),
+		"WikiChartLayout lost curve group layout")
+	var block := FileAccess.get_file_as_string("res://scripts/ui/wiki_block_layout.gd")
+	assert_true(block.contains("static func append_door("), "WikiBlockLayout lost door layout")
+
+
 func test_wiki_text_owns_the_ascent_read() -> void:
 	var text := FileAccess.get_file_as_string(WIKI)
 	assert_false(text.is_empty(), "the shared text module did not load")
@@ -1188,3 +1230,77 @@ func test_scale_bar_and_drawer_paint_tags_ends_and_controls() -> void:
 	assert_almost_eq(accent.size.x, WikiBarLayout.DRAWER_ACCENT, 0.01,
 		"the drawer accent width drifted")
 	drawer_node.queue_free()
+
+
+func _hit_rows() -> Array:
+	return [
+		{"k": "door", "id": "attrs:FULL", "rect": Rect2(10, 40, 100, 30)},
+		{"k": "bar", "slot_key": "club:style_press", "rect": Rect2(10, 80, 100, 30)},
+		{"k": "drawer", "slot_key": "club:style_press", "rect": Rect2(10, 114, 100, 20),
+			"close": Rect2(80, 0, 20, 20)},
+		{"k": "trow", "rect": Rect2(10, 140, 200, 26), "widths": [0.5, 0.5],
+			"cols": ["A", "B"], "target": {"page": "team", "id": "ENG-MUN1"},
+			"action": {"enabled": true, "id": "squadcols:open"}},
+		{"k": "thead", "sticky": true, "table_id": "tbl", "cols": ["A", "B"],
+			"col_ids": ["a", "b"], "widths": [0.5, 0.5],
+			"rect": Rect2(0, 200, 200, 20), "table_end": 500},
+	]
+
+
+func test_wiki_body_hits_owner_resolves_every_row_target() -> void:
+	var rows := _hit_rows()
+	var origin := Vector2(0, 10)
+	var area := Vector2(300, 400)
+	var scroll := 30.0
+	assert_eq(WikiBodyHits.button_id(rows, Vector2(50, 25), origin, area, scroll), "attrs:FULL",
+		"the hits owner missed a door row")
+	assert_eq(WikiBodyHits.button_id(rows, Vector2(50, 65), origin, area, scroll),
+		"bar:toggle:club:style_press", "the hits owner missed a bar toggle")
+	assert_eq(WikiBodyHits.button_id(rows, Vector2(90, 98), origin, area, scroll),
+		"bar:close:club:style_press", "the hits owner missed a drawer close")
+	assert_eq(WikiBodyHits.button_id(rows, Vector2(190, 130), origin, area, scroll),
+		"squadcols:open", "the hits owner missed a trailing action cell")
+	assert_eq(WikiBodyHits.button_id(rows, Vector2(10, 185), origin, area, scroll),
+		"wikisort:tbl:a", "the hits owner missed a sticky sort header")
+	assert_eq(WikiBodyHits.button_id(rows, Vector2(-5, -5), origin, area, scroll), "",
+		"a press outside the body named a door")
+	assert_eq(WikiBodyHits.hit(rows, Vector2(50, 130), origin, area, scroll),
+		{"page": "team", "id": "ENG-MUN1"}, "the row target drifted")
+	assert_eq(WikiBodyHits.row_at(rows, Vector2(50, 130), origin, area, scroll), 3,
+		"the hits owner named the wrong row index")
+
+
+func test_wiki_body_hits_owner_sticks_heads_and_stats() -> void:
+	var rows := _hit_rows()
+	var head := WikiBodyHits.head_rect(rows[4], 100.0)
+	assert_almost_eq(head.position.y, 100.0, 0.01, "an unpinned head left its content row")
+	var pinned := WikiBodyHits.head_rect(rows[4], 250.0)
+	assert_almost_eq(pinned.position.y, 0.0, 0.01, "a pinned head left the body top")
+	var stat_rows := [{"k": "statcard", "rect": Rect2(0, 20, 100, 40),
+		"stat_cells": [{"rect": Rect2(5, 5, 30, 20), "stat": {"metric": "club.capacity",
+			"kind": "club", "id": "ENG-MUN1", "scope": ""}}]}]
+	var found := WikiBodyHits.stat_at(stat_rows, Vector2(15, 35), Vector2.ZERO,
+		Vector2(300, 400), 0.0)
+	assert_eq(str(found.get("metric", "")), "club.capacity",
+		"the hits owner missed a stat cell")
+	var names := InterestNames.new()
+	names.add_entity(Rect2(20, 20, 40, 20), "ENG-MUN1", InterestNames.CLUB)
+	assert_eq(WikiBodyHits.club_at(names, Vector2(30, 30), Vector2.ZERO, Vector2(300, 400)),
+		"ENG-MUN1", "the hits owner missed a club zone")
+	assert_eq(WikiBodyHits.entity_at(names, Vector2(30, 30), Vector2.ZERO,
+		Vector2(300, 400)).get("id", ""), "ENG-MUN1", "the hits owner missed an entity zone")
+	assert_eq(WikiBodyHits.club_at(names, Vector2(-5, -5), Vector2.ZERO,
+		Vector2(300, 400)), "", "a press outside the body named a club")
+
+
+func test_wiki_body_delegates_its_hit_testing() -> void:
+	var text := FileAccess.get_file_as_string("res://scripts/ui/wiki_body.gd")
+	assert_false(text.is_empty(), "the wiki body did not load")
+	for helper in ["func _head_door(", "func _action_hit(", "func _content_point("]:
+		assert_eq(text.find(helper), -1, "WikiBody still owns %s" % helper)
+	assert_true(text.contains("WikiBodyHits.button_id("), "WikiBody lost its hit-test owner")
+	assert_eq(text.find("const SECTION_H := WikiBodyLayout"), -1,
+		"WikiBody still forwards a layout constant")
+	var owner := FileAccess.get_file_as_string("res://scripts/ui/wiki_body_hits.gd")
+	assert_true(owner.contains("static func button_id("), "WikiBodyHits lost the door lookup")
+	assert_true(owner.contains("static func head_rect("), "WikiBodyHits lost the sticky head")

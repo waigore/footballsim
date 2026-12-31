@@ -35,7 +35,12 @@ static func _page_shell(comp: Dictionary, comp_id: String, meta: Dictionary,
 		var state := "NOT IN THIS SAVE"
 		if active:
 			var save := LeagueSave.current
-			state = "COMPLETE" if save != null and save.status() == "complete" else "IN PLAY"
+			if save != null and save.status() == "complete":
+				state = "COMPLETE"
+			elif save != null and save.is_fast(comp_id):
+				state = "FAST SIM"
+			else:
+				state = "FULL SIM"
 		subtitle = "%d CLUBS  ·  %s" % [int(comp.get("clubs", 0)), state]
 		snapshot = ""
 	return {

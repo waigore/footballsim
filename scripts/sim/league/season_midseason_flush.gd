@@ -11,7 +11,7 @@ var season_index := 0
 var stat_store: SeasonMidseasonStats = null
 var fixtures := {}
 var ties := {}
-var tables := {}
+var table_store: SeasonMidseasonTables = null
 var forms := {}
 var form_store: SeasonMidseasonFormStore = null
 var prizes := {}
@@ -23,11 +23,12 @@ var locks_applied := false
 var additive := false
 
 
-func _init(owner: LeagueSave) -> void:
+func _init(owner: LeagueSave, forms_empty: bool = false) -> void:
 	save = owner
 	season_index = owner.season_index() if owner != null else 0
+	table_store = SeasonMidseasonTables.new(season_index)
 	stat_store = SeasonMidseasonStats.new(season_index)
-	form_store = SeasonMidseasonFormStore.new(season_index, owner != null, forms)
+	form_store = SeasonMidseasonFormStore.new(season_index, owner != null, forms, forms_empty)
 
 
 func add_fixture(cid: String, stage: String, fixture_id: String, home_goals: int,
@@ -48,30 +49,13 @@ func add_tie(cid: String, round_id: String, tie_index: int, home_goals: int,
 
 func add_table_result(club_id: String, competition_id: String, goals_for: int,
 		goals_against: int, rules: Dictionary, side: String = "") -> void:
-	var key := "%s|%s" % [club_id, competition_id]
-	if not tables.has(key):
-		var row := {"club": club_id, "comp": competition_id, "season": season_index}
-		for field in TABLE_FIELDS:
-			row[field] = 0
-		tables[key] = row
-	LeagueStandingsRank.tally(tables, key, goals_for, goals_against, rules, side)
+	table_store.add_side(club_id, competition_id, goals_for, goals_against,
+		int(rules.get("win_points", 3)), int(rules.get("draw_points", 1)), side)
 
 
 func add_table_match(home_id: String, away_id: String, cid: String, home_goals: int,
-		away_goals: int, rules: Dictionary) -> void:
-	var hkey := "%s|%s" % [home_id, cid]
-	if not tables.has(hkey):
-		var hrow := {"club": home_id, "comp": cid, "season": season_index}
-		for field in TABLE_FIELDS:
-			hrow[field] = 0
-		tables[hkey] = hrow
-	var akey := "%s|%s" % [away_id, cid]
-	if not tables.has(akey):
-		var arow := {"club": away_id, "comp": cid, "season": season_index}
-		for field in TABLE_FIELDS:
-			arow[field] = 0
-		tables[akey] = arow
-	LeagueStandingsRank.tally_match(tables[hkey], tables[akey], home_goals, away_goals, rules)
+		away_goals: int, win_pts: int, draw_pts: int) -> void:
+	table_store.add_match(home_id, away_id, cid, home_goals, away_goals, win_pts, draw_pts)
 
 
 func add_form_line(player_id: String, fixture_id: String, kickoff: String, rating: float,
@@ -195,20 +179,15 @@ func flush_ties(cid: String = "", round_id: String = "", limit: int = 0) -> int:
 
 func flush_tables(cid: String = "", limit: int = 0) -> int:
 	var keys: Array = []
-	for key in tables.keys():
-		var row: Dictionary = tables[key]
-		if cid != "" and str(row.get("comp", "")) != cid:
+	for key in table_store.rows.keys():
+		if cid != "" and str(table_store.meta[key][1]) != cid:
 			continue
 		keys.append(key)
 		if limit > 0 and keys.size() >= limit:
 			break
 	if keys.is_empty():
 		return 0
-	var rows: Array = []
-	for key in keys:
-		rows.append(tables[key])
-		if limit > 0:
-			tables.erase(key)
+	var rows: Array = table_store.rows_for(keys, true)
 	if additive:
 		SeasonMidseasonWrite.tables_additive(rows, TABLE_FIELDS)
 	else:
@@ -326,7 +305,7 @@ func apply_table_locks_and_penalties() -> void:
 	if locks_applied:
 		return
 	locks_applied = true
-	LeagueStandingsLocks.apply_points(save, tables)
+	table_store.apply_locks(save)
 	if not PLDatabase.table_exists("season_penalty"):
 		return
 	for row in PLDatabase.rows(
@@ -334,16 +313,13 @@ func apply_table_locks_and_penalties() -> void:
 			+ "WHERE season_index = ? AND applied = 1 GROUP BY club_id, competition_id;",
 			[season_index]):
 		var key := "%s|%s" % [str(row["club_id"]), str(row["competition_id"])]
-		if not tables.has(key):
-			continue
-		var line: Dictionary = tables[key]
-		line["points"] = int(line.get("points", 0)) - int(row.get("points", 0))
+		table_store.subtract_points(key, int(row.get("points", 0)))
 
 
 func clear() -> void:
 	fixtures.clear()
 	ties.clear()
-	tables.clear()
+	table_store.clear()
 	stat_store.clear()
 	if form_store != null:
 		form_store.clear()

@@ -5,9 +5,10 @@ module development
 // modelled predicate carries its registry ID in the comment above the fact and
 // the matching assert.
 //
-// C-DEV-03 and C-DEV-08 are numeric identities over FCRatings.card and stay on
-// Tiers A + B. They are deliberately absent from this structural model until
-// an ArchetypeExample signature models the archetype examples.
+// C-DEV-03, C-DEV-08 and C-DEV-09 are numeric identities over FCRatings.card
+// and stay on Tiers A + B. They are deliberately absent from this structural
+// model until an ArchetypeExample signature models the archetype examples;
+// C-DEV-09 follows the same numeric projection identity path.
 
 abstract sig Bool {}
 one sig True extends Bool {}

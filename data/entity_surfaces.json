@@ -77,9 +77,9 @@
       "players": true
     },
     {
-      "path": "scripts/ui/stats_board.gd",
+      "path": "scripts/ui/stats_board_rows.gd",
       "clubs": true,
-      "players": false
+      "players": true
     },
     {
       "path": "scripts/ui/league_jobs_sheet.gd",
@@ -237,7 +237,7 @@
       "players": false
     },
     {
-      "path": "ui/components/wiki_row_table.gd",
+      "path": "ui/components/wiki_row_cells.gd",
       "clubs": true,
       "players": false
     },

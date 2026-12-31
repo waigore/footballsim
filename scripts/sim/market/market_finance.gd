@@ -30,31 +30,42 @@ static func available() -> bool:
 
 
 static func bootstrap(save: LeagueSave) -> Dictionary:
+	var state := MarketFinanceRun.begin(save)
+	while not MarketFinanceRun.step(state, -1):
+		pass
+	return state["result"]
+
+
+static func bootstrap_insert(values: Array, binds: Array) -> bool:
+	return PLDatabase.execute(
+		"INSERT INTO club_finance (club_id, cash, reputation, revenue_base, "
+		+ "wage_budget, updated_on, season_index) VALUES "
+		+ ", ".join(PackedStringArray(values)) + ";", binds)
+
+
+static func ensure_club(save: LeagueSave, club: Dictionary,
+		season_index: int = -1) -> bool:
 	if save == null or not save.ensure_open() or not available():
-		return {"ok": false, "reason": "no_save", "clubs": 0}
-	if int(PLDatabase.row("SELECT COUNT(*) AS n FROM club_finance;").get("n", 0)) > 0:
-		return {"ok": true, "skipped": true, "clubs": 0}
+		return false
+	var club_id := str(club.get("id", ""))
+	if club_id == "":
+		return false
+	if not PLDatabase.row("SELECT 1 AS n FROM club_finance WHERE club_id = ?;",
+			[club_id]).is_empty():
+		return false
 	var date := save.current_date()
-	var written := 0
-	var values: Array = []
-	var bindings: Array = []
-	var full := save.full_actives()
-	for club in PLDatabase.rows("SELECT * FROM club ORDER BY id;"):
-		var cid := str(club.get("competition_id", ""))
-		if not full.has(cid):
-			continue
-		var revenue := MarketWages.revenue_anchor(club)
-		var clubs := int(save.rules_for(cid).get("clubs", 20))
-		values.append("(?, ?, ?, ?, ?, ?, ?)")
-		bindings.append_array([str(club["id"]), MarketPurse.opening(revenue, cid, clubs),
-			MarketPurse.reputation(revenue, 0, clubs), revenue, MarketWages.wage_budget(club), date,
-			save.season_index()])
-		written += 1
-	if not values.is_empty():
-		PLDatabase.execute("INSERT INTO club_finance (club_id, cash, reputation, revenue_base, "
-			+ "wage_budget, updated_on, season_index) VALUES " + ", ".join(values) + ";",
-			bindings)
-	return {"ok": true, "skipped": false, "clubs": written}
+	var cid := str(club.get("competition_id", ""))
+	var revenue := MarketWages.revenue_anchor(club)
+	var clubs := int(save.rules_for(cid).get("clubs", 20))
+	var index := season_index if season_index >= 0 else save.season_index()
+	var written := PLDatabase.execute(
+		"INSERT INTO club_finance (club_id, cash, reputation, revenue_base, wage_budget, "
+		+ "updated_on, season_index) VALUES (?, ?, ?, ?, ?, ?, ?);",
+		[club_id, MarketPurse.opening(revenue, cid, clubs),
+		MarketPurse.reputation(revenue, 0, clubs), revenue, MarketWages.wage_budget(club),
+		date, index])
+	invalidate()
+	return written
 
 
 static func club(club_id: String) -> Dictionary:
