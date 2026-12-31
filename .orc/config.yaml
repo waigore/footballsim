@@ -61,10 +61,6 @@ providers:
       - "{workdir}"
       - -m
       - auto
-      - --reasoning-effort
-      - medium
-      - --max-turns
-      - "80"
       - --always-approve
   # Docs: https://hermes-agent.nousresearch.com/docs/reference/cli-commands — -z oneshot, --yolo, --in
   # Do not pass Hermes -w/--worktree; agent-orc owns worktrees.
@@ -76,8 +72,6 @@ providers:
       - hermes
       - -z
       - "{prompt}"
-      - --reasoning
-      - medium
       - --yolo
       - --in
       - "{workdir}"
@@ -93,8 +87,6 @@ providers:
       - --no-auto-update
       - -m
       - deepseek/deepseek-v4.1-flash
-      - --effort
-      - medium
       - --max-turns
       - "120"
       - --config
@@ -131,8 +123,6 @@ providers:
       - --no-auto-update
       - -m
       - deepseek/deepseek-v4.1-flash
-      - --effort
-      - medium
       - --max-turns
       - "60"
       - --config
