@@ -39,9 +39,9 @@ static func pre(fixture: Dictionary, ctx: Dictionary) -> Dictionary:
 		return {"tag": "SEMI-FINAL", "weight": 95.0, "facts": {}}
 	if knockout:
 		var clubs: Dictionary = (ctx.get("clubs", {}) as Dictionary)
-		var ht := int((clubs.get(home, {}) as Dictionary).get("tier", 9))
-		var at := int((clubs.get(away, {}) as Dictionary).get("tier", 9))
-		if ht > at:
+		var ht := int((clubs.get(home, {}) as Dictionary).get("tier", 0))
+		var at := int((clubs.get(away, {}) as Dictionary).get("tier", 0))
+		if ht > 0 and at > 0 and ht > at:
 			return {"tag": "GIANT-KILLING", "weight": 50.0 + float(ht - at) * 2.0,
 				"facts": {"home_tier": ht, "away_tier": at}}
 		return {"tag": "KNOCKOUT", "weight": 90.0, "facts": {}}
@@ -188,12 +188,12 @@ static func _post_drama(fixture: Dictionary, events: Array, ctx: Dictionary,
 	if winner != "":
 		var wrep := int(reps.get(winner, 0))
 		var lrep := int(reps.get(loser, 0))
-		var wt := int((clubs.get(winner, {}) as Dictionary).get("tier", 9))
-		var lt := int((clubs.get(loser, {}) as Dictionary).get("tier", 9))
-		var tier_gap := wt > lt and lt < 9
+		var wt := int((clubs.get(winner, {}) as Dictionary).get("tier", 0))
+		var lt := int((clubs.get(loser, {}) as Dictionary).get("tier", 0))
+		var tier_gap := wt > 0 and lt > 0 and wt > lt
 		if lrep - wrep >= UPSET_REP_GAP or tier_gap:
 			var facts := base.duplicate()
-			facts["gap"] = maxi(lrep - wrep, (wt - lt) * 50)
+			facts["gap"] = maxi(lrep - wrep, (wt - lt) * 50 if tier_gap else 0)
 			return {"tag": "UPSET", "weight": 80.0 + float(int(facts["gap"])), "facts": facts}
 		var decisive := _decisive_goal(flow, winner, home)
 		if not decisive.is_empty() and int(decisive.get("minute", 0)) >= LATE_MINUTE:

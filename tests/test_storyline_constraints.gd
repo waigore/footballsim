@@ -160,3 +160,26 @@ func test_the_batched_pressure_matches_the_exit_law() -> void:
 func test_an_unknown_scope_fails_closed() -> void:
 	var report := StorylineConstraints.scan("moon", {})
 	assert_false(bool(report.get("ok", true)), "an unknown scope passed")
+
+
+func test_the_oracle_checks_tier_claims_against_real_club_rows() -> void:
+	assert_true(StorylineChecks._claim_breaches("KNOCKOUT", {}).is_empty(),
+		"a non-upset tag asked for a tier claim")
+	var stub := {"home_club_id": "ALB-ALBR11", "away_club_id": "ENG-ARS1",
+		"home_goals": 1, "away_goals": 0}
+	assert_false(StorylineChecks._real_gap(stub, "GIANT-KILLING"),
+		"the oracle imagined a giant-killing between tier-1 clubs")
+	assert_false(StorylineChecks._claim_breaches("GIANT-KILLING", stub).is_empty(),
+		"the oracle passed an equal-tier giant-killing claim")
+	var cup := {"home_club_id": "ENG-BUX1", "away_club_id": "ENG-ARS1",
+		"home_goals": 1, "away_goals": 0}
+	assert_true(StorylineChecks._real_gap(cup, "GIANT-KILLING"),
+		"the oracle missed a real tier-6 cup giant-killing claim")
+	assert_true(StorylineChecks._claim_breaches("GIANT-KILLING", cup).is_empty(),
+		"the oracle rejected a real tier-6 cup giant-killing claim")
+	assert_true(StorylineChecks._real_gap(cup, "UPSET"),
+		"the oracle missed a real tier-6 cup upset")
+	var missing := {"home_club_id": "NO-SUCH-CLUB", "away_club_id": "ENG-ARS1",
+		"home_goals": 1, "away_goals": 0}
+	assert_false(StorylineChecks._real_gap(missing, "UPSET"),
+		"the oracle trusted a missing club row")
