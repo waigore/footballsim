@@ -114,24 +114,25 @@ static func apply_pair(primary: Control, secondary: Control, primary_role: Strin
 	return sizes
 
 
-static func allowed_sizes() -> Array[int]:
+static func _allowed_sizes_for(hud: bool) -> Array[int]:
 	var out: Array[int] = []
 	for role in ROLES:
-		var px := size(role)
+		var px: int = hud_size(role) if hud else size(role)
 		if not out.has(px):
 			out.append(px)
+		var stepped := px + MIN_STEP
+		if not out.has(stepped):
+			out.append(stepped)
 	out.sort()
 	return out
+
+
+static func allowed_sizes() -> Array[int]:
+	return _allowed_sizes_for(false)
 
 
 static func allowed_hud_sizes() -> Array[int]:
-	var out: Array[int] = []
-	for role in ROLES:
-		var px := hud_size(role)
-		if not out.has(px):
-			out.append(px)
-	out.sort()
-	return out
+	return _allowed_sizes_for(true)
 
 
 static func role_at(px: int, hud: bool = false) -> StringName:

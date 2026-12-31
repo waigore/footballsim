@@ -58,8 +58,13 @@ PAINTER_EXEMPTIONS: dict[str, set[str] | None] = {
     CANONICAL: None,
     "scripts/ui/hud_chrome.gd": {"text_px"},
     "scripts/ui/hud_primitives.gd": {"text_px"},
+    "scripts/ui/hud_paint.gd": {"text_px"},
+    "scripts/ui/ui_chrome.gd": {"text_px"},
     "scripts/ui/wiki_text.gd": {"style"},
 }
+
+RAW_PAINTER_ARGS = {"text_px": 3}
+RAW_PAINTER_EXEMPT_FILES = {CANONICAL, "scripts/ui/chrome_rhythm.gd"}
 
 HELPER_ARGS: dict[str, set[int]] = {}
 
@@ -72,14 +77,13 @@ for _k, _i in {
     "UiChrome.text": 3, "UiChrome.text_c": 4, "UiChrome.text_r": 4,
     "UiChrome.text_width": 2, "UiChrome.button": 6, "UiChrome.wordmark": 2,
     "UiChrome.wordmark_width": 0, "UiChrome.wordmark_c": 3,
-    "UiChrome.text_px": 3,
     "HudPrimitives.text": 3, "HudPrimitives.text_c": 4, "HudPrimitives.text_r": 4,
     "HudPrimitives.wordmark": 2, "HudPrimitives.wordmark_span": 0,
-    "HudPrimitives.wordmark_c": 3, "HudPrimitives.text_px": 3,
+    "HudPrimitives.wordmark_c": 3,
     "HudChrome.text": 3, "HudChrome.text_c": 4, "HudChrome.text_r": 4,
-    "HudChrome.wordmark": 2, "HudChrome.text_px": 3,
+    "HudChrome.wordmark": 2,
     "HudPaint.text": 3, "HudPaint.text_c": 4, "HudPaint.text_r": 4,
-    "HudPaint.wordmark": 2, "HudPaint.text_px": 3,
+    "HudPaint.wordmark": 2,
     "WikiText.new_label": 0, "WikiText.label": 2, "WikiText.wrapped": 2,
     "WikiText.style": 1, "WikiText.width": 2, "WikiText.fit": 2,
     "WikiText.ascent": 1,
@@ -337,6 +341,15 @@ def scan_gd(rel: str, text: str) -> dict[str, int]:
         return set(safe_by_scope.get(scope, set())) | set(safe_by_scope.get(-1, set()))
 
     for m in CALL_RE.finditer(text):
+        method = m.group(2)
+        if method in RAW_PAINTER_ARGS:
+            size_idx = RAW_PAINTER_ARGS[method]
+            args = _extract_args(text, m.end() - 1)
+            if size_idx < len(args):
+                _arg, off = args[size_idx]
+                if rel not in RAW_PAINTER_EXEMPT_FILES and not exempted(_line_of(text, off)):
+                    counts["raw_size"] += 1
+            continue
         key = f"{m.group(1)}.{m.group(2)}"
         found = HELPER_ARGS.get(key)
         if found is None:
@@ -708,7 +721,9 @@ def self_test() -> int:
         "hud_paint": 'func bar(p: HudPaint) -> void:\n\tp.text(c, V, "x", 30, color)\n',
         "hud_paint_alloc": 'var p := HudPaint.new()\np.text_c(c, 0.0, 0.0, "x", 12, color)\n',
         "hud_chrome_px": 'HudChrome.text_px(c, V, "x", 8)\n',
+        "hud_chrome_px_var": 'func bar(px: int) -> void:\n\tHudChrome.text_px(c, V, "x", px)\n',
         "hud_paint_px": 'HudPaint.text_px(c, V, "x", 8)\n',
+        "hud_paint_px_var": 'func bar(px: int) -> void:\n\tp.text_px(c, V, "x", px)\n',
         "var_override": 'func bar(px: int) -> void:\n\tlabel.add_theme_font_size_override("font_size", px)\n',
         "var_draw": 'func bar(size: int) -> void:\n\tc.draw_string(font, V, "x", 0, -1, size, color)\n',
     }
@@ -727,6 +742,17 @@ def self_test() -> int:
            scan_gd("scripts/ui/hud_chrome.gd", painter_body)["raw_size"] == 0)
     expect("canonical painter exemption leaked",
            scan_gd("scripts/ui/sample.gd", painter_body)["raw_size"] == 1)
+    raw_painter_call = (
+        'func text_px(c: CanvasItem, pos: Vector2, s: String, px: int) -> void:\n'
+        '\tHudPrimitives.text_px(c, pos, s, px, c, null)\n'
+    )
+    expect("painter body raw call exempt",
+           scan_gd("scripts/ui/hud_paint.gd", raw_painter_call)["raw_size"] == 0)
+    expect("non-painter raw call flagged",
+           scan_gd("scripts/ui/sample.gd", raw_painter_call)["raw_size"] == 1)
+    rhythm_call = 'func f(px: int) -> void:\n\tHudChrome.text_px(c, V, "x", px)\n'
+    expect("chrome_rhythm raw painter exempt",
+           scan_gd("scripts/ui/chrome_rhythm.gd", rhythm_call)["raw_size"] == 0)
 
     bypass_samples = {
         "density": "ChromeDensity.read_size(10)\n",

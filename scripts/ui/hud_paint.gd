@@ -20,6 +20,9 @@ func compact() -> bool:
 func panel(c: CanvasItem, fill: Color, r: Rect2, radius: int = 10, border: Color = BORDER) -> void:
 	ink.panel(c, fill, r, radius, border)
 
+func text_px(c: CanvasItem, pos: Vector2, s: String, px: int, color: Color, font: Font, outline: int = 0, outline_col: Color = Color(0, 0, 0, 0.5)) -> void:
+	ink.text_px(c, pos, s, px, color, font, outline, outline_col)
+
 func text(c: CanvasItem, pos: Vector2, s: String, size: Variant, color: Color, font: Font, outline: int = 0, outline_col: Color = Color(0, 0, 0, 0.5)) -> void:
 	ink.text(c, pos, s, size, color, font, outline, outline_col)
 
