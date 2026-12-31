@@ -2,7 +2,7 @@ class_name SeasonMidseasonCache
 extends RefCounted
 
 
-const CHUNK_CLUBS := 64
+const CHUNK_CLUBS := 128
 const PROCESS_STEP := 8
 
 var clubs := {}

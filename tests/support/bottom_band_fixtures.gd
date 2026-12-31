@@ -264,9 +264,35 @@ static func surface_rects(sid: String, vp: Vector2, touch: bool) -> Array:
 			return _search_rects(vp, touch)
 		"cup_draw_board":
 			return _cup_draw_rects(vp)
+		"league_detail_sheet":
+			return _league_detail_rects(vp, touch)
 		"nation_picker_overlay":
 			return _nation_picker_rects(vp, touch)
 	return []
+
+
+static func _league_detail_rects(vp: Vector2, touch: bool) -> Array:
+	var nation := {"country": "England", "name": "ENGLAND",
+		"labels": ["FAST", "FULL"], "ids": ["", "full"], "chosen": 0,
+		"badge": "FAST", "kind": "fast", "locked": false, "lock_reason": "",
+		"has_pending": false, "next_season_label": "", "pending_note": ""}
+	var view := {"touch": touch, "pending_count": 0, "pending_summary": "", "error": "",
+		"floor_open": "England",
+		"regions": [{"id": "europe", "label": "Europe", "expanded": true,
+			"nations": [nation]}]}
+	var sheet := LeagueDetailSheet.new()
+	var root := _scratch_root(sheet.board)
+	var items := sheet.layout(vp, view)
+	var out: Array = []
+	for raw in items:
+		var item: Dictionary = raw
+		var id := str(item.get("id", ""))
+		var kind := str(item.get("kind", ""))
+		if bool(item.get("pinned", false)) or bool(item.get("overlay", false)) \
+				or kind == "floor":
+			out.append(_rect(id if id != "" else kind, item["rect"] as Rect2))
+	_scratch_drop(root, sheet.board)
+	return out
 
 
 static func _nation_picker_rects(vp: Vector2, touch: bool) -> Array:

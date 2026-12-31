@@ -183,5 +183,15 @@ func test_development_scope_modules_own_their_checks() -> void:
 	assert_false(peak.is_empty(), "an out-of-band archetype peak was not reported")
 	assert_eq(str((peak[0] as Dictionary).get("id", "")), "C-DEV-08",
 		"the archetype scope named another predicate")
+	assert_true(DevelopmentProjectionScopes.projection({}).is_empty(),
+		"a clean projection scope reported a breach")
+	var stepped := DevelopmentProjectionScopes.projection({"point_zero_stepped": true})
+	assert_false(stepped.is_empty(), "a stepped point zero was not reported")
+	assert_eq(str((stepped[0] as Dictionary).get("id", "")), "C-DEV-09",
+		"the projection scope named another predicate")
+	var cards := DevelopmentProjectionScopes.projection({"card_offset": 1})
+	assert_false(cards.is_empty(), "a shifted projected card was not reported")
+	assert_eq(str((cards[0] as Dictionary).get("id", "")), "C-DEV-09",
+		"the card projection scope named another predicate")
 	assert_true(DevelopmentTickScopes.determinism({}).is_empty(),
 		"a tick determinism check without a month reported a breach")

@@ -120,6 +120,14 @@ static func _phase_windows(state: Dictionary) -> void:
 				"mw1": mw1}
 		state["window_index"] = index + 1
 		return
+	var start_token := SeasonStart.normalize_start(
+		str(save.meta.get("season_start_epoch", "")))
+	var extra := FriendliesPool.supply_windows(save, save.full_actives(),
+		str(state["epoch"]), start_token, str(state["cycle"]))
+	for raw in extra.keys():
+		var supply_id := str(raw)
+		if not windows.has(supply_id):
+			windows[supply_id] = extra[supply_id]
 	if windows.is_empty():
 		_skip(state)
 		return
@@ -130,16 +138,23 @@ static func _phase_windows(state: Dictionary) -> void:
 	var t_cycle := _tour_cycle(save, leagues)
 	var anchor := FriendliesWindows.tour_anchor(leagues, windows, t_cycle)
 	var tours_on := not anchor.is_empty()
-	var clubs := FriendliesWindows.clubs_with_windows(save, leagues, windows)
-	if clubs.size() < 2:
+	var demand_clubs := FriendliesWindows.clubs_with_windows(save, leagues, windows)
+	if demand_clubs.size() < 2:
 		_skip(state)
 		return
+	var demand_ids := {}
+	for raw in demand_clubs:
+		demand_ids[str((raw as Dictionary)["id"])] = true
+	var pool_ids := FriendliesPool.pool_leagues(leagues, windows)
+	var clubs := FriendliesWindows.clubs_with_windows(save, pool_ids, windows, demand_ids)
 	state["tops"] = tops
 	state["top_cycles"] = top_cycles
 	state["t_cycle"] = t_cycle
 	state["anchor"] = anchor
 	state["tours_on"] = tours_on
 	state["clubs"] = clubs
+	state["demand_clubs"] = demand_clubs
+	state["demand_ids"] = demand_ids
 	state["seed"] = int(str(save.meta.get("seed", "0")))
 	state["ctx_stage"] = "clubs"
 	state["phase"] = "context"

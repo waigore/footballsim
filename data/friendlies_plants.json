@@ -187,6 +187,58 @@
       "sql": [
         "UPDATE league_fixture SET watched = watched WHERE id = (SELECT id FROM league_fixture ORDER BY id LIMIT 1);"
       ]
+    },
+    {
+      "name": "guest_repeats_nation",
+      "expected": [
+        "C-FRIEND-13"
+      ],
+      "scope": "friendlies",
+      "sql": [
+        "INSERT OR REPLACE INTO save_meta (key, value) VALUES ('friendly_windows', '{\"PL\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"},\"LL\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"},\"BL\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"},\"SA\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"}}');",
+        "UPDATE league_fixture SET away_club_id = 'ENG-AVL1' WHERE competition_id='FRH_PL' AND away_club_id='ESP-RSO1';",
+        "UPDATE league_fixture SET home_club_id = 'ENG-AVL1' WHERE competition_id='FRH_PL' AND home_club_id='ESP-RSO1';"
+      ]
+    },
+    {
+      "name": "guest_lower_tier",
+      "expected": [
+        "C-FRIEND-13"
+      ],
+      "scope": "friendlies",
+      "sql": [
+        "INSERT OR REPLACE INTO save_meta (key, value) VALUES ('friendly_windows', '{\"PL\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"},\"LL\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"},\"CH\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"}}');",
+        "UPDATE league_fixture SET away_club_id = 'ENG-BIR1' WHERE competition_id='FRH_PL' AND away_club_id='ESP-RSO1';",
+        "UPDATE league_fixture SET home_club_id = 'ENG-BIR1' WHERE competition_id='FRH_PL' AND home_club_id='ESP-RSO1';"
+      ]
+    },
+    {
+      "name": "midseason_cup_guest",
+      "expected": [
+        "C-FRIEND-08"
+      ],
+      "scope": "friendlies",
+      "sql": [
+        "INSERT OR REPLACE INTO save_meta (key, value) VALUES ('season_alignment', '{\"PL\":{\"mode\":\"opening\"},\"LL\":{\"mode\":\"midseason\"}}');",
+        "INSERT OR REPLACE INTO save_meta (key, value) VALUES ('friendly_windows', '{\"PL\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"}}');"
+      ]
+    },
+    {
+      "name": "guest_over_cap",
+      "expected": [
+        "C-FRIEND-08",
+        "C-FRIEND-02"
+      ],
+      "scope": "friendlies",
+      "sql": [
+        "INSERT OR REPLACE INTO save_meta (key, value) VALUES ('friendly_windows', '{\"PL\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"},\"LL\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"},\"BL\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"}}');",
+        "UPDATE league_fixture SET away_club_id = 'GER-B041' WHERE competition_id='FRH_PL' AND away_club_id='ESP-RSO1';",
+        "UPDATE league_fixture SET home_club_id = 'GER-B041' WHERE competition_id='FRH_PL' AND home_club_id='ESP-RSO1';",
+        "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, stage, season_index, venue) VALUES ('plant-gcap-1','FR',900,'2026-07-02','15:00','GER-B041','GER-BMG1','pending','',0,'Neutral');",
+        "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, stage, season_index, venue) VALUES ('plant-gcap-2','FR',901,'2026-07-03','15:00','GER-B041','GER-BMG1','pending','',0,'Neutral');",
+        "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, stage, season_index, venue) VALUES ('plant-gcap-3','FR',902,'2026-07-04','15:00','GER-B041','GER-BMG1','pending','',0,'Neutral');",
+        "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, stage, season_index, venue) VALUES ('plant-gcap-4','FR',903,'2026-07-05','15:00','GER-B041','GER-BMG1','pending','',0,'Neutral');"
+      ]
     }
   ]
 }

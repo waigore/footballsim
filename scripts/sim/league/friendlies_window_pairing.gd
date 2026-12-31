@@ -10,7 +10,8 @@ static func fill_oneoffs(ctx: Dictionary) -> Array:
 
 
 static func begin_fill(ctx: Dictionary) -> Dictionary:
-	var data := FriendliesWindowPicker.prepare(ctx, ctx["clubs"],
+	var demand: Array = ctx.get("demand_clubs", ctx["clubs"])
+	var data := FriendliesWindowPicker.prepare(ctx, demand,
 		Friendlies.rng_for(int(ctx["seed"]), int(ctx["season_index"]), "oneoff"))
 	return {"data": data, "links": ClubLinks.partner_set(),
 		"date_rng": Friendlies.rng_for(int(ctx["seed"]), int(ctx["season_index"]),

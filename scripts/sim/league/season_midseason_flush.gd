@@ -187,7 +187,7 @@ func flush_tables(cid: String = "", limit: int = 0) -> int:
 			break
 	if keys.is_empty():
 		return 0
-	var rows: Array = table_store.rows_for(keys, limit > 0)
+	var rows: Array = table_store.rows_for(keys, true)
 	if additive:
 		SeasonMidseasonWrite.tables_additive(rows, TABLE_FIELDS)
 	else:

@@ -10,7 +10,7 @@ const ATTACK_ELASTICITY := 0.78
 const DEFENCE_ELASTICITY := 0.78
 
 
-const RHO := 0.10
+const RHO := 0.14
 
 
 const FULL_XI := 11
