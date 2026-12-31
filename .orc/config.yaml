@@ -18,7 +18,7 @@ orchestrator:
 # orchestrator.timezone. Overrunning a tick skips missed fires (no catch-up).
 schedules:
   hourly-refactor:
-    cron: "0 * * * *"
+    cron: "0 */4 * * *"
     agents:
       - refactor-code-agent
   bihourly-optimize-tests:
@@ -87,6 +87,52 @@ providers:
       - --no-auto-update
       - -m
       - deepseek/deepseek-v4.1-flash
+      - --effort
+      - medium
+      - --max-turns
+      - "120"
+      - --config
+      - auto-compact=160k
+      - --config
+      - compact-mode=fast
+      - -p
+      - "{prompt}"
+  commandcode-low:
+    command:
+      - commandcode
+      - --yolo
+      - --trust
+      - --skip-onboarding
+      - --no-auto-update
+      - -m
+      - deepseek/deepseek-v4.1-flash
+      - --effort
+      - low
+      - --max-turns
+      - "80"
+      - --config
+      - auto-compact=128k
+      - --config
+      - compact-mode=fast
+      - -p
+      - "{prompt}"
+  commandcode-babysit:
+    command:
+      - commandcode
+      - --yolo
+      - --trust
+      - --skip-onboarding
+      - --no-auto-update
+      - -m
+      - deepseek/deepseek-v4.1-flash
+      - --effort
+      - medium
+      - --max-turns
+      - "60"
+      - --config
+      - auto-compact=128k
+      - --config
+      - compact-mode=fast
       - -p
       - "{prompt}"
 
@@ -103,10 +149,10 @@ agents:
       Parallel id: {parallel_id}. Assigned issue: {issue}.
       One feature pass; open a PR if work shipped; then exit.
 
-  # Continuous Hermes: open todo issues (gated). Separate from review-issue-agent.
+  # Continuous Command Code: open todo issues (gated). Separate from review-issue-agent.
   resolve-issue-agent:
     skill: resolve-issue-agent
-    provider: hermes
+    provider: commandcode
     enabled: true
     cooldown_seconds: 30
     gate:
@@ -123,8 +169,12 @@ agents:
 
   refactor-code-agent:
     skill: refactor-code-agent
-    provider: commandcode
+    provider: commandcode-low
     enabled: true
+    gate:
+      command:
+        - sh
+        - .agents/skills/refactor-code-agent/scripts/gate.sh
     prompt: |
       Run the refactor-code-agent skill unattended.
       Parallel id: {parallel_id}. Assigned issue: {issue}.
@@ -132,7 +182,7 @@ agents:
 
   optimize-tests-agent:
     skill: optimize-tests-agent
-    provider: commandcode
+    provider: commandcode-low
     enabled: true
     prompt: |
       Run the optimize-tests-agent skill unattended.
@@ -196,10 +246,10 @@ agents:
       otherwise pick one open resolved by judgement.
       One review pass; then exit.
 
-  # Continuous Grok: eligible same-repo PRs (gated).
+  # Continuous Command Code: eligible same-repo PRs (gated).
   babysit-pr-agent:
     skill: babysit-pr-agent
-    provider: grok
+    provider: commandcode-babysit
     enabled: true
     cooldown_seconds: 30
     gate:
@@ -214,7 +264,7 @@ agents:
 
   fix-tests-agent:
     skill: fix-tests-agent
-    provider: grok
+    provider: commandcode
     enabled: true
     gate:
       command:
@@ -223,11 +273,11 @@ agents:
     prompt: |
       Run the fix-tests-agent skill unattended.
       Parallel id: {parallel_id}. Assigned issue: {issue}.
-      If an open ci-tier2 issue exists, diagnose shards and/or coverage-gate, fix the full suite (prove with overall --min 80, not one shard), open a PR, babysit to auto-merge, close the issue; then exit.
+      If an open ci-tier2 issue exists, diagnose shards and/or coverage-gate, fix the full suite (prove with overall --min 80, not one shard), open a PR, arm squash auto-merge, then exit (babysit-pr-agent handles CI retries; close the issue once the fix PR has merged).
 
   export-android-debug:
     skill: export-android-debug
-    provider: grok
+    provider: commandcode-low
     enabled: true
     prompt: |
       Run the export-android-debug skill unattended.
