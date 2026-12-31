@@ -2,13 +2,13 @@
 name: fix-tests-agent
 description: |-
   Fix open ci-tier2 full-suite failures: reproduce, repair tests or code,
-  open one PR, babysit it to squash auto-merge, then close the sticky
-  ci-tier2 issue. Hourly schedule is gated on an open issue with that
-  label. Use when automation or a user asks to fix tier-2 tests, clear
-  ci-tier2, or run the fix-tests agent.
+  open one PR and arm squash auto-merge (babysit-pr-agent handles CI retries),
+  and close the sticky ci-tier2 issue once merged. Hourly schedule is gated on
+  an open issue with that label. Use when automation or a user asks to fix
+  tier-2 tests, clear ci-tier2, or run the fix-tests agent.
 
   Examples:
-    - hourly dispatch with open ci-tier2 → fix, PR, babysit, close issue
+    - hourly dispatch with open ci-tier2 → fix, PR, arm auto-merge, exit (close once merged)
     - no open ci-tier2 → gate skips; do nothing
     - "fix the tier2 failure" → same as dispatch with the sticky issue
 ---

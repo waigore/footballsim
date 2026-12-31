@@ -5,7 +5,8 @@ description: |-
   on it (code, wiki follow-ups including Design Records when required, and
   formal verification when the issue requires predicates/registry/oracle/fuzz/
   Alloy checks), open fix PR(s), put screenshots/logs under the wiki Evidence
-  hierarchy, wait until fix PR(s) are merged, then comment with proof + PR
+  hierarchy, arm squash auto-merge, and stop (babysit-pr-agent handles CI
+  retries); on a subsequent pass after fix PR(s) merge, comment with proof + PR
   links, add resolved, and remove todo. One issue per run. Ask the user only
   on true blockers. Safe for continuous/hourly dispatch with no user message.
   Use when the user or automation asks to resolve a todo issue, work an open
@@ -126,7 +127,7 @@ that match the issue acceptance.
 
 Prove with the narrowest required tests ([`docs/testing.md`](../../../docs/testing.md)). Before opening/updating a PR, run `python tools/lint/lint_pr_size.py --base origin/main --estimate`; over cap → split stacked PRs or remap (do not shoehorn). Cite with `Refs #N` / `Links #N` / `Part of #N` only — **never** `Fixes`/`Closes`/`Resolves` (or variants) + `#N` in title or body (`pr-closing-keywords` CI hard-bans them). Do not use the Development sidebar link for auto-close. `review-issue-agent` closes.
 
-Arm squash auto-merge when eligible (`gh pr merge --squash --auto`). Optionally unblock via babysit patterns; do not force-push.
+Arm squash auto-merge when eligible (`gh pr merge --squash --auto`) and stop — do not wait for CI or babysit checks (`babysit-pr-agent` handles conflicts and red checks). Do not force-push.
 
 If the run cannot finish implementation: comment WIP PR link, keep `todo`, stop.
 
@@ -148,7 +149,7 @@ Issue comments only **link** the evidence page (see [`issue-comment.md`](referen
   formal verification when required), and
 - Fix PR(s) that carry the code are **merged** into the base branch (skip the code-PR wait when the issue is wiki-only and all wiki tasks are pushed).
 
-If PR still open: leave `todo`, ensure evidence/PR links are on the issue, **stop and wait** (next hourly run can resume). Do not mark `resolved` early.
+If fix PR(s) are still open: leave `todo`, ensure evidence and PR links are on the issue, arm auto-merge, and **stop immediately** without polling CI. Once `babysit-pr-agent` / auto-merge merges the PR(s), the next pass flips `todo` to `resolved`.
 
 ### 7. Mark resolved
 

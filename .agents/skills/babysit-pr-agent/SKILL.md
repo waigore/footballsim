@@ -45,7 +45,7 @@ When the PR is same-repo, not a draft, and has no `no-automerge` label, arm squa
 gh pr merge --auto --squash "$PR_URL"
 ```
 
-`--auto` waits for required checks. It does not merge early. Leave a `no-automerge` PR unarmed and say so. After your push, watch required checks to completion (`gh pr checks --watch`). Report success only when a fresh read shows the PR mergeable, required checks green, and auto-merge armed or explicitly held by `no-automerge` or draft.
+`--auto` waits for required checks. It does not merge early. Leave a `no-automerge` PR unarmed and say so. After pushing your fix and arming squash auto-merge (unless draft or `no-automerge`), **stop immediately** — do not sleep or poll pending checks. If a check fails after completing, `scripts/gate.sh` will dispatch a fresh babysit pass.
 
 PR/issue comments: plain English ([`../_shared/plain-english.md`](../_shared/plain-english.md)).
 
