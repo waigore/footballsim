@@ -44,6 +44,7 @@ const LEAGUE_MODE_MAP := {
 	"rules": "league-rules",
 	"table": "league-table",
 	"calendar": "league-calendar",
+	"detail": "league-detail",
 }
 
 

@@ -572,6 +572,10 @@ func _run_league_loop() -> bool:
 				if await _click_door_by_id("rules") or await _click_door_by_id("", "rules"):
 					await _audit_current_surface()
 					await _click_door_by_id("back")
+				if not visited.has("league-detail") and await _click_door_by_id("detail:open"):
+					await driver.frames(3)
+					await _audit_current_surface()
+					await _click_door_by_id("back")
 				if not visited.has("encyclopedia"):
 					await _run_encyclopedia()
 			elif cur == "league-transfers":

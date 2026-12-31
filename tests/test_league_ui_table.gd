@@ -489,14 +489,33 @@ func test_hub_filters_scope_full_first_and_auto_full() -> void:
 		"the FULL scope did not keep auto-Full fast fixtures")
 	var strip := LeagueHubFilters.strip(Vector2(1600, 900), flags, plan, false, 58.0, 0.0)
 	var ids: Array = []
+	var labels := {}
 	for item in strip["items"]:
-		ids.append(str((item as Dictionary).get("id", "")))
+		var row: Dictionary = item
+		ids.append(str(row.get("id", "")))
+		if str(row.get("kind", "")) == "choice":
+			var label := str(row.get("label", ""))
+			assert_false(labels.has(label), "the hub strip repeated the chip label %s" % label)
+			labels[label] = true
 	assert_true(ids.has("hubscope:full") and ids.has("hubscope:all"),
 		"the scope chips went missing")
+	assert_true(labels.has("ALL LEAGUES (4)"), "the league chip did not name ALL LEAGUES")
 	view["scope"] = "all"
 	flags = LeagueHubFilters.flags(view, plan)
 	assert_eq(LeagueHubFilters.shown(plan, flags).size(), 4,
 		"ALL did not restore the fast fixtures")
+	view["scope"] = ""
+	view["filters"]["league"] = "LL"
+	flags = LeagueHubFilters.flags(view, plan)
+	assert_eq(str(flags["scope"]), "all", "a Fast league under FULL scope did not switch scope")
+	assert_eq(LeagueHubFilters.shown(plan, flags).size(), 2,
+		"a Fast league chip under FULL scope emptied the list")
+	view["filters"]["league"] = "PL"
+	flags = LeagueHubFilters.flags(view, plan)
+	assert_eq(str(flags["scope"]), "full", "a Full league broke the FULL default scope")
+	assert_eq(LeagueHubFilters.shown(plan, flags).size(), 1,
+		"a Full league chip under FULL scope lost its fixture")
+	view["filters"]["league"] = ""
 	assert_eq(LeaguePlanSheet.auto_tag(plan[2]), "FULL · WATCH",
 		"a watched fast tie lost its tag")
 	assert_eq(LeaguePlanSheet.auto_tag(plan[3]), "FULL · FOLLOWED",
@@ -512,3 +531,58 @@ func test_hub_filters_scope_full_first_and_auto_full() -> void:
 				"a fast competition head lost its FAST flag")
 			fast_head = true
 	assert_true(fast_head, "the plan layout lost the La Liga head")
+
+
+func test_phone_tables_clear_the_filter_chips_and_header_doors() -> void:
+	var comps := [
+		{"id": "PL", "short": "Premier League", "name": "Premier League", "detail": "full"},
+		{"id": "LL", "short": "La Liga", "name": "La Liga", "detail": "fast"},
+	]
+	for vp in [Vector2(913.0, 411.0), Vector2(411.0, 914.0), Vector2(360.0, 780.0)]:
+		var table := LeagueTableView.new()
+		add_child(table.board)
+		table.mode = LeagueTableView.COMPACT
+		table.board.size = vp
+		var view := {"table": [_table_row(0), _table_row(1)], "rules": {},
+			"competitions": comps, "league_tab": "PL", "detail": "fast",
+			"fast_notice": true, "touch": true}
+		var items: Array = table.layout(vp, view)
+		var chip: Rect2 = _row_item(items, "tbl:filter:all")["rect"]
+		var head := {}
+		var band := {}
+		for item in items:
+			var row: Dictionary = item
+			if str(row.get("kind", "")) == "head" and head.is_empty():
+				head = row
+			elif str(row.get("kind", "")) == "band" and str(row.get("id", "")) == "":
+				band = row
+		assert_false(head.is_empty(), "the table lost its head at %s" % vp)
+		assert_false(band.is_empty(), "the table lost its tab band at %s" % vp)
+		var head_rect: Rect2 = head["rect"]
+		var band_rect: Rect2 = band["rect"]
+		assert_lt(chip.end.y, head_rect.position.y + 0.01,
+			"the touch filter chips overlap the table head at %s" % vp)
+		assert_lt(band_rect.end.y, head_rect.position.y + 0.01,
+			"the tab band overlaps the table head at %s" % vp)
+		assert_gt(chip.size.y, LeagueTableLayout.TAB_CHIP_H + 0.01,
+			"the touch filter chip lost its 44-unit tap height at %s" % vp)
+		var detail: Rect2 = _row_item(items, "detail:open")["rect"]
+		var rules: Rect2 = _row_item(items, "rules:open")["rect"]
+		assert_lt(detail.end.x, rules.position.x + 0.01,
+			"DETAIL collides with RULES at %s" % vp)
+		var guards: Array = [Rect2(24.0, 6.0, 96.0, 44.0)]
+		var panel := LeaguePanel.new()
+		panel.touch = true
+		var nav: Rect2 = panel.tab_rect(vp)
+		if nav.position.x < vp.x * 0.5:
+			guards.append(nav)
+		var search: Rect2 = SearchBand.door_rect(vp)
+		if search.size.x > 0.0:
+			guards.append(search)
+		for raw in guards:
+			var guard: Rect2 = raw
+			assert_false(guard.intersects(detail),
+				"DETAIL collides with a header door at %s" % vp)
+			assert_false(guard.intersects(rules),
+				"RULES collides with a header door at %s" % vp)
+		table.board.queue_free()
