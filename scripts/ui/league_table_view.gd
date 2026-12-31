@@ -16,7 +16,6 @@ const ROW_H := 22.0
 const TAP_ROW_H := 49.0
 const ZONE_BAND_W := 4.0
 const THREE_BANDS := {14: "GSL", 16: "CZ1"}
-const TAB_H := LeagueTableLayout.TAB_H
 
 const COMPACT_COLS := LeagueColumns.COMPACT_COLS
 const FORM_COLS := LeagueFormColumns.FORM_COLS
@@ -75,9 +74,8 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var comps: Array = view.get("competitions", [])
 	var touch := bool(view.get("touch", false))
 	var has_fast := LeagueTableLayout.has_fast(comps)
-	var filter_h: float = LeagueTableLayout.filter_h(vp, has_fast, touch)
 	var show_band := comps.size() > 1 or has_fast
-	var tab_h: float = (TAB_H + filter_h) if show_band else 0.0
+	var tab_h: float = LeagueTableLayout.strip_h(vp, has_fast, touch) if show_band else 0.0
 	var group_h: float = LeagueTableGroups.row_h(touch) if grouped else 0.0
 	var extra: float = LeagueTableHead.arrow_extra(places, reading == FULL, order.key,
 		order.dir, touch)
@@ -127,18 +125,18 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		view.get("markers", {})))
 	items.append({"id": "back", "kind": "button", "label": "BACK", "pinned": true,
 		"rect": LeagueExtra.back_rect(touch)})
-	var rules_rect := LeagueExtra.primary_rect(vp, 96.0, touch)
-	var detail_rect := Rect2(rules_rect.position.x - rules_rect.size.x - 8.0,
-		rules_rect.position.y, rules_rect.size.x, rules_rect.size.y)
+	var has_finals := (view.get("rules", {}) as Dictionary).has("finals")
+	var actions: Dictionary = LeagueTableLayout.header_actions(vp, touch, has_finals)
+	var rules_rect: Rect2 = actions["rules"]
+	var detail_rect: Rect2 = actions["detail"]
 	items.append({"id": "detail:open", "kind": "button", "label": "DETAIL", "pinned": true,
 		"rect": detail_rect})
 	items.append({"id": "rules:open", "kind": "button", "label": "RULES", "pinned": true,
 		"rect": rules_rect})
-	if (view.get("rules", {}) as Dictionary).has("finals"):
+	if has_finals:
 		items.append({"id": "cupbracket:%s" % str(view.get("league_tab", "")), "kind": "button",
 			"label": "FINALS", "pinned": true,
-			"rect": Rect2(detail_rect.position.x - detail_rect.size.x - 8.0,
-				detail_rect.position.y, detail_rect.size.x, detail_rect.size.y)})
+			"rect": actions["finals"]})
 	items.append_array(LeagueTableLayout.mode_bar(reading, vp, touch,
 		bool(view.get("bar_shown", true))))
 	board.settle(items, reading)

@@ -139,7 +139,9 @@ static func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 		right += LeagueExtra.primary_right(vp, RULES_W, touch)
 	var band: Dictionary = LeagueExtra.header(c, vp, fonts, "LEAGUE TABLE", caption(view, label),
 		right, true, touch, true, hairline_y(vp))
-	var rules_box: Rect2 = LeagueExtra.primary_rect(vp, RULES_W, touch)
+	var actions: Dictionary = LeagueTableLayout.header_actions(vp, touch,
+		(view.get("rules", {}) as Dictionary).has("finals"))
+	var rules_box: Rect2 = actions["rules"]
 	UiChrome.panel(c, {}, rules_box, UiChrome.C_PANEL_LIGHT, 7)
 	UiChrome.text_c(c, rules_box.get_center().x, rules_box.position.y + rules_box.size.y * 0.5 + 5.0,
 		"RULES", 12, UiChrome.C_TEXT, fonts["bold"])

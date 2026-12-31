@@ -39,6 +39,46 @@ const TAB_MIN_W := 44.0
 const NARROW_VP := 620.0
 const FILTER_GAP := 6.0
 const FILTER_IDS := ["all", "full", "fast"]
+const HEADER_ACTION_W := 96.0
+const HEADER_ACTION_GAP := 8.0
+const HEADER_ACTION_MIN := 44.0
+const HEADER_EDGE := 24.0
+
+
+static func chip_h(touch: bool) -> float:
+	return UiChrome.tap_h(TAB_CHIP_H, touch)
+
+
+static func strip_h(vp: Vector2, has_fast: bool, touch: bool) -> float:
+	return maxf(TAB_H, chip_h(touch)) + filter_h(vp, has_fast, touch)
+
+
+static func header_actions(vp: Vector2, touch: bool, has_finals: bool) -> Dictionary:
+	var count := 3 if has_finals else 2
+	var right: float = vp.x - HEADER_EDGE
+	var guard := 0.0
+	if touch:
+		guard = LeagueExtra.back_rect(true).end.x
+		var nav: Rect2 = LeagueExtra.nav_rect(vp)
+		if nav.size.x > 0.0:
+			guard = maxf(guard, nav.end.x)
+		var search: Rect2 = LeagueExtra.search_door_rect(vp)
+		if search.size.x > 0.0:
+			guard = maxf(guard, search.end.x)
+		guard += HEADER_ACTION_GAP
+	var width := HEADER_ACTION_W
+	if guard > 0.0:
+		var room: float = right - guard
+		var fit: float = (room - HEADER_ACTION_GAP * float(count - 1)) / float(count)
+		width = clampf(fit, HEADER_ACTION_MIN, HEADER_ACTION_W)
+	var total: float = width * float(count) + HEADER_ACTION_GAP * float(count - 1)
+	var left: float = maxf(right - total, guard)
+	var y: float = LeagueExtra.back_rect(touch).position.y
+	var h: float = LeagueExtra.back_rect(touch).size.y
+	var rules := Rect2(left + total - width, y, width, h)
+	var detail := Rect2(rules.position.x - HEADER_ACTION_GAP - width, y, width, h)
+	var finals := Rect2(detail.position.x - HEADER_ACTION_GAP - width, y, width, h)
+	return {"rules": rules, "detail": detail, "finals": finals}
 
 
 static func has_fast(comps: Array) -> bool:
@@ -85,7 +125,7 @@ static func filter_h(vp: Vector2, has_fast: bool, touch: bool) -> float:
 static func _filter_items(stats: Dictionary, filter: String, touch: bool, narrow: bool,
 		y: float) -> Dictionary:
 	var items: Array = []
-	var chip_h: float = UiChrome.tap_h(TAB_CHIP_H, touch)
+	var ch: float = chip_h(touch)
 	var x := 24.0
 	var chips_w := 0.0
 	for fid in FILTER_IDS:
@@ -99,10 +139,10 @@ static func _filter_items(stats: Dictionary, filter: String, touch: bool, narrow
 		var chosen: bool = (filter == "" or filter == "all") if fid == "all" else filter == fid
 		items.append({"id": "tbl:filter:" + fid, "kind": "choice", "label": text,
 			"hint": "filter competition tabs", "selected": chosen, "pinned": true,
-			"rect": Rect2(x, y, w, chip_h)})
+			"rect": Rect2(x, y, w, ch)})
 		x += w + FILTER_GAP
 		chips_w = x - 24.0
-	var top: float = y + (chip_h + FILTER_GAP if narrow else 0.0)
+	var top: float = y + (ch + FILTER_GAP if narrow else 0.0)
 	return {"items": items, "chips_w": chips_w, "top": top}
 
 
@@ -118,6 +158,7 @@ static func tabs(comps: Array, current: String, vp: Vector2, scroll := 0.0,
 	if ordered.is_empty():
 		ordered = visible_comps(comps, "")
 	var narrow := vp.x < NARROW_VP
+	var ch: float = chip_h(touch)
 	var top := LeagueTableChrome.header_h(vp) + 2.0
 	var items: Array = []
 	var chips_w := 0.0
@@ -127,7 +168,7 @@ static func tabs(comps: Array, current: String, vp: Vector2, scroll := 0.0,
 		chips_w = float(built["chips_w"])
 		top = float(built["top"])
 	var view_x: float = 24.0 if narrow else 24.0 + chips_w
-	var view := Rect2(view_x, top, maxf(vp.x - 24.0 - view_x, 1.0), TAB_CHIP_H)
+	var view := Rect2(view_x, top, maxf(vp.x - 24.0 - view_x, 1.0), ch)
 	if ordered.size() <= 1:
 		return {"items": items, "scroll": 0.0, "max_scroll": 0.0, "view": Rect2(),
 			"content": 0.0, "cue_left": false, "cue_right": false}
@@ -168,7 +209,7 @@ static func tabs(comps: Array, current: String, vp: Vector2, scroll := 0.0,
 			at = right - view.size.x
 		at = clampf(at, 0.0, max_scroll)
 	items.append({"id": "", "kind": "band", "pinned": true,
-		"rect": Rect2(0.0, view.position.y, vp.x, TAB_CHIP_H), "view": view,
+		"rect": Rect2(0.0, view.position.y, vp.x, ch), "view": view,
 		"cue_left": at > 0.5, "cue_right": at < max_scroll - 0.5})
 	var x: float = view.position.x - at
 	for i in range(specs.size()):
@@ -177,7 +218,7 @@ static func tabs(comps: Array, current: String, vp: Vector2, scroll := 0.0,
 			"label": str(spec["label"]), "hint": str(spec["name"]),
 			"fast": bool(spec["fast"]),
 			"selected": str(spec["id"]) == current, "pinned": true, "in_band": true,
-			"clip": view, "rect": Rect2(x, view.position.y, float(widths[i]), TAB_CHIP_H)})
+			"clip": view, "rect": Rect2(x, view.position.y, float(widths[i]), ch)})
 		x += float(widths[i]) + TAB_GAP
 	return {"items": items, "scroll": at, "max_scroll": max_scroll, "view": view,
 		"content": total, "cue_left": at > 0.5, "cue_right": at < max_scroll - 0.5}

@@ -6,9 +6,7 @@ static var ROUTES := {
 	LeagueHubFilters.ALL_CHIP: func(screen: Object, rest: String) -> bool:
 		if screen.mode != screen.MODE_HUB:
 			return false
-		var filter: Dictionary = screen.state.hub_filter
-		filter["league"] = "" if str(filter.get("league", "")) == rest else rest
-		screen.state.hub_scroll = 0.0
+		LeagueHubFilters.select_league(screen.state, _save(screen), rest)
 		screen.refresh()
 		return true,
 	LeagueHubFilters.INTEREST_CHIP: func(screen: Object, _rest: String) -> bool:
@@ -22,8 +20,7 @@ static var ROUTES := {
 	LeagueHubFilters.SCOPE_CHIP: func(screen: Object, rest: String) -> bool:
 		if screen.mode != screen.MODE_HUB:
 			return false
-		screen.state.set_meta("hub_scope", "all" if rest == "all" else "full")
-		screen.state.hub_scroll = 0.0
+		LeagueHubFilters.select_scope(screen.state, _save(screen), rest)
 		screen.refresh()
 		return true,
 	"toggle:": func(screen: Object, rest: String) -> bool:
@@ -66,6 +63,14 @@ static var ROUTES := {
 
 static func press(screen: Object, id: String) -> bool:
 	return DoorRoutes.press(ROUTES, screen, id)
+
+
+static func _save(screen: Object) -> LeagueSave:
+	var raw: Variant = screen.get("season")
+	if not (raw is Object):
+		return null
+	var held: Variant = (raw as Object).get("save")
+	return held if held is LeagueSave else null
 
 
 static func advance_to_date(screen: Object) -> void:

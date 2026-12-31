@@ -221,6 +221,11 @@ const NARROW := Vector2(360, 780)
 const CACHE_DIR := "cache_test_hub_filter"
 
 
+class _FakeSeason:
+	extends RefCounted
+	var save: LeagueSave = null
+
+
 class Fake extends Control:
 	class Stub extends RefCounted:
 		func is_open() -> bool:
@@ -511,6 +516,34 @@ func test_the_hub_chip_doors_toggle_and_clear_the_filter() -> void:
 	fake.mode = LeagueModes.MODE_TABLE
 	assert_false(LeagueSeasonDoors.press(fake, LeagueHubFilters.ALL_CHIP + "PL"),
 		"a hub chip answered from another sheet")
+
+
+func test_a_fast_league_chip_switches_the_scope_and_full_clears_it() -> void:
+	var fake := Fake.new()
+	var save := LeagueSave.new()
+	save.detail_by = {"PL": "full", "LL": "fast"}
+	var holder := _FakeSeason.new()
+	holder.save = save
+	fake.season = holder
+	fake.state.hub_filter = {"league": "", "interest": false}
+	fake.state.set_meta("hub_scope", "full")
+	assert_true(LeagueSeasonDoors.press(fake, LeagueHubFilters.ALL_CHIP + "LL"),
+		"the Fast league chip took no press")
+	assert_eq(str(fake.state.hub_filter["league"]), "LL", "the Fast league chip was not recorded")
+	assert_eq(str(fake.state.get_meta("hub_scope", "")), "all",
+		"the Fast league chip left the FULL scope on")
+	assert_true(LeagueSeasonDoors.press(fake, LeagueHubFilters.SCOPE_CHIP + "full"),
+		"the FULL scope chip took no press")
+	assert_eq(str(fake.state.get_meta("hub_scope", "")), "full",
+		"the FULL scope chip did not stick")
+	assert_eq(str(fake.state.hub_filter["league"]), "",
+		"the FULL scope kept a Fast league filter active")
+	assert_true(LeagueSeasonDoors.press(fake, LeagueHubFilters.ALL_CHIP + "PL"),
+		"the Full league chip took no press")
+	assert_eq(str(fake.state.get_meta("hub_scope", "")), "full",
+		"a Full league chip disturbed the FULL scope")
+	assert_eq(str(fake.state.hub_filter["league"]), "PL",
+		"the Full league chip was not recorded")
 
 
 func test_the_view_feeds_the_hub_its_filter_and_scroll() -> void:
