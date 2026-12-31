@@ -78,6 +78,10 @@ static func settle(war: Dictionary, bid: Dictionary, date: String,
 	if str(war.get("kind", "")) == MarketDeals.LOAN:
 		var end := FixtureCalendar.add_days(
 			FixtureCalendar.add_years(date, maxi(int(bid.get("years", 1)), 1)), -1)
+		var cap_end := FixtureCalendar.add_days(date,
+			MarketRules.count("loan", "days_max", 330))
+		if end > cap_end:
+			end = cap_end
 		var option := "none"
 		if str(bid.get("obligation_kind", "none")) == "obligation":
 			option = "obligation"
@@ -86,7 +90,8 @@ static func settle(war: Dictionary, bid: Dictionary, date: String,
 		var loan_terms := {"start_date": date, "end_date": end,
 			"wage": int(bid.get("wage", 0)), "wage_loanee": int(bid.get("wage", 0)),
 			"fee": int(bid.get("loan_fee", 0)), "option_kind": option,
-			"buy_fee": int(bid.get("buy_fee", 0)), "war_id": str(war.get("id", ""))}
+			"buy_fee": int(bid.get("buy_fee", 0)), "war_id": str(war.get("id", "")),
+			"rationale": MarketRationale.normalize(bid.get("rationale", ""))}
 		var opened := MarketLoans.propose(null, seller, buyer, player_id, loan_terms, date)
 		deal_id = str(opened.get("loan", ""))
 		if deal_id == "":
@@ -128,6 +133,7 @@ static func settle(war: Dictionary, bid: Dictionary, date: String,
 
 
 static func terms_of(war: Dictionary, bid: Dictionary) -> Dictionary:
+	var rationale := MarketRationale.normalize(bid.get("rationale", ""))
 	return {
 		"kind": str(war.get("kind", MarketDeals.PERMANENT)),
 		"fee": int(bid.get("fee", 0)), "wage": int(bid.get("wage", 0)),
@@ -135,6 +141,8 @@ static func terms_of(war: Dictionary, bid: Dictionary) -> Dictionary:
 		"signing_bonus": int(bid.get("signing_bonus", 0)),
 		"sell_on": float(bid.get("sell_on", 0.0)),
 		"war_id": str(war.get("id", "")),
+		"rationale": rationale,
+		"ai": rationale != "{}",
 		"loan_back": MarketLoanBack.wants(
 			PLRepository.shared().player(str(war.get("player_id", ""))),
 			str(war.get("from_club_id", "")), str(bid.get("buyer_id", ""))),
@@ -159,10 +167,19 @@ static func tick_bid(war: Dictionary, day: String) -> void:
 	var profile := MarketNeeds.profile(buyer)
 	var row: Dictionary = (profile.get("groups", {}) as Dictionary).get(group, {})
 	var severity := float(row.get("severity", 0.0))
-	if severity < MarketRules.number("war", "need_floor", 0.15) \
-			or int(bid.get("fee", 0)) > MarketFinance.cash(buyer) \
-			or lead > int(float(int(bid.get("fee", 0)))
-				* MarketRules.number("war", "rival_ceiling", 1.15)):
+	var fee := int(bid.get("fee", 0))
+	var ceiling := float(MarketRules.number("war", "rival_ceiling", 1.15))
+	var ceiling_breach := lead > int(float(fee) * ceiling)
+	var withdraw := fee > MarketFinance.cash(buyer)
+	var track := MarketRationale.track_of(str(bid.get("rationale", "")))
+	if track == MarketRationale.FIRST_OPTION:
+		withdraw = withdraw or (ceiling_breach and lead > MarketFinance.cash(buyer))
+	elif track == MarketRationale.PROSPECT:
+		withdraw = withdraw or ceiling_breach
+	else:
+		withdraw = withdraw or severity < MarketRules.number("war", "need_floor", 0.15) \
+			or ceiling_breach
+	if withdraw:
 		MarketWars.withdraw(str(war.get("id", "")), buyer, day, "ai_withdraw")
 		return
 	if MarketSeed.unit(seed_value, "war|%s|%s" % [day, str(war.get("id", ""))], 22) \

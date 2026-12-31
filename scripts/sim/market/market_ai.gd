@@ -76,7 +76,8 @@ static func _attempt(save: LeagueSave, day: String, club_id: String, seed_value:
 		day, club_id, budget)
 	if pick.is_empty():
 		return {}
-	return _deal(save, day, club_id, pick, severity_value, budget, seed_value)
+	var track := MarketRationale.shortlist_track(profile, group, bool(pick.get("willing", false)))
+	return _deal(save, day, club_id, pick, severity_value, budget, seed_value, track)
 
 
 static func _accept_shed_offer(club_id: String, _day: String) -> void:
@@ -100,7 +101,8 @@ static func _prospect(save: LeagueSave, day: String, club_id: String, median: in
 		club_id, budget)
 	if pick.is_empty():
 		return {}
-	return _deal(save, day, club_id, pick, PROSPECT_SEVERITY, budget, seed_value)
+	return _deal(save, day, club_id, pick, PROSPECT_SEVERITY, budget, seed_value,
+		MarketRationale.PROSPECT)
 
 
 static func _pick_from(wanted: Array, day: String, club_id: String, budget: int) -> Dictionary:
@@ -142,7 +144,8 @@ static func _marked_everywhere() -> Dictionary:
 
 
 static func _deal(save: LeagueSave, day: String, club_id: String, pick: Dictionary,
-		severity_value: float, budget: int, seed_value: int) -> Dictionary:
+		severity_value: float, budget: int, seed_value: int,
+		track: String = MarketRationale.SQUAD_DEPTH) -> Dictionary:
 	var player: Dictionary = pick["player"]
 	var player_id := str(pick["player_id"])
 	var seller := str(pick["seller"])
@@ -189,6 +192,8 @@ static func _deal(save: LeagueSave, day: String, club_id: String, pick: Dictiona
 	}
 	if not _consents(day, club_id, player, current_wage, wage, seed_value):
 		return {}
+	terms["rationale"] = MarketRationale.build(track, club_id, player_id, day, fee, wage)
+	terms["ai"] = true
 	if MarketWarMatrix.meaningful(terms, club_id, player_id):
 		var war := MarketWars.open(save, club_id, player_id, terms, day)
 		var action := str(war.get("action", ""))

@@ -19,7 +19,7 @@ const LIVE := [PROPOSED, NEGOTIATING, AGREED, CLEARANCE_PENDING]
 
 const FIELDS := ["id", "kind", "season_index", "state", "from_club_id", "to_club_id", "player_id",
 	"fee", "wage", "signing_bonus", "agent_fee", "years", "sell_on", "window_id", "reason",
-	"god", "opened_on", "signed_on", "clears_on", "deal_terms", "war_id"]
+	"god", "opened_on", "signed_on", "clears_on", "deal_terms", "war_id", "rationale"]
 
 
 static func available() -> bool:
@@ -85,7 +85,7 @@ static func update(deal_id: String, fields: Dictionary) -> bool:
 	var sets := PackedStringArray()
 	var values: Array = []
 	for key in fields:
-		if not FIELDS.has(str(key)):
+		if not FIELDS.has(str(key)) or str(key) == "rationale":
 			continue
 		sets.append(str(key) + " = ?")
 		values.append(fields[key])
