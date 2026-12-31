@@ -354,8 +354,42 @@ func test_hero_visual_layouts_all_kinds_and_buckets() -> void:
 			var backdrop := visual.find_child("Backdrop", true, false) as TextureRect
 			assert_true(backdrop.visible, "%s backdrop should be present" % ctx)
 			assert_not_null(backdrop.texture, "%s backdrop texture missing" % ctx)
+			var wash := visual.find_child("Wash", true, false) as ColorRect
+			var art := visual.find_child("Art", true, false) as TextureRect
+			var scrim := visual.find_child("Scrim", true, false) as TextureRect
+			assert_false(wash.visible, "%s photo backdrop should replace the wash" % ctx)
+			assert_true(art.get_index() < scrim.get_index(),
+				"%s procedural art must sit below the contrast scrim" % ctx)
+			assert_lt(art.modulate.a, 1.0, "%s art must stay translucent over the photo" % ctx)
 			_assert_visual_layout(visual, ctx)
 			visual.queue_free()
+
+
+func test_missing_backdrop_falls_back_to_wash_and_full_art() -> void:
+	var sample := _sample("editorial")
+	var visual := _make_visual(sample, "hero_wide")
+	visual._apply_layering(null)
+	var wash := visual.find_child("Wash", true, false) as ColorRect
+	var art := visual.find_child("Art", true, false) as TextureRect
+	var backdrop := visual.find_child("Backdrop", true, false) as TextureRect
+	assert_true(wash.visible, "missing photo must fall back to the colour wash")
+	assert_false(backdrop.visible, "missing photo must hide the backdrop")
+	assert_almost_eq(art.modulate.a, 1.0, 0.001, "fallback keeps full-strength art")
+	visual.queue_free()
+
+
+func test_transfer_arrow_clears_procedural_chevron_track() -> void:
+	var sample := _transfer()
+	for bucket in SIZES.keys():
+		var visual := _make_visual(sample, bucket)
+		var ctx := "transfer chevron/%s" % bucket
+		var arrow := visual.find_child("CenterLabel", true, false) as Label
+		var h := (SIZES[bucket] as Vector2).y
+		var chev_top := h * NewsProceduralTex.TRANSFER_CHEVRON.x \
+			- h * NewsProceduralTex.TRANSFER_CHEVRON.y
+		assert_lte(arrow.position.y + arrow.size.y, chev_top,
+			"%s: arrow label overlaps the procedural chevron track" % ctx)
+		visual.queue_free()
 
 
 func test_transfer_overlay_fee_ask_status_pips_and_free_agent() -> void:

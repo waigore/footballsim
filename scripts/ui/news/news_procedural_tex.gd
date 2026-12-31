@@ -9,6 +9,7 @@ const SIZES := {
 }
 const KINDS := ["transfer_route", "match_shotmap", "match_banner", "dugout", "medical",
 	"trophy", "milestone", "editorial"]
+const TRANSFER_CHEVRON := Vector2(0.45, 0.055)
 const MAX_PIPS := 8
 const CLUB_PREFIXES := ["club_", "other_club_", "home_club_", "to_club_", "from_club_",
 	"away_club_"]
@@ -128,10 +129,10 @@ static func _transfer_route(img: Image, size: Vector2i, facts: Dictionary, _seed
 		NewsPixelDraw.fill_rect(img, Rect2i(i * stripe, 0, maxi(stripe / 2, 1), size.y),
 			accent)
 	var gold := _opaque(UiTheme.color(&"gold"))
-	var chev_y := clampf(h * 0.20, 40.0, 58.0)
+	var chev_y := h * TRANSFER_CHEVRON.x
 	for i in range(-1, 2):
 		NewsPixelDraw.stroke_chevron(img, Vector2(w * 0.5 + float(i) * h * 0.075, chev_y),
-			h * 0.055, maxf(h * 0.024, 2.0), gold)
+			h * TRANSFER_CHEVRON.y, maxf(h * 0.024, 2.0), gold)
 	var fee := number(facts, "fee", 0.0)
 	var bid := number(facts, "bid", 0.0)
 	if bid <= 0.0:
