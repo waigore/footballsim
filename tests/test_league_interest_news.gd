@@ -393,13 +393,15 @@ func test_the_flat_card_draws_four_clear_bands_with_an_inline_flag() -> void:
 	var event := _flat_event(club, "Manchester United")
 	card.show_event(event)
 	var flag := card.get_node("Flag0") as TextureRect
+	var bases := InterestNewsGeometry.flat_baselines()
 	assert_true(flag.visible, "the flagged flat card dropped its flag")
-	assert_almost_eq(flag.position.y, 27.0, 0.001, "the flag left the club-name line")
+	assert_almost_eq(flag.position.y, _baseline(card.get_node("Club") as Label) - flag.size.y,
+		0.001, "the flag left the club-name line")
 	assert_lte(flag.position.y + flag.size.y, _baseline(card.get_node("Club") as Label) + 0.001,
 		"the flag hangs below the club-name baseline")
 	assert_gt(flag.position.y, _baseline(card.get_node("Badge") as Label),
 		"the flag rises above the badge baseline")
-	assert_almost_eq(flag.position.x, InterestNewsCard.INSET, 0.001,
+	assert_almost_eq(flag.position.x, InterestNewsGeometry.INSET, 0.001,
 		"the flag left the left inset")
 	var club_label := card.get_node("Club") as Label
 	assert_almost_eq(club_label.position.x, flag.position.x + flag.size.x + 6.0, 0.001,
@@ -408,14 +410,14 @@ func test_the_flat_card_draws_four_clear_bands_with_an_inline_flag() -> void:
 	var club_y := _baseline(club_label)
 	var head_y := _baseline(card.get_node("Headline") as Label)
 	var detail_y := _baseline(card.get_node("Detail") as Label)
-	assert_almost_eq(badge_y, 17.0, 0.001, "the badge moved off band 1")
-	assert_almost_eq(_baseline(card.get_node("Date") as Label), 17.0, 0.001,
+	assert_almost_eq(badge_y, float(bases[0]), 0.001, "the badge moved off band 1")
+	assert_almost_eq(_baseline(card.get_node("Date") as Label), float(bases[0]), 0.001,
 		"the date moved off band 1")
-	assert_almost_eq(club_y, 38.0, 0.001, "the club moved off band 2")
-	assert_almost_eq(_baseline(card.get_node("New") as Label), 38.0, 0.001,
+	assert_almost_eq(club_y, float(bases[1]), 0.001, "the club moved off band 2")
+	assert_almost_eq(_baseline(card.get_node("New") as Label), float(bases[1]), 0.001,
 		"NEW moved off band 2")
-	assert_almost_eq(head_y, 58.0, 0.001, "the headline moved off band 3")
-	assert_almost_eq(detail_y, 78.0, 0.001, "the detail moved off band 4")
+	assert_almost_eq(head_y, float(bases[2]), 0.001, "the headline moved off band 3")
+	assert_almost_eq(detail_y, float(bases[3]), 0.001, "the detail moved off band 4")
 	assert_gte(club_y - badge_y, 8.0, "band 2 did not clear band 1")
 	assert_gte(head_y - club_y, 8.0, "band 3 did not clear band 2")
 	assert_gte(detail_y - head_y, 8.0, "band 4 did not clear band 3")
@@ -425,7 +427,7 @@ func test_the_flat_card_draws_four_clear_bands_with_an_inline_flag() -> void:
 	var bare_flag := card.get_node_or_null("Flag0") as TextureRect
 	assert_true(bare_flag == null or not bare_flag.visible,
 		"the no-flag card kept a flag")
-	assert_almost_eq(club_label.position.x, InterestNewsCard.INSET, 0.001,
+	assert_almost_eq(club_label.position.x, InterestNewsGeometry.INSET, 0.001,
 		"the no-flag club left a blank gap")
 	card.queue_free()
 

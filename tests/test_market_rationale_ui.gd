@@ -523,13 +523,17 @@ func test_interest_news_saga_context_and_cards_render_the_buyer_rationale() -> v
 	var card_width := 360.0
 	var without := (card as Dictionary).duplicate(true)
 	without["rationale"] = ""
-	var grew := InterestNewsCard.measure_saga(card, card_width) \
-		- InterestNewsCard.measure_saga(without, card_width)
-	var lines := WikiWrap.lines(UiTheme.medium(), str(card["rationale"]), InterestNewsCard.DETAIL_SIZE, maxf(card_width - InterestNewsCard.EDGE - InterestNewsCard.INSET, 80.0))
-	assert_almost_eq(grew, float(lines) * InterestNewsCard.RATIONALE_LINE, 0.01, "the saga card did not grow by the exact wrapped rationale height")
-	assert_eq(InterestNewsCard.measure_saga(without, card_width), InterestNewsCard.measure_saga(legacy_cards[0], card_width), "a legacy saga card changed its measured height")
+	var grew := InterestNewsGeometry.measure_saga(card, card_width) \
+		- InterestNewsGeometry.measure_saga(without, card_width)
+	var lines := WikiWrap.lines(UiTypography.font(InterestNewsGeometry.DETAIL_SIZE),
+		str(card["rationale"]), UiTypography.size(InterestNewsGeometry.DETAIL_SIZE),
+		maxf(card_width - InterestNewsGeometry.EDGE - InterestNewsGeometry.INSET, 80.0))
+	assert_almost_eq(grew, InterestNewsGeometry.CLEAR_AIR
+		+ float(lines) * InterestNewsGeometry.rationale_line(), 0.01,
+		"the saga card did not grow by the exact wrapped rationale height")
+	assert_eq(InterestNewsGeometry.measure_saga(without, card_width), InterestNewsGeometry.measure_saga(legacy_cards[0], card_width), "a legacy saga card changed its measured height")
 	var node := InterestNewsCard.new()
-	node.size = Vector2(card_width, InterestNewsCard.measure_saga(card, card_width))
+	node.size = Vector2(card_width, InterestNewsGeometry.measure_saga(card, card_width))
 	node.show_event(card)
 	var label := node.get_node("Rationale") as Label
 	var rule := node.get_node("Rule") as ColorRect
@@ -538,7 +542,7 @@ func test_interest_news_saga_context_and_cards_render_the_buyer_rationale() -> v
 	assert_lte(label.position.y + label.size.y, rule.position.y + 0.01, "the rationale text overlaps the saga divider")
 	var legacy_node := InterestNewsCard.new()
 	legacy_node.size = Vector2(card_width,
-		InterestNewsCard.measure_saga(legacy_cards[0], card_width))
+		InterestNewsGeometry.measure_saga(legacy_cards[0], card_width))
 	legacy_node.show_event(legacy_cards[0])
 	assert_false((legacy_node.get_node("Rationale") as Label).visible, "a legacy saga card showed a rationale label")
 	node.free()

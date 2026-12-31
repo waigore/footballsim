@@ -15,6 +15,17 @@ const EDGE := 12.0
 
 const DROP := 12.0
 
+const TOP := 8.0
+const LINE_AIR := 4.0
+const DOOR_TOP_GAP := 8.0
+const DOOR_H := 38.0
+const BOTTOM := 8.0
+const EYEBROW_ROLE := &"caption"
+const NAME_ROLE := &"subhead"
+const STATE_ROLE := &"caption"
+const DOOR_ROLE := &"body"
+const CLOSE_ROLE := &"lead"
+
 var club_id := ""
 
 var kind := InterestNames.CLUB
@@ -67,18 +78,43 @@ func eyebrow() -> String:
 
 func rect(vp: Vector2) -> Rect2:
 	var w: float = minf(W, maxf(vp.x - EDGE * 2.0, 120.0))
+	var h: float = height()
 	var x: float = clampf(at.x - 12.0, EDGE, maxf(vp.x - w - EDGE, EDGE))
 	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 	var y: float = at.y + DROP
-	if y + H > floor_y - EDGE:
-		y = at.y - H - DROP
-	y = clampf(y, EDGE, maxf(floor_y - EDGE - H, EDGE))
-	return Rect2(x, y, w, H)
+	if y + h > floor_y - EDGE:
+		y = at.y - h - DROP
+	y = clampf(y, EDGE, maxf(floor_y - EDGE - h, EDGE))
+	return Rect2(x, y, w, h)
 
 
 func door_rect(vp: Vector2) -> Rect2:
 	var r := rect(vp)
-	return Rect2(r.position.x + 14.0, r.position.y + 70.0, r.size.x - 28.0, 38.0)
+	return Rect2(r.position.x + 14.0, r.position.y + door_top(), r.size.x - 28.0, DOOR_H)
+
+
+static func baselines() -> Array:
+	var cap_font: Font = UiTypography.font(EYEBROW_ROLE)
+	var cap_px: int = UiTypography.size(EYEBROW_ROLE)
+	var name_font: Font = UiTypography.font(NAME_ROLE)
+	var name_px: int = UiTypography.size(NAME_ROLE)
+	var eyebrow: float = TOP + ChromeRhythm.ascent(cap_font, cap_px)
+	var name: float = eyebrow + ChromeRhythm.descent(cap_font, cap_px) + LINE_AIR \
+		+ ChromeRhythm.ascent(name_font, name_px)
+	var state: float = name + ChromeRhythm.descent(name_font, name_px) + LINE_AIR \
+		+ ChromeRhythm.ascent(cap_font, cap_px)
+	return [eyebrow, name, state]
+
+
+static func door_top() -> float:
+	var bases: Array = baselines()
+	var cap_font: Font = UiTypography.font(STATE_ROLE)
+	var cap_px: int = UiTypography.size(STATE_ROLE)
+	return float(bases[2]) + ChromeRhythm.descent(cap_font, cap_px) + DOOR_TOP_GAP
+
+
+static func height() -> float:
+	return maxf(H, door_top() + DOOR_H + BOTTOM)
 
 
 func close_rect(vp: Vector2) -> Rect2:

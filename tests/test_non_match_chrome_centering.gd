@@ -438,35 +438,36 @@ func test_teams_of_interest_rows_and_remove_doors_centre_their_labels() -> void:
 		var result := rows.controls("result")[0] as Panel
 		var name := result.get_node("Name") as Label
 		var add_door := result.get_node("Door") as Label
-		assert_eq(name.get_theme_font_size("font_size"),
-			ChromeDensity.read_size(InterestRows.RESULT_NAME_SIZE),
+		var result_pair := UiTypography.pair(InterestRows.RESULT_NAME_SIZE,
+			InterestRows.RESULT_DOOR_SIZE)
+		var result_name_font := UiTypography.font(InterestRows.RESULT_NAME_SIZE)
+		var result_door_font := UiTypography.font(InterestRows.RESULT_DOOR_SIZE)
+		var result_name_px: int = result_pair.x
+		var result_door_px: int = result_pair.y
+		assert_eq(name.get_theme_font_size("font_size"), result_name_px,
 			"a ToI result name ignored display density at %s" % tag)
-		assert_almost_eq(_baseline(name, UiTheme.bold(), InterestRows.RESULT_NAME_SIZE),
-			ChromeRhythm.row_baseline(row_h, UiTheme.bold(),
-				InterestRows.RESULT_NAME_SIZE), 0.01,
+		assert_almost_eq(_baseline(name, result_name_font, result_name_px),
+			ChromeRhythm.row_baseline(row_h, result_name_font,
+				result_name_px), 0.01,
 			"a ToI result name left its baseline at %s" % tag)
-		assert_eq(add_door.get_theme_font_size("font_size"),
-			ChromeDensity.read_size(InterestRows.RESULT_DOOR_SIZE),
+		assert_eq(add_door.get_theme_font_size("font_size"), result_door_px,
 			"a ToI ADD door ignored display density at %s" % tag)
-		assert_almost_eq(_baseline(add_door, UiTheme.bold(),
-			InterestRows.RESULT_DOOR_SIZE),
-			ChromeRhythm.row_baseline(row_h, UiTheme.bold(),
-				InterestRows.RESULT_DOOR_SIZE), 0.01,
+		assert_almost_eq(_baseline(add_door, result_door_font, result_door_px),
+			ChromeRhythm.row_baseline(row_h, result_door_font,
+				result_door_px), 0.01,
 			"a ToI ADD door left its baseline at %s" % tag)
 		rows.player_result_at(focus, 0, result_rect,
 			{"name": "Alpha", "pos": "ST", "ovr": 80})
 		var player_result := rows.controls("result")[0] as Panel
 		var player_name := player_result.get_node("Name") as Label
 		var player_door := player_result.get_node("Door") as Label
-		assert_almost_eq(_baseline(player_name, UiTheme.bold(),
-			InterestRows.RESULT_NAME_SIZE),
-			ChromeRhythm.row_baseline(row_h, UiTheme.bold(),
-				InterestRows.RESULT_NAME_SIZE), 0.01,
+		assert_almost_eq(_baseline(player_name, result_name_font, result_name_px),
+			ChromeRhythm.row_baseline(row_h, result_name_font,
+				result_name_px), 0.01,
 			"a ToI player result name left its baseline at %s" % tag)
-		assert_almost_eq(_baseline(player_door, UiTheme.bold(),
-			InterestRows.RESULT_DOOR_SIZE),
-			ChromeRhythm.row_baseline(row_h, UiTheme.bold(),
-				InterestRows.RESULT_DOOR_SIZE), 0.01,
+		assert_almost_eq(_baseline(player_door, result_door_font, result_door_px),
+			ChromeRhythm.row_baseline(row_h, result_door_font,
+				result_door_px), 0.01,
 			"a ToI player ADD door left its baseline at %s" % tag)
 
 		var club_sizes := InterestRows.club_sizes()
@@ -483,17 +484,19 @@ func test_teams_of_interest_rows_and_remove_doors_centre_their_labels() -> void:
 			"a ToI shortlist name did not take the primary pair size at %s" % tag)
 		assert_eq(shortlist_abbr.get_theme_font_size("font_size"), club_sizes.y,
 			"a ToI shortlist abbr did not take the secondary pair size at %s" % tag)
+		var club_name_font := UiTypography.font(InterestRows.CLUB_NAME_SIZE)
+		var club_abbr_font := UiTypography.font(InterestRows.CLUB_ABBR_SIZE)
 		var club_bases: Array = ChromeRhythm.stack_baselines(club_rect.size.y,
-			ChromeRhythm.ROW_PAD, UiTheme.bold(), club_sizes.x, club_sizes.y,
+			ChromeRhythm.ROW_PAD, club_name_font, club_sizes.x, club_sizes.y,
 			ChromeRhythm.CLEAR)
-		assert_almost_eq(_baseline(shortlist_name, UiTheme.bold(), club_sizes.x),
+		assert_almost_eq(_baseline(shortlist_name, club_name_font, club_sizes.x),
 			float(club_bases[0]), 0.01,
 			"a ToI shortlist name left its top stack baseline at %s" % tag)
-		assert_almost_eq(_baseline(shortlist_abbr, UiTheme.medium(), club_sizes.y),
+		assert_almost_eq(_baseline(shortlist_abbr, club_abbr_font, club_sizes.y),
 			float(club_bases[1]), 0.01,
 			"a ToI shortlist abbr left its bottom stack baseline at %s" % tag)
-		var name_box := _glyph_box(shortlist_name, UiTheme.bold(), club_sizes.x)
-		var abbr_box := _glyph_box(shortlist_abbr, UiTheme.medium(), club_sizes.y)
+		var name_box := _glyph_box(shortlist_name, club_name_font, club_sizes.x)
+		var abbr_box := _glyph_box(shortlist_abbr, club_abbr_font, club_sizes.y)
 		assert_false(name_box.intersects(abbr_box),
 			"a ToI shortlist name collided with its abbreviation at %s" % tag)
 		assert_gte(abbr_box.position.y - name_box.end.y, 8.0 - 0.01,
@@ -517,7 +520,7 @@ func test_teams_of_interest_rows_and_remove_doors_centre_their_labels() -> void:
 		assert_eq(remove_label.size, remove_rect.size,
 			"the REMOVE label does not span its door at %s" % tag)
 		assert_eq(remove_label.get_theme_font_size("font_size"),
-			ChromeDensity.read_size(InterestRows.REMOVE_SIZE),
+			UiTypography.size(InterestRows.REMOVE_SIZE),
 			"the REMOVE label ignored display density at %s" % tag)
 
 		var player_sizes := InterestRows.player_sizes()
@@ -537,21 +540,25 @@ func test_teams_of_interest_rows_and_remove_doors_centre_their_labels() -> void:
 			"a ToI player meta did not take the secondary pair size at %s" % tag)
 		assert_eq(status.get_theme_font_size("font_size"), player_sizes.y,
 			"a ToI player status did not take the secondary pair size at %s" % tag)
+		var player_name_font := UiTypography.font(InterestRows.PLAYER_NAME_SIZE)
+		var player_meta_font := UiTypography.font(InterestRows.PLAYER_META_SIZE)
+		var status_font := UiTypography.font(InterestRows.PLAYER_STATUS_SIZE)
+		var status_px := UiTypography.size(InterestRows.PLAYER_STATUS_SIZE)
 		var p_bases: Array = ChromeRhythm.stack_baselines(player_rect.size.y,
-			ChromeRhythm.ROW_PAD, UiTheme.bold(), player_sizes.x, player_sizes.y,
+			ChromeRhythm.ROW_PAD, player_name_font, player_sizes.x, player_sizes.y,
 			ChromeRhythm.CLEAR)
-		assert_almost_eq(_baseline(p_name, UiTheme.bold(), player_sizes.x),
+		assert_almost_eq(_baseline(p_name, player_name_font, player_sizes.x),
 			float(p_bases[0]), 0.01,
 			"a ToI player name left its top stack baseline at %s" % tag)
-		assert_almost_eq(_baseline(p_meta, UiTheme.medium(), player_sizes.y),
+		assert_almost_eq(_baseline(p_meta, player_meta_font, player_sizes.y),
 			float(p_bases[1]), 0.01,
 			"a ToI player meta left its bottom stack baseline at %s" % tag)
-		assert_almost_eq(_baseline(status, UiTheme.bold(), player_sizes.y),
+		assert_almost_eq(_baseline(status, status_font, status_px),
 			float(p_bases[0]), 0.01,
 			"a ToI player status left its top stack baseline at %s" % tag)
-		var p_name_box := _glyph_box(p_name, UiTheme.bold(), player_sizes.x)
-		var p_meta_box := _glyph_box(p_meta, UiTheme.medium(), player_sizes.y)
-		var p_status_box := _glyph_box(status, UiTheme.bold(), player_sizes.y)
+		var p_name_box := _glyph_box(p_name, player_name_font, player_sizes.x)
+		var p_meta_box := _glyph_box(p_meta, player_meta_font, player_sizes.y)
+		var p_status_box := _glyph_box(status, status_font, status_px)
 		assert_false(p_name_box.intersects(p_meta_box),
 			"a ToI player name collided with its meta line at %s" % tag)
 		assert_gte(p_meta_box.position.y - p_name_box.end.y, 8.0 - 0.01,
@@ -573,7 +580,7 @@ func test_teams_of_interest_rows_and_remove_doors_centre_their_labels() -> void:
 				"next": "v MCI · 12/AUG"})
 		var bare_panel := rows.controls("player")[1] as Panel
 		var bare_name := bare_panel.get_node("Name") as Label
-		var bare_box := _glyph_box(bare_name, UiTheme.bold(), player_sizes.x)
+		var bare_box := _glyph_box(bare_name, player_name_font, player_sizes.x)
 		assert_lte(bare_box.end.x, player_rect.size.x - 104.0 + 0.01,
 			"a statusless ToI player name ran into REMOVE at %s" % tag)
 
@@ -626,21 +633,23 @@ func test_a_pooled_interest_caption_and_note_follow_a_density_change() -> void:
 	board.settle(first, false)
 	var caption := board._captions[0] as Label
 	var note := board._notes[0] as Label
+	var cap_role := InterestBoard.CAPTION_SIZE
+	var note_role := InterestBoard.NOTE_SIZE
+	var cap_font := UiTypography.font(cap_role)
+	var note_font := UiTypography.font(note_role)
 	assert_eq(caption.get_theme_font_size("font_size"),
-		ChromeDensity.read_size(InterestBoard.CAPTION_SIZE),
+		UiTypography.size(cap_role),
 		"a caption ignored display density")
 	assert_eq(note.get_theme_font_size("font_size"),
-		ChromeDensity.read_size(InterestBoard.NOTE_SIZE),
+		UiTypography.size(note_role),
 		"a note ignored display density")
 	var cap_rect: Rect2 = first[0]["rect"]
 	var note_rect: Rect2 = first[1]["rect"]
 	assert_almost_eq(_label_baseline(caption), cap_rect.position.y
-		+ ChromeRhythm.row_baseline(cap_rect.size.y, UiTheme.bold(),
-			InterestBoard.CAPTION_SIZE), 0.01,
+		+ ChromeRhythm.row_baseline(cap_rect.size.y, cap_font, cap_role), 0.01,
 		"a caption left its band baseline")
 	assert_almost_eq(_label_baseline(note), note_rect.position.y
-		+ ChromeRhythm.row_baseline(note_rect.size.y, UiTheme.medium(),
-			InterestBoard.NOTE_SIZE), 0.01,
+		+ ChromeRhythm.row_baseline(note_rect.size.y, note_font, note_role), 0.01,
 		"a note left its band baseline")
 	var low_baseline := _label_baseline(caption)
 	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
@@ -656,24 +665,22 @@ func test_a_pooled_interest_caption_and_note_follow_a_density_change() -> void:
 		"a note band did not grow with the readable floor")
 	board.settle(tall, false)
 	assert_eq(caption.get_theme_font_size("font_size"),
-		ChromeDensity.read_size(InterestBoard.CAPTION_SIZE),
+		UiTypography.size(cap_role),
 		"a pooled caption kept the old font size")
 	assert_eq(note.get_theme_font_size("font_size"),
-		ChromeDensity.read_size(InterestBoard.NOTE_SIZE),
+		UiTypography.size(note_role),
 		"a pooled note kept the old font size")
 	var tall_cap: Rect2 = tall[0]["rect"]
 	var tall_note: Rect2 = tall[1]["rect"]
 	assert_almost_eq(_label_baseline(caption), tall_cap.position.y
-		+ ChromeRhythm.row_baseline(tall_cap.size.y, UiTheme.bold(),
-			InterestBoard.CAPTION_SIZE), 0.01,
+		+ ChromeRhythm.row_baseline(tall_cap.size.y, cap_font, cap_role), 0.01,
 		"a pooled caption kept the old baseline")
 	assert_almost_eq(_label_baseline(note), tall_note.position.y
-		+ ChromeRhythm.row_baseline(tall_note.size.y, UiTheme.medium(),
-			InterestBoard.NOTE_SIZE), 0.01,
+		+ ChromeRhythm.row_baseline(tall_note.size.y, note_font, note_role), 0.01,
 		"a pooled note kept the old baseline")
 	assert_gt(_label_baseline(caption), low_baseline,
 		"the caption baseline did not follow density")
-	var cap_box := _glyph_box(caption, UiTheme.bold(), InterestBoard.CAPTION_SIZE)
+	var cap_box := _glyph_box(caption, cap_font, UiTypography.size(cap_role))
 	assert_gte(cap_box.position.y, tall_cap.position.y + 4.0 - 0.01,
 		"a caption clipped its band top")
 	assert_lte(cap_box.end.y, tall_cap.end.y - 4.0 + 0.01,
@@ -739,7 +746,7 @@ func test_hub_plan_suggest_chips_use_the_shared_rhythm() -> void:
 		_sync(profile)
 		var strip := PlanRowStrip.new()
 		focus.add_child(strip)
-		for size in [0, ChromeDensity.read_size(ChipPill.READ_SIZE)]:
+		for size in [0, UiTypography.size(ChipPill.READ_SIZE)]:
 			var rect := Rect2(24.0, 100.0, 170.0, 44.0)
 			strip.settle([{"kind": "chip", "label": "SUGGEST WATCHES", "rect": rect,
 				"text_size": size}])

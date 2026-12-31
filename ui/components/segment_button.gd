@@ -1,6 +1,7 @@
 class_name SegmentButton
 extends Button
 
+const ROLE := &"meta"
 const GAP := 8.0
 const HEIGHT := 44.0
 const RADIUS := 8
@@ -48,5 +49,4 @@ func _paint() -> void:
 	add_theme_color_override("font_color", ink)
 	add_theme_color_override("font_hover_color", ink)
 	add_theme_color_override("font_pressed_color", ink)
-	add_theme_font_override("font", UiTheme.bold())
-	add_theme_font_size_override("font_size", 12)
+	UiTypography.apply(self, ROLE)

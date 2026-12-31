@@ -31,6 +31,7 @@ support_paths:
 - scripts/ui/ui_tokens.gd
 - scripts/ui/ui_typography.gd
 - scripts/ui/chrome_rhythm.gd
+- scripts/ui/interest_news_geometry.gd
 - scripts/ui/responsive_grid.gd
 - scripts/ui/status_bar_layout.gd
 - scripts/ui/follow_tip.gd

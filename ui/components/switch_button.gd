@@ -1,6 +1,7 @@
 class_name SwitchButton
 extends Button
 
+const ROLE := &"body"
 const WIDTH := 96.0
 const HEIGHT := 44.0
 const RADIUS := 8
@@ -46,5 +47,4 @@ func _paint() -> void:
 	add_theme_color_override("font_color", ink)
 	add_theme_color_override("font_hover_color", ink)
 	add_theme_color_override("font_pressed_color", ink)
-	add_theme_font_override("font", UiTheme.bold())
-	add_theme_font_size_override("font_size", 13)
+	UiTypography.apply(self, ROLE)

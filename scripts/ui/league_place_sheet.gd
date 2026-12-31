@@ -302,7 +302,7 @@ func _right(items: Array, box: Rect2, view: Dictionary, touch: bool, vp: Vector2
 
 static func chip(id: String, label: String, rect: Rect2) -> Dictionary:
 	return {"id": id, "kind": "chip", "label": label, "rect": rect,
-		"text_size": ChromeDensity.read_size(ChipPill.READ_SIZE)}
+		"text_size": ChipPill.READ_SIZE}
 
 
 func _door_chip(items: Array, label: String, row: Rect2, touch: bool) -> void:

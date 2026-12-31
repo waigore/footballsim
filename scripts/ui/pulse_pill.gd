@@ -2,7 +2,7 @@ class_name PulsePill
 extends Panel
 
 
-const SIZE := 9
+const SIZE := &"caption"
 
 var label: Label = null
 
@@ -17,8 +17,7 @@ func _init() -> void:
 	label.clip_text = true
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font", UiTheme.bold())
-	label.add_theme_font_size_override("font_size", SIZE)
+	UiTypography.apply(label, SIZE)
 	add_child(label)
 
 
@@ -41,7 +40,7 @@ func show_pill(text: String, selected: bool, touch: bool = false) -> void:
 		label.add_theme_color_override("font_color", UiTheme.color(&"soft"))
 	add_theme_stylebox_override("panel", box)
 	label.text = text
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(SIZE))
+	UiTypography.apply(label, SIZE)
 	settle()
 
 

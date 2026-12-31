@@ -56,7 +56,7 @@ const FULL_PITCH_FLOOR := FULL_NUM_W + FULL_NUM_GAP
 const FULL_CLUB_PAD := 32.0
 const FULL_CLUB_CAP := 0.30
 
-const CLUB_LABEL_SIZE := 11
+const CLUB_LABEL_SIZE := &"label"
 
 const ZEBRA_ALPHA := 0.035
 
@@ -131,7 +131,7 @@ static func widest_club(rows: Array) -> float:
 	for row in rows:
 		var label := club_label(row as Dictionary)
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			ChromeDensity.read_size(CLUB_LABEL_SIZE)).x
+			UiTypography.size(CLUB_LABEL_SIZE)).x
 		widest = maxf(widest, w)
 	return widest
 
@@ -173,10 +173,10 @@ static func text(row: Dictionary, key: String) -> String:
 	return "%d" % int(row.get(key, 0))
 
 
-static func fit_name(s: String, font: Font, size: int, max_w: float) -> String:
+static func fit_name(s: String, font: Font, size: Variant, max_w: float) -> String:
 	if font == null or max_w <= 0.0:
 		return s
-	var px := ChromeDensity.read_size(size)
+	var px := UiTypography.resolve(size)
 	if font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= max_w:
 		return s
 	var cut := s
@@ -188,7 +188,7 @@ static func fit_name(s: String, font: Font, size: int, max_w: float) -> String:
 	return "…"
 
 
-static func fit_caption(s: String, font: Font, size: int, room: float) -> String:
+static func fit_caption(s: String, font: Font, size: Variant, room: float) -> String:
 	if s == "" or room <= 0.0:
 		return ""
 	return fit_name(s, font, size, room)
