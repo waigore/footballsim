@@ -149,7 +149,7 @@ func _apply_market() -> void:
 		return MarketFFPSanctions.sync_state(season.save, index, season.save.current_date()))
 	trace.append("ffp_apply")
 	var lists: Variant = _scoped_full(func() -> Variant:
-		return MarketLists.submit_all(start))
+		return MarketListsSubmitAll.submit_all(start))
 	trace.append("lists")
 	season.record.standings.recompute()
 	trace.append("standings")
