@@ -1941,11 +1941,11 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _catalogue_shot("encyclopedia")
 		if audit_geometry and _needed("encyclopedia"):
 			for sub in AUDIT_SUBPOSES["encyclopedia"]:
-				await _audit_subpose(str(sub))
+				await _audit_subpose(str(sub), "encyclopedia")
 		scene.wiki_host.close()
 		await _frames(2)
 
-	func _audit_subpose(sub_id: String) -> void:
+	func _audit_subpose(sub_id: String, parent_id: String) -> void:
 		match sub_id:
 			"encyclopedia-club":
 				scene.wiki_host.open_page(WikiModel.TEAM, AUDIT_CLUB)
@@ -1970,7 +1970,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 				await _frames(3)
 			_:
 				return
-		await _audit_screen_geometry(sub_id)
+		await _audit_screen_geometry(sub_id, parent_id)
 
 	func _subpose_player(mode: String) -> void:
 		var previous := Prefs.load_attrs()
@@ -2069,8 +2069,11 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		out.append_array(UiRobotAudit.check_band_clearance(screen_id, ctrl))
 		return out
 
-	func _audit_screen_geometry(screen_id: String) -> void:
+	func _audit_screen_geometry(screen_id: String, parent_id: String = "") -> void:
 		var ctrl := _active_ui_root()
+		var type_id := screen_id
+		if parent_id != "" and UiRobotAudit.is_typography_exempt(parent_id):
+			type_id = parent_id
 		var match_screen := screen_id == "match-hud" or screen_id == "match-hud-hidden"
 		var surface: StringName = &"hud" if match_screen else &"chrome"
 		var prev_audit := UiTypography.audit_enabled()
@@ -2081,8 +2084,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		var tag := "1x" if audit_viewport == "desktop" else audit_viewport
 		if ctrl != null:
 			_geom_checked += 1
-		_append_geom_findings(UiRobotAudit.check_typography(screen_id, ctrl, surface), tag)
-		_append_geom_findings(UiRobotAudit.check_typography_records(screen_id,
+		_append_geom_findings(UiRobotAudit.check_typography(type_id, ctrl, surface), tag)
+		_append_geom_findings(UiRobotAudit.check_typography_records(type_id,
 			Rect2(Vector2.ZERO, _design_vp_for(match_screen)), surface), tag)
 		if ctrl != null and not match_screen:
 			_append_geom_findings(_geometry_rule_findings(screen_id, ctrl), tag)
@@ -2098,9 +2101,9 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		UiTypography.clear_records()
 		RenderingServer.force_draw(false)
 		ctrl = _active_ui_root()
-		_append_geom_findings(UiRobotAudit.check_typography(screen_id, ctrl, surface),
+		_append_geom_findings(UiRobotAudit.check_typography(type_id, ctrl, surface),
 			"2x_retina")
-		_append_geom_findings(UiRobotAudit.check_typography_records(screen_id,
+		_append_geom_findings(UiRobotAudit.check_typography_records(type_id,
 			Rect2(Vector2.ZERO, _design_vp_for(match_screen)), surface), "2x_retina")
 		if ctrl != null and not match_screen:
 			_append_geom_findings(_geometry_rule_findings(screen_id, ctrl), "2x_retina")

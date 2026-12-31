@@ -220,3 +220,39 @@ func test_the_record_audit_checks_sizes_roles_and_bounds() -> void:
 	UiTypography.set_audit(false)
 	UiTypography.clear_records()
 	TestTypographyProbe.sync(1.0)
+
+
+func test_a_missing_theme_falls_back_to_the_mirrored_sizes() -> void:
+	UiTheme.use_path_for_tests("res://ui/themes/absent.tres")
+	var sizes: Dictionary = {}
+	for role in EXPECTED_ROLES:
+		sizes[role] = UiTypography.base_size(role)
+	var bold_font: Font = UiTypography.font(&"hero")
+	var medium_font: Font = UiTypography.font(&"body")
+	UiTheme.reset_for_tests()
+	assert_eq(sizes, EXPECTED_BASE, "a missing Theme lost the mirrored role sizes")
+	assert_null(bold_font, "a bold role invented a font without a Theme")
+	assert_null(medium_font, "a medium role invented a font without a Theme")
+
+
+func test_resolve_picks_the_layer_for_roles_and_floors_legacy_sizes() -> void:
+	TestTypographyProbe.sync_layers(2.0, 1.0)
+	assert_eq(UiTypography.resolve(&"caption"), 16, "a chrome role ignored the chrome floor")
+	assert_eq(UiTypography.resolve("caption", &"hud"), 20, "a HUD role ignored the HUD floor")
+	assert_eq(UiTypography.resolve(8), 16, "a legacy size fell under the chrome floor")
+	assert_eq(UiTypography.role_at(16), &"lead", "the chrome lookup missed the shared floor role")
+	assert_eq(UiTypography.role_at(20, true), &"section", "the HUD lookup missed the floor role")
+	assert_eq(UiTypography.role_at(38), &"hero", "the hero size lost its role")
+	assert_eq(UiTypography.role_at(99), &"", "an off-scale size claimed a role")
+	TestTypographyProbe.sync(1.0)
+
+
+func test_apply_tolerates_missing_controls() -> void:
+	TestTypographyProbe.sync(1.0)
+	assert_eq(UiTypography.apply(null, &"body"), 0, "apply sized a missing control")
+	var secondary := Label.new()
+	var sizes: Vector2i = UiTypography.apply_pair(null, secondary, &"body", &"caption")
+	assert_eq(sizes, Vector2i(13, 10), "a half pair lost its sizes")
+	assert_eq(secondary.get_meta(&"typography_pair_id"), 0, "a half pair invented a pair id")
+	assert_eq(secondary.get_theme_font_size(&"font_size"), 10, "the lone secondary lost its size")
+	secondary.free()
