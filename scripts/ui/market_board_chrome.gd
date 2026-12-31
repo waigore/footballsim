@@ -158,7 +158,7 @@ static func _card_lines(rect: Rect2, bold: Font, mark_lead: float,
 	var note_box := ChromeRhythm.box_h(bold, MarketBoardLayout.NOTE_SIZE)
 	var room := maxf(rect.size.x - MarketBoardLayout.PAD_X * 2.0 - mark_lead, 1.0)
 	var box := float(WikiWrap.lines(bold, rationale_text,
-		ChromeDensity.read_size(MarketBoardLayout.NOTE_SIZE), room)) * note_box
+		UiTypography.size(&"caption"), room)) * note_box
 	var span := name_box + ChromeRhythm.CLEAR + note_box + ChromeRhythm.CLEAR + box
 	var top := maxf((rect.size.y - span) * 0.5, MarketBoardLayout.PAD_Y)
 	var ascent_name := ChromeRhythm.ascent(bold, MarketBoardLayout.NAME_SIZE)
@@ -174,7 +174,7 @@ static func _paint_card_rationale(card: Dictionary, rect: Rect2, bold: Font,
 	rationale.visible = text != ""
 	if text == "":
 		return
-	WikiText.style(rationale, ChromeDensity.read_size(MarketBoardLayout.NOTE_SIZE), true,
+	WikiText.style(rationale, UiTypography.size(&"caption"), true,
 		UiTheme.color(&"soft"))
 	rationale.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rationale.clip_text = false

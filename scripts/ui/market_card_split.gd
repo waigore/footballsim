@@ -16,7 +16,7 @@ static func club_width() -> float:
 static func toggle_width(label: String) -> float:
 	if label == "":
 		return 0.0
-	return ChromeRhythm.plate_w(label, UiTheme.bold(), CLUB_SIZE, TOGGLE_MIN_W)
+	return ChromeRhythm.plate_w(label, UiTheme.bold(), &"meta", TOGGLE_MIN_W)
 
 
 static func card_split(lane_x: float, lane_end: float, y: float, h: float, club_id: String,

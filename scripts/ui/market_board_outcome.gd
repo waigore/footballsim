@@ -25,7 +25,7 @@ static func _paint_outcome_rationale(panel: Panel, rect: Rect2, item: Dictionary
 		return
 	var local: Rect2 = item.get("rationale_rect", Rect2())
 	local.position -= rect.position
-	WikiText.style(label, ChromeDensity.read_size(MarketBoardLayout.METRICS_SIZE), false,
+	WikiText.style(label, &"meta", false,
 		UiTheme.color(&"soft"))
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.clip_text = false

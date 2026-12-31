@@ -4,8 +4,7 @@ extends Panel
 
 const PAD_X := 12.0
 const PAD_Y := 8.0
-const HEAD_SIZE := 10
-const BODY_SIZE := 10
+const ROLE := &"caption"
 const SECTION_GAP := 4.0
 const HEAD_GAP := 10.0
 const MAX_SECTIONS := 4
@@ -21,11 +20,12 @@ func _init() -> void:
 
 
 func _build() -> void:
+	var px := UiTypography.size(ROLE)
 	for i in range(MAX_SECTIONS):
-		var head := WikiText.label(self, "Heading%d" % i, HEAD_SIZE, true, UiTheme.color(&"gold"))
+		var head := WikiText.label(self, "Heading%d" % i, px, true, UiTheme.color(&"gold"))
 		head.visible = false
 		_heads.append(head)
-		var body := WikiText.label(self, "Body%d" % i, BODY_SIZE, false, UiTheme.color(&"soft"))
+		var body := WikiText.label(self, "Body%d" % i, &"caption", false, UiTheme.color(&"soft"))
 		body.visible = false
 		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.clip_text = false
@@ -50,7 +50,7 @@ static func _head_width(sections: Array, inner: float) -> float:
 	for raw in sections:
 		var row: Dictionary = raw
 		widest = maxf(widest, ChromeRhythm.width(UiTheme.bold(), str(row.get("heading", "")),
-			HEAD_SIZE) + HEAD_GAP)
+			ROLE) + HEAD_GAP)
 	if widest > inner - 40.0:
 		return maxf(inner - 40.0, 1.0)
 	return maxf(widest, 1.0)
@@ -58,14 +58,14 @@ static func _head_width(sections: Array, inner: float) -> float:
 
 static func _section_height(section: Dictionary, body_w: float) -> float:
 	var lines: Array = section.get("lines", [])
-	var head_h := ChromeRhythm.box_h(UiTheme.bold(), HEAD_SIZE)
+	var head_h := ChromeRhythm.box_h(UiTheme.bold(), ROLE)
 	var body_h := float(_lines_for(_joined(lines), body_w)) \
-		* ChromeRhythm.box_h(UiTheme.medium(), BODY_SIZE)
+		* ChromeRhythm.box_h(UiTheme.medium(), ROLE)
 	return maxf(head_h, body_h)
 
 
 static func _lines_for(text: String, width: float) -> int:
-	return WikiWrap.lines(UiTheme.medium(), text, ChromeDensity.read_size(BODY_SIZE), width)
+	return WikiWrap.lines(UiTheme.medium(), text, UiTypography.size(ROLE), width)
 
 
 static func _joined(lines: Array) -> String:
@@ -104,17 +104,17 @@ func _apply_section(index: int, sections: Array, head_w: float, body_w: float,
 		return cursor
 	var row: Dictionary = sections[index]
 	var text := _joined(row.get("lines", []))
-	var head_h := ChromeRhythm.box_h(UiTheme.bold(), HEAD_SIZE)
+	var head_h := ChromeRhythm.box_h(UiTheme.bold(), ROLE)
 	var body_h := float(_lines_for(text, body_w)) \
-		* ChromeRhythm.box_h(UiTheme.medium(), BODY_SIZE)
+		* ChromeRhythm.box_h(UiTheme.medium(), ROLE)
 	head.visible = true
 	head.text = str(row.get("heading", ""))
-	WikiText.style(head, ChromeDensity.read_size(HEAD_SIZE), true, UiTheme.color(&"gold"))
+	WikiText.style(head, UiTypography.size(ROLE), true, UiTheme.color(&"gold"))
 	head.position = Vector2(PAD_X, cursor)
 	head.size = Vector2(head_w, head_h)
 	body.visible = true
 	body.text = text
-	WikiText.style(body, ChromeDensity.read_size(BODY_SIZE), false, UiTheme.color(&"soft"))
+	WikiText.style(body, ROLE, false, UiTheme.color(&"soft"))
 	body.position = Vector2(PAD_X + head_w, cursor)
 	body.size = Vector2(body_w, body_h)
 	return cursor + maxf(head_h, body_h) + SECTION_GAP

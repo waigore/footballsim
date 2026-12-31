@@ -86,7 +86,7 @@ static func _lines_for(text: String, width: float) -> int:
 
 
 static func _rationale_lines(text: String, width: float) -> int:
-	return WikiWrap.lines(UiTheme.medium(), text, DETAIL_SIZE, width)
+	return WikiWrap.lines(UiTheme.medium(), text, UiTypography.base_size(&"caption"), width)
 
 
 func _init() -> void:
@@ -124,7 +124,7 @@ func _build() -> void:
 	_detail = LeafText.label("Detail", DETAIL_SIZE, HORIZONTAL_ALIGNMENT_LEFT, false)
 	_detail.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_detail)
-	_rationale = LeafText.label("Rationale", DETAIL_SIZE, HORIZONTAL_ALIGNMENT_LEFT, false)
+	_rationale = LeafText.label("Rationale", UiTypography.base_size(&"caption"), HORIZONTAL_ALIGNMENT_LEFT, false)
 	_rationale.add_theme_color_override("font_color", UiTheme.color(&"soft"))
 	_rationale.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_rationale.visible = false

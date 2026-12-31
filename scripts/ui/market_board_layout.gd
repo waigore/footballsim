@@ -34,13 +34,13 @@ static func card_extra(text: String, width: float, pickable: bool = false) -> fl
 		return 0.0
 	var mark := BoardPool.MARK_SIZE + ChromeRhythm.CLEAR if pickable else 0.0
 	var room := maxf(width - PAD_X * 2.0 - mark, 1.0)
-	return ChromeRhythm.CLEAR + rationale_band(text, room, UiTheme.bold(), NOTE_SIZE)
+	return ChromeRhythm.CLEAR + rationale_band(text, room, UiTheme.bold(), UiTypography.size(&"caption"))
 
 
 static func rationale_band(text: String, room: float, font: Font, size: int) -> float:
 	if text.strip_edges() == "" or room <= 0.0:
 		return 0.0
-	var lines := WikiWrap.lines(font, text, ChromeDensity.read_size(size), room)
+	var lines := WikiWrap.lines(font, text, size, room)
 	return float(lines) * ChromeRhythm.box_h(font, size)
 
 
@@ -50,14 +50,15 @@ static func bid_row_height(base_h: float, touch: bool, text: String, room: float
 		return base
 	var bold := UiTheme.bold()
 	var medium := UiTheme.medium()
-	var lines := WikiWrap.lines(medium, text, ChromeDensity.read_size(9), maxf(room, 1.0))
-	var need := ChromeRhythm.INSET_Y * 2.0 + ChromeRhythm.box_h(bold, 11) \
-		+ ChromeRhythm.CLEAR + float(lines) * ChromeRhythm.box_h(medium, 9)
+	var px := UiTypography.size(&"caption")
+	var lines := WikiWrap.lines(medium, text, px, maxf(room, 1.0))
+	var need := ChromeRhythm.INSET_Y * 2.0 + ChromeRhythm.box_h(bold, &"label") \
+		+ ChromeRhythm.CLEAR + float(lines) * ChromeRhythm.box_h(medium, px)
 	return maxf(base, need)
 
 
 static func outcome_rationale_band(text: String, room: float) -> float:
-	var body := rationale_band(text, room, UiTheme.medium(), METRICS_SIZE)
+	var body := rationale_band(text, room, UiTheme.medium(), UiTypography.size(&"meta"))
 	return 0.0 if body <= 0.0 else 2.0 + body
 
 
