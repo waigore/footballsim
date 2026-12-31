@@ -345,3 +345,107 @@ func test_the_now_label_flips_left_and_the_legend_wraps_on_a_phone() -> void:
 	assert_almost_eq(peak.position.y, now.position.y, 0.01,
 		"the wide legend did not stay on one row")
 	phone.queue_free()
+
+
+func test_a_curve_with_potential_paints_the_ceiling_line_legend_and_label() -> void:
+	var row := _curve_row({
+		"k": "curve",
+		"history": [{"age": 17.0, "ovr": 60}, {"age": 18.0, "ovr": 64}],
+		"projection": [{"age": 18.0, "ovr": 64}, {"age": 22.0, "ovr": 72}],
+		"current": [18.0, 64], "peak": 24.0, "potential": 83, "y_min": 50, "y_max": 90,
+		"age_min": 16.0, "age_max": 30.0, "accent": "#4a90d9",
+	})
+	var lines := 0
+	for child in row.get_children():
+		if str(child.name).begins_with("PotentialLine"):
+			lines += 1
+	assert_gt(lines, 2, "the main curve lost its potential ceiling hairline")
+	var potential := _label_in(row, "POTENTIAL")
+	assert_not_null(potential, "the main curve lost its POTENTIAL legend entry")
+	for text in ["HISTORY", "PROJECTION", "NOW", "PEAK"]:
+		var other := _label_in(row, text)
+		assert_almost_eq(potential.position.y, other.position.y, 0.01,
+			"the wide legend wrapped %s off the single row" % text)
+	var marker := row.get_node_or_null("PotentialLabel") as Label
+	assert_not_null(marker, "the main curve lost its POT label")
+	assert_eq(marker.text, "POT 83", "the ceiling label drifted")
+	assert_almost_eq(marker.position.x + marker.size.x, 624.0, 0.01,
+		"a clear right slot should anchor the POT label to the plot edge")
+	row.queue_free()
+	var plain := _curve_row({
+		"k": "curve", "history": [], "projection": [], "current": [18.0, 64],
+		"peak": 24.0, "y_min": 50, "y_max": 90, "age_min": 16.0, "age_max": 30.0,
+	})
+	for child in plain.get_children():
+		assert_false(str(child.name).begins_with("PotentialLine"),
+			"a curve without potential painted a ceiling line")
+	assert_null(_label_in(plain, "POTENTIAL"), "a curve without potential gained a legend entry")
+	assert_null(plain.get_node_or_null("PotentialLabel"),
+		"a curve without potential painted a ceiling label")
+	plain.queue_free()
+	var mini := _row({
+		"k": "curve", "mini": true, "title": "WONDERKID", "history": [], "projection": [],
+		"current": [], "peak": 24.0, "potential": 83, "y_min": 50, "y_max": 90,
+		"age_min": 16.0, "age_max": 30.0,
+	})
+	mini.size = Vector2(360.0, 120.0)
+	mini.show_row(mini.row, false)
+	for child in mini.get_children():
+		assert_false(str(child.name).begins_with("PotentialLine"),
+			"a mini curve painted a ceiling hairline")
+	assert_null(_label_in(mini, "POTENTIAL"), "a mini curve painted a POTENTIAL legend entry")
+	assert_null(mini.get_node_or_null("PotentialLabel"), "a mini curve painted a POT label")
+	mini.queue_free()
+
+
+func test_the_potential_legend_wraps_inside_two_rows_on_a_phone() -> void:
+	var phone := WikiRow.new()
+	add_child(phone)
+	phone.size = Vector2(360.0, 136.0)
+	phone.show_row({"k": "curve", "history": [], "projection": [], "current": [],
+		"potential": 83, "y_min": 60, "y_max": 90, "age_min": 16.0, "age_max": 30.0}, false)
+	var history := _label_in(phone, "HISTORY")
+	var projection := _label_in(phone, "PROJECTION")
+	var now := _label_in(phone, "NOW")
+	var peak := _label_in(phone, "PEAK")
+	var potential := _label_in(phone, "POTENTIAL")
+	for label in [history, projection, now, peak, potential]:
+		assert_not_null(label, "the phone legend lost an item")
+	assert_almost_eq(history.position.y, projection.position.y, 0.01,
+		"the phone legend split HISTORY and PROJECTION")
+	assert_gt(now.position.y, history.position.y, "the phone legend did not wrap")
+	assert_almost_eq(now.position.y, peak.position.y, 0.01,
+		"the phone legend split NOW and PEAK")
+	assert_almost_eq(peak.position.y, potential.position.y, 0.01,
+		"the phone legend split PEAK and POTENTIAL")
+	phone.queue_free()
+
+
+func test_the_potential_label_flips_left_when_now_and_peak_hold_the_edge() -> void:
+	var row := _curve_row({
+		"k": "curve", "history": [{"age": 16.0, "ovr": 70}, {"age": 29.6, "ovr": 90}],
+		"projection": [{"age": 29.6, "ovr": 90}, {"age": 30.0, "ovr": 90}],
+		"current": [29.6, 90], "peak": 30.0, "potential": 90, "y_min": 70, "y_max": 93,
+		"age_min": 16.0, "age_max": 30.0, "accent": "#4a90d9",
+	})
+	var marker := row.get_node_or_null("PotentialLabel") as Label
+	assert_not_null(marker, "the edge-collision curve dropped its POT label")
+	var plot := Rect2(30.0, 36.0, 596.0, 98.0)
+	var peak := row.get_node("Peak") as Control
+	var now := row.get_node("NowLabel") as Control
+	var rect := marker.get_rect()
+	assert_true(plot.encloses(rect), "the flipped POT label left the plot")
+	assert_false(rect.intersects(peak.get_rect()), "the POT label overlapped the PEAK label")
+	assert_false(rect.intersects(now.get_rect()), "the POT label overlapped the NOW label")
+	assert_almost_eq(marker.position.x, plot.position.x + 4.0, 0.01,
+		"the POT label did not flip to the left slot")
+	row.queue_free()
+	var host := Control.new()
+	add_child(host)
+	host.size = Vector2(200.0, 120.0)
+	var covered := Rect2(0.0, 0.0, 400.0, 400.0)
+	WikiRowChart._place_potential_label(host, Rect2(30.0, 30.0, 120.0, 60.0), 90, 60.0,
+		Color(1.0, 0.8, 0.2), covered, covered)
+	assert_eq(host.get_child_count(), 0,
+		"a fully obstructed plot still forced the POT label over traffic")
+	host.queue_free()

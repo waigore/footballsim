@@ -37,7 +37,7 @@ Cite `REQ-*`/`RUB-*` in PRs.
 | RUB-P1-04 | Key actions/transitions animated (`REQ-P1-04`) |
 | RUB-P1-05 | Touch + mouse/keyboard (`REQ-P1-05`) |
 | RUB-P1-06 | Music optional; mute/volume (`REQ-P1-06`) |
-| RUB-P1-07 | Non-match type comfortable, themed (`REQ-P1-07`) |
+| RUB-P1-07 | Every-screen type, closed roles (`REQ-P1-07`) |
 | RUB-P1-08 | Entity icons; theme + style (`REQ-P1-08`) |
 
 ### P2 — Rules fidelity

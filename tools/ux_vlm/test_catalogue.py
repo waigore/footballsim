@@ -753,8 +753,8 @@ def _check_spacing_floors(rubrics: list[dict]) -> None:
                     "desktop, touch, and scaled display sizes"):
         _assert(failure in spacing, f"the spacing rubric lost the {failure!r} failure")
     _assert(
-        "match overlay" in spacing and "out of the floors" in spacing,
-        f"the spacing rubric must exempt the match overlay: {spacing}",
+        "match overlay" in spacing and "judged by the density rubric" in spacing,
+        f"the spacing rubric must scope the match overlay to the density rubric: {spacing}",
     )
     _assert(
         "decorative edge handle" in spacing
@@ -788,8 +788,8 @@ def _check_spacing_floors(rubrics: list[dict]) -> None:
                     "cut off", "past its plate"):
         _assert(failure in density, f"the density rubric lost the {failure!r} failure")
     _assert(
-        "per-device scale" in density,
-        f"the density rubric must exempt the broadcast HUD: {density}",
+        "live match HUD resolves the same 11 closed typography roles" in density,
+        f"the density rubric must name the HUD role ladder: {density}",
     )
 
 
