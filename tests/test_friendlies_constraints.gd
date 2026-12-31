@@ -208,6 +208,31 @@ func test_fast_detail_active_leagues_are_not_full_demand() -> void:
 	assert_false(leagues.has("LL"), "a fast-detail league was counted as full demand")
 
 
+func test_a_reserved_supercup_date_blocks_a_friendly() -> void:
+	var season = _fresh("reserved_clash")
+	assert_not_null(season, "the reserved-date probe save did not open")
+	PLDatabase.execute("DELETE FROM league_fixture WHERE competition_id = 'CS';")
+	PLDatabase.execute("DELETE FROM cup_round WHERE competition_id = 'CS';")
+	PLDatabase.execute(
+		"UPDATE competition SET rules = json_set(rules, '$.rounds[0].date', '2026-08-10') "
+		+ "WHERE id = 'CS';")
+	PLDatabase.execute(
+		"UPDATE league_fixture SET kickoff = '2026-08-10' WHERE id = "
+		+ "(SELECT id FROM league_fixture WHERE competition_id = 'FR' ORDER BY id LIMIT 1);")
+	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
+	assert_true(FriendliesCalendarScopes.reserved_dates().has("2026-08-10"),
+		"the reserved supercup date was not detected")
+	var breaches := FriendliesCalendarScopes.no_clash()
+	var reserved := false
+	for raw in breaches:
+		var detail := str((raw as Dictionary).get("detail", ""))
+		if detail.contains("reserved date 2026-08-10"):
+			reserved = true
+	assert_true(reserved, "a friendly on a reserved date did not trip C-FRIEND-07: %s"
+		% JSON.stringify(breaches))
+
+
 func test_quality_ignores_busy_better_candidates() -> void:
 	var season = _fresh("quality_busy")
 	assert_not_null(season, "the busy-candidate probe save did not open")

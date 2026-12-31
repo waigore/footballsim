@@ -89,6 +89,16 @@ static func tour_cycle() -> String:
 	return SeasonHemisphere.of(best) if best != "" else ""
 
 
+static func reserved_dates() -> Dictionary:
+	var out := {}
+	var save := LeagueSave.current
+	if save == null:
+		return out
+	for raw_date in FixtureScheduleIndex.reservations(save).keys():
+		out[str(raw_date)] = true
+	return out
+
+
 static func no_clash() -> Array:
 	var found: Array = []
 	var supercup := {}
@@ -97,6 +107,7 @@ static func no_clash() -> Array:
 			+ "WHERE f.status <> 'played' AND f.stage <> ?;", [TieReports.STAGE]):
 		if LeagueCup.kind(str(row.get("competition_id", ""))) == "supercup":
 			supercup[str(row["kickoff"])] = true
+	var reserved := reserved_dates()
 	var first_league := {}
 	for row in PLDatabase.rows(
 			"SELECT kickoff, home_club_id, away_club_id, competition_id FROM league_fixture "
@@ -119,6 +130,9 @@ static func no_clash() -> Array:
 		if supercup.has(date):
 			found.append(_breach(FriendliesConstraints.ID_CLASH,
 				"%s clashes with a supercup date %s" % [str(fx["id"]), date]))
+		if reserved.has(date):
+			found.append(_breach(FriendliesConstraints.ID_CLASH,
+				"%s clashes with a reserved date %s" % [str(fx["id"]), date]))
 		if modern is Dictionary and epoch != "" and date < epoch:
 			found.append(_breach(FriendliesConstraints.ID_CLASH,
 				"%s is dated before the epoch %s" % [str(fx["id"]), epoch]))
