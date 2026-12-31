@@ -98,6 +98,71 @@ func test_giant_killing_streak_and_hot_seat_read_the_same_context() -> void:
 	assert_eq(str(story_signal.get("tag")), "HOT SEAT", "board pressure lost the tag")
 
 
+func test_knockout_hooks_reflect_tie_legs() -> void:
+	var cases := [
+		["FAC", "R4", 0, 1, "KNOCKOUT", "Knockout tie · no second chances"],
+		["FAC", "R4", 1, 1, "KNOCKOUT", "Knockout tie · no second chances"],
+		["UCL", "Q3CH", 0, 2, "KNOCKOUT", "First leg · return leg still to come"],
+		["UCL", "Q3CH", 1, 2, "KNOCKOUT", "First leg · return leg still to come"],
+		["UCL", "Q3CH", 2, 2, "KNOCKOUT", "Second leg · deciding leg of the tie"],
+		["FAC", "SF", 1, 1, "SEMI-FINAL", "Semi-final · a place in the final is at stake"],
+		["EFLC", "SF", 1, 2, "SEMI-FINAL", "Semi-final first leg · return leg to come"],
+		["EFLC", "SF", 2, 2, "SEMI-FINAL", "Semi-final second leg · decides the finalist"],
+		["FAC", "F", 1, 1, "FINAL", "Cup final · one match decides the trophy"],
+		["REC", "F", 1, 2, "FINAL", "Cup final first leg · return leg to come"],
+		["REC", "F", 2, 2, "FINAL", "Cup final second leg · decides the trophy"],
+	]
+	for raw in cases:
+		var row: Array = raw
+		var fx := _fixture(str(row[0]), str(row[1]))
+		fx["leg"] = int(row[2])
+		var story_signal := MatchStorylinesScore.pre(fx, _raw_ctx())
+		assert_eq(str(story_signal.get("tag", "")), str(row[4]),
+			"%s %s leg %d lost its tag" % [row[0], row[1], row[2]])
+		var facts: Dictionary = story_signal.get("facts", {})
+		assert_eq(int(facts.get("leg", -1)), int(row[2]),
+			"%s %s facts leg drifted" % [row[0], row[1]])
+		assert_eq(int(facts.get("legs", -1)), int(row[3]),
+			"%s %s facts legs drifted" % [row[0], row[1]])
+		var entry := {"tag": str(story_signal.get("tag", "")), "fixture": fx,
+			"home_name": "Home", "away_name": "Away", "facts": facts}
+		assert_eq(MatchStoryCopy.hook(entry), str(row[5]),
+			"%s %s leg %d hook drifted" % [row[0], row[1], row[2]])
+
+
+func test_knockout_hook_fallbacks_stay_safe() -> void:
+	var facts_only := {"tag": "KNOCKOUT", "facts": {"leg": 2, "legs": 2}}
+	assert_eq(MatchStoryCopy.hook(facts_only), "Second leg · deciding leg of the tie",
+		"facts-only knockout hook lost its leg")
+	var fixture_only := {"tag": "KNOCKOUT", "fixture": _fixture("UCL", "Q3CH")}
+	fixture_only["fixture"]["leg"] = 1
+	assert_eq(MatchStoryCopy.hook(fixture_only), "First leg · return leg still to come",
+		"fixture-only knockout hook lost its round legs")
+	var bare := {"tag": "SEMI-FINAL", "facts": {}}
+	assert_eq(MatchStoryCopy.hook(bare), "Semi-final · a place in the final is at stake",
+		"a bare semi-final hook invented a multi-leg round")
+	var empty_fixture := {"tag": "FINAL", "fixture": {}, "facts": {}}
+	assert_eq(MatchStoryCopy.hook(empty_fixture), "Cup final · one match decides the trophy",
+		"an empty final fixture invented a multi-leg round")
+	var partial := {"tag": "KNOCKOUT", "fixture": _fixture("UCL", "Q3CH"),
+		"facts": {"leg": 2}}
+	assert_eq(MatchStoryCopy.hook(partial), "Second leg · deciding leg of the tie",
+		"a partial facts hook lost its fixture legs")
+
+
+func test_knockout_pre_reads_loaded_context_rules() -> void:
+	var ctx := _raw_ctx({"rules_by": {"UCL": {"rounds": [{"id": "Q3CH", "legs": 1}]}}})
+	var fx := _fixture("UCL", "Q3CH")
+	var story_signal := MatchStorylinesScore.pre(fx, ctx)
+	var facts: Dictionary = story_signal.get("facts", {})
+	assert_eq(int(facts.get("legs", -1)), 1,
+		"the pre scorer ignored loaded context round rules")
+	assert_eq(MatchStoryCopy.hook({"tag": str(story_signal.get("tag", "")), "fixture": fx,
+		"home_name": "Home", "away_name": "Away", "facts": facts}),
+		"Knockout tie · no second chances",
+		"the loaded single-leg round kept multi-leg wording")
+
+
 func _marks(count: int, mark: String) -> Array:
 	var out: Array = []
 	for i in range(count):
