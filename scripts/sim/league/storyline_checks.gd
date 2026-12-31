@@ -108,6 +108,8 @@ static func _pre(date: String, fixtures: Array, state: Dictionary) -> Array:
 			found.append(_b(StorylineConstraints.ID_PRE,
 				"fixture %s tagged %s, expected %s" % [id, actual, expected]))
 			found.append_array(_specific(actual, expected, fx, entries))
+		if actual == "FINAL" or actual == "SEMI-FINAL" or actual == "KNOCKOUT":
+			found.append_array(_knockout_facts(id, actual, entry, state.get("ctx", {})))
 		elif actual != "":
 			found.append_array(_claim_breaches(actual, fx))
 		if actual != "" and not MatchStorylines.PRE_ORDER.has(actual):
@@ -308,6 +310,11 @@ static func _specific(actual: String, expected: String, fx: Dictionary,
 	if tag == "DERBY" and not entries.is_empty():
 		found.append(_b(StorylineConstraints.ID_DERBY, "derby headline outside the catalogue"))
 	return found
+
+
+static func _knockout_facts(id: String, tag: String, entry: Dictionary,
+		ctx: Dictionary) -> Array:
+	return StorylineKnockout.knockout_facts(id, tag, entry, ctx)
 
 
 static func _claim_breaches(tag: String, fx: Dictionary) -> Array:

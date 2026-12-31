@@ -3,7 +3,7 @@
   "predicates": [
     {
       "id": "C-STORY-01",
-      "text": "At most one pre-match tag per competitive fixture, equal to the lexicographic-top qualifying pre-match signal, and every pre-match tag implies its recorded save fact.",
+      "text": "At most one pre-match tag per competitive fixture, equal to the lexicographic-top qualifying pre-match signal, every pre-match tag implies its recorded save fact, and knockout FINAL, SEMI-FINAL and KNOCKOUT entries record the fixture leg and round legs with leg-truthful headline hooks.",
       "tiers": ["A", "B"],
       "scope": "pre"
     },

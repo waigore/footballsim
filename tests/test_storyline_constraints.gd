@@ -157,6 +157,98 @@ func test_the_batched_pressure_matches_the_exit_law() -> void:
 			"the batched pressure disagrees with the law for %s" % id)
 
 
+func _knockout_ctx(cid: String, rules: Dictionary) -> Dictionary:
+	return {"tables": {}, "rules_by": {cid: rules}, "clubs": {}, "forms": {},
+		"reps": {}, "pressure": {}}
+
+
+func _knockout_fixture(cid: String, stage: String, leg: int) -> Dictionary:
+	return {"id": "knockout-%s-%s-%d" % [cid, stage, leg], "competition_id": cid,
+		"stage": stage, "status": "pending", "kickoff": "2026-09-01",
+		"home_club_id": "ENG-ARS1", "away_club_id": "ENG-CHE1",
+		"home_name": "Home", "away_name": "Away", "leg": leg}
+
+
+func test_knockout_legs_facts_and_hooks_follow_the_round_rules() -> void:
+	var comps: Array = []
+	for row in PLDatabase.rows("SELECT id, rules FROM competition ORDER BY id;"):
+		var parsed: Variant = row.get("rules", "{}")
+		if parsed is String:
+			parsed = JSON.parse_string(str(parsed))
+		comps.append({"id": str(row.get("id", "")),
+			"rules": parsed if parsed is Dictionary else {}})
+	assert_true(comps.size() > 0, "the season has no competitions")
+	var checked := 0
+	for raw in comps:
+		var comp: Dictionary = raw
+		var cid := str(comp.get("id", ""))
+		var rules: Dictionary = comp.get("rules", {})
+		var rounds: Array = rules.get("rounds", [])
+		for raw_rule in rounds:
+			var rule: Dictionary = raw_rule
+			var stage := str(rule.get("id", ""))
+			if stage == "" or stage == CompetitionRules.LEAGUE_STAGE:
+				continue
+			var rule_legs := int(rule.get("legs", 1))
+			if rule_legs <= 0:
+				rule_legs = 1
+			var legs_to_check: Array = [0, 1, 2] if rule_legs >= 2 else [0, 1]
+			for raw_leg in legs_to_check:
+				var leg := int(raw_leg)
+				var fx := _knockout_fixture(cid, stage, leg)
+				var ctx := _knockout_ctx(cid, rules)
+				var story_signal := MatchStorylinesScore.pre(fx, ctx)
+				var tag := str(story_signal.get("tag", ""))
+				if tag != "FINAL" and tag != "SEMI-FINAL" and tag != "KNOCKOUT":
+					continue
+				var expected_legs := maxi(rule_legs, maxi(leg, 1))
+				var facts: Dictionary = story_signal.get("facts", {})
+				assert_eq(int(facts.get("leg", -1)), leg,
+					"%s %s leg %d facts leg drifted" % [cid, stage, leg])
+				assert_eq(int(facts.get("legs", -1)), expected_legs,
+					"%s %s leg %d facts legs drifted" % [cid, stage, leg])
+				var entry := {"tag": tag, "phase": "pre", "fixture": fx,
+					"home_name": "Home", "away_name": "Away", "facts": facts}
+				entry["hook"] = MatchStoryCopy.hook(entry)
+				var breaches := StorylineChecks._knockout_facts(str(fx["id"]), tag, entry, ctx)
+				assert_true(breaches.is_empty(),
+					"%s %s leg %d failed the leg oracle: %s" % [
+						cid, stage, leg, str(breaches)])
+				if expected_legs >= 2:
+					var bad := entry.duplicate(true)
+					bad["hook"] = "Knockout tie · no second chances"
+					var caught := StorylineChecks._knockout_facts(str(fx["id"]), tag, bad, ctx)
+					assert_false(caught.is_empty(),
+						"%s %s leg %d accepted single-match wording" % [cid, stage, leg])
+				else:
+					var bad_single := entry.duplicate(true)
+					bad_single["hook"] = "First leg · return leg still to come"
+					assert_false(StorylineChecks._knockout_facts(
+						str(fx["id"]), tag, bad_single, ctx).is_empty(),
+						"%s %s leg %d accepted multi-leg wording" % [cid, stage, leg])
+				var bad_facts := entry.duplicate(true)
+				(bad_facts["facts"] as Dictionary)["legs"] = expected_legs + 1
+				assert_false(StorylineChecks._knockout_facts(
+					str(fx["id"]), tag, bad_facts, ctx).is_empty(),
+					"%s %s leg %d accepted wrong facts" % [cid, stage, leg])
+				checked += 1
+	assert_true(checked > 0, "the sweep checked no knockout fixture")
+	var plain := {"tables": {}, "rules_by": {}, "clubs": {}, "forms": {},
+		"reps": {}, "pressure": {}}
+	var fallback_fx := _knockout_fixture("UCL", "Q3CH", 1)
+	var fallback_entry := {"tag": "KNOCKOUT", "fixture": fallback_fx,
+		"home_name": "Home", "away_name": "Away", "facts": {"leg": 1, "legs": 2},
+		"hook": "First leg · return leg still to come"}
+	assert_true(StorylineChecks._knockout_facts(
+		"fallback", "KNOCKOUT", fallback_entry, plain).is_empty(),
+		"the oracle fallback to shared competition rules failed")
+	var no_rounds := {"tables": {}, "rules_by": {"UCL": {"kind": "continental"}},
+		"clubs": {}, "forms": {}, "reps": {}, "pressure": {}}
+	assert_true(StorylineChecks._knockout_facts(
+		"fallback", "KNOCKOUT", fallback_entry, no_rounds).is_empty(),
+		"the oracle fallback for rules without rounds failed")
+
+
 func test_an_unknown_scope_fails_closed() -> void:
 	var report := StorylineConstraints.scan("moon", {})
 	assert_false(bool(report.get("ok", true)), "an unknown scope passed")
