@@ -10,12 +10,12 @@ func _rows(count: int) -> Array:
 
 func test_the_k_league_1_divider_names_final_a_and_final_b() -> void:
 	var rules := LeagueRulesStore.normalize({"competition_id": "KL1"})
-	var marks := LeagueTableView._split_dividers({"rules": rules}, LeagueTableSort.new(), _rows(12))
+	var marks := LeagueTableSplits.dividers({"rules": rules}, LeagueTableSort.new(), _rows(12))
 	assert_eq(marks.size(), 1, "K League 1 lost its split divider")
 	assert_eq(int((marks[0] as Dictionary)["after"]), 6, "the divider is not after sixth")
 	assert_eq(str((marks[0] as Dictionary)["label"]), "FINAL A / FINAL B SPLIT AFTER MD 33")
 	assert_false(bool((marks[0] as Dictionary)["locked"]), "an unsplit table reads locked")
-	var scottish := LeagueTableView._split_dividers({"rules": LeagueRulesStore.normalize(
+	var scottish := LeagueTableSplits.dividers({"rules": LeagueRulesStore.normalize(
 		{"competition_id": "SPL"})}, LeagueTableSort.new(), _rows(12))
 	assert_eq(str((scottish[0] as Dictionary)["label"]), "TOP 6 / BOTTOM 6 SPLIT AFTER MD 33",
 		"the Korean label leaked into the Scottish divider")
