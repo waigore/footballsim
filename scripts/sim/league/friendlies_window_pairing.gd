@@ -10,36 +10,48 @@ static func fill_oneoffs(ctx: Dictionary) -> Array:
 
 
 static func begin_fill(ctx: Dictionary) -> Dictionary:
-	var demand: Array = ctx.get("demand_clubs", ctx["clubs"])
-	var data := FriendliesWindowPicker.prepare(ctx, demand,
+	var demand_ids: Array = []
+	var demand_clubs: Array = ctx.get("demand_clubs", [])
+	if demand_clubs.is_empty():
+		for raw in ctx["clubs"]:
+			var club: Dictionary = raw
+			if bool(club.get("demand", true)):
+				demand_clubs.append(club)
+	for raw in demand_clubs:
+		var cid := str((raw as Dictionary).get("id", ""))
+		if cid != "":
+			demand_ids.append(cid)
+	var data := FriendliesWindowPicker.prepare(ctx, ctx["clubs"],
 		Friendlies.rng_for(int(ctx["seed"]), int(ctx["season_index"]), "oneoff"))
-	return {"data": data, "links": ClubLinks.partner_set(),
+	return {"data": data, "demand_ids": demand_ids, "links": ClubLinks.partner_set(),
 		"date_rng": Friendlies.rng_for(int(ctx["seed"]), int(ctx["season_index"]),
 			"oneoff_dates"),
-		"seen": {}, "exhausted": {}, "pairs": [], "attempt": 0,
-		"done": (data["ids"] as Array).is_empty()}
+		"seen": {}, "exhausted": {}, "pairs": [], "attempt": 0, "mix": {},
+		"done": demand_ids.is_empty() or (data["ids"] as Array).is_empty()}
 
 
 static func step_fill(ctx: Dictionary, state: Dictionary, budget_usec: int = -1) -> bool:
 	if bool(state.get("done", false)):
 		return true
 	var data: Dictionary = state["data"]
-	var ids: Array = data["ids"]
+	var demand_ids: Array = state["demand_ids"]
 	var ties: Dictionary = ctx["ties"]
 	var seen: Dictionary = state["seen"]
 	var exhausted: Dictionary = state["exhausted"]
 	var pairs: Array = state["pairs"]
 	var masks_by: Dictionary = data["masks_by"]
 	var min_day := int(data["min_day"])
+	var mix: Dictionary = state["mix"]
 	var started := Time.get_ticks_usec()
 	while not bool(state.get("done", false)):
-		var home := FriendliesWindowPicker.neediest(ids, ties, data["rank"], exhausted)
+		var home := FriendliesWindowPicker.neediest(demand_ids, ties, data["rank"], exhausted)
 		if home == "":
+			state["pairs"] = _orient(ctx, pairs)
 			state["done"] = true
 			return true
 		var attempt := int(state["attempt"])
 		var chosen := FriendliesWindowPicker.pick_opponent(ctx, home, data, ties, seen,
-			state["links"], state["date_rng"], attempt)
+			state["links"], state["date_rng"], attempt, mix)
 		state["attempt"] = attempt + 1
 		if chosen.is_empty():
 			exhausted[home] = true
@@ -61,10 +73,198 @@ static func step_fill(ctx: Dictionary, state: Dictionary, budget_usec: int = -1)
 		day_counts[date] = int(day_counts.get(date, 0)) + 1
 		ties[home] = int(ties.get(home, 0)) + 1
 		ties[away] = int(ties.get(away, 0)) + 1
-		pairs.append({"home": home, "away": away, "date": date})
+		var club_by: Dictionary = ctx["club_by"]
+		var home_club: Dictionary = club_by.get(home, {})
+		var away_club: Dictionary = club_by.get(away, {})
+		var cross := str(home_club.get("nation", "")) != str(away_club.get("nation", ""))
+		for raw_club in [home_club, away_club]:
+			var club: Dictionary = raw_club
+			if not bool(club.get("demand", true)):
+				continue
+			var cid := str(club.get("id", ""))
+			if cid == "":
+				continue
+			var entry: Dictionary = mix.get(cid, {"n": 0, "f": 0})
+			entry["n"] = int(entry.get("n", 0)) + 1
+			if cross:
+				entry["f"] = int(entry.get("f", 0)) + 1
+			mix[cid] = entry
+		pairs.append({"a": home, "b": away, "driver": home, "date": date})
 		if budget_usec >= 0 and Time.get_ticks_usec() - started >= budget_usec:
 			return false
 	return true
+
+
+static func _orient(ctx: Dictionary, pairs: Array) -> Array:
+	var out := _greedy_orient(ctx, pairs)
+	if not _skewed(ctx, out):
+		return out
+	return _euler_orient(ctx, pairs)
+
+
+static func _greedy_orient(ctx: Dictionary, pairs: Array) -> Array:
+	var club_by: Dictionary = ctx["club_by"]
+	var homes := {}
+	var aways := {}
+	var out: Array = []
+	for raw in pairs:
+		var pair: Dictionary = raw
+		var a := str(pair["a"])
+		var b := str(pair["b"])
+		var driver := str(pair["driver"])
+		var club_a: Dictionary = club_by.get(a, {})
+		var club_b: Dictionary = club_by.get(b, {})
+		var demand_a := bool(club_a.get("demand", true))
+		var demand_b := bool(club_b.get("demand", true))
+		var h_a := int(homes.get(a, 0))
+		var w_a := int(aways.get(a, 0))
+		var h_b := int(homes.get(b, 0))
+		var w_b := int(aways.get(b, 0))
+		var home := a
+		var away := b
+		if demand_a and demand_b:
+			var score_ab := absi(h_a + 1 - w_a) + absi(h_b - (w_b + 1))
+			var score_ba := absi(h_a - (w_a + 1)) + absi(h_b + 1 - w_b)
+			var a_home := score_ab <= score_ba if driver == a else score_ab < score_ba
+			if not a_home:
+				home = b
+				away = a
+		elif demand_a:
+			var a_home := h_a <= w_a
+			if not a_home:
+				home = b
+				away = a
+		elif demand_b:
+			var b_home := h_b <= w_b
+			if b_home:
+				home = b
+				away = a
+		else:
+			if driver == b:
+				home = b
+				away = a
+		homes[home] = int(homes.get(home, 0)) + 1
+		aways[away] = int(aways.get(away, 0)) + 1
+		out.append(_oriented(ctx, pair, home, away))
+	return out
+
+
+static func _skewed(ctx: Dictionary, oriented: Array) -> bool:
+	var club_by: Dictionary = ctx["club_by"]
+	var homes := {}
+	var aways := {}
+	for raw in oriented:
+		var pair: Dictionary = raw
+		var home := str(pair["home"])
+		var away := str(pair["away"])
+		if bool((club_by.get(home, {}) as Dictionary).get("demand", true)):
+			homes[home] = int(homes.get(home, 0)) + 1
+		if bool((club_by.get(away, {}) as Dictionary).get("demand", true)):
+			aways[away] = int(aways.get(away, 0)) + 1
+	for raw in [homes, aways]:
+		for club in (raw as Dictionary).keys():
+			if absi(int(homes.get(str(club), 0)) - int(aways.get(str(club), 0))) > 1:
+				return true
+	return false
+
+
+static func _euler_orient(ctx: Dictionary, pairs: Array) -> Array:
+	var club_by: Dictionary = ctx["club_by"]
+	var ends: Array = []
+	var adj := {}
+	for i in range(pairs.size()):
+		var pair: Dictionary = pairs[i]
+		var a := str(pair["a"])
+		var b := str(pair["b"])
+		var da := bool((club_by.get(a, {}) as Dictionary).get("demand", true))
+		var db := bool((club_by.get(b, {}) as Dictionary).get("demand", true))
+		var u := a if da else "__S__"
+		var v := b if db else "__S__"
+		ends.append([u, v])
+		if not adj.has(u):
+			adj[u] = []
+		if not adj.has(v):
+			adj[v] = []
+		if u != v:
+			(adj[u] as Array).append(i)
+			(adj[v] as Array).append(i)
+	var vertices: Array = adj.keys()
+	vertices.sort()
+	var odd: Array = []
+	for raw in vertices:
+		if ((adj[raw] as Array).size() % 2) == 1:
+			odd.append(str(raw))
+	var extra := pairs.size()
+	for i in range(0, odd.size() - 1, 2):
+		var u := str(odd[i])
+		var v := str(odd[i + 1])
+		ends.append([u, v])
+		(adj[u] as Array).append(extra)
+		(adj[v] as Array).append(extra)
+		extra += 1
+	for raw in adj.keys():
+		(adj[raw] as Array).sort()
+	var used := {}
+	var from := {}
+	for raw in vertices:
+		var start := str(raw)
+		if _has_unused(adj[start], used):
+			_walk(start, adj, ends, used, from)
+	var out: Array = []
+	for i in range(pairs.size()):
+		var pair: Dictionary = pairs[i]
+		var a := str(pair["a"])
+		var b := str(pair["b"])
+		var da := bool((club_by.get(a, {}) as Dictionary).get("demand", true))
+		var db := bool((club_by.get(b, {}) as Dictionary).get("demand", true))
+		var home := a
+		var away := b
+		var origin := str(from.get(i, str(ends[i][0])))
+		if da and db:
+			if origin == b:
+				home = b
+				away = a
+		elif da:
+			if origin != a:
+				home = b
+				away = a
+		elif db:
+			if origin == b:
+				home = b
+				away = a
+		out.append(_oriented(ctx, pair, home, away))
+	return out
+
+
+static func _has_unused(list: Array, used: Dictionary) -> bool:
+	for raw in list:
+		if not used.has(int(raw)):
+			return true
+	return false
+
+
+static func _walk(v: String, adj: Dictionary, ends: Array, used: Dictionary,
+		from: Dictionary) -> void:
+	for raw in adj.get(v, []):
+		var edge := int(raw)
+		if used.has(edge):
+			continue
+		used[edge] = true
+		from[edge] = v
+		var u := str(ends[edge][0])
+		var w := str(ends[edge][1])
+		var other := w if u == v else u
+		_walk(other, adj, ends, used, from)
+
+
+static func _oriented(ctx: Dictionary, pair: Dictionary, home: String, away: String) -> Dictionary:
+	var club_by: Dictionary = ctx["club_by"]
+	var top_h := FriendliesPool.tier_band(club_by.get(home, {})) == 0
+	var top_a := FriendliesPool.tier_band(club_by.get(away, {})) == 0
+	var cross := str((club_by.get(home, {}) as Dictionary).get("nation", "")) \
+		!= str((club_by.get(away, {}) as Dictionary).get("nation", ""))
+	return {"home": home, "away": away, "date": str(pair["date"]),
+		"neutral": top_h and top_a and cross}
 
 
 static func write_oneoffs(ctx: Dictionary, pairs: Array, one_off_cid: String) -> void:
@@ -76,8 +276,7 @@ static func write_oneoffs(ctx: Dictionary, pairs: Array, one_off_cid: String) ->
 
 
 static func begin_write(ctx: Dictionary, pairs: Array, one_off_cid: String) -> Dictionary:
-	var venues: Array = (ctx["venues"] as Array).duplicate() \
-		if not (ctx["venues"] as Array).is_empty() else (ctx["all_venues"] as Array).duplicate()
+	var venues: Array = (ctx["venues"] as Array).duplicate()
 	return {"pairs": pairs, "one_off_cid": one_off_cid, "index": 0, "done": pairs.is_empty(),
 		"rng": Friendlies.rng_for(int(ctx["seed"]), int(ctx["season_index"]), "oneoff_venues"),
 		"venues": venues, "start_day": FixtureCalendar.days_from(str(ctx["start"])),
@@ -105,7 +304,7 @@ static func step_write(_ctx: Dictionary, state: Dictionary, batch: int = 240) ->
 		var date := str(pair["date"])
 		var matchday := FixtureCalendar.days_from(date) - start_day + 1
 		var venue := ""
-		if not venues.is_empty():
+		if bool(pair.get("neutral", false)) and not venues.is_empty():
 			venue = str(venues[(i + absi(rng.randi())) % venues.size()])
 		var fx_id := ""
 		if cycle == "":
