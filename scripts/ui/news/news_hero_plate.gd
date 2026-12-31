@@ -67,8 +67,8 @@ func _build() -> void:
 	_wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wash.color = UiTheme.color(&"bg")
 	add_child(_wash)
-	_scrim = _make_rect("Scrim", TextureRect.STRETCH_SCALE)
 	_art = _make_rect("Art", TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+	_scrim = _make_rect("Scrim", TextureRect.STRETCH_SCALE)
 	_rule = ColorRect.new()
 	_rule.name = "BottomRule"
 	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE

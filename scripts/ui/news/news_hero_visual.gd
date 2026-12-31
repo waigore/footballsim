@@ -1,6 +1,8 @@
 class_name NewsHeroVisual
 extends NewsHeroPlate
 
+const ART_ALPHA_OVER_PHOTO := 0.55
+
 
 func _init(article: Dictionary = {}, facts: Dictionary = {}, card_copy: Dictionary = {},
 		bucket: String = "thumb", currency: String = "",
@@ -32,12 +34,17 @@ func show_article(article: Dictionary = {}, facts: Dictionary = {}, card_copy: D
 	_texts = NewsHeroCopy.build(_article, _facts, _copy, kind, _currency)
 	_pal = _palette_for()
 	var seed := int(_article.get("seed", 0))
-	var backdrop := NewsBackdropCatalog.texture_for(kind, seed, _facts)
-	_backdrop.texture = backdrop
-	_backdrop.visible = backdrop != null
+	_apply_layering(NewsBackdropCatalog.texture_for(kind, seed, _facts))
 	_wash.color = _pal["pal"]["wash"] as Color
 	_art.texture = NewsVisualCache.get_or_bake(_article, _facts, size_bucket)
 	_layout()
+
+
+func _apply_layering(backdrop: Texture2D) -> void:
+	_backdrop.texture = backdrop
+	_backdrop.visible = backdrop != null
+	_wash.visible = backdrop == null
+	_art.modulate.a = 1.0 if backdrop == null else ART_ALPHA_OVER_PHOTO
 
 
 func _palette_for() -> Dictionary:
@@ -77,7 +84,7 @@ func _layout_body(w: float, h: float, pad_x: float, _pad_y: float, pill_h: float
 		"match_shotmap":
 			_layout_shotmap(w, body_top)
 		"match_banner":
-			_layout_match(w, pad_x, body_top, inner_w)
+			_layout_match(pad_x, body_top, inner_w)
 		_:
 			_layout_club(w, h, pad_x, body_top, body_bottom, inner_w, pill_h)
 
@@ -127,7 +134,7 @@ func _layout_transfer(w: float, pad_x: float, body_top: float, body_bottom: floa
 				HORIZONTAL_ALIGNMENT_LEFT)
 
 
-func _layout_match(w: float, pad_x: float, body_top: float, inner_w: float) -> void:
+func _layout_match(pad_x: float, body_top: float, inner_w: float) -> void:
 	var bucket := size_bucket
 	var score_role: StringName = &"title" if bucket == "hero_wide" \
 		else (&"section" if bucket == "hero_narrow" else &"subhead")
