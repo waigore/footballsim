@@ -148,19 +148,3 @@ static func label(save: LeagueSave, hemisphere: String) -> String:
 		return str(save.meta[key])
 	var year := year_label(save, hemisphere)
 	return year if year != "" else save.season_label()
-
-
-static func competitions(season: LeagueSeason, hemisphere: String) -> Array:
-	return SeasonCycleState.competitions(season, hemisphere)
-
-
-static func multi_cycle(season: LeagueSeason) -> bool:
-	return SeasonCycleState.multi_cycle(season)
-
-
-static func finished_cycle(season: LeagueSeason, only_fast: bool = false) -> String:
-	return SeasonCycleState.finished_cycle(season, only_fast)
-
-
-static func scoped(season: LeagueSeason, comps: Array, fn: Callable) -> Variant:
-	return SeasonCycleState.scoped(season, comps, fn)
