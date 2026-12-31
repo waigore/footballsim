@@ -178,9 +178,10 @@ static func _place_potential_label(parent: Control, plot: Rect2, potential: int,
 		pot_y: float, gold: Color, peak_rect: Rect2, now_rect: Rect2) -> void:
 	var ink := Color(gold.r, gold.g, gold.b, 0.82)
 	var text := "POT %d" % potential
-	var label := WikiText.label(parent, "PotentialLabel", 10, true, ink)
-	var width := WikiText.width(UiTheme.bold(), text, 10)
-	var ascent := WikiText.ascent(label, 10)
+	var px := UiTypography.base_size(&"caption")
+	var label := WikiText.label(parent, "PotentialLabel", px, true, ink)
+	var width := WikiText.width(UiTheme.bold(), text, px)
+	var ascent := WikiText.ascent(label, px)
 	var height := 14.0
 	var above := pot_y - 3.0
 	var below := pot_y + 11.0
