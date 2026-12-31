@@ -484,6 +484,233 @@ func test_the_academy_block_reads_zero_developing_players_cleanly() -> void:
 		"zero developing players should not read 0 of 0")
 
 
+func _summary_items(page: Dictionary) -> Array:
+	for raw in _section_after(page, "DEVELOPMENT"):
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "kv":
+			return block.get("items", [])
+	return []
+
+
+func _expected_projection(row: Dictionary, role: String, club_id: String,
+		from_age: float, to_age: float) -> Array:
+	var subs: Dictionary = JSON.parse_string(str(row.get("sub_exact", "{}")))
+	var ceiling: Dictionary = JSON.parse_string(str(row.get("sub_ceiling", "{}")))
+	var floor_map: Dictionary = JSON.parse_string(str(row.get("sub_floor", "{}")))
+	var player_id := str(row.get("player_id", ""))
+	var facts := DevelopmentView.player_facts(player_id)
+	var extras: Dictionary = {}
+	var raw_extras: Variant = facts.get("extras", "{}")
+	if raw_extras is Dictionary:
+		extras = raw_extras
+	elif str(raw_extras) != "":
+		var parsed: Variant = JSON.parse_string(str(raw_extras))
+		extras = parsed if parsed is Dictionary else {}
+	var intl_rep := int(extras.get("international_reputation", 1))
+	var free_agent := club_id == ""
+	var has_mentor := false
+	if not free_agent:
+		has_mentor = DevelopmentTick.has_mentor(player_id,
+			DevelopmentView.club_players(club_id))
+	var cards := DevelopmentCurve.project_cards(subs, ceiling, floor_map,
+		float(row.get("peak_age", 27.0)), role, DevelopmentBootstrap.grades(club_id),
+		has_mentor, from_age, to_age, intl_rep, int(row.get("curve_seed", 0)),
+		player_id, WikiPlayerDevelopment._save_seed(), free_agent)
+	var out: Array = []
+	for raw in cards:
+		out.append({"age": float((raw as Dictionary).get("age", from_age)),
+			"ovr": int((raw as Dictionary).get("ovr", 0))})
+	return out
+
+
+func test_the_development_summary_shows_proj_peak_between_current_and_potential() -> void:
+	var season := _fresh("Dev Proj Peak")
+	Prefs.save_dev_view("OVERVIEW")
+	var youth := _academy_player()
+	var page := WikiModel.page(WikiModel.PLAYER, str(youth["id"]), "SIMPLIFIED")
+	var items := _summary_items(page)
+	var keys: Array = []
+	for item in items:
+		keys.append(str((item as Array)[0]))
+	assert_eq(keys.slice(0, 3), ["CURRENT", "PROJ. PEAK", "POTENTIAL"],
+		"the summary lost the CURRENT / PROJ. PEAK / POTENTIAL order")
+	var current := int(str((items[0] as Array)[1]))
+	var projected_peak := int(str((items[1] as Array)[1]))
+	assert_gte(projected_peak, current, "the projected peak slid under current")
+	var curve := {}
+	for raw in page["blocks"]:
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "curve" and not bool(block.get("mini", false)):
+			curve = block
+			break
+	assert_false(curve.is_empty(), "the overview lost its main curve")
+	var expected := current
+	for raw in curve.get("projection", []):
+		expected = maxi(expected, int((raw as Dictionary).get("ovr", 0)))
+	assert_eq(projected_peak, expected, "PROJ. PEAK disagrees with the projected curve")
+	Prefs.save_dev_view("FAMILY")
+	var family := WikiModel.page(WikiModel.PLAYER, str(youth["id"]), "SIMPLIFIED")
+	var family_items := _summary_items(family)
+	assert_eq(str((family_items[1] as Array)[0]), "PROJ. PEAK",
+		"the FAMILY view lost its PROJ. PEAK readout")
+	assert_eq(str((family_items[1] as Array)[1]), str(projected_peak),
+		"the FAMILY view shows a different projected peak")
+	Prefs.save_dev_view("OVERVIEW")
+
+
+func test_the_player_curve_carries_its_potential_ceiling_into_the_layout() -> void:
+	var season := _fresh("Dev Curve Ceiling")
+	Prefs.save_dev_view("OVERVIEW")
+	var youth := _academy_player()
+	var page := WikiModel.page(WikiModel.PLAYER, str(youth["id"]), "SIMPLIFIED")
+	var potential := 0
+	for item in _summary_items(page):
+		if str((item as Array)[0]) == "POTENTIAL":
+			potential = int(str((item as Array)[1]))
+	assert_gt(potential, 0, "the fixture player has no potential")
+	var curve := {}
+	for raw in page["blocks"]:
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "curve" and not bool(block.get("mini", false)):
+			curve = block
+			break
+	assert_false(curve.is_empty(), "the overview lost its main curve")
+	assert_eq(int(curve.get("potential", 0)), potential,
+		"the curve block did not carry the player's potential ceiling")
+	assert_lte(int(curve.get("y_min", 0)), potential, "the ceiling fell under the y axis")
+	assert_gte(int(curve.get("y_max", 0)), potential, "the ceiling rose over the y axis")
+	var built := WikiBodyLayout.build(page["blocks"], 900.0, false)
+	var laid_main := {}
+	var minis: Array = []
+	for raw in built["rows"]:
+		var row: Dictionary = raw
+		if str(row.get("k", "")) != "curve":
+			continue
+		if bool(row.get("mini", false)):
+			minis.append(row)
+		else:
+			laid_main = row
+	assert_false(laid_main.is_empty(), "the layout lost the main curve")
+	assert_eq(int(laid_main.get("potential", 0)), potential,
+		"WikiChartLayout dropped the potential ceiling")
+	assert_eq(minis.size(), 4, "the layout lost the example curves")
+	for raw in minis:
+		var node := WikiRow.new()
+		add_child(node)
+		node.size = Vector2(360.0, 120.0)
+		node.show_row(raw as Dictionary, false)
+		assert_null(node.get_node_or_null("PotentialLabel"),
+			"a mini example card painted a POT label")
+		for child in node.get_children():
+			assert_false(str(child.name).begins_with("PotentialLine"),
+				"a mini example card painted a ceiling hairline")
+		node.queue_free()
+	Prefs.save_dev_view("OVERVIEW")
+
+
+func test_the_projection_matches_live_tick_helpers_and_reads_international_reputation() -> void:
+	var season := _fresh("Dev Parity Rep")
+	var target := ""
+	var club_id := ""
+	var role := ""
+	for raw in PLDatabase.rows(
+			"SELECT p.id, p.club_id, p.role FROM player p "
+			+ "JOIN player_development d ON d.player_id = p.id "
+			+ "WHERE p.club_id != '' ORDER BY p.id LIMIT 80;"):
+		var candidate: Dictionary = raw
+		var development := DevelopmentView.row(str(candidate["id"]))
+		var subs := JSON.parse_string(str(development.get("sub_exact", "{}")))
+		if not (subs is Dictionary) or (subs as Dictionary).is_empty():
+			continue
+		var card_role := str(candidate["role"])
+		if int(FCRatings.card(subs, card_role, 4)["ovr"]) \
+				== int(FCRatings.card(subs, card_role, 1)["ovr"]):
+			continue
+		target = str(candidate["id"])
+		club_id = str(candidate["club_id"])
+		role = card_role
+		break
+	assert_ne(target, "", "the fixture found no player whose reputation moves the card")
+	var stored := str(PLDatabase.row(
+		"SELECT extras FROM player WHERE id = ?;", [target]).get("extras", ""))
+	var extras: Dictionary = {}
+	if stored != "":
+		var parsed: Variant = JSON.parse_string(stored)
+		extras = parsed if parsed is Dictionary else {}
+	extras["international_reputation"] = 4
+	PLDatabase.execute("UPDATE player SET extras = ? WHERE id = ?;",
+		[JSON.stringify(extras), target])
+	var row := DevelopmentView.row(target)
+	var high: Array = WikiPlayerDevelopment._projection(row, role, club_id, 17.0, 24.0)
+	assert_gt(high.size(), 1, "the projection returned no points")
+	assert_eq(high, _expected_projection(row, role, club_id, 17.0, 24.0),
+		"the projection did not read the cell-extras reputation")
+	var low_extras := extras.duplicate()
+	low_extras["international_reputation"] = 1
+	PLDatabase.execute("UPDATE player SET extras = ? WHERE id = ?;",
+		[JSON.stringify(low_extras), target])
+	var low: Array = WikiPlayerDevelopment._projection(row, role, club_id, 17.0, 24.0)
+	assert_eq(low, _expected_projection(row, role, club_id, 17.0, 24.0),
+		"the low-reputation projection drifted from the live-tick helpers")
+	assert_ne(high, low, "international reputation never moved the projected curve")
+
+
+func test_the_projection_matches_the_live_tick_for_declining_and_free_agent_players() -> void:
+	var season := _fresh("Dev Parity Decline")
+	var youth := _academy_player()
+	var player_id := str(youth["id"])
+	var club_id := str(youth["club_id"])
+	var row := DevelopmentView.row(player_id)
+	var facts := DevelopmentView.player_facts(player_id)
+	var role := str(facts.get("role", ""))
+	assert_false(row.is_empty(), "the fixture youth has no development row")
+	var peak := float(row.get("peak_age", 27.0))
+	var from_age := minf(peak + 2.0, 38.0)
+	var to_age := minf(from_age + 4.0, 38.0)
+	var declining: Array = WikiPlayerDevelopment._projection(row, role, club_id,
+		from_age, to_age)
+	assert_gt(declining.size(), 1, "the declining projection returned no points")
+	assert_eq(declining, _expected_projection(row, role, club_id, from_age, to_age),
+		"the declining projection drifted from the live-tick helpers")
+	var free_points: Array = WikiPlayerDevelopment._projection(row, role, "", 16.0, 20.0)
+	assert_gt(free_points.size(), 1, "the free-agent projection returned no points")
+	assert_eq(free_points, _expected_projection(row, role, "", 16.0, 20.0),
+		"the free-agent projection drifted from the live-tick helpers")
+	var first := int((free_points[0] as Dictionary).get("ovr", 0))
+	for raw in free_points:
+		assert_eq(int((raw as Dictionary).get("ovr", -1)), first,
+			"a free agent grew before the peak")
+
+
+func test_a_free_agent_page_projects_no_growth_before_the_peak() -> void:
+	var season := _fresh("Dev Free Agent Page")
+	var youth := _academy_player()
+	var player_id := str(youth["id"])
+	PLDatabase.execute("UPDATE player SET club_id = '' WHERE id = ?;", [player_id])
+	var page := WikiModel.page(WikiModel.PLAYER, player_id, "SIMPLIFIED")
+	var curve := {}
+	for raw in page["blocks"]:
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "curve" and not bool(block.get("mini", false)):
+			curve = block
+			break
+	assert_false(curve.is_empty(), "the free agent lost his curve")
+	var peak := float(curve.get("peak", 0.0))
+	var first := -1
+	var before := 0
+	for raw in curve.get("projection", []):
+		var point: Dictionary = raw
+		if float(point.get("age", 0.0)) >= peak - 1.0:
+			continue
+		before += 1
+		var ovr := int(point.get("ovr", 0))
+		if first < 0:
+			first = ovr
+			continue
+		assert_eq(ovr, first, "the free-agent curve rose before its peak")
+	assert_gt(before, 0, "the free-agent curve carried no pre-peak points")
+
+
 func _sort_dev_table(page: Dictionary, table_id: String) -> Dictionary:
 	for raw in page.get("blocks", []):
 		var block: Dictionary = raw

@@ -49,6 +49,7 @@ static func append_curve(rows: Array, block: Dictionary, width: float,
 		"age_min": float(block.get("age_min", 16.0)),
 		"age_max": float(block.get("age_max", 38.0)),
 		"current": block.get("current", []), "peak": float(block.get("peak", 0.0)),
+		"potential": int(block.get("potential", 0)),
 		"label": str(block.get("label", "")),
 		"accent": str(block.get("accent", "")),
 	})
