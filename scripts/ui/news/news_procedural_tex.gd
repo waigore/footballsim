@@ -296,7 +296,7 @@ static func _club_motif(img: Image, size: Vector2i, facts: Dictionary, motif: St
 				var ang := TAU * float(i) / 12.0
 				var dir := Vector2(cos(ang), sin(ang))
 				var inner := h * 0.11
-				var outer := h * (0.25 if i % 2 == 0 else 0.19)
+				var outer: float = h * (0.25 if i % 2 == 0 else 0.19)
 				NewsPixelDraw.stroke_line(img, center + dir * inner, center + dir * outer,
 					maxf(h * 0.014, 1.5), _mix(gold, bg, 0.18))
 			NewsPixelDraw.stroke_ring(img, center, h * 0.075, maxf(h * 0.02, 2.0), gold)

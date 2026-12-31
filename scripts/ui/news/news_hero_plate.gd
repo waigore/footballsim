@@ -179,7 +179,7 @@ func _layout_top(w: float, pad_x: float, pad_y: float, pill_h: float) -> float:
 		_place_pill(_new_bg, _new_label, "NEW", w - pad_x - new_w, pad_y, new_w)
 	var date_text := str(_texts.get("date", ""))
 	var date_x := pad_x + cat_w + 8.0
-	var date_room := w - pad_x - date_x - (new_w + 8.0 if _unread else 0.0)
+	var date_room: float = w - pad_x - date_x - (new_w + 8.0 if _unread else 0.0)
 	if date_text != "" and date_room > 12.0:
 		var cap_font := UiTypography.font(&"caption")
 		UiTypography.apply(_date, &"caption")

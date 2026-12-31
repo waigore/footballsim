@@ -120,7 +120,7 @@ func _layout_transfer(w: float, pad_x: float, body_top: float, body_bottom: floa
 		var meta_font := UiTypography.font(meta_role)
 		UiTypography.apply(_info, meta_role)
 		var meta_h := ChromeRhythm.box_h(meta_font, meta_role)
-		var fee_room := inner_w - (status_w + 8.0 if status != "" else 0.0)
+		var fee_room: float = inner_w - (status_w + 8.0 if status != "" else 0.0)
 		if fee_room > 20.0:
 			var fee_text := ChromeRhythm.fit(fee, meta_font, meta_role, fee_room)
 			_place(_info, Rect2(pad_x, body_bottom - meta_h, fee_room, meta_h), fee_text,
@@ -237,7 +237,7 @@ func _layout_club(w: float, h: float, pad_x: float, body_top: float, body_bottom
 		var st_text := ChromeRhythm.fit(status, st_font, &"label", maxf(status_w - 14.0, 1.0))
 		var st_y := row_y + maxf((abbr_h - pill_h) * 0.5, 0.0)
 		_place_pill(_status_bg, _status, st_text, w - pad_x - status_w, st_y, status_w)
-	var left_room := inner_w - (status_w + 8.0 if status != "" else 0.0)
+	var left_room: float = inner_w - (status_w + 8.0 if status != "" else 0.0)
 	var flag_h := clampf(abbr_h * 0.85, 8.0, 20.0)
 	_place_group(_left, Rect2(pad_x, row_y, left_room, abbr_h), 0,
 		EntityLabel.flag(str(_texts.get("flag_l", ""))), str(_texts.get("left", "")),
@@ -268,7 +268,7 @@ func _layout_club(w: float, h: float, pad_x: float, body_top: float, body_bottom
 		var info_font := UiTypography.font(info_role)
 		UiTypography.apply(_info, info_role)
 		var info_h := ChromeRhythm.box_h(info_font, info_role)
-		var info_room := inner_w - (crest_side + 8.0 if show_crest else 0.0)
+		var info_room: float = inner_w - (crest_side + 8.0 if show_crest else 0.0)
 		var shown := ChromeRhythm.fit(info, info_font, info_role, info_room)
 		_place(_info, Rect2(pad_x, row_y + abbr_h + 5.0, info_room, info_h), shown,
 			HORIZONTAL_ALIGNMENT_LEFT)
