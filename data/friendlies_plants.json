@@ -113,13 +113,14 @@
       ]
     },
     {
-      "name": "oneoff_missing_venue",
+      "name": "domestic_oneoff_neutral_venue",
       "expected": [
         "C-FRIEND-06"
       ],
       "scope": "friendlies",
       "sql": [
-        "UPDATE league_fixture SET venue = '' WHERE id = (SELECT id FROM league_fixture WHERE competition_id = 'FR' ORDER BY id LIMIT 1);"
+        "INSERT OR REPLACE INTO save_meta (key, value) VALUES ('friendly_windows', '{\"PL\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"},\"LL\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"}}');",
+        "UPDATE league_fixture SET venue = 'Neutral Ground' WHERE id = (SELECT f.id FROM league_fixture f JOIN club h ON h.id = f.home_club_id JOIN club a ON a.id = f.away_club_id WHERE f.competition_id = 'FR' AND h.competition_id = a.competition_id ORDER BY f.id LIMIT 1);"
       ]
     },
     {
@@ -215,7 +216,8 @@
     {
       "name": "midseason_cup_guest",
       "expected": [
-        "C-FRIEND-08"
+        "C-FRIEND-08",
+        "C-FRIEND-09"
       ],
       "scope": "friendlies",
       "sql": [
@@ -238,6 +240,56 @@
         "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, stage, season_index, venue) VALUES ('plant-gcap-2','FR',901,'2026-07-03','15:00','GER-B041','GER-BMG1','pending','',0,'Neutral');",
         "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, stage, season_index, venue) VALUES ('plant-gcap-3','FR',902,'2026-07-04','15:00','GER-B041','GER-BMG1','pending','',0,'Neutral');",
         "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, stage, season_index, venue) VALUES ('plant-gcap-4','FR',903,'2026-07-05','15:00','GER-B041','GER-BMG1','pending','',0,'Neutral');"
+      ]
+    },
+    {
+      "name": "top_flight_cross_home_stadium",
+      "expected": [
+        "C-FRIEND-06"
+      ],
+      "scope": "friendlies",
+      "sql": [
+        "INSERT OR REPLACE INTO save_meta (key, value) VALUES ('friendly_windows', '{\"PL\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"},\"LL\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"}}');",
+        "UPDATE league_fixture SET venue = '' WHERE id = (SELECT f.id FROM league_fixture f JOIN club h ON h.id = f.home_club_id JOIN club a ON a.id = f.away_club_id WHERE f.competition_id = 'FR' AND h.competition_id IN ('PL', 'LL') AND a.competition_id IN ('PL', 'LL') AND h.competition_id <> a.competition_id ORDER BY f.id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "supply_vs_supply_oneoff",
+      "expected": [
+        "C-FRIEND-06"
+      ],
+      "scope": "friendlies",
+      "sql": [
+        "INSERT OR REPLACE INTO save_meta (key, value) VALUES ('friendly_windows', '{\"PL\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"},\"LL\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"},\"BL\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"}}');",
+        "UPDATE league_fixture SET home_club_id = 'GER-BMG1', away_club_id = 'GER-B041', venue = '' WHERE id = (SELECT id FROM league_fixture WHERE competition_id = 'FR' ORDER BY id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "oneoff_mix_off_band",
+      "expected": [
+        "C-FRIEND-06"
+      ],
+      "scope": "friendlies",
+      "sql": [
+        "INSERT OR REPLACE INTO save_meta (key, value) VALUES ('friendly_windows', '{\"PL\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"},\"LL\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"}}');",
+        "DELETE FROM league_fixture WHERE competition_id = 'FR' AND (home_club_id = 'ENG-ARS1' OR away_club_id = 'ENG-ARS1');",
+        "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, stage, season_index, venue) VALUES ('plant-mix-1', 'FR', 900, (SELECT kickoff FROM league_fixture WHERE competition_id = 'FR' AND id NOT LIKE 'plant-mix-%' ORDER BY kickoff, id LIMIT 1), '15:00', 'ENG-ARS1', 'ENG-AVL1', 'pending', '', 0, '');",
+        "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, stage, season_index, venue) VALUES ('plant-mix-2', 'FR', 901, (SELECT kickoff FROM league_fixture WHERE competition_id = 'FR' AND id NOT LIKE 'plant-mix-%' ORDER BY kickoff, id LIMIT 1), '15:00', 'ENG-ARS1', 'ENG-AVL1', 'pending', '', 0, '');",
+        "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, stage, season_index, venue) VALUES ('plant-mix-3', 'FR', 902, (SELECT kickoff FROM league_fixture WHERE competition_id = 'FR' AND id NOT LIKE 'plant-mix-%' ORDER BY kickoff, id LIMIT 1), '15:00', 'ENG-ARS1', 'ENG-AVL1', 'pending', '', 0, '');",
+        "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, stage, season_index, venue) VALUES ('plant-mix-4', 'FR', 903, (SELECT kickoff FROM league_fixture WHERE competition_id = 'FR' AND id NOT LIKE 'plant-mix-%' ORDER BY kickoff, id LIMIT 1), '15:00', 'ENG-ARS1', 'ENG-AVL1', 'pending', '', 0, '');"
+      ]
+    },
+    {
+      "name": "oneoff_home_away_skew",
+      "expected": [
+        "C-FRIEND-12"
+      ],
+      "scope": "friendlies",
+      "sql": [
+        "INSERT OR REPLACE INTO save_meta (key, value) VALUES ('friendly_windows', '{\"PL\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"},\"LL\":{\"start\":\"2026-07-01\",\"end\":\"2026-08-14\",\"mw1\":\"2026-08-15\"}}');",
+        "DELETE FROM league_fixture WHERE competition_id = 'FR' AND (home_club_id = 'ENG-ARS1' OR away_club_id = 'ENG-ARS1');",
+        "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, stage, season_index, venue) VALUES ('plant-skew-1', 'FR', 900, (SELECT kickoff FROM league_fixture WHERE competition_id = 'FR' AND id NOT LIKE 'plant-skew-%' ORDER BY kickoff, id LIMIT 1), '15:00', 'ENG-ARS1', 'ENG-AVL1', 'pending', '', 0, '');",
+        "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, stage, season_index, venue) VALUES ('plant-skew-2', 'FR', 901, (SELECT kickoff FROM league_fixture WHERE competition_id = 'FR' AND id NOT LIKE 'plant-skew-%' ORDER BY kickoff, id LIMIT 1), '15:00', 'ENG-ARS1', 'ENG-AVL1', 'pending', '', 0, '');"
       ]
     }
   ]

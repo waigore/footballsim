@@ -105,6 +105,8 @@ static func _finish(state: Dictionary) -> void:
 			rules = JSON.parse_string(rules as String)
 		if not rules is Dictionary:
 			continue
+		if str((rules as Dictionary).get("kind", "")) == "friendly":
+			continue
 		for entry in (rules as Dictionary).get("rounds", []):
 			if not entry is Dictionary:
 				continue
