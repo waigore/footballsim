@@ -2,8 +2,8 @@ class_name MatchAIShots
 extends RefCounted
 
 
-const SHOOT_XG_WEIGHT := 6.5
-const SHOOT_THRESHOLD := 1.02
+const SHOOT_XG_WEIGHT := 5.0
+const SHOOT_THRESHOLD := 1.08
 const CLOSE_SHOT_M := 16.0
 
 
