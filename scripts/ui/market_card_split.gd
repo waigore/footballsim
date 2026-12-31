@@ -26,7 +26,7 @@ static func card_split(lane_x: float, lane_end: float, y: float, h: float, club_
 	var club_w: float = club_width() if has_club else 0.0
 	var t_w: float = toggle_w if toggle_w >= 0.0 else toggle_width(toggle_label)
 	var buttons := int(has_club) + int(has_toggle)
-	var reserve := (club_w if has_club else 0.0) + (t_w if has_toggle else 0.0) \
+	var reserve: float = (club_w if has_club else 0.0) + (t_w if has_toggle else 0.0) \
 		+ CLUB_GAP * float(buttons)
 	var room := maxf(lane_end - lane_x - reserve, 0.0)
 	var w: float = room if wanted_w <= 0.0 else minf(wanted_w, room)

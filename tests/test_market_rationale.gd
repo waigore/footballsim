@@ -475,6 +475,23 @@ func test_the_rationale_plants_are_caught_and_the_control_holds() -> void:
 	assert_true(bool(control.get("ok", false)), "the control plant reported a catch")
 
 
+func test_malformed_snapshots_report_every_broken_field() -> void:
+	var low := {"budget_before": -1, "fee": -1, "budget_share_pct": 1000, "wage_room_before": -5, "weekly_wage": -1}
+	var cases := [
+		[{"v": 2, "track": "squad_depth", "player": {"age": -1}, "buyer_group": {"depth": -1, "incumbents": [1, {}]}, "finance": low, "prospect": {}, "loan": {}}, 28],
+		[{"v": 1, "track": "prospect", "buyer_group": {"severity": 2, "incumbents": [1, 2, 3, 4, 5]}, "finance": {}}, 14],
+		[{"v": 1, "track": "prospect", "prospect": {"weight": 0}}, 6],
+		[{"v": 1, "track": "dev_loan", "loan": {}}, 6],
+		[{"v": 1, "track": "dev_loan"}, 4],
+		[{"v": 1, "track": "option_exercise", "loan": {}}, 5],
+		[{"v": 1, "track": "option_exercise"}, 4],
+		[[1], 1],
+	]
+	for case in cases:
+		var found := ConstraintRationale.problems(JSON.stringify(case[0]))
+		assert_eq(found.size(), case[1], "wrong problem count for %s: %s" % [str(case[0]), str(found)])
+
+
 func _sellable_pick(buyer: String) -> Dictionary:
 	var need := MarketNeeds.required()
 	var best := {}

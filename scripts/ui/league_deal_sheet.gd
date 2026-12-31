@@ -139,7 +139,7 @@ func _compliance(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -
 			warnings.append(row)
 		else:
 			passes.append(row)
-	var has_checks := not (blockers.is_empty() and warnings.is_empty() and passes.is_empty())
+	var has_checks: bool = not (blockers.is_empty() and warnings.is_empty() and passes.is_empty())
 	var raw := str(view.get("rationale_raw", ""))
 	var has_rationale := not MarketRationaleCopy.parse(raw).is_empty()
 	if not has_checks and not has_rationale:
