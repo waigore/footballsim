@@ -14,6 +14,7 @@ const WINDOW_DAYS := 14
 const MIN_TIES := 3
 const MAX_TIES := 5
 const TARGET_TIES := 4
+const GUEST_MAX_TIES := 4
 const FORMAT_AUDI := "audi"
 const FORMAT_EMIRATES := "emirates"
 const FORMAT_ICC := "icc"

@@ -31,9 +31,39 @@ static func _level_tie_detail(fx: Dictionary) -> String:
 	return ""
 
 
+static func _host_problem(cid: String, rules: Dictionary) -> String:
+	var host := str(rules.get("host_club_id", ""))
+	if host == "":
+		return "%s names no host club" % cid
+	var leagues := FriendliesScopeQueries.club_leagues()
+	if not leagues.has(host):
+		return "%s host %s is unknown" % [cid, host]
+	var league := str(leagues[host])
+	var demand := {}
+	for raw in FriendliesScopeQueries.active_leagues():
+		demand[str(raw)] = true
+	if not demand.has(league):
+		return "%s host %s is not a Full-detail club" % [cid, host]
+	if LeagueTiers.tier_of(league) != 0:
+		return "%s host %s is not top flight" % [cid, host]
+	var modern: Variant = FriendliesCalendarScopes.modern_windows()
+	if modern is Dictionary:
+		var win: Dictionary = (modern as Dictionary).get(league, {})
+		if not FriendliesCalendarScopes.window_contains(win, str(win.get("start", ""))):
+			return "%s host %s has no opening window" % [cid, host]
+		for raw in FriendliesScopeQueries.comp_fixtures(cid):
+			var date := str((raw as Dictionary).get("kickoff", ""))
+			if not FriendliesCalendarScopes.window_contains(win, date):
+				return "%s host %s falls outside its window" % [cid, host]
+	return ""
+
+
 static func _audi_breaches(cid: String) -> Array:
 	var found: Array = []
 	var rules := Friendlies.rules(cid)
+	var host_problem := _host_problem(cid, rules)
+	if host_problem != "":
+		found.append(_breach(host_problem))
 	var known := FriendliesScopeQueries.known_clubs()
 	var ties := PLDatabase.rows(
 		"SELECT * FROM cup_tie WHERE competition_id = ? AND round_id = 'SF' "
@@ -82,6 +112,10 @@ static func _audi_breaches(cid: String) -> Array:
 
 static func _emirates_breaches(cid: String) -> Array:
 	var found: Array = []
+	var rules := Friendlies.rules(cid)
+	var host_problem := _host_problem(cid, rules)
+	if host_problem != "":
+		found.append(_breach(host_problem))
 	var fixtures := FriendliesScopeQueries.comp_fixtures(cid)
 	if fixtures.size() != 4:
 		found.append(_breach("%s holds %d fixtures, not four" % [cid, fixtures.size()]))
