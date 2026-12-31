@@ -46,6 +46,20 @@ func test_the_flag_helper_is_case_insensitive_and_closed() -> void:
 	assert_eq(EntityLabel.slug("KOS"), "xk", "Kosovo lost its own flag")
 
 
+func test_every_league_country_has_a_flag_and_code_under_its_name() -> void:
+	for country in LeagueTiers.countries():
+		var name := str(country)
+		var code := MarketNationalities.code_of(name).to_upper()
+		assert_ne(code, "", "%s has no nationality code" % name)
+		assert_not_null(EntityLabel.country_flag(name), "no flag for %s by name" % name)
+		assert_not_null(EntityLabel.flag(code), "no flag for %s code %s" % [name, code])
+	assert_eq(EntityLabel.country_flag("Turkey"), EntityLabel.flag("TUR"),
+		"Turkey did not resolve to the TUR flag")
+	assert_eq(MarketNationalities.code_of("Turkey"), "TUR", "the Turkey alias lost its code")
+	assert_eq(EntityLabel.country_flag("Atlantis"), null, "an unknown country invented a flag")
+	assert_eq(EntityLabel.country_flag(""), null, "an empty country invented a flag")
+
+
 func test_a_flag_box_keeps_the_flag_proportions() -> void:
 	for h in [9.0, 12.0, 18.0]:
 		var box := EntityLabel.flag_box(h)

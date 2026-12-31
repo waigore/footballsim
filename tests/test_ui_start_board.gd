@@ -98,7 +98,7 @@ func test_a_nations_floor_lands_as_a_select_control() -> void:
 func test_a_control_answers_the_rect_it_paints() -> void:
 	for vp in VIEWPORTS:
 		var items: Array = sheet.wizard_layout(vp, _wizard_view({"touch": vp == PHONE}))
-		for kind in ["floor", "tick"]:
+		for kind in ["nation", "floor", "tick"]:
 			var nodes := _shown(sheet.wizard_board.controls(kind))
 			var index := 0
 			for item in items:
@@ -394,7 +394,7 @@ func _nation_xs(items: Array) -> Array:
 
 func test_the_nation_grid_columns_follow_the_viewport_breakpoint() -> void:
 	var groups := LeagueWizardNations.nation_groups({})
-	var name_w := LeagueWizardNationsMetrics.name_column(groups)
+	var name_w := LeagueWizardNationsMetrics.name_column(groups, false, false)
 	assert_lte(name_w, LeagueWizardNationsMetrics.NAME_MAX,
 		"the nation name column outgrew its design-unit cap")
 	assert_gte(name_w, LeagueWizardNationsMetrics.NAME_MIN,
@@ -427,12 +427,40 @@ func test_nation_and_floor_labels_ellipsize_instead_of_clipping() -> void:
 	sheet.wizard_layout(DESKTOP, _wizard_view())
 	var names := _shown(sheet.wizard_board.controls("nation"))
 	assert_true(not names.is_empty(), "the wizard laid out no nation names")
-	assert_eq((names[0] as Label).text_overrun_behavior, TextServer.OVERRUN_TRIM_ELLIPSIS,
-		"a nation name clips without an ellipsis")
+	var first := names[0] as NationLabel
+	assert_true(first != null, "a nation name is not a NationLabel")
+	assert_eq((first.get_node("Text") as Label).text_overrun_behavior,
+		TextServer.OVERRUN_TRIM_ELLIPSIS, "a nation name clips without an ellipsis")
 	var floors := _shown(sheet.wizard_board.controls("floor"))
 	var value := (floors[0] as FloorSelect).get_node("Row/Value") as Label
 	assert_eq(value.text_overrun_behavior, TextServer.OVERRUN_TRIM_ELLIPSIS,
 		"a floor select clips without an ellipsis")
+
+
+func test_the_wizard_names_its_nations_with_flags_and_drops_to_codes_when_narrow() -> void:
+	var wide: Array = sheet.wizard_layout(DESKTOP, _wizard_view())
+	var item := _item_by_id(wide, "wname:Netherlands")
+	assert_eq(str(item.get("label", "")), "NETHERLANDS", "a wide nation lost its full name")
+	assert_false(bool(item.get("compact", true)), "a wide nation dropped to its code")
+	assert_not_null(item.get("flag"), "a wide nation lost its flag")
+	var node := sheet.wizard_board.controls("nation")[4] as NationLabel
+	var flag := node.get_node("Flag") as TextureRect
+	var text := node.get_node("Text") as Label
+	assert_true(flag.visible, "a nation label hid its flag")
+	assert_eq(text.text, "NETHERLANDS", "a nation label painted the wrong name")
+	assert_almost_eq(text.position.x, flag.size.x + NationLabel.FLAG_GAP, 0.01,
+		"the name did not clear the flag")
+	assert_almost_eq(flag.position.x, 0.0, 0.01, "the flag did not sit at the row start")
+	var narrow: Array = sheet.wizard_layout(Vector2(411, 914),
+		_wizard_view({"touch": true}))
+	var compact := _item_by_id(narrow, "wname:Netherlands")
+	assert_eq(str(compact.get("label", "")), "NED",
+		"a narrow nation did not drop to its code")
+	assert_true(bool(compact.get("compact", false)), "a narrow nation was not marked compact")
+	assert_not_null(compact.get("flag"), "a narrow nation lost its flag")
+	var narrow_node := sheet.wizard_board.controls("nation")[4] as NationLabel
+	assert_eq((narrow_node.get_node("Text") as Label).text, "NED",
+		"a narrow nation label painted the wrong code")
 
 
 func test_the_narrow_wizard_keeps_one_nation_column() -> void:
@@ -649,6 +677,13 @@ func _item_rect(items: Array, id: String) -> Rect2:
 		if str((item as Dictionary).get("id", "")) == id:
 			return (item as Dictionary)["rect"] as Rect2
 	return Rect2()
+
+
+func _item_by_id(items: Array, id: String) -> Dictionary:
+	for item in items:
+		if str((item as Dictionary).get("id", "")) == id:
+			return item
+	return {}
 
 
 func _item_by_label(items: Array, label: String) -> Dictionary:
