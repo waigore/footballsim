@@ -54,6 +54,14 @@ support_paths:
 - scripts/ui/logos/club_logos_eng_samples.gd
 - scripts/ui/logos/logo_fallback.gd
 - scripts/ui/logos/logo_registry.gd
+- scripts/ui/news/news_backdrop_catalog.gd
+- scripts/ui/news/news_pixel_draw.gd
+- scripts/ui/news/news_procedural_tex.gd
+- scripts/ui/news/news_visual_cache.gd
+- scripts/ui/news/news_hero_copy.gd
+- scripts/ui/news/news_hero_plate.gd
+- scripts/ui/news/news_hero_visual.gd
+- scripts/ui/news/news_hero_card.gd
 screens:
 - id: main-menu
   title: Main menu
