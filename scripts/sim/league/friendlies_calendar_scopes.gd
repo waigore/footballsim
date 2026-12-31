@@ -75,13 +75,16 @@ static func tour_cycle() -> String:
 		return ""
 	var best := ""
 	var best_mw1 := ""
-	for cid in (windows as Dictionary).keys():
-		var win: Dictionary = (windows as Dictionary)[cid]
-		if str(win.get("start", "")) > str(win.get("end", "")):
+	for cid in FriendliesScopeQueries.active_leagues():
+		var league := str(cid)
+		if LeagueTiers.tier_of(league) != 0:
+			continue
+		var win: Dictionary = (windows as Dictionary).get(league, {})
+		if win.is_empty() or str(win.get("start", "")) > str(win.get("end", "")):
 			continue
 		var mw1 := str(win.get("mw1", ""))
 		if best == "" or mw1 < best_mw1:
-			best = str(cid)
+			best = league
 			best_mw1 = mw1
 	return SeasonHemisphere.of(best) if best != "" else ""
 
@@ -133,12 +136,16 @@ static func pairing() -> Array:
 	if modern is Dictionary:
 		var overlap := false
 		var nations_dates: Array = []
+		var demand := {}
+		for cid in FriendliesScopeQueries.active_leagues():
+			demand[str(cid)] = true
 		for league in windows.keys():
-			var nation := LeagueTiers.country_of(str(league))
-			var win: Dictionary = windows[league]
-			if nation == "" or str(win.get("start", "")) > str(win.get("end", "")):
-				continue
-			nations_dates.append([nation, str(win["start"]), str(win["end"])])
+			if demand.has(str(league)):
+				var nation := LeagueTiers.country_of(str(league))
+				var win: Dictionary = windows[league]
+				if nation == "" or str(win.get("start", "")) > str(win.get("end", "")):
+					continue
+				nations_dates.append([nation, str(win["start"]), str(win["end"])])
 		for i in range(nations_dates.size()):
 			for j in range(i + 1, nations_dates.size()):
 				var a: Array = nations_dates[i]

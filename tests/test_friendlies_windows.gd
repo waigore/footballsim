@@ -66,6 +66,23 @@ func test_july_world_uses_league_windows_and_skips_midseason_clubs() -> void:
 		"the mid-season Brasileirao nation installed a hosted friendly cup")
 	for tour in [Friendlies.TOUR_AUDI, Friendlies.TOUR_EMIRATES, Friendlies.TOUR_ICC]:
 		assert_true(comps.has(tour), "%s was not minted in the European pre-season" % tour)
+	var hosted_guests := _guest_ids(Friendlies.HOSTED_PREFIX + "PL")
+	assert_eq(hosted_guests.size(), 3, "the England Cup did not invite three guests")
+	_assert_top_flight_guests(season, Friendlies.HOSTED_PREFIX + "PL", hosted_guests)
+	for tour in [Friendlies.TOUR_AUDI, Friendlies.TOUR_EMIRATES, Friendlies.TOUR_ICC]:
+		_assert_top_flight_guests(season, tour, _guest_ids(tour))
+	var demand := {}
+	for raw in season.save.full_actives():
+		demand[str(raw)] = true
+	var leagues := _club_league_map()
+	for raw_guest in hosted_guests:
+		var league := str(leagues.get(str(raw_guest), ""))
+		assert_true(FriendliesPool.is_shipped_league(league),
+			"the England Cup invited a non-shipped guest")
+		assert_false(demand.has(league), "a supply-only guest league was still full demand")
+	_assert_guest_windows(season, [Friendlies.HOSTED_PREFIX + "PL", Friendlies.TOUR_AUDI,
+		Friendlies.TOUR_EMIRATES, Friendlies.TOUR_ICC])
+	_assert_tie_caps(season)
 	for row in _friendly_rows():
 		var date := str(row["kickoff"])
 		assert_true(date >= "2026-07-25" and date <= "2026-08-14",
@@ -113,6 +130,14 @@ func test_january_world_clips_windows_at_the_epoch() -> void:
 	for tour in [Friendlies.TOUR_AUDI, Friendlies.TOUR_EMIRATES, Friendlies.TOUR_ICC]:
 		assert_true(Friendlies.competition_ids().has(tour),
 			"%s was not minted in the primary January cycle" % tour)
+	for hosted in [Friendlies.HOSTED_PREFIX + "BSA", Friendlies.HOSTED_PREFIX + "APD"]:
+		var guests := _guest_ids(hosted)
+		assert_eq(guests.size(), 3, "%s did not invite three guests" % hosted)
+		_assert_top_flight_guests(season, hosted, guests)
+	_assert_guest_windows(season, [Friendlies.HOSTED_PREFIX + "BSA",
+		Friendlies.HOSTED_PREFIX + "APD", Friendlies.TOUR_AUDI, Friendlies.TOUR_EMIRATES,
+		Friendlies.TOUR_ICC])
+	_assert_tie_caps(season)
 	assert_true(int(PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM league_fixture WHERE status <> 'played' "
 		+ "AND kickoff < '2026-01-01';").get("n", 0)) == 0,
@@ -121,6 +146,14 @@ func test_january_world_clips_windows_at_the_epoch() -> void:
 
 func test_windowed_minting_is_deterministic() -> void:
 	var first = _create_plain("fw_det_a", ["PL", "LL"], "europe", 888)
+	for hosted in [Friendlies.HOSTED_PREFIX + "PL", Friendlies.HOSTED_PREFIX + "LL"]:
+		var guests := _guest_ids(hosted)
+		assert_eq(guests.size(), 3, "%s did not invite three guests" % hosted)
+		_assert_top_flight_guests(first, hosted, guests)
+	_assert_guest_windows(first, [Friendlies.HOSTED_PREFIX + "PL",
+		Friendlies.HOSTED_PREFIX + "LL", Friendlies.TOUR_AUDI, Friendlies.TOUR_EMIRATES,
+		Friendlies.TOUR_ICC])
+	_assert_tie_caps(first)
 	var rows_first := JSON.stringify(_friendly_rows())
 	var windows_first := JSON.stringify(FriendliesWindowFixture.windows(first))
 	var second = _create_plain("fw_det_b", ["PL", "LL"], "europe", 888)
@@ -128,6 +161,28 @@ func test_windowed_minting_is_deterministic() -> void:
 	var windows_second := JSON.stringify(FriendliesWindowFixture.windows(second))
 	assert_eq(rows_first, rows_second, "the same seed minted two different friendly calendars")
 	assert_eq(windows_first, windows_second, "the same seed minted two different windows")
+
+
+func test_multi_nation_cup_guests_prefer_top_flight_and_distinct_nations() -> void:
+	var season = _create_plain("fw_multi", ["PL", "LL", "BL"], "europe", 1006)
+	var comps := Friendlies.competition_ids()
+	for hosted in [Friendlies.HOSTED_PREFIX + "PL", Friendlies.HOSTED_PREFIX + "LL",
+			Friendlies.HOSTED_PREFIX + "BL"]:
+		assert_true(comps.has(hosted), "%s was not minted" % hosted)
+		var guests := _guest_ids(hosted)
+		assert_eq(guests.size(), 3, "%s did not invite three guests" % hosted)
+		_assert_top_flight_guests(season, hosted, guests)
+	for tour in [Friendlies.TOUR_AUDI, Friendlies.TOUR_EMIRATES, Friendlies.TOUR_ICC]:
+		assert_true(comps.has(tour), "%s was not minted in Europe" % tour)
+		_assert_top_flight_guests(season, tour, _guest_ids(tour))
+	_assert_guest_windows(season, [Friendlies.HOSTED_PREFIX + "PL",
+		Friendlies.HOSTED_PREFIX + "LL", Friendlies.HOSTED_PREFIX + "BL",
+		Friendlies.TOUR_AUDI, Friendlies.TOUR_EMIRATES, Friendlies.TOUR_ICC])
+	_assert_tie_caps(season)
+	var report := FriendliesConstraints.scan("friendlies")
+	assert_true(bool(report.get("ok", false)),
+		"the multi-nation save tripped the oracle: %s"
+		% JSON.stringify(report.get("breaches")))
 
 
 func _create_plain(name: String, comps: Array, epoch: String, seed: int):
@@ -140,6 +195,110 @@ func _create_plain(name: String, comps: Array, epoch: String, seed: int):
 	var season = job.result
 	opened.append(season)
 	return season
+
+
+func _club_league_map() -> Dictionary:
+	var out := {}
+	for row in PLDatabase.rows("SELECT id, competition_id FROM club ORDER BY id;"):
+		out[str(row["id"])] = str(row["competition_id"])
+	return out
+
+
+func _guest_ids(cid: String) -> Array:
+	var host := str(Friendlies.rules(cid).get("host_club_id", ""))
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT home_club_id, away_club_id FROM league_fixture WHERE competition_id = ? "
+			+ "ORDER BY id;", [cid]):
+		for key in ["home_club_id", "away_club_id"]:
+			var club := str(row.get(key, ""))
+			if club != "" and club != host and not out.has(club):
+				out.append(club)
+	return out
+
+
+func _assert_top_flight_guests(season, cid: String, guests: Array) -> void:
+	var leagues := _club_league_map()
+	var windows := FriendliesWindowFixture.windows(season)
+	var dates: Array = []
+	for row in PLDatabase.rows(
+			"SELECT DISTINCT kickoff FROM league_fixture WHERE competition_id = ?;", [cid]):
+		dates.append(str(row["kickoff"]))
+	var host := str(Friendlies.rules(cid).get("host_club_id", ""))
+	var host_nation := FriendliesPool.nation_of_league(str(leagues.get(host, "")))
+	var top_nations := {}
+	for row in PLDatabase.rows("SELECT id, competition_id FROM club WHERE stub = 0;"):
+		var league := str(row["competition_id"])
+		if FriendliesPool.tier_of_league(league) != 0:
+			continue
+		var nation := FriendliesPool.nation_of_league(league)
+		if nation == "" or nation == host_nation:
+			continue
+		var win: Dictionary = windows.get(league, {})
+		if win.is_empty():
+			continue
+		var covers := true
+		for raw_date in dates:
+			if str(raw_date) < str(win.get("start", "")) \
+					or str(raw_date) > str(win.get("end", "")):
+				covers = false
+				break
+		if covers:
+			top_nations[nation] = true
+	for raw in guests:
+		var league := str(leagues.get(str(raw), ""))
+		assert_eq(FriendliesPool.tier_of_league(league), 0,
+			"%s invited a lower-tier guest while top flight existed" % cid)
+	if top_nations.size() < guests.size():
+		return
+	var nations := {}
+	for raw in guests:
+		var league := str(leagues.get(str(raw), ""))
+		assert_ne(FriendliesPool.nation_of_league(league), host_nation,
+			"%s repeated the host nation" % cid)
+		nations[FriendliesPool.nation_of_league(league)] = true
+	assert_eq(nations.size(), guests.size(), "%s repeated a guest nation" % cid)
+
+
+func _assert_guest_windows(season, cids: Array) -> void:
+	var windows := FriendliesWindowFixture.windows(season)
+	var leagues := _club_league_map()
+	for raw_cid in cids:
+		var cid := str(raw_cid)
+		for row in PLDatabase.rows(
+				"SELECT kickoff, home_club_id, away_club_id FROM league_fixture "
+				+ "WHERE competition_id = ? ORDER BY id;", [cid]):
+			var date := str(row.get("kickoff", ""))
+			for key in ["home_club_id", "away_club_id"]:
+				var club := str(row.get(key, ""))
+				var league := str(leagues.get(club, ""))
+				var win: Dictionary = windows.get(league, {})
+				assert_false(win.is_empty(), "%s has no window for %s" % [club, cid])
+				assert_true(date >= str(win.get("start", ""))
+					and date <= str(win.get("end", "")),
+					"%s fell outside %s's window" % [cid, league])
+
+
+func _assert_tie_caps(season) -> void:
+	var windows := FriendliesWindowFixture.windows(season)
+	var leagues := _club_league_map()
+	var demand := {}
+	for raw in season.save.full_actives():
+		demand[str(raw)] = true
+	var counts := {}
+	for row in PLDatabase.rows(
+			"SELECT f.home_club_id, f.away_club_id FROM league_fixture f JOIN competition c "
+			+ "ON c.id = f.competition_id WHERE c.rules LIKE '%\"kind\":\"friendly\"%';"):
+		for key in ["home_club_id", "away_club_id"]:
+			var club := str(row.get(key, ""))
+			counts[club] = int(counts.get(club, 0)) + 1
+	for raw in counts.keys():
+		var club := str(raw)
+		var league := str(leagues.get(club, ""))
+		if not windows.has(league):
+			continue
+		var cap := Friendlies.MAX_TIES if demand.has(league) else Friendlies.GUEST_MAX_TIES
+		assert_lte(int(counts[raw]), cap, "%s exceeded its friendly tie cap" % club)
 
 
 func test_the_resumable_flow_rejects_a_missing_season() -> void:
