@@ -7,11 +7,12 @@ const STEP_BUDGET_USEC := 8000
 
 static func begin(name: String, rules: Dictionary, seed: int = 0,
 		competitions: Array = ["PL"], status: String = "in_progress",
-		placements: Array = [], custom_competitions: Array = []) -> Dictionary:
+		placements: Array = [], custom_competitions: Array = [],
+		full: Variant = null) -> Dictionary:
 	return {"done": false, "ok": true, "error": "", "phase": "boot", "name": name,
 		"rules": rules, "seed": seed, "competitions": competitions, "status": status,
 		"placements": placements, "custom_competitions": custom_competitions,
-		"save": null, "boot": {}, "seed_run": {}, "plan": []}
+		"full": full, "save": null, "boot": {}, "seed_run": {}, "plan": []}
 
 
 static func step(state: Dictionary, budget_usec: int = STEP_BUDGET_USEC) -> bool:
@@ -23,7 +24,8 @@ static func step(state: Dictionary, budget_usec: int = STEP_BUDGET_USEC) -> bool
 		var boot: Dictionary = state["boot"]
 		if boot.is_empty():
 			state["boot"] = LeagueSaveBootRun.begin(str(state["name"]), state["rules"],
-				int(state["seed"]), state["competitions"], str(state["status"]))
+				int(state["seed"]), state["competitions"], str(state["status"]),
+				state.get("full", null))
 			return false
 		if not LeagueSaveBootRun.step(boot, sub_budget):
 			return false

@@ -950,3 +950,94 @@ func test_the_boot_steps_install_a_custom_competition() -> void:
 		"slug": "", "season": null}, job)
 	assert_false(bool(bad.get("ok", false)), "a broken custom competition was accepted")
 	TestCustomCompetitionFixture.teardown()
+
+
+func test_a_new_world_save_runs_all_64_leagues_full_first() -> void:
+	PLDatabase.cache_dir = CACHE_DIR
+	TestScratch.save_dir = SAVE_DIR
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+	var job := LeagueSeasonBoot.begin_create("World Save", "generated", "", SEED,
+		["CH"], false, [], true, false, "europe", [], false, [], true)
+	var made: Variant = job.run_to_end()
+	assert_false(job.failed, "the world creation failed: %s" % job.error)
+	var world = made
+	assert_not_null(world, "the world creation returned no season")
+	if world == null:
+		return
+	var save = world.save
+	assert_eq(save.competition_ids().size(), LeagueWorld.shipped_leagues().size(),
+		"the new save did not run every shipped league")
+	assert_eq(LeagueWorld.shipped_leagues().size(), 64, "the shipped league set changed shape")
+	assert_eq(save.full_competition_ids(), ["PL", "CH"],
+		"the Full set did not close up the chosen floor")
+	assert_eq(str(save.competition_ids()[0]), "PL", "the save did not lead with a Full league")
+	assert_true(save.is_fast("L1") and save.is_fast("BSA") and save.is_fast("LL"),
+		"an unselected league was not Fast")
+	var seen_fast := false
+	for cid in save.competition_ids():
+		if save.is_fast(str(cid)):
+			seen_fast = true
+		else:
+			assert_false(seen_fast, "a Full league sat after a Fast league")
+	var rows: Array = PLDatabase.rows(
+		"SELECT competition_id, position, detail, pending_detail FROM save_competition "
+		+ "WHERE active = 1 ORDER BY position;")
+	assert_eq(rows.size(), 64, "the save_competition rows did not cover the world")
+	for i in range(rows.size()):
+		var row: Dictionary = rows[i]
+		assert_eq(int(row["position"]), i, "save_competition positions were not contiguous")
+		assert_eq(str(row["pending_detail"]), "", "a new save queued a detail switch")
+		var detail := str(row["detail"])
+		assert_true(detail == "full" or detail == "fast", "a row stored an invalid detail")
+	assert_true(world.record.fixtures.all(-1, "BSA").size() > 0,
+		"a Fast league built no fixtures")
+	var early := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE status <> 'played' "
+		+ "AND kickoff < (SELECT value FROM save_meta WHERE key = 'opening_date');")
+	assert_eq(int(early.get("n", -1)), 0, "an unplayed fixture sat before the opening date")
+	var summary := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE summary_only = 1 "
+		+ "AND kickoff < (SELECT value FROM save_meta WHERE key = 'opening_date');")
+	assert_true(int(summary.get("n", 0)) > 0, "pre-start Fast fixtures were not caught up")
+	world.close()
+
+
+func test_a_world_save_refuses_zero_full_leagues() -> void:
+	PLDatabase.cache_dir = CACHE_DIR
+	TestScratch.save_dir = SAVE_DIR
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+	var job := LeagueSeasonBoot.begin_create("No Full", "generated", "", SEED,
+		[], false, [], false, false, "europe", [], false, [], true)
+	var made: Variant = job.run_to_end()
+	assert_true(job.failed, "a world save with zero Full leagues was created")
+	assert_null(made, "a failed world save still returned a season")
+	assert_eq(job.error, "Pick at least one nation for Full Simulation.",
+		"the zero-Full refusal lost its plain-English reason")
+
+
+func test_a_world_save_marks_installed_custom_leagues_full() -> void:
+	TestCustomCompetitionFixture.setup()
+	var example_id := str(TestCustomCompetitionFixture.example["id"])
+	var job := LeagueSeasonBoot.begin_create("World Custom", "generated", "",
+		TestCustomCompetitionFixture.SEED, ["PL"], false, [], true, false, "europe",
+		[], false, [example_id], true)
+	var made: Variant = job.run_to_end()
+	assert_false(job.failed, "the custom world creation failed: %s" % job.error)
+	var world = made
+	assert_not_null(world, "the custom world creation returned no season")
+	if world != null:
+		var save = world.save
+		var custom_id := TestCustomCompetitionFixture.custom_id
+		assert_true(save.actives.has(custom_id), "the custom league missed the world save")
+		assert_true(save.is_full(custom_id), "the custom league did not run in Full detail")
+		assert_eq(save.full_competition_ids(), ["PL", custom_id],
+			"the custom league did not sit after the shipped Full leagues")
+		assert_eq(save.competition_ids().size(), 65, "the world lost a competition")
+		var custom_at: int = save.actives.find(custom_id)
+		var fast_at: int = save.actives.find("BSA")
+		assert_true(custom_at >= 0 and fast_at >= 0 and custom_at < fast_at,
+			"a Fast league sat before the custom Full league")
+		world.close()
+	TestCustomCompetitionFixture.teardown()

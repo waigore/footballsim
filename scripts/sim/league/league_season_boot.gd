@@ -20,13 +20,13 @@ static func begin_create(name: String, calendar_mode: String, _advance_mode: Str
 		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
 		season_start: String = "", placements: Array = [], afc: bool = false,
-		custom_competitions: Array = []) -> LeagueBusyJob:
+		custom_competitions: Array = [], world: bool = false) -> LeagueBusyJob:
 	var ctx := {
 		"name": name, "calendar_mode": calendar_mode,
 		"seed": seed, "competitions": competitions, "cups": cups,
 		"countries": cup_countries, "uefa": uefa, "conmebol": conmebol,
 		"season_start": season_start, "placements": placements, "afc": afc,
-		"custom_competitions": custom_competitions,
+		"custom_competitions": custom_competitions, "world": world,
 		"built": [], "rules_map": {}, "first": "", "slug": "", "season": null,
 	}
 	var job := LeagueBusyJob.new()
