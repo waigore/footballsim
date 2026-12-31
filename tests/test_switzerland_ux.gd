@@ -227,14 +227,14 @@ func test_the_swiss_table_bands_legends_and_split_divider_read_the_design() -> v
 		rows.append({"club_id": "S%d" % i, "position": i + 1, "club_name": "S%d" % i})
 	var view := {"rules": LeagueRulesStore.normalize({"competition_id": "SSL"}),
 		"league_tab": "SSL"}
-	var marks := LeagueTableView._split_dividers(view, LeagueTableSort.new(), rows)
+	var marks := LeagueTableSplits.dividers(view, LeagueTableSort.new(), rows)
 	assert_eq(marks.size(), 1, "the Super League table lost its divider")
 	assert_eq(int((marks[0] as Dictionary).get("after", -1)), 6, "the divider is not after six")
 	assert_eq(str((marks[0] as Dictionary).get("label", "")),
 		"CHAMPIONSHIP / RELEGATION SPLIT AFTER MD 33",
 		"the unlocked Super League divider label moved")
 	season.save.put_meta("ssl_split_lock", "{\"settled\":true}")
-	marks = LeagueTableView._split_dividers(view, LeagueTableSort.new(), rows)
+	marks = LeagueTableSplits.dividers(view, LeagueTableSort.new(), rows)
 	assert_true(bool((marks[0] as Dictionary).get("locked", false)),
 		"the Super League divider did not read its lock")
 	assert_eq(str((marks[0] as Dictionary).get("label", "")),
@@ -243,7 +243,7 @@ func test_the_swiss_table_bands_legends_and_split_divider_read_the_design() -> v
 	season.save.put_meta("ssl_split_lock", "{}")
 	var scl_view := {"rules": LeagueRulesStore.normalize({"competition_id": "SCL"}),
 		"league_tab": "SCL"}
-	marks = LeagueTableView._split_dividers(scl_view, LeagueTableSort.new(), rows.slice(0, 10))
+	marks = LeagueTableSplits.dividers(scl_view, LeagueTableSort.new(), rows.slice(0, 10))
 	assert_true(marks.is_empty(), "the Challenge League drew a split divider")
 	var scl_swiss := SwissProjection.table("SCL", season.record.standings.table("SCL"), scl)
 	assert_eq(str(scl_swiss.get("notice", "")), SwissProjection.SCL_NOTICE,
