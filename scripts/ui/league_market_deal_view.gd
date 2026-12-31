@@ -41,7 +41,7 @@ static func deal(screen: Object) -> Dictionary:
 	var player_id := str(deal.get("player_id", ""))
 	var panels := MarketDealCopy.session_panels(screen, state)
 	var raw := str(deal.get("rationale", ""))
-	if MarketRationaleCopy.parse(raw).is_empty():
+	if not MarketRationaleCopy.valid(raw):
 		raw = ""
 	var compact := MarketRationaleCopy.compact(raw)
 	var buyer_name := LeagueMarketView.club_name(buyer)

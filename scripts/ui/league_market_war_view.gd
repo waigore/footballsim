@@ -151,7 +151,7 @@ static func bid_row(bid: Dictionary, rank: int, lead: bool, live: bool,
 	var score := float(bid.get("seller_score", 0.0))
 	var fee_norm: float = clampf(float(fee) / maxf(float(max_fee), 1.0), 0.0, 1.0)
 	var raw := str(bid.get("rationale", ""))
-	if MarketRationaleCopy.parse(raw).is_empty():
+	if not MarketRationaleCopy.valid(raw):
 		raw = ""
 	return {
 		"id": str(bid.get("id", "")), "state": str(bid.get("state", "")),

@@ -32,6 +32,16 @@ func _build() -> void:
 		_bodies.append(body)
 
 
+static func item(x: float, y: float, width: float, raw: String,
+		current_fee: int = 0) -> Dictionary:
+	var made := {"id": "", "kind": "rationale", "raw": raw, "current_fee": current_fee}
+	var height := height_for(made, width)
+	if height <= 0.0:
+		return {}
+	made["rect"] = Rect2(x, y, width, height)
+	return made
+
+
 static func height_for(item: Dictionary, width: float) -> float:
 	var sections := MarketRationaleCopy.sections(item.get("raw", ""), int(item.get("current_fee", 0)))
 	if sections.is_empty():
