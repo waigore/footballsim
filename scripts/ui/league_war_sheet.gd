@@ -3,10 +3,8 @@ extends LeagueBoardSheet
 
 
 const SELLER_W := 380.0
-const BUBBLE_MIN := 240.0
-const BUBBLE_MAX := 460.0
+const BUBBLE_H := LeagueWarBids.BUBBLE_H
 const SELLER_H := 74.0
-const BUBBLE_H := 56.0
 const NAME_SHARE := 0.58
 const OPEN_DEAL_H := 44.0
 
@@ -66,7 +64,7 @@ func _open_body(items: Array, vp: Vector2, view: Dictionary, lane: SheetLane,
 	var bid_y: float = seller.position.y if wide else seller.end.y + 10.0
 	if not wide:
 		lane.y = bid_y
-	var top_end := _bid_top(items, view, lane_x, lane_end, bid_y, touch, wide)
+	var top_end := LeagueWarBids.top(items, view, lane_x, lane_end, bid_y, touch, wide)
 	var act := bool(view.get("can_act", false))
 	var strip_bottom := top_end
 	if act:
@@ -77,7 +75,8 @@ func _open_body(items: Array, vp: Vector2, view: Dictionary, lane: SheetLane,
 			strip_w)
 		strip_bottom = MarketMenu.place(items, strip_x, strip_y, strip_w, touch,
 			_verbs(view), 2)
-	var bid_end := _bid_more(items, view, lane_x, lane_end, strip_bottom, touch, wide, act)
+	var bid_end := LeagueWarBids.rest(items, view, lane_x, lane_end, strip_bottom, touch, wide,
+		act)
 	lane.y = maxf(maxf(bid_end, top_end), seller.end.y) + 12.0
 
 
@@ -141,140 +140,18 @@ func _outcome_body(items: Array, view: Dictionary, lane: SheetLane, touch: bool)
 
 func _rationale_panel(items: Array, x: float, end_x: float, y: float, raw: String,
 		fee: int) -> float:
-	var width := maxf(end_x - x, 1.0)
-	var item := {"id": "", "kind": "rationale", "raw": raw, "current_fee": fee,
-		"rect": Rect2(x, y, width, 1.0)}
-	var height := MarketRationalePanel.height_for(item, width)
-	if height <= 0.0:
+	var panel := MarketRationalePanel.item(x, y, maxf(end_x - x, 1.0), raw, fee)
+	if panel.is_empty():
 		return y
-	item["rect"] = Rect2(x, y, width, height)
-	items.append(item)
-	return y + height + ChromeRhythm.CLEAR
-
-
-func _bid_top(items: Array, view: Dictionary, lane: float, lane_end: float,
-		y: float, touch: bool, wide: bool) -> float:
-	var bubbles: Array = view.get("top", [])
-	var total := int(view.get("total", bubbles.size()))
-	var picked := _pick_of(view)
-	var can_act := bool(view.get("can_act", false))
-	var ask := int(view.get("ask", 0))
-	var open_id := str(view.get("rationale_open", ""))
-	var head_w := lane_end - lane
-	var head_h: float = ChromeRhythm.pitch(18.0, UiTheme.bold(), 10)
-	items.append({"id": "", "kind": "caption", "label": _live_bids_line(total),
-		"rect": Rect2(lane, y, head_w, head_h)})
-	y += head_h + ChromeRhythm.CLEAR
-	for item in bubbles:
-		var bid: Dictionary = item
-		var club_id := str(bid.get("buyer_id", ""))
-		var compact := str(bid.get("rationale", ""))
-		var raw := str(bid.get("rationale_raw", ""))
-		var bid_id := str(bid.get("id", ""))
-		var is_open := raw != "" and open_id == bid_id
-		var toggle_wide := wide and raw != ""
-		var toggle_label := "SCOUTING" if toggle_wide else ""
-		var toggle_w: float = MarketCardSplit.toggle_width("SCOUTING") if toggle_wide else 0.0
-		var wanted: float = lerpf(BUBBLE_MIN, BUBBLE_MAX,
-			clampf(float(bid.get("weight", 0.0)), 0.0, 1.0)) if wide else -1.0
-		var pair := MarketCardSplit.card_split(lane, lane_end, y,
-			MarketBoardLayout.card_height(BUBBLE_H, touch), club_id, wanted, toggle_label,
-			toggle_w)
-		var extra: float = MarketBoardLayout.card_extra(compact, (pair["card"] as Rect2).size.x,
-			can_act)
-		var h: float = MarketBoardLayout.card_height(BUBBLE_H, touch, extra)
-		pair = MarketCardSplit.card_split(lane, lane_end, y, h, club_id, wanted, toggle_label,
-			toggle_w)
-		var rect: Rect2 = pair["card"]
-		var live := bool(bid.get("live", true))
-		var lead := bool(bid.get("lead", false))
-		items.append({"id": "war:pick:" + bid_id if live else "",
-			"kind": "bubble", "row": bid,
-			"name": str(bid.get("buyer_name", "")),
-			"value": MarketCurrency.format(int(bid.get("fee", 0))),
-			"note": _bid_note(bid, lead, picked, ask),
-			"rationale": compact,
-			"flag": EntityLabel.flag(str(bid.get("buyer_country", ""))),
-			"lead": lead, "live": live, "pickable": can_act,
-			"selected": live and bid_id == picked, "rect": rect})
-		if toggle_wide:
-			items.append(MarketCardSplit.toggle_item(bid_id, is_open, true, pair["toggle"]))
-		if bool(pair["button"]):
-			items.append(MarketCardSplit.club_item(club_id, pair["club"]))
-		y += h + 4.0
-		if raw != "" and not wide:
-			var toggle_rect := Rect2(lane, y, lane_end - lane, UiChrome.tap_h(44.0, touch))
-			items.append(MarketCardSplit.toggle_item(bid_id, is_open, false, toggle_rect))
-			y += toggle_rect.size.y + 4.0
-		if is_open:
-			y = _rationale_panel(items, lane, lane_end, y, raw, int(bid.get("fee", 0)))
-	return y
-
-
-func _bid_more(items: Array, view: Dictionary, lane: float, lane_end: float,
-		y: float, touch: bool, wide: bool, gap_above: bool = false) -> float:
-	var bubbles: Array = view.get("top", [])
-	var total := int(view.get("total", bubbles.size()))
-	var more_open := bool(view.get("more", false))
-	var picked := _pick_of(view)
-	var can_act := bool(view.get("can_act", false))
-	var open_id := str(view.get("rationale_open", ""))
-	if not more_open and total <= bubbles.size():
-		return y
-	if gap_above:
-		y += ChromeRhythm.CLEAR
-	if more_open or total > bubbles.size():
-		var door_w: float = minf(220.0, lane_end - lane)
-		var label: String = "TOP %d ONLY" % bubbles.size() if more_open else "ALL %d BIDS" % total
-		var door_h: float = UiChrome.tap_h(34.0, touch)
-		var door_x: float = lane if wide else lane_end - door_w
-		items.append({"id": "war:more", "kind": "button", "primary": false, "label": label,
-			"rect": Rect2(door_x, y, door_w, door_h)})
-		y += door_h + 6.0
-	if more_open:
-		for item in view.get("rest", []):
-			var bid: Dictionary = item
-			var club_id := str(bid.get("buyer_id", ""))
-			var compact := str(bid.get("rationale", ""))
-			var raw := str(bid.get("rationale_raw", ""))
-			var bid_id := str(bid.get("id", ""))
-			var is_open := raw != "" and open_id == bid_id
-			var toggle_wide := wide and raw != ""
-			var toggle_label := "SCOUTING" if toggle_wide else ""
-			var toggle_w: float = MarketCardSplit.toggle_width("SCOUTING") if toggle_wide else 0.0
-			var pair := MarketCardSplit.card_split(lane, lane_end, y,
-				UiChrome.tap_h(LeagueExtra.ROW_H, touch), club_id, -1.0, toggle_label, toggle_w)
-			var room := maxf((pair["card"] as Rect2).size.x - ChromeRhythm.INSET_X * 2.0, 1.0)
-			var row_h: float = MarketBoardLayout.bid_row_height(LeagueExtra.ROW_H, touch,
-				compact, room)
-			pair = MarketCardSplit.card_split(lane, lane_end, y, row_h, club_id, -1.0,
-				toggle_label, toggle_w)
-			var rect: Rect2 = pair["card"]
-			var live := bool(bid.get("live", true))
-			items.append({"id": "war:pick:" + bid_id if live else "",
-				"kind": "bid", "row": bid, "rationale": compact,
-				"flag": EntityLabel.flag(str(bid.get("buyer_country", ""))),
-				"lead": bool(bid.get("lead", false)), "pickable": can_act,
-				"selected": live and bid_id == picked, "rect": rect})
-			if toggle_wide:
-				items.append(MarketCardSplit.toggle_item(bid_id, is_open, true, pair["toggle"]))
-			if bool(pair["button"]):
-				items.append(MarketCardSplit.club_item(club_id, pair["club"]))
-			y += rect.size.y + 2.0
-			if raw != "" and not wide:
-				var toggle_rect := Rect2(lane, y, lane_end - lane, UiChrome.tap_h(44.0, touch))
-				items.append(MarketCardSplit.toggle_item(bid_id, is_open, false, toggle_rect))
-				y += toggle_rect.size.y + 2.0
-			if is_open:
-				y = _rationale_panel(items, lane, lane_end, y, raw, int(bid.get("fee", 0)))
-	return y
+	items.append(panel)
+	return (panel["rect"] as Rect2).end.y + ChromeRhythm.CLEAR
 
 
 func _strip_text(view: Dictionary, width: float) -> String:
 	var notice := str(view.get("notice", ""))
 	if notice != "":
 		return notice
-	var picked := _pick_of(view)
+	var picked := LeagueWarBids.pick_of(view)
 	if picked != "":
 		var bid := _bid_of(view, picked)
 		var fee := MarketCurrency.format(int(bid.get("fee", 0)))
@@ -313,21 +190,9 @@ func _club_door(items: Array, rect: Rect2, club_id: String) -> void:
 		"rect": Rect2(rect.position.x, rect.position.y, rect.size.x * NAME_SHARE, rect.size.y)})
 
 
-static func _pick_of(view: Dictionary) -> String:
-	var picked := str(view.get("pick", ""))
-	if picked == "":
-		return ""
-	for key in ["top", "rest"]:
-		for item in view.get(key, []):
-			var bid: Dictionary = item
-			if str(bid.get("id", "")) == picked and bool(bid.get("live", true)):
-				return picked
-	return ""
-
-
 func _verbs(view: Dictionary) -> Array:
 	var act := bool(view.get("can_act", false))
-	var picked := _pick_of(view) != ""
+	var picked := LeagueWarBids.pick_of(view) != ""
 	return [
 		{"verb": "forcewar", "label": "FORCE WINNER", "primary": true,
 			"disabled": not act or not picked},
@@ -338,12 +203,6 @@ func _verbs(view: Dictionary) -> Array:
 func _ask(view: Dictionary) -> String:
 	var ask := int(view.get("ask", 0))
 	return MarketCurrency.format(ask) if ask > 0 else "NO ASK"
-
-
-func _live_bids_line(total: int) -> String:
-	if total == 1:
-		return "LIVE BIDS · 1 LIVE — SOLE BIDDER"
-	return "LIVE BIDS · %d LIVE" % total
 
 
 func _is_open(view: Dictionary) -> bool:
@@ -368,10 +227,3 @@ func _state_line(view: Dictionary) -> String:
 
 func _closed_line(view: Dictionary) -> String:
 	return "THIS NEGOTIATION IS CLOSED · OPENED %s" % str(view.get("opens_on", ""))
-
-
-func _bid_note(bid: Dictionary, lead: bool, picked: String, ask: int = 0) -> String:
-	var given := str(bid.get("note", ""))
-	if given != "":
-		return given
-	return MarketWarView.bid_note(bid, lead, picked, ask)

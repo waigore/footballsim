@@ -670,6 +670,7 @@ screens:
   - scripts/ui/market_rationale_panel.gd
   - scripts/ui/league_deal_sheet.gd
   - scripts/ui/league_war_sheet.gd
+  - scripts/ui/league_war_bids.gd
   - scripts/ui/entity_label.gd
   - scripts/ui/market_menu.gd
   - scripts/ui/league_market_notice.gd

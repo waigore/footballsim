@@ -21,6 +21,10 @@ static func parse(raw: Variant) -> Dictionary:
 	return snap
 
 
+static func valid(raw: Variant) -> bool:
+	return not parse(raw).is_empty()
+
+
 static func compact(raw: Variant) -> String:
 	return _compact_snap(parse(raw))
 

@@ -141,7 +141,7 @@ func _compliance(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -
 			passes.append(row)
 	var has_checks: bool = not (blockers.is_empty() and warnings.is_empty() and passes.is_empty())
 	var raw := str(view.get("rationale_raw", ""))
-	var has_rationale := not MarketRationaleCopy.parse(raw).is_empty()
+	var has_rationale := MarketRationaleCopy.valid(raw)
 	if not has_checks and not has_rationale:
 		return
 	lane.caption(items, "COMPLIANCE")
@@ -174,13 +174,11 @@ func _compliance(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -
 
 
 func _rationale_panel(items: Array, lane: SheetLane, raw: String) -> void:
-	var item := {"id": "", "kind": "rationale", "raw": raw, "current_fee": 0}
-	var height := MarketRationalePanel.height_for(item, lane.width())
-	if height <= 0.0:
+	var item := MarketRationalePanel.item(SheetLane.MARGIN, lane.y, lane.width(), raw)
+	if item.is_empty():
 		return
-	item["rect"] = lane.rect(height)
 	items.append(item)
-	lane.skip(height + 4.0)
+	lane.skip((item["rect"] as Rect2).size.y + 4.0)
 
 
 func _toggle(items: Array, lane: SheetLane, id: String, label: String, touch: bool) -> void:
