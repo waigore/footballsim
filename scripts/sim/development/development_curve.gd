@@ -111,33 +111,143 @@ static func step_sub(cur: float, ceiling: float, floor_value: float, phase_value
 
 static func project(subs: Dictionary, ceiling: Dictionary, floor_map: Dictionary,
 		peak_age: float, role: String, grades: Dictionary, has_mentor: bool,
-		from_age: float, to_age: float, curve_seed: int = 0,
-		player_id: String = "", save_seed: int = 0) -> Array:
+		from_age: float, to_age: float, _curve_seed: int = 0,
+		_player_id: String = "", _save_seed: int = 0, free_agent: bool = false) -> Array:
+	if from_age > to_age + 0.0001:
+		return []
 	var facilities := int(grades.get("facilities", 3))
 	var coaching := int(grades.get("coaching", 3))
 	var mentoring := int(grades.get("mentoring", 3))
 	var up := env_up(facilities, coaching)
-	var down := env_down(facilities, coaching)
-	var mentor_value := mentor(mentoring, has_mentor)
-	var current := {}
-	for key in subs:
-		current[str(key)] = float(subs[key])
+	var down_env := FREE_AGENT_DOWN if free_agent else env_down(facilities, coaching)
+	var mentor_value := MENTOR_BASE if free_agent else mentor(mentoring, has_mentor)
+	var keys := PackedStringArray()
+	var current := PackedFloat64Array()
+	var caps := PackedFloat64Array()
+	var floors := PackedFloat64Array()
+	var family_list: Array = []
+	var family_peaks := PackedFloat64Array()
+	var family_members: Array = []
+	for raw_key in subs:
+		var key := str(raw_key)
+		keys.append(key)
+		var index := keys.size() - 1
+		current.append(float(subs[raw_key]))
+		caps.append(float(ceiling.get(raw_key, MAX_SUB)))
+		floors.append(float(floor_map.get(raw_key, MIN_SUB)))
+		if DevelopmentFamilies.frozen(key, role):
+			continue
+		var family := DevelopmentFamilies.family_of(key)
+		var fi: int = family_list.find(family)
+		if fi < 0:
+			fi = family_list.size()
+			family_list.append(family)
+			family_peaks.append(family_peak(peak_age, family))
+			family_members.append(PackedInt32Array())
+		var members: PackedInt32Array = family_members[fi]
+		members.append(index)
+		family_members[fi] = members
+	var out: Array = [{"age": from_age, "subs": _snapshot(keys, current)}]
+	var year := 0
+	while from_age + float(year + 1) <= to_age + 0.0001:
+		for month in range(1, 13):
+			var step_age := from_age + float(year * 12 + month) / 12.0
+			for fi in range(family_list.size()):
+				var f_peak := family_peaks[fi]
+				var value := 0.0
+				if step_age < f_peak - GROW_WINDOW:
+					value = (f_peak - GROW_WINDOW - step_age) / GROW_SPAN
+					if value < GROW_FLOOR:
+						value = GROW_FLOOR
+					elif value > 1.0:
+						value = 1.0
+				elif step_age > f_peak + PEAK_WINDOW:
+					value = (step_age - (f_peak + PEAK_WINDOW)) / DECLINE_SPAN
+					if value < DECLINE_FLOOR:
+						value = DECLINE_FLOOR
+					elif value > DECLINE_CEIL:
+						value = DECLINE_CEIL
+					value = -value
+				if value == 0.0 or (free_agent and value > 0.0):
+					continue
+				var members: PackedInt32Array = family_members[fi]
+				if value > 0.0:
+					_step_growth(current, caps, members, value, up, mentor_value)
+				else:
+					_step_decline(current, floors, members, value, down_env)
+		out.append({"age": from_age + float(year + 1), "subs": _snapshot(keys, current)})
+		year += 1
+	return out
+
+
+static func _step_growth(current: PackedFloat64Array, caps: PackedFloat64Array,
+		members: PackedInt32Array, value: float, up: float, mentor_value: float) -> void:
+	var growth := BASE_UP * value * up * mentor_value
+	for raw_index in members:
+		var index: int = raw_index
+		var cur := current[index]
+		var gap := caps[index] - cur
+		if gap < 0.0:
+			gap = 0.0
+		var damper := 1.0 / (1.0 + exp(-0.25 * (gap - 2.0)))
+		var delta := growth * damper
+		if delta > gap:
+			delta = gap
+		cur += delta
+		if cur < MIN_SUB:
+			cur = MIN_SUB
+		elif cur > MAX_SUB:
+			cur = MAX_SUB
+		current[index] = cur
+
+
+static func _step_decline(current: PackedFloat64Array, floors: PackedFloat64Array,
+		members: PackedInt32Array, value: float, down_env: float) -> void:
+	var decline := BASE_DOWN * value * down_env
+	for raw_index in members:
+		var index: int = raw_index
+		var cur := current[index]
+		var floor_d := (cur - floors[index]) / 25.0
+		if floor_d < 0.0:
+			floor_d = 0.0
+		elif floor_d > 1.0:
+			floor_d = 1.0
+		var delta := decline * floor_d
+		var lowest := -(cur - MIN_SUB)
+		if delta < lowest:
+			delta = lowest
+		cur += delta
+		if cur < MIN_SUB:
+			cur = MIN_SUB
+		elif cur > MAX_SUB:
+			cur = MAX_SUB
+		current[index] = cur
+
+
+static func _snapshot(keys: PackedStringArray, values: PackedFloat64Array) -> Dictionary:
+	var out := {}
+	for index in range(keys.size()):
+		out[keys[index]] = values[index]
+	return out
+
+
+static func round_subs(float_subs: Dictionary) -> Dictionary:
+	var out := {}
+	for key in float_subs:
+		out[str(key)] = clampi(FCRatings.half_up(float(float_subs[key])), 1, FCRatings.MAX)
+	return out
+
+
+static func project_cards(subs: Dictionary, ceiling: Dictionary, floor_map: Dictionary,
+		peak_age: float, role: String, grades: Dictionary, has_mentor: bool,
+		from_age: float, to_age: float, intl_rep: int = 1, curve_seed: int = 0,
+		player_id: String = "", save_seed: int = 0, free_agent: bool = false) -> Array:
 	var out: Array = []
-	var age := from_age
-	while age <= to_age:
-		var total := 0
-		for key in current:
-			var family := DevelopmentFamilies.family_of(str(key))
-			if DevelopmentFamilies.frozen(str(key), role):
-				total += int(round(current[key]))
-				continue
-			var f_peak := family_peak(peak_age, family)
-			var value := phase(age, f_peak)
-			var cell := step_sub(float(current[key]), float(ceiling.get(key, MAX_SUB)),
-				float(floor_map.get(key, MIN_SUB)), value, up if value > 0.0 else down,
-				mentor_value, noise(curve_seed, player_id, "%.2f" % age, family, save_seed, false))
-			current[key] = cell
-			total += int(round(cell))
-		out.append({"age": age, "subs": current.duplicate()})
-		age += 1.0
+	for raw in project(subs, ceiling, floor_map, peak_age, role, grades, has_mentor,
+			from_age, to_age, curve_seed, player_id, save_seed, free_agent):
+		var point: Dictionary = raw
+		var int_subs := round_subs(point.get("subs", {}))
+		var card := FCRatings.card(int_subs, role, intl_rep)
+		out.append({"age": float(point.get("age", from_age)), "ovr": int(card["ovr"]),
+			"subs": int_subs})
 	return out

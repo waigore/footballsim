@@ -255,6 +255,16 @@ func test_the_seeded_club_priors_are_differentiated_and_floor_selective() -> voi
 		"the seeded club prior oracle reported %s" % str(report))
 
 
+func test_the_club_prior_scan_ignores_mistyped_context_fields() -> void:
+	UefaAccessConstraints.assert_on_breach = false
+	var report := UefaAccessConstraints.scan("club_priors", {"seeded_priors": {
+		"association_five": "ENG", "club_totals": [], "club_association": 7,
+		"direct": "ENG-MUN1", "weak": "ENG-BHA1", "reserve": 9}})
+	UefaAccessConstraints.assert_on_breach = true
+	assert_true(bool(report.get("ok", false)),
+		"the club prior oracle reported %s" % str(report))
+
+
 func _clear_season_ledger(season_index: int) -> void:
 	PLDatabase.execute(
 		"DELETE FROM uefa_club_coefficient WHERE season_index = ?;", [season_index])

@@ -475,6 +475,11 @@
       "cited_by": []
     },
     {
+      "id": "C-DEV-09",
+      "owner": "development",
+      "cited_by": []
+    },
+    {
       "id": "C-DUG-01",
       "owner": "dugout",
       "cited_by": []
@@ -2414,6 +2419,26 @@
     {
       "id": "C-SEED-04",
       "owner": "seed-ratings",
+      "cited_by": []
+    },
+    {
+      "id": "C-NHUB-05",
+      "owner": "news",
+      "cited_by": []
+    },
+    {
+      "id": "C-NHUB-06",
+      "owner": "news",
+      "cited_by": []
+    },
+    {
+      "id": "C-NHUB-07",
+      "owner": "news",
+      "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-13",
+      "owner": "friendlies",
       "cited_by": []
     }
   ]

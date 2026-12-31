@@ -80,23 +80,26 @@ func _clean_payload(season: Variant, dedupe: String, club: String = "C-A",
 		"season_index": season.save.season_index()}
 
 
-func test_the_registry_and_mirror_list_the_four_predicates() -> void:
+func test_the_registry_and_mirror_list_the_seven_predicates() -> void:
 	var text := FileAccess.get_file_as_string("res://data/news_constraints.json")
 	var doc: Variant = JSON.parse_string(text)
 	assert_true(doc is Dictionary, "the news registry is not JSON")
 	var ids: Array = []
 	for raw in (doc as Dictionary).get("predicates", []):
 		var entry: Dictionary = raw
-		ids.append(str(entry.get("id", "")))
-		assert_eq(str(entry.get("scope", "")), "store", "a predicate scope drifted")
+		var raw_id := str(entry.get("id", ""))
+		ids.append(raw_id)
+		assert_eq(str(entry.get("scope", "")),
+			"store" if ["C-NHUB-01", "C-NHUB-02", "C-NHUB-03", "C-NHUB-04"].has(raw_id) else "copy",
+			"a predicate scope drifted")
 		assert_eq(str(entry.get("owner", "")), "news", "a predicate owner drifted")
 		assert_eq(entry.get("tiers", []), ["A", "B"], "a predicate lost its tiers")
-	assert_eq(ids, ["C-NHUB-01", "C-NHUB-02", "C-NHUB-03", "C-NHUB-04"],
-		"the predicate ids drifted")
+	assert_eq(ids, ["C-NHUB-01", "C-NHUB-02", "C-NHUB-03", "C-NHUB-04", "C-NHUB-05",
+		"C-NHUB-06", "C-NHUB-07"], "the predicate ids drifted")
 	var page := FileAccess.get_file_as_string("res://data/news_constraints.md")
 	for raw_id in ids:
 		assert_string_contains(page, str(raw_id), "%s missing from the mirror" % str(raw_id))
-	assert_eq(NewsConstraints.SCOPES, ["store"], "the oracle scopes drifted")
+	assert_eq(NewsConstraints.SCOPES, ["store", "copy"], "the oracle scopes drifted")
 	assert_true(NewsConstraints.DEFERRED.is_empty(), "the oracle defers an id")
 	_fresh("registry")
 	var report := NewsConstraints.scan("store")
@@ -262,6 +265,9 @@ func test_a_seeded_fuzz_sequence_never_breaches_and_survives_reload() -> void:
 			var report := NewsConstraints.scan("store")
 			assert_true(bool(report.get("ok", false)),
 				"constraint breach at step %d: %s" % [step, JSON.stringify(report)])
+			var copy_report := NewsConstraints.scan("copy")
+			assert_true(bool(copy_report.get("ok", false)),
+				"copy constraint breach at step %d: %s" % [step, JSON.stringify(copy_report)])
 	assert_gt(by_key.size(), 0, "the fuzz wrote no article")
 	var rows := PLDatabase.rows("SELECT * FROM news_article ORDER BY id;")
 	var before_reload := JSON.stringify(rows, "", true)
@@ -275,3 +281,57 @@ func test_a_seeded_fuzz_sequence_never_breaches_and_survives_reload() -> void:
 		"the reloaded store breached a predicate")
 	assert_false(ids.is_empty(), "the fuzz kept no ids")
 	reopened.close()
+
+
+func test_the_copy_oracle_passes_ingested_stories_with_full_sagas() -> void:
+	var season = _fresh("copy")
+	var date := str(season.save.current_date())
+	var facts := NewsIngestFacts.blank()
+	facts["player_name"] = "Saga Player"
+	facts["from_club_name"] = "Seller FC"
+	facts["to_club_name"] = "Buyer FC"
+	facts["fee"] = 5_900_000
+	NewsIngestFacts.seal(facts, "transfers", "signed", date)
+	var first := {"category": "transfers", "kind": "interest_open", "date": "2026-01-01",
+		"dedupe": "copy-saga|1", "facts": facts.duplicate(true), "saga_key": "war|copy1",
+		"ref_kind": "war", "ref_id": "copy1", "visual_kind": "transfer",
+		"season_index": season.save.season_index()}
+	first["facts"]["kind"] = "interest_open"
+	var first_id := NewsStore.ingest(first)
+	assert_gt(first_id, 0, "the opening saga article was refused")
+	var second_facts := facts.duplicate(true)
+	second_facts["kind"] = "signed"
+	NewsIngestFacts.seal(second_facts, "transfers", "signed", date)
+	var second_id := NewsStore.ingest({"category": "transfers", "kind": "signed",
+		"date": date, "dedupe": "copy-saga|2", "facts": second_facts, "saga_key": "war|copy1",
+		"ref_kind": "war", "ref_id": "copy1", "visual_kind": "transfer",
+		"season_index": season.save.season_index()})
+	assert_gt(second_id, 0, "the closing saga article was refused")
+	var report := NewsConstraints.scan("copy")
+	assert_true(bool(report.get("ok", false)),
+		"the clean copy oracle failed: %s" % JSON.stringify(report))
+	var out := NewsCopy.compose(PLDatabase.row(
+		"SELECT * FROM news_article WHERE id = ?;", [second_id]), PLDatabase.rows(
+		"SELECT * FROM news_article WHERE saga_key = ? ORDER BY date ASC, id ASC;",
+		["war|copy1"]))
+	var timeline: Array = out.get("timeline", [])
+	assert_eq(timeline.size(), 2, "the copy oracle saga timeline shrank")
+	assert_true(bool((timeline[1] as Dictionary).get("current", false)),
+		"the newest stage was not current")
+	var bad_facts := _clean_payload(season, "copy-plant|1", "C-A", "P-A", "signed")
+	(bad_facts["facts"] as Dictionary)["player_name"] = "bad_name"
+	var bad_id := NewsStore.ingest(bad_facts)
+	assert_gt(bad_id, 0, "the bad text article was refused")
+	var bad_report := NewsConstraints.scan("copy")
+	assert_true(_breached(bad_report, "C-NHUB-06"), "a raw code leaked through the copy")
+	PLDatabase.execute("UPDATE news_article SET facts_json = ? WHERE id = ?;",
+		[JSON.stringify(_clean_payload(season, "copy-plant|1", "C-A", "P-A", "signed")["facts"],
+			"", true), bad_id])
+	assert_true(bool(NewsConstraints.scan("copy").get("ok", false)),
+		"restoring the bad text did not clear the copy oracle")
+	assert_true(NewsConstraints._bad_text(""), "an empty text passed the bad token check")
+	assert_true(NewsConstraints._bad_text("null"), "a null token passed the bad token check")
+	assert_true(NewsConstraints._bad_text("a_b"), "a raw code passed the bad token check")
+	assert_true(NewsConstraints._bad_text("a  b"), "double spaces passed the bad token check")
+	assert_false(NewsConstraints._bad_text("A clean sentence."),
+		"a clean sentence failed the bad token check")

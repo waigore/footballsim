@@ -28,6 +28,27 @@
       "tiers": ["A", "B"],
       "scope": "store",
       "owner": "news"
+    },
+    {
+      "id": "C-NHUB-05",
+      "text": "NewsCopy.compose(article, stages) returns the complete output contract with a non-empty headline, a non-empty deck and body.size() >= 3 for every article category; repeated calls and save/load return byte-identical JSON; the global RNG state is unchanged before and after the call.",
+      "tiers": ["A", "B"],
+      "scope": "copy",
+      "owner": "news"
+    },
+    {
+      "id": "C-NHUB-06",
+      "text": "No generated string (headline, deck, any body paragraph, any Key Facts label/value or any timeline text) contains \"<null>\", \"null\", \"None\", an empty string, or a raw snake_case reason code; every proper name and number in the copy appears in the article's facts_json (or is a static template word).",
+      "tiers": ["A", "B"],
+      "scope": "copy",
+      "owner": "news"
+    },
+    {
+      "id": "C-NHUB-07",
+      "text": "A transfer saga's timeline contains every news_article row sharing that saga_key exactly once, in (date ASC, id ASC) order, with no 5-stage cap, and every stage expresses seller → buyer (from the snapshot's seller club to the snapshot's buyer club).",
+      "tiers": ["A", "B"],
+      "scope": "copy",
+      "owner": "news"
     }
   ]
 }
