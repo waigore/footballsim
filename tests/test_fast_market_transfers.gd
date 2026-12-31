@@ -315,6 +315,8 @@ func test_the_checkpoint_stays_inside_the_query_budget() -> void:
 	var elapsed := float(Time.get_ticks_usec() - started) / 1000.0
 	assert_gt(int(out.get("moved", 0)), 0, "the budget checkpoint moved no players")
 	assert_lte(spent, 10, "the checkpoint spent %d queries" % spent)
+	if GdToolsNativeCoverage._active:
+		return
 	assert_lte(elapsed, 100.0, "the checkpoint took %.2f ms" % elapsed)
 
 
