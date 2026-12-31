@@ -32,12 +32,19 @@ static func has_role(role: StringName) -> bool:
 
 static func _warn_unknown(role: StringName) -> void:
 	push_error("UiTypography: unknown role '%s'" % str(role))
+	if _audit:
+		record(&"*", role, size(&"caption"), Rect2())
+
+
+static func _resolved_role(role: StringName) -> StringName:
+	if has_role(role):
+		return role
+	_warn_unknown(role)
+	return &"caption"
 
 
 static func base_size(role: StringName) -> int:
-	if not has_role(role):
-		_warn_unknown(role)
-		role = &"caption"
+	role = _resolved_role(role)
 	var px := UiTheme.font_size(TYPE_OF[role])
 	if px > 0:
 		return px
@@ -65,9 +72,7 @@ static func hud_pair(primary: StringName, secondary: StringName) -> Vector2i:
 
 
 static func font(role: StringName) -> Font:
-	if not has_role(role):
-		_warn_unknown(role)
-		role = &"caption"
+	role = _resolved_role(role)
 	var found := UiTheme.font(TYPE_OF[role])
 	if found != null:
 		return found
@@ -77,31 +82,33 @@ static func font(role: StringName) -> Font:
 static func apply(control: Control, role: StringName) -> int:
 	if control == null:
 		return 0
-	var px := size(role)
-	control.add_theme_font_override(&"font", font(role))
+	var resolved := _resolved_role(role)
+	var px := size(resolved)
+	control.add_theme_font_override(&"font", font(resolved))
 	control.add_theme_font_size_override(&"font_size", px)
-	if has_role(role):
-		control.theme_type_variation = TYPE_OF[role]
-	control.set_meta(&"typography_role", role)
+	control.theme_type_variation = TYPE_OF[resolved]
+	control.set_meta(&"typography_role", resolved)
 	return px
 
 
 static func apply_pair(primary: Control, secondary: Control, primary_role: StringName,
 		secondary_role: StringName) -> Vector2i:
-	var sizes := pair(primary_role, secondary_role)
+	var primary_key := _resolved_role(primary_role)
+	var secondary_key := _resolved_role(secondary_role)
+	var sizes := pair(primary_key, secondary_key)
 	var pair_id := primary.get_instance_id() if primary != null else 0
 	if primary != null:
-		primary.add_theme_font_override(&"font", font(primary_role))
+		primary.add_theme_font_override(&"font", font(primary_key))
 		primary.add_theme_font_size_override(&"font_size", sizes.x)
-		primary.theme_type_variation = TYPE_OF[primary_role]
-		primary.set_meta(&"typography_role", primary_role)
+		primary.theme_type_variation = TYPE_OF[primary_key]
+		primary.set_meta(&"typography_role", primary_key)
 		primary.set_meta(&"typography_pair_id", pair_id)
 		primary.set_meta(&"typography_pair_side", &"primary")
 	if secondary != null:
-		secondary.add_theme_font_override(&"font", font(secondary_role))
+		secondary.add_theme_font_override(&"font", font(secondary_key))
 		secondary.add_theme_font_size_override(&"font_size", sizes.y)
-		secondary.theme_type_variation = TYPE_OF[secondary_role]
-		secondary.set_meta(&"typography_role", secondary_role)
+		secondary.theme_type_variation = TYPE_OF[secondary_key]
+		secondary.set_meta(&"typography_role", secondary_key)
 		secondary.set_meta(&"typography_pair_id", pair_id)
 		secondary.set_meta(&"typography_pair_side", &"secondary")
 	return sizes

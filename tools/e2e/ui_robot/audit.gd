@@ -1041,8 +1041,10 @@ static func check_typography_records(screen_id: String, viewport: Rect2,
 	var floor_px: int = ChromeDensity.hud_min_units() if hud else ChromeDensity.min_units()
 	var recs: Array = []
 	for rec in UiTypography.records():
-		if rec is Dictionary and StringName(rec.get("surface", &"")) == surface:
-			recs.append(rec)
+		if rec is Dictionary:
+			var rec_surface := StringName(rec.get("surface", &""))
+			if rec_surface == surface or rec_surface == &"*":
+				recs.append(rec)
 	if hud and screen_id.begins_with("match-hud") and recs.is_empty():
 		out.append(make_finding(screen_id, "typography_hud_missing", screen_id,
 			"match HUD painted no typography records"))

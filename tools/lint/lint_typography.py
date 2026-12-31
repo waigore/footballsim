@@ -17,10 +17,12 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import re
 import subprocess
 import sys
+import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -52,6 +54,13 @@ ART_EXEMPTIONS = {
     "scripts/ui/custom_club_crest.gd": {"_rebuild"},
 }
 
+PAINTER_EXEMPTIONS: dict[str, set[str] | None] = {
+    CANONICAL: None,
+    "scripts/ui/hud_chrome.gd": {"text_px"},
+    "scripts/ui/hud_primitives.gd": {"text_px"},
+    "scripts/ui/wiki_text.gd": {"style"},
+}
+
 HELPER_ARGS: dict[str, set[int]] = {}
 
 
@@ -67,6 +76,10 @@ for _k, _i in {
     "HudPrimitives.text": 3, "HudPrimitives.text_c": 4, "HudPrimitives.text_r": 4,
     "HudPrimitives.wordmark": 2, "HudPrimitives.wordmark_span": 0,
     "HudPrimitives.wordmark_c": 3, "HudPrimitives.text_px": 3,
+    "HudChrome.text": 3, "HudChrome.text_c": 4, "HudChrome.text_r": 4,
+    "HudChrome.wordmark": 2, "HudChrome.text_px": 3,
+    "HudPaint.text": 3, "HudPaint.text_c": 4, "HudPaint.text_r": 4,
+    "HudPaint.wordmark": 2, "HudPaint.text_px": 3,
     "WikiText.new_label": 0, "WikiText.label": 2, "WikiText.wrapped": 2,
     "WikiText.style": 1, "WikiText.width": 2, "WikiText.fit": 2,
     "WikiText.ascent": 1,
@@ -90,6 +103,7 @@ for _k, _idx in {
     "ChromeRhythm.plate_w": (2,), "ChromeRhythm.fit": (2,),
     "ChromeRhythm.chip": (2,),
     "UiTypography.pair": (0, 1), "UiTypography.hud_pair": (0, 1),
+    "UiTypography.apply_pair": (2, 3),
 }.items():
     _helper(_k, *_idx)
 
@@ -125,14 +139,14 @@ def _line_of(text: str, offset: int) -> int:
     return text.count("\n", 0, offset) + 1
 
 
-def _function_spans(text: str) -> dict[str, tuple[int, int]]:
+def _function_ranges(text: str) -> list[tuple[str, int, int]]:
     lines = text.splitlines()
     heads: list[tuple[str, int, int]] = []
     for idx, line in enumerate(lines, start=1):
         m = FUNC_HEAD_RE.match(line)
         if m:
             heads.append((m.group(2), idx, len(m.group(1).expandtabs(4))))
-    spans: dict[str, tuple[int, int]] = {}
+    ranges: list[tuple[str, int, int]] = []
     for name, start, indent in heads:
         end = len(lines)
         for j in range(start, len(lines)):
@@ -143,8 +157,29 @@ def _function_spans(text: str) -> dict[str, tuple[int, int]]:
             if ind <= indent:
                 end = j
                 break
-        spans[name] = (start, end)
-    return spans
+        ranges.append((name, start, end))
+    return ranges
+
+
+def _scope_index(ranges: list[tuple[str, int, int]], line: int) -> int:
+    best = -1
+    best_span = 0
+    for idx, (_name, start, end) in enumerate(ranges):
+        if start <= line <= end:
+            span = end - start
+            if best == -1 or span < best_span:
+                best = idx
+                best_span = span
+    return best
+
+
+ASSIGN_RE = re.compile(
+    r"(?m)^[ \t]*(?:var\s+|const\s+)?([A-Za-z_]\w*)\s*(?::[^=\n]+)?(?::=|=)\s*([^\n]+)$"
+)
+TYPED_RECEIVER_RE = re.compile(r"\b([A-Za-z_]\w*)\s*:\s*([A-Z][A-Za-z0-9_]*)\b")
+NEW_RECEIVER_RE = re.compile(
+    r"\b(?:var|const)\s+([A-Za-z_]\w*)\s*(?::=|=)\s*([A-Z][A-Za-z0-9_]*)\.new\b"
+)
 
 
 def _extract_args(text: str, open_idx: int) -> list[tuple[str, int]]:
@@ -206,42 +241,114 @@ def _classify_role_arg(arg: str, numeric_names: set[str]) -> str | None:
     return "raw_size" if _has_numeric(s) else None
 
 
-def _raw_size_expr(arg: str, numeric_names: set[str]) -> bool:
+def _tokens(expr: str) -> set[str]:
+    stripped = re.sub(r'"(?:\\.|[^"\\])*"', '""', expr)
+    stripped = re.sub(r"'(?:\\.|[^'\\])*'", "''", stripped)
+    return set(re.findall(r"[A-Za-z_]\w*", stripped))
+
+
+def _safe_rhs(rhs: str, safe: set[str]) -> bool:
+    if "UiTypography." in rhs:
+        return True
+    if _has_numeric(rhs):
+        return False
+    return bool(_tokens(rhs) & safe)
+
+
+def _scope_safe_names(text: str,
+                      ranges: list[tuple[str, int, int]]) -> dict[int, set[str]]:
+    assigns: dict[int, list[tuple[str, str]]] = {}
+    for m in ASSIGN_RE.finditer(text):
+        line = _line_of(text, m.start())
+        scope = _scope_index(ranges, line)
+        assigns.setdefault(scope, []).append((m.group(1), m.group(2)))
+    out: dict[int, set[str]] = {}
+    for scope, rows in assigns.items():
+        safe: set[str] = set()
+        changed = True
+        while changed:
+            changed = False
+            for name, rhs in rows:
+                if name in safe:
+                    continue
+                if _safe_rhs(rhs, safe):
+                    safe.add(name)
+                    changed = True
+        out[scope] = safe
+    return out
+
+
+def _receiver_types(text: str) -> dict[str, set[str]]:
+    known = {key.split(".", 1)[0] for key in HELPER_ARGS}
+    found: dict[str, set[str]] = {}
+
+    def add(name: str, cls_name: str) -> None:
+        if cls_name in known:
+            found.setdefault(name, set()).add(cls_name)
+
+    for m in TYPED_RECEIVER_RE.finditer(text):
+        add(m.group(1), m.group(2))
+    for m in NEW_RECEIVER_RE.finditer(text):
+        add(m.group(1), m.group(2))
+    return found
+
+
+def _raw_size_expr(arg: str, numeric_names: set[str],
+                   safe_names: set[str] | frozenset[str] = frozenset()) -> bool:
     s = arg.strip()
-    if not s or s.startswith("UiTypography."):
+    if not s or "UiTypography." in s:
         return False
     if "ChromeDensity." in s:
         return False
     if NUM_RE.match(s):
         return True
+    if _string_literal(s) is not None:
+        return False
     if re.fullmatch(r"[A-Za-z_]\w*", s):
-        return s in numeric_names
-    return _has_numeric(s)
+        return s in numeric_names or s not in safe_names
+    if not _has_numeric(s) and _tokens(s) & safe_names:
+        return False
+    return True
 
 
 def scan_gd(rel: str, text: str) -> dict[str, int]:
     counts = {key: 0 for key in RULE_KEYS}
-    exempt_funcs = ART_EXEMPTIONS.get(rel, set())
-    spans = _function_spans(text) if exempt_funcs else {}
+    painter_all = rel in PAINTER_EXEMPTIONS and PAINTER_EXEMPTIONS[rel] is None
+    painter_funcs = set(PAINTER_EXEMPTIONS.get(rel) or set())
+    exempt_funcs = set(ART_EXEMPTIONS.get(rel, set())) | painter_funcs
+    ranges = _function_ranges(text)
 
     def exempted(line: int) -> bool:
-        for name in exempt_funcs:
-            span = spans.get(name)
-            if span is not None and span[0] <= line <= span[1]:
+        if painter_all:
+            return True
+        if not exempt_funcs:
+            return False
+        for name, start, end in ranges:
+            if name in exempt_funcs and start <= line <= end:
                 return True
         return False
 
     numeric_names = {m.group(1) for m in CONST_NUM_RE.finditer(text)}
+    safe_by_scope = _scope_safe_names(text, ranges)
+    receivers = _receiver_types(text)
+
+    def safe_for(line: int) -> set[str]:
+        scope = _scope_index(ranges, line)
+        return set(safe_by_scope.get(scope, set())) | set(safe_by_scope.get(-1, set()))
 
     for m in CALL_RE.finditer(text):
         key = f"{m.group(1)}.{m.group(2)}"
-        if key == "UiTypography.pair" or key == "UiTypography.hud_pair":
-            indices = (0, 1)
-        else:
-            found = HELPER_ARGS.get(key)
-            if found is None:
+        found = HELPER_ARGS.get(key)
+        if found is None:
+            candidates = [
+                f"{cls_name}.{m.group(2)}"
+                for cls_name in receivers.get(m.group(1), set())
+                if f"{cls_name}.{m.group(2)}" in HELPER_ARGS
+            ]
+            if len(candidates) != 1:
                 continue
-            indices = tuple(sorted(found))
+            found = HELPER_ARGS[candidates[0]]
+        indices = tuple(sorted(found))
         args = _extract_args(text, m.end() - 1)
         for idx in indices:
             if idx >= len(args):
@@ -262,16 +369,18 @@ def scan_gd(rel: str, text: str) -> dict[str, int]:
             if size_idx >= len(args):
                 continue
             arg, off = args[size_idx]
-            if exempted(_line_of(text, off)):
+            line = _line_of(text, off)
+            if exempted(line):
                 continue
-            if _raw_size_expr(arg, numeric_names):
+            if _raw_size_expr(arg, numeric_names, safe_for(line)):
                 counts["raw_size"] += 1
 
     for m in re.finditer(r"(?m)\.font_size\s*=\s*([^\n]+)", text):
         arg = m.group(1)
-        if exempted(_line_of(text, m.start())):
+        line = _line_of(text, m.start())
+        if exempted(line):
             continue
-        if _raw_size_expr(arg, numeric_names):
+        if _raw_size_expr(arg, numeric_names, safe_for(line)):
             counts["raw_size"] += 1
 
     for line_no, line in enumerate(text.splitlines(), start=1):
@@ -439,6 +548,52 @@ def iter_scope_files() -> list[str]:
     return sorted(set(paths))
 
 
+def in_scope_path(rel: str) -> bool:
+    if rel == THEME_REL:
+        return True
+    if rel.endswith(".gd") and any(rel.startswith(p) for p in GD_SCOPE_PREFIXES):
+        return True
+    if rel.endswith((".tscn", ".tres")) \
+            and any(rel.startswith(p) for p in SCENE_SCOPE_PREFIXES):
+        return True
+    return False
+
+
+def base_tree_counts(base_ref: str) -> dict[str, dict[str, int]] | None:
+    roots = sorted(set(GD_SCOPE_PREFIXES + SCENE_SCOPE_PREFIXES + (THEME_REL,)))
+    try:
+        archive = subprocess.check_output(
+            ["git", "archive", base_ref, "--", *roots],
+            cwd=ROOT, stderr=subprocess.DEVNULL, timeout=60,
+        )
+        files: dict[str, str] = {}
+        with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as tar:
+            for member in tar.getmembers():
+                if not member.isfile() or not in_scope_path(member.name):
+                    continue
+                handle = tar.extractfile(member)
+                if handle is not None:
+                    files[member.name] = handle.read().decode("utf-8", errors="replace")
+    except (OSError, subprocess.SubprocessError, tarfile.TarError):
+        return None
+    if not files:
+        return None
+    counts, _theme_fails = scan_files(files)
+    return counts
+
+
+def effective_base_allowlist(base_ref: str) -> object:
+    base = base_allowlist(base_ref)
+    if not isinstance(base, dict) or "entries" not in base:
+        return base
+    scanned = base_tree_counts(base_ref)
+    if scanned is None:
+        return base
+    effective = dict(base)
+    effective["entries"] = {path: dict(counts) for path, counts in scanned.items()}
+    return effective
+
+
 def scan_files(files: dict[str, str]) -> tuple[dict[str, dict[str, int]], list[str]]:
     counts: dict[str, dict[str, int]] = {}
     theme_fails: list[str] = []
@@ -550,9 +705,28 @@ def self_test() -> int:
         "const": 'const S := 12\nUiChrome.text(self, V, "y", S)\n',
         "draw": 'draw_string(font, V, "x", 0, -1, 10, color)\n',
         "excess": 'ChromeRhythm.row_baseline(10.0, font, CHIP_SIZE - 3)\n',
+        "hud_paint": 'func bar(p: HudPaint) -> void:\n\tp.text(c, V, "x", 30, color)\n',
+        "hud_paint_alloc": 'var p := HudPaint.new()\np.text_c(c, 0.0, 0.0, "x", 12, color)\n',
+        "hud_chrome_px": 'HudChrome.text_px(c, V, "x", 8)\n',
+        "hud_paint_px": 'HudPaint.text_px(c, V, "x", 8)\n',
+        "var_override": 'func bar(px: int) -> void:\n\tlabel.add_theme_font_size_override("font_size", px)\n',
+        "var_draw": 'func bar(size: int) -> void:\n\tc.draw_string(font, V, "x", 0, -1, size, color)\n',
     }
     for name, src in raw_samples.items():
         expect(f"raw_size {name} not caught", scan_gd("scripts/ui/sample.gd", src)["raw_size"] > 0)
+
+    derived = (
+        'func bar() -> void:\n'
+        '\tvar px := UiTypography.size(&"body")\n'
+        '\tlabel.add_theme_font_size_override("font_size", px)\n'
+    )
+    expect("derived variable flagged", scan_gd("scripts/ui/sample.gd", derived)["raw_size"] == 0)
+
+    painter_body = 'func text_px(font: Font, px: int) -> void:\n\tc.draw_string(font, V, "x", 0, -1, px, color)\n'
+    expect("canonical painter exemption missed",
+           scan_gd("scripts/ui/hud_chrome.gd", painter_body)["raw_size"] == 0)
+    expect("canonical painter exemption leaked",
+           scan_gd("scripts/ui/sample.gd", painter_body)["raw_size"] == 1)
 
     bypass_samples = {
         "density": "ChromeDensity.read_size(10)\n",
@@ -664,7 +838,7 @@ def main(argv: list[str] | None = None) -> int:
             allow = {"error": str(error)}
     else:
         allow = {"version": 1, "entries": {}, "runtime_screens": []}
-    base = base_allowlist(args.base) if args.base else None
+    base = effective_base_allowlist(args.base) if args.base else None
     fails.extend(check_tree(counts, allow, set(files.keys()), base))
     if fails:
         print("typography lint failures:", file=sys.stderr)
