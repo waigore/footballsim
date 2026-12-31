@@ -81,6 +81,7 @@ static func _curve(parent: Control, row: Dictionary, palette: Dictionary) -> voi
 		if bool(palette.get("themed", false)) else WikiRowPaint.accent(row, WikiRowPaint.fill())
 	var room: Vector2 = parent.size
 	var mini := bool(row.get("mini", false))
+	var potential := int(row.get("potential", 0))
 	var y_min := int(row.get("y_min", 0))
 	var y_max := maxi(int(row.get("y_max", 100)), y_min + 1)
 	var age_min := float(row.get("age_min", 16.0))
@@ -92,7 +93,7 @@ static func _curve(parent: Control, row: Dictionary, palette: Dictionary) -> voi
 			WikiRowPaint.text(parent, "Title", 10, true, ink, title,
 				Vector2(0.0, 12.0), room.x)
 	else:
-		legend_bottom = _legend(parent, room.x, accent)
+		legend_bottom = _legend(parent, room.x, accent, potential > 0)
 	WikiRowPaint.text(parent, "OvrCaption", 10, true, dim, "OVR",
 		Vector2(0.0, legend_bottom + 11.0), 26.0)
 	var plot_top := legend_bottom + 20.0
@@ -107,6 +108,11 @@ static func _curve(parent: Control, row: Dictionary, palette: Dictionary) -> voi
 		plot.position, Vector2(plot.end.x, plot.position.y), 1.0)
 	WikiText.segment(parent, "T2", Color(1, 1, 1, 0.05),
 		Vector2(plot.position.x, plot.end.y), plot.end, 1.0)
+	var pot_y := 0.0
+	if not mini and potential > 0:
+		pot_y = plot.position.y + plot.size.y * (1.0 - clampf(
+			(float(potential) - float(y_min)) / float(y_max - y_min), 0.0, 1.0))
+		_ceiling(parent, plot, pot_y, gold)
 	var axis_y: float = room.y - 5.0
 	WikiRowPaint.text(parent, "AgeLo", 10, true, dim, "%d" % int(age_min),
 		Vector2(plot.position.x, axis_y), 30.0)
@@ -143,15 +149,77 @@ static func _curve(parent: Control, row: Dictionary, palette: Dictionary) -> voi
 		else:
 			WikiRowPaint.text(parent, "NowLabel", 11, true, gold,
 				str(int(current[1])), Vector2(cx + 7.0, cy + 4.0), 34.0)
+	if not mini and potential > 0:
+		_potential_marker(parent, plot, potential, pot_y, gold)
 
 
-static func _legend(parent: Control, width: float, accent: Color) -> float:
+static func _ceiling(parent: Control, plot: Rect2, pot_y: float, gold: Color) -> void:
+	var ink := Color(gold.r, gold.g, gold.b, 0.32)
+	var x := plot.position.x
+	var index := 0
+	while x < plot.end.x - 0.0001:
+		var step := minf(3.0, plot.end.x - x)
+		WikiText.segment(parent, "PotentialLine%d" % index, ink,
+			Vector2(x, pot_y), Vector2(x + step, pot_y), 1.0)
+		index += 1
+		x += 7.0
+
+
+static func _potential_marker(parent: Control, plot: Rect2, potential: int, pot_y: float,
+		gold: Color) -> void:
+	var peak := parent.get_node_or_null("Peak") as Control
+	var now := parent.get_node_or_null("NowLabel") as Control
+	var peak_rect := peak.get_rect().grow(2.0) if peak != null else Rect2()
+	var now_rect := now.get_rect().grow(2.0) if now != null else Rect2()
+	_place_potential_label(parent, plot, potential, pot_y, gold, peak_rect, now_rect)
+
+
+static func _place_potential_label(parent: Control, plot: Rect2, potential: int,
+		pot_y: float, gold: Color, peak_rect: Rect2, now_rect: Rect2) -> void:
+	var ink := Color(gold.r, gold.g, gold.b, 0.82)
+	var text := "POT %d" % potential
+	var label := WikiText.label(parent, "PotentialLabel", 10, true, ink)
+	var width := WikiText.width(UiTheme.bold(), text, 10)
+	var ascent := WikiText.ascent(label, 10)
+	var height := 14.0
+	var above := pot_y - 3.0
+	var below := pot_y + 11.0
+	var above_fits := above - ascent >= plot.position.y \
+		and above - ascent + height <= plot.end.y
+	var baselines: Array = [above, below] if above_fits else [below, above]
+	var right := plot.end.x - 2.0
+	var left := plot.position.x + 4.0
+	var slots: Array = [
+		{"right": right, "baseline": baselines[0]},
+		{"right": right, "baseline": baselines[1]},
+		{"left": left, "baseline": baselines[0]},
+		{"left": left, "baseline": baselines[1]},
+	]
+	for raw in slots:
+		var slot: Dictionary = raw
+		if slot.has("right"):
+			WikiText.right(label, text, float(slot["right"]), float(slot["baseline"]))
+		else:
+			WikiText.fill(label, text,
+				Vector2(float(slot["left"]), float(slot["baseline"])), width)
+		var rect := Rect2(label.position, label.size)
+		if rect.position.x >= plot.position.x and rect.end.x <= plot.end.x \
+				and rect.position.y >= plot.position.y and rect.end.y <= plot.end.y \
+				and not rect.intersects(peak_rect) and not rect.intersects(now_rect):
+			return
+	label.free()
+
+
+static func _legend(parent: Control, width: float, accent: Color,
+		has_potential: bool = false) -> float:
 	var items := [
 		{"kind": "solid", "text": "HISTORY"},
 		{"kind": "dash", "text": "PROJECTION"},
 		{"kind": "dot", "text": "NOW"},
 		{"kind": "tick", "text": "PEAK"},
 	]
+	if has_potential:
+		items.append({"kind": "ceiling", "text": "POTENTIAL"})
 	var font: Font = UiTheme.bold()
 	var dim := UiTheme.color(&"dim")
 	var gold := UiTheme.color(&"gold")
@@ -184,6 +252,12 @@ static func _legend(parent: Control, width: float, accent: Color) -> float:
 			"tick":
 				WikiText.block(parent, key, tick_ink,
 					Vector2(x + 6.5, baseline - 11.0), Vector2(1.0, 11.0))
+			"ceiling":
+				var ceiling_ink := Color(gold.r, gold.g, gold.b, 0.72)
+				WikiText.block(parent, key + "A", ceiling_ink,
+					Vector2(x, baseline - 4.0), Vector2(4.0, 1.0))
+				WikiText.block(parent, key + "B", ceiling_ink,
+					Vector2(x + 8.0, baseline - 4.0), Vector2(4.0, 1.0))
 		WikiRowPaint.text(parent, "Legend%d" % i, 10, true, dim, text,
 			Vector2(x + swatch + 4.0, baseline), text_w + 4.0)
 		x += item_w + 12.0

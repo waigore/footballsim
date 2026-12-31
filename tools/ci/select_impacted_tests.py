@@ -81,6 +81,10 @@ STATIC_FILES = {
     "tests/check_poisson_agreement.gd": POISSON_SUITES,
     "tests/impact_map.toml": IMPACT_SUITES,
     "tests/check_poisson_agreement.gd.uid": POISSON_SUITES,
+    "ui/themes/footballsim.tres": (
+        "tests/test_ui_theme.gd",
+        "tests/test_ui_typography.gd",
+    ),
 }
 STATIC_PREFIXES = (
     ("addons/", MISC_SUITES),

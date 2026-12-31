@@ -835,3 +835,242 @@ static func check_flow_health(screen_id: String, busy_stuck: bool, detail: Strin
 	return [make_finding(
 		screen_id, "flow_stall", screen_id,
 		detail if not detail.is_empty() else "screen stalled in busy/loading state")]
+
+
+static var _typo_exempt: Dictionary = {}
+static var _typo_exempt_loaded := false
+
+
+static func load_typography_exempt() -> Dictionary:
+	if _typo_exempt_loaded:
+		return _typo_exempt
+	_typo_exempt_loaded = true
+	var f := FileAccess.open("res://data/typography_allowlist.json", FileAccess.READ)
+	if f == null:
+		return _typo_exempt
+	var parsed = JSON.parse_string(f.get_as_text())
+	f.close()
+	if parsed is Dictionary:
+		var list = parsed.get("runtime_screens", [])
+		if list is Array:
+			for sid in list:
+				_typo_exempt[str(sid)] = true
+	return _typo_exempt
+
+
+static func is_typography_exempt(screen_id: String) -> bool:
+	return load_typography_exempt().has(screen_id)
+
+
+static func reset_typography_exempt_for_tests() -> void:
+	_typo_exempt = {}
+	_typo_exempt_loaded = false
+
+
+static func _is_text_control(c: Control) -> bool:
+	return c is Label or c is Button or c is LinkButton or c is LineEdit \
+		or c is TextEdit or c is RichTextLabel
+
+
+static func _control_text(c: Control) -> String:
+	if c is LineEdit:
+		var le: LineEdit = c
+		return (le.text + le.placeholder_text).strip_edges()
+	if c is TextEdit:
+		var te: TextEdit = c
+		return (te.text + te.placeholder_text).strip_edges()
+	if c is RichTextLabel:
+		return (c as RichTextLabel).text.strip_edges()
+	if c is Label:
+		return (c as Label).text.strip_edges()
+	if c is Button:
+		return (c as Button).text.strip_edges()
+	if c is LinkButton:
+		return (c as LinkButton).text.strip_edges()
+	return ""
+
+
+static func _control_ink_rect(c: Control) -> Dictionary:
+	var r := c.get_global_rect()
+	var txt := _control_text(c)
+	if txt.is_empty() or r.size.x <= 0.5 or r.size.y <= 0.5:
+		return {"ok": false, "rect": Rect2()}
+	if c is Label:
+		var lbl: Label = c
+		if lbl.autowrap_mode != TextServer.AUTOWRAP_OFF:
+			return {"ok": true, "rect": r}
+		var font := lbl.get_theme_font(&"font")
+		var fsize := lbl.get_theme_font_size(&"font_size")
+		if fsize <= 0:
+			fsize = 16
+		if font == null:
+			return {"ok": true, "rect": r}
+		var font_w := font.get_string_size(lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x
+		var font_h := font.get_height(fsize)
+		var clipped := lbl.clip_text
+		if lbl.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING:
+			clipped = true
+		var tw := minf(r.size.x, font_w) if clipped else font_w
+		var x0 := r.position.x
+		if lbl.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+			x0 = r.end.x - tw
+		elif lbl.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER:
+			x0 = r.position.x + (r.size.x - tw) * 0.5
+		var y0 := r.position.y
+		if lbl.vertical_alignment == VERTICAL_ALIGNMENT_BOTTOM:
+			y0 = r.end.y - font_h
+		elif lbl.vertical_alignment == VERTICAL_ALIGNMENT_CENTER:
+			y0 = r.position.y + (r.size.y - font_h) * 0.5
+		return {"ok": true, "rect": Rect2(Vector2(x0, y0), Vector2(tw, font_h))}
+	return {"ok": true, "rect": r}
+
+
+static func _nearest_panel_rect(c: Control) -> Rect2:
+	var p := c.get_parent()
+	while p != null:
+		if p is Panel or p is PanelContainer:
+			var pc: Control = p
+			if pc.visible:
+				return pc.get_global_rect()
+			return Rect2()
+		p = p.get_parent()
+	return Rect2()
+
+
+static func _control_locator(c: Control) -> String:
+	return "%s/%s" % [str(c.get_parent().name) if c.get_parent() != null else "", str(c.name)]
+
+
+static func check_typography(screen_id: String, root_control: Control,
+		surface: StringName = &"chrome") -> Array:
+	var out: Array = []
+	if root_control == null or is_typography_exempt(screen_id):
+		return out
+	var hud: bool = surface == &"hud"
+	var allowed: Array = UiTypography.allowed_hud_sizes() if hud else UiTypography.allowed_sizes()
+	var floor_px: int = ChromeDensity.hud_min_units() if hud else ChromeDensity.min_units()
+	var controls: Array = []
+	_collect_controls(root_control, controls)
+	var ink_rows: Array = []
+	var pairs: Dictionary = {}
+	for c in controls:
+		if not (c is Control) or not _is_text_control(c):
+			continue
+		var ctrl: Control = c
+		if _control_text(ctrl).is_empty():
+			continue
+		var loc := _control_locator(ctrl)
+		var px: int = ctrl.get_theme_font_size(&"font_size")
+		if px <= 0 or px < floor_px or not allowed.has(px):
+			out.append(make_finding(screen_id, "typography_size", loc,
+				"font size %d is outside the allowed set (floor %d)" % [px, floor_px]))
+		var role: StringName = &""
+		if ctrl.has_meta(&"typography_role"):
+			role = StringName(ctrl.get_meta(&"typography_role"))
+		var paired: bool = ctrl.has_meta(&"typography_pair_id")
+		if role == &"" or not UiTypography.has_role(role):
+			out.append(make_finding(screen_id, "typography_role", loc,
+				"text control is missing a known typography role"))
+		elif not paired:
+			var want: int = UiTypography.hud_size(role) if hud else UiTypography.size(role)
+			if want != px:
+				out.append(make_finding(screen_id, "typography_role", loc,
+					"role %s resolves to %d but the control paints %d" % [str(role), want, px]))
+		if paired:
+			var pid := str(ctrl.get_meta(&"typography_pair_id"))
+			var side := str(ctrl.get_meta(&"typography_pair_side"))
+			if not pairs.has(pid):
+				pairs[pid] = {}
+			(pairs[pid] as Dictionary)[side] = {"px": px, "loc": loc}
+		var ink := _control_ink_rect(ctrl)
+		if bool(ink.get("ok", false)):
+			var ir: Rect2 = ink["rect"]
+			var cr := ctrl.get_global_rect()
+			if ir.position.x < cr.position.x - OVERLAP_EPS or ir.end.x > cr.end.x + OVERLAP_EPS \
+					or ir.position.y < cr.position.y - OVERLAP_EPS \
+					or ir.end.y > cr.end.y + OVERLAP_EPS:
+				out.append(make_finding(screen_id, "typography_clipped", loc,
+					"text ink %s leaves its control box %s" % [str(ir), str(cr)]))
+			var pr := _nearest_panel_rect(ctrl)
+			if pr.size.x > 0.5 and pr.size.y > 0.5:
+				if ir.position.x < pr.position.x - OVERLAP_EPS \
+						or ir.end.x > pr.end.x + OVERLAP_EPS \
+						or ir.position.y < pr.position.y - OVERLAP_EPS \
+						or ir.end.y > pr.end.y + OVERLAP_EPS:
+					out.append(make_finding(screen_id, "typography_clipped", loc,
+						"text ink %s leaves its panel %s" % [str(ir), str(pr)]))
+			ink_rows.append({"loc": loc, "rect": ir, "parent": ctrl.get_parent()})
+	for pid in pairs.keys():
+		var group: Dictionary = pairs[pid]
+		if not group.has("primary") or not group.has("secondary"):
+			out.append(make_finding(screen_id, "typography_pair", str(pid),
+				"a stepped pair is missing one of its two controls"))
+			continue
+		var hi := int((group["primary"] as Dictionary)["px"])
+		var lo := int((group["secondary"] as Dictionary)["px"])
+		if hi < lo + UiTypography.MIN_STEP:
+			out.append(make_finding(screen_id, "typography_pair",
+				"%s+%s" % [str((group["primary"] as Dictionary)["loc"]),
+					str((group["secondary"] as Dictionary)["loc"])],
+				"primary line %d keeps less than the %d-unit step over secondary %d"
+				% [hi, UiTypography.MIN_STEP, lo]))
+	for i in range(ink_rows.size()):
+		var a: Dictionary = ink_rows[i]
+		for j in range(i + 1, ink_rows.size()):
+			var b: Dictionary = ink_rows[j]
+			if a.get("parent") != b.get("parent"):
+				continue
+			var ra: Rect2 = a["rect"]
+			var rb: Rect2 = b["rect"]
+			var inter := ra.intersection(rb)
+			if inter.size.x > OVERLAP_EPS and inter.size.y > OVERLAP_EPS:
+				out.append(make_finding(screen_id, "typography_overlap",
+					"%s+%s" % [str(a["loc"]), str(b["loc"])],
+					"sibling text controls overlap by %s" % str(inter.size)))
+	return out
+
+
+static func check_typography_records(screen_id: String, viewport: Rect2,
+		surface: StringName = &"chrome") -> Array:
+	var out: Array = []
+	if is_typography_exempt(screen_id):
+		return out
+	var hud: bool = surface == &"hud"
+	var allowed: Array = UiTypography.allowed_hud_sizes() if hud else UiTypography.allowed_sizes()
+	var floor_px: int = ChromeDensity.hud_min_units() if hud else ChromeDensity.min_units()
+	var recs: Array = []
+	for rec in UiTypography.records():
+		if rec is Dictionary and StringName(rec.get("surface", &"")) == surface:
+			recs.append(rec)
+	if hud and screen_id.begins_with("match-hud") and recs.is_empty():
+		out.append(make_finding(screen_id, "typography_hud_missing", screen_id,
+			"match HUD painted no typography records"))
+	var clip_rule := "typography_hud_clipped" if hud else "typography_clipped"
+	var overlap_rule := "typography_hud_overlap" if hud else "typography_overlap"
+	for rec in recs:
+		var px := int(rec.get("px", 0))
+		var role := StringName(rec.get("role", &""))
+		var rect: Rect2 = rec.get("rect", Rect2())
+		if not UiTypography.has_role(role):
+			out.append(make_finding(screen_id, "typography_unknown_role", str(role),
+				"painted text uses an unknown typography role '%s'" % str(role)))
+		if px <= 0 or px < floor_px or not allowed.has(px):
+			out.append(make_finding(screen_id, "typography_size", str(role),
+				"painted font size %d is outside the allowed set (floor %d)"
+				% [px, floor_px]))
+		if rect.position.x < -OVERLAP_EPS or rect.position.y < -OVERLAP_EPS \
+				or rect.end.x > viewport.end.x + OVERLAP_EPS \
+				or rect.end.y > viewport.end.y + OVERLAP_EPS:
+			out.append(make_finding(screen_id, clip_rule, str(role),
+				"painted text rect %s leaves the viewport %s" % [str(rect), str(viewport)]))
+	for i in range(recs.size()):
+		var ra: Rect2 = (recs[i] as Dictionary).get("rect", Rect2())
+		for j in range(i + 1, recs.size()):
+			var rb: Rect2 = (recs[j] as Dictionary).get("rect", Rect2())
+			var inter := ra.intersection(rb)
+			if inter.size.x > OVERLAP_EPS and inter.size.y > OVERLAP_EPS:
+				out.append(make_finding(screen_id, overlap_rule,
+					"%s+%s" % [str((recs[i] as Dictionary).get("role", "")),
+						str((recs[j] as Dictionary).get("role", ""))],
+					"painted text rects overlap by %s" % str(inter.size)))
+	return out

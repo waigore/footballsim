@@ -20,7 +20,7 @@ Score with [`rubric.md`](rubric.md). **Rules SoT:** [wiki](https://github.com/wa
 - **REQ-P1-04** — Meaningful motion; never hide rules or block input (P4).
 - **REQ-P1-05** — Phone, tablet, desktop; no hover-only critical UX; resolution-independent.
 - **REQ-P1-06** — Optional music; mute/volume; don’t obscure feedback.
-- **REQ-P1-07** — Readable UI: contrast, type, density; non-match chrome (menus, settings, league hub/table, calendar, encyclopedia, confirms) reads comfortably off one Theme; match overlay excepted.
+- **REQ-P1-07** — Readable UI: contrast, type, density; every screen (chrome, encyclopedia, search, HUD, overlays) uses one closed role set from the Theme with density floor.
 - **REQ-P1-08** — Distinct icon per entity type; shared style; no placeholder/emoji/default.
 
 ## P2 Rules fidelity

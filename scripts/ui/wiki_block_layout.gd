@@ -22,21 +22,42 @@ static func append_note(rows: Array, block: Dictionary, width: float, y: float) 
 static func append_bars(rows: Array, block: Dictionary, width: float, compact: bool,
 		y: float, touch: bool = false, open_slot: String = "",
 		open_stat: String = "") -> float:
+	var entries: Array = []
+	var tagged: Array = []
+	var plain: Array = []
 	for raw in block.get("items", []):
 		if raw is Dictionary:
-			y = WikiBarLayout.append_bar(rows, WikiStatCues.prepare_bar(raw as Dictionary,
-				open_stat), width, compact, touch, y, open_slot)
+			var item := WikiStatCues.prepare_bar(raw as Dictionary, open_stat)
+			entries.append({"tagged": true, "item": item})
+			tagged.append(item)
+			continue
+		var row := WikiStatCues.plain_bar_row(raw as Array, width, touch, open_stat, 0.0)
+		entries.append({"tagged": false, "row": row})
+		plain.append(row)
+	var tagged_cols := WikiBarLayout.wide_cols(tagged)
+	var plain_cols := WikiBarLayout.plain_cols(plain)
+	for spec in entries:
+		var entry: Dictionary = spec
+		if bool(entry["tagged"]):
+			y = WikiBarLayout.append_bar(rows, entry["item"] as Dictionary, width, compact,
+				touch, y, open_slot)
 			var idx := rows.size() - 1
 			if idx >= 0 and str((rows[idx] as Dictionary).get("k", "")) == "drawer":
 				idx -= 1
 			if idx >= 0:
-				var cells := WikiStatCues.bar_cells(rows[idx] as Dictionary)
+				var built: Dictionary = rows[idx]
+				built["bar_cols"] = tagged_cols
+				var cells := WikiStatCues.bar_cells(built)
 				if not cells.is_empty():
-					(rows[idx] as Dictionary)["stat_cells"] = cells
+					built["stat_cells"] = cells
 			continue
-		var row := WikiStatCues.plain_bar_row(raw as Array, width, touch, open_stat, y)
-		rows.append(row)
-		y += float((row["rect"] as Rect2).size.y)
+		var plain_row: Dictionary = entry["row"]
+		var h := float((plain_row["rect"] as Rect2).size.y)
+		plain_row["rect"] = Rect2(0.0, y, width, h)
+		if not plain_cols.is_empty():
+			plain_row["bar_cols"] = plain_cols
+		rows.append(plain_row)
+		y += h
 	return y + 4.0
 
 

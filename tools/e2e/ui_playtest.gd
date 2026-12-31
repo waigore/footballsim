@@ -84,6 +84,7 @@ func _run() -> void:
 		await process_frame
 	if scene.get("menus") != null and scene.menus.shell != null:
 		scene.menus.shell.prefs_path = prefs_path
+	UiTypography.set_audit(true)
 
 	var driver := UiRobotDriver.new(self, scene)
 	var deadline := started_msec + int(wall_budget_sec * 1000.0)

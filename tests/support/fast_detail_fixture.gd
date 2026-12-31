@@ -476,7 +476,7 @@ func scoping(season) -> Dictionary:
 	for row in JobBootstrap.active_clubs(save):
 		job.append(str(row.get("competition_id", "")))
 	var lists: Array = []
-	for entry in MarketLists.submit_all_state("2026-07-01")["rows"]:
+	for entry in MarketListsSubmitAll.submit_all_state("2026-07-01")["rows"]:
 		lists.append(str(entry[1]))
 	var lineup: Array = []
 	for club_id in LineupSelection.begin_state()["ids"]:

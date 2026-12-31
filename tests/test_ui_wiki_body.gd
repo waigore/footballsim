@@ -965,6 +965,17 @@ func _sample_bar() -> Dictionary:
 	}
 
 
+func _tagged_item(label: String, value: float, tag: String, cue: String,
+		slot: String) -> Dictionary:
+	var item := {
+		"label": label, "value": value, "tag": tag, "low": "Low", "high": "High " + label,
+		"slot_key": slot, "header": label, "detail": label,
+	}
+	if cue != "":
+		item["meta"] = {"cue": cue}
+	return item
+
+
 func _label_in(node: Control, node_name: String) -> Label:
 	return node.get_node_or_null(node_name) as Label
 
@@ -1230,6 +1241,230 @@ func test_scale_bar_and_drawer_paint_tags_ends_and_controls() -> void:
 	assert_almost_eq(accent.size.x, WikiBarLayout.DRAWER_ACCENT, 0.01,
 		"the drawer accent width drifted")
 	drawer_node.queue_free()
+
+
+func test_scale_bar_blocks_share_tracks_readout_columns_and_cue_slot() -> void:
+	var items: Array = [
+		_tagged_item("POSSESSION", 0.46, "BALANCED", "", "club:poss"),
+		_tagged_item("TEMPO", 0.58, "BALANCED", "P65", "club:tempo"),
+		_tagged_item("DIRECTNESS", 0.62, "DIRECT", "P100", "club:direct"),
+		_tagged_item("AGGRESSION", 0.60, "HARD", "P5", "club:aggro"),
+	]
+	var built := WikiBodyLayout.build([{"k": "bars", "items": items}], 640.0, false, false)
+	var rows: Array = built["rows"]
+	assert_eq(rows.size(), items.size(), "the bar block lost a row")
+	var nodes: Array = []
+	var track_xs: Array = []
+	var track_ws: Array = []
+	var track_ends: Array = []
+	var high_edges: Array = []
+	var tag_edges: Array = []
+	var tag_lefts: Array = []
+	var cue_lefts: Array = []
+	for raw in rows:
+		var row: Dictionary = raw
+		var painted := _paint_row(row, Vector2(640.0, WikiBarLayout.SCALE_H))
+		nodes.append(painted)
+		var track := painted.get_node_or_null("Track") as ColorRect
+		var low := _label_in(painted, "Low")
+		var high := _label_in(painted, "High")
+		var tag := _label_in(painted, "Tag")
+		var glyph := _label_in(painted, "Glyph")
+		var cue := _label_in(painted, "Cue")
+		assert_not_null(track, "a scale bar lost its track")
+		assert_not_null(low, "a scale bar lost its low pole")
+		assert_not_null(high, "a scale bar lost its high pole")
+		assert_not_null(tag, "a scale bar lost its tag")
+		assert_not_null(glyph, "a scale bar lost its glyph")
+		var end := track.position.x + track.size.x
+		track_xs.append(track.position.x)
+		track_ws.append(track.size.x)
+		track_ends.append(end)
+		high_edges.append(high.position.x + high.size.x)
+		tag_edges.append(tag.position.x + tag.size.x)
+		tag_lefts.append(tag.position.x)
+		assert_almost_eq(low.position.x, track.position.x, 0.01,
+			"a low pole did not start at its track")
+		assert_almost_eq(high.position.x + high.size.x, end, 0.6,
+			"a high pole did not end at its track")
+		assert_almost_eq(glyph.position.x + glyph.size.x, 640.0, 0.6,
+			"a glyph did not sit flush right")
+		var meta: Variant = row.get("meta", null)
+		if meta is Dictionary and str((meta as Dictionary).get("cue", "")) != "":
+			assert_not_null(cue, "a cued row lost its cue")
+			cue_lefts.append(cue.position.x)
+		else:
+			assert_null(cue, "an uncued row painted a cue")
+	assert_eq(cue_lefts.size(), 3, "the block lost a cue column")
+	for i in range(1, rows.size()):
+		assert_almost_eq(track_xs[i], track_xs[0], 0.01, "track starts drifted")
+		assert_almost_eq(track_ws[i], track_ws[0], 0.01, "track widths drifted")
+		assert_almost_eq(track_ends[i], track_ends[0], 0.01, "track ends drifted")
+		assert_almost_eq(high_edges[i], high_edges[0], 0.01, "high labels drifted")
+		assert_almost_eq(tag_edges[i], tag_edges[0], 0.01, "tag columns drifted")
+	for i in range(1, cue_lefts.size()):
+		assert_almost_eq(cue_lefts[i], cue_lefts[0], 0.01, "cue columns drifted")
+	assert_almost_eq(tag_edges[0], float(cue_lefts[0]) - 6.0, 0.6,
+		"the tag column did not sit beside the cue slot")
+	var widest_tag_left := float(tag_lefts[0])
+	for raw_left in tag_lefts:
+		widest_tag_left = minf(widest_tag_left, float(raw_left))
+	assert_almost_eq(widest_tag_left, track_ends[0] + 12.0, 0.6,
+		"the track did not leave a symmetric gap before the readout")
+	for node in nodes:
+		node.queue_free()
+
+
+func test_opening_a_stat_cue_keeps_wide_bar_geometry_fixed() -> void:
+	var closed_items: Array = [
+		_tagged_item("POSSESSION", 0.46, "BALANCED", "P33", "club:poss"),
+		_tagged_item("TEMPO", 0.58, "BALANCED", "P65", "club:tempo"),
+	]
+	var open_items: Array = closed_items.duplicate(true)
+	(open_items[1]["meta"] as Dictionary)["cue"] = "P65 ▲"
+	(open_items[1]["meta"] as Dictionary)["cue_open"] = true
+	var closed_built := WikiBodyLayout.build([{"k": "bars", "items": closed_items}],
+		640.0, false, false)
+	var open_built := WikiBodyLayout.build([{"k": "bars", "items": open_items}],
+		640.0, false, false)
+	var closed_row := _paint_row(closed_built["rows"][1],
+		Vector2(640.0, WikiBarLayout.SCALE_H))
+	var open_row := _paint_row(open_built["rows"][1],
+		Vector2(640.0, WikiBarLayout.SCALE_H))
+	var closed_track := closed_row.get_node("Track") as ColorRect
+	var open_track := open_row.get_node("Track") as ColorRect
+	assert_almost_eq(open_track.position.x, closed_track.position.x, 0.01,
+		"opening a cue shifted the track start")
+	assert_almost_eq(open_track.size.x, closed_track.size.x, 0.01,
+		"opening a cue changed the track width")
+	for name in ["High", "Tag", "Cue", "Glyph"]:
+		var closed_label := _label_in(closed_row, name)
+		var open_label := _label_in(open_row, name)
+		assert_not_null(closed_label, "the closed row lost its %s" % name)
+		assert_not_null(open_label, "the open row lost its %s" % name)
+		assert_almost_eq(open_label.position.x, closed_label.position.x, 0.6,
+			"opening a cue shifted the %s" % name)
+		assert_almost_eq(open_label.position.x + open_label.size.x,
+			closed_label.position.x + closed_label.size.x, 0.6,
+			"opening a cue resized the %s" % name)
+	assert_eq(_label_in(closed_row, "Cue").text, "· P65", "the closed cue drifted")
+	assert_eq(_label_in(open_row, "Cue").text, "· P65 ▲", "the open cue drifted")
+	assert_eq(_label_in(open_row, "Cue").get_theme_font_size("font_size"), 10,
+		"the cue size drifted")
+	closed_row.queue_free()
+	open_row.queue_free()
+
+
+func test_opening_a_bar_drawer_keeps_wide_bar_geometry_fixed() -> void:
+	var items: Array = [
+		_tagged_item("POSSESSION", 0.46, "BALANCED", "P33", "club:poss"),
+		_tagged_item("TEMPO", 0.58, "BALANCED", "P65", "club:tempo"),
+	]
+	var closed_built := WikiBodyLayout.build([{"k": "bars", "items": items}],
+		640.0, false, false)
+	var open_built := WikiBodyLayout.build([{"k": "bars", "items": items}],
+		640.0, false, false, "club:tempo")
+	var closed_row := _paint_row(closed_built["rows"][1],
+		Vector2(640.0, WikiBarLayout.SCALE_H))
+	var open_row := _paint_row(open_built["rows"][1],
+		Vector2(640.0, WikiBarLayout.SCALE_H))
+	var closed_track := closed_row.get_node("Track") as ColorRect
+	var open_track := open_row.get_node("Track") as ColorRect
+	assert_almost_eq(open_track.position.x, closed_track.position.x, 0.01,
+		"opening a drawer shifted the track start")
+	assert_almost_eq(open_track.size.x, closed_track.size.x, 0.01,
+		"opening a drawer changed the track width")
+	for name in ["High", "Tag", "Cue"]:
+		var closed_label := _label_in(closed_row, name)
+		var open_label := _label_in(open_row, name)
+		assert_not_null(closed_label, "the closed row lost its %s" % name)
+		assert_not_null(open_label, "the open row lost its %s" % name)
+		assert_almost_eq(open_label.position.x, closed_label.position.x, 0.6,
+			"opening a drawer shifted the %s" % name)
+		assert_almost_eq(open_label.position.x + open_label.size.x,
+			closed_label.position.x + closed_label.size.x, 0.6,
+			"opening a drawer resized the %s" % name)
+	var closed_glyph := _label_in(closed_row, "Glyph")
+	var open_glyph := _label_in(open_row, "Glyph")
+	assert_eq(closed_glyph.text, "▾", "the closed drawer glyph drifted")
+	assert_eq(open_glyph.text, "▴", "the open drawer glyph drifted")
+	assert_almost_eq(open_glyph.position.x + open_glyph.size.x, 640.0, 0.6,
+		"the open glyph lost its right edge")
+	closed_row.queue_free()
+	open_row.queue_free()
+
+
+func test_manager_temperament_block_reserves_no_cue_slot() -> void:
+	var items: Array = [
+		_tagged_item("REACTIVE", 0.72, "CALM", "", "manager:reactive"),
+		_tagged_item("STUBBORN", 0.68, "STUBBORN", "", "manager:stubborn"),
+		_tagged_item("RISK", 0.58, "BALANCED", "", "manager:risk"),
+	]
+	var built := WikiBodyLayout.build([{"k": "bars", "items": items}], 640.0, false, false)
+	var rows: Array = built["rows"]
+	var glyph_w := WikiBarLayout.glyph_width()
+	var nodes: Array = []
+	for raw in rows:
+		var row: Dictionary = raw
+		var cols: Dictionary = row.get("bar_cols", {})
+		assert_almost_eq(float(cols.get("cue_w", -1.0)), 0.0, 0.01,
+			"an uncued block reserved a cue slot")
+		var painted := _paint_row(row, Vector2(640.0, WikiBarLayout.SCALE_H))
+		nodes.append(painted)
+		assert_null(_label_in(painted, "Cue"), "an uncued block painted a cue")
+		var tag := _label_in(painted, "Tag")
+		var track := painted.get_node("Track") as ColorRect
+		assert_almost_eq(tag.position.x + tag.size.x, 640.0 - glyph_w - 6.0, 0.6,
+			"the tag did not sit beside the glyph slot")
+		assert_almost_eq(track.position.x + track.size.x + 12.0,
+			640.0 - float(cols["readout_w"]), 0.6,
+			"the uncued block did not keep symmetric track gaps")
+	for node in nodes:
+		node.queue_free()
+
+
+func test_stacked_scale_bar_drawer_toggle_keeps_the_top_line_fixed() -> void:
+	var first := _tagged_item("POSSESSION", 0.46, "BALANCED", "P33", "club:first")
+	var second := _tagged_item("AGGRESSION", 0.46, "BALANCED", "P33", "club:second")
+	var blocks: Array = [{"k": "bars", "items": [first, second]}]
+	var closed_built := WikiBodyLayout.build(blocks, 400.0, false, false)
+	var open_built := WikiBodyLayout.build(blocks, 400.0, false, false, "club:first")
+	var closed_row := _paint_row(closed_built["rows"][0],
+		Vector2(400.0, WikiBarLayout.STACK_H))
+	var open_row := _paint_row(open_built["rows"][0],
+		Vector2(400.0, WikiBarLayout.STACK_H))
+	var closed_track := closed_row.get_node("Track") as ColorRect
+	var open_track := open_row.get_node("Track") as ColorRect
+	assert_almost_eq(open_track.position.x, 0.0, 0.01, "the stacked track left its row")
+	assert_almost_eq(open_track.size.x, 400.0, 0.01, "the stacked track lost its width")
+	assert_almost_eq(closed_track.position.x, 0.0, 0.01,
+		"the closed stacked track left its row")
+	assert_almost_eq(closed_track.size.x, 400.0, 0.01,
+		"the closed stacked track lost its width")
+	var open_tag := _label_in(open_row, "Tag")
+	var closed_tag := _label_in(closed_row, "Tag")
+	assert_almost_eq(open_tag.position.x, closed_tag.position.x, 0.6,
+		"opening a drawer shifted the stacked tag")
+	var open_cue := _label_in(open_row, "Cue")
+	var closed_cue := _label_in(closed_row, "Cue")
+	assert_almost_eq(open_cue.position.x, closed_cue.position.x, 0.6,
+		"opening a drawer shifted the stacked cue")
+	var open_glyph := _label_in(open_row, "Glyph")
+	var closed_glyph := _label_in(closed_row, "Glyph")
+	assert_eq(open_glyph.text, "▴", "the stacked open glyph drifted")
+	assert_eq(closed_glyph.text, "▾", "the stacked closed glyph drifted")
+	assert_almost_eq(open_glyph.position.x + open_glyph.size.x, 400.0, 0.6,
+		"the stacked glyph lost its right edge")
+	assert_almost_eq(closed_glyph.position.x + closed_glyph.size.x, 400.0, 0.6,
+		"the closed stacked glyph lost its right edge")
+	var open_high := _label_in(open_row, "High")
+	var closed_high := _label_in(closed_row, "High")
+	assert_almost_eq(open_high.position.x + open_high.size.x, 400.0, 0.6,
+		"the stacked high pole lost its right edge")
+	assert_almost_eq(closed_high.position.x + closed_high.size.x, 400.0, 0.6,
+		"the closed stacked high pole lost its right edge")
+	open_row.queue_free()
+	closed_row.queue_free()
 
 
 func _hit_rows() -> Array:
