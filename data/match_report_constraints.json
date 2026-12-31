@@ -86,7 +86,7 @@
     },
     {
       "id": "C-MATCH-14",
-      "text": "A played fixture's goal-event count equals its saved score on each side, except a summary-only pre-start fixture (`summary_only = 1`), which is exempt and carries zero `match_event` rows.",
+      "text": "A played fixture's goal-event count equals its saved score on each side, except a summary-only fixture (`summary_only = 1`) admitted by C-MATCH-29, which is exempt and carries zero `match_event` rows.",
       "tiers": ["A", "B"],
       "scope": "report",
       "owner": "match-report"
@@ -184,14 +184,14 @@
     },
     {
       "id": "C-MATCH-28",
-      "text": "The persisted own-goal row is kind='goal', own_goal=1 and penalty=0, names a player from the other side, sits under the benefiting club, is not counted in the defender's league_player_stat.goals, and any assist row shares the fixture, minute and club and is a different player. The defender's goals tally excludes summary_goals attributed by summary-only fixtures while remaining strict for all event-backed goals.",
+      "text": "The persisted own-goal row is kind='goal', own_goal=1 and penalty=0, names a player from the other side, sits under the benefiting club, is not counted in the defender's league_player_stat.goals, and any assist row shares the fixture, minute and club and is a different player. The defender's goals tally excludes summary_goals attributed by summary-only fixtures admitted by C-MATCH-29 while remaining strict for all event-backed goals.",
       "tiers": ["A", "B"],
       "scope": "report",
       "owner": "match-report"
     },
     {
       "id": "C-MATCH-29",
-      "text": "A played fixture with `summary_only = 1` has `kickoff < save_meta.opening_date`, zero `match_event` rows and zero `goal_highlight` rows, and is the only kind of played fixture exempt from event parity; every other played fixture enforces full event parity.",
+      "text": "A played fixture with `summary_only = 1` has zero `match_event` rows and zero `goal_highlight` rows, and is valid only when it kicks off before `save_meta.opening_date` or belongs to a `detail = 'fast'` competition without an auto-Full override (the fixture is unflagged `watched = 0` and neither club is followed in `league_interest`); such a fixture is the only kind exempt from event parity, and every other played fixture enforces full event parity.",
       "tiers": ["A", "B"],
       "scope": "report",
       "owner": "match-report"

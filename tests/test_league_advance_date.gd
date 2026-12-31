@@ -539,6 +539,22 @@ func test_a_run_that_drains_the_season_still_passes_the_gate() -> void:
 		"a complete save failed the gate")
 
 
+func test_a_complete_save_needs_a_drained_full_cycle_in_a_multi_cycle_world() -> void:
+	var season := _fresh("multi_cycle_gate")
+	PLDatabase.execute(
+		"INSERT INTO save_competition (competition_id, active, position, detail, pending_detail) "
+		+ "VALUES ('BSA', 1, 1, 'fast', '');")
+	PLDatabase.execute("UPDATE save_meta SET value = 'complete' WHERE key = 'status';")
+	var report := SeasonAdvanceConstraints.scan("state")
+	assert_true(_ids(report).has("C-ADV-05"),
+		"a complete multi-cycle save with a pending Full cycle was not caught")
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 0;")
+	var green := SeasonAdvanceConstraints.scan("state")
+	assert_true(bool(green.get("ok", false)),
+		"a drained Full cycle failed the multi-cycle gate: %s" % JSON.stringify(green.get("breaches")))
+	assert_true(season != null, "the multi-cycle gate season did not restore")
+
+
 func test_an_unknown_scope_fails_closed() -> void:
 	var report := SeasonAdvanceConstraints.scan("moon")
 	assert_false(bool(report.get("ok", true)), "an unknown scope passed")

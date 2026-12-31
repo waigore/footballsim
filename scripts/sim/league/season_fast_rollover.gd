@@ -41,8 +41,8 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 	var trace := _apply_steps(season, hemisphere, comps, index, played_index, from_date, label,
 		outcome)
 	var switched: Dictionary = outcome.get("detail_switch", {})
-	_seal(season, hemisphere, played_index, index, played_label, label, others_before, trace,
-		switched)
+	_seal(season, hemisphere, played_index, index, played_label, label, others_before,
+		from_date, trace, switched)
 	_reload(season)
 	return _result(season, hemisphere, index, label, outcome)
 
@@ -206,14 +206,15 @@ static func _install_fixtures(season: LeagueSeason, comps: Array, index: int) ->
 
 
 static func _seal(season: LeagueSeason, hemisphere: String, played_index: int, index: int,
-		played_label: String, label: String, others_before: Dictionary, trace: Array,
-		detail_switch: Dictionary = {}) -> void:
+		played_label: String, label: String, others_before: Dictionary, before_date: String,
+		trace: Array, detail_switch: Dictionary = {}) -> void:
 	season.save.put_meta(SeasonHemisphere.trace_key(hemisphere), JSON.stringify(trace))
 	season.save.put_meta(ConstraintOracles.TRACE_KEY, JSON.stringify(trace))
 	RolloverConstraints.scan("rollover", {
 		"played_index": played_index, "index": index,
 		"played_label": played_label, "label": label,
 		"expected_label": label,
+		"before_date": before_date, "after_date": str(season.save.current_date()),
 		"others_before": others_before,
 		"others_after": _other_cycles(season, hemisphere),
 		"trace": trace, "fast": true,

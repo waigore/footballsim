@@ -20,6 +20,17 @@ sig Bump {
   to: one Seed
 }
 
+abstract sig CycleRole {}
+one sig Finishing, Other extends CycleRole {}
+
+sig Cycle {
+  role: one CycleRole,
+  from_seed: one Seed,
+  to_seed: one Seed,
+  clock_from: one Int,
+  clock_to: one Int
+}
+
 sig Run {
   trace: Step -> one Int
 }
@@ -41,6 +52,20 @@ fact bump {
   all b: Bump |
     b.to.index = plus[b.from.index, 1] and
     b.to.label = plus[b.from.label, 1]
+}
+
+fact scoped_cycle_bump {
+  all c: Cycle |
+    (c.role = Finishing implies (
+      c.to_seed.index = plus[c.from_seed.index, 1] and
+      c.to_seed.label = plus[c.from_seed.label, 1]
+    )) and
+    (c.role = Other implies (
+      c.to_seed.index = c.from_seed.index and
+      c.to_seed.label = c.from_seed.label
+    )) and
+    c.clock_from <= c.clock_to
+  some c: Cycle | c.role = Finishing
 }
 
 fact trace_complete {
@@ -69,6 +94,16 @@ fact detail_switch_law {
 assert C_ROLL_01 {
   all b: Bump |
     b.to.index = plus[b.from.index, 1] and b.to.label = plus[b.from.label, 1]
+  all c: Cycle |
+    (c.role = Finishing implies (
+      c.to_seed.index = plus[c.from_seed.index, 1] and
+      c.to_seed.label = plus[c.from_seed.label, 1]
+    )) and
+    (c.role = Other implies (
+      c.to_seed.index = c.from_seed.index and
+      c.to_seed.label = c.from_seed.label
+    )) and
+    c.clock_from <= c.clock_to
 }
 
 // C-ROLL-02
@@ -88,7 +123,7 @@ assert C_ROLL_04 {
   some c: Comp | c.after_detail = FullDetail
 }
 
-check C_ROLL_01 for 2 Seed, 1 Bump, 4 Step, 1 Run, 3 Comp
-check C_ROLL_02 for 0 Seed, 0 Bump, 4 Step, 1 Run, 3 Comp
-check C_ROLL_04 for 0 Seed, 0 Bump, 0 Step, 0 Run, 3 Comp
-run sanity { } for 2 Seed, 1 Bump, 4 Step, 1 Run, 3 Comp
+check C_ROLL_01 for 2 Seed, 1 Bump, 4 Step, 1 Run, 3 Comp, 2 Cycle
+check C_ROLL_02 for 0 Seed, 0 Bump, 4 Step, 1 Run, 3 Comp, 0 Cycle
+check C_ROLL_04 for 0 Seed, 0 Bump, 0 Step, 0 Run, 3 Comp, 0 Cycle
+run sanity { } for 2 Seed, 1 Bump, 4 Step, 1 Run, 3 Comp, 2 Cycle

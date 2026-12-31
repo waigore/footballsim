@@ -31,8 +31,8 @@
     },
     {
       "id": "C-ADV-05",
-      "text": "The season is complete only when nothing is pending, and a drained run reports complete without a rollover.",
-      "tiers": ["A", "B"],
+      "text": "The season is complete only when a Full cycle (or a legacy single-cycle save) has no pending fixtures; a Fast-only cycle that finishes rolls over silently and never halts the advance or reports complete.",
+      "tiers": ["A", "B", "C"],
       "scope": "state",
       "owner": "season-advance"
     },

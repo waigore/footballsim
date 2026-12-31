@@ -501,7 +501,8 @@ func test_the_plant_corpus_trips_each_named_predicate() -> void:
 			"own_goal_by_the_gaining_side", "own_goal_that_is_a_penalty",
 			"own_goal_counted_in_the_defender_tally", "summary_only_fixture_with_event",
 			"summary_only_fixture_with_clip", "summary_only_fixture_after_opening",
-			"summary_only_fixture_clean"]:
+			"summary_only_fixture_clean", "summary_only_fast_fixture_clean",
+			"summary_only_fast_fixture_watched", "summary_only_fast_fixture_followed"]:
 		_probe(name)
 
 

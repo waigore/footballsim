@@ -41,6 +41,11 @@ static func _check_bump(ctx: Dictionary) -> Array:
 		if str(after.get(cycle, "")) != str(before[cycle]):
 			found.append(breach(ID_BUMP, "the %s cycle moved from %s to %s" % [str(cycle),
 				str(before[cycle]), str(after.get(cycle, ""))]))
+	var before_date := str(ctx.get("before_date", ""))
+	var after_date := str(ctx.get("after_date", ""))
+	if before_date != "" and after_date != "" and after_date < before_date:
+		found.append(breach(ID_BUMP, "the clock moved backward from %s to %s" % [before_date,
+			after_date]))
 	return found
 
 

@@ -24,7 +24,7 @@ landed clock.
 | C-ADV-02 | An uncancelled advance-to-date run lands on the chosen target unless the season completes first; a stopped run lands on a settled day between its start and the target inclusive. | A, B, C |
 | C-ADV-03 | An advance-to-date run lands no later than its target and never plays a fixture dated on or after its landed clock. | A, B, C |
 | C-ADV-04 | After an advance-to-date run, no unplayed fixture is dated before the clock. | A, B |
-| C-ADV-05 | The season is complete only when nothing is pending, and a drained run reports complete without a rollover. | A, B |
+| C-ADV-05 | The season is complete only when a Full cycle (or a legacy single-cycle save) has no pending fixtures; a Fast-only cycle that finishes rolls over silently and never halts the advance or reports complete. | A, B, C |
 | C-ADV-06 | No live advance mode remains in the rules row or the save meta. | A |
 | C-ADV-07 | An advance-to-date run keeps every unplayed fixture's Watch flag and leaves the interest shortlist untouched. | A, B |
 

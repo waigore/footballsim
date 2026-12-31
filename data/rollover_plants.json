@@ -18,7 +18,14 @@
       "name": "other_cycle_moved",
       "expected": ["C-ROLL-01"],
       "scope": "rollover",
-      "overrides": {"other_cycle": "1|2027"}
+      "overrides": {"other_cycle": "1|2027"},
+      "alloy": {"broken": "other_cycle_moves"}
+    },
+    {
+      "name": "clock_moves_back",
+      "expected": ["C-ROLL-01"],
+      "scope": "rollover",
+      "overrides": {"clock_backward": 1}
     },
     {
       "name": "dropped_step",

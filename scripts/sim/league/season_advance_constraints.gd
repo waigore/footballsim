@@ -70,13 +70,59 @@ static func _gate() -> Array:
 		"SELECT value FROM save_meta WHERE key = 'status';").get("value", "in_progress"))
 	if status != "complete":
 		return found
-	var row := PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM league_fixture WHERE status <> 'played' AND stage <> ?;",
-		[TieReports.STAGE])
-	if int(row.get("n", 0)) > 0:
-		found.append(breach(ID_GATE, "a complete season still holds %d unplayed fixtures"
-			% int(row.get("n", 0))))
+	var cycles := _active_cycles()
+	if cycles.size() <= 1:
+		var all := PLDatabase.row(
+			"SELECT COUNT(*) AS n FROM league_fixture WHERE status <> 'played' AND stage <> ?;",
+			[TieReports.STAGE])
+		if int(all.get("n", 0)) > 0:
+			found.append(breach(ID_GATE, "a complete season still holds %d unplayed fixtures"
+				% int(all.get("n", 0))))
+		return found
+	var pending := _pending_by_competition()
+	var full_pending := 0
+	for cycle in cycles.keys():
+		var state: Dictionary = cycles[cycle]
+		if not bool(state.get("full", false)):
+			continue
+		var total := 0
+		for cid in (state.get("comps", []) as Array):
+			total += int(pending.get(str(cid), 0))
+		if total == 0:
+			return found
+		full_pending += total
+	found.append(breach(ID_GATE,
+		"a complete multi-cycle save has no drained Full cycle (%d pending)" % full_pending))
 	return found
+
+
+static func _active_cycles() -> Dictionary:
+	var out := {}
+	if not PLDatabase.table_exists("save_competition"):
+		return out
+	for row in PLDatabase.rows(
+			"SELECT competition_id, detail FROM save_competition WHERE active = 1;"):
+		var cid := str(row.get("competition_id", ""))
+		if cid == "":
+			continue
+		var cycle := SeasonHemisphere.of(cid)
+		if not out.has(cycle):
+			out[cycle] = {"full": false, "comps": []}
+		var state: Dictionary = out[cycle]
+		(state["comps"] as Array).append(cid)
+		if str(row.get("detail", "full")) != "fast":
+			state["full"] = true
+	return out
+
+
+static func _pending_by_competition() -> Dictionary:
+	var out := {}
+	for row in PLDatabase.rows(
+			"SELECT competition_id, COUNT(*) AS n FROM league_fixture "
+			+ "WHERE status <> 'played' AND stage <> ? GROUP BY competition_id;",
+			[TieReports.STAGE]):
+		out[str(row.get("competition_id", ""))] = int(row.get("n", 0))
+	return out
 
 
 static func _step(ctx: Dictionary) -> Array:

@@ -1,8 +1,7 @@
 # Match report constraints
 
-The AUTO match report's named invariants live in one machine-readable registry,
-`data/match_report_constraints.json`, and one prose page that mirrors the wiki:
-`data/match_report_constraints.md`. Both move in the same change.
+The auto match report's named invariants live in `data/match_report_constraints.json`,
+mirrored by `data/match_report_constraints.md` and the wiki; both move together.
 
 ## Shape
 
@@ -14,8 +13,8 @@ The AUTO match report's named invariants live in one machine-readable registry,
 ```
 
 - `id` matches `^C-[A-Z]+-\d{2}$`, the family token is `MATCH`, and it is unique.
-- `tiers` is a subset of `A`, `B`, `C` — the runtime oracle, the seeded fuzz and
-  the Alloy model. Empty `tiers` requires `deferred.unblocked_by`.
+- `tiers` uses `A`, `B`, `C` (runtime oracle, seeded fuzz, Alloy); empty tiers
+  require `deferred.unblocked_by`.
 
 ## The predicates
 
@@ -29,15 +28,20 @@ surviving (`C-MATCH-07`), no event naming an exited player (`C-MATCH-08`), a
 second yellow as a red with an earlier booking (`C-MATCH-09`), at most one yellow
 per player (`C-MATCH-10`), and goal events numbering the saved score
 (`C-MATCH-14`). `C-MATCH-28` keeps a persisted own goal a `kind='goal'` row with
-`own_goal=1`, never a penalty, under the benefiting club, naming a defender on
-the other side whose goals tally does not rise, with any assist row on the same
-fixture, minute and club.
+`own_goal=1`, never a penalty, under the benefiting club, naming an opposing
+defender whose tally does not rise, with any assist on the same fixture, minute
+and club.
 
-Clips scope proves one clip per goal event (`C-MATCH-11`), clip count equal to
-the saved score (`C-MATCH-12`), and clips in minute order whose running score
-ends on the saved score (`C-MATCH-13`). Two more cover a played play-off,
-play-out or relegation tie leg: the full report of a league or cup fixture
-(`C-MATCH-15`), and the report never changing the tie winner (`C-MATCH-16`).
+`C-MATCH-29` allows a summary-only result only when it kicked off before the
+save's opening date, or when it belongs to a `detail = 'fast'` competition with
+no auto-Full override (the fixture is not watched and neither club is followed).
+Every summary-only result carries no goal events and no clips.
+
+Clips scope proves one clip per goal event (`C-MATCH-11`), count equal to the
+saved score (`C-MATCH-12`), and minute order whose running score ends on the
+saved score (`C-MATCH-13`). Two more cover a played play-off, play-out or
+relegation leg: the league or cup report (`C-MATCH-15`) and the unchanged tie
+winner (`C-MATCH-16`).
 
 ## Checker
 
@@ -49,10 +53,9 @@ python tools/constraints/check.py --domain match_report --alloy tools/formal/mat
 python tools/constraints/check.py --domain match_report --self-test
 ```
 
-`--check` fails when an ID is on one side and not the other, repeats, has neither
-tiers nor a deferral, a tier is not A/B/C, or the family token is wrong.
-`--oracle` fails closed when the oracle's `DEFERRED` table disagrees with the
-registry. `--alloy` requires every tier-C predicate declared.
+`--check` fails on ID mismatch, repeats, missing tiers/deferral, invalid tiers,
+or a wrong family token. `--oracle` fails closed when `DEFERRED` disagrees with
+the registry; `--alloy` requires every tier-C predicate declared.
 
 CI runs `--self-test`, `--check`, `--plants`, `--oracle` and `--alloy` as
 `match-report-constraints-lint` (tier 1, ≤5 s). `tools/formal/alloy_check.py
@@ -61,10 +64,10 @@ variants on CI tier 2.
 
 ## Plants
 
-`data/match_report_plants.json` is the known-defect corpus: a stable `name`, its
-expected `C-*` id, a `scope` and `sql`. A `miss` plant is the must-miss control:
-its SQL touches no checked row, so it must never report its id. `--plants` fails
-on a plant id missing from the registry, an unknown scope, or no control plant.
+`data/match_report_plants.json` is the known-defect corpus: `name`, expected
+`C-*` id, `scope` and `sql`. A `miss` control touches no checked row and must
+never report its id. `--plants` fails on an unknown id or scope, or a missing
+control.
 
 ## Dispatch
 
