@@ -58,15 +58,20 @@ static func _alignment_map(save: LeagueSave) -> Dictionary:
 
 static func opening_leagues(save: LeagueSave, cycle: String = "") -> Array:
 	var align := _alignment_map(save)
+	var start_token := SeasonStart.normalize_start(
+		str(save.meta.get("season_start_epoch", "")))
 	var out: Array = []
 	for raw in save.full_actives():
 		var cid := str(raw)
 		if CompetitionRules.kind(cid) != "league":
 			continue
-		var info := align.get(cid, {})
+		var info: Variant = align.get(cid, null)
 		var midseason := false
 		if info is Dictionary:
 			midseason = str((info as Dictionary).get("mode", "")) == "midseason"
+		elif cycle == "":
+			var classified := SeasonStart.classify_rules(CompetitionRules.rules(cid), start_token)
+			midseason = str(classified.get("mode", "")) == "midseason"
 		if cycle == "":
 			if not midseason:
 				out.append(cid)

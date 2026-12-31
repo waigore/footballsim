@@ -124,6 +124,78 @@ func test_tour_cups_use_the_earliest_opening_cycle_without_europe() -> void:
 			"a tour cup fixture fell outside the opening window")
 
 
+func test_a_supply_guest_cup_fixture_simulates_in_auto_and_plays_in_watch() -> void:
+	var season = _create_plain("fw_supply_flow", ["PL", "LL"], "europe", 1007)
+	var full := {}
+	for raw in season.save.full_actives():
+		full[str(raw)] = true
+	var leagues := {}
+	for row in PLDatabase.rows("SELECT id, competition_id FROM club ORDER BY id;"):
+		leagues[str(row["id"])] = str(row["competition_id"])
+	var auto_fx := _supply_cup_fixture(leagues, full, Friendlies.TOUR_EMIRATES, false)
+	assert_false(auto_fx.is_empty(),
+		"the Emirates Cup had no supply guest to simulate in AUTO")
+	var auto_report := LeagueSeasonSim.fixture(season, auto_fx)
+	assert_true(auto_report.has("score"),
+		"a supply guest friendly returned no score: %s" % str(auto_report))
+	var auto_row := PLDatabase.row("SELECT status, result_kind FROM league_fixture WHERE id = ?;",
+		[str(auto_fx["id"])])
+	assert_eq(str(auto_row.get("status", "")), "played",
+		"the AUTO supply guest friendly stayed pending")
+	assert_ne(str(auto_row.get("result_kind", "")), MatchFloor.REASON_SIDE,
+		"a supply guest friendly forfeited instead of simulating")
+	var watch_fx := _supply_cup_fixture(leagues, full, Friendlies.TOUR_AUDI, true)
+	assert_false(watch_fx.is_empty(), "the Audi Cup had no supply guest to watch")
+	var table_before := str(PLDatabase.rows(
+		"SELECT * FROM league_table ORDER BY club_id, competition_id;"))
+	assert_true(season.set_watch(str(watch_fx["id"]), true),
+		"a supply guest friendly refused Watch")
+	var watch: Dictionary = season.start_watch(str(watch_fx["id"]))
+	assert_eq(str(watch.get("fixture_id", "")), str(watch_fx["id"]),
+		"the supply guest friendly watch did not open")
+	TestMatchEnvelope.finish_friendly(season, TestFriendliesFixture.SEED + 31,
+		str(watch["home"]), str(watch["away"]), 4, 3, 0)
+	var stored: Dictionary = season.record.fixtures.one(str(watch_fx["id"]))
+	assert_eq(str(stored.get("status", "")), "played",
+		"the watched supply guest friendly stayed pending")
+	assert_eq(int(stored.get("pens_home", -1)), 4,
+		"the watched supply guest friendly lost its kicks")
+	assert_eq(int(stored.get("pens_away", -1)), 3,
+		"the watched supply guest friendly lost its kicks")
+	assert_eq(int(stored.get("home_goals", 0)), 1,
+		"the watched supply guest friendly lost its score")
+	assert_eq(int(stored.get("away_goals", 0)), 1,
+		"the watched supply guest friendly lost its score")
+	assert_eq(int(stored.get("extra_time", 1)), 0,
+		"the watched supply guest friendly recorded extra time")
+	assert_eq(str(PLDatabase.rows(
+		"SELECT * FROM league_table ORDER BY club_id, competition_id;")), table_before,
+		"the watched supply guest friendly moved the league table")
+	var ids := Friendlies.competition_ids()
+	if not ids.is_empty():
+		var marks := ConstraintCommon.marks(ids.size())
+		var stats := PLDatabase.row(
+			"SELECT COUNT(*) AS n FROM league_player_stat WHERE competition_id IN ("
+			+ marks + ");", ids)
+		assert_eq(int(stats.get("n", -1)), 0,
+			"the watched supply guest friendly wrote season player stats")
+
+
+func _supply_cup_fixture(leagues: Dictionary, full: Dictionary, cid: String,
+		knockout: bool) -> Dictionary:
+	for row in PLDatabase.rows(
+			"SELECT * FROM league_fixture WHERE competition_id = ? AND status <> 'played' "
+			+ "ORDER BY kickoff, id;", [cid]):
+		if knockout and not Friendlies.is_knockout_fixture(row):
+			continue
+		for key in ["home_club_id", "away_club_id"]:
+			var club := str(row.get(key, ""))
+			var league := str(leagues.get(club, ""))
+			if league != "" and not full.has(league):
+				return row
+	return {}
+
+
 func test_scoped_cycle_remint_keeps_other_cycle_fixtures() -> void:
 	var season = _create_plain("fw_scope", ["PL", "BSA"], "europe", 999)
 	var bsa_before := JSON.stringify(PLDatabase.rows(

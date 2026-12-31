@@ -286,6 +286,41 @@ func test_multi_nation_cup_guests_prefer_top_flight_and_distinct_nations() -> vo
 		% JSON.stringify(report.get("breaches")))
 
 
+func test_supply_windows_classify_leagues_missing_from_the_alignment() -> void:
+	var season = _create_plain("fw_unaligned", ["PL", "BSA"], "europe", 1011)
+	assert_false(FriendliesPool._opening("BSA", "", "europe", {}),
+		"a mid-season league absent from alignment was treated as opening")
+	assert_true(FriendliesPool._opening("LL", "", "europe", {}),
+		"an opening league absent from alignment was not classified as opening")
+	var raw := str(season.save.meta.get("season_alignment", "{}"))
+	var align: Variant = JSON.parse_string(raw)
+	if align is Dictionary:
+		(align as Dictionary).erase("BSA")
+		season.save.put_meta("season_alignment", JSON.stringify(align))
+	assert_false(FriendliesWindows.opening_leagues(season.save).has("BSA"),
+		"the mid-season BSA stayed an opening league without an alignment entry")
+	FriendliesWindows.clear_friendlies("")
+	season.save.put_meta(Friendlies.META_KEY, "")
+	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
+	var minted := FriendliesMint.run(season)
+	assert_true(bool(minted.get("ok", false)),
+		"the unaligned leave failed to mint: %s" % str(minted))
+	assert_false(FriendliesWindowFixture.windows(season).has("BSA"),
+		"the mid-season BSA received a supply window without an alignment entry")
+	var bsa := {}
+	for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id = 'BSA';"):
+		bsa[str(row["id"])] = true
+	for row in PLDatabase.rows(
+			"SELECT f.home_club_id, f.away_club_id FROM league_fixture f JOIN competition c "
+			+ "ON c.id = f.competition_id WHERE c.rules LIKE '%\"kind\":\"friendly\"%';"):
+		assert_false(bsa.has(str(row["home_club_id"])) or bsa.has(str(row["away_club_id"])),
+			"a mid-season BSA club entered the friendlies pool")
+	var report := FriendliesConstraints.scan("friendlies")
+	assert_true(bool(report.get("ok", false)),
+		"the unaligned leave tripped the oracle: %s" % JSON.stringify(report.get("breaches")))
+
+
 func _create_plain(name: String, comps: Array, epoch: String, seed: int):
 	FriendliesWindowFixture.reset_database()
 	var job = FriendliesWindowFixture.begin_epoch(name, "generated", comps, false, [],
