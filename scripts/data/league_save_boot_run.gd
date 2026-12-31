@@ -6,11 +6,12 @@ const COPY_CHUNK := 4194304
 
 
 static func begin(name: String, rules: Dictionary, seed: int = 0,
-		competitions: Array = ["PL"], status: String = "in_progress") -> Dictionary:
+		competitions: Array = ["PL"], status: String = "in_progress",
+		full: Variant = null) -> Dictionary:
 	var state := {"name": name, "rules": rules, "seed": seed, "competitions": competitions,
-		"status": status, "phase": "copy", "ok": true, "error": "", "done": false,
-		"error_path": "", "save": null, "offset": 0, "size": 0, "src": null, "dst": null,
-		"migrate": null}
+		"status": status, "full": full, "phase": "copy", "ok": true, "error": "",
+		"done": false, "error_path": "", "save": null, "offset": 0, "size": 0, "src": null,
+		"dst": null, "migrate": null}
 	if not FileAccess.file_exists(PLDatabase.SEED_PATH):
 		state["ok"] = false
 		state["err"] = "the shipped seed is missing"
@@ -136,12 +137,24 @@ static func _write_meta(state: Dictionary) -> void:
 	save.put_meta("season_index", "0")
 	save.actives = LeagueSaveSchema.valid(competitions)
 	save.put_meta("competitions", ",".join(PackedStringArray(save.actives)))
+	var full_raw: Variant = state.get("full", null)
+	var full_set := {}
+	if full_raw is Array:
+		for raw in (full_raw as Array):
+			full_set[str(raw)] = true
+	var details: Dictionary = {}
 	var comp_rows: Array = []
 	for i in range(save.actives.size()):
-		comp_rows.append([str(save.actives[i]), 1, i])
+		var cid := str(save.actives[i])
+		var detail := "full"
+		if full_raw is Array and not full_set.has(cid):
+			detail = "fast"
+		details[cid] = detail
+		comp_rows.append([cid, 1, i, detail])
 	if not comp_rows.is_empty():
 		PLDatabase.insert_many("save_competition",
-			["competition_id", "active", "position"], comp_rows, "REPLACE")
+			["competition_id", "active", "position", "detail"], comp_rows, "REPLACE")
+	save.load_details({"actives": save.actives.duplicate(), "detail": details, "pending": {}})
 	var primary_rules := LeagueSaveBoot._rules_for_input(rules,
 		str(save.actives[0]) if not save.actives.is_empty() else "PL")
 	save.put_meta("calendar_mode", str(primary_rules["calendar_mode"]))
