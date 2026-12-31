@@ -124,12 +124,14 @@ static func add_bid(war_id: String, buyer_id: String, terms: Dictionary, date: S
 	var ok := PLDatabase.execute(
 		"INSERT INTO market_bid (id, war_id, buyer_id, fee, wage, years, agent_fee, signing_bonus, "
 		+ "sell_on, loan_fee, obligation_kind, buy_fee, clause_met, state, reason, opened_on, "
-		+ "updated_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', '', ?, ?);",
+		+ "updated_on, rationale) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', '', ?, "
+		+ "?, ?);",
 		[bid_id, war_id, buyer_id, fee, int(terms.get("wage", 0)),
 		 int(terms.get("years", 1)), int(terms.get("agent_fee", 0)),
 		 int(terms.get("signing_bonus", 0)), float(terms.get("sell_on", 0.0)),
 		 int(terms.get("loan_fee", 0)), str(terms.get("obligation_kind", "none")),
-		 int(terms.get("buy_fee", 0)), _clause_met(war_id, fee), date, date])
+		 int(terms.get("buy_fee", 0)), _clause_met(war_id, fee), date, date,
+		 MarketRationale.normalize(terms.get("rationale", ""))])
 	return bid_id if ok else ""
 
 
