@@ -208,26 +208,33 @@ static func _summary_only() -> Array:
 	var found: Array = []
 	if not PLDatabase.table_exists("save_meta") or not PLDatabase.table_exists("league_fixture"):
 		return found
-	var opening := str(PLDatabase.row(
-		"SELECT value FROM save_meta WHERE key = 'opening_date';").get("value", ""))
-	var sql := "SELECT f.id AS fixture_id, f.kickoff, "
-	sql += "(SELECT COUNT(*) FROM match_event e WHERE e.fixture_id = f.id) AS events, "
-	sql += "(SELECT COUNT(*) FROM goal_highlight g WHERE g.fixture_id = f.id) AS clips "
-	sql += "FROM league_fixture f WHERE f.status = 'played' "
-	sql += "AND COALESCE(f.summary_only, 0) = 1 LIMIT 4000;"
+	var opening := str(PLDatabase.row("SELECT value FROM save_meta WHERE key = 'opening_date';").get("value", ""))
+	var join := ""
+	var detail := "'full' AS detail"
+	var followed := "0 AS followed"
+	if PLDatabase.table_exists("save_competition"):
+		join = "LEFT JOIN save_competition c ON c.competition_id = f.competition_id "
+		detail = "COALESCE(c.detail, 'full') AS detail"
+	if PLDatabase.table_exists("league_interest"):
+		followed = "CASE WHEN EXISTS (SELECT 1 FROM league_interest i WHERE i.club_id = f.home_club_id OR i.club_id = f.away_club_id) THEN 1 ELSE 0 END AS followed"
+	var sql := "SELECT f.id AS fixture_id, f.kickoff, f.watched, " + detail + ", " + followed + ", "
+	sql += "(SELECT COUNT(*) FROM match_event e WHERE e.fixture_id = f.id) AS events, (SELECT COUNT(*) FROM goal_highlight g WHERE g.fixture_id = f.id) AS clips "
+	sql += "FROM league_fixture f " + join + "WHERE f.status = 'played' AND COALESCE(f.summary_only, 0) = 1 LIMIT 4000;"
 	for row in PLDatabase.rows(sql):
 		var fixture := str(row.get("fixture_id", ""))
-		if opening == "" or str(row.get("kickoff", "")) >= opening:
+		var kickoff := str(row.get("kickoff", ""))
+		var detail_value := str(row.get("detail", "full"))
+		var watched := int(row.get("watched", 0))
+		var pre_start := opening != "" and kickoff < opening
+		var fast_only := detail_value == "fast" and watched == 0 and int(row.get("followed", 0)) == 0
+		if not pre_start and not fast_only:
 			found.append(breach(MatchReportConstraints.ID_SUMMARY_ONLY,
-				"a summary-only fixture is dated on or after opening_date (%s)" % fixture))
+				"a summary-only fixture is neither pre-start nor an unflagged Fast-settled fixture (%s, detail=%s, kickoff=%s, watched=%d, followed=%d)"
+				% [fixture, detail_value, kickoff, watched, int(row.get("followed", 0))]))
 		if int(row.get("events", 0)) != 0:
-			found.append(breach(MatchReportConstraints.ID_SUMMARY_ONLY,
-				"a summary-only fixture holds %d match_event rows (%s)"
-				% [int(row.get("events", 0)), fixture]))
+			found.append(breach(MatchReportConstraints.ID_SUMMARY_ONLY, "a summary-only fixture holds %d match_event rows (%s)" % [int(row.get("events", 0)), fixture]))
 		if int(row.get("clips", 0)) != 0:
-			found.append(breach(MatchReportConstraints.ID_SUMMARY_ONLY,
-				"a summary-only fixture holds %d goal_highlight rows (%s)"
-				% [int(row.get("clips", 0)), fixture]))
+			found.append(breach(MatchReportConstraints.ID_SUMMARY_ONLY, "a summary-only fixture holds %d goal_highlight rows (%s)" % [int(row.get("clips", 0)), fixture]))
 	return found
 
 

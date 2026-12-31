@@ -14,8 +14,8 @@ scope every step to the finishing cycle, and also write
 
 | ID | Meaning | Tiers |
 |----|---------|-------|
-| C-ROLL-01 | `season_index` and `season_label` move together by exactly one. | A, C |
-| C-ROLL-02 | Every declared step runs exactly once, in the declared order; the boundary outcome is cited, not restated. | A, C |
+| C-ROLL-01 | `season_index` and `season_label` move together by exactly one for the finishing cycle only (including silent Fast-only rollovers), and the clock never moves backward. | A, C |
+| C-ROLL-02 | Every declared step runs exactly once, in the declared order; a silent Fast-only rollover runs the declared `fast_steps` sequence and never halts the advance; on a multi-cycle save steps mutate only the finishing cycle. | A, C |
 | C-ROLL-04 | `detail_switch` applies queued `pending_detail` transitions for the finishing cycle atomically, clears them, keeps Full leagues first, leaves a Full league, promotes a Fast host of a relegated custom club, bootstraps upgraded clubs, and preserves downgraded history. | A, C |
 
 The boundary outcome belongs to availability (`C-AVAIL-05`); cup-ties clearing

@@ -20,8 +20,8 @@ domain owns and must not restate it:
 
 | ID | Meaning | Tiers |
 |----|---------|-------|
-| C-ROLL-01 | On a single-continent save `season_index` and `season_label` move together by exactly one; on a multi-cycle save (Europe, South America, Norwegian calendar year, Swedish calendar year, Australian winter-to-autumn cycle, Korean calendar year) the finishing cycle's pair moves by one while every other cycle's pair is unchanged, and `current_date` never moves backward. | A, C |
-| C-ROLL-02 | Every declared step runs exactly once, in the declared order, and the trace holds one row per step; on a multi-cycle save each step is scoped to the finishing cycle. | A, C |
+| C-ROLL-01 | On a single-continent save `season_index` and `season_label` move together by exactly one; on a multi-cycle save (Europe, South America, Norwegian calendar year, Swedish calendar year, Australian winter-to-autumn cycle, Korean calendar year) the finishing cycle's pair moves by one while every other cycle's pair is unchanged; a silent Fast-only cycle rollover obeys the same cycle-scoped bump, and the clock never moves backward. | A, C |
+| C-ROLL-02 | Every declared step runs exactly once, in the declared order, and the trace holds one row per step; a silent Fast-only cycle rollover runs the declared `fast_steps` sequence in order without halting the advance, and on a multi-cycle save each step is scoped to the finishing cycle, mutating nothing in any other cycle. | A, C |
 | C-ROLL-04 | The `detail_switch` step applies queued `pending_detail` transitions for the finishing cycle in one transaction, clears those pending values, keeps every Full league before every Fast league, leaves at least one Full league, promotes any Fast lower tier that receives a relegated custom club (and its upper close-up tiers), bootstraps every upgraded league's clubs (`club_finance`, `club_academy`, synced `player_development`, manager seats, registrations, squad lists and lineups), and preserves downgraded leagues' archives, memberships and active contracts. | A, C |
 
 ## Checker

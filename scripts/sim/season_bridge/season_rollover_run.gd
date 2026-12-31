@@ -181,6 +181,7 @@ func _seal() -> void:
 		"played_index": played_index, "index": index,
 		"played_label": played_label, "label": label,
 		"expected_label": _expected_label(),
+		"before_date": from_date, "after_date": clock,
 		"others_before": others_before, "others_after": _other_cycles(),
 		"trace": trace,
 		"detail_switch": outcome.get("detail_switch", {}),

@@ -154,6 +154,7 @@ func _ctx() -> Dictionary:
 		"played_index": 0, "index": 1,
 		"played_label": "2026-27", "label": "2027-28",
 		"expected_label": "2027-28",
+		"before_date": "2027-07-01", "after_date": "2027-08-01",
 		"others_before": {"norway": "0|2026"}, "others_after": {"norway": "0|2026"},
 		"trace": RolloverConstraints.steps().duplicate(),
 		"detail_switch": {"ok": true, "full_count": 1, "full_first": true,
@@ -172,6 +173,8 @@ func _mutate(ctx: Dictionary, spec: Dictionary) -> Dictionary:
 				ctx["label"] = str(override)
 			"other_cycle":
 				ctx["others_after"] = {"norway": str(override)}
+			"clock_backward":
+				ctx["after_date"] = "2024-01-01"
 			"drop_step":
 				trace.erase(str(override))
 			"duplicate_step":
@@ -780,6 +783,7 @@ func test_the_fast_rollover_runs_the_declared_steps_and_scopes_to_its_cycle() ->
 	var report := RolloverConstraints.scan("rollover", {
 		"played_index": 0, "index": 1, "played_label": "2026-27", "label": "2027",
 		"expected_label": "2027",
+		"before_date": "2026-12-31", "after_date": "2026-12-31",
 		"others_before": {"europe": "0|2026-27"},
 		"others_after": {"europe": "%d|%s" % [europe_index, "2026-27"]},
 		"trace": trace, "fast": true,

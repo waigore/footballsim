@@ -26,6 +26,20 @@
       "alloy": {"broken": "target_played"}
     },
     {
+      "name": "fast_only_cycle_reports_complete",
+      "expected": ["C-ADV-05"],
+      "scope": "state",
+      "alloy": {"broken": "gate_halts_on_fast"}
+    },
+    {
+      "name": "complete_with_pending_fixtures",
+      "expected": ["C-ADV-05"],
+      "scope": "state",
+      "sql": [
+        "UPDATE save_meta SET value = 'complete' WHERE key = 'status';"
+      ]
+    },
+    {
       "name": "control_noop",
       "expected": ["C-ADV-01"],
       "scope": "step",
