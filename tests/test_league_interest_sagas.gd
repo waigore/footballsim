@@ -443,11 +443,11 @@ func test_sheet_grid_card_anatomy_and_no_inner_scroll() -> void:
 		var card: Dictionary = item
 		var rect: Rect2 = card["rect"]
 		if bool((card.get("event", {}) as Dictionary).get("saga", false)):
-			assert_eq(rect.size.y, InterestNewsCard.measure_saga(card["event"], rect.size.x),
+			assert_eq(rect.size.y, InterestNewsGeometry.measure_saga(card["event"], rect.size.x),
 				"the saga card height drifted from its content")
 	var card_node := InterestNewsCard.new()
 	add_child(card_node)
-	card_node.size = Vector2(700.0, InterestNewsCard.measure_saga(saga, 700.0))
+	card_node.size = Vector2(700.0, InterestNewsGeometry.measure_saga(saga, 700.0))
 	card_node.show_event(saga)
 	assert_eq((card_node.get_node("Badge") as Label).text, "TRANSFER", "region A lost its badge")
 	assert_eq((card_node.get_node("Headline") as Label).text, "M. MEULENSTEEN",
@@ -467,7 +467,7 @@ func test_sheet_grid_card_anatomy_and_no_inner_scroll() -> void:
 	assert_true((card_node.get_node("Rule") as ColorRect).visible, "region E lost its rule")
 	assert_true(card_node.find_children("*", "ScrollContainer", true, false).is_empty(),
 		"the card grew an inner scroll")
-	card_node.size = Vector2(220.0, InterestNewsCard.measure_saga(saga, 220.0))
+	card_node.size = Vector2(160.0, InterestNewsGeometry.measure_saga(saga, 160.0))
 	card_node.show_event(saga)
 	assert_eq((card_node.get_node("Arrow") as Label).text, "↓",
 		"a narrow card did not stack the move")

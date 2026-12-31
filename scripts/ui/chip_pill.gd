@@ -1,8 +1,8 @@
 class_name ChipPill
 extends Panel
 
-const SIZE := 9
-const READ_SIZE := 13
+const SIZE := &"label"
+const READ_SIZE := &"body"
 
 
 var label: Label = null
@@ -28,15 +28,17 @@ func _init() -> void:
 	label.clip_text = true
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font", UiTheme.bold())
-	label.add_theme_font_size_override("font_size", SIZE)
+	UiTypography.apply(label, SIZE)
 	label.add_theme_color_override("font_color", UiTheme.color(&"ink"))
 	add_child(label)
 
 
-func show_text(text: String, text_size: int = SIZE) -> void:
+func show_text(text: String, text_size: Variant = SIZE) -> void:
 	label.text = text
-	label.add_theme_font_size_override("font_size", text_size)
+	if text_size is StringName or text_size is String:
+		UiTypography.apply(label, StringName(text_size))
+	else:
+		label.add_theme_font_size_override("font_size", UiTypography.resolve(text_size))
 	settle()
 
 

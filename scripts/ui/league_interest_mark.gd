@@ -21,7 +21,7 @@ static func follows(interest: Dictionary, fx: Dictionary) -> bool:
 
 static func chip(c: CanvasItem, cache: Dictionary, rect: Rect2, bold: Font) -> void:
 	UiChrome.panel(c, cache, rect, UiChrome.C_GOLD.darkened(0.15), 5, UiChrome.C_GOLD, 1)
-	UiChrome.text_c(c, rect.get_center().x, rect.position.y + 14.0, "FOLLOWED", 9,
+	UiChrome.text_c(c, rect.get_center().x, rect.position.y + 14.0, "FOLLOWED", &"caption",
 		Color(0.06, 0.06, 0.05), bold)
 
 # gd-tools: no cover end

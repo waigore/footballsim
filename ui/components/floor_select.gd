@@ -6,7 +6,7 @@ signal picked(index: int)
 const HEIGHT := 34.0
 const RADIUS := 6
 const PAD := 8.0
-const LABEL_SIZE := 10
+const LABEL_SIZE := &"caption"
 const CARET_W := 8.0
 const CARET_H := 2.0
 
@@ -58,8 +58,7 @@ func _build() -> void:
 	_label.clip_text = true
 	_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label.add_theme_font_override("font", UiTheme.bold())
-	_label.add_theme_font_size_override("font_size", ChromeDensity.read_size(LABEL_SIZE))
+	UiTypography.apply(_label, LABEL_SIZE)
 	_row.add_child(_label)
 	_caret = VBoxContainer.new()
 	_caret.name = "Caret"
@@ -142,7 +141,7 @@ func _paint() -> void:
 		fill = UiTheme.color(&"panel_light")
 		edge = Color(UiTheme.color(&"gold"), 0.45)
 	add_theme_stylebox_override("panel", BoardPool.plate(fill, RADIUS, edge, 1))
-	_label.add_theme_font_size_override("font_size", ChromeDensity.read_size(LABEL_SIZE))
+	UiTypography.apply(_label, LABEL_SIZE)
 	_label.text = label_text()
 	_label.add_theme_color_override("font_color", ink)
 	_flag.visible = flag != null

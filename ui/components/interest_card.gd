@@ -24,19 +24,19 @@ func _init() -> void:
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_panel)
 	_edge = _rect(Color(0, 0, 0, 0))
-	_eyebrow = _label("Eyebrow", 9, true)
-	_name = _label("Name", 17, true)
-	_state = _label("State", 9, false)
+	_eyebrow = _label("Eyebrow", InterestMenu.EYEBROW_ROLE)
+	_name = _label("Name", InterestMenu.NAME_ROLE)
+	_state = _label("State", InterestMenu.STATE_ROLE)
 	_door_panel = Panel.new()
 	_door_panel.name = "Door"
 	_door_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_door_panel)
-	_door_label = _label("DoorLabel", 13, true)
+	_door_label = _label("DoorLabel", InterestMenu.DOOR_ROLE)
 	_close_panel = Panel.new()
 	_close_panel.name = "Close"
 	_close_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_close_panel)
-	_close_label = _label("CloseLabel", 14, true)
+	_close_label = _label("CloseLabel", InterestMenu.CLOSE_ROLE)
 	visible = false
 
 
@@ -56,16 +56,24 @@ func show_menu(menu: InterestMenu, vp: Vector2) -> void:
 	_edge.color = UiChrome.C_GOLD
 	var close := menu.close_rect(vp)
 	var text_w: float = maxf(close.position.x - 12.0 - (r.position.x + 18.0), 1.0)
-	_place(_eyebrow, Vector2(r.position.x + 18.0, r.position.y + 10.0), menu.eyebrow(),
-		UiChrome.C_GOLD)
+	var bases: Array = InterestMenu.baselines()
+	var cap_font: Font = UiTypography.font(InterestMenu.EYEBROW_ROLE)
+	var cap_px: int = UiTypography.size(InterestMenu.EYEBROW_ROLE)
+	var name_font: Font = UiTypography.font(InterestMenu.NAME_ROLE)
+	var name_px: int = UiTypography.size(InterestMenu.NAME_ROLE)
+	_place(_eyebrow, Vector2(r.position.x + 18.0,
+		r.position.y + float(bases[0]) - ChromeRhythm.ascent(cap_font, cap_px)),
+		menu.eyebrow(), UiChrome.C_GOLD)
 	_eyebrow.size.x = text_w
 	_eyebrow.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_place(_name, Vector2(r.position.x + 18.0, r.position.y + 25.0), menu.name.to_upper(),
-		UiChrome.C_GOLD if menu.followed else UiChrome.C_TEXT)
+	_place(_name, Vector2(r.position.x + 18.0,
+		r.position.y + float(bases[1]) - ChromeRhythm.ascent(name_font, name_px)),
+		menu.name.to_upper(), UiChrome.C_GOLD if menu.followed else UiChrome.C_TEXT)
 	_name.size.x = text_w
 	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_place(_state, Vector2(r.position.x + 18.0, r.position.y + 52.0), menu.state_line(),
-		UiChrome.C_DIM)
+	_place(_state, Vector2(r.position.x + 18.0,
+		r.position.y + float(bases[2]) - ChromeRhythm.ascent(cap_font, cap_px)),
+		menu.state_line(), UiChrome.C_DIM)
 	_state.size.x = maxf(r.size.x - 36.0, 1.0)
 	_state.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var door := menu.door_rect(vp)
@@ -76,15 +84,20 @@ func show_menu(menu: InterestMenu, vp: Vector2) -> void:
 	_door_panel.size = door.size
 	_door_panel.add_theme_stylebox_override("panel", _flat(door_fill, 7, UiChrome.C_GOLD, 1))
 	var door_ink: Color = UiChrome.C_GOLD if menu.followed else Color(0.06, 0.06, 0.05)
-	_text_center(_door_label, door.get_center().x, door.position.y + 24.0, menu.door_label(),
-		door_ink)
+	var door_font: Font = UiTypography.font(InterestMenu.DOOR_ROLE)
+	var door_px: int = UiTypography.size(InterestMenu.DOOR_ROLE)
+	_text_center(_door_label, door.get_center().x,
+		door.position.y + ChromeRhythm.row_baseline(door.size.y, door_font, door_px),
+		menu.door_label(), door_ink)
 	_close_panel.visible = true
 	_close_panel.position = close.position
 	_close_panel.size = close.size
 	_close_panel.add_theme_stylebox_override("panel", _flat(UiChrome.C_PANEL_LIGHT, 6))
+	var close_font: Font = UiTypography.font(InterestMenu.CLOSE_ROLE)
+	var close_px: int = UiTypography.size(InterestMenu.CLOSE_ROLE)
 	_text_center(_close_label, close.get_center().x,
-		close.position.y + close.size.y * 0.5 + 5.0, "✕",
-		UiChrome.C_TEXT if close.has_point(menu.mouse) else UiChrome.C_DIM)
+		close.position.y + ChromeRhythm.row_baseline(close.size.y, close_font, close_px),
+		"✕", UiChrome.C_TEXT if close.has_point(menu.mouse) else UiChrome.C_DIM)
 
 
 func _place(label: Label, at: Vector2, text: String, ink: Color) -> void:
@@ -106,14 +119,13 @@ func _text_center(label: Label, cx: float, y: float, text: String, ink: Color) -
 	label.add_theme_color_override("font_color", ink)
 
 
-func _label(node_name: String, px: int, bold: bool) -> Label:
+func _label(node_name: String, role: StringName) -> Label:
 	var label := Label.new()
 	label.name = node_name
 	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	label.clip_text = true
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
-	label.add_theme_font_size_override("font_size", px)
+	UiTypography.apply(label, role)
 	add_child(label)
 	return label
 
