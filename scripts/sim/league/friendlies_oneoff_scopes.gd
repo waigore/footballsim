@@ -15,7 +15,7 @@ static func pairing() -> Array:
 	var leagues := FriendliesScopeQueries.club_leagues()
 	var tiers := _tier_map(leagues)
 	var nations := _nation_map(leagues)
-	var neutral_exists := _neutral_available()
+	var neutral_exists := neutral_available()
 	var mix := {}
 	for raw in fixtures:
 		var fx: Dictionary = raw
@@ -238,7 +238,7 @@ static func _cross_possible(windows: Dictionary, own_league: String,
 	return false
 
 
-static func _neutral_available() -> bool:
+static func neutral_available() -> bool:
 	for row in PLRepository.shared().competitions():
 		var rules: Variant = (row as Dictionary).get("rules", {})
 		if rules is String:

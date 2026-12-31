@@ -168,19 +168,7 @@ func _assert_oneoff_rules(season, label: String, lower_tier: bool) -> void:
 	var demand := {}
 	for raw in season.save.full_actives():
 		demand[str(raw)] = true
-	var has_neutral := false
-	for row in PLRepository.shared().competitions():
-		var rules: Variant = (row as Dictionary).get("rules", {})
-		if rules is String:
-			rules = JSON.parse_string(rules as String)
-		if not rules is Dictionary:
-			continue
-		if str((rules as Dictionary).get("kind", "")) == "friendly":
-			continue
-		for entry in (rules as Dictionary).get("rounds", []):
-			if entry is Dictionary and str((entry as Dictionary).get("host", "")) == "neutral" \
-					and str((entry as Dictionary).get("venue", "")) != "":
-				has_neutral = true
+	var has_neutral := FriendliesOneoffScopes.neutral_available()
 	var homes := {}
 	var aways := {}
 	var counts := {}
@@ -205,9 +193,10 @@ func _assert_oneoff_rules(season, label: String, lower_tier: bool) -> void:
 		var away_demand := demand.has(away_league)
 		assert_true(home_demand or away_demand,
 			"%s: %s paired two supply-only clubs" % [label, str(fx["id"])])
-		var cross := LeagueTiers.country_of(home_league) != LeagueTiers.country_of(away_league)
-		var top := (LeagueTiers.tier_of(home_league) == 0
-			and LeagueTiers.tier_of(away_league) == 0)
+		var cross := FriendliesPool.nation_of_league(home_league) \
+			!= FriendliesPool.nation_of_league(away_league)
+		var top := (FriendliesPool.tier_of_league(home_league) == 0
+			and FriendliesPool.tier_of_league(away_league) == 0)
 		var venue := str(fx.get("venue", ""))
 		if top and cross:
 			if has_neutral:
@@ -246,7 +235,7 @@ func _assert_oneoff_rules(season, label: String, lower_tier: bool) -> void:
 			"%s: %s was left with skewed home and away one-offs" % [label, club])
 		var n := int((mix[raw] as Dictionary)["n"])
 		var f := int((mix[raw] as Dictionary)["f"])
-		if lower_tier and LeagueTiers.tier_of(league) > 0:
+		if lower_tier and FriendliesPool.tier_of_league(league) > 0:
 			if n <= 3:
 				assert_eq(f, 0, "%s: lower-tier %s crossed nations in %d ties" % [label, club, n])
 			else:
