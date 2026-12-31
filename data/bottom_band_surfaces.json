@@ -211,6 +211,10 @@
       "why": "wiki scroll body ends above the band-aware header footer"
     },
     {
+      "path": "scripts/ui/wiki_header_paint.gd",
+      "why": "paints inside the band-aware wiki header layout; the 3-unit bottom edge is a decorative full-bleed hairline"
+    },
+    {
       "path": "scripts/ui/league_table_view.gd",
       "why": "reads the band-aware mode bar and legend layout"
     },
