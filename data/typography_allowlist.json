@@ -61,7 +61,6 @@
     "scripts/ui/league_system.gd": {"raw_size": 2, "bypass": 0, "unknown_role": 0, "scene_size": 0},
     "scripts/ui/league_table_chrome.gd": {"raw_size": 4, "bypass": 1, "unknown_role": 0, "scene_size": 0},
     "scripts/ui/league_table_head.gd": {"raw_size": 0, "bypass": 1, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/league_war_sheet.gd": {"raw_size": 1, "bypass": 0, "unknown_role": 0, "scene_size": 0},
     "scripts/ui/league_watch_confirm_layout.gd": {"raw_size": 0, "bypass": 2, "unknown_role": 0, "scene_size": 0},
     "scripts/ui/league_watch_confirm_view.gd": {"raw_size": 0, "bypass": 3, "unknown_role": 0, "scene_size": 0},
     "scripts/ui/league_wizard_nations_metrics.gd": {"raw_size": 5, "bypass": 1, "unknown_role": 0, "scene_size": 0},

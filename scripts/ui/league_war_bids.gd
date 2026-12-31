@@ -13,7 +13,8 @@ static func top(items: Array, view: Dictionary, lane: float, lane_end: float, y:
 		touch: bool, wide: bool) -> float:
 	var bubbles: Array = view.get("top", [])
 	var total := int(view.get("total", bubbles.size()))
-	var head_h: float = ChromeRhythm.pitch(18.0, UiTheme.bold(), 10)
+	var head_h: float = ChromeRhythm.pitch(18.0, UiTheme.bold(),
+		UiTypography.size(&"caption"))
 	items.append({"id": "", "kind": "caption", "label": _live_bids_line(total),
 		"rect": Rect2(lane, y, lane_end - lane, head_h)})
 	y += head_h + ChromeRhythm.CLEAR
