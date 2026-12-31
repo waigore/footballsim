@@ -144,11 +144,8 @@ func test_continue_plays_the_autos_and_shows_the_roundup() -> void:
 
 func test_a_report_play_door_plays_the_stored_clip_and_comes_back() -> void:
 	var season := LeagueSeason.active
-	var fixture := ""
-	for row in season.record.fixtures.all():
-		if not season.record.clips.list(str(row["id"])).is_empty():
-			fixture = str(row["id"])
-			break
+	_ensure_full_clip(season)
+	var fixture := _first_clip_fixture()
 	assert_true(fixture != "", "no fixture has a stored clip")
 	rig.game.menus.league.show_season(season)
 	rig.screen().pages.show_report(fixture)
@@ -178,15 +175,10 @@ func test_a_report_play_door_plays_the_stored_clip_and_comes_back() -> void:
 
 func test_the_number_keys_play_report_goals() -> void:
 	var season := LeagueSeason.active
-	var fixture := ""
-
-
-	var fewest := 1 << 30
-	for row in season.record.fixtures.all():
-		var goals := season.record.clips.list(str(row["id"])).size()
-		if goals > 0 and goals < fewest:
-			fewest = goals
-			fixture = str(row["id"])
+	_ensure_full_clip(season)
+	var fixture := _fewest_clip_fixture()
+	assert_true(fixture != "", "no fixture has a stored clip")
+	var fewest := season.record.clips.list(fixture).size()
 	rig.game.menus.league.show_season(season)
 	rig.screen().pages.show_report(fixture)
 	assert_eq(rig.screen().mode, LeagueModes.MODE_REPORT, "the report did not open")
@@ -267,7 +259,7 @@ func test_the_load_list_opens_and_deletes_a_save() -> void:
 	rig.press(rig.door("load_league").get_center())
 	assert_eq(rig.screen().mode, LeagueModes.MODE_LOAD, "Load League did not open the list")
 	assert_gte(rig.screen().state.saves.size(), 1, "the load list is empty")
-	var slug := str(rig.screen().state.saves[0]["slug"])
+	var slug := _listed_save(rig.screen().state.saves, "ui-hub")
 	rig.press_id("open:" + slug)
 	assert_true(rig.screen().mode == LeagueModes.MODE_HUB or rig.screen().mode == LeagueModes.MODE_PODIUM,
 		"opening a save did not land on its season")
@@ -275,7 +267,7 @@ func test_the_load_list_opens_and_deletes_a_save() -> void:
 	rig.game.menus.open_menu()
 	rig.press(rig.door("load_league").get_center())
 	var count_before: int = rig.screen().state.saves.size()
-	var victim := str(rig.screen().state.saves[0]["slug"])
+	var victim := _other_save(rig.screen().state.saves, "ui-hub")
 	rig.press_id("delete:" + victim)
 	assert_true(rig.screen().delete.is_open(), "the delete door did not ask")
 	assert_eq(rig.screen().state.saves.size(), count_before, "the save went before the answer")
@@ -365,7 +357,7 @@ func test_menu_keys_open_both_league_doors() -> void:
 func test_the_host_opens_a_save_by_slug_and_syncs() -> void:
 	rig.game.menus.open_menu()
 	assert_gte(LeagueSaveCatalog.list().size(), 1, "there is no save to open")
-	var slug := str(LeagueSaveCatalog.list()[0]["slug"])
+	var slug := _listed_save(LeagueSaveCatalog.list(), "ui-hub")
 	rig.game.menus.league.open_save(slug)
 	assert_true(rig.game.menus.league_active(), "the host did not open the save")
 	rig.game.menus.league.sync(Transform2D.IDENTITY, 1.0, false)
@@ -402,6 +394,65 @@ func _open_system_load() -> void:
 	rig.press_id("system")
 	rig.press_id("sys:load")
 	assert_eq(rig.screen().mode, LeagueModes.MODE_LOAD, "SYSTEM LOAD did not open the list")
+
+
+func _listed_save(saves: Array, preferred: String) -> String:
+	for raw in saves:
+		if str((raw as Dictionary).get("slug", "")) == preferred:
+			return preferred
+	if saves.is_empty():
+		return ""
+	return str((saves[0] as Dictionary).get("slug", ""))
+
+
+func _other_save(saves: Array, keep: String) -> String:
+	for raw in saves:
+		var slug := str((raw as Dictionary).get("slug", ""))
+		if slug != "" and slug != keep:
+			return slug
+	if saves.is_empty():
+		return ""
+	return str((saves[0] as Dictionary).get("slug", ""))
+
+
+func _clip_total() -> int:
+	return int(PLDatabase.row("SELECT COUNT(*) AS n FROM goal_highlight;").get("n", 0))
+
+
+func _first_clip_fixture() -> String:
+	var row := PLDatabase.row(
+		"SELECT fixture_id AS id FROM goal_highlight ORDER BY fixture_id, goal_index LIMIT 1;")
+	return str(row.get("id", ""))
+
+
+func _fewest_clip_fixture() -> String:
+	var row := PLDatabase.row(
+		"SELECT fixture_id AS id FROM goal_highlight GROUP BY fixture_id "
+		+ "ORDER BY COUNT(*) ASC, fixture_id ASC LIMIT 1;")
+	return str(row.get("id", ""))
+
+
+func _ensure_full_clip(season: LeagueSeason) -> void:
+	if season == null or season.save == null or season.record == null:
+		return
+	season.save.ensure_open()
+	if _clip_total() > 0:
+		return
+	var full: Array = season.save.full_competition_ids()
+	if full.is_empty():
+		return
+	var marks: PackedStringArray = PackedStringArray()
+	for i in range(full.size()):
+		marks.append("?")
+	for raw in PLDatabase.rows(
+			"SELECT id, home_club_id, away_club_id, competition_id, stage, kickoff, matchday, status "
+			+ "FROM league_fixture WHERE status <> 'played' AND stage = '' "
+			+ "AND competition_id IN (" + ",".join(marks) + ") "
+			+ "ORDER BY kickoff, id LIMIT 80;",
+			full):
+		LeagueSeasonSim.fixture(season, raw as Dictionary)
+		if _clip_total() > 0:
+			return
 
 
 func test_delete_all_names_the_exact_count_and_cancel_changes_nothing() -> void:
