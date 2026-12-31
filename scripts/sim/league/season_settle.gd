@@ -77,7 +77,7 @@ static func apply_hemisphere(season: LeagueSeason, comps: Array) -> Dictionary:
 		var parsed: Variant = JSON.parse_string(str(stored))
 		if parsed is Dictionary:
 			return parsed
-	var payload: Dictionary = SeasonHemisphere.scoped(season, comps, func() -> Dictionary:
+	var payload: Dictionary = SeasonCycleState.scoped(season, comps, func() -> Dictionary:
 		return build_hemisphere(season))
 	season.save.put_meta(key, JSON.stringify(payload))
 	return payload

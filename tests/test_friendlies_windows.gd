@@ -144,6 +144,107 @@ func test_january_world_clips_windows_at_the_epoch() -> void:
 		"an unplayed fixture sat before the January epoch")
 
 
+func test_oneoff_matchmaking_uses_pool_mix_balance_and_venues() -> void:
+	var season = _create_plain("fw_oneoff_mix", ["PL", "LL"], "europe", 1009)
+	_assert_oneoff_rules(season, "PL+LL", false)
+	var lower = _create_plain("fw_oneoff_lower", ["PL", "CH"], "europe", 1010)
+	_assert_oneoff_rules(lower, "PL+CH", true)
+	var report := FriendliesConstraints.scan("friendlies")
+	assert_true(bool(report.get("ok", false)),
+		"the one-off worlds tripped the oracle: %s"
+		% JSON.stringify(report.get("breaches")))
+
+
+func _assert_oneoff_rules(season, label: String, lower_tier: bool) -> void:
+	var fixtures: Array = []
+	for row in PLDatabase.rows(
+			"SELECT f.* FROM league_fixture f JOIN competition c ON c.id = f.competition_id "
+			+ "WHERE c.rules LIKE '%\"kind\":\"friendly\"%' AND c.rules LIKE '%\"format\":\"oneoff\"%' "
+			+ "ORDER BY f.kickoff, f.id;"):
+		fixtures.append(row)
+	assert_gt(fixtures.size(), 0, "%s: no one-off friendlies were minted" % label)
+	var windows := FriendliesWindowFixture.windows(season)
+	var leagues := _club_league_map()
+	var demand := {}
+	for raw in season.save.full_actives():
+		demand[str(raw)] = true
+	var has_neutral := FriendliesOneoffScopes.neutral_available()
+	var homes := {}
+	var aways := {}
+	var counts := {}
+	var mix := {}
+	var domestic_seen := false
+	for raw in fixtures:
+		var fx: Dictionary = raw
+		var home := str(fx["home_club_id"])
+		var away := str(fx["away_club_id"])
+		var home_league := str(leagues.get(home, ""))
+		var away_league := str(leagues.get(away, ""))
+		var date := str(fx["kickoff"])
+		var home_win: Dictionary = windows.get(home_league, {})
+		var away_win: Dictionary = windows.get(away_league, {})
+		assert_false(home_win.is_empty(), "%s: %s has no window" % [label, home_league])
+		assert_false(away_win.is_empty(), "%s: %s has no window" % [label, away_league])
+		assert_true(date >= str(home_win.get("start", "")) and date <= str(home_win.get("end", "")),
+			"%s: %s fell outside its league window" % [label, str(fx["id"])])
+		assert_true(date >= str(away_win.get("start", "")) and date <= str(away_win.get("end", "")),
+			"%s: %s fell outside its league window" % [label, str(fx["id"])])
+		var home_demand := demand.has(home_league)
+		var away_demand := demand.has(away_league)
+		assert_true(home_demand or away_demand,
+			"%s: %s paired two supply-only clubs" % [label, str(fx["id"])])
+		var cross := FriendliesPool.nation_of_league(home_league) \
+			!= FriendliesPool.nation_of_league(away_league)
+		var top := (FriendliesPool.tier_of_league(home_league) == 0
+			and FriendliesPool.tier_of_league(away_league) == 0)
+		var venue := str(fx.get("venue", ""))
+		if top and cross:
+			if has_neutral:
+				assert_true(venue != "",
+					"%s: %s lost its neutral venue" % [label, str(fx["id"])])
+		else:
+			domestic_seen = true
+			assert_eq(venue, "", "%s: %s used a neutral venue" % [label, str(fx["id"])])
+			assert_false(MatchVenue.neutral(fx),
+				"%s: %s read as neutral at the home stadium" % [label, str(fx["id"])])
+		for side in [home, away]:
+			var club := str(side)
+			counts[club] = int(counts.get(club, 0)) + 1
+			var league := str(leagues.get(club, ""))
+			if not demand.has(league):
+				continue
+			if home == club:
+				homes[club] = int(homes.get(club, 0)) + 1
+			else:
+				aways[club] = int(aways.get(club, 0)) + 1
+			var entry: Dictionary = mix.get(club, {"n": 0, "f": 0})
+			entry["n"] = int(entry["n"]) + 1
+			if cross:
+				entry["f"] = int(entry["f"]) + 1
+			mix[club] = entry
+	assert_true(domestic_seen, "%s: no domestic or lower-tier one-off was minted" % label)
+	for raw in counts.keys():
+		var league := str(leagues.get(str(raw), ""))
+		if not demand.has(league):
+			assert_lte(int(counts[raw]), Friendlies.GUEST_MAX_TIES,
+				"%s: supply guest %s exceeded the cap" % [label, str(raw)])
+	for raw in mix.keys():
+		var club := str(raw)
+		var league := str(leagues.get(club, ""))
+		assert_lte(absi(int(homes.get(club, 0)) - int(aways.get(club, 0))), 1,
+			"%s: %s was left with skewed home and away one-offs" % [label, club])
+		var n := int((mix[raw] as Dictionary)["n"])
+		var f := int((mix[raw] as Dictionary)["f"])
+		if lower_tier and FriendliesPool.tier_of_league(league) > 0:
+			if n <= 3:
+				assert_eq(f, 0, "%s: lower-tier %s crossed nations in %d ties" % [label, club, n])
+			else:
+				assert_lte(f, 1, "%s: lower-tier %s crossed nations twice" % [label, club])
+		elif not lower_tier and n >= 3:
+			assert_eq(f, roundi(0.6 * float(n)),
+				"%s: top-flight %s had %d cross ties in %d" % [label, club, f, n])
+
+
 func test_windowed_minting_is_deterministic() -> void:
 	var first = _create_plain("fw_det_a", ["PL", "LL"], "europe", 888)
 	for hosted in [Friendlies.HOSTED_PREFIX + "PL", Friendlies.HOSTED_PREFIX + "LL"]:

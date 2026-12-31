@@ -83,6 +83,8 @@ static func flags(view: Dictionary, plan: Array) -> Dictionary:
 	var scope := ""
 	if mixed_detail:
 		scope = "all" if str(view.get("scope", "")) == "all" else "full"
+		if league != "" and str(comp_detail.get(league, "full")) == "fast":
+			scope = "all"
 	return {"mixed": comps.size() > 1, "league": league, "comps": comps, "marks": marks,
 		"followed": followed, "interest": followed > 0 and bool(raw.get("interest", false)),
 		"total": plan.size(), "comp_fast": comp_detail, "has_full": has_full,
@@ -90,14 +92,35 @@ static func flags(view: Dictionary, plan: Array) -> Dictionary:
 		"full_rows": full_rows}
 
 
+static func select_league(state: Object, save: Object, league: String) -> void:
+	var filter: Dictionary = state.hub_filter
+	var next := "" if str(filter.get("league", "")) == league else league
+	filter["league"] = next
+	if next != "" and save != null and save.is_fast(next):
+		state.set_meta("hub_scope", "all")
+	state.hub_scroll = 0.0
+
+
+static func select_scope(state: Object, save: Object, scope: String) -> void:
+	var resolved := "all" if scope == "all" else "full"
+	state.set_meta("hub_scope", resolved)
+	if resolved == "full":
+		var filter: Dictionary = state.hub_filter
+		var league := str(filter.get("league", ""))
+		if league != "" and save != null and save.is_fast(league):
+			filter["league"] = ""
+	state.hub_scroll = 0.0
+
+
 static func shown(plan: Array, flags: Dictionary) -> Array:
 	var out: Array = []
+	var league := str(flags["league"])
 	for fx in plan:
 		var row: Dictionary = fx
-		if str(flags.get("scope", "")) == "full" and not is_full_fixture(row):
-			continue
-		if str(flags["league"]) != "" \
-				and str(row.get("competition_id", "")) != str(flags["league"]):
+		if league != "":
+			if str(row.get("competition_id", "")) != league:
+				continue
+		elif str(flags.get("scope", "")) == "full" and not is_full_fixture(row):
 			continue
 		if bool(flags["interest"]) and not LeagueInterestMark.follows(flags["marks"], row):
 			continue
@@ -164,7 +187,8 @@ static func _wanted(flags: Dictionary, plan: Array) -> Array:
 			"count": int(flags["total"]),
 			"selected": str(flags["scope"]) != "full"})
 	if bool(flags["mixed"]):
-		wanted.append({"id": ALL_CHIP, "base": "ALL", "count": int(flags["total"]),
+		var base := "ALL LEAGUES" if bool(flags.get("mixed_detail", false)) else "ALL"
+		wanted.append({"id": ALL_CHIP, "base": base, "count": int(flags["total"]),
 			"selected": str(flags["league"]) == ""})
 		for comp in flags["comps"]:
 			var cid := str(comp)
