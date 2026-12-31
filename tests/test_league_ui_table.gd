@@ -463,8 +463,8 @@ func test_table_tabs_filter_chips_fast_tags_and_notice() -> void:
 	items = table.layout(vp, view)
 	assert_false(_row_item(items, "tbl:league:LL").is_empty(),
 		"the ALL filter did not bring the Fast tab back")
-	assert_almost_eq(LeagueTableLayout.filter_h(Vector2(400.0, 820.0), true, true), 50.0, 0.01,
-		"the touch filter row height is wrong")
+	assert_almost_eq(LeagueTableStrips.filter_h(Vector2(400.0, 820.0), true, true), 50.0,
+		0.01, "the touch filter row height is wrong")
 	table.board.queue_free()
 
 
@@ -564,7 +564,7 @@ func test_phone_tables_clear_the_filter_chips_and_header_doors() -> void:
 			"the touch filter chips overlap the table head at %s" % vp)
 		assert_lt(band_rect.end.y, head_rect.position.y + 0.01,
 			"the tab band overlaps the table head at %s" % vp)
-		assert_gt(chip.size.y, LeagueTableLayout.TAB_CHIP_H + 0.01,
+		assert_gt(chip.size.y, LeagueTableStrips.CHIP_H + 0.01,
 			"the touch filter chip lost its 44-unit tap height at %s" % vp)
 		var detail: Rect2 = _row_item(items, "detail:open")["rect"]
 		var rules: Rect2 = _row_item(items, "rules:open")["rect"]

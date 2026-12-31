@@ -132,14 +132,14 @@ func _audit_scroll_if_overflowed(sid: String, surface: Dictionary) -> void:
 					"can_scroll_h": true,
 					"moved_h": absf(f1 - f0),
 				}))
-		if sid == "league-table" and sheets.get("table") != null and sheets.table.get("tab_band") is Rect2:
-			var tb: Rect2 = sheets.table.tab_band
-			var tmax = sheets.table.get("tab_max_scroll")
+		if sid == "league-table" and sheets.get("table") != null and sheets.table.strips.get("tab_band") is Rect2:
+			var tb: Rect2 = sheets.table.strips.tab_band
+			var tmax = sheets.table.strips.get("tab_max_scroll")
 			if tb.size.x > 0.0 and tb.size.y > 0.0 and tmax != null and float(tmax) > 8.0:
-				var t0 := float(sheets.table.get("tab_scroll"))
+				var t0 := float(sheets.table.strips.get("tab_scroll"))
 				var tpt := tb.get_center()
 				await driver.drag_design(tpt + Vector2(60, 0), tpt - Vector2(60, 0))
-				var t1 := float(sheets.table.get("tab_scroll"))
+				var t1 := float(sheets.table.strips.get("tab_scroll"))
 				_record(UiRobotAudit.check_scroll_surface(sid, "LeagueTableView.tab_band", {
 					"overflow_h": true,
 					"can_scroll_h": true,

@@ -356,9 +356,9 @@ func test_the_pinned_strip_leaves_sticky_heads_to_the_board() -> void:
 
 
 func test_a_single_competition_draws_no_tab_strip() -> void:
-	assert_true((LeagueTableLayout.tabs([], "", DESKTOP)["items"] as Array).is_empty(),
+	assert_true((LeagueTableStrips.tabs([], "", DESKTOP)["items"] as Array).is_empty(),
 		"an empty catalogue drew a tab strip")
-	var one := LeagueTableLayout.tabs([{"id": "PL"}], "PL", DESKTOP)
+	var one := LeagueTableStrips.tabs([{"id": "PL"}], "PL", DESKTOP)
 	assert_true((one["items"] as Array).is_empty(), "a single competition drew a tab strip")
 
 
@@ -372,18 +372,18 @@ func test_the_tab_strip_scrolls_and_keeps_the_selected_chip_in_view() -> void:
 	view.board.size = PHONE
 	var items: Array = view.layout(PHONE, {"table": _table(), "competitions": comps,
 		"rules": LeagueRulesTemplates.defaults()})
-	assert_gt(view.tab_max, 0.0, "a busy strip did not offer a sideways scroll")
+	assert_gt(view.strips.tab_max, 0.0, "a busy strip did not offer a sideways scroll")
 	var last := _chip(items, "tbl:league:LIB")
-	assert_gte((last["rect"] as Rect2).position.x, view.tab_band.position.x - 0.5,
+	assert_gte((last["rect"] as Rect2).position.x, view.strips.tab_band.position.x - 0.5,
 		"the selected chip sat before the strip view")
-	assert_lte((last["rect"] as Rect2).end.x, view.tab_band.end.x + 0.5,
+	assert_lte((last["rect"] as Rect2).end.x, view.strips.tab_band.end.x + 0.5,
 		"the selected chip sat past the strip view")
 	view.league_tab = "PL"
 	view.layout(PHONE, {"table": _table(), "competitions": comps,
 		"rules": LeagueRulesTemplates.defaults()})
 	var first := _chip(view.layout(PHONE, {"table": _table(), "competitions": comps,
 		"rules": LeagueRulesTemplates.defaults()}), "tbl:league:PL")
-	assert_gte((first["rect"] as Rect2).position.x, view.tab_band.position.x - 0.5,
+	assert_gte((first["rect"] as Rect2).position.x, view.strips.tab_band.position.x - 0.5,
 		"the first chip was left off the strip")
 	view.league_tab = ""
 

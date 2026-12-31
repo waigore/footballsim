@@ -298,12 +298,15 @@ func test_the_italian_bands_legends_and_group_tabs_read_the_design() -> void:
 	assert_eq(LeagueTableBands.zone_for({"position": 1, "filial": true,
 		"u23_blocked": true}, sc3, "SC3"), "",
 		"a blocked U23 kept a promotion band")
-	assert_eq(LeagueTableGroups.label("A", "SC3"), "GIRONE A", "Serie C lost its Girone label")
-	assert_eq(LeagueTableGroups.label("I", "SD"), "GIRONE I", "Serie D lost its Girone label")
-	assert_eq(LeagueTableGroups.label("A", "LL3"), "GROUP A", "Spain lost its Group label")
+	assert_eq(LeagueTableStrips.group_label("A", "SC3"), "GIRONE A",
+		"Serie C lost its Girone label")
+	assert_eq(LeagueTableStrips.group_label("I", "SD"), "GIRONE I",
+		"Serie D lost its Girone label")
+	assert_eq(LeagueTableStrips.group_label("A", "LL3"), "GROUP A",
+		"Spain lost its Group label")
 	var groups: Array = ["A", "B", "C", "D", "E", "F", "G", "H", "I"]
 	var phone := Vector2(411, 914)
-	var phone_strip := LeagueTableGroups.tabs(groups, "SD", "A", phone, true, 0.0)
+	var phone_strip := LeagueTableStrips.group_tabs(groups, "SD", "A", phone, true, 0.0)
 	assert_gt(float(phone_strip["max_scroll"]), 0.0,
 		"Serie D's nine groups fit a phone without scrolling")
 	assert_true(bool(phone_strip["cue_right"]), "a busy group strip drew no right cue")
@@ -315,12 +318,13 @@ func test_the_italian_bands_legends_and_group_tabs_read_the_design() -> void:
 			continue
 		var rect: Rect2 = item["rect"]
 		assert_gte(rect.size.y, UiTokens.TAP_H, "%s is under the touch floor" % str(item["id"]))
-		assert_gte(rect.size.x, LeagueTableGroups.MIN_W, "%s is too narrow to read" % str(item["id"]))
+		assert_gte(rect.size.x, LeagueTableStrips.MIN_W,
+			"%s is too narrow to read" % str(item["id"]))
 		assert_true(rect.position.y >= phone_view.position.y - 0.01,
 			"%s fell above the strip" % str(item["id"]))
 		assert_true(rect.end.y <= phone_view.end.y + 0.01,
 			"%s fell below the strip" % str(item["id"]))
-	var brought := LeagueTableGroups.tabs(groups, "SD", "I", phone, true, 0.0, 0.0, true)
+	var brought := LeagueTableStrips.group_tabs(groups, "SD", "I", phone, true, 0.0, 0.0, true)
 	var last := _item(brought["items"], "tbl:group:I")
 	var brought_view: Rect2 = brought["view"]
 	var last_rect: Rect2 = last["rect"]
@@ -329,7 +333,7 @@ func test_the_italian_bands_legends_and_group_tabs_read_the_design() -> void:
 	assert_lte(last_rect.end.x, brought_view.end.x + 0.5,
 		"the selected group sat past the strip view")
 	assert_gt(float(brought["scroll"]), 0.0, "bringing the last group did not scroll")
-	var desktop := LeagueTableGroups.tabs(groups, "SD", "A", Vector2(1280, 760), false, 0.0)
+	var desktop := LeagueTableStrips.group_tabs(groups, "SD", "A", Vector2(1280, 760), false, 0.0)
 	assert_lte(float(desktop["max_scroll"]), 0.5,
 		"Serie D's nine groups needed a scroll on desktop")
 	assert_false(bool(desktop["cue_right"]), "a fitting desktop strip drew a right cue")
@@ -356,7 +360,7 @@ func test_the_italian_bands_legends_and_group_tabs_read_the_design() -> void:
 		assert_true(bool(chip.get("in_band", false)), "a group chip is not clipped to its band")
 		assert_gte((chip["rect"] as Rect2).size.y, UiTokens.TAP_H,
 			"a group chip is under the thumb")
-	assert_gt(board.group_max, 0.0, "the table did not hold a scrolling group strip")
+	assert_gt(board.strips.group_max, 0.0, "the table did not hold a scrolling group strip")
 	assert_eq(_of_kind(items, "table_row").size(), 18, "the table lost its first group rows")
 	assert_true(board.press("tbl:group:I", null), "the last group tab took no press")
 	assert_eq(board.group_tab, "I", "the last group tab did not switch")
@@ -367,12 +371,12 @@ func test_the_italian_bands_legends_and_group_tabs_read_the_design() -> void:
 		assert_eq(str((raw["row"] as Dictionary).get("group", "")), "I",
 			"the last group table mixed another group")
 	assert_gte((_item(items, "tbl:group:I")["rect"] as Rect2).position.x,
-		board.group_band.position.x - 0.5, "the selected group stayed off view")
-	assert_true(board.group_scroll > 0.0, "the selected group did not scroll into view")
-	board.group_scroll = 0.0
+		board.strips.group_band.position.x - 0.5, "the selected group stayed off view")
+	assert_true(board.strips.group_scroll > 0.0, "the selected group did not scroll into view")
+	board.strips.group_scroll = 0.0
 	items = board.layout(phone, view)
 	var before: float = (_item(items, "tbl:group:A")["rect"] as Rect2).position.x
-	board.group_scroll = minf(board.group_max, 40.0)
+	board.strips.group_scroll = minf(board.strips.group_max, 40.0)
 	items = board.layout(phone, view)
 	var after: float = (_item(items, "tbl:group:A")["rect"] as Rect2).position.x
 	assert_lt(after, before, "scrolling the group strip did not shift its chips")
@@ -387,7 +391,7 @@ func test_the_italian_bands_legends_and_group_tabs_read_the_design() -> void:
 	var band := strip.get_node("Band") as Control
 	assert_true(band.visible, "the group strip band was not shown")
 	assert_true(band.clip_contents, "the group strip band does not clip its chips")
-	assert_almost_eq(band.size.x, board.group_band.size.x, 0.5,
+	assert_almost_eq(band.size.x, board.strips.group_band.size.x, 0.5,
 		"the group strip band took the wrong width")
 	assert_gte(band.get_child_count(), groups.size(),
 		"the group strip band pooled fewer doors than groups")
@@ -395,20 +399,22 @@ func test_the_italian_bands_legends_and_group_tabs_read_the_design() -> void:
 	var host := InputScreen.new()
 	add_child(host)
 	var scroll_board := LeagueTableView.new()
-	scroll_board.group_max = 120.0
-	scroll_board.group_scroll = 20.0
-	scroll_board.group_band = Rect2(24.0, 100.0, 363.0, 44.0)
-	scroll_board.tab_max = 0.0
+	scroll_board.strips.group_max = 120.0
+	scroll_board.strips.group_scroll = 20.0
+	scroll_board.strips.group_band = Rect2(24.0, 100.0, 363.0, 44.0)
+	scroll_board.strips.tab_max = 0.0
 	host.sheets.book.table = scroll_board
 	host.drag_from = Vector2(100.0, 120.0)
 	var input := LeagueScreenInput.new(host)
 	assert_true(input._table_strip_scroll(0.0, 40.0),
 		"a swipe on the group strip was not taken")
-	assert_eq(scroll_board.group_scroll, 60.0, "the swipe did not scroll the group strip")
+	assert_eq(scroll_board.strips.group_scroll, 60.0,
+		"the swipe did not scroll the group strip")
 	assert_eq(host.refresh_count, 1, "the swipe did not refresh the table")
-	scroll_board.group_scroll = 120.0
+	scroll_board.strips.group_scroll = 120.0
 	assert_true(input._table_strip_scroll(0.0, 40.0), "a capped swipe was dropped")
-	assert_eq(scroll_board.group_scroll, 120.0, "the group strip scrolled past its end")
+	assert_eq(scroll_board.strips.group_scroll, 120.0,
+		"the group strip scrolled past its end")
 	host.free()
 	board.board.free()
 
