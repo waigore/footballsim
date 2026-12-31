@@ -949,11 +949,17 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 			LeagueRegions.install(overrides["regions"])
 			found.append_array(_ids(LeagueSetupConstraints.scan("league_setup", {})))
 			LeagueRegions.install()
-		if overrides.has("competitions") or overrides.has("floors") or overrides.has("cups"):
-			found.append_array(_ids(LeagueSetupConstraints.scan("league_setup",
-				{"floors": overrides.get("floors", {}),
-					"competitions": overrides.get("competitions", []),
-					"cups": overrides.get("cups", [])})))
+		if overrides.has("competitions") or overrides.has("floors") or overrides.has("cups") \
+				or overrides.has("world") or overrides.has("full"):
+			var setup_ctx := {
+				"floors": overrides.get("floors", {}),
+				"competitions": overrides.get("competitions", []),
+				"cups": overrides.get("cups", []),
+			}
+			for key in ["world", "full", "details", "replaced", "custom_leagues"]:
+				if overrides.has(key):
+					setup_ctx[key] = overrides[key]
+			found.append_array(_ids(LeagueSetupConstraints.scan("league_setup", setup_ctx)))
 		if overrides.has("custom_club"):
 			found.append_array(_club_plant_ids(overrides["custom_club"]))
 		if overrides.has("custom_competition"):
