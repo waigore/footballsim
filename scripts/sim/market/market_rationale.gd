@@ -74,6 +74,10 @@ static func build(track: String, club_id: String, player_id: String, day: String
 			"weight": float(source.get("weight", 1.0))}
 	if track == DEV_LOAN or track == OPTION_EXERCISE:
 		snap["loan"] = _loan_block(track, extra)
+	var clause := int(extra.get("release_clause", 0))
+	if clause > 0:
+		snap["release_clause"] = {"amount": clause, "met": fee >= clause,
+			"capped": bool(extra.get("clause_capped", false))}
 	return JSON.stringify(snap)
 
 
