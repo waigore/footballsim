@@ -72,6 +72,7 @@ func test_mint_fuzz_keeps_every_predicate_green() -> void:
 		var report := FriendliesConstraints.scan("friendlies")
 		assert_true(bool(report.get("ok", false)),
 			"seed %d left the oracle red: %s" % [seed, JSON.stringify(report.get("breaches"))])
+		_assert_guest_checks_run(seed, season)
 		var first_league := str(PLDatabase.row(
 			"SELECT MIN(kickoff) AS d FROM league_fixture WHERE competition_id IN "
 			+ "(SELECT competition_id FROM save_competition WHERE active = 1);").get("d", ""))
@@ -82,6 +83,26 @@ func test_mint_fuzz_keeps_every_predicate_green() -> void:
 		assert_eq(str(season.save.current_date()), first_friendly,
 			"seed %d clock did not open on the first friendly" % seed)
 		assert_true(first_friendly < first_league, "seed %d window starts after matchweek one" % seed)
+
+
+func _assert_guest_checks_run(seed: int, season) -> void:
+	season.save.put_meta("season_alignment", JSON.stringify({
+		"PL": {"mode": "opening"}, "LL": {"mode": "opening"}}))
+	season.save.put_meta(FriendliesWindows.META_WINDOWS, "{}")
+	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
+	assert_true(FriendliesCalendarScopes.modern_windows() is Dictionary,
+		"seed %d fell back to the legacy guest checks" % seed)
+	assert_gt(FriendliesGuestScopes.eligibility().size(), 0,
+		"seed %d guest eligibility exited early" % seed)
+	var windows := FriendliesWindows.build_windows(["PL", "LL"], SeasonStart.epoch("europe"))
+	season.save.put_meta(FriendliesWindows.META_WINDOWS, JSON.stringify(windows))
+	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
+	assert_eq(FriendliesGuestScopes.eligibility().size(), 0,
+		"seed %d tripped guest eligibility" % seed)
+	assert_eq(FriendliesGuestScopes.quality().size(), 0,
+		"seed %d tripped guest quality" % seed)
 
 
 func test_the_same_seed_mints_the_same_calendar() -> void:

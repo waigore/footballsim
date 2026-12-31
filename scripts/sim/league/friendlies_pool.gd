@@ -64,9 +64,10 @@ static func _opening(cid: String, cycle: String, start_token: String,
 		align: Dictionary) -> bool:
 	if cycle != "":
 		return SeasonHemisphere.of(cid) == cycle
-	var info: Variant = align.get(cid, {})
-	if info is Dictionary:
-		return str((info as Dictionary).get("mode", "")) != "midseason"
+	if align.has(cid):
+		var info: Variant = align[cid]
+		if info is Dictionary:
+			return str((info as Dictionary).get("mode", "")) != "midseason"
 	var classified := SeasonStart.classify_rules(CompetitionRules.rules(cid), start_token)
 	return str(classified.get("mode", "")) != "midseason"
 

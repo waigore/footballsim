@@ -286,6 +286,118 @@ func test_multi_nation_cup_guests_prefer_top_flight_and_distinct_nations() -> vo
 		% JSON.stringify(report.get("breaches")))
 
 
+func test_supply_windows_classify_leagues_missing_from_the_alignment() -> void:
+	var season = _create_plain("fw_unaligned", ["PL", "BSA"], "europe", 1011)
+	assert_false(FriendliesPool._opening("BSA", "", "europe", {}),
+		"a mid-season league absent from alignment was treated as opening")
+	assert_true(FriendliesPool._opening("LL", "", "europe", {}),
+		"an opening league absent from alignment was not classified as opening")
+	var raw := str(season.save.meta.get("season_alignment", "{}"))
+	var align: Variant = JSON.parse_string(raw)
+	if align is Dictionary:
+		(align as Dictionary).erase("BSA")
+		season.save.put_meta("season_alignment", JSON.stringify(align))
+	assert_false(FriendliesWindows.opening_leagues(season.save).has("BSA"),
+		"the mid-season BSA stayed an opening league without an alignment entry")
+	FriendliesWindows.clear_friendlies("")
+	season.save.put_meta(Friendlies.META_KEY, "")
+	PLDatabase.invalidate_caches()
+	var minted := FriendliesMint.run(season)
+	assert_true(bool(minted.get("ok", false)),
+		"the unaligned leave failed to mint: %s" % str(minted))
+	assert_false(FriendliesWindowFixture.windows(season).has("BSA"),
+		"the mid-season BSA received a supply window without an alignment entry")
+	var bsa := {}
+	for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id = 'BSA';"):
+		bsa[str(row["id"])] = true
+	for row in PLDatabase.rows(
+			"SELECT f.home_club_id, f.away_club_id FROM league_fixture f JOIN competition c "
+			+ "ON c.id = f.competition_id WHERE c.rules LIKE '%\"kind\":\"friendly\"%';"):
+		assert_false(bsa.has(str(row["home_club_id"])) or bsa.has(str(row["away_club_id"])),
+			"a mid-season BSA club entered the friendlies pool")
+	var report := FriendliesConstraints.scan("friendlies")
+	assert_true(bool(report.get("ok", false)),
+		"the unaligned leave tripped the oracle: %s" % JSON.stringify(report.get("breaches")))
+
+
+func test_fast_leagues_active_keep_the_guest_cap_and_avoid_fixture_clashes() -> void:
+	var season = _create_plain("fw_fast_guests", ["PL", "LL", "BL"], "europe", 1012)
+	PLDatabase.execute(
+		"UPDATE save_competition SET detail = 'fast' WHERE competition_id IN ('LL', 'BL');")
+	PLDatabase.invalidate_caches()
+	season.save.reload()
+	var raw := str(season.save.meta.get("season_alignment", "{}"))
+	var align: Variant = JSON.parse_string(raw)
+	if align is Dictionary:
+		for cid in (align as Dictionary).keys():
+			if str(cid) in ["PL", "LL", "BL"]:
+				continue
+			var info: Variant = (align as Dictionary)[cid]
+			if info is Dictionary:
+				(info as Dictionary)["mode"] = "midseason"
+		season.save.put_meta("season_alignment", JSON.stringify(align))
+	FriendliesWindows.clear_friendlies("")
+	season.save.put_meta(Friendlies.META_KEY, "")
+	PLDatabase.invalidate_caches()
+	var minted := FriendliesMint.run(season)
+	assert_true(bool(minted.get("ok", false)),
+		"the Fast-league world failed to mint: %s" % str(minted))
+	var windows := FriendliesWindowFixture.windows(season)
+	assert_true(windows.has("LL") and windows.has("BL"),
+		"the Fast active leagues did not get opening windows")
+	var report := FriendliesConstraints.scan("friendlies")
+	assert_true(bool(report.get("ok", false)),
+		"the Fast-league world tripped the oracle: %s"
+		% JSON.stringify(report.get("breaches")))
+	assert_true(FriendliesCalendarScopes.modern_windows() is Dictionary,
+		"the Fast-league world skipped the modern checks")
+	assert_eq(FriendliesGuestScopes.eligibility().size(), 0,
+		"the Fast-league world tripped guest eligibility")
+	assert_eq(FriendliesGuestScopes.quality().size(), 0,
+		"the Fast-league world tripped guest quality")
+	var full := {}
+	for raw_league in season.save.full_actives():
+		full[str(raw_league)] = true
+	assert_false(full.has("LL") or full.has("BL"),
+		"the Fast active leagues stayed full demand")
+	var leagues := _club_league_map()
+	var fast := {"LL": true, "BL": true}
+	var counts := {}
+	var fast_guests := {}
+	for row in PLDatabase.rows(
+			"SELECT f.kickoff, f.home_club_id, f.away_club_id FROM league_fixture f "
+			+ "JOIN competition c ON c.id = f.competition_id WHERE c.rules LIKE '%"
+			+ '"kind":"friendly"' + "%';"):
+		var date := str(row["kickoff"])
+		for key in ["home_club_id", "away_club_id"]:
+			var club := str(row[key])
+			counts[club] = int(counts.get(club, 0)) + 1
+			var league := str(leagues.get(club, ""))
+			if not fast.has(league):
+				continue
+			fast_guests[club] = true
+			var win: Dictionary = windows.get(league, {})
+			assert_true(date >= str(win.get("start", ""))
+				and date <= str(win.get("end", "")),
+				"the Fast guest %s played %s outside its window" % [club, date])
+			var clash := PLDatabase.row(
+				"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ? "
+				+ "AND kickoff = ? AND (home_club_id = ? OR away_club_id = ?);",
+				[league, date, club, club])
+			assert_eq(int(clash.get("n", 0)), 0,
+				"the Fast guest %s clashed with a %s fixture on %s" % [club, league, date])
+			var mw1 := str(win.get("mw1", ""))
+			assert_true(mw1 == "" or date < mw1,
+				"the Fast guest %s played on or after matchweek one %s" % [club, mw1])
+	assert_gt(fast_guests.size(), 0, "no Fast-league club was invited to a cup")
+	for raw_club in counts.keys():
+		var league := str(leagues.get(str(raw_club), ""))
+		if full.has(league):
+			continue
+		assert_lte(int(counts[raw_club]), Friendlies.GUEST_MAX_TIES,
+			"supply guest %s exceeded the four-tie cap" % str(raw_club))
+
+
 func _create_plain(name: String, comps: Array, epoch: String, seed: int):
 	FriendliesWindowFixture.reset_database()
 	var job = FriendliesWindowFixture.begin_epoch(name, "generated", comps, false, [],
