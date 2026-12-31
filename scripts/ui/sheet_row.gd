@@ -40,9 +40,7 @@ func show_row(rect: Rect2, left: String, right: String, style: Dictionary) -> vo
 		_paint_body(style)
 	else:
 		var empty: StyleBox = UiTheme.style(&"Panel", &"empty")
-		if empty == null:
-			empty = StyleBoxEmpty.new()
-		add_theme_stylebox_override("panel", empty)
+		add_theme_stylebox_override("panel", empty if empty != null else StyleBoxEmpty.new())
 	var left_bold := bool(style.get("left_bold", true))
 	var left_size: Variant = style.get("left_size", &"label")
 	_apply_style(_left, left_size, left_bold,
