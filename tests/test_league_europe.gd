@@ -202,6 +202,24 @@ func test_a_club_with_no_coefficient_reads_the_association_floor() -> void:
 	season.close()
 
 
+func test_strength_falls_back_to_the_top_eleven_seniors() -> void:
+	var season = _season("Strength Fallback")
+	var row := PLDatabase.row(
+		"SELECT club_id FROM player WHERE squad = 'starter' GROUP BY club_id LIMIT 1;")
+	var club := str(row.get("club_id", ""))
+	assert_true(club != "", "the fixture had no starter squad to measure")
+	var starter := PLDatabase.row(
+		"SELECT AVG(ovr) AS s FROM player WHERE club_id = ? AND squad = 'starter';", [club])
+	assert_true(absf(LeagueEuropePicks.strength(club) - float(starter.get("s", 0.0))) < 0.001,
+		"the measured strength drifted from the starter average")
+	PLDatabase.execute("UPDATE player SET squad = '' WHERE club_id = ?;", [club])
+	var top := PLDatabase.row(
+		"SELECT AVG(ovr) AS s FROM (SELECT ovr FROM player WHERE club_id = ?"
+		+ PlayerRoster.senior() + " ORDER BY ovr DESC LIMIT 11);", [club])
+	assert_true(absf(LeagueEuropePicks.strength(club) - float(top.get("s", 0.0))) < 0.001,
+		"the fallback strength did not use the top eleven seniors")
+
+
 func test_a_complete_bracket_keeps_its_table_and_names_three_winners() -> void:
 	var season = _season()
 	for cid in LeagueUefa.IDS:
