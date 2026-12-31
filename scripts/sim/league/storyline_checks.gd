@@ -110,6 +110,8 @@ static func _pre(date: String, fixtures: Array, state: Dictionary) -> Array:
 			found.append_array(_specific(actual, expected, fx, entries))
 		if actual == "FINAL" or actual == "SEMI-FINAL" or actual == "KNOCKOUT":
 			found.append_array(_knockout_facts(id, actual, entry, state.get("ctx", {})))
+		elif actual != "":
+			found.append_array(_claim_breaches(actual, fx))
 		if actual != "" and not MatchStorylines.PRE_ORDER.has(actual):
 			found.append(_b(StorylineConstraints.ID_PRE, "unknown pre tag %s" % actual))
 	if entries.size() > known.size():
@@ -151,6 +153,8 @@ static func _post(date: String, fixtures: Array, state: Dictionary) -> Array:
 			found.append(_b(StorylineConstraints.ID_POST,
 				"result %s tagged %s, expected %s" % [id, actual, expected]))
 			found.append_array(_specific(actual, expected, fx, entries))
+		elif actual != "":
+			found.append_array(_claim_breaches(actual, fx))
 		if actual != "" and not MatchStorylines.POST_ORDER.has(actual):
 			found.append(_b(StorylineConstraints.ID_POST, "unknown post tag %s" % actual))
 	return found
@@ -247,6 +251,7 @@ static func _story(date: String, fixtures: Array, state: Dictionary) -> Array:
 		if tag != expected:
 			found.append(_b(StorylineConstraints.ID_STORY,
 				"story %s tagged %s, expected %s" % [id, tag, expected]))
+		found.append_array(_claim_breaches(tag, fx))
 		if tag != "" and not MatchStorylines.POST_ORDER.has(tag):
 			found.append(_b(StorylineConstraints.ID_STORY, "unknown story tag %s" % tag))
 	return found
@@ -301,8 +306,7 @@ static func _specific(actual: String, expected: String, fx: Dictionary,
 			found.append(_b(StorylineConstraints.ID_COMEBACK,
 				"comeback claim disagrees with raw goal flow"))
 		"UPSET", "GIANT-KILLING":
-			found.append(_b(StorylineConstraints.ID_UPSET,
-				"upset claim disagrees with reputation and tier gap"))
+			found.append_array(_claim_breaches(tag, fx))
 	if tag == "DERBY" and not entries.is_empty():
 		found.append(_b(StorylineConstraints.ID_DERBY, "derby headline outside the catalogue"))
 	return found
@@ -393,6 +397,57 @@ static func _raw_tie_hook(tag: String, leg: int, legs: int) -> String:
 		"KNOCKOUT":
 			return "Knockout tie · no second chances"
 	return ""
+
+
+static func _claim_breaches(tag: String, fx: Dictionary) -> Array:
+	if tag != "UPSET" and tag != "GIANT-KILLING":
+		return []
+	if _real_gap(fx, tag):
+		return []
+	return [_b(StorylineConstraints.ID_UPSET,
+		"upset claim disagrees with reputation and tier gap")]
+
+
+static func _real_gap(fx: Dictionary, tag: String) -> bool:
+	var home := str(fx.get("home_club_id", ""))
+	var away := str(fx.get("away_club_id", ""))
+	if home == "" or away == "":
+		return false
+	var sql := "SELECT c.id AS id, c.competition_id AS competition_id, c.tier AS tier, "
+	if PLDatabase.table_exists("club_finance"):
+		sql += "COALESCE(f.reputation, 0) AS reputation FROM club c "
+		sql += "LEFT JOIN club_finance f ON f.club_id = c.id "
+	else:
+		sql += "0 AS reputation FROM club c "
+	sql += "WHERE c.id IN (?, ?);"
+	var info := {}
+	for raw in PLDatabase.rows(sql, [home, away]):
+		var row: Dictionary = raw
+		info[str(row.get("id", ""))] = {
+			"tier": MatchStorylinesContext.resolve_tier(
+				str(row.get("competition_id", "")), int(row.get("tier", 0))),
+			"reputation": int(row.get("reputation", 0)),
+		}
+	if not info.has(home) or not info.has(away):
+		return false
+	var home_tier := int((info[home] as Dictionary).get("tier", 0))
+	var away_tier := int((info[away] as Dictionary).get("tier", 0))
+	if tag == "GIANT-KILLING":
+		return home_tier > 0 and away_tier > 0 and home_tier > away_tier
+	var hg := int(fx.get("home_goals", 0))
+	var ag := int(fx.get("away_goals", 0))
+	if hg == ag:
+		return false
+	var winner := home if hg > ag else away
+	var loser := away if hg > ag else home
+	var w: Dictionary = info[winner]
+	var l: Dictionary = info[loser]
+	if int(l.get("reputation", 0)) - int(w.get("reputation", 0)) \
+			>= MatchStorylinesScore.UPSET_REP_GAP:
+		return true
+	var wt := int(w.get("tier", 0))
+	var lt := int(l.get("tier", 0))
+	return wt > 0 and lt > 0 and wt > lt
 
 
 static func _b(id: String, detail: String) -> Dictionary:

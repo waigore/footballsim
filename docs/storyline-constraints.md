@@ -28,7 +28,7 @@ The storyline scorer's named invariants live in one machine-readable registry,
 | C-STORY-05 | 10-MAN WIN implies a winning-side red card. |
 | C-STORY-06 | HAT-TRICK implies three or more non-own goals by one player. |
 | C-STORY-07 | COMEBACK implies the winner trailed in the goal sequence. |
-| C-STORY-08 | UPSET / GIANT-KILLING implies a tier or reputation gap. |
+| C-STORY-08 | UPSET / GIANT-KILLING implies a division-tier gap (known positive tiers from the pyramid or a stored club tier) or an independent reputation gap. |
 | C-STORY-09 | Whole-day headlines hold one to three distinct qualifying fixtures, else zero. |
 | C-STORY-10 | Repeated calls and reloads are deterministic. |
 | C-STORY-11 | Pre-season friendlies emit no tag, headline, story, or suggestion. |
