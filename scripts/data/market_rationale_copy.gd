@@ -131,9 +131,7 @@ static func _compact_snap(snap: Dictionary) -> String:
 		"first_option":
 			return "First-option match · Affiliated parent club right"
 		"shed_target":
-			return "Listed target · Seller marked available (%d/%d %s)" % [
-				int(group.get("depth", 0)), int(group.get("required", 0)),
-				group_label(str(group.get("group", "")))]
+			return _shed_target_line(group)
 		"dev_loan":
 			var loan: Dictionary = snap.get("loan", {})
 			return "Development loan · Non-EU quota relief" \
@@ -158,9 +156,21 @@ static func _prospect_line(snap: Dictionary) -> String:
 	return "Prospect target · POT %d (%+d vs league median)" % [pot, gap]
 
 
+static func _shed_target_line(group: Dictionary) -> String:
+	var line := "Listed target · Seller marked available"
+	var required := int(group.get("required", 0))
+	if required <= 0:
+		return line
+	return "%s · Buying club has %d of %d %s" % [line, int(group.get("depth", 0)),
+		required, group_label(str(group.get("group", "")))]
+
+
 static func _trigger_lines(snap: Dictionary) -> Array:
 	var track := str(snap.get("track", ""))
 	var lines := PackedStringArray()
+	if track == "shed_target":
+		lines.append("Listed target · Seller marked available")
+		return lines
 	if track == "prospect":
 		var group: Dictionary = snap.get("buyer_group", {})
 		var block: Dictionary = snap.get("prospect", {})
