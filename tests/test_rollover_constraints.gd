@@ -329,21 +329,21 @@ func test_breaches_are_namespaced_capped_and_cleared() -> void:
 
 func test_an_open_mixed_save_refuses_the_boundary() -> void:
 	var season = _mixed("open_mixed")
-	assert_true(SeasonHemisphere.multi_cycle(season), "the save is not two-continent")
+	assert_true(SeasonCycleState.multi_cycle(season), "the save is not two-continent")
 	var result := SeasonRollover.apply(season)
 	assert_false(bool(result.get("ok", true)), "an unfinished mixed save rolled")
 	assert_eq(str(result.get("reason", "")), "season_open", "the refusal named another reason")
-	assert_eq(SeasonHemisphere.finished_cycle(season), "",
+	assert_eq(SeasonCycleState.finished_cycle(season), "",
 		"an open mixed save still named a finished hemisphere")
 
 
 func test_rolling_south_america_leaves_europe_live() -> void:
 	var season = _mixed("sa_roll")
-	for cid in SeasonHemisphere.competitions(season, SeasonHemisphere.SOUTH_AMERICA):
+	for cid in SeasonCycleState.competitions(season, SeasonHemisphere.SOUTH_AMERICA):
 		_finish_only(season, str(cid))
-	assert_eq(SeasonHemisphere.unplayed(season, SeasonHemisphere.SOUTH_AMERICA), 0,
+	assert_eq(SeasonCycleState.unplayed(season, SeasonHemisphere.SOUTH_AMERICA), 0,
 		"South America is not finished")
-	assert_gte(SeasonHemisphere.unplayed(season, SeasonHemisphere.EUROPE), 1,
+	assert_gte(SeasonCycleState.unplayed(season, SeasonHemisphere.EUROPE), 1,
 		"Europe should still be live")
 	var clock := str(season.save.current_date())
 	var result := SeasonRollover.apply(season)
@@ -359,11 +359,11 @@ func test_rolling_south_america_leaves_europe_live() -> void:
 
 func test_rolling_europe_leaves_south_america_live() -> void:
 	var season = _mixed("eu_roll")
-	for cid in SeasonHemisphere.competitions(season, SeasonHemisphere.EUROPE):
+	for cid in SeasonCycleState.competitions(season, SeasonHemisphere.EUROPE):
 		_finish_only(season, str(cid))
-	assert_eq(SeasonHemisphere.unplayed(season, SeasonHemisphere.EUROPE), 0,
+	assert_eq(SeasonCycleState.unplayed(season, SeasonHemisphere.EUROPE), 0,
 		"Europe is not finished")
-	assert_gte(SeasonHemisphere.unplayed(season, SeasonHemisphere.SOUTH_AMERICA), 1,
+	assert_gte(SeasonCycleState.unplayed(season, SeasonHemisphere.SOUTH_AMERICA), 1,
 		"South America should still be live")
 	var clock := str(season.save.current_date())
 	var result := SeasonRollover.apply(season)
@@ -694,7 +694,7 @@ func _fast_finish(season, competition_id: String) -> void:
 
 
 func _fast_finish_cycle(season, cycle: String) -> void:
-	for cid in SeasonHemisphere.competitions(season, cycle):
+	for cid in SeasonCycleState.competitions(season, cycle):
 		_fast_finish(season, str(cid))
 
 
@@ -720,21 +720,21 @@ func _fast_count(sql: String, binds: Array = []) -> int:
 
 func test_fast_cycles_classify_by_detail_and_finish_order() -> void:
 	var season = _fast_fresh("classify")
-	assert_true(SeasonHemisphere.multi_cycle(season), "PL + BSA is not multi-cycle")
-	assert_true(SeasonHemisphere.fast_only(season, SeasonHemisphere.SOUTH_AMERICA),
+	assert_true(SeasonCycleState.multi_cycle(season), "PL + BSA is not multi-cycle")
+	assert_true(SeasonCycleState.fast_only(season, SeasonHemisphere.SOUTH_AMERICA),
 		"the fast South America cycle was not fast-only")
-	assert_false(SeasonHemisphere.fast_only(season, SeasonHemisphere.EUROPE),
+	assert_false(SeasonCycleState.fast_only(season, SeasonHemisphere.EUROPE),
 		"the full Europe cycle was marked fast-only")
-	assert_eq(SeasonHemisphere.finished_cycle(season, true), "", "an open cycle finished")
+	assert_eq(SeasonCycleState.finished_cycle(season, true), "", "an open cycle finished")
 	_fast_finish_cycle(season, SeasonHemisphere.SOUTH_AMERICA)
-	assert_eq(SeasonHemisphere.finished_cycle(season, true), SeasonHemisphere.SOUTH_AMERICA,
+	assert_eq(SeasonCycleState.finished_cycle(season, true), SeasonHemisphere.SOUTH_AMERICA,
 		"the finished fast cycle was not detected")
-	assert_eq(SeasonHemisphere.finished_cycle(season), "",
+	assert_eq(SeasonCycleState.finished_cycle(season), "",
 		"a fast cycle counted as a full cycle")
 	_fast_finish_cycle(season, SeasonHemisphere.EUROPE)
-	assert_eq(SeasonHemisphere.finished_cycle(season), SeasonHemisphere.EUROPE,
+	assert_eq(SeasonCycleState.finished_cycle(season), SeasonHemisphere.EUROPE,
 		"the full cycle was not preferred once both finished")
-	assert_eq(SeasonHemisphere.finished_cycle(season), SeasonHemisphere.EUROPE,
+	assert_eq(SeasonCycleState.finished_cycle(season), SeasonHemisphere.EUROPE,
 		"finished_cycle did not prefer the full cycle")
 
 
@@ -852,7 +852,7 @@ func test_the_fast_rollover_reviews_only_its_cycle_contracts() -> void:
 func test_continue_rolls_a_finished_fast_cycle_silently_without_a_podium() -> void:
 	var season = _fast_fresh("silent")
 	_fast_finish_cycle(season, SeasonHemisphere.SOUTH_AMERICA)
-	var europe_unplayed := SeasonHemisphere.unplayed(season, SeasonHemisphere.EUROPE)
+	var europe_unplayed := SeasonCycleState.unplayed(season, SeasonHemisphere.EUROPE)
 	var result: Dictionary = LeagueSeasonAdvance.begin(season).run_to_end()
 	assert_false(bool(result.get("complete", false)),
 		"a finished fast cycle halted Continue")
@@ -863,11 +863,11 @@ func test_continue_rolls_a_finished_fast_cycle_silently_without_a_podium() -> vo
 		"Continue did not roll the fast cycle silently")
 	assert_eq(SeasonHemisphereRollover.index_of(season.save, SeasonHemisphere.EUROPE), 0,
 		"Continue moved the full cycle's season index")
-	assert_gte(SeasonHemisphere.unplayed(season, SeasonHemisphere.EUROPE), europe_unplayed,
+	assert_gte(SeasonCycleState.unplayed(season, SeasonHemisphere.EUROPE), europe_unplayed,
 		"Continue wiped Europe's fixture list")
-	assert_gt(SeasonHemisphere.unplayed(season, SeasonHemisphere.SOUTH_AMERICA), 0,
+	assert_gt(SeasonCycleState.unplayed(season, SeasonHemisphere.SOUTH_AMERICA), 0,
 		"the silent rollover installed no South America fixtures")
-	assert_eq(SeasonHemisphere.finished_cycle(season, true), "",
+	assert_eq(SeasonCycleState.finished_cycle(season, true), "",
 		"the rolled fast cycle stayed finished")
 
 
@@ -882,9 +882,9 @@ func test_a_full_cycle_podium_waits_for_the_silent_fast_rollover() -> void:
 		"the full-cycle podium skipped the fast rollover")
 	assert_eq(SeasonHemisphereRollover.index_of(season.save, SeasonHemisphere.EUROPE), 0,
 		"the full-cycle podium rolled Europe before the player started the season")
-	assert_eq(SeasonHemisphere.finished_cycle(season), SeasonHemisphere.EUROPE,
+	assert_eq(SeasonCycleState.finished_cycle(season), SeasonHemisphere.EUROPE,
 		"the pending full cycle was not named")
-	assert_eq(SeasonHemisphere.finished_cycle(season, true), "",
+	assert_eq(SeasonCycleState.finished_cycle(season, true), "",
 		"the fast cycle stayed finished beside the podium")
 	assert_eq(season.save.status(), "complete", "the pause did not close the season")
 
@@ -906,3 +906,22 @@ func test_the_fast_rollover_guards_its_entry_points() -> void:
 	season.save.set_status("in_progress")
 	assert_eq(SeasonFastRollover.drain(season), [SeasonHemisphere.SOUTH_AMERICA],
 		"drain skipped a finished fast cycle")
+
+
+func test_split_year_cycles_advance_the_full_label_window() -> void:
+	for cycle in [SeasonHemisphere.EUROPE, SeasonHemisphere.AUSTRALIA]:
+		assert_true(SeasonHemisphere.split_year(cycle), "%s lost its split-year flag" % cycle)
+		assert_eq(SeasonHemisphere.next_rollover_label(cycle, "2026-27"), "2027-28",
+			"%s did not advance a split-year label" % cycle)
+		assert_eq(SeasonHemisphere.next_rollover_label(cycle, "2026"), "2026",
+			"%s did not keep a malformed label through SeasonCalendar" % cycle)
+
+
+func test_calendar_year_cycles_advance_the_year_digit() -> void:
+	for cycle in [SeasonHemisphere.SOUTH_AMERICA, SeasonHemisphere.NORWAY,
+			SeasonHemisphere.SWEDEN, SeasonHemisphere.KOREA]:
+		assert_false(SeasonHemisphere.split_year(cycle), "%s gained a split-year flag" % cycle)
+		assert_eq(SeasonHemisphere.next_rollover_label(cycle, "2026"), "2027",
+			"%s did not advance a calendar-year label" % cycle)
+		assert_eq(SeasonHemisphere.next_rollover_label(cycle, "2026-27"), "2027",
+			"%s did not advance the leading year of a split label" % cycle)

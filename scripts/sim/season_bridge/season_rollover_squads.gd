@@ -27,7 +27,7 @@ static func review(season: LeagueSeason, hemisphere: String, competitions: Array
 	steps.append("contracts")
 	var jobs: Variant
 	if scoped:
-		jobs = SeasonHemisphere.scoped(season, full_comps, func() -> Variant:
+		jobs = SeasonCycleState.scoped(season, full_comps, func() -> Variant:
 			return JobTick.rollover(season.save, played_index, start))
 	else:
 		jobs = JobTick.rollover(season.save, played_index, start)
@@ -121,9 +121,9 @@ static func _tick_finance(season: LeagueSeason, scoped: bool, full_comps: Array,
 		MarketFinanceFlows.tick_gates(season.save, season.save.current_date())
 		MarketFinanceFlows.season_end(season.save, played_index)
 		return
-	SeasonHemisphere.scoped(season, full_comps, func() -> Variant:
+	SeasonCycleState.scoped(season, full_comps, func() -> Variant:
 		return MarketFinanceFlows.tick_gates(season.save, season.save.current_date()))
-	SeasonHemisphere.scoped(season, full_comps, func() -> Variant:
+	SeasonCycleState.scoped(season, full_comps, func() -> Variant:
 		return MarketFinanceFlows.season_end(season.save, played_index))
 
 
