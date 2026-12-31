@@ -84,7 +84,7 @@ func settle() -> void:
 	_place(_nick, NICK_ROLE, w, h * 0.64)
 	_place(_meta, META_ROLE, w, h * 0.80)
 	_place(_view, META_ROLE, w, h - 12.0)
-	_place(_side, META_ROLE, w, -3.0)
+	_place_side(_side, META_ROLE, w)
 	var flag: Texture2D = EntityLabel.club_flag(club_id)
 	var box := EntityLabel.icon_size(h * 0.5)
 	var abbr_w: float = InterestNames.width(UiTheme.bold(), _abbr.text, ABBR_ROLE)
@@ -93,6 +93,14 @@ func settle() -> void:
 	EntityLabel.flag_at(self, 0, Vector2(w * 0.5 - abbr_w * 0.5 - box.x - 8.0,
 		centre - box.y * 0.5), box.y, flag)
 	EntityLabel.settle_flags(self, 1 if flag != null else 0)
+
+
+func _place_side(label: Label, role: StringName, w: float) -> void:
+	var px: int = UiTypography.size(role)
+	var font := label.get_theme_font("font")
+	var height: float = font.get_height(px) if font != null else float(px)
+	label.position = Vector2(0.0, -(height + 2.0))
+	label.size = Vector2(w, float(px) * 1.4)
 
 
 func _place(label: Label, role: StringName, w: float, baseline: float) -> void:

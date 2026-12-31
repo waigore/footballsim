@@ -159,6 +159,14 @@ static func card_width(vp: Vector2) -> float:
 	return minf(vp.x * CARD_W_FACTOR, CARD_W_MAX)
 
 
+static func picker_side_gap(vp: Vector2, touch: bool, header_bottom: float) -> float:
+	var font: Font = UiTypography.font(&"caption")
+	var px: int = UiTypography.size(&"caption")
+	var h: float = font.get_height(px) if font != null else float(px)
+	var band := picker_chips_band(vp, touch)
+	return maxf(CARD_GAP, band.end.y + h + 2.0 - header_bottom)
+
+
 static func card_gap(vp: Vector2) -> float:
 	return clampf(vp.x * CARD_GAP_FACTOR, CARD_GAP_MIN, CARD_GAP_MAX)
 
@@ -244,7 +252,7 @@ static func picker_vertical(vp: Vector2, touch: bool, header_bottom: float, floo
 	var arrows: float = ARROW + ARROW_BELOW if under else 0.0
 	var extra_two: float = arrows + WINNER_GAP + winner_h + 10.0 + door_h
 	var extra_one: float = arrows + CONTROL_GAP + door_h
-	var top: float = header_bottom + CARD_GAP
+	var top: float = header_bottom + picker_side_gap(vp, touch, header_bottom)
 	var avail_two: float = floor_y - extra_two - top
 	var one_row: bool = avail_two < minf(want, CARD_MIN_H)
 	var extra: float = extra_one if one_row else extra_two
