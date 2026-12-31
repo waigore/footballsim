@@ -135,7 +135,7 @@ func test_a_supply_guest_cup_fixture_simulates_in_auto_and_plays_in_watch() -> v
 	var auto_fx := _supply_cup_fixture(leagues, full, Friendlies.TOUR_EMIRATES, false)
 	assert_false(auto_fx.is_empty(),
 		"the Emirates Cup had no supply guest to simulate in AUTO")
-	var auto_report := LeagueSeasonSim.fixture(season, auto_fx)
+	var auto_report := FriendlySim.fixture(season, auto_fx)
 	assert_true(auto_report.has("score"),
 		"a supply guest friendly returned no score: %s" % str(auto_report))
 	var auto_row := PLDatabase.row("SELECT status, result_kind FROM league_fixture WHERE id = ?;",
