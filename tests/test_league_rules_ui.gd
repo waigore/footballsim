@@ -167,7 +167,7 @@ func test_a_long_tiebreak_chain_wraps_and_keeps_every_step() -> void:
 				continue
 			var label := str(entry.get("label", ""))
 			assert_lte(font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1,
-				RulesBoard.NOTE_SIZE).x, (entry["rect"] as Rect2).size.x,
+				UiTypography.size(RulesBoard.NOTE_SIZE)).x, (entry["rect"] as Rect2).size.x,
 				"a note runs past its column at %s: %s" % [vp, label])
 			if label.begins_with("TIEBREAK") or not lines.is_empty() \
 					and str(lines[-1]).ends_with("›"):
@@ -593,7 +593,7 @@ func test_a_long_info_note_wraps_inside_its_grid_cell() -> void:
 			var rect: Rect2 = item["rect"]
 			var label := str(item.get("label", ""))
 			assert_lte(font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1,
-				RulesBoard.NOTE_SIZE).x, rect.size.x + 0.01,
+				UiTypography.size(RulesBoard.NOTE_SIZE)).x, rect.size.x + 0.01,
 				"a rules note runs past its column at %s: %s" % [vp, label])
 			if absf(rect.size.x - cell_w) < 0.01:
 				cell_notes += 1

@@ -507,7 +507,7 @@ func test_the_picker_chips_never_cut_through_the_heading() -> void:
 		var bold: FontFile = load("res://fonts/BarlowCondensed-SemiBold.ttf")
 
 		if bool(head["title"]):
-			var size := int(head["title_size"])
+			var size: int = UiTypography.size(head["title_size"])
 			var ink_h: float = bold.get_ascent(size) - bold.get_ascent(size) * 0.28
 			var title_rect := Rect2(0.0, float(head["title_y"]) - ink_h, vp.x, ink_h)
 			assert_false(title_rect.intersects(band),

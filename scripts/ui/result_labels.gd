@@ -4,32 +4,34 @@ extends Node
 const KYLE := 20.0
 const LINE_H := ResultEventLine.MARK_BOX
 const EDGE := 8.0
-const SMALL_SIZE := 11
+const SMALL_SIZE := &"label"
 const GAP := 5.0
 const HEAD_GAP := 12.0
 
 
-static func label(node_name: String, px: int, bold: bool, ink: Color) -> Label:
+static func label(node_name: String, px: Variant, bold: bool, ink: Color) -> Label:
 	var out := WikiText.new_label(px, bold, ink)
 	out.name = node_name
 	return out
 
 
-static func place(label: Label, baseline: Vector2, px: int, width: float = 0.0) -> void:
-	label.add_theme_font_size_override("font_size", px)
+static func place(label: Label, baseline: Vector2, px: Variant, width: float = 0.0) -> void:
+	var resolved: int = UiTypography.size(StringName(px)) if (px is StringName or px is String) else int(px)
+	label.add_theme_font_size_override("font_size", resolved)
 	WikiText.place(label, baseline, maxf(width, 0.0))
 
 
-static func place_right(label: Label, end: Vector2, px: int) -> void:
+static func place_right(label: Label, end: Vector2, px: Variant) -> void:
 	LeafText.place_right(label, end, px)
 
 
-static func set_kind(label: Label, px: int, font: Font) -> void:
+static func set_kind(label: Label, px: Variant, font: Font) -> void:
 	label.add_theme_font_override("font", font)
-	label.add_theme_font_size_override("font_size", px)
+	var resolved: int = UiTypography.size(StringName(px)) if (px is StringName or px is String) else int(px)
+	label.add_theme_font_size_override("font_size", resolved)
 
 
-static func fitted(name: String, font: Font, px: int, room: float) -> String:
+static func fitted(name: String, font: Font, px: Variant, room: float) -> String:
 	return LeagueColumns.fit_name(name, font, px, maxf(room, 40.0))
 
 

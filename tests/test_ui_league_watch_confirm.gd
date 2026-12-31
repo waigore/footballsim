@@ -124,8 +124,9 @@ func test_cancel_leaves_the_fixture_alone() -> void:
 func test_the_sheet_shows_its_title_doors_and_option_labels() -> void:
 	_ask()
 	assert_eq(sheet._title_label.text, "STOP WATCHING?", "the title is missing")
-	assert_eq(sheet._title_label.theme_type_variation, LeagueWatchConfirm.TITLE_ROLE,
-		"the title lost its Band role")
+	assert_eq(sheet._title_label.theme_type_variation,
+		UiTypography.TYPE_OF[LeagueWatchConfirm.TITLE_SIZE],
+		"the title lost its type role")
 	assert_eq(sheet._ok.text, "CONFIRM", "CONFIRM has no label")
 	assert_eq(sheet._ok.role, DoorButton.DANGER, "CONFIRM is not the danger door")
 	assert_eq(sheet._no.text, "CANCEL", "CANCEL has no label")
@@ -148,7 +149,7 @@ func test_the_sheet_shows_its_title_doors_and_option_labels() -> void:
 	for label in [sheet._title_label, sheet._body_label]:
 		var wanted := LeagueWatchConfirm.TITLE_SIZE if label == sheet._title_label \
 			else LeagueWatchConfirm.BODY_SIZE
-		assert_gte(label.get_theme_font_size("font_size"), ChromeDensity.read_size(wanted),
+		assert_gte(label.get_theme_font_size("font_size"), UiTypography.size(wanted),
 			"%s dropped under the reading floor" % str(label.name))
 	assert_true(sheet._body_label.autowrap_mode != TextServer.AUTOWRAP_OFF,
 		"the body cannot wrap")

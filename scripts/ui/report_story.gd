@@ -22,7 +22,7 @@ func _init() -> void:
 	_text.clip_text = false
 	_text.add_theme_font_override("font", UiTheme.medium())
 	_text.add_theme_font_size_override("font_size",
-		ChromeDensity.read_size(MatchStoryBlock.TEXT_SIZE))
+		UiTypography.size(MatchStoryBlock.TEXT_SIZE))
 	_text.add_theme_color_override("font_color", UiTheme.color(&"text"))
 	_text.add_theme_constant_override("line_spacing", 2)
 	add_child(_text)

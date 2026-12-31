@@ -133,7 +133,10 @@ func _group_rows(rows: Array, groups: Array, grouped: bool) -> Array:
 
 
 static func row_height(view: Dictionary) -> float:
-	return TAP_ROW_H if bool(view.get("touch", false)) else ROW_H
+	if bool(view.get("touch", false)):
+		return maxf(TAP_ROW_H, ChromeRhythm.pitch(TAP_ROW_H, UiTheme.medium(),
+			TableRow.CLUB_WIDE))
+	return ChromeRhythm.pitch(ROW_H, UiTheme.medium(), TableRow.CLUB_WIDE)
 
 
 func _reading(vp: Vector2) -> String:
