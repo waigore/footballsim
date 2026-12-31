@@ -36,7 +36,7 @@ static func pairing() -> Array:
 			found.append(_breach(FriendliesConstraints.ID_PAIRING,
 				"%s pairs two supply-only clubs" % fx_id))
 		var cross := _nation(nations, home) != _nation(nations, away)
-		var top := int(tiers.get(home, 0)) == 0 and int(tiers.get(away, 0)) == 0
+		var top: bool = int(tiers.get(home, 0)) == 0 and int(tiers.get(away, 0)) == 0
 		var venue := str(fx.get("venue", ""))
 		if top and cross:
 			if venue == "" and neutral_exists:

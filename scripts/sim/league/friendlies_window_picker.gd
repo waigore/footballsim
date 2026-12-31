@@ -117,8 +117,8 @@ static func pick_opponent(ctx: Dictionary, home: String, data: Dictionary, ties:
 	if not home_mask is Array:
 		return {}
 	var home_mix: Variant = mix.get(home, {})
-	var n_home := int((home_mix as Dictionary).get("n", 0)) if home_mix is Dictionary else 0
-	var f_home := int((home_mix as Dictionary).get("f", 0)) if home_mix is Dictionary else 0
+	var n_home: int = int((home_mix as Dictionary).get("n", 0)) if home_mix is Dictionary else 0
+	var f_home: int = int((home_mix as Dictionary).get("f", 0)) if home_mix is Dictionary else 0
 	var wants := wants_cross(home_dict, n_home, f_home)
 	var home_tier := FriendliesPool.tier_band(home_dict)
 	var ids: Array = data["ids"]
@@ -137,7 +137,7 @@ static func pick_opponent(ctx: Dictionary, home: String, data: Dictionary, ties:
 		if cid == home:
 			continue
 		var here := int(ties.get(cid, 0))
-		var cap := Friendlies.MAX_TIES if bool(demands[i]) else Friendlies.GUEST_MAX_TIES
+		var cap: int = Friendlies.MAX_TIES if bool(demands[i]) else Friendlies.GUEST_MAX_TIES
 		if here >= cap:
 			continue
 		if str(ends[i]) < home_start or home_end < str(starts[i]):
@@ -163,7 +163,7 @@ static func pick_opponent(ctx: Dictionary, home: String, data: Dictionary, ties:
 				if cross:
 					band_ok = _cross_band_ok(cand_club as Dictionary, cand_n, cand_f)
 			cand_wanted = 0 if cand_wants == cross else 1
-		var mix_rank := (0 if band_ok else 2) + category
+		var mix_rank: int = (0 if band_ok else 2) + category
 		var tier_gap := absi(home_tier - int(tiers[i]))
 		var pair := pair_key(home, cid)
 		var linked: int = 0 if links.has(pair) else 1

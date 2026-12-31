@@ -125,7 +125,7 @@ static func _greedy_orient(ctx: Dictionary, pairs: Array) -> Array:
 		if demand_a and demand_b:
 			var score_ab := absi(h_a + 1 - w_a) + absi(h_b - (w_b + 1))
 			var score_ba := absi(h_a - (w_a + 1)) + absi(h_b + 1 - w_b)
-			var a_home := score_ab <= score_ba if driver == a else score_ab < score_ba
+			var a_home: bool = score_ab <= score_ba if driver == a else score_ab < score_ba
 			if not a_home:
 				home = b
 				away = a
@@ -178,8 +178,8 @@ static func _euler_orient(ctx: Dictionary, pairs: Array) -> Array:
 		var b := str(pair["b"])
 		var da := bool((club_by.get(a, {}) as Dictionary).get("demand", true))
 		var db := bool((club_by.get(b, {}) as Dictionary).get("demand", true))
-		var u := a if da else "__S__"
-		var v := b if db else "__S__"
+		var u: String = a if da else "__S__"
+		var v: String = b if db else "__S__"
 		ends.append([u, v])
 		if not adj.has(u):
 			adj[u] = []
@@ -253,7 +253,7 @@ static func _walk(v: String, adj: Dictionary, ends: Array, used: Dictionary,
 		from[edge] = v
 		var u := str(ends[edge][0])
 		var w := str(ends[edge][1])
-		var other := w if u == v else u
+		var other: String = w if u == v else u
 		_walk(other, adj, ends, used, from)
 
 
