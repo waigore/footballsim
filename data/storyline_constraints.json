@@ -46,7 +46,7 @@
     },
     {
       "id": "C-STORY-08",
-      "text": "An UPSET or GIANT-KILLING tag implies a recorded tier or reputation gap between the two clubs.",
+      "text": "An UPSET or GIANT-KILLING tag implies a recorded division-tier gap or reputation gap between the two clubs; a division-tier gap requires both clubs to have known positive tiers resolved from the domestic pyramid or a stored club tier above zero, with no missing-league fallback.",
       "tiers": ["A", "B"],
       "scope": "post"
     },
