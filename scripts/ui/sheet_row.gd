@@ -31,6 +31,11 @@ static func _apply_style(label: Label, px: Variant, bold: bool, ink: Color) -> v
 	label.add_theme_color_override("font_color", ink)
 
 
+static func empty_panel_style() -> StyleBox:
+	var box := UiTheme.style(&"Panel", &"empty")
+	return box if box != null else StyleBoxEmpty.new()
+
+
 func show_row(rect: Rect2, left: String, right: String, style: Dictionary) -> void:
 	position = rect.position
 	size = rect.size
@@ -39,8 +44,7 @@ func show_row(rect: Rect2, left: String, right: String, style: Dictionary) -> vo
 	if body:
 		_paint_body(style)
 	else:
-		var empty: StyleBox = UiTheme.style(&"Panel", &"empty")
-		add_theme_stylebox_override("panel", empty if empty != null else StyleBoxEmpty.new())
+		add_theme_stylebox_override("panel", empty_panel_style())
 	var left_bold := bool(style.get("left_bold", true))
 	var left_size: Variant = style.get("left_size", &"label")
 	_apply_style(_left, left_size, left_bold,

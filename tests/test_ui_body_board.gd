@@ -394,6 +394,12 @@ func test_a_frameless_sheet_row_uses_the_empty_stylebox() -> void:
 		"a pinned frameless row kept a visible panel")
 	assert_eq((row.get_node("Left") as Label).get_theme_color("font_color"),
 		UiTheme.color(&"gold"), "a pinned frameless row lost its gold ink")
+	assert_true(SheetRow.empty_panel_style() is StyleBoxEmpty,
+		"the themed empty panel style stopped being empty")
+	UiTheme.use_path_for_tests("res://ui/themes/absent.tres")
+	assert_true(SheetRow.empty_panel_style() is StyleBoxEmpty,
+		"the frameless row fallback lost its empty stylebox")
+	UiTheme.reset_for_tests()
 	row.queue_free()
 
 
