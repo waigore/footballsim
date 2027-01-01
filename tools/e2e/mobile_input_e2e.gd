@@ -29,7 +29,7 @@ var passed: Array[String] = []
 
 func _init() -> void:
 	_parse_args()
-	call_deferred("_run")
+	call_deferred("_go")
 
 
 func _parse_args() -> void:
@@ -57,7 +57,7 @@ func _elapsed() -> float:
 	return float(_now_ms() - started) / 1000.0
 
 
-func _expect(cond: bool, message: String) -> bool:
+func _ok(cond: bool, message: String) -> bool:
 	if cond:
 		return true
 	if not failed:
@@ -75,9 +75,9 @@ func _check_gate(phase: String) -> bool:
 	if gate == null:
 		return true
 	if not gate.check(phase):
-		return _expect(false, "runtime errors during " + phase + ": " + str(gate.unexpected()))
+		return _ok(false, "runtime errors during " + phase + ": " + str(gate.unexpected()))
 	if _elapsed() > wall_budget:
-		return _expect(false, "wall budget exceeded during " + phase)
+		return _ok(false, "wall budget exceeded during " + phase)
 	return true
 
 
@@ -143,7 +143,7 @@ func _shutdown(code: int) -> void:
 	quit(code)
 
 
-func _frames(count: int = 2) -> void:
+func _tick(count: int = 2) -> void:
 	for i in range(maxi(count, 1)):
 		await process_frame
 
@@ -156,7 +156,7 @@ func _wait_ms(ms: int) -> void:
 			return
 
 
-func _run() -> void:
+func _go() -> void:
 	started = _now_ms()
 	gate = E2ERuntimeGate.new()
 	gate.attach("mobile-input")
@@ -196,20 +196,20 @@ func _run() -> void:
 
 func _boot_scene() -> bool:
 	scene = load("res://scenes/main.tscn").instantiate() as Node2D
-	if not _expect(scene != null, "main scene did not instantiate"):
+	if not _ok(scene != null, "main scene did not instantiate"):
 		return false
 	root.add_child(scene)
-	await _frames(6)
+	await _tick(6)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	if scene.menus != null and scene.menus.shell != null:
 		scene.menus.shell.prefs_path = scratch.prefs_path
-	await _frames(2)
+	await _tick(2)
 	driver = UiRobotDriver.new(self, scene)
 	var res: Dictionary = await driver.set_viewport("phone-portrait", PHONE.x, PHONE.y, true, seed_value)
-	if not _expect(bool(res.get("ok", false)), "phone portrait viewport failed: " + str(res)):
+	if not _ok(bool(res.get("ok", false)), "phone portrait viewport failed: " + str(res)):
 		return false
-	await _frames(2)
-	if not _expect(scene.touch, "scene.touch not true on phone portrait"):
+	await _tick(2)
+	if not _ok(scene.touch, "scene.touch not true on phone portrait"):
 		return false
 	if not _expect_phone_vp(scene.menus.shell.design_vp(), true, "boot shell"):
 		return false
@@ -313,15 +313,15 @@ func _mouse_drag(from: Vector2, delta: Vector2, steps: int = 6) -> void:
 	for i in range(steps):
 		_mouse_motion(cur + step, step, MOUSE_BUTTON_MASK_LEFT)
 		cur += step
-		await _frames(1)
+		await _tick(1)
 	_mouse_up(cur)
-	await _frames(1)
+	await _tick(1)
 
 
 func _resize_live(size: Vector2i) -> void:
 	root.size = size
 	scene._notification(Node.NOTIFICATION_WM_SIZE_CHANGED)
-	await _frames(4)
+	await _tick(4)
 
 
 func _phone_vp(vp: Vector2, portrait: bool) -> bool:
@@ -334,13 +334,13 @@ func _phone_vp(vp: Vector2, portrait: bool) -> bool:
 
 
 func _expect_phone_vp(vp: Vector2, portrait: bool, tag: String) -> bool:
-	return _expect(_phone_vp(vp, portrait), "%s design_vp %s not phone %s" % [tag, str(vp), "portrait" if portrait else "landscape"])
+	return _ok(_phone_vp(vp, portrait), "%s design_vp %s not phone %s" % [tag, str(vp), "portrait" if portrait else "landscape"])
 
 
 func _back_raw() -> void:
 	scene._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
-	await _frames(2)
-	await _frames(1)
+	await _tick(2)
+	await _tick(1)
 
 
 func _back() -> void:
@@ -354,7 +354,7 @@ func _key_escape() -> void:
 	ev.keycode = KEY_ESCAPE
 	ev.physical_keycode = KEY_ESCAPE
 	scene._input(ev)
-	await _frames(2)
+	await _tick(2)
 
 
 func _key_event(code: int, unicode: int = 0) -> void:
@@ -370,13 +370,13 @@ func _type_text(text: String) -> void:
 	for i in range(text.length()):
 		var ch := text.substr(i, 1)
 		_key_event(0, ch.unicode_at(0))
-	await _frames(2)
+	await _tick(2)
 
 
 func _type_backspaces(count: int) -> void:
 	for i in range(count):
 		_key_event(KEY_BACKSPACE, 0)
-	await _frames(2)
+	await _tick(2)
 
 
 func _wait_not_busy(max_ms: int = 20000) -> bool:
@@ -386,34 +386,34 @@ func _wait_not_busy(max_ms: int = 20000) -> bool:
 		if ls == null or not LeagueBusy.busy(ls):
 			return true
 		await process_frame
-	_expect(false, "league busy timeout after %dms" % max_ms)
+	_ok(false, "league busy timeout after %dms" % max_ms)
 	return false
 
 
 func _create_season(title: String) -> bool:
 	season = LeagueSeason.create(title, "generated", "", seed_value, ["PL"], false, [], false, false, "europe")
-	if not _expect(season != null, "season create failed for " + title):
+	if not _ok(season != null, "season create failed for " + title):
 		return false
 	scene.menus.league.show_season(season)
-	await _frames(2)
+	await _tick(2)
 	screen = scene.menus.league.screen
-	if not _expect(screen != null and screen.season == season, "show_season did not bind season"):
+	if not _ok(screen != null and screen.season == season, "show_season did not bind season"):
 		return false
 	var setup_confirm = LeagueSetupSheet.confirm_of(screen)
 	if setup_confirm != null and setup_confirm.is_open():
 		screen.click("setup_no")
-		await _frames(1)
+		await _tick(1)
 	if screen.mode == "setup":
 		screen.click("setup:skip")
-		await _frames(1)
+		await _tick(1)
 	if screen.mode != screen.MODE_HUB:
 		screen.click("nav:fixtures")
-		await _frames(2)
-	if not _expect(await _wait_not_busy(20000), "league busy after opening season"):
+		await _tick(2)
+	if not _ok(await _wait_not_busy(20000), "league busy after opening season"):
 		return false
-	if not _expect(screen.mode == screen.MODE_HUB, "season did not land on League Hub (mode=%s)" % str(screen.mode)):
+	if not _ok(screen.mode == screen.MODE_HUB, "season did not land on League Hub (mode=%s)" % str(screen.mode)):
 		return false
-	await _frames(2)
+	await _tick(2)
 	return true
 
 
@@ -423,10 +423,10 @@ func _advance_to_matchday() -> bool:
 		season.advance()
 		guard += 1
 	screen.refresh()
-	await _frames(2)
+	await _tick(2)
 	if not await _wait_not_busy(20000):
-		return _expect(false, "league busy after advancing to matchday")
-	if not _expect(not season.plan().is_empty(), "no fixtures on hub after advancing %d days" % guard):
+		return _ok(false, "league busy after advancing to matchday")
+	if not _ok(not season.plan().is_empty(), "no fixtures on hub after advancing %d days" % guard):
 		return false
 	return true
 
@@ -486,54 +486,54 @@ func _menu_open_elapsed(hold, start_ms: int) -> int:
 func _hold_menu_check(hold, p: Vector2, kind: String, id: String, tag: String) -> bool:
 	var start := _now_ms()
 	_mouse_down(p)
-	await _frames(1)
-	if not _expect(not hold.is_open(), "%s: interest card opened immediately on press" % tag):
+	await _tick(1)
+	if not _ok(not hold.is_open(), "%s: interest card opened immediately on press" % tag):
 		_mouse_up(p)
 		return false
 	var waited: int = await _menu_open_elapsed(hold, start)
-	if not _expect(waited >= 0, "%s: interest card did not open within %dms" % [tag, HOLD_MAX_MS]):
+	if not _ok(waited >= 0, "%s: interest card did not open within %dms" % [tag, HOLD_MAX_MS]):
 		_mouse_up(p)
 		return false
-	if not _expect(waited >= 430, "%s: interest card opened too early at %dms (threshold ~450ms)" % [tag, waited]):
+	if not _ok(waited >= 430, "%s: interest card opened too early at %dms (threshold ~450ms)" % [tag, waited]):
 		_mouse_up(p)
 		return false
-	await _frames(1)
+	await _tick(1)
 	var menu = hold.menu
-	if not _expect(menu.is_open(), "%s: menu not open after hold" % tag):
+	if not _ok(menu.is_open(), "%s: menu not open after hold" % tag):
 		_mouse_up(p)
 		return false
-	if not _expect(menu.touch, "%s: menu.touch is false" % tag):
+	if not _ok(menu.touch, "%s: menu.touch is false" % tag):
 		_mouse_up(p)
 		return false
-	if not _expect(menu.kind == kind and menu.club_id == id, "%s: target %s/%s != %s/%s" % [tag, menu.kind, menu.club_id, kind, id]):
+	if not _ok(menu.kind == kind and menu.club_id == id, "%s: target %s/%s != %s/%s" % [tag, menu.kind, menu.club_id, kind, id]):
 		_mouse_up(p)
 		return false
 	var vp: Vector2 = hold.vp
 	var cr: Rect2 = menu.close_rect(vp)
-	if not _expect(cr.size.x >= 44.0 and cr.size.y >= 44.0, "%s: close target %s < 44x44" % [tag, str(cr.size)]):
+	if not _ok(cr.size.x >= 44.0 and cr.size.y >= 44.0, "%s: close target %s < 44x44" % [tag, str(cr.size)]):
 		_mouse_up(p)
 		return false
 	if kind == InterestNames.CLUB:
-		if not _expect(menu.eyebrow() == "TEAMS OF INTEREST", "%s: eyebrow %s != TEAMS OF INTEREST" % [tag, menu.eyebrow()]):
+		if not _ok(menu.eyebrow() == "TEAMS OF INTEREST", "%s: eyebrow %s != TEAMS OF INTEREST" % [tag, menu.eyebrow()]):
 			_mouse_up(p)
 			return false
 		var followed: bool = season.record.interest.is_interested(id)
 		var want_label := ("STOP FOLLOWING " if followed else "FOLLOW ")
-		if not _expect(menu.door_label().begins_with(want_label), "%s: door label %s not %s" % [tag, menu.door_label(), want_label]):
+		if not _ok(menu.door_label().begins_with(want_label), "%s: door label %s not %s" % [tag, menu.door_label(), want_label]):
 			_mouse_up(p)
 			return false
 	else:
-		if not _expect(menu.eyebrow() == "PLAYERS OF INTEREST", "%s: eyebrow %s != PLAYERS OF INTEREST" % [tag, menu.eyebrow()]):
+		if not _ok(menu.eyebrow() == "PLAYERS OF INTEREST", "%s: eyebrow %s != PLAYERS OF INTEREST" % [tag, menu.eyebrow()]):
 			_mouse_up(p)
 			return false
 		var starred: bool = season.record.player_interest.is_starred(id)
 		var want_player_label := ("UNSTAR PLAYER" if starred else "STAR PLAYER")
-		if not _expect(menu.door_label() == want_player_label, "%s: door label %s != %s" % [tag, menu.door_label(), want_player_label]):
+		if not _ok(menu.door_label() == want_player_label, "%s: door label %s != %s" % [tag, menu.door_label(), want_player_label]):
 			_mouse_up(p)
 			return false
 	_mouse_up(p)
-	await _frames(2)
-	if not _expect(menu.is_open(), "%s: release dismissed the interest card" % tag):
+	await _tick(2)
+	if not _ok(menu.is_open(), "%s: release dismissed the interest card" % tag):
 		return false
 	_case(tag + "-hold")
 	return true
@@ -544,14 +544,14 @@ func _interest_toggle(hold, kind: String, id: String, tag: String) -> bool:
 	var vp: Vector2 = hold.vp
 	var dr: Rect2 = menu.door_rect(vp)
 	await _touch_tap(dr.get_center())
-	await _frames(2)
-	if not _expect(not menu.is_open(), "%s: card did not close after door tap" % tag):
+	await _tick(2)
+	if not _ok(not menu.is_open(), "%s: card did not close after door tap" % tag):
 		return false
 	if kind == InterestNames.CLUB:
-		if not _expect(season.record.interest.is_interested(id), "%s: club %s not interested after FOLLOW" % [tag, id]):
+		if not _ok(season.record.interest.is_interested(id), "%s: club %s not interested after FOLLOW" % [tag, id]):
 			return false
 	else:
-		if not _expect(season.record.player_interest.is_starred(id), "%s: player %s not starred after STAR" % [tag, id]):
+		if not _ok(season.record.player_interest.is_starred(id), "%s: player %s not starred after STAR" % [tag, id]):
 			return false
 	_case(tag + "-toggle")
 	return true
@@ -562,8 +562,8 @@ func _interest_dismiss_close(hold, tag: String) -> bool:
 	var vp: Vector2 = hold.vp
 	var cr: Rect2 = menu.close_rect(vp)
 	await _touch_tap(cr.get_center())
-	await _frames(2)
-	if not _expect(not menu.is_open(), "%s: close target did not dismiss card" % tag):
+	await _tick(2)
+	if not _ok(not menu.is_open(), "%s: close target did not dismiss card" % tag):
 		return false
 	_case(tag + "-close")
 	return true
@@ -581,17 +581,17 @@ func _interest_dismiss_outside(hold, tag: String, unchanged_id: String, kind: St
 		if not rect.has_point(c) and not menu.close_rect(vp).has_point(c):
 			pt = c
 			break
-	if not _expect(pt.x >= 0.0, "%s: no outside tap point found" % tag):
+	if not _ok(pt.x >= 0.0, "%s: no outside tap point found" % tag):
 		return false
 	await _touch_tap(pt)
-	await _frames(2)
-	if not _expect(not menu.is_open(), "%s: outside tap did not dismiss card" % tag):
+	await _tick(2)
+	if not _ok(not menu.is_open(), "%s: outside tap did not dismiss card" % tag):
 		return false
 	if kind == InterestNames.CLUB:
-		if not _expect(season.record.interest.is_interested(unchanged_id) == before_state, "%s: outside tap changed follow state" % tag):
+		if not _ok(season.record.interest.is_interested(unchanged_id) == before_state, "%s: outside tap changed follow state" % tag):
 			return false
 	else:
-		if not _expect(season.record.player_interest.is_starred(unchanged_id) == before_state, "%s: outside tap changed star state" % tag):
+		if not _ok(season.record.player_interest.is_starred(unchanged_id) == before_state, "%s: outside tap changed star state" % tag):
 			return false
 	_case(tag + "-outside")
 	return true
@@ -622,29 +622,29 @@ func _rect_inside(inner: Rect2, outer: Vector2) -> bool:
 
 func _nav_via_panel(target: String) -> bool:
 	if not await _wait_not_busy(20000):
-		return _expect(false, "league busy before panel nav " + target)
+		return _ok(false, "league busy before panel nav " + target)
 	var vp: Vector2 = screen.design_vp()
 	if not screen.panel.is_open():
 		var tab: Rect2 = screen.panel.tab_rect(vp)
-		if not _expect(_rect_inside(tab, vp), "panel tab rect %s outside vp %s" % [str(tab), str(vp)]):
+		if not _ok(_rect_inside(tab, vp), "panel tab rect %s outside vp %s" % [str(tab), str(vp)]):
 			return false
 		await _touch_tap(tab.get_center())
-		await _frames(1)
-		if not _expect(await _panel_wait(true), "panel did not open for " + target):
+		await _tick(1)
+		if not _ok(await _panel_wait(true), "panel did not open for " + target):
 			return false
 	var idx := _panel_index(target)
-	if not _expect(idx >= 0, "panel item %s missing (items=%s)" % [target, str(screen.panel.items())]):
+	if not _ok(idx >= 0, "panel item %s missing (items=%s)" % [target, str(screen.panel.items())]):
 		return false
 	var ir: Rect2 = screen.panel.item_rect(vp, idx)
-	if not _expect(_rect_inside(ir, vp), "panel item %s rect %s outside vp %s" % [target, str(ir), str(vp)]):
+	if not _ok(_rect_inside(ir, vp), "panel item %s rect %s outside vp %s" % [target, str(ir), str(vp)]):
 		return false
 	await _touch_tap(ir.get_center())
-	await _frames(2)
-	if not _expect(await _panel_wait(false), "panel did not close after " + target):
+	await _tick(2)
+	if not _ok(await _panel_wait(false), "panel did not close after " + target):
 		return false
 	if not await _wait_not_busy(20000):
-		return _expect(false, "league busy after nav " + target)
-	await _frames(2)
+		return _ok(false, "league busy after nav " + target)
+	await _tick(2)
 	return true
 
 
@@ -679,12 +679,12 @@ func _ensure_search_collapsed() -> void:
 	screen.search.touch = screen.touch
 	if screen.search.field_shown() or screen.search.state.expanded:
 		screen.search.collapse()
-		await _frames(1)
+		await _tick(1)
 	screen.refresh()
-	await _frames(2)
+	await _tick(2)
 	if not await _wait_not_busy(20000):
 		return
-	await _frames(2)
+	await _tick(2)
 
 
 func _open_collapsed_search() -> bool:
@@ -692,20 +692,20 @@ func _open_collapsed_search() -> bool:
 	var doors := _search_doors()
 	var door := _find_door_exact(doors, "search:door")
 	if door.is_empty():
-		return _expect(false, "collapsed touch search door missing (doors=%s)" % _door_ids(doors))
+		return _ok(false, "collapsed touch search door missing (doors=%s)" % _door_ids(doors))
 	var r: Rect2 = door["rect"]
 	await _touch_tap(r.get_center())
-	await _frames(2)
+	await _tick(2)
 	if not screen.search.focused:
 		var field := _find_door_prefix(_search_doors(), "search:field")
 		if not field.is_empty():
 			await _touch_tap((field["rect"] as Rect2).get_center())
-			await _frames(2)
-	if not _expect(screen.search.focused, "search field not focused after door tap (mode=%s has=%s layer_vis=%s doors=%s expanded=%s field_shown=%s vp=%s)" % [str(screen.mode), str(screen.has_search()), str(screen.search_layer.visible), str(_door_ids(_search_doors())), str(screen.search.state.expanded), str(screen.search.field_shown()), str(screen.design_vp())]):
+			await _tick(2)
+	if not _ok(screen.search.focused, "search field not focused after door tap (mode=%s has=%s layer_vis=%s doors=%s expanded=%s field_shown=%s vp=%s)" % [str(screen.mode), str(screen.has_search()), str(screen.search_layer.visible), str(_door_ids(_search_doors())), str(screen.search.state.expanded), str(screen.search.field_shown()), str(screen.design_vp())]):
 		return false
-	if not _expect(screen.search.field_shown(), "search field not shown after door tap"):
+	if not _ok(screen.search.field_shown(), "search field not shown after door tap"):
 		return false
-	await _frames(1)
+	await _tick(1)
 	return true
 
 
@@ -713,10 +713,10 @@ func _search_clear() -> void:
 	var clear := _find_door_exact(_search_doors(), "search:clear")
 	if not clear.is_empty():
 		await _touch_tap((clear["rect"] as Rect2).get_center())
-		await _frames(2)
+		await _tick(2)
 	if screen.search.state.query != "":
 		await _type_backspaces(screen.search.state.query.length())
-		await _frames(2)
+		await _tick(2)
 
 
 func _search_row_rect(index: int) -> Rect2:
@@ -756,7 +756,7 @@ func _search_player_row() -> Dictionary:
 	return {}
 
 
-func _club_name(club_id: String) -> String:
+func _cname(club_id: String) -> String:
 	var row: Dictionary = PLRepository.shared().club_row(club_id)
 	return str(row.get("name", club_id))
 
@@ -815,10 +815,10 @@ func _phase_a_holds() -> bool:
 		return false
 	var state_before := "%s|%s|%d" % [str(season.save.current_date()), str(screen.mode), season.record.fixtures.unplayed()]
 	var hub_clubs: Array = _zone_candidates(screen, InterestNames.CLUB)
-	if not _expect(not hub_clubs.is_empty(), "hub fixture list has no club name zones (rows_names=%s)" % str(screen.rows_names.zones.size())):
+	if not _ok(not hub_clubs.is_empty(), "hub fixture list has no club name zones (rows_names=%s)" % str(screen.rows_names.zones.size())):
 		return false
 	var hub_pick := _pick_candidate(hub_clubs, screen, InterestNames.CLUB)
-	if not _expect(not hub_pick.is_empty(), "no unfollowed club zone on hub"):
+	if not _ok(not hub_pick.is_empty(), "no unfollowed club zone on hub"):
 		return false
 	var hub_id := str(hub_pick["id"])
 	if not await _hold_menu_check(screen.interest, hub_pick["p"], InterestNames.CLUB, hub_id, "hub-club"):
@@ -833,34 +833,34 @@ func _phase_a_holds() -> bool:
 		return false
 	if not await _interest_dismiss_outside(screen.interest, "hub-outside", hub_id, InterestNames.CLUB):
 		return false
-	if not _expect(str(screen.mode) == LeagueScreen.MODE_HUB and not scene.wiki_host.is_showing(),
+	if not _ok(str(screen.mode) == LeagueScreen.MODE_HUB and not scene.wiki_host.is_showing(),
 			"hub state changed after holds"):
 		return false
 	_case("phase-a-hub")
 
 	if not await _nav_via_panel("nav:table"):
 		return false
-	if not _expect(screen.mode == LeagueScreen.MODE_TABLE, "table did not open via panel (mode=%s)" % str(screen.mode)):
+	if not _ok(screen.mode == LeagueScreen.MODE_TABLE, "table did not open via panel (mode=%s)" % str(screen.mode)):
 		return false
-	if not _expect(screen.touch, "league screen touch false on table"):
+	if not _ok(screen.touch, "league screen touch false on table"):
 		return false
 	var table_clubs: Array = _zone_candidates(screen, InterestNames.CLUB)
-	if not _expect(not table_clubs.is_empty(), "table has no visible club name zones"):
+	if not _ok(not table_clubs.is_empty(), "table has no visible club name zones"):
 		return false
 	var drag_pick := _pick_candidate(table_clubs, screen, InterestNames.CLUB)
 	if drag_pick.is_empty():
 		drag_pick = table_clubs[0]
 	var before_scroll: float = screen.body.scroll
 	await _mouse_drag(drag_pick["p"], Vector2(0, -130.0), 7)
-	await _frames(2)
+	await _tick(2)
 	var after_scroll: float = screen.body.scroll
-	if not _expect(after_scroll > before_scroll, "table vertical touch-drag did not scroll (scroll %f -> %f)" % [before_scroll, after_scroll]):
+	if not _ok(after_scroll > before_scroll, "table vertical touch-drag did not scroll (scroll %f -> %f)" % [before_scroll, after_scroll]):
 		return false
-	if not _expect(not screen.interest.is_open(), "table drag opened interest card"):
+	if not _ok(not screen.interest.is_open(), "table drag opened interest card"):
 		return false
-	if not _expect(not scene.wiki_host.is_showing(), "table drag opened Club Wiki"):
+	if not _ok(not scene.wiki_host.is_showing(), "table drag opened Club Wiki"):
 		return false
-	if not _expect(screen.mode == LeagueScreen.MODE_TABLE, "table drag left table mode"):
+	if not _ok(screen.mode == LeagueScreen.MODE_TABLE, "table drag left table mode"):
 		return false
 	_case("table-drag")
 
@@ -868,7 +868,7 @@ func _phase_a_holds() -> bool:
 	var table_pick := _pick_candidate(table_after, screen, InterestNames.CLUB)
 	if table_pick.is_empty():
 		table_pick = table_after[0] if not table_after.is_empty() else {}
-	if not _expect(not table_pick.is_empty(), "no table club zone after drag"):
+	if not _ok(not table_pick.is_empty(), "no table club zone after drag"):
 		return false
 	var table_id := str(table_pick["id"])
 	var table_was_followed: bool = season.record.interest.is_interested(table_id)
@@ -876,17 +876,17 @@ func _phase_a_holds() -> bool:
 		return false
 	if not await _interest_toggle(screen.interest, InterestNames.CLUB, table_id, "table-club"):
 		return false
-	if not _expect(season.record.interest.is_interested(table_id) != table_was_followed, "table follow did not toggle"):
+	if not _ok(season.record.interest.is_interested(table_id) != table_was_followed, "table follow did not toggle"):
 		return false
-	if not _expect(screen.mode == LeagueScreen.MODE_TABLE, "table hold changed mode"):
+	if not _ok(screen.mode == LeagueScreen.MODE_TABLE, "table hold changed mode"):
 		return false
 	_case("phase-a-table")
 
 	screen.pages.land_hub()
-	await _frames(3)
+	await _tick(3)
 	if not await _wait_not_busy(20000):
 		return false
-	if not _expect(screen.mode == LeagueScreen.MODE_HUB, "hub did not reopen from table"):
+	if not _ok(screen.mode == LeagueScreen.MODE_HUB, "hub did not reopen from table"):
 		return false
 	if not await _open_collapsed_search():
 		return false
@@ -899,32 +899,32 @@ func _phase_a_holds() -> bool:
 			if not season.record.interest.is_interested(str(cid)):
 				q_club_id = str(cid)
 				break
-	if not _expect(q_club_id != "", "no unfollowed club id for search query"):
+	if not _ok(q_club_id != "", "no unfollowed club id for search query"):
 		return false
-	var q_name := _club_name(q_club_id)
+	var q_name := _cname(q_club_id)
 	await _type_text(q_name)
-	await _frames(2)
-	if not _expect(screen.search.state.query == q_name, "search query mismatch: %s != %s" % [screen.search.state.query, q_name]):
+	await _tick(2)
+	if not _ok(screen.search.state.query == q_name, "search query mismatch: %s != %s" % [screen.search.state.query, q_name]):
 		return false
-	if not _expect(screen.search.state.open, "search results not open after typing club query"):
+	if not _ok(screen.search.state.open, "search results not open after typing club query"):
 		return false
 	var club_row := _search_club_row(q_club_id)
-	if not _expect(not club_row.is_empty(), "no club result row for query %s (rows=%s)" % [q_name, str(screen.search.state.rows.size())]):
+	if not _ok(not club_row.is_empty(), "no club result row for query %s (rows=%s)" % [q_name, str(screen.search.state.rows.size())]):
 		return false
 	var club_rid := str(club_row["id"])
 	var club_row_rect := _search_row_rect(int(club_row["index"]))
-	if not _expect(club_row_rect.size.x > 0.0 and club_row_rect.size.y > 0.0, "search club row rect missing"):
+	if not _ok(club_row_rect.size.x > 0.0 and club_row_rect.size.y > 0.0, "search club row rect missing"):
 		return false
 	if not await _hold_menu_check(screen.interest, club_row_rect.get_center(), InterestNames.CLUB, club_rid, "search-club"):
 		return false
 	if not await _interest_toggle(screen.interest, InterestNames.CLUB, club_rid, "search-club"):
 		return false
-	if not _expect(screen.mode == LeagueScreen.MODE_HUB and not scene.wiki_host.is_showing(), "search club hold navigated or loaded a page"):
+	if not _ok(screen.mode == LeagueScreen.MODE_HUB and not scene.wiki_host.is_showing(), "search club hold navigated or loaded a page"):
 		return false
 	_case("search-club")
 
 	await _search_clear()
-	await _frames(1)
+	await _tick(1)
 	var candidates: Array = _player_candidates()
 	var picked := {}
 	var player_rect := Rect2()
@@ -932,7 +932,7 @@ func _phase_a_holds() -> bool:
 		await _search_clear()
 		var pq := str(cand["query"])
 		await _type_text(pq)
-		await _frames(2)
+		await _tick(2)
 		var prow := _search_player_row()
 		if prow.is_empty():
 			continue
@@ -942,34 +942,34 @@ func _phase_a_holds() -> bool:
 		picked = prow
 		player_rect = rect
 		break
-	if not _expect(not picked.is_empty(), "no player result row came back for any candidate surname"):
+	if not _ok(not picked.is_empty(), "no player result row came back for any candidate surname"):
 		return false
 	var player_id := str(picked["id"])
 	if not await _hold_menu_check(screen.interest, player_rect.get_center(), InterestNames.PLAYER, player_id, "search-player"):
 		return false
 	if not await _interest_toggle(screen.interest, InterestNames.PLAYER, player_id, "search-player"):
 		return false
-	if not _expect(not scene.wiki_host.is_showing(), "search player hold opened a wiki page"):
+	if not _ok(not scene.wiki_host.is_showing(), "search player hold opened a wiki page"):
 		return false
 	_case("search-player")
 	await _search_clear()
 	await _key_escape()
 	await _key_escape()
 	await _ensure_search_collapsed()
-	if not _expect(screen.mode == LeagueScreen.MODE_HUB, "hub mode lost during search holds"):
+	if not _ok(screen.mode == LeagueScreen.MODE_HUB, "hub mode lost during search holds"):
 		return false
-	if not _expect(state_before.begins_with(str(season.save.current_date())), "season date changed unexpectedly"):
+	if not _ok(state_before.begins_with(str(season.save.current_date())), "season date changed unexpectedly"):
 		return false
 	_case("phase-a-portrait")
 
 	await _resize_live(LAND)
 	if not _expect_phone_vp(screen.design_vp(), false, "landscape league"):
 		return false
-	if not _expect(screen.touch, "league screen touch false on landscape"):
+	if not _ok(screen.touch, "league screen touch false on landscape"):
 		return false
-	await _frames(2)
+	await _tick(2)
 	var land_clubs: Array = _zone_candidates(screen, InterestNames.CLUB)
-	if not _expect(not land_clubs.is_empty(), "landscape hub has no club zones"):
+	if not _ok(not land_clubs.is_empty(), "landscape hub has no club zones"):
 		return false
 	var land_pick := _pick_candidate(land_clubs, screen, InterestNames.CLUB)
 	if land_pick.is_empty():
@@ -981,20 +981,20 @@ func _phase_a_holds() -> bool:
 		return false
 	var land_drag: Array = _zone_candidates(screen, InterestNames.CLUB)
 	var ld: Dictionary = land_drag[0] if not land_drag.is_empty() else {}
-	if not _expect(not ld.is_empty(), "landscape hub has no zone for drag"):
+	if not _ok(not ld.is_empty(), "landscape hub has no zone for drag"):
 		return false
 	var ls_before: float = screen.body.scroll
 	await _mouse_drag(ld["p"], Vector2(0, -120.0), 7)
-	await _frames(2)
+	await _tick(2)
 	var ls_after: float = screen.body.scroll
-	if not _expect(not screen.interest.is_open(), "landscape drag opened interest card"):
+	if not _ok(not screen.interest.is_open(), "landscape drag opened interest card"):
 		return false
-	if not _expect(not scene.wiki_host.is_showing(), "landscape drag opened wiki"):
+	if not _ok(not scene.wiki_host.is_showing(), "landscape drag opened wiki"):
 		return false
-	if not _expect(screen.mode == LeagueScreen.MODE_HUB, "landscape drag changed hub mode"):
+	if not _ok(screen.mode == LeagueScreen.MODE_HUB, "landscape drag changed hub mode"):
 		return false
 	if screen.body.max_scroll() > 0.01:
-		if not _expect(ls_after > ls_before, "landscape drag did not scroll hub (%f -> %f)" % [ls_before, ls_after]):
+		if not _ok(ls_after > ls_before, "landscape drag did not scroll hub (%f -> %f)" % [ls_before, ls_after]):
 			return false
 	_case("phase-a-landscape")
 	await _resize_live(PHONE)
@@ -1065,10 +1065,10 @@ func _wiki_stathub_door_point() -> Vector2:
 func _phase_b_stack() -> bool:
 	if not await _nav_via_panel("nav:table"):
 		return false
-	if not _expect(screen.mode == LeagueScreen.MODE_TABLE, "phase-b: not on table"):
+	if not _ok(screen.mode == LeagueScreen.MODE_TABLE, "phase-b: not on table"):
 		return false
 	var club_ids: Array = _table_club_ids()
-	if not _expect(club_ids.size() >= 2, "phase-b: need two club ids on table (got %s)" % str(club_ids)):
+	if not _ok(club_ids.size() >= 2, "phase-b: need two club ids on table (got %s)" % str(club_ids)):
 		return false
 	var open_club := ""
 	var body_clip := Rect2(screen.body.position, screen.body.size)
@@ -1079,53 +1079,53 @@ func _phase_b_stack() -> bool:
 		open_club = str(cid)
 		var r: Rect2 = entry["rect"]
 		await _touch_tap(r.get_center())
-		await _frames(2)
+		await _tick(2)
 		break
-	if not _expect(open_club != "", "phase-b: no visible club row on table"):
+	if not _ok(open_club != "", "phase-b: no visible club row on table"):
 		return false
 	var wt0 := _now_ms()
 	while _now_ms() - wt0 < 2500 and not scene.wiki_host.is_showing():
 		await process_frame
-	if not _expect(scene.wiki_host.is_showing(), "phase-b: tapping club row did not open Wiki over league"):
+	if not _ok(scene.wiki_host.is_showing(), "phase-b: tapping club row did not open Wiki over league"):
 		return false
-	if not _expect(scene.wiki_host.from_league, "phase-b: wiki not opened over league"):
+	if not _ok(scene.wiki_host.from_league, "phase-b: wiki not opened over league"):
 		return false
-	if not _expect(not scene.menus.league.layer.visible, "phase-b: league layer still visible under wiki"):
+	if not _ok(not scene.menus.league.layer.visible, "phase-b: league layer still visible under wiki"):
 		return false
-	if not _expect(await _wiki_wait_body(), "phase-b: wiki body rows not ready"):
+	if not _ok(await _wiki_wait_body(), "phase-b: wiki body rows not ready"):
 		return false
 	var first_cur: Dictionary = scene.wiki_host.screen.current()
 	var first_wiki_page := str(first_cur.get("page", ""))
-	if not _expect(first_wiki_page == "team", "phase-b: wiki opened page %s != team" % first_wiki_page):
+	if not _ok(first_wiki_page == "team", "phase-b: wiki opened page %s != team" % first_wiki_page):
 		return false
 	_case("phase-b-open-wiki")
 	var stat_cell := _wiki_stat_cell()
 	if stat_cell.is_empty():
 		var prow: Dictionary = PLDatabase.row("SELECT id FROM player WHERE club_id = ? ORDER BY id LIMIT 1;", [open_club])
-		if not _expect(not prow.is_empty(), "phase-b: team wiki has no stat cell and no player to push"):
+		if not _ok(not prow.is_empty(), "phase-b: team wiki has no stat cell and no player to push"):
 			return false
 		scene.wiki_host.screen.push(WikiModel.PLAYER, str(prow["id"]))
-		await _frames(4)
+		await _tick(4)
 		if not await _wiki_wait_body():
-			return _expect(false, "phase-b: player wiki body rows not ready")
+			return _ok(false, "phase-b: player wiki body rows not ready")
 		stat_cell = _wiki_stat_cell()
-	if not _expect(not stat_cell.is_empty(), "phase-b: wiki has no stat metric cell"):
+	if not _ok(not stat_cell.is_empty(), "phase-b: wiki has no stat metric cell"):
 		return false
 	await _touch_tap(stat_cell["p"])
-	await _frames(3)
-	if not _expect(str(scene.wiki_host.screen.state.stat_expanded.get("metric", "")) == str(stat_cell["metric"]), "phase-b: stat cell did not expand (expanded=%s metric=%s)" % [str(scene.wiki_host.screen.state.stat_expanded), str(stat_cell["metric"])]):
+	await _tick(3)
+	if not _ok(str(scene.wiki_host.screen.state.stat_expanded.get("metric", "")) == str(stat_cell["metric"]), "phase-b: stat cell did not expand (expanded=%s metric=%s)" % [str(scene.wiki_host.screen.state.stat_expanded), str(stat_cell["metric"])]):
 		return false
-	await _frames(2)
+	await _tick(2)
 	var hub_pt := _wiki_stathub_door_point()
-	if not _expect(hub_pt.x >= 0.0, "phase-b: VIEW LEADERBOARD stathub door not visible"):
+	if not _ok(hub_pt.x >= 0.0, "phase-b: VIEW LEADERBOARD stathub door not visible"):
 		return false
 	await _touch_tap(hub_pt)
 	var st0 := _now_ms()
 	while _now_ms() - st0 < 2500 and str(screen.mode) != LeagueScreen.MODE_STATS:
 		await process_frame
-	if not _expect(screen.mode == LeagueScreen.MODE_STATS, "phase-b: stat hub did not open (mode=%s)" % str(screen.mode)):
+	if not _ok(screen.mode == LeagueScreen.MODE_STATS, "phase-b: stat hub did not open (mode=%s)" % str(screen.mode)):
 		return false
-	if not _expect(not screen.state.stats_return.is_empty(), "phase-b: stat hub stats_return empty"):
+	if not _ok(not screen.state.stats_return.is_empty(), "phase-b: stat hub stats_return empty"):
 		return false
 	_case("phase-b-wiki-stathub")
 
@@ -1135,22 +1135,22 @@ func _phase_b_stack() -> bool:
 	if not await _open_collapsed_search():
 		return false
 	await _type_text("Arsenal")
-	await _frames(2)
-	if not _expect(screen.search.state.query != "" and screen.search.state.open, "phase-b: stat hub search query did not open list"):
+	await _tick(2)
+	if not _ok(screen.search.state.query != "" and screen.search.state.open, "phase-b: stat hub search query did not open list"):
 		return false
 	var q_kept: String = str(screen.search.state.query)
 	await _back()
-	if not _expect(screen.search.state.open == false, "phase-b: Back #1 did not close search list"):
+	if not _ok(screen.search.state.open == false, "phase-b: Back #1 did not close search list"):
 		return false
-	if not _expect(screen.search.state.query == q_kept, "phase-b: Back #1 cleared query"):
-		return false
-	await _back()
-	if not _expect(screen.search.focused == false, "phase-b: Back #2 did not blur search field"):
-		return false
-	if not _expect(screen.search.state.query == "", "phase-b: Back #2 did not clear query"):
+	if not _ok(screen.search.state.query == q_kept, "phase-b: Back #1 cleared query"):
 		return false
 	await _back()
-	if not _expect(scene.wiki_host.is_showing(), "phase-b: Back #3 did not leave Stat Hub back to Wiki"):
+	if not _ok(screen.search.focused == false, "phase-b: Back #2 did not blur search field"):
+		return false
+	if not _ok(screen.search.state.query == "", "phase-b: Back #2 did not clear query"):
+		return false
+	await _back()
+	if not _ok(scene.wiki_host.is_showing(), "phase-b: Back #3 did not leave Stat Hub back to Wiki"):
 		return false
 	_case("phase-b-search-ladder")
 
@@ -1158,75 +1158,75 @@ func _phase_b_stack() -> bool:
 	var depth: int = wscr.stack.size()
 	while depth > 1:
 		wscr.back()
-		await _frames(2)
+		await _tick(2)
 		depth = wscr.stack.size()
-	if not _expect(depth == 1, "phase-b: wiki base depth %d != 1 before push" % depth):
+	if not _ok(depth == 1, "phase-b: wiki base depth %d != 1 before push" % depth):
 		return false
 	wscr.push(WikiModel.TEAM, str(club_ids[1]))
-	await _frames(4)
-	if not _expect(wscr.stack.size() == 2, "phase-b: wiki stack depth %d != 2 after push" % wscr.stack.size()):
+	await _tick(4)
+	if not _ok(wscr.stack.size() == 2, "phase-b: wiki stack depth %d != 2 after push" % wscr.stack.size()):
 		return false
 	await _wait_ms(GUARD_MS + 10)
 	scene._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	scene._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
-	await _frames(3)
-	if not _expect(scene.wiki_host.is_showing(), "phase-b: rapid double Back closed Wiki"):
+	await _tick(3)
+	if not _ok(scene.wiki_host.is_showing(), "phase-b: rapid double Back closed Wiki"):
 		return false
-	if not _expect(wscr.stack.size() == 1, "phase-b: rapid double Back popped %d pages (expected 1)" % (2 - wscr.stack.size())):
+	if not _ok(wscr.stack.size() == 1, "phase-b: rapid double Back popped %d pages (expected 1)" % (2 - wscr.stack.size())):
 		return false
 	_case("phase-b-double-back")
 
 	await _back()
-	if not _expect(not scene.wiki_host.is_showing(), "phase-b: Back did not close Wiki"):
+	if not _ok(not scene.wiki_host.is_showing(), "phase-b: Back did not close Wiki"):
 		return false
-	if not _expect(scene.menus.league.layer.visible, "phase-b: league layer not visible after closing Wiki"):
+	if not _ok(scene.menus.league.layer.visible, "phase-b: league layer not visible after closing Wiki"):
 		return false
-	if not _expect(screen.mode == LeagueScreen.MODE_TABLE, "phase-b: closing Wiki did not restore League Table (mode=%s)" % str(screen.mode)):
+	if not _ok(screen.mode == LeagueScreen.MODE_TABLE, "phase-b: closing Wiki did not restore League Table (mode=%s)" % str(screen.mode)):
 		return false
 	_case("phase-b-close-wiki")
 	await _back()
-	if not _expect(screen.mode == LeagueScreen.MODE_HUB, "phase-b: Back did not pop Table to Hub (mode=%s)" % str(screen.mode)):
+	if not _ok(screen.mode == LeagueScreen.MODE_HUB, "phase-b: Back did not pop Table to Hub (mode=%s)" % str(screen.mode)):
 		return false
-	if not _expect(screen.nav.is_empty(), "phase-b: League nav stack not empty on Hub"):
+	if not _ok(screen.nav.is_empty(), "phase-b: League nav stack not empty on Hub"):
 		return false
 	await _back()
-	if not _expect(screen.mode == LeagueScreen.MODE_HUB and scene.menus.league.is_open(), "phase-b: Back on Hub closed league"):
+	if not _ok(screen.mode == LeagueScreen.MODE_HUB and scene.menus.league.is_open(), "phase-b: Back on Hub closed league"):
 		return false
 	_case("phase-b-hub")
 
 	if not await _nav_via_panel("nav:system"):
 		return false
-	if not _expect(screen.mode == LeagueScreen.MODE_SYSTEM, "phase-b: system door did not open System (mode=%s)" % str(screen.mode)):
+	if not _ok(screen.mode == LeagueScreen.MODE_SYSTEM, "phase-b: system door did not open System (mode=%s)" % str(screen.mode)):
 		return false
 	var quit_btn := _find_button_entry(screen, "sys:quit", "")
-	if not _expect(not quit_btn.is_empty(), "phase-b: sys:quit door missing"):
+	if not _ok(not quit_btn.is_empty(), "phase-b: sys:quit door missing"):
 		return false
 	await _touch_tap((quit_btn["rect"] as Rect2).get_center())
-	await _frames(3)
-	if not _expect(scene.menus.shell.screen == AppShell.SCREEN_CONFIRM, "phase-b: QUIT did not open Quit Confirm (shell=%s)" % scene.menus.shell.screen):
+	await _tick(3)
+	if not _ok(scene.menus.shell.screen == AppShell.SCREEN_CONFIRM, "phase-b: QUIT did not open Quit Confirm (shell=%s)" % scene.menus.shell.screen):
 		return false
-	if not _expect(scene.menus.league.is_open() and screen.season == season, "phase-b: league state lost under Quit Confirm"):
+	if not _ok(scene.menus.league.is_open() and screen.season == season, "phase-b: league state lost under Quit Confirm"):
 		return false
 	await _back()
-	if not _expect(scene.menus.shell.screen != AppShell.SCREEN_CONFIRM, "phase-b: Back did not cancel Quit Confirm"):
+	if not _ok(scene.menus.shell.screen != AppShell.SCREEN_CONFIRM, "phase-b: Back did not cancel Quit Confirm"):
 		return false
-	if not _expect(scene.menus.league.is_open() and screen.mode == LeagueScreen.MODE_SYSTEM, "phase-b: cancel did not return to System with season open"):
+	if not _ok(scene.menus.league.is_open() and screen.mode == LeagueScreen.MODE_SYSTEM, "phase-b: cancel did not return to System with season open"):
 		return false
 	_case("phase-b-quit-cancel")
 
 	var menu_btn := _find_button_entry(screen, "sys:menu", "")
-	if not _expect(not menu_btn.is_empty(), "phase-b: sys:menu door missing"):
+	if not _ok(not menu_btn.is_empty(), "phase-b: sys:menu door missing"):
 		return false
 	await _touch_tap((menu_btn["rect"] as Rect2).get_center())
-	await _frames(4)
-	if not _expect(scene.menus.shell.screen == AppShell.SCREEN_MENU and scene.menus.shell.active(), "phase-b: MAIN MENU did not open (shell=%s)" % scene.menus.shell.screen):
+	await _tick(4)
+	if not _ok(scene.menus.shell.screen == AppShell.SCREEN_MENU and scene.menus.shell.active(), "phase-b: MAIN MENU did not open (shell=%s)" % scene.menus.shell.screen):
 		return false
 	season = null
 	await _back()
-	if not _expect(scene.menus.shell.screen == AppShell.SCREEN_CONFIRM, "phase-b: Back on Main Menu did not raise Quit Confirm (shell=%s)" % scene.menus.shell.screen):
+	if not _ok(scene.menus.shell.screen == AppShell.SCREEN_CONFIRM, "phase-b: Back on Main Menu did not raise Quit Confirm (shell=%s)" % scene.menus.shell.screen):
 		return false
 	await _back()
-	if not _expect(scene.menus.shell.screen == AppShell.SCREEN_MENU, "phase-b: Back did not cancel Quit Confirm to Main Menu"):
+	if not _ok(scene.menus.shell.screen == AppShell.SCREEN_MENU, "phase-b: Back did not cancel Quit Confirm to Main Menu"):
 		return false
 	_case("phase-b-menu-cancel")
 	return _check_gate("phase-b-stack")
@@ -1234,141 +1234,141 @@ func _phase_b_stack() -> bool:
 
 func _menu_door_tap(id: String) -> bool:
 	var r: Rect2 = scene.menus.shell.menu.rect_for(id)
-	if not _expect(r.size.x > 0.0 and r.size.y > 0.0, "menu door %s missing (rect=%s)" % [id, str(r)]):
+	if not _ok(r.size.x > 0.0 and r.size.y > 0.0, "menu door %s missing (rect=%s)" % [id, str(r)]):
 		return false
 	await _touch_tap(r.get_center())
-	await _frames(3)
+	await _tick(3)
 	return true
 
 
 func _selector_confirm_tap() -> bool:
 	var v = scene.selector.view
-	if not _expect(v != null, "selector view missing"):
+	if not _ok(v != null, "selector view missing"):
 		return false
 	var r: Rect2 = v.rect_for("confirm")
-	if not _expect(r.size.x > 0.0 and r.size.y > 0.0, "selector confirm rect missing (%s)" % str(r)):
+	if not _ok(r.size.x > 0.0 and r.size.y > 0.0, "selector confirm rect missing (%s)" % str(r)):
 		return false
 	await _touch_tap(r.get_center())
-	await _frames(3)
+	await _tick(3)
 	return true
 
 
 func _prematch_kick_tap() -> bool:
 	var ps = scene.prematch.screen
-	if not _expect(ps != null, "prematch screen missing"):
+	if not _ok(ps != null, "prematch screen missing"):
 		return false
 	var r: Rect2 = ps.rect_for("kick")
-	if not _expect(r.size.x > 0.0 and r.size.y > 0.0, "prematch kick rect missing (%s)" % str(r)):
+	if not _ok(r.size.x > 0.0 and r.size.y > 0.0, "prematch kick rect missing (%s)" % str(r)):
 		return false
 	await _touch_tap(r.get_center())
-	await _frames(3)
+	await _tick(3)
 	return true
 
 
 func _start_standalone_live() -> bool:
-	if not _expect(scene.menus.shell.screen == AppShell.SCREEN_MENU and scene.menus.shell.active(), "start_standalone: Main Menu not active"):
+	if not _ok(scene.menus.shell.screen == AppShell.SCREEN_MENU and scene.menus.shell.active(), "start_standalone: Main Menu not active"):
 		return false
 	if not await _menu_door_tap("start"):
 		return false
-	if not _expect(scene.select_open, "start did not open fixture picker"):
+	if not _ok(scene.select_open, "start did not open fixture picker"):
 		return false
 	if not await _selector_confirm_tap():
 		return false
-	if not _expect(scene.prematch.is_open(), "confirm picker did not open prematch"):
+	if not _ok(scene.prematch.is_open(), "confirm picker did not open prematch"):
 		return false
 	if not await _prematch_kick_tap():
 		return false
 	var t0 := _now_ms()
 	while _now_ms() - t0 < 4000 and not scene.match_started:
 		await process_frame
-	if not _expect(scene.match_started, "kick did not start live match"):
+	if not _ok(scene.match_started, "kick did not start live match"):
 		return false
-	if not _expect(scene.engine != null, "live match has no engine"):
+	if not _ok(scene.engine != null, "live match has no engine"):
 		return false
-	await _frames(4)
+	await _tick(4)
 	return true
 
 
 func _go_main_menu_from_league() -> bool:
-	if not _expect(scene.menus.league_active(), "go_main_menu: league not active"):
+	if not _ok(scene.menus.league_active(), "go_main_menu: league not active"):
 		return false
 	if not await _nav_via_panel("nav:system"):
 		return false
 	var mb := _find_button_entry(screen, "sys:menu", "")
-	if not _expect(not mb.is_empty(), "go_main_menu: sys:menu missing"):
+	if not _ok(not mb.is_empty(), "go_main_menu: sys:menu missing"):
 		return false
 	await _touch_tap((mb["rect"] as Rect2).get_center())
-	await _frames(5)
-	if not _expect(scene.menus.shell.screen == AppShell.SCREEN_MENU and scene.menus.shell.active(), "go_main_menu: Main Menu not active"):
+	await _tick(5)
+	if not _ok(scene.menus.shell.screen == AppShell.SCREEN_MENU and scene.menus.shell.active(), "go_main_menu: Main Menu not active"):
 		return false
 	season = null
 	return true
 
 
 func _phase_b_match() -> bool:
-	if not _expect(scene.menus.shell.screen == AppShell.SCREEN_MENU and scene.menus.shell.active(), "match stack: Main Menu not active"):
+	if not _ok(scene.menus.shell.screen == AppShell.SCREEN_MENU and scene.menus.shell.active(), "match stack: Main Menu not active"):
 		return false
 	if not await _menu_door_tap("start"):
 		return false
-	if not _expect(scene.select_open, "match stack: fixture picker did not open"):
+	if not _ok(scene.select_open, "match stack: fixture picker did not open"):
 		return false
 	await _back()
-	if not _expect(scene.menus.shell.screen == AppShell.SCREEN_MENU and scene.menus.shell.active(), "match stack: Back did not return to Main Menu"):
+	if not _ok(scene.menus.shell.screen == AppShell.SCREEN_MENU and scene.menus.shell.active(), "match stack: Back did not return to Main Menu"):
 		return false
-	if not _expect(not scene.select_open and not scene.prematch.is_open(), "match stack: picker/prematch still open after Back"):
+	if not _ok(not scene.select_open and not scene.prematch.is_open(), "match stack: picker/prematch still open after Back"):
 		return false
 	_case("match-picker-back")
 	if not await _menu_door_tap("start"):
 		return false
 	if not await _selector_confirm_tap():
 		return false
-	if not _expect(scene.prematch.is_open(), "match stack: KICK OFF picker did not open prematch briefing"):
+	if not _ok(scene.prematch.is_open(), "match stack: KICK OFF picker did not open prematch briefing"):
 		return false
 	await _back()
-	if not _expect(not scene.prematch.is_open(), "match stack: Back did not cancel prematch briefing"):
+	if not _ok(not scene.prematch.is_open(), "match stack: Back did not cancel prematch briefing"):
 		return false
-	if not _expect(not scene.match_started, "match stack: Back from briefing started the match"):
+	if not _ok(not scene.match_started, "match stack: Back from briefing started the match"):
 		return false
-	if not _expect(scene.select_open, "match stack: Back from briefing did not reopen picker"):
+	if not _ok(scene.select_open, "match stack: Back from briefing did not reopen picker"):
 		return false
 	_case("match-prematch-back")
 	if not await _selector_confirm_tap():
 		return false
-	if not _expect(scene.prematch.is_open(), "match stack: re-entered picker did not open prematch"):
+	if not _ok(scene.prematch.is_open(), "match stack: re-entered picker did not open prematch"):
 		return false
 	if not await _prematch_kick_tap():
 		return false
 	var t0 := _now_ms()
 	while _now_ms() - t0 < 4000 and not scene.match_started:
 		await process_frame
-	if not _expect(scene.match_started and scene.engine != null, "match stack: KICK OFF did not enter live standalone match"):
+	if not _ok(scene.match_started and scene.engine != null, "match stack: KICK OFF did not enter live standalone match"):
 		return false
-	await _frames(4)
+	await _tick(4)
 	await _back()
-	if not _expect(scene.menus.shell.screen == AppShell.SCREEN_MENU and scene.menus.shell.active(), "match stack: bare Back did not step to Main Menu"):
+	if not _ok(scene.menus.shell.screen == AppShell.SCREEN_MENU and scene.menus.shell.active(), "match stack: bare Back did not step to Main Menu"):
 		return false
-	if not _expect(scene.paused, "match stack: match not paused under Main Menu"):
+	if not _ok(scene.paused, "match stack: match not paused under Main Menu"):
 		return false
-	if not _expect(scene.match_started, "match stack: bare Back lost match"):
+	if not _ok(scene.match_started, "match stack: bare Back lost match"):
 		return false
 	var resume_rect: Rect2 = scene.menus.shell.menu.rect_for("resume")
-	if not _expect(resume_rect.size.x > 0.0 and resume_rect.size.y > 0.0, "match stack: RESUME MATCH door missing"):
+	if not _ok(resume_rect.size.x > 0.0 and resume_rect.size.y > 0.0, "match stack: RESUME MATCH door missing"):
 		return false
 	_case("match-bare-back")
 	await _back()
-	if not _expect(scene.menus.shell.screen == AppShell.SCREEN_CONFIRM, "match stack: Back on Main Menu did not raise Quit Confirm"):
+	if not _ok(scene.menus.shell.screen == AppShell.SCREEN_CONFIRM, "match stack: Back on Main Menu did not raise Quit Confirm"):
 		return false
 	await _back()
-	if not _expect(scene.menus.shell.screen == AppShell.SCREEN_MENU, "match stack: Back did not cancel Quit Confirm to Main Menu"):
+	if not _ok(scene.menus.shell.screen == AppShell.SCREEN_MENU, "match stack: Back did not cancel Quit Confirm to Main Menu"):
 		return false
 	_case("match-quit-cancel")
 	if not await _menu_door_tap("resume"):
 		return false
-	if not _expect(not scene.menus.shell.active(), "match stack: RESUME did not close Main Menu"):
+	if not _ok(not scene.menus.shell.active(), "match stack: RESUME did not close Main Menu"):
 		return false
-	if not _expect(not scene.paused, "match stack: RESUME did not unpause match"):
+	if not _ok(not scene.paused, "match stack: RESUME did not unpause match"):
 		return false
-	if not _expect(scene.match_started and scene.engine != null, "match stack: RESUME lost live match"):
+	if not _ok(scene.match_started and scene.engine != null, "match stack: RESUME lost live match"):
 		return false
 	_case("match-resume")
 
@@ -1383,42 +1383,42 @@ func _phase_b_match() -> bool:
 		if not watch_req.is_empty() and not bool(watch_req.get("short", false)):
 			break
 		watch_req = {}
-	if not _expect(not watch_req.is_empty(), "watch: no playable fixture on hub"):
+	if not _ok(not watch_req.is_empty(), "watch: no playable fixture on hub"):
 		return false
 	LeagueSeasonAdvanceFlow.request_watch(screen, watch_req)
 	var pw0 := _now_ms()
 	while _now_ms() - pw0 < 2500 and not scene.prematch.is_open():
 		await process_frame
-	if not _expect(scene.prematch.is_open(), "watch: request_watch did not open prematch"):
+	if not _ok(scene.prematch.is_open(), "watch: request_watch did not open prematch"):
 		return false
 	if not await _prematch_kick_tap():
 		return false
 	var mw0 := _now_ms()
 	while _now_ms() - mw0 < 4000 and not scene.match_started:
 		await process_frame
-	if not _expect(scene.match_started and scene.engine != null, "watch: kick did not start watched match"):
+	if not _ok(scene.match_started and scene.engine != null, "watch: kick did not start watched match"):
 		return false
-	await _frames(4)
+	await _tick(4)
 	await _back()
-	if not _expect(scene.menus.league_active(), "watch: Back did not return to League Hub"):
+	if not _ok(scene.menus.league_active(), "watch: Back did not return to League Hub"):
 		return false
-	if not _expect(scene.menus.league.watch.settling(), "watch: league.watch.settling() false after Back"):
+	if not _ok(scene.menus.league.watch.settling(), "watch: league.watch.settling() false after Back"):
 		return false
 	screen = scene.menus.league.screen
-	if not _expect(screen != null and screen.mode == LeagueScreen.MODE_HUB, "watch: returned not on Hub"):
+	if not _ok(screen != null and screen.mode == LeagueScreen.MODE_HUB, "watch: returned not on Hub"):
 		return false
 	_case("watch-back")
 	if not await _wait_not_busy(30000):
-		return _expect(false, "watch: busy did not settle")
+		return _ok(false, "watch: busy did not settle")
 	await _wait_ms(200)
-	if not _expect(scene.menus.league.layer.visible, "watch: league layer not visible after settling"):
+	if not _ok(scene.menus.league.layer.visible, "watch: league layer not visible after settling"):
 		return false
 	return _check_gate("phase-b-match")
 
 
 func _hud_button(id: String) -> Dictionary:
 	scene.hud.queue_redraw()
-	await _frames(2)
+	await _tick(2)
 	var arr: Array = scene.hud.buttons
 	for i in range(arr.size() - 1, -1, -1):
 		var e = arr[i]
@@ -1451,14 +1451,14 @@ func _pitch_point(margin: float = 36.0) -> Vector2:
 
 func _pause_guard(tag: String, before_pause: bool, pause_center: Vector2) -> bool:
 	_emulated_click(pause_center)
-	await _frames(2)
-	if not _expect(_pause_is_on() == before_pause, "%s: emulated pause click toggled paused state" % tag):
+	await _tick(2)
+	if not _ok(_pause_is_on() == before_pause, "%s: emulated pause click toggled paused state" % tag):
 		return false
 	return true
 
 
 func _phase_c_match_gestures() -> bool:
-	if not _expect(scene.menus.league_active(), "phase-c: league not active for menu step"):
+	if not _ok(scene.menus.league_active(), "phase-c: league not active for menu step"):
 		return false
 	if not await _go_main_menu_from_league():
 		return false
@@ -1467,15 +1467,15 @@ func _phase_c_match_gestures() -> bool:
 	await _resize_live(LAND)
 	if not _expect_phone_vp(scene.hud.design_vp(), false, "phase-c hud landscape"):
 		return false
-	await _frames(2)
+	await _tick(2)
 	var pause_btn := await _hud_button("pause")
-	if not _expect(not pause_btn.is_empty(), "phase-c: pause button missing in HUD buttons"):
+	if not _ok(not pause_btn.is_empty(), "phase-c: pause button missing in HUD buttons"):
 		return false
 	var pause_center: Vector2 = (pause_btn["rect"] as Rect2).get_center()
 	var paused_before: bool = scene.paused
 	await _touch_tap(pause_center)
-	await _frames(2)
-	if not _expect(scene.paused != paused_before, "phase-c: touch tap pause did not toggle paused (was %s)" % str(paused_before)):
+	await _tick(2)
+	if not _ok(scene.paused != paused_before, "phase-c: touch tap pause did not toggle paused (was %s)" % str(paused_before)):
 		return false
 	var paused_now: bool = scene.paused
 	_case("match-touch-pause")
@@ -1484,11 +1484,11 @@ func _phase_c_match_gestures() -> bool:
 	scene.skip_armed = false
 	scene.camera.set_mode("follow")
 	scene.camera.snap()
-	await _frames(2)
-	if not _expect(scene.camera.mode == "follow", "phase-c: camera mode %s != follow" % scene.camera.mode):
+	await _tick(2)
+	if not _ok(scene.camera.mode == "follow", "phase-c: camera mode %s != follow" % scene.camera.mode):
 		return false
 	var clear_pt := _pitch_point()
-	if not _expect(clear_pt.x >= 0.0, "phase-c: no clear pitch point found"):
+	if not _ok(clear_pt.x >= 0.0, "phase-c: no clear pitch point found"):
 		return false
 	var sc: float = scene.hud_scale
 	var center_px := _to_screen(clear_pt)
@@ -1499,52 +1499,52 @@ func _phase_c_match_gestures() -> bool:
 	var b_px := center_px + Vector2(22.0, 0.0) * sc
 	_touch_px(0, a_px, true)
 	_touch_px(1, b_px, true)
-	await _frames(1)
+	await _tick(1)
 	_drag_px(1, center_px + Vector2(80.0, 0.0) * sc, Vector2(42.0, 0.0) * sc)
-	await _frames(1)
+	await _tick(1)
 	if not await _pause_guard("phase-c-pinch", paused_now, pause_center):
 		_touch_px(0, a_px, false)
 		_touch_px(1, center_px + Vector2(80.0, 0.0) * sc, false)
 		return false
 	_touch_px(0, a_px, false)
 	_touch_px(1, center_px + Vector2(80.0, 0.0) * sc, false)
-	await _frames(2)
-	if not _expect(scene.camera.user_zoom > before_zoom, "phase-c: pinch did not increase user_zoom (%f -> %f)" % [before_zoom, scene.camera.user_zoom]):
+	await _tick(2)
+	if not _ok(scene.camera.user_zoom > before_zoom, "phase-c: pinch did not increase user_zoom (%f -> %f)" % [before_zoom, scene.camera.user_zoom]):
 		return false
-	if not _expect(scene.camera.mode == before_mode and before_mode == "follow", "phase-c: pinch changed camera mode (now %s)" % scene.camera.mode):
+	if not _ok(scene.camera.mode == before_mode and before_mode == "follow", "phase-c: pinch changed camera mode (now %s)" % scene.camera.mode):
 		return false
-	if not _expect(scene.focus_id == before_focus, "phase-c: pinch changed focus_id (%d -> %d)" % [before_focus, scene.focus_id]):
+	if not _ok(scene.focus_id == before_focus, "phase-c: pinch changed focus_id (%d -> %d)" % [before_focus, scene.focus_id]):
 		return false
 	_case("match-pinch")
 
 	scene.focus_id = -1
 	scene.actors.focus_id = -1
-	await _frames(1)
+	await _tick(1)
 	var pan_start := _pitch_point()
-	if not _expect(pan_start.x >= 0.0, "phase-c: no clear pitch point for pan"):
+	if not _ok(pan_start.x >= 0.0, "phase-c: no clear pitch point for pan"):
 		return false
 	var before_aim: Vector2 = scene.camera.aim
 	var start_px := _to_screen(pan_start)
 	_touch_px(0, start_px, true)
-	await _frames(1)
+	await _tick(1)
 	var pan_cur := start_px
 	for i in range(3):
 		var rel := Vector2(24.0, 0.0) * sc
 		pan_cur += rel
 		_drag_px(0, pan_cur, rel)
-		await _frames(1)
+		await _tick(1)
 	if not await _pause_guard("phase-c-pan", paused_now, pause_center):
 		_touch_px(0, pan_cur, false)
 		return false
 	_touch_px(0, pan_cur, false)
-	await _frames(2)
-	if not _expect(scene.camera.mode == "free", "phase-c: pan did not enter free camera (mode=%s)" % scene.camera.mode):
+	await _tick(2)
+	if not _ok(scene.camera.mode == "free", "phase-c: pan did not enter free camera (mode=%s)" % scene.camera.mode):
 		return false
-	if not _expect(scene.camera.aim.distance_to(before_aim) > 0.01, "phase-c: pan did not move camera.aim"):
+	if not _ok(scene.camera.aim.distance_to(before_aim) > 0.01, "phase-c: pan did not move camera.aim"):
 		return false
-	if not _expect(scene.camera.aim.x < before_aim.x, "phase-c: right pan did not move aim right direction (aim %s -> %s)" % [str(before_aim), str(scene.camera.aim)]):
+	if not _ok(scene.camera.aim.x < before_aim.x, "phase-c: right pan did not move aim right direction (aim %s -> %s)" % [str(before_aim), str(scene.camera.aim)]):
 		return false
-	if not _expect(scene.focus_id == -1, "phase-c: pan set focus_id %d" % scene.focus_id):
+	if not _ok(scene.focus_id == -1, "phase-c: pan set focus_id %d" % scene.focus_id):
 		return false
 	_case("match-pan")
 
@@ -1552,63 +1552,63 @@ func _phase_c_match_gestures() -> bool:
 	scene.camera.snap()
 	scene.focus_id = -1
 	scene.actors.focus_id = -1
-	await _frames(3)
-	if not _expect(scene.camera.mode == "full", "phase-c: recenter to full failed (mode=%s)" % scene.camera.mode):
+	await _tick(3)
+	if not _ok(scene.camera.mode == "full", "phase-c: recenter to full failed (mode=%s)" % scene.camera.mode):
 		return false
 	var token := _token_clear_point()
-	if not _expect(not token.is_empty(), "phase-c: no on-pitch player token clear of HUD chrome"):
+	if not _ok(not token.is_empty(), "phase-c: no on-pitch player token clear of HUD chrome"):
 		return false
 	var token_px := _to_screen(token["p"])
 	_touch_px(0, token_px, true)
 	_touch_px(0, token_px, false)
-	await _frames(3)
-	if not _expect(scene.focus_id == int(token["id"]), "phase-c: token tap focus_id=%d expected %d" % [scene.focus_id, int(token["id"])]):
+	await _tick(3)
+	if not _ok(scene.focus_id == int(token["id"]), "phase-c: token tap focus_id=%d expected %d" % [scene.focus_id, int(token["id"])]):
 		return false
 	var profile_btn := await _hud_button("profile")
-	if not _expect(not profile_btn.is_empty(), "phase-c: focused Player Card missing PROFILE button"):
+	if not _ok(not profile_btn.is_empty(), "phase-c: focused Player Card missing PROFILE button"):
 		return false
 	_case("match-token-focus")
 	await _touch_tap((profile_btn["rect"] as Rect2).get_center())
 	var wt0 := _now_ms()
 	while _now_ms() - wt0 < 2500 and not scene.wiki_host.is_showing():
 		await process_frame
-	if not _expect(scene.wiki_host.is_showing(), "phase-c: PROFILE touch tap did not open player Wiki"):
+	if not _ok(scene.wiki_host.is_showing(), "phase-c: PROFILE touch tap did not open player Wiki"):
 		return false
-	if not _expect(not scene.wiki_host.from_league, "phase-c: player Wiki opened from league instead of match"):
+	if not _ok(not scene.wiki_host.from_league, "phase-c: player Wiki opened from league instead of match"):
 		return false
 	var cur: Dictionary = scene.wiki_host.screen.current()
 	var token_key := str(token.get("key", ""))
-	if not _expect(str(cur.get("page", "")) == WikiModel.PLAYER and str(cur.get("id", "")) == token_key,
+	if not _ok(str(cur.get("page", "")) == WikiModel.PLAYER and str(cur.get("id", "")) == token_key,
 			"phase-c: Wiki page %s/%s != player/%s" % [str(cur.get("page", "")), str(cur.get("id", "")), token_key]):
 		return false
 	_case("match-profile-touch")
 	await _back()
-	if not _expect(not scene.wiki_host.is_showing(), "phase-c: Back did not close player Wiki"):
+	if not _ok(not scene.wiki_host.is_showing(), "phase-c: Back did not close player Wiki"):
 		return false
-	if not _expect(scene.match_started and scene.engine != null, "phase-c: closing Wiki lost live match"):
+	if not _ok(scene.match_started and scene.engine != null, "phase-c: closing Wiki lost live match"):
 		return false
 	_case("match-wiki-back")
 
 	var dug_btn := await _hud_button("dugout")
-	if not _expect(not dug_btn.is_empty(), "phase-c: dugout HUD button missing"):
+	if not _ok(not dug_btn.is_empty(), "phase-c: dugout HUD button missing"):
 		return false
 	if scene.hud.dugout.visible():
 		await _touch_tap((dug_btn["rect"] as Rect2).get_center())
-		await _frames(2)
+		await _tick(2)
 	await _touch_tap((dug_btn["rect"] as Rect2).get_center())
-	await _frames(3)
-	if not _expect(scene.hud.dugout.visible(), "phase-c: tapping dugout did not open dugout"):
+	await _tick(3)
+	if not _ok(scene.hud.dugout.visible(), "phase-c: tapping dugout did not open dugout"):
 		return false
 	var box: Rect2 = scene.hud.dugout.box
-	if not _expect(box.size.x > 20.0 and box.size.y > 20.0, "phase-c: dugout box invalid %s" % str(box)):
+	if not _ok(box.size.x > 20.0 and box.size.y > 20.0, "phase-c: dugout box invalid %s" % str(box)):
 		return false
 	var before_dscroll: float = scene.hud.dugout.scroll
 	var dp := Vector2(box.get_center().x, box.position.y + box.size.y * 0.5)
 	var dpx := _to_screen(dp)
 	_touch_px(0, dpx, true)
-	await _frames(1)
+	await _tick(1)
 	_emulated_mouse_px(dpx, true)
-	await _frames(1)
+	await _tick(1)
 	var dcur := dpx
 	for i in range(3):
 		var rel := Vector2(0.0, -30.0) * sc
@@ -1620,18 +1620,18 @@ func _phase_c_match_gestures() -> bool:
 		mvev.button_mask = MOUSE_BUTTON_MASK_LEFT
 		mvev.device = DEVICE_EMU
 		scene._input(mvev)
-		await _frames(1)
+		await _tick(1)
 	_emulated_mouse_px(dcur, false)
 	_touch_px(0, dcur, false)
-	await _frames(2)
+	await _tick(2)
 	var after_dscroll: float = scene.hud.dugout.scroll
 	if after_dscroll <= before_dscroll:
 		var content_h: float = 0.0
 		if scene.hud.has_method("dugout_content_height"):
 			content_h = scene.hud.dugout_content_height()
 		if content_h > box.size.y + 2.0:
-			return _expect(false, "phase-c: dugout touch drag did not scroll (%f -> %f, content %.1f > %.1f)" % [before_dscroll, after_dscroll, content_h, box.size.y])
-	if not _expect(scene.hud.dugout.visible(), "phase-c: dugout drag closed dugout"):
+			return _ok(false, "phase-c: dugout touch drag did not scroll (%f -> %f, content %.1f > %.1f)" % [before_dscroll, after_dscroll, content_h, box.size.y])
+	if not _ok(scene.hud.dugout.visible(), "phase-c: dugout drag closed dugout"):
 		return false
 	_case("match-dugout-drag")
 	var close_btn := await _hud_button("dugout:close")
@@ -1639,45 +1639,45 @@ func _phase_c_match_gestures() -> bool:
 		var inner := _find_button_entry(scene.hud, "", "dugout", Rect2(Vector2.ZERO, scene.hud.design_vp()))
 		if not inner.is_empty():
 			close_btn = inner
-	if not _expect(not close_btn.is_empty(), "phase-c: dugout:close HUD button missing"):
+	if not _ok(not close_btn.is_empty(), "phase-c: dugout:close HUD button missing"):
 		return false
 	await _touch_tap((close_btn["rect"] as Rect2).get_center())
-	await _frames(3)
-	if not _expect(not scene.hud.dugout.visible(), "phase-c: dugout:close did not close dugout"):
+	await _tick(3)
+	if not _ok(not scene.hud.dugout.visible(), "phase-c: dugout:close did not close dugout"):
 		return false
 	_case("match-dugout-close")
 
 	await _resize_live(PHONE)
 	if not _expect_phone_vp(scene.hud.design_vp(), true, "phase-c portrait hud"):
 		return false
-	await _frames(2)
+	await _tick(2)
 	scene.camera.set_mode("follow")
 	scene.camera.snap()
 	var p_pause_btn := await _hud_button("pause")
-	if not _expect(not p_pause_btn.is_empty(), "phase-c: portrait pause button missing"):
+	if not _ok(not p_pause_btn.is_empty(), "phase-c: portrait pause button missing"):
 		return false
 	var p_pause_center: Vector2 = (p_pause_btn["rect"] as Rect2).get_center()
 	var p_paused_before: bool = scene.paused
 	var p_clear := _pitch_point()
-	if not _expect(p_clear.x >= 0.0, "phase-c: portrait no clear pitch point"):
+	if not _ok(p_clear.x >= 0.0, "phase-c: portrait no clear pitch point"):
 		return false
 	var p_center_px := _to_screen(p_clear)
 	var p_before_zoom: float = scene.camera.user_zoom
 	_touch_px(0, p_center_px - Vector2(20.0, 0.0) * sc, true)
 	_touch_px(1, p_center_px + Vector2(20.0, 0.0) * sc, true)
-	await _frames(1)
+	await _tick(1)
 	_drag_px(1, p_center_px + Vector2(75.0, 0.0) * sc, Vector2(40.0, 0.0) * sc)
-	await _frames(1)
+	await _tick(1)
 	if not await _pause_guard("phase-c-portrait-pinch", p_paused_before, p_pause_center):
 		_touch_px(0, p_center_px - Vector2(20.0, 0.0) * sc, false)
 		_touch_px(1, p_center_px + Vector2(75.0, 0.0) * sc, false)
 		return false
 	_touch_px(0, p_center_px - Vector2(20.0, 0.0) * sc, false)
 	_touch_px(1, p_center_px + Vector2(75.0, 0.0) * sc, false)
-	await _frames(2)
-	if not _expect(scene.camera.user_zoom > p_before_zoom, "phase-c: portrait pinch did not zoom"):
+	await _tick(2)
+	if not _ok(scene.camera.user_zoom > p_before_zoom, "phase-c: portrait pinch did not zoom"):
 		return false
-	if not _expect(scene.camera.mode == "follow", "phase-c: portrait pinch changed mode to %s" % scene.camera.mode):
+	if not _ok(scene.camera.mode == "follow", "phase-c: portrait pinch changed mode to %s" % scene.camera.mode):
 		return false
 	_case("match-portrait-pinch")
 	await _resize_live(LAND)
@@ -1688,8 +1688,8 @@ func _phase_c_match_gestures() -> bool:
 
 func _ui_start_live_match() -> bool:
 	scene.menus.open_menu()
-	await _frames(3)
-	if not _expect(scene.menus.shell.screen == AppShell.SCREEN_MENU, "ui_start: menu did not open"):
+	await _tick(3)
+	if not _ok(scene.menus.shell.screen == AppShell.SCREEN_MENU, "ui_start: menu did not open"):
 		return false
 	return await _start_standalone_live()
 
@@ -1720,45 +1720,45 @@ func _phase_d_resizes() -> bool:
 	var lvp: Vector2 = screen.design_vp()
 	if not _expect_phone_vp(lvp, false, "phase-d hub landscape"):
 		return false
-	if not _expect(screen.touch, "phase-d: hub touch false landscape"):
+	if not _ok(screen.touch, "phase-d: hub touch false landscape"):
 		return false
-	if not _expect(screen.ui_scale > 0.0 and is_equal_approx(screen.ui_scale, scene.chrome_scale), "phase-d: hub ui_scale %f not synced to chrome_scale %f" % [screen.ui_scale, scene.chrome_scale]):
+	if not _ok(screen.ui_scale > 0.0 and is_equal_approx(screen.ui_scale, scene.chrome_scale), "phase-d: hub ui_scale %f not synced to chrome_scale %f" % [screen.ui_scale, scene.chrome_scale]):
 		return false
 	var tab_land: Rect2 = screen.panel.tab_rect(lvp)
-	if not _expect(_rect_inside(tab_land, lvp), "phase-d: landscape panel tab outside vp"):
+	if not _ok(_rect_inside(tab_land, lvp), "phase-d: landscape panel tab outside vp"):
 		return false
-	if not _expect(not screen.panel.is_open(), "phase-d: panel unexpectedly open"):
+	if not _ok(not screen.panel.is_open(), "phase-d: panel unexpectedly open"):
 		return false
 	await _touch_tap(tab_land.get_center())
-	await _frames(1)
-	if not _expect(await _panel_wait(true), "phase-d: landscape panel did not open"):
+	await _tick(1)
+	if not _ok(await _panel_wait(true), "phase-d: landscape panel did not open"):
 		return false
 	var lidx := _panel_index("nav:table")
-	if not _expect(lidx >= 0, "phase-d: nav:table missing landscape"):
+	if not _ok(lidx >= 0, "phase-d: nav:table missing landscape"):
 		return false
 	var lir: Rect2 = screen.panel.item_rect(lvp, lidx)
-	if not _expect(_rect_inside(lir, lvp), "phase-d: landscape nav:table rect outside vp"):
+	if not _ok(_rect_inside(lir, lvp), "phase-d: landscape nav:table rect outside vp"):
 		return false
 	screen.panel.close()
-	await _frames(2)
-	if not _expect(await _panel_wait(false), "phase-d: landscape panel did not close"):
+	await _tick(2)
+	if not _ok(await _panel_wait(false), "phase-d: landscape panel did not close"):
 		return false
 	_case("phase-d-hub-landscape")
 	await _resize_live(PHONE)
 	var pvp: Vector2 = screen.design_vp()
 	if not _expect_phone_vp(pvp, true, "phase-d hub portrait"):
 		return false
-	if not _expect(screen.touch, "phase-d: hub touch false portrait"):
+	if not _ok(screen.touch, "phase-d: hub touch false portrait"):
 		return false
-	if not _expect(screen.ui_scale > 0.0 and is_equal_approx(screen.ui_scale, scene.chrome_scale), "phase-d: hub portrait ui_scale not synced"):
+	if not _ok(screen.ui_scale > 0.0 and is_equal_approx(screen.ui_scale, scene.chrome_scale), "phase-d: hub portrait ui_scale not synced"):
 		return false
 	var tab_port: Rect2 = screen.panel.tab_rect(pvp)
-	if not _expect(_rect_inside(tab_port, pvp), "phase-d: portrait panel tab outside vp"):
+	if not _ok(_rect_inside(tab_port, pvp), "phase-d: portrait panel tab outside vp"):
 		return false
 	_case("phase-d-hub-portrait")
 	if not await _nav_via_panel("nav:table"):
 		return false
-	if not _expect(screen.mode == LeagueScreen.MODE_TABLE, "phase-d: panel + nav:table did not open Table at post-resize coords"):
+	if not _ok(screen.mode == LeagueScreen.MODE_TABLE, "phase-d: panel + nav:table did not open Table at post-resize coords"):
 		return false
 	_case("phase-d-hub-table")
 
@@ -1776,27 +1776,27 @@ func _phase_d_resizes() -> bool:
 		if scene.wiki_host.is_showing():
 			opened = true
 			break
-	if not _expect(opened, "phase-d: could not open Wiki over table"):
+	if not _ok(opened, "phase-d: could not open Wiki over table"):
 		return false
-	if not _expect(await _wiki_wait_body(), "phase-d: wiki body not ready"):
+	if not _ok(await _wiki_wait_body(), "phase-d: wiki body not ready"):
 		return false
 	await _resize_live(LAND)
 	var wvp: Vector2 = scene.wiki_host.screen.design_vp()
 	if not _expect_phone_vp(wvp, false, "phase-d wiki landscape"):
 		return false
 	scene.wiki_host.screen.queue_redraw()
-	await _frames(3)
+	await _tick(3)
 	var back_btn := _find_button_entry(scene.wiki_host.screen, "back", "")
-	if not _expect(not back_btn.is_empty(), "phase-d: wiki back button missing after landscape resize"):
+	if not _ok(not back_btn.is_empty(), "phase-d: wiki back button missing after landscape resize"):
 		return false
 	var back_rect: Rect2 = back_btn["rect"]
-	if not _expect(_rect_inside(back_rect, wvp), "phase-d: wiki back button rect %s outside landscape vp %s" % [str(back_rect), str(wvp)]):
+	if not _ok(_rect_inside(back_rect, wvp), "phase-d: wiki back button rect %s outside landscape vp %s" % [str(back_rect), str(wvp)]):
 		return false
 	await _touch_tap(back_rect.get_center())
-	await _frames(3)
-	if not _expect(not scene.wiki_host.is_showing(), "phase-d: wiki Back tap failed post-resize"):
+	await _tick(3)
+	if not _ok(not scene.wiki_host.is_showing(), "phase-d: wiki Back tap failed post-resize"):
 		return false
-	if not _expect(scene.menus.league.layer.visible and screen.mode == LeagueScreen.MODE_TABLE, "phase-d: closing wiki did not restore League Table"):
+	if not _ok(scene.menus.league.layer.visible and screen.mode == LeagueScreen.MODE_TABLE, "phase-d: closing wiki did not restore League Table"):
 		return false
 	_case("phase-d-wiki-resize")
 
@@ -1807,48 +1807,48 @@ func _phase_d_resizes() -> bool:
 	await _resize_live(LAND)
 	if not _expect_phone_vp(scene.hud.design_vp(), false, "phase-d live landscape hud"):
 		return false
-	if not _expect(_phone_vp(scene.camera.design_vp, false), "phase-d: live landscape camera design_vp %s not phone landscape" % str(scene.camera.design_vp)):
+	if not _ok(_phone_vp(scene.camera.design_vp, false), "phase-d: live landscape camera design_vp %s not phone landscape" % str(scene.camera.design_vp)):
 		return false
-	await _frames(2)
+	await _tick(2)
 	await _resize_live(PHONE)
 	if not _expect_phone_vp(scene.hud.design_vp(), true, "phase-d live portrait hud"):
 		return false
-	if not _expect(_phone_vp(scene.camera.design_vp, true), "phase-d: live portrait camera design_vp %s not phone portrait" % str(scene.camera.design_vp)):
+	if not _ok(_phone_vp(scene.camera.design_vp, true), "phase-d: live portrait camera design_vp %s not phone portrait" % str(scene.camera.design_vp)):
 		return false
-	await _frames(3)
+	await _tick(3)
 	var p_pause := await _hud_button("pause")
-	if not _expect(not p_pause.is_empty(), "phase-d: portrait pause button missing"):
+	if not _ok(not p_pause.is_empty(), "phase-d: portrait pause button missing"):
 		return false
 	var pause_before: bool = scene.paused
 	await _touch_tap((p_pause["rect"] as Rect2).get_center())
-	await _frames(2)
-	if not _expect(scene.paused != pause_before, "phase-d: portrait touch pause did not toggle"):
+	await _tick(2)
+	if not _ok(scene.paused != pause_before, "phase-d: portrait touch pause did not toggle"):
 		return false
 	_case("phase-d-match-portrait")
 
 	await _resize_live(LAND)
 	if not _expect_phone_vp(scene.hud.design_vp(), false, "phase-d live landscape return hud"):
 		return false
-	if not _expect(_phone_vp(scene.camera.design_vp, false), "phase-d: live landscape return camera design_vp %s not phone landscape" % str(scene.camera.design_vp)):
+	if not _ok(_phone_vp(scene.camera.design_vp, false), "phase-d: live landscape return camera design_vp %s not phone landscape" % str(scene.camera.design_vp)):
 		return false
-	await _frames(3)
+	await _tick(3)
 	var d_btn := await _hud_button("dugout")
-	if not _expect(not d_btn.is_empty(), "phase-d: landscape dugout button missing"):
+	if not _ok(not d_btn.is_empty(), "phase-d: landscape dugout button missing"):
 		return false
 	var dug_was: bool = scene.hud.dugout.visible()
 	await _touch_tap((d_btn["rect"] as Rect2).get_center())
-	await _frames(3)
-	if not _expect(scene.hud.dugout.visible() != dug_was, "phase-d: landscape dugout button did not toggle"):
+	await _tick(3)
+	if not _ok(scene.hud.dugout.visible() != dug_was, "phase-d: landscape dugout button did not toggle"):
 		return false
 	if scene.hud.dugout.visible():
 		var cb := await _hud_button("dugout:close")
 		if cb.is_empty():
 			cb = await _hud_button("dugout")
-		if not _expect(not cb.is_empty(), "phase-d: dugout close button missing landscape"):
+		if not _ok(not cb.is_empty(), "phase-d: dugout close button missing landscape"):
 			return false
 		await _touch_tap((cb["rect"] as Rect2).get_center())
-		await _frames(3)
-		if not _expect(not scene.hud.dugout.visible(), "phase-d: dugout did not close landscape"):
+		await _tick(3)
+		if not _ok(not scene.hud.dugout.visible(), "phase-d: dugout did not close landscape"):
 			return false
 	_case("phase-d-match-landscape")
 	return _check_gate("phase-d")
