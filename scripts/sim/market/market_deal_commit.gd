@@ -129,9 +129,13 @@ static func _write_contract(deal: Dictionary, date: String) -> bool:
 		+ "LEFT JOIN player_development d ON d.player_id = p.id WHERE p.id = ?;", [player_id])
 	var old := MarketDealRecords.active_contract(player_id)
 	if not old.is_empty():
+		var old_start := str(old.get("start_date", ""))
+		var moved_start := old_start
+		if old_start == date:
+			moved_start = FixtureCalendar.add_days(date, -1)
 		PLDatabase.execute(
-			"UPDATE player_contract SET status = 'moved' WHERE player_id = ? AND start_date = ?;",
-			[player_id, str(old.get("start_date", ""))])
+			"UPDATE player_contract SET status = 'moved', start_date = ? WHERE player_id = ? AND start_date = ?;",
+			[moved_start, player_id, old_start])
 	var end := FixtureCalendar.add_days(FixtureCalendar.add_years(date, years), -1)
 	var club := MarketDealRules.club_row(club_id)
 	var ovr := int(player.get("ovr", 0))

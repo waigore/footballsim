@@ -162,6 +162,11 @@ func bind_season(target: LeagueSeason) -> void:
 		sync.refresh()
 
 
+func refresh() -> void:
+	if sync != null:
+		sync.refresh()
+
+
 func current_season():
 	return season if season != null else LeagueSeason.active
 

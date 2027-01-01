@@ -31,7 +31,7 @@ Failures in push-main, Tier 2, or Tier 3 report to the shared sticky `ci-tier2` 
 
 ## E2E manifest & layout audits
 
-All `SceneTree` runners under `tools/e2e/` register in [`e2e_manifest.toml`](../tools/e2e/e2e_manifest.toml) (enforced by [`lint_e2e_manifest.py`](../tools/lint/lint_e2e_manifest.py)). [`select_e2e.py`](../tools/ci/select_e2e.py) path-scopes PR legs and drives Tier-2 matrix and nightly Tier-3 legs.
+All `SceneTree` runners under `tools/e2e/` (including `god_actions_e2e.gd`, the god-action UI-flow suite) register in [`e2e_manifest.toml`](../tools/e2e/e2e_manifest.toml) (enforced by [`lint_e2e_manifest.py`](../tools/lint/lint_e2e_manifest.py)). [`select_e2e.py`](../tools/ci/select_e2e.py) path-scopes PR legs and drives Tier-2 matrix and nightly Tier-3 legs.
 
 Every leg attaches [`e2e_runtime_gate.gd`](../tools/e2e/e2e_runtime_gate.gd) (fails on unexpected engine errors; intentional ones use `allow_next` / `expect_error`) and [`e2e_scratch.gd`](../tools/e2e/e2e_scratch.gd) (per-PID saves/custom content, cleaned on exit). Pass `-- --fail-file=<path>` for the JSON failure payload.
 
