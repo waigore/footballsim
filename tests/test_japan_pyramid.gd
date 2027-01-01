@@ -18,7 +18,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var solo = LeagueSeasonBoot.create("_jpn_solo_base", "generated", "", 2283, ["J1L", "J2L"])
+	var solo = TestWorldCache.open("_jpn_solo_base", "generated", "", 2283, ["J1L", "J2L"])
 	assert_not_null(solo, "the J1 and J2 pristine was not created")
 	TestSeasonMint.mark_finished(solo)
 	TestSeasonMint.snapshot(solo, save_path, SOLO_SNAP)

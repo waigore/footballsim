@@ -2,8 +2,8 @@ class_name MatchStorylines
 extends RefCounted
 
 
-const PRE_ORDER := ["FINAL", "SEMI-FINAL", "KNOCKOUT", "TITLE RACE", "TOP-4 CLASH",
-	"RELEGATION", "DERBY", "GIANT-KILLING", "STREAK", "HOT SEAT"]
+const PRE_ORDER := ["FINAL", "SEMI-FINAL", "GIANT-KILLING", "KNOCKOUT", "TITLE RACE",
+	"TOP-4 CLASH", "RELEGATION", "DERBY", "STREAK", "HOT SEAT"]
 const POST_ORDER := ["SHOOTOUT", "EXTRA TIME", "UPSET", "LATE WINNER", "10-MAN WIN",
 	"COMEBACK", "HAT-TRICK", "NEW LEADERS", "STREAK SNAPPED", "STREAK", "FINAL", "DERBY"]
 const DERBY_PAIRS := [
@@ -269,6 +269,8 @@ static func _wrap(fixture: Dictionary, story_signal: Dictionary, phase: String) 
 	var tag := str(story_signal.get("tag", ""))
 	var entry := {
 		"tag": tag, "phase": phase, "weight": float(story_signal.get("weight", 0.0)),
+		"headline_score": float(story_signal.get("headline_score",
+			story_signal.get("weight", 0.0))),
 		"rank": _rank(tag, phase), "fixture": fx,
 		"home_name": str(fx.get("home_name", "")), "away_name": str(fx.get("away_name", "")),
 		"competition_short": short if short != "" else cid.to_upper(),
@@ -278,6 +280,10 @@ static func _wrap(fixture: Dictionary, story_signal: Dictionary, phase: String) 
 	return entry
 
 
+static func compare_entries(a: Dictionary, b: Dictionary) -> bool:
+	return MatchStorylinesRank.compare_entries(a, b)
+
+
 static func _rank(tag: String, phase: String) -> int:
 	var order: Array = PRE_ORDER if phase == "pre" else POST_ORDER
 	return order.find(tag)
@@ -285,15 +291,5 @@ static func _rank(tag: String, phase: String) -> int:
 
 static func _headlines(pool: Array) -> Array:
 	var sorted: Array = pool.duplicate()
-	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var ra := int(a.get("rank", 99))
-		var rb := int(b.get("rank", 99))
-		if ra != rb:
-			return ra < rb
-		var wa := float(a.get("weight", 0.0))
-		var wb := float(b.get("weight", 0.0))
-		if not is_equal_approx(wa, wb):
-			return wa > wb
-		return str((a.get("fixture", {}) as Dictionary).get("id", "")) \
-			< str((b.get("fixture", {}) as Dictionary).get("id", "")))
+	sorted.sort_custom(compare_entries)
 	return sorted.slice(0, HEADLINE_CAP)

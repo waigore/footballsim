@@ -2,15 +2,16 @@ class_name StorylinePredicates
 extends RefCounted
 
 
+const STRENGTH_GAP := 9.0
+const REPUTATION_GAP := 25
+
 
 static func raw_pre(fx: Dictionary, date: String, ctx: Dictionary) -> String:
 	if not MatchStorylinesScore.competitive(fx):
 		return ""
 	var cid := str(fx.get("competition_id", ""))
 	var stage := str(fx.get("stage", ""))
-	var kind := CompetitionRules.kind(cid)
-	var knockout := (CompetitionRules.is_cup(cid) or kind == "continental") \
-		and stage != "" and stage != CompetitionRules.LEAGUE_STAGE
+	var knockout := CompetitionRules.is_knockout_tie(cid, stage)
 	if knockout and stage == "F":
 		return "FINAL"
 	if knockout and stage == "SF":
@@ -18,10 +19,7 @@ static func raw_pre(fx: Dictionary, date: String, ctx: Dictionary) -> String:
 	var home := str(fx.get("home_club_id", ""))
 	var away := str(fx.get("away_club_id", ""))
 	if knockout:
-		var clubs: Dictionary = ctx.get("clubs", {})
-		var ht0 := int((clubs.get(home, {}) as Dictionary).get("tier", 0))
-		var at0 := int((clubs.get(away, {}) as Dictionary).get("tier", 0))
-		if ht0 > 0 and at0 > 0 and ht0 > at0:
+		if pre_mismatch(fx, ctx):
 			return "GIANT-KILLING"
 		return "KNOCKOUT"
 	var table: Dictionary = (ctx.get("tables", {}) as Dictionary).get(cid, {})
@@ -55,6 +53,24 @@ static func raw_pre(fx: Dictionary, date: String, ctx: Dictionary) -> String:
 	return ""
 
 
+static func pre_mismatch(fx: Dictionary, ctx: Dictionary) -> bool:
+	var home := str(fx.get("home_club_id", ""))
+	var away := str(fx.get("away_club_id", ""))
+	var clubs: Dictionary = ctx.get("clubs", {})
+	var ht := int((clubs.get(home, {}) as Dictionary).get("tier", 0))
+	var at := int((clubs.get(away, {}) as Dictionary).get("tier", 0))
+	if ht > 0 and at > 0 and ht != at:
+		return true
+	var hs := float((clubs.get(home, {}) as Dictionary).get("strength", 0.0))
+	var away_strength := float((clubs.get(away, {}) as Dictionary).get("strength", 0.0))
+	if hs > 0.0 and away_strength > 0.0:
+		return absf(hs - away_strength) >= STRENGTH_GAP
+	var reps: Dictionary = ctx.get("reps", {})
+	var hr := int(reps.get(home, 0))
+	var ar := int(reps.get(away, 0))
+	return hr > 0 and ar > 0 and absi(hr - ar) >= REPUTATION_GAP
+
+
 static func raw_post(fx: Dictionary, events: Array, ctx: Dictionary) -> String:
 	if not MatchStorylinesScore.played_competitive(fx):
 		return ""
@@ -69,15 +85,24 @@ static func raw_post(fx: Dictionary, events: Array, ctx: Dictionary) -> String:
 		return "SHOOTOUT"
 	if int(fx.get("extra_time", 0)) == 1:
 		return "EXTRA TIME"
-	var reps: Dictionary = ctx.get("reps", {})
 	var clubs: Dictionary = ctx.get("clubs", {})
 	if winner != "":
-		var wrep := int(reps.get(winner, 0))
-		var lrep := int(reps.get(loser, 0))
 		var wt := int((clubs.get(winner, {}) as Dictionary).get("tier", 0))
 		var lt := int((clubs.get(loser, {}) as Dictionary).get("tier", 0))
-		if lrep - wrep >= 100 or (wt > 0 and lt > 0 and wt > lt):
+		if wt > 0 and lt > 0 and wt > lt:
 			return "UPSET"
+		if not (wt > 0 and lt > 0 and wt < lt):
+			var ws := float((clubs.get(winner, {}) as Dictionary).get("strength", 0.0))
+			var ls := float((clubs.get(loser, {}) as Dictionary).get("strength", 0.0))
+			if ws > 0.0 and ls > 0.0:
+				if ls - ws >= STRENGTH_GAP:
+					return "UPSET"
+			else:
+				var reps: Dictionary = ctx.get("reps", {})
+				var wr := int(reps.get(winner, 0))
+				var lr := int(reps.get(loser, 0))
+				if wr > 0 and lr > 0 and lr - wr >= REPUTATION_GAP:
+					return "UPSET"
 	var goals := goals(events)
 	var flow := flow(goals, home)
 	if winner != "":

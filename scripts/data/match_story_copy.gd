@@ -29,6 +29,14 @@ static func hook(entry: Dictionary) -> String:
 		"DERBY":
 			return "Derby day · bragging rights and three points"
 		"GIANT-KILLING":
+			if facts.has("underdog_name"):
+				var underdog := str(facts.get("underdog_name", ""))
+				var giant := str(facts.get("giant_name", ""))
+				if str(facts.get("reason", "")) == "tier_gap":
+					return "Tier-%d underdogs %s take on tier-%d %s" % [
+						int(facts.get("underdog_tier", 0)), underdog,
+						int(facts.get("giant_tier", 0)), giant]
+				return "Underdog %s take on %s" % [underdog, giant]
 			return "Tier-%d hosts take on tier-%d opposition" % [
 				int(facts.get("home_tier", 0)), int(facts.get("away_tier", 0))]
 		"STREAK":
@@ -49,7 +57,8 @@ static func hook(entry: Dictionary) -> String:
 		"EXTRA TIME":
 			return "Extra time needed to separate them"
 		"UPSET":
-			return "%s stun %s" % [winner, loser]
+			return "%s stun %s" % [str(facts.get("underdog_name", winner)),
+				str(facts.get("giant_name", loser))]
 		"LATE WINNER":
 			return "%s winner seals it for %s" % [
 				_ordinal(int(facts.get("minute", 0))), winner]

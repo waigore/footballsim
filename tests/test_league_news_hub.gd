@@ -336,6 +336,7 @@ func test_continue_on_the_hub_marks_followed_news_read() -> void:
 	screen.refresh()
 	assert_true(NewsQuery.has_unread(season.save, date), "the followed story was not unread")
 	screen.click("continue")
+	LeagueBusy.stop(screen)
 	LeagueBusy.run_to_end(screen)
 	assert_false(NewsQuery.has_unread(season.save, date),
 		"CONTINUE left the followed story unread")
