@@ -25,7 +25,7 @@ func test_a_country_without_a_code_falls_back_to_its_full_name() -> void:
 
 
 func test_the_label_reads_the_shared_flag_and_code_tables() -> void:
-	for country in LeagueTiers.countries():
+	for country in LeaguePyramidLinks.chains().keys():
 		var name := str(country)
 		assert_ne(NationLabel.code_for(name), "", "%s lost its code" % name)
 		assert_not_null(NationLabel.flag_for(name), "%s lost its flag" % name)
@@ -42,14 +42,14 @@ func test_need_reserves_the_flag_and_gap_only_when_a_flag_exists() -> void:
 	var flag_w: float = EntityLabel.icon_size(ROW_H).x
 	assert_almost_eq(NationLabel.need("Netherlands", false, ROW_H, px),
 		flag_w + NationLabel.FLAG_GAP
-		+ UiChrome.text_width(UiTheme.bold(), "NETHERLANDS", px), 0.01,
+		+ UiTheme.bold().get_string_size("NETHERLANDS", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, 0.01,
 		"the need for a flagged nation dropped its flag or gap")
 	assert_almost_eq(NationLabel.need("Netherlands", true, ROW_H, px),
 		flag_w + NationLabel.FLAG_GAP
-		+ UiChrome.text_width(UiTheme.bold(), "NED", px), 0.01,
+		+ UiTheme.bold().get_string_size("NED", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, 0.01,
 		"the need for a compact nation dropped its flag or gap")
 	assert_almost_eq(NationLabel.need("Atlantis", false, ROW_H, px),
-		UiChrome.text_width(UiTheme.bold(), "ATLANTIS", px), 0.01,
+		UiTheme.bold().get_string_size("ATLANTIS", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, 0.01,
 		"a flagless nation still reserved a flag column")
 	assert_almost_eq(flag_w, EntityLabel.flag_box(EntityLabel.icon_size(ROW_H).y).x, 0.01,
 		"the reserved flag width broke the flag box proportions")
@@ -107,7 +107,8 @@ func test_a_compact_label_paints_its_code_and_fits_a_short_row() -> void:
 	label.settle(Rect2(0.0, 0.0, 36.0, ROW_H), "Netherlands", true, px)
 	var text := label.get_node("Text") as Label
 	assert_true(text.text.ends_with("…"), "an overflowing compact code kept no ellipsis")
-	assert_lte(UiChrome.text_width(UiTheme.bold(), text.text, px), text.size.x + 0.01,
+	assert_lte(UiTheme.bold().get_string_size(text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x,
+		text.size.x + 0.01,
 		"a fitted compact code still runs wider than its text room")
 	label.queue_free()
 
@@ -122,6 +123,7 @@ func test_a_long_flagless_name_ellipsizes_inside_its_text_room() -> void:
 	assert_false(flag.visible, "an unknown country drew a flag box")
 	assert_almost_eq(text.position.x, 0.0, 0.01, "an unknown country indented its name")
 	assert_true(text.text.ends_with("…"), "a long flagless name kept no ellipsis")
-	assert_lte(UiChrome.text_width(UiTheme.bold(), text.text, px), text.size.x + 0.01,
+	assert_lte(UiTheme.bold().get_string_size(text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x,
+		text.size.x + 0.01,
 		"a long flagless name runs wider than its text room")
 	label.queue_free()

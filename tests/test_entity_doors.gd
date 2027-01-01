@@ -47,7 +47,7 @@ func test_the_flag_helper_is_case_insensitive_and_closed() -> void:
 
 
 func test_every_league_country_has_a_flag_and_code_under_its_name() -> void:
-	for country in LeagueTiers.countries():
+	for country in LeaguePyramidLinks.chains().keys():
 		var name := str(country)
 		var code := MarketNationalities.code_of(name).to_upper()
 		assert_ne(code, "", "%s has no nationality code" % name)
