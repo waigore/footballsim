@@ -1,6 +1,13 @@
 class_name LeagueReportActions
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"match:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"resultinterest": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"resultleague:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 static func press(screen: Object, id: String) -> bool:
 	if id.begins_with("match:"):

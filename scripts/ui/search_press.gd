@@ -1,6 +1,18 @@
 class_name SearchPress
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"search:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"search:chip:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"search:clear": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"search:collapse": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"search:door": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"search:field": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"search:outside": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"search:row:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 static func handles(id: String) -> bool:
 	return id.begins_with("search:")

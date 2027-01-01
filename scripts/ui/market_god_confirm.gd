@@ -1,6 +1,19 @@
 class_name MarketGodConfirm
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"god:block:": {"category": "god", "scope": "world", "sim_entry": ["MarketDeals.block"], "god_coupled": false},
+	"god:blockwar:": {"category": "god", "scope": "world", "sim_entry": ["MarketWars.block"], "god_coupled": false},
+	"god:exercise:": {"category": "manager", "scope": "loan_loanee", "sim_entry": ["MarketLoans.exercise_option"], "god_coupled": false},
+	"god:force:": {"category": "god", "scope": "world", "sim_entry": ["MarketDeals.force"], "god_coupled": false},
+	"god:forceback:": {"category": "god", "scope": "world", "sim_entry": ["MarketLoanBack.force"], "god_coupled": false},
+	"god:forcewar:": {"category": "god", "scope": "world", "sim_entry": ["MarketWars.force"], "god_coupled": false},
+	"god:recall:": {"category": "manager", "scope": "loan_parent", "sim_entry": ["MarketLoans.recall"], "god_coupled": true},
+	"god:rewrite:": {"category": "god", "scope": "world", "sim_entry": ["MarketDeals.rewrite"], "god_coupled": false},
+	"market_no": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 var verb := ""
 var rest := ""
