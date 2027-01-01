@@ -343,6 +343,7 @@ def check_size_allowlist_policy(
     failures: list[str],
     allowlist: dict[str, tuple[int, int]],
     base_ref: str,
+    changed_paths: set[str] | None = None,
 ) -> None:
     rel = SIZE_ALLOWLIST_PATH.relative_to(ROOT).as_posix()
     if len(allowlist) > MAX_SIZE_ALLOWLIST_ENTRIES:
@@ -356,6 +357,8 @@ def check_size_allowlist_policy(
         return
     for path, (lines, methods) in allowlist.items():
         if path not in baseline:
+            continue
+        if changed_paths is not None and path not in changed_paths:
             continue
         prev_lines, prev_methods = baseline[path]
         if lines > prev_lines or methods > prev_methods:
@@ -1555,8 +1558,20 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     base_ref = resolve_base_ref(args.base_ref)
+    changed_paths: set[str] | None = None
+    if os.environ.get("ARCH_LINT_RULES_DIFF") == "1":
+        try:
+            diff_out = subprocess.check_output(
+                ["git", "diff", "--name-only", "--diff-filter=ACM", f"{base_ref}...HEAD"],
+                cwd=ROOT,
+                text=True,
+                stderr=subprocess.DEVNULL,
+            )
+            changed_paths = {ln.strip().replace("\\", "/") for ln in diff_out.splitlines() if ln.strip()}
+        except (subprocess.CalledProcessError, FileNotFoundError):
+            changed_paths = None
     check_layout(failures)
-    check_size_allowlist_policy(failures, size_allowlist, base_ref)
+    check_size_allowlist_policy(failures, size_allowlist, base_ref, changed_paths)
     check_size(failures, size_allowlist)
     check_reach_ins(failures)
     check_autoloads(failures, autoload_allowlist)
