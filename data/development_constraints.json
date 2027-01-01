@@ -105,6 +105,20 @@
         "reason": "Tier C Alloy for projection float and card identities is deferred, matching C-DEV-03 and C-DEV-08; the parity and free-agent checks stay on Tiers A and B",
         "unblocked_by": 3016
       }
+    },
+    {
+      "id": "C-DEV-10",
+      "text": "Every active non-stub Full club with academy intake players has a seeded club_academy row with facilities and coaching in 1..5; every generated academy intake player's stored card overall matches its derived sub-stats across all 11 roles with zero synthesis overshoot and its starting overall sits inside the club's grade- and reputation-calibrated starting band (40..80); every intake player's potential sits in base_ovr..99 and matches the deterministic skewed potential curve for the club's seeded academy grades, save seed, player id and nationality; and across deterministic multi-club seeded cohorts the 90+ and 95+ potential shares stay inside the rarity envelope while South American youth show a modest positive uplift over equal-reputation neutral cohorts without an 80+ hard floor.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "intake",
+      "owner": "development",
+      "deferred": {
+        "reason": "Tier C Alloy for intake numeric calibration and cohort rarity is deferred, matching C-DEV-03, C-DEV-08 and C-DEV-09; the oracle and seeded cohorts stay on Tiers A and B",
+        "unblocked_by": 3114
+      }
     }
   ]
 }

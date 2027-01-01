@@ -6,6 +6,18 @@ const NAMES_PATH := "res://data/youth_names.json"
 const ROLES := ["GK", "RB", "RCB", "LCB", "LB", "RDM", "LDM", "RW", "CAM", "LW", "ST"]
 const ROLE_POOL := ["GK", "RB", "RCB", "LCB", "LB", "RDM", "LDM", "RW", "CAM", "LW", "ST",
 	"RCB", "LCB", "RDM", "LDM", "CAM", "RW", "LW", "ST", "ST"]
+const START_MIN := 40
+const START_MAX := 80
+const START_BASE_FLOOR := 41.0
+const START_REP_LIFT := 10.0
+const START_GRADE_LIFT := 6.0
+const START_SKEW_SPAN := 18.0
+const START_SKEW_EXP := 1.55
+const START_AGE_MIN := 16
+const START_AGE_MAX := 18
+const START_AGE_SPAN := 2.0
+const START_BUCKETS := 10000.0
+const DEFAULT_GRADE := 3
 const PLAYER_COLUMNS := ["id", "club_id", "name", "number", "role", "pos", "ovr", "pac",
 	"sho", "pas", "dri", "def", "phy", "height", "gk_div", "gk_han", "gk_kic", "gk_ref",
 	"gk_spd", "squad", "ord", "espn_id", "age", "nationality", "date_of_birth", "subs",
@@ -36,6 +48,7 @@ static func _intake_clubs(save: LeagueSave, seed: int, season_index: int, date: 
 	var clubs := 0
 	var players := 0
 	var by_club := {}
+	var grades := grades_map()
 	for row in PLDatabase.rows("SELECT * FROM club ORDER BY id;"):
 		var club: Dictionary = row
 		var cid := str(club.get("competition_id", ""))
@@ -47,7 +60,7 @@ static func _intake_clubs(save: LeagueSave, seed: int, season_index: int, date: 
 			continue
 		var club_id := str(club["id"])
 		var count := intake_count(club_id, seed, season_index)
-		var made := _club(save, club, count, seed, season_index, date)
+		var made := _club(save, club, count, seed, season_index, date, grades)
 		if made > 0:
 			clubs += 1
 			players += made
@@ -62,25 +75,73 @@ static func intake_count(club_id: String, seed: int, season_index: int) -> int:
 	return clampi(base + jitter, 2, 8)
 
 
-static func tier(club_id: String) -> Array:
-	var rep := MarketFinance.reputation(club_id)
-	if rep >= 75:
-		return [64, 80]
-	if rep >= 50:
-		return [56, 72]
-	if rep >= 25:
-		return [48, 64]
-	return [42, 58]
+static func starting_ovr(seed: int, player_id: String, salt: int, reputation: int,
+		facilities: int, coaching: int, age: int) -> int:
+	var floor_ovr := _starting_floor(reputation, facilities, coaching)
+	var u1 := _unit10000(seed, player_id, salt + 1)
+	var u2 := _unit10000(seed, player_id + "|a", salt + 11)
+	var u3 := _unit10000(seed, player_id + "|bb", salt + 17)
+	var bell := (u1 + u2 + u3) / 3.0
+	var skew := pow(bell, START_SKEW_EXP)
+	var age_bump := clampf(float(age - START_AGE_MIN), 0.0, START_AGE_SPAN)
+	return clampi(roundi(floor_ovr + START_SKEW_SPAN * skew + age_bump), START_MIN, START_MAX)
+
+
+static func starting_band(reputation: int, facilities: int, coaching: int, age: int) -> Array:
+	var floor_ovr := _starting_floor(reputation, facilities, coaching)
+	var age_bump := clampf(float(age - START_AGE_MIN), 0.0, START_AGE_SPAN)
+	var min_ovr := clampi(roundi(floor_ovr + age_bump), START_MIN, START_MAX)
+	var max_ovr := clampi(roundi(floor_ovr + START_SKEW_SPAN + age_bump), START_MIN, START_MAX)
+	return [min_ovr, max_ovr]
+
+
+static func grades_map() -> Dictionary:
+	var out := {}
+	if not PLDatabase.table_exists("club_academy"):
+		return out
+	for row in PLDatabase.rows(
+			"SELECT club_id, facilities, coaching FROM club_academy ORDER BY club_id;"):
+		out[str(row.get("club_id", ""))] = {
+			"facilities": int(row.get("facilities", DEFAULT_GRADE)),
+			"coaching": int(row.get("coaching", DEFAULT_GRADE)),
+		}
+	return out
+
+
+static func _starting_floor(reputation: int, facilities: int, coaching: int) -> float:
+	var rep_norm := clampf(float(reputation) / 100.0, 0.0, 1.0)
+	var grade_norm := clampf(float(clampi(facilities, 1, 5) + clampi(coaching, 1, 5) - 2)
+		/ 8.0, 0.0, 1.0)
+	return START_BASE_FLOOR + START_REP_LIFT * rep_norm + START_GRADE_LIFT * grade_norm
+
+
+static func _unit10000(seed: int, player_id: String, salt: int) -> float:
+	return float(MarketSeed.mix(seed, player_id, salt) % int(START_BUCKETS)) / START_BUCKETS
+
+
+static func _grades_for(club_id: String, grades: Dictionary = {}) -> Dictionary:
+	if grades.has(club_id):
+		var row: Dictionary = grades[club_id]
+		return {"facilities": int(row.get("facilities", DEFAULT_GRADE)),
+			"coaching": int(row.get("coaching", DEFAULT_GRADE))}
+	if PLDatabase.table_exists("club_academy"):
+		var direct := PLDatabase.row(
+			"SELECT facilities, coaching FROM club_academy WHERE club_id = ?;", [club_id])
+		if not direct.is_empty():
+			return {"facilities": int(direct.get("facilities", DEFAULT_GRADE)),
+				"coaching": int(direct.get("coaching", DEFAULT_GRADE))}
+	return {"facilities": DEFAULT_GRADE, "coaching": DEFAULT_GRADE}
 
 
 static func _club(save: LeagueSave, club: Dictionary, count: int, seed: int,
-		season_index: int, date: String) -> int:
+		season_index: int, date: String, grades: Dictionary = {}) -> int:
 	var club_id := str(club["id"])
 	var nationality := _nationality(club)
 	var pool: Dictionary = names().get(nationality, names().get("Default", {}))
 	var firsts: Array = pool.get("first", ["Alex"])
 	var lasts: Array = pool.get("last", ["Novak"])
-	var tier_band := tier(club_id)
+	var club_grades := _grades_for(club_id, grades)
+	var reputation := MarketFinance.reputation(club_id)
 	var ord_row := PLDatabase.row("SELECT COALESCE(MAX(ord), -1) AS n FROM player WHERE club_id = ?;",
 		[club_id])
 	var ord := int(ord_row.get("n", -1))
@@ -97,8 +158,8 @@ static func _club(save: LeagueSave, club: Dictionary, count: int, seed: int,
 			continue
 		var salt := season_index * 101 + n
 		var age := 16 + MarketSeed.mix(seed, id, salt) % 3
-		var ovr := int(tier_band[0]) + MarketSeed.mix(seed, id, salt + 1) \
-			% (int(tier_band[1]) - int(tier_band[0]) + 1)
+		var ovr := starting_ovr(seed, id, salt, reputation,
+			int(club_grades["facilities"]), int(club_grades["coaching"]), age)
 		var role: String = ROLE_POOL[MarketSeed.mix(seed, id, salt + 2) % ROLE_POOL.size()]
 		var name := _pick_name(firsts, lasts, seed, id, salt, 0)
 		if JobPeople.clashes(name, manager_names):
@@ -108,8 +169,7 @@ static func _club(save: LeagueSave, club: Dictionary, count: int, seed: int,
 					name = alt
 					break
 		var height := 168 + MarketSeed.mix(seed, id, salt + 5) % 28
-		var attrs := _attributes(ovr, role, seed, id, salt)
-		ovr = int(FCRatings.card(attrs["subs"], role, 1)["ovr"])
+		var attrs := _attributes(ovr, role)
 		var dob := _dob(date, age, seed, id, salt)
 		ord += 1
 		values.append([id, club_id, name, 0, role, role, ovr, attrs["pac"], attrs["sho"],
@@ -169,9 +229,8 @@ static func _dob(date: String, age: int, seed: int, id: String, salt: int) -> St
 	return "%04d-%02d-%02d" % [year, month, day]
 
 
-static func _attributes(ovr: int, role: String, seed: int, id: String, salt: int) -> Dictionary:
-	var wobble := (MarketSeed.mix(seed, id, salt + 21) % 13) - 6
-	var subs := FCRatings.synthesize(float(ovr), role, wobble)
+static func _attributes(ovr: int, role: String) -> Dictionary:
+	var subs := FCRatings.synthesize_for(ovr, role, 0)
 	var faces := FCRatings.face_stats(subs)
 	var gk := FCRatings.keeper_stats(subs)
 	return {

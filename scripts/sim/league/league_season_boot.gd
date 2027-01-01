@@ -70,6 +70,7 @@ static func open(slug: String) -> LeagueSeasonCore:
 	season.record.interest.force_watch()
 	LeagueCupState.start(season)
 	LeagueUefaState.start(season)
+	LeagueConmebolState.start(season)
 	LeagueAfcState.start(season)
 	season.rules_by = save.rules_by
 	season.rules = save.rules
