@@ -2,10 +2,10 @@
 name: orc-daemon-monitor
 description: |-
   Start (or adopt) the local agent-orc daemon for Footballsim outside the agent
-  session via a systemd user unit, then run a report-only monitor that tells
-  the user what every orc agent is doing every 15 minutes. Use when the user
-  asks to start/launch/restart orc, start the orc daemon, monitor or watch the
-  orc agents, or get periodic orc status.
+  session via systemd on Linux or launchd on macOS, then run a report-only
+  monitor that tells the user what every orc agent is doing every 15 minutes.
+  Use when the user asks to start/launch/restart orc, start the orc daemon,
+  monitor or watch the orc agents, or get periodic orc status.
 
   Examples:
     - "start orc and monitor it" → start.sh, then 15-min tick loop
