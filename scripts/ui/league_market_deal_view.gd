@@ -44,6 +44,7 @@ static func deal(screen: Object) -> Dictionary:
 	if not MarketRationaleCopy.valid(raw):
 		raw = ""
 	var compact := MarketRationaleCopy.compact(raw)
+	var pricing_reasons := MarketRationaleCopy.pricing_reason_line(raw, true)
 	var buyer_name := LeagueMarketView.club_name(buyer)
 	var view := {
 		"empty": false, "deal_id": deal_id, "deal": deal, "date": day,
@@ -72,6 +73,8 @@ static func deal(screen: Object) -> Dictionary:
 		"rationale_open": bool(panels.get("rationale", false)),
 		"briefing_rationale": "Why %s moved: %s." % [buyer_name, compact] \
 			if compact != "" else "",
+		"briefing_pricing": "Seller pricing: %s." % pricing_reasons \
+			if pricing_reasons != "" else "",
 		"notice": LeagueMarketNotice.current(screen, day),
 	}
 	view["can_act"] = LeagueDealSheet.can_show_strip(view)

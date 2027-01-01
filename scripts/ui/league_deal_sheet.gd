@@ -61,7 +61,10 @@ func _briefing(items: Array, lane: SheetLane, view: Dictionary) -> void:
 	lane.note(items, line, 22.0, 8.0)
 	var why := str(view.get("briefing_rationale", ""))
 	if why != "":
-		lane.note(items, why, 22.0, 8.0)
+		lane.wrapped_note(items, why, 22.0, 8.0)
+	var pricing := str(view.get("briefing_pricing", ""))
+	if pricing != "":
+		lane.wrapped_note(items, pricing, 22.0, 8.0)
 
 
 func _route_package(items: Array, lane: SheetLane, view: Dictionary, vp: Vector2,

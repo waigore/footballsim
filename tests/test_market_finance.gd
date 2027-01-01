@@ -710,3 +710,39 @@ func test_the_rationale_copy_formats_every_amount_in_the_display_currency() -> v
 	var stored: Dictionary = JSON.parse_string(raw)
 	assert_eq(int((stored["finance"] as Dictionary)["fee"]), 59200000,
 		"the display currency altered the stored pounds")
+
+
+func test_potential_premium_copy_formats_base_values_in_the_display_currency() -> void:
+	var snap := {"v": 1, "track": "prospect",
+		"player": {"pos": "CM", "group": "MID", "age": 18, "ovr": 68, "pot": 84,
+			"value": 45_000_000, "ask": 51_500_000, "listed": false},
+		"buyer_group": {"group": "MID", "league_median": 75, "depth": 6, "required": 6,
+			"best_ovr": 72, "severity": 0.0, "incumbents": []},
+		"finance": {"budget_before": 120_000_000, "fee": 59_200_000,
+			"budget_share_pct": 49, "wage_room_before": 18_460_000, "weekly_wage": 62_000},
+		"prospect": {"pot_gap": 9, "weight_kind": "corridor", "weight": 1.5},
+		"pricing": {"base_value": 30_000_000, "potential_mult": 1.4,
+			"factors": ["homegrown_prospect"]}}
+	var raw := JSON.stringify(snap)
+	var breakdown := {"has_potential_premium": true, "base_value": 30_000_000,
+		"value": 45_000_000}
+	var rendered: Array = []
+	for currency in ["GBP", "EUR", "USD"]:
+		Prefs.save_currency(str(currency))
+		var base := MarketCurrency.format(30_000_000, str(currency))
+		var sections := MarketRationaleCopy.sections(raw)
+		var player_lines: Array = (sections[1] as Dictionary).get("lines", [])
+		assert_true(player_lines.size() >= 1,
+			"the premium player lines vanished in %s" % currency)
+		assert_true(str(player_lines[0]).contains(
+			"(includes youth potential; base %s)" % base),
+			"the base value left %s" % currency)
+		assert_true(MarketRationaleCopy.player_value_note(breakdown).contains(
+			"(base value %s)" % base), "the player value note left %s" % currency)
+		rendered.append(str(player_lines[0]))
+	Prefs.save_currency("GBP")
+	assert_ne(rendered[0], rendered[1], "switching to the euro changed nothing")
+	assert_ne(rendered[0], rendered[2], "switching to the dollar changed nothing")
+	var stored: Dictionary = JSON.parse_string(raw)
+	assert_eq(int((stored["pricing"] as Dictionary)["base_value"]), 30_000_000,
+		"the display currency altered the stored base value")

@@ -1119,6 +1119,127 @@ func test_market_captions_align_opt_in_and_headers_stay_at_the_lane_edge_after_r
 	board.queue_free()
 
 
+func test_wrapped_notes_measure_and_toggle_autowrap_at_every_density() -> void:
+	var text := "Seller pricing: Prized homegrown prospect · Key first-XI player · "
+	text += "Wealthy seller — no pressure to sell · Direct domestic rival premium."
+	for profile in PROFILES:
+		_sync(profile)
+		var tag := str(profile["name"])
+		var lane := SheetLane.new(Vector2(360, 640), 0.0, 20.0, 6.0)
+		var items: Array = []
+		var box := lane.wrapped_note(items, text, 22.0, 8.0)
+		assert_eq(items.size(), 1, "the wrapped note was not appended at %s" % tag)
+		var item: Dictionary = items[0]
+		assert_true(bool(item.get("wrap", false)),
+			"the wrapped note item did not set wrap at %s" % tag)
+		var font: Font = UiTypography.font(&"caption")
+		var px := UiTypography.size(&"caption")
+		var count := WikiWrap.lines(font, text, px, maxf(lane.width(), 1.0))
+		assert_gt(count, 1, "the long note did not wrap in a narrow lane at %s" % tag)
+		var expected_h := SheetLane.line_h(22.0, 8.0, font, px) \
+			+ float(count - 1) * ChromeRhythm.box_h(font, px)
+		assert_almost_eq(box.size.y, expected_h, 0.01,
+			"the wrapped note height drifted at %s" % tag)
+		assert_gt(box.size.y, SheetLane.NOTE_H,
+			"the wrapped note stayed single-line at %s" % tag)
+		var label := WikiText.new_label(&"caption", false, UiTheme.color(&"dim"))
+		focus.add_child(label)
+		var rect := Rect2(24.0, 40.0, box.size.x, box.size.y)
+		MarketBoardChrome.text_at(label, rect, "note",
+			{"label": text, "wrap": true}, &"caption")
+		assert_eq(label.autowrap_mode, TextServer.AUTOWRAP_WORD_SMART,
+			"the wrapped label lost AUTOWRAP_WORD_SMART at %s" % tag)
+		assert_eq(label.text_overrun_behavior, TextServer.OVERRUN_NO_TRIMMING,
+			"the wrapped label trimmed its overrun at %s" % tag)
+		assert_false(label.clip_text, "the wrapped label stayed clipped at %s" % tag)
+		assert_eq(label.vertical_alignment, VERTICAL_ALIGNMENT_TOP,
+			"the wrapped label is not top-aligned at %s" % tag)
+		assert_almost_eq(label.position.x, rect.position.x, 0.01,
+			"the wrapped label left its left edge at %s" % tag)
+		assert_almost_eq(label.position.y, rect.position.y, 0.01,
+			"the wrapped label left its top edge at %s" % tag)
+		assert_almost_eq(label.size.x, rect.size.x, 0.01,
+			"the wrapped label did not claim the full width at %s" % tag)
+		assert_almost_eq(label.size.y, rect.size.y, 0.01,
+			"the wrapped label did not claim the full height at %s" % tag)
+		MarketBoardChrome.text_at(label, rect, "note",
+			{"label": "SELLER · ASK"}, &"caption")
+		assert_eq(label.autowrap_mode, TextServer.AUTOWRAP_OFF,
+			"a reused label kept autowrap at %s" % tag)
+		assert_true(label.clip_text, "a reused label stayed unclipped at %s" % tag)
+
+
+func test_seller_card_seller_reasons_fit_without_clipping_at_every_density() -> void:
+	var reasons := "Prized homegrown prospect · Key first-XI player · "
+	reasons += "Wealthy seller — no pressure to sell"
+	for profile in PROFILES:
+		_sync(profile)
+		var vp: Vector2 = profile["vp"]
+		var touch := bool(profile["touch"])
+		var tag := str(profile["name"])
+		var view := _war_floor_view()
+		view["touch"] = touch
+		view["seller_reasons"] = reasons
+		var sheet := LeagueWarSheet.new()
+		var board: Control = sheet.body_board()
+		focus.add_child(board)
+		var items: Array = sheet.layout(vp, view)
+		sheet.settle(items, vp)
+		var seller := _war_item(items, "seller", "")
+		assert_false(seller.is_empty(), "the seller card vanished at %s" % tag)
+		if seller.is_empty():
+			board.queue_free()
+			continue
+		var seller_rect: Rect2 = seller["rect"]
+		var extra: float = MarketBoardLayout.card_extra(reasons, seller_rect.size.x, false)
+		assert_gt(extra, 0.0, "the seller reasons measured no extra height at %s" % tag)
+		assert_almost_eq(seller_rect.size.y,
+			MarketBoardLayout.card_height(LeagueWarSheet.SELLER_H, touch, extra), 0.01,
+			"the seller card height drifted at %s" % tag)
+		assert_gt(seller_rect.size.y,
+			MarketBoardLayout.card_height(LeagueWarSheet.SELLER_H, touch),
+			"the seller card did not grow for its reasons at %s" % tag)
+		var panel: Panel = null
+		for child in board.get_children():
+			if not (child is Panel) or not (child as Control).visible:
+				continue
+			var candidate := child as Panel
+			if not candidate.has_node("Note") or not candidate.has_node("Rationale"):
+				continue
+			if (candidate.get_node("Note") as Label).text == "SELLER · ASK":
+				panel = candidate
+				break
+		assert_not_null(panel, "the seller card did not paint at %s" % tag)
+		if panel == null:
+			board.queue_free()
+			continue
+		assert_almost_eq(panel.size.y, seller_rect.size.y, 0.01,
+			"the painted seller panel height drifted at %s" % tag)
+		var rationale := panel.get_node("Rationale") as Label
+		assert_true(rationale.visible, "the seller rationale is hidden at %s" % tag)
+		assert_eq(rationale.text, reasons, "the seller rationale text drifted at %s" % tag)
+		assert_eq(rationale.autowrap_mode, TextServer.AUTOWRAP_WORD_SMART,
+			"the seller rationale lost autowrap at %s" % tag)
+		assert_false(rationale.clip_text,
+			"the seller rationale stayed clipped at %s" % tag)
+		var font: Font = UiTypography.font(MarketBoardLayout.NOTE_SIZE)
+		var role := MarketBoardLayout.NOTE_SIZE
+		var room: float = maxf(panel.size.x - MarketBoardLayout.PAD_X * 2.0, 1.0)
+		var count := WikiWrap.lines(font, reasons, UiTypography.resolve(role), room)
+		var band := float(count) * ChromeRhythm.box_h(font, role)
+		assert_gte(rationale.size.y + 0.01, band,
+			"the seller rationale band cannot fit %d wrapped lines at %s" % [count, tag])
+		assert_gte(rationale.position.y, -0.01,
+			"the seller rationale rose above its card at %s" % tag)
+		assert_lte(rationale.position.y + rationale.size.y, panel.size.y + 0.01,
+			"the seller rationale crossed its card bottom at %s" % tag)
+		assert_gte(rationale.position.x, -0.01,
+			"the seller rationale started outside its card at %s" % tag)
+		assert_lte(rationale.position.x + rationale.size.x, panel.size.x + 0.01,
+			"the seller rationale crossed its card right edge at %s" % tag)
+		board.queue_free()
+
+
 func test_long_load_league_save_text_ellipsizes_before_the_delete_plate() -> void:
 	var long_name := "A Very Long Named Season ".repeat(16)
 	var long_status := "a_very_long_status_that_keeps_going_".repeat(16)

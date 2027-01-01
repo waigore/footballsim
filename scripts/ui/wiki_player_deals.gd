@@ -17,7 +17,11 @@ static func value_blocks(player: Dictionary, player_id: String) -> Array:
 	]
 	items = WikiStatCues.attach_kv(items, ["player.market_value", "player.wage_ask"],
 		player_id)
-	return [{"k": "section", "text": "VALUE"}, {"k": "kv", "items": items}]
+	var blocks: Array = [{"k": "section", "text": "VALUE"}, {"k": "kv", "items": items}]
+	var note := MarketRationaleCopy.player_value_note(breakdown)
+	if note != "":
+		blocks.append({"k": "note", "text": note})
+	return blocks
 
 
 static func demand_blocks(player_id: String) -> Array:
