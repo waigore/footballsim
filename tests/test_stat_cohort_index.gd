@@ -856,3 +856,97 @@ func test_new_metrics_are_unavailable_without_save_tables() -> void:
 		assert_eq(str(meta.get("default_scope", "")), "position_league"
 			if str(meta.get("kind", "")) == StatMetrics.PLAYER else "league",
 			"%s default scope drifted" % str(metric_id))
+
+
+func test_leaderboard_pages_partition_the_full_leaderboard() -> void:
+	_fresh("paged_leaderboard")
+	var index := StatCohortIndex.shared()
+	var full: Array = index.leaderboard("player.overall", "league", "PL")
+	assert_gt(full.size(), 50, "the PL player cohort should span multiple pages")
+	var expected_pages := int(ceil(float(full.size()) / 50.0))
+	var rebuilt: Array = []
+	for page in range(expected_pages):
+		var result := index.leaderboard_page("player.overall", "league", "PL", "", "", true, page)
+		assert_eq(int(result.get("total", 0)), full.size(), "a page reported the wrong total")
+		assert_eq(int(result.get("page", -1)), page, "a page reported the wrong index")
+		assert_eq(int(result.get("total_pages", 0)), expected_pages,
+			"a page reported the wrong page count")
+		var slice: Array = result.get("rows", [])
+		assert_lte(slice.size(), 50, "a page returned more than 50 rows")
+		assert_gt(slice.size(), 0, "an in-range page came back empty")
+		rebuilt.append_array(slice)
+	assert_eq(rebuilt.size(), full.size(), "the pages lost rows")
+	for i in range(full.size()):
+		var got: Dictionary = rebuilt[i]
+		var want: Dictionary = full[i]
+		assert_eq(str(got.get("id", "")), str(want.get("id", "")),
+			"row order drifted at index %d" % i)
+		assert_eq(float(got.get("value", 0.0)), float(want.get("value", 0.0)),
+			"row value drifted at index %d" % i)
+		assert_eq(int(got.get("rank", 0)), int(want.get("rank", 0)),
+			"row rank drifted at index %d" % i)
+		assert_eq(int(got.get("percentile", -1)), int(want.get("percentile", -2)),
+			"row percentile drifted at index %d" % i)
+	var clamped := index.leaderboard_page("player.overall", "league", "PL", "", "", true, 9999)
+	assert_eq(int(clamped.get("page", -1)), expected_pages - 1,
+		"an oversized page request was not clamped to the last page")
+	var capped := index.leaderboard_page("player.overall", "league", "PL", "", "", true, 0, 500)
+	assert_lte((capped.get("rows", []) as Array).size(), 50,
+		"the cohort service returned more than 50 rows")
+	var target: Dictionary = full[73]
+	var focus := {"page": "player", "id": str(target.get("id", ""))}
+	var landing := index.leaderboard_page("player.overall", "league", "PL", "", "", true, 0, 50, focus)
+	assert_eq(int(landing.get("focus_index", -1)), 73, "the focus index was not reported")
+	assert_eq(int(landing.get("focus_page", -1)), 1, "the focus page was not reported")
+	assert_eq(int(landing.get("page", -1)), 0, "the requested page was not returned")
+	var missing := index.leaderboard_page("player.overall", "league", "PL", "", "", true, 0, 50,
+		{"page": "player", "id": "nobody"})
+	assert_eq(int(missing.get("focus_index", -1)), -1, "a missing entity reported an index")
+	assert_eq(int(missing.get("focus_page", -1)), 0, "a missing entity reported a page")
+	var filtered_full: Array = index.leaderboard("player.overall", "league", "PL", "", "a")
+	var filtered_page := index.leaderboard_page("player.overall", "league", "PL", "", "a", true, 0)
+	assert_eq(int(filtered_page.get("total", 0)), filtered_full.size(),
+		"a query page reported the wrong total")
+	var filtered_rows: Array = filtered_page.get("rows", [])
+	for i in range(mini(filtered_rows.size(), 50)):
+		assert_eq(str((filtered_rows[i] as Dictionary).get("id", "")),
+			str((filtered_full[i] as Dictionary).get("id", "")),
+			"a filtered page did not preserve the full leaderboard order")
+
+
+func test_leaderboard_page_turns_issue_no_extra_queries() -> void:
+	_fresh("paged_queries")
+	var index := StatCohortIndex.shared()
+	index.invalidate()
+	var first := index.leaderboard_page("player.overall", "league", "PL", "", "", true, 0)
+	assert_gt(int(first.get("total_pages", 0)), 1, "the fixture needs several pages")
+	var settled := PLDatabase.query_count
+	for page in range(1, int(first.get("total_pages", 0))):
+		var turned := index.leaderboard_page("player.overall", "league", "PL", "", "", true, page)
+		assert_gt((turned.get("rows", []) as Array).size(), 0, "page %d came back empty" % page)
+		assert_eq(PLDatabase.query_count, settled, "page turn %d queried the database" % page)
+	var filtered := index.leaderboard_page("player.overall", "league", "PL", "", "a", true, 0)
+	var after_filter := PLDatabase.query_count
+	assert_eq(after_filter, settled, "a search query re-queried the database")
+	for page in range(1, int(filtered.get("total_pages", 0))):
+		index.leaderboard_page("player.overall", "league", "PL", "", "a", true, page)
+		assert_eq(PLDatabase.query_count, after_filter, "filtered page turn %d queried" % page)
+	var first_rows: Array = first.get("rows", [])
+	if not first_rows.is_empty():
+		(first_rows[0] as Dictionary)["focus"] = true
+	var again := index.leaderboard_page("player.overall", "league", "PL", "", "", true, 0)
+	assert_false(bool((((again.get("rows", []) as Array)[0]) as Dictionary).get("focus", false)),
+		"a page slice aliased the cached rows")
+	var stamp := PLDatabase.write_stamp
+	PLDatabase.execute("UPDATE club_finance SET cash = cash + 1 WHERE club_id = ?;", [_club_in("PL")])
+	assert_eq(PLDatabase.write_stamp, stamp + 1, "the fixture write did not bump the write stamp")
+	PLDatabase.trace_enabled = true
+	PLDatabase.trace_log.clear()
+	index.leaderboard_page("player.overall", "league", "PL", "", "", true, 0)
+	assert_gt(PLDatabase.trace_log.size(), 0, "a write stamp change kept cached rows")
+	PLDatabase.trace_log.clear()
+	PLDatabase.db_epoch = PLDatabase.db_epoch + 1
+	index.leaderboard_page("player.overall", "league", "PL", "", "", true, 0)
+	assert_gt(PLDatabase.trace_log.size(), 0, "an epoch change kept cached rows")
+	PLDatabase.trace_enabled = false
+	PLDatabase.trace_log.clear()

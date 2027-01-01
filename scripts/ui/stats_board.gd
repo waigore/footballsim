@@ -48,7 +48,8 @@ func settle(items: Array) -> void:
 		match str(item.get("kind", "")):
 			"choice", "chip":
 				BoardPool.chip_at(BoardPool.chip(_chips, self, chips, CHIP_SIZE, &"soft"), rect,
-					str(item.get("label", "")), bool(item.get("selected", false)), CHIP_RADIUS)
+					str(item.get("label", "")), bool(item.get("selected", false)), CHIP_RADIUS,
+					bool(item.get("disabled", false)))
 				chips += 1
 			"stepper":
 				BoardPool.chip_at(BoardPool.chip(_chips, self, chips, CHIP_SIZE, &"soft"), rect,

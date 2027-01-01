@@ -99,3 +99,85 @@ func test_lower_is_better_flips_the_worse_side() -> void:
 	assert_eq(StatPercentiles.rank_of(1.0, sorted, StatMetrics.LOWER), 1, "low ranks first")
 	assert_eq(StatPercentiles.percentile_of(3.0, sorted, StatMetrics.LOWER), 17, "high is worst")
 	assert_eq(StatPercentiles.rank_of(3.0, sorted, StatMetrics.LOWER), 3, "high ranks last")
+
+
+func _linear_percentile(value: float, sorted: Array, direction: String) -> int:
+	var count := sorted.size()
+	if count <= 1:
+		return -1
+	var worse := 0
+	var equal := 0
+	for raw in sorted:
+		var other := float(raw)
+		if absf(other - value) <= StatPercentiles.EPSILON:
+			equal += 1
+		elif direction == StatMetrics.LOWER:
+			if other > value + StatPercentiles.EPSILON:
+				worse += 1
+		elif other < value - StatPercentiles.EPSILON:
+			worse += 1
+	return clampi(roundi(100.0 * (float(worse) + 0.5 * float(equal)) / float(count)), 0, 100)
+
+
+func _linear_rank(value: float, sorted: Array, direction: String) -> int:
+	var better := 0
+	for raw in sorted:
+		var other := float(raw)
+		if direction == StatMetrics.LOWER:
+			if other < value - StatPercentiles.EPSILON:
+				better += 1
+		elif other > value + StatPercentiles.EPSILON:
+			better += 1
+	return better + 1
+
+
+func test_binary_search_matches_the_linear_reference_exactly() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 308401
+	var directions := [StatMetrics.HIGHER, StatMetrics.LOWER, StatMetrics.NEUTRAL]
+	for iteration in range(120):
+		var values: Array = []
+		var count := rng.randi_range(0, 48)
+		var base := float(rng.randi_range(-10, 10))
+		for i in range(count):
+			var picked := int(rng.randi_range(0, 5))
+			if picked == 0:
+				values.append(base)
+			elif picked == 1:
+				values.append(base + StatPercentiles.EPSILON * 0.5)
+			elif picked == 2:
+				values.append(base - StatPercentiles.EPSILON * 0.5)
+			elif picked == 3:
+				values.append(base + StatPercentiles.EPSILON * 1.5)
+			else:
+				values.append(base + float(rng.randi_range(-100, 100)) * 0.1)
+		var sorted: Array = StatPercentiles.summarize(values)["sorted"]
+		for direction in directions:
+			for raw in sorted:
+				var value := float(raw)
+				assert_eq(StatPercentiles.percentile_of(value, sorted, str(direction)),
+					_linear_percentile(value, sorted, str(direction)),
+					"iteration %d percentile drifted for %s" % [iteration, str(direction)])
+				assert_eq(StatPercentiles.rank_of(value, sorted, str(direction)),
+					_linear_rank(value, sorted, str(direction)),
+					"iteration %d rank drifted for %s" % [iteration, str(direction)])
+
+
+func test_large_cohort_ranking_is_log_linear() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 308402
+	var values: Array = []
+	for i in range(53000):
+		values.append(float(i) + float(rng.randi_range(0, 3)) * 0.25)
+	var sorted: Array = StatPercentiles.summarize(values)["sorted"]
+	var started := Time.get_ticks_msec()
+	var checksum := 0
+	for i in range(4000):
+		var value := float(sorted[(i * 13) % sorted.size()])
+		checksum += StatPercentiles.percentile_of(value, sorted, StatMetrics.HIGHER)
+		checksum += StatPercentiles.rank_of(value, sorted, StatMetrics.LOWER)
+	var elapsed := Time.get_ticks_msec() - started
+	assert_gt(checksum, 0, "the large cohort produced no readings")
+	if GdToolsNativeCoverage._active:
+		return
+	assert_lte(elapsed, 2500, "a 53k cohort took %d ms to rank" % elapsed)

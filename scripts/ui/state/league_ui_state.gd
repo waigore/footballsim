@@ -4,6 +4,9 @@ extends RefCounted
 
 signal changed(scope: String)
 
+const STATS_TAB_FIELDS := ["family", "metric", "scope", "scope_id", "position",
+	"sort_desc", "page"]
+
 var mode := "wizard"
 var wizard := {"name": "", "calendar_mode": "generated",
 	"competitions": ["PL"], "floors": {"England": "PL"}, "floor_open": "", "cups_off": [],
@@ -17,8 +20,12 @@ var stats_filter := {
 	"tab": "clubs",
 	"club_family": "coefficients", "club_metric": "club.uefa_five_year",
 	"player_family": "overall", "player_metric": "player.overall",
-	"scope": "", "scope_id": "", "position": "", "query": "",
-	"sort_desc": true, "focus": {},
+	"scope": "continent", "scope_id": "", "position": "", "query": "",
+	"sort_desc": true, "page": 0, "focus": {}, "focus_scroll": false,
+	"clubs": {"family": "coefficients", "metric": "club.uefa_five_year",
+		"scope": "continent", "scope_id": "", "position": "", "sort_desc": true, "page": 0},
+	"players": {"family": "overall", "metric": "player.overall",
+		"scope": "league", "scope_id": "", "position": "", "sort_desc": true, "page": 0},
 }
 var stats_return := {}
 var report_filter := {"league": "", "interest": false}
@@ -122,3 +129,61 @@ func set_filter(scope: String, key: String, value: Variant) -> void:
 	else:
 		return
 	mark(scope)
+
+
+static func stats_tab_default(tab: String) -> Dictionary:
+	if tab == "players":
+		return {"family": "overall", "metric": "player.overall",
+			"scope": StatMetrics.LEAGUE, "scope_id": "", "position": "",
+			"sort_desc": true, "page": 0}
+	return {"family": "coefficients", "metric": "club.uefa_five_year",
+		"scope": StatMetrics.CONTINENT, "scope_id": "", "position": "",
+		"sort_desc": true, "page": 0}
+
+
+static func stats_tab_of(filters: Dictionary, tab: String) -> Dictionary:
+	if tab != "clubs" and tab != "players":
+		return filters
+	var raw: Variant = filters.get(tab)
+	if raw is Dictionary:
+		var found := raw as Dictionary
+		var defaults := stats_tab_default(tab)
+		for key in STATS_TAB_FIELDS:
+			if not found.has(key):
+				found[key] = defaults[key]
+		return found
+	var fresh := stats_tab_default(tab)
+	if str(filters.get("tab", "clubs")) == tab:
+		var prefix := "club_" if tab == "clubs" else "player_"
+		if filters.has(prefix + "family"):
+			fresh["family"] = str(filters[prefix + "family"])
+		if filters.has(prefix + "metric"):
+			fresh["metric"] = str(filters[prefix + "metric"])
+		if filters.has("scope"):
+			fresh["scope"] = str(filters["scope"])
+		if filters.has("scope_id"):
+			fresh["scope_id"] = str(filters["scope_id"])
+		if filters.has("position"):
+			fresh["position"] = str(filters["position"])
+		if filters.has("sort_desc"):
+			fresh["sort_desc"] = bool(filters["sort_desc"])
+		if filters.has("page"):
+			fresh["page"] = int(filters["page"])
+	filters[tab] = fresh
+	return fresh
+
+
+static func stats_project(filters: Dictionary) -> void:
+	var clubs := stats_tab_of(filters, "clubs")
+	var players := stats_tab_of(filters, "players")
+	filters["club_family"] = str(clubs.get("family", ""))
+	filters["club_metric"] = str(clubs.get("metric", ""))
+	filters["player_family"] = str(players.get("family", ""))
+	filters["player_metric"] = str(players.get("metric", ""))
+	var tab := str(filters.get("tab", "clubs"))
+	if tab != "clubs" and tab != "players":
+		return
+	var active := clubs if tab == "clubs" else players
+	for key in STATS_TAB_FIELDS:
+		if key != "family" and key != "metric":
+			filters[key] = active[key]
