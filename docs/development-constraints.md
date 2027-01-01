@@ -33,9 +33,9 @@ seeded corpus is `data/development_plants.json`: one control, five intake
 defects and six promotion defects.
 
 Tier C is `tools/formal/development/model.als`, with broken variants in
-`tools/formal/development/broken/`. C-DEV-03, 08, 09, 10 and 11 stay on Tiers
-A + B: numeric identities and thresholds, not structure. C-DEV-10's Tier C
-check is deferred with `#3114`, C-DEV-11's with `#3115`. Run
+`tools/formal/development/broken/`. C-DEV-03 stays A + B (numeric identity, not
+structure); C-DEV-08..11 Tier C checks are unblocked — `#2474`, `#3016`, `#3114`
+and `#3115` closed — but unwritten ([`deferred.md`](deferred.md) rank 3). Run
 `python tools/formal/alloy_check.py --model tools/formal/development/model.als
 --broken-from data/development_plants.json`.
 
