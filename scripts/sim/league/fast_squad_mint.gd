@@ -93,7 +93,7 @@ static func _mint_slots(ctx: Dictionary, seed: int, season_index: int, season_ke
 			keeper["kic"], keeper["ref"], keeper["spd"], "sub", int(ctx["ord"]), "", age,
 			str(ctx["nationality"]), dob, JSON.stringify(subs),
 			JSON.stringify({"potential": ovr}), 0, club_id, "senior"])
-		made.append({"id": id, "ovr": ovr})
+		made.append({"id": id, "ovr": ovr, "role": role, "age": age})
 	return made
 
 
@@ -112,7 +112,6 @@ static func _append_contracts(ctx: Dictionary, senior: Array, made: Array, seed:
 	var wages := MarketWages.allocate(squad, MarketWages.wage_budget(club))
 	wages = MarketSalaryCap.fit(cid, wages)
 	var option_share := MarketRules.number("contract", "option_share", 0.34)
-	var clause_years := MarketRules.count("contract", "clause_years", 2)
 	var step := maxi(MarketRules.count("wage", "round_to", 10), 1)
 	for entry in made:
 		var held: Dictionary = entry
@@ -121,8 +120,13 @@ static func _append_contracts(ctx: Dictionary, senior: Array, made: Array, seed:
 		var years := 2 + MarketSeed.mix(seed, id, 1) % 3
 		var end := FixtureCalendar.add_days(FixtureCalendar.add_years(start, years), -1)
 		var option := 1 if MarketSeed.unit(seed, id, 2) < option_share else 0
+		var ovr := int(held.get("ovr", 0))
+		var role := str(held.get("role", ""))
+		var player := {"id": id, "pos": role, "role": role, "ovr": ovr,
+			"age": int(held.get("age", 0))}
+		var clause := MarketClauses.price(player, club, start, end, seed, ovr)
 		contract_rows.append([id, club_id, season_index, start, end, wage, 0, 0,
-			wage * 52 * clause_years, option, "active", "", 0])
+			clause, option, "active", "", 0])
 
 
 static func _thinnest(counts: Dictionary) -> String:

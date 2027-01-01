@@ -13,7 +13,10 @@ static func run(deal: Dictionary, date: String, mode: Dictionary = {}) -> Dictio
 	MarketConstraints.arm_rollback()
 	var forced := str(deal.get("god", "")) == "force" or bool(mode.get("force", false))
 	var exempt := forced or bool(mode.get("completeness", false))
+	var low := MarketClauses.top_rowid()
 	PLDatabase.transaction("BEGIN TRANSACTION;")
+	if not MarketClauses.arm_marker(LeagueSave.current):
+		return _rolled_back(deal_id, date, "clause_marker", false)
 	if bool(mode.get("force", false)) and str(deal.get("god", "")) != "force":
 		MarketDealRecords.update(deal_id, {"god": "force"})
 		deal["god"] = "force"
@@ -46,6 +49,7 @@ static func run(deal: Dictionary, date: String, mode: Dictionary = {}) -> Dictio
 			and not bool(MarketLoanBack.attach(deal, date).get("ok", false)):
 		return _rolled_back(deal_id, date, MarketLoanBack.REASON, false)
 	PLDatabase.transaction("COMMIT;")
+	MarketConstraints.after_creation(low, MarketClauses.top_rowid())
 	PLDatabase.execute(
 		"INSERT INTO save_meta (key, value) VALUES ('fast_roster_gen', '1') "
 		+ "ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT);")
@@ -119,20 +123,31 @@ static func _write_contract(deal: Dictionary, date: String) -> bool:
 	var player_id := str(deal.get("player_id", ""))
 	var club_id := str(deal.get("to_club_id", ""))
 	var years := maxi(int(deal.get("years", 1)), 1)
-	var player := PLDatabase.row("SELECT number FROM player WHERE id = ?;", [player_id])
+	var player := PLDatabase.row(
+		"SELECT p.number, p.pos, p.role, p.ovr, p.age, p.extras, "
+		+ "COALESCE(d.potential, 0) AS dev_potential FROM player p "
+		+ "LEFT JOIN player_development d ON d.player_id = p.id WHERE p.id = ?;", [player_id])
 	var old := MarketDealRecords.active_contract(player_id)
 	if not old.is_empty():
 		PLDatabase.execute(
 			"UPDATE player_contract SET status = 'moved' WHERE player_id = ? AND start_date = ?;",
 			[player_id, str(old.get("start_date", ""))])
 	var end := FixtureCalendar.add_days(FixtureCalendar.add_years(date, years), -1)
+	var club := MarketDealRules.club_row(club_id)
+	var ovr := int(player.get("ovr", 0))
+	var facts := {"id": player_id, "pos": str(player.get("pos", player.get("role", ""))),
+		"role": str(player.get("role", "")), "ovr": ovr, "age": int(player.get("age", 0))}
+	var potential := MarketClauses.resolve_potential(ovr, int(player.get("dev_potential", 0)),
+		player.get("extras", null))
+	var clause := MarketClauses.price(facts, club, date, end, MarketClauses.seed_value(),
+		potential)
 	if not PLDatabase.execute(
 			"INSERT OR REPLACE INTO player_contract (player_id, club_id, season_index, start_date, "
 			+ "end_date, wage, signing_bonus, agent_fee, release_clause, option_years, status, "
-			+ "deal_id, declined) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 'active', ?, 0);",
+			+ "deal_id, declined) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'active', ?, 0);",
 			[player_id, club_id, int(deal.get("season_index", 0)), date, end,
 				int(deal.get("wage", 0)), int(deal.get("signing_bonus", 0)),
-				int(deal.get("agent_fee", 0)), str(deal.get("id", ""))]):
+				int(deal.get("agent_fee", 0)), clause, str(deal.get("id", ""))]):
 		return false
 	var number := _number_for(club_id, player_id, int(player.get("number", 0)))
 	return PLDatabase.execute("UPDATE player SET club_id = ?, number = ? WHERE id = ?;",

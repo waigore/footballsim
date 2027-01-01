@@ -71,6 +71,7 @@ static func percentiles(ctx: Dictionary) -> Array:
 					str(raw_id), int(reading.get("rank", -1)), expected_r]))
 		if found.size() >= 8:
 			break
+	_check_page_partition(found, index)
 	return found
 
 
@@ -116,7 +117,74 @@ static func cache(ctx: Dictionary) -> Array:
 			and int(role_dist.get("count", -1)) == int(all_players.get("count", -2)):
 		found.append(ConstraintDomain.breach(ID_CACHE,
 			"a position filter shared the all-positions cache entry"))
+	var pages := index.leaderboard_page("player.overall", "league", scope_id, "", "", true, 0)
+	var page_queries := PLDatabase.query_count
+	for page in range(1, int(pages.get("total_pages", 0))):
+		var page_result := index.leaderboard_page("player.overall", "league", scope_id,
+			"", "", true, page)
+		if (page_result.get("rows", []) as Array).size() > StatCohortIndex.PAGE_SIZE:
+			found.append(ConstraintDomain.breach(ID_CACHE,
+				"a leaderboard page exceeded 50 rows"))
+	if PLDatabase.query_count != page_queries:
+		found.append(ConstraintDomain.breach(ID_CACHE,
+			"turning leaderboard pages issued %d new queries"
+			% (PLDatabase.query_count - page_queries)))
+	index.leaderboard_page("player.overall", "league", scope_id, "", "a", true, 0)
+	var filter_queries := PLDatabase.query_count
+	index.leaderboard_page("player.overall", "league", scope_id, "", "a", true, 1)
+	if PLDatabase.query_count != filter_queries:
+		found.append(ConstraintDomain.breach(ID_CACHE,
+			"a filtered leaderboard page turn issued new queries"))
 	return found
+
+
+static func _check_page_partition(found: Array, index: StatCohortIndex) -> void:
+	var league := _first_scope(index, "league")
+	if league == "":
+		return
+	var full := index.leaderboard("player.overall", "league", league)
+	if full.size() <= StatCohortIndex.PAGE_SIZE:
+		return
+	var rebuilt: Array = []
+	var pages := ceili(float(full.size()) / float(StatCohortIndex.PAGE_SIZE))
+	for page in range(pages):
+		var result := index.leaderboard_page("player.overall", "league", league,
+			"", "", true, page)
+		if int(result.get("total", -1)) != full.size():
+			found.append(ConstraintDomain.breach(ID_PERCENTILES,
+				"leaderboard page {0} reported {1} rows instead of {2}".format([
+					page, int(result.get("total", -1)), full.size()])))
+			return
+		var rows: Array = result.get("rows", [])
+		if rows.size() > StatCohortIndex.PAGE_SIZE:
+			found.append(ConstraintDomain.breach(ID_PERCENTILES,
+				"leaderboard page {0} returned {1} rows".format([page, rows.size()])))
+			return
+		rebuilt.append_array(rows)
+	if rebuilt.size() != full.size():
+		found.append(ConstraintDomain.breach(ID_PERCENTILES,
+			"leaderboard pages rebuilt {0} rows instead of {1}".format([
+				rebuilt.size(), full.size()])))
+		return
+	for i in range(full.size()):
+		var a: Dictionary = rebuilt[i]
+		var b: Dictionary = full[i]
+		if str(a.get("id", "")) != str(b.get("id", "")) \
+				or int(a.get("percentile", -9)) != int(b.get("percentile", -8)) \
+				or int(a.get("rank", -9)) != int(b.get("rank", -8)):
+			found.append(ConstraintDomain.breach(ID_PERCENTILES,
+				"leaderboard page order or ranking drifted at row {0}".format([i])))
+			return
+	var mid := mini(73, full.size() - 1)
+	var target := str((full[mid] as Dictionary).get("id", ""))
+	var landed := index.leaderboard_page("player.overall", "league", league,
+		"", "", true, 0, StatCohortIndex.PAGE_SIZE, {"page": "player", "id": target})
+	if int(landed.get("focus_index", -1)) != mid \
+			or int(landed.get("focus_page", -1)) != mid / StatCohortIndex.PAGE_SIZE:
+		found.append(ConstraintDomain.breach(ID_PERCENTILES,
+			"focused leaderboard row {0} reported index {1} page {2}".format([
+				mid, int(landed.get("focus_index", -1)),
+				int(landed.get("focus_page", -1))])))
 
 
 static func _exercise(index: StatCohortIndex) -> void:

@@ -1,6 +1,7 @@
 class_name StatPercentiles
 extends RefCounted
 
+
 const EPSILON := 1e-6
 
 
@@ -26,23 +27,74 @@ static func percentile_of(value: float, sorted: Array, direction: String) -> int
 	var count := sorted.size()
 	if count <= 1:
 		return -1
+	var lower := value - EPSILON
+	var upper := value + EPSILON
+	var lo := 0
+	var hi := count
+	while lo < hi:
+		var mid := lo + ((hi - lo) >> 1)
+		var other := float(sorted[mid])
+		if absf(other - value) > EPSILON and other < value:
+			lo = mid + 1
+		else:
+			hi = mid
+	var near_below := lo
+	lo = 0
+	hi = count
+	while lo < hi:
+		var mid := lo + ((hi - lo) >> 1)
+		var other := float(sorted[mid])
+		if absf(other - value) > EPSILON and other > value:
+			hi = mid
+		else:
+			lo = mid + 1
+	var near_above_start := lo
 	var worse := 0
-	var equal := 0
-	for raw in sorted:
-		var other := float(raw)
-		if absf(other - value) <= EPSILON:
-			equal += 1
-		elif _is_worse(other, value, direction):
-			worse += 1
+	lo = 0
+	hi = count
+	if direction == StatMetrics.LOWER:
+		while lo < hi:
+			var mid := lo + ((hi - lo) >> 1)
+			var other := float(sorted[mid])
+			if absf(other - value) > EPSILON and other > upper:
+				hi = mid
+			else:
+				lo = mid + 1
+		worse = count - lo
+	else:
+		while lo < hi:
+			var mid := lo + ((hi - lo) >> 1)
+			var other := float(sorted[mid])
+			if absf(other - value) > EPSILON and other < lower:
+				lo = mid + 1
+			else:
+				hi = mid
+		worse = lo
+	var equal := maxi(near_above_start - near_below, 0)
 	return clampi(roundi(100.0 * (float(worse) + 0.5 * float(equal)) / float(count)), 0, 100)
 
 
 static func rank_of(value: float, sorted: Array, direction: String) -> int:
-	var better := 0
-	for raw in sorted:
-		if _is_better(float(raw), value, direction):
-			better += 1
-	return better + 1
+	var count := sorted.size()
+	var lo := 0
+	var hi := count
+	if direction == StatMetrics.LOWER:
+		var lower := value - EPSILON
+		while lo < hi:
+			var mid := lo + ((hi - lo) >> 1)
+			if float(sorted[mid]) < lower:
+				lo = mid + 1
+			else:
+				hi = mid
+		return lo + 1
+	var upper := value + EPSILON
+	while lo < hi:
+		var mid := lo + ((hi - lo) >> 1)
+		if float(sorted[mid]) > upper:
+			hi = mid
+		else:
+			lo = mid + 1
+	return count - lo + 1
 
 
 static func reading(id: String, values: Dictionary, sorted: Array,
@@ -59,15 +111,3 @@ static func reading(id: String, values: Dictionary, sorted: Array,
 		"median": float(summary["median"]),
 		"mean": float(summary["mean"]),
 	}
-
-
-static func _is_worse(other: float, value: float, direction: String) -> bool:
-	if direction == StatMetrics.LOWER:
-		return other > value + EPSILON
-	return other < value - EPSILON
-
-
-static func _is_better(other: float, value: float, direction: String) -> bool:
-	if direction == StatMetrics.LOWER:
-		return other < value - EPSILON
-	return other > value + EPSILON
