@@ -167,7 +167,6 @@ func refresh() -> void:
 	screen.focus.sync(screen)
 	screen._last_mode = screen.mode
 	LeagueNewsBadge.apply(screen)
-	screen.overlay.queue_redraw()
 	_sync_bar(bar, vp, header_shows)
 	paint(vp, view)
 	QueryMeter.end(surface)

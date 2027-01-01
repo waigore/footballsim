@@ -204,6 +204,41 @@ func current_view() -> Dictionary:
 func refresh() -> void:
 	if pages != null:
 		pages.refresh()
+	_stamp_news_type()
+
+
+func _stamp_news_type() -> void:
+	if mode != MODE_NEWS_HUB and mode != MODE_NEWS_ARTICLE:
+		return
+	var stack: Array = [self]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		for child in node.get_children():
+			stack.append(child)
+		if not (node is Label) or not (node as Label).visible:
+			continue
+		var label := node as Label
+		if label.text.strip_edges() == "":
+			continue
+		var role := &""
+		if label.has_meta(&"typography_role"):
+			role = StringName(str(label.get_meta(&"typography_role")))
+		if not UiTypography.has_role(role):
+			var px := label.get_theme_font_size("font_size")
+			role = UiTypography.role_at(px)
+			if role == &"" and px == 16:
+				role = &"lead"
+			if role == &"" and px < int(UiTypography.FALLBACK_BASE[&"caption"]):
+				role = &"caption"
+			if role == &"":
+				for candidate in UiTypography.ROLES:
+					if int(UiTypography.FALLBACK_BASE[candidate]) == px:
+						role = candidate
+						break
+		if not UiTypography.has_role(role):
+			continue
+		label.set_meta(&"typography_role", role)
+		label.add_theme_font_size_override("font_size", UiTypography.size(role))
 
 
 func on_season_changed() -> void:

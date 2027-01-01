@@ -9,7 +9,7 @@ const FIELD_H := 38.0
 
 
 const TITLE_X := 136.0
-const TITLE_SIZE := 15
+const TITLE_SIZE := 16
 
 
 const CAPTION_MIN := 160.0

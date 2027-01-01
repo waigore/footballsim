@@ -45,7 +45,11 @@ func settle(items: Array, vp: Vector2) -> void:
 				MarketBoardChrome.field_at(_field(used["field"]), rect, item)
 				used["field"] += 1
 			"chip":
-				EuropeStagePillView.paint_chip(_chip(used["chip"]), rect, item)
+				var chip := _chip(used["chip"])
+				var chip_text := chip.get_node_or_null("Text") as Label
+				if chip_text != null:
+					UiTypography.apply(chip_text, EuropeChromeParts.CHIP_SIZE)
+				EuropeStagePillView.paint_chip(chip, rect, item)
 				used["chip"] += 1
 			"news_hero", "news_card", "news_reader":
 				_card_at(_card(used["card"]), rect, item)

@@ -126,25 +126,25 @@ func _paint(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 			ink = Color(UiTheme.color(&"dim"), 0.55)
 		panel.add_theme_stylebox_override("panel", BoardPool.plate(fill, 6, edge, 1))
 		label.add_theme_color_override("font_color", ink)
-		_role(label, &"meta")
+		label.add_theme_font_size_override("font_size", ChromeDensity.read_size(SWITCH_SIZE))
 		WikiText.center(label, ChromeRhythm.chip(str(item.get("label", "")), UiTheme.bold(),
-			&"meta", rect), rect.size.x * 0.5,
-			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), &"meta"))
+			SWITCH_SIZE, rect), rect.size.x * 0.5,
+			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), SWITCH_SIZE))
 	elif kind == "chip":
 		panel.add_theme_stylebox_override("panel", BoardPool.plate(UiTheme.color(&"panel_light"), 5,
 			Color(0, 0, 0, 0), 0))
 		label.add_theme_color_override("font_color", UiTheme.color(&"text"))
-		_role(label, &"body")
+		label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CHIP_SIZE))
 		WikiText.center(label, ChromeRhythm.chip(str(item.get("label", "")), UiTheme.bold(),
-			&"body", rect), rect.size.x * 0.5,
-			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), &"body"))
+			CHIP_SIZE, rect), rect.size.x * 0.5,
+			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), CHIP_SIZE))
 	elif kind == "inline":
 		panel.add_theme_stylebox_override("panel", BoardPool.plate(Color(0, 0, 0, 0), 0,
 			Color(0, 0, 0, 0), 0))
 		label.add_theme_color_override("font_color", UiTheme.color(&"dim"))
-		_role(label, &"caption")
+		label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CHIP_SIZE - 3))
 		WikiText.fill(label, str(item.get("label", "")),
-			Vector2(0.0, ChromeRhythm.ascent(UiTheme.bold(), &"caption")), rect.size.x)
+			Vector2(0.0, ChromeRhythm.ascent(UiTheme.bold(), CHIP_SIZE - 3)), rect.size.x)
 	else:
 		_paint_button(panel, rect, item, label)
 	label.visible = true
@@ -155,7 +155,7 @@ func _paint_button(panel: Panel, rect: Rect2, item: Dictionary, label: Label) ->
 	var primary := bool(item.get("primary", false))
 	var danger := bool(item.get("danger", false))
 	var enabled := not bool(item.get("disabled", false))
-	_role(label, &"lead")
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(BUTTON_SIZE))
 	if not enabled:
 		panel.add_theme_stylebox_override("panel", BoardPool.plate(UiTheme.color(&"panel"), 7,
 			UiTheme.color(&"border"), 1))
@@ -173,8 +173,8 @@ func _paint_button(panel: Panel, rect: Rect2, item: Dictionary, label: Label) ->
 		label.add_theme_color_override("font_color",
 			UiTheme.color(&"ink") if primary else UiTheme.color(&"text"))
 	WikiText.center(label, ChromeRhythm.chip(str(item.get("label", "")), UiTheme.bold(),
-		&"lead", rect), rect.size.x * 0.5,
-		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), &"lead"))
+		BUTTON_SIZE, rect), rect.size.x * 0.5,
+		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), BUTTON_SIZE))
 
 
 func _door(index: int) -> Panel:
@@ -189,7 +189,8 @@ func _pool(pool: Array, parent: Node, index: int) -> Panel:
 	return WikiNodePool.borrow(pool, parent, "Door", index, func() -> Control:
 		var panel := Panel.new()
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var label := WikiText.label(panel, "Text", &"lead", true, UiTheme.color(&"text"))
+		var label := WikiText.label(panel, "Text", ChromeDensity.read_size(BUTTON_SIZE),
+			true, UiTheme.color(&"text"))
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		return panel) as Panel
 
@@ -201,7 +202,8 @@ func _cue(glyph: String, node_name: String) -> Label:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_role(label, &"meta")
+	label.add_theme_font_override("font", UiTheme.bold())
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(SWITCH_SIZE))
 	label.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	label.visible = false
 	add_child(label)
@@ -212,7 +214,6 @@ func _settle_cue(label: Label, shown: bool, view: Rect2, left: bool) -> void:
 	label.visible = shown and view.size.x > 0.0
 	if not label.visible:
 		return
-	_role(label, &"meta")
 	label.position = Vector2(view.position.x if left else view.end.x - 9.0, view.position.y)
 	label.size = Vector2(9.0, view.size.y)
 
@@ -229,8 +230,3 @@ func _rect(node_name: String, colour: Color) -> ColorRect:
 
 static func _band_edge() -> Color:
 	return Color(UiTheme.color(&"text"), 0.08)
-
-
-static func _role(label: Label, role: StringName) -> void:
-	UiTypography.apply(label, role)
-	label.add_theme_font_override("font", UiTheme.bold())
