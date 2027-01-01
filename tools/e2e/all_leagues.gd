@@ -34,22 +34,16 @@ const WALL_BUDGET_SEC := 180.0
 const MAX_STEPS := 400
 
 var started := 0
-var save_dir := ""
-var cache_dir := ""
+var scratch: E2EScratch = null
+var gate: E2ERuntimeGate = null
 var failed := false
 
 func _init() -> void:
 	started = Time.get_ticks_msec()
-	# A private user:// folder per run: every checkout shares one Godot user
-	# directory, so fixed names let concurrent runs delete each other's saves.
-	save_dir = "user://smoke_all_leagues_saves_%d" % OS.get_process_id()
-	cache_dir = "user://smoke_all_leagues_cache_%d" % OS.get_process_id()
-	DirAccess.make_dir_recursive_absolute(save_dir)
-	DirAccess.make_dir_recursive_absolute(cache_dir)
-	LeagueSave.dir = save_dir
-	PLDatabase.cache_dir = cache_dir
-	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	gate = E2ERuntimeGate.new()
+	gate.attach("all-leagues")
+	scratch = E2EScratch.new()
+	scratch.setup("all-leagues", false, false)
 
 	var wanted: Array = PLCompetitions.active_ids()
 	print("SMOKE2 competitions=%s" % [",".join(PackedStringArray(wanted))])
@@ -171,6 +165,11 @@ func _init() -> void:
 		",".join(PackedStringArray(skipped)) if not skipped.is_empty() else "-",
 		start, end, advanced, steps, played,
 		",".join(PackedStringArray(census)), wall])
+	if not gate.check("window_closed"):
+		season.close()
+		_clean()
+		quit(1)
+		return
 	season.close()
 	_clean()
 	quit(0)
@@ -229,11 +228,5 @@ func _fail(reason: String) -> void:
 
 func _clean() -> void:
 	LeagueSave.close()
-	PLDatabase.reset()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
-	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
-	for folder in [save_dir, cache_dir]:
-		if not DirAccess.dir_exists_absolute(folder):
-			continue
-		for name in DirAccess.get_files_at(folder):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(folder.path_join(name)))
+	scratch.cleanup()
+	gate.detach()
