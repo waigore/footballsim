@@ -142,7 +142,9 @@ static func _unlisted_with_room() -> Array:
 			"SELECT r.club_id, r.competition_id, r.player_id, r.u21_exempt, p.age, "
 			+ "p.date_of_birth, p.nationality, p.homegrown_club_id, p.pos "
 			+ "FROM player_registration r "
-			+ "JOIN player p ON p.id = r.player_id WHERE r.state = 'unlisted' "
+			+ "JOIN player p ON p.id = r.player_id "
+			+ "JOIN club c ON c.id = r.club_id AND c.competition_id = r.competition_id "
+			+ "AND c.stub = 0 WHERE r.state = 'unlisted' "
 			+ "ORDER BY r.club_id, p.ovr DESC LIMIT 400;"):
 		var club_id := str(row.get("club_id", ""))
 		var competition_id := str(row.get("competition_id", ""))

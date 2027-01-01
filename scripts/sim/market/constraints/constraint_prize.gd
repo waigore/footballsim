@@ -44,7 +44,6 @@ static func _named() -> Array:
 
 static func _place_shape() -> Array:
 	var out: Array = []
-	var season_index := _season_index()
 	var pending_counts := _count_map(
 		"SELECT competition_id, COUNT(*) AS n FROM league_fixture "
 		+ "WHERE status <> 'played' GROUP BY competition_id;")
@@ -52,7 +51,7 @@ static func _place_shape() -> Array:
 		"SELECT competition_id, COUNT(*) AS n FROM league_fixture GROUP BY competition_id;")
 	var table_counts := _count_map(
 		"SELECT competition_id, COUNT(*) AS n FROM league_table GROUP BY competition_id;")
-	var placed := _prize_places(season_index)
+	var placed := _prize_places()
 	for comp in PLRepository.shared().leagues():
 		var cid := str((comp as Dictionary).get("id", ""))
 		if cid == "":
@@ -68,7 +67,8 @@ static func _place_shape() -> Array:
 			continue
 		var places := {}
 		var dates := {}
-		for row in (placed.get(cid, []) as Array):
+		var season_index := _cycle_index(cid)
+		for row in (placed.get("%d|%s" % [season_index, cid], []) as Array):
 			var parts := str(row.get("counterparty", "")).split(":", true, 1)
 			if parts.size() != 2 or not parts[1].is_valid_int():
 				continue
@@ -96,35 +96,38 @@ static func _count_map(sql: String) -> Dictionary:
 	return out
 
 
-static func _prize_places(season_index: int) -> Dictionary:
+static func _prize_places() -> Dictionary:
 	var out := {}
 	for row in PLDatabase.rows(
-			"SELECT counterparty, date FROM club_ledger WHERE kind = ? AND season_index = ?;",
-			[MarketFinance.KIND_PRIZE, season_index]):
+			"SELECT club_id, counterparty, date, season_index FROM club_ledger "
+			+ "WHERE kind = ? ORDER BY season_index, counterparty;", [MarketFinance.KIND_PRIZE]):
 		var parts := str(row.get("counterparty", "")).split(":", true, 1)
 		if parts.size() != 2 or parts[0] == "":
 			continue
-		if not out.has(str(parts[0])):
-			out[str(parts[0])] = []
-		(out[str(parts[0])] as Array).append(row)
+		var key := "%d|%s" % [int(row.get("season_index", 0)), str(parts[0])]
+		if not out.has(key):
+			out[key] = []
+		(out[key] as Array).append(row)
 	return out
 
 
 static func _cup_rounds() -> Array:
 	var out: Array = []
-	var season_index := _season_index()
-	var champions := _champion_counts(season_index)
+	var champions := _champion_counts()
 	for round in PLDatabase.rows(
-			"SELECT competition_id, round_id, position FROM cup_round WHERE status = 'complete' "
-			+ "ORDER BY competition_id, position LIMIT 400;"):
+			"SELECT competition_id, round_id, position, season_index FROM cup_round "
+			+ "WHERE status = 'complete' ORDER BY competition_id, position LIMIT 400;"):
 		var cid := str(round.get("competition_id", ""))
 		var rid := str(round.get("round_id", ""))
+		var season_index := int(round.get("season_index", 0))
 		var participants := _participants(cid, rid)
 		if participants.is_empty():
 			continue
 		var paid := _paid_clubs(cid, rid, season_index)
 		var dates := {}
 		for club_id in participants:
+			if not MarketPrize.financially_active(str(club_id)):
+				continue
 			if not paid.has(str(club_id)):
 				out.append(ConstraintCommon.breach("C-PRIZE-01",
 					"%s:%s left %s unpaid" % [cid, rid, str(club_id)]))
@@ -137,21 +140,22 @@ static func _cup_rounds() -> Array:
 		if dates.size() > 1:
 			out.append(ConstraintCommon.breach("C-PRIZE-01",
 				"%s:%s settled on %d days" % [cid, rid, dates.size()]))
-		if _is_final(cid, int(round.get("position", 0))):
-			var champion := int(champions.get(cid + ":champion", 0))
+		if _is_final(cid, int(round.get("position", 0))) \
+				and MarketPrize.financially_active(_final_winner(cid, rid)):
+			var champion := int(champions.get("%d|%s" % [season_index, cid + ":champion"], 0))
 			if champion != 1:
 				out.append(ConstraintCommon.breach("C-PRIZE-01",
 					"%s's final paid %d champion shares" % [cid, champion]))
 	return out
 
 
-static func _champion_counts(season_index: int) -> Dictionary:
+static func _champion_counts() -> Dictionary:
 	var out := {}
 	for row in PLDatabase.rows(
-			"SELECT counterparty, COUNT(*) AS n FROM club_ledger WHERE kind = ? "
-			+ "AND season_index = ? GROUP BY counterparty;",
-			[MarketFinance.KIND_PRIZE, season_index]):
-		out[str(row.get("counterparty", ""))] = int(row.get("n", 0))
+			"SELECT counterparty, season_index, COUNT(*) AS n FROM club_ledger WHERE kind = ? "
+			+ "GROUP BY season_index, counterparty;", [MarketFinance.KIND_PRIZE]):
+		out["%d|%s" % [int(row.get("season_index", 0)), str(row.get("counterparty", ""))]] = \
+			int(row.get("n", 0))
 	return out
 
 
@@ -223,5 +227,16 @@ static func _is_final(competition_id: String, position: int) -> bool:
 	return position > 0 and position == last
 
 
-static func _season_index() -> int:
-	return LeagueSave.current.season_index() if LeagueSave.current != null else 0
+static func _cycle_index(competition_id: String) -> int:
+	var save: LeagueSave = LeagueSave.current
+	if save == null:
+		return 0
+	return LeagueCycles.index_of(save, LeagueCycles.of(competition_id))
+
+
+static func _final_winner(competition_id: String, round_id: String) -> String:
+	var row := PLDatabase.row(
+		"SELECT winner_club_id FROM cup_tie WHERE competition_id = ? AND round_id = ? "
+		+ "AND winner_club_id <> '' ORDER BY tie_index DESC LIMIT 1;",
+		[competition_id, round_id])
+	return str(row.get("winner_club_id", ""))

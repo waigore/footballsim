@@ -37,6 +37,19 @@ func club_row(club_id: String) -> Dictionary:
 	return row
 
 
+func club_rows_by_ids(ids: Array) -> Dictionary:
+	_sync_epoch()
+	var out := {}
+	for row in PLDatabase.select_in(
+			"SELECT * FROM club WHERE", "id", _unique_ids(ids)):
+		var found_id := str(row.get("id", ""))
+		if found_id == "":
+			continue
+		_club_rows[found_id] = row
+		out[found_id] = row
+	return out
+
+
 func club(club_id: String) -> Dictionary:
 	_sync_epoch()
 	if _clubs.has(club_id):

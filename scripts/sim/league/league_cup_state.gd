@@ -42,7 +42,7 @@ static func draw_round(season: LeagueSeason, competition_id: String, round_id: S
 		return false
 	var position := LeagueCup.round_index(competition_id, round_id) + 1
 	LeagueTieStore.install_round(competition_id, round_id, position, pairs, rule, "cup",
-		season.save.season_index())
+		LeagueCycles.index_for(season.save, competition_id))
 	NewsIngest.from_cup_draw(season, competition_id, round_id)
 	season.save.set_status("in_progress")
 	return true
