@@ -126,6 +126,7 @@ func test_deal_plants() -> void:
 func test_clause_plants() -> void:
 	_probe("clause_open_above")
 	_probe("clause_met_stale")
+	_probe("clause_below_floor")
 
 
 func test_valuation_plants() -> void:

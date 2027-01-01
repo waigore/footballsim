@@ -73,7 +73,7 @@ static func _attempt(save: LeagueSave, day: String, club_id: String, seed_value:
 		return {}
 	var ceiling_ovr := _ceiling_ovr(profile, group)
 	var pick := _pick_from(MarketShortlist.candidates(save, day, club_id, group, ceiling_ovr),
-		day, club_id, budget)
+		day, club_id, budget, severity_value, MarketRationale.SQUAD_DEPTH, seed_value)
 	if pick.is_empty():
 		return {}
 	var track := MarketRationale.shortlist_track(profile, group, bool(pick.get("willing", false)))
@@ -98,14 +98,15 @@ static func _prospect(save: LeagueSave, day: String, club_id: String, median: in
 	if budget <= 0:
 		return {}
 	var pick := _pick_from(MarketProspects.candidates(day, club_id, median, seed_value), day,
-		club_id, budget)
+		club_id, budget, PROSPECT_SEVERITY, MarketRationale.PROSPECT, seed_value)
 	if pick.is_empty():
 		return {}
 	return _deal(save, day, club_id, pick, PROSPECT_SEVERITY, budget, seed_value,
 		MarketRationale.PROSPECT)
 
 
-static func _pick_from(wanted: Array, day: String, club_id: String, budget: int) -> Dictionary:
+static func _pick_from(wanted: Array, day: String, club_id: String, budget: int,
+		severity_value: float = -1.0, track: String = "", seed_value: int = 0) -> Dictionary:
 	var marks := _marked_everywhere()
 	wanted.sort_custom(func(a, b):
 		var mark_a := 0 if marks.has(str(a)) else 1
@@ -119,6 +120,8 @@ static func _pick_from(wanted: Array, day: String, club_id: String, budget: int)
 		var seller := str(player.get("club_id", ""))
 		if seller == "" or seller == club_id:
 			continue
+		if not MarketLoanRecords.active_for(str(player_id)).is_empty():
+			continue
 		var contract := MarketDealRecords.active_contract(str(player_id))
 		var pot := MarketShortlist.potential_of(str(player_id))
 		if pot <= 0:
@@ -130,13 +133,37 @@ static func _pick_from(wanted: Array, day: String, club_id: String, budget: int)
 		if not MarketAustralia.admissible(room, str(player_id), player,
 				int(contract.get("wage", 0))):
 			continue
+		var willing := marks.has(str(player_id))
+		if severity_value >= 0.0 and not _landable(str(player_id), player, seller, worth,
+				willing, pot, budget, severity_value, track, club_id, day, seed_value):
+			continue
 		return {
 			"player": player, "player_id": str(player_id), "seller": seller,
 			"contract": contract, "value": worth,
 			"base_value": int(breakdown.get("base_value", worth)), "potential": pot,
-			"willing": marks.has(str(player_id)),
+			"willing": willing,
 		}
 	return {}
+
+
+static func _landable(player_id: String, player: Dictionary, seller: String, worth: int,
+		willing: bool, pot: int, budget: int, severity_value: float, track: String,
+		club_id: String, day: String, seed_value: int) -> bool:
+	var pricing := MarketSellerPricing.evaluate(player, seller, club_id, worth, willing, pot)
+	var clause := MarketAttribution.release_clause(player_id)
+	var fee := _opening_fee(player_id, worth, budget, severity_value, day, seed_value)
+	var gated := _agreed_fee(fee, clause,
+		clause > 0 and _rival_at_clause(player_id, club_id, clause), willing, pricing, budget,
+		severity_value, track, club_id, seller)
+	return not gated.is_empty()
+
+
+static func _opening_fee(player_id: String, worth: int, budget: int, severity_value: float,
+		day: String, seed_value: int) -> int:
+	var bid_mult := 0.94 + 0.16 * _unit(seed_value, day, player_id, 2)
+	var ceiling := MarketNeeds.need_ceiling(severity_value)
+	var fee := int(round(float(worth) * minf(bid_mult, ceiling)))
+	return mini(fee, int(float(budget) * 0.85))
 
 
 static func _marked_everywhere() -> Dictionary:
@@ -164,10 +191,7 @@ static func _deal(save: LeagueSave, day: String, club_id: String, pick: Dictiona
 	var pricing := MarketSellerPricing.evaluate(player, seller, club_id, worth, willing, pot)
 	var factors: Array = pricing.get("factors", [])
 	var refusal_floor := int(pricing.get("refusal_floor", 0))
-	var bid_mult := 0.94 + 0.16 * _unit(seed_value, day, player_id, 2)
-	var ceiling := MarketNeeds.need_ceiling(severity_value)
-	var fee := int(round(float(worth) * minf(bid_mult, ceiling)))
-	fee = mini(fee, int(float(budget) * 0.85))
+	var fee := _opening_fee(player_id, worth, budget, severity_value, day, seed_value)
 	var clause := MarketAttribution.release_clause(player_id)
 	var gated := _agreed_fee(fee, clause,
 		clause > 0 and _rival_at_clause(player_id, club_id, clause), willing, pricing, budget,

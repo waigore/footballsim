@@ -8,6 +8,7 @@ const OVERLAP_EPS := 1.5
 const BAND_CLEARANCE_FLOOR := 8.0
 const INNER_INSET_SIDE := 8.0
 const INNER_INSET_VERTICAL := 4.0
+const KNOWN_FINDINGS_PATH := "res://tools/e2e/ui_robot/known_findings.json"
 
 const LEAGUE_MODE_MAP := {
 	"hub": "league-hub",
@@ -167,7 +168,7 @@ static func reconcile_coverage(catalogue_ids: Array, visited: Dictionary,
 	return findings
 
 
-static func load_known_findings(path: String = "res://tools/e2e/ui_robot/known_findings.json") -> Array:
+static func load_known_findings(path: String = KNOWN_FINDINGS_PATH) -> Array:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		return []

@@ -1012,12 +1012,12 @@ func test_the_fast_rollover_reviews_only_its_cycle_contracts() -> void:
 		"INSERT OR REPLACE INTO player_contract (player_id, club_id, season_index, start_date, "
 		+ "end_date, wage, signing_bonus, agent_fee, release_clause, option_years, status, "
 		+ "deal_id, declined) VALUES (?, ?, 0, '1999-06-01', '2000-01-01', 1000, 0, 0, "
-		+ "26000, 0, 'active', '', 1);", [euro, euro_club])
+		+ "100000, 0, 'active', '', 1);", [euro, euro_club])
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO player_contract (player_id, club_id, season_index, start_date, "
 		+ "end_date, wage, signing_bonus, agent_fee, release_clause, option_years, status, "
 		+ "deal_id, declined) VALUES (?, ?, 0, '1999-06-01', '2000-01-01', 1000, 0, 0, "
-		+ "26000, 0, 'active', '', 1);", [south, south_club])
+		+ "100000, 0, 'active', '', 1);", [south, south_club])
 	var result := SeasonFastRollover.run(season, SeasonHemisphere.SOUTH_AMERICA)
 	assert_true(bool(result.get("ok", false)), "the scoped contract rollover refused")
 	var euro_status := str(PLDatabase.row(

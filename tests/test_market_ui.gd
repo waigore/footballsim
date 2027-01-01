@@ -148,6 +148,9 @@ func test_a_forced_signing_past_a_full_list_reads_ineligible() -> void:
 		"a full-list signing reads as registered")
 	assert_eq(str(registration.get("reason", "")), "list_full",
 		"the registration lost its list code")
+	for id in spare:
+		PLDatabase.execute(
+			"DELETE FROM player_registration WHERE player_id = ? AND club_id = ?;", [id, buyer])
 
 
 func test_block_kills_the_instance_and_vetoes_the_buyer_for_the_window() -> void:

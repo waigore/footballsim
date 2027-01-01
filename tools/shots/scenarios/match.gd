@@ -1282,7 +1282,6 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 	const GEOMETRY_AUDIT_EXEMPTIONS := {}
 	const AUDIT_CLUB := "ENG-MUN1"
 	const AUDIT_PLAYER := "B. Fernandes"
-	const AUDIT_BASELINE := "tools/e2e/ui_robot/known_findings.json"
 
 
 	var league: LeagueHost = null
@@ -1451,7 +1450,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 				if id != "":
 					want[id] = true
 		if audit_diff_local and audit_baseline == "":
-			audit_baseline = AUDIT_BASELINE
+			audit_baseline = UiRobotAudit.KNOWN_FINDINGS_PATH
 
 	func _needed(screen_id: String) -> bool:
 		return want.is_empty() or want.has(screen_id)

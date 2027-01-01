@@ -83,6 +83,7 @@ static func _checkpoint(save: LeagueSave, assoc: String, window: Dictionary,
 		markers: Dictionary) -> int:
 	var players := _load_players(group["clubs"] as Array)
 	var state := FastMarketPlan.state(group, clubs, players)
+	state["player_facts"] = _facts(players)
 	var moves := FastMarketPlan.plan(state, clubs, group, assoc, window, seed)
 	var ok := FastMarketWrite.commit(save, state, moves, clubs, assoc, window, seed, day,
 		markers)
@@ -95,12 +96,15 @@ static func _load_players(club_ids: Array) -> Array:
 	var marks := ConstraintCommon.marks(club_ids.size())
 	var binds: Array = club_ids.duplicate()
 	var sql := ("SELECT p.id, p.club_id, p.role, p.ovr, p.number, p.ord, "
-		+ "p.roster AS roster, COALESCE((SELECT pc.start_date FROM player_contract pc "
+		+ "p.roster AS roster, p.pos, p.age, p.extras, "
+		+ "COALESCE(d.potential, 0) AS dev_potential, "
+		+ "COALESCE((SELECT pc.start_date FROM player_contract pc "
 		+ "WHERE pc.player_id = p.id AND pc.status = 'active' ORDER BY pc.start_date DESC "
 		+ "LIMIT 1), '') AS start_date, EXISTS(SELECT 1 FROM league_absence la "
 		+ "WHERE la.player_id = p.id) AS has_abs, EXISTS(SELECT 1 FROM league_discipline ld "
 		+ "WHERE ld.player_id = p.id) AS has_disc "
-		+ "FROM player p WHERE (p.club_id IN (" + marks + ") "
+		+ "FROM player p LEFT JOIN player_development d ON d.player_id = p.id "
+		+ "WHERE (p.club_id IN (" + marks + ") "
 		+ "OR (p.club_id = '' AND p.roster = 'senior' AND NOT EXISTS (SELECT 1 "
 		+ "FROM player_contract pc3 WHERE pc3.player_id = p.id AND pc3.status = 'active'))) "
 		+ "AND NOT EXISTS (SELECT 1 FROM deal d WHERE d.player_id = p.id AND d.state IN "
@@ -109,3 +113,11 @@ static func _load_players(club_ids: Array) -> Array:
 		+ "WHERE l.player_id = p.id AND l.status = 'active') "
 		+ "ORDER BY p.club_id, p.id;")
 	return PLDatabase.rows(sql, binds)
+
+
+static func _facts(players: Array) -> Dictionary:
+	var out := {}
+	for raw in players:
+		var row: Dictionary = raw
+		out[str(row.get("id", ""))] = row
+	return out
