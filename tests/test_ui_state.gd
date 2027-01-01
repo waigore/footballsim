@@ -400,8 +400,7 @@ func _report_view(clip: bool) -> Dictionary:
 
 
 func _style(text: String, font: Font, size: Variant) -> float:
-	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-		UiTypography.resolve(size)).x
+	return UiChrome.text_width(font, text, size)
 
 
 func test_the_numeric_floors_are_the_ones_the_rule_names() -> void:
