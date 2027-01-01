@@ -81,7 +81,8 @@ static func _typed(screen, code: int, ch: String = "") -> bool:
 	if screen.mode == LeagueScreen.MODE_NEWS_HUB \
 			and str(screen.state.news_filter.get("pick", "")) != "":
 		var query := str(screen.state.news_filter.get("query", ""))
-		var typed: Array = LeagueTextField.type_name(query, code)
+		var typed: Array = LeagueTextField.type_char(query, ch) if ch != "" \
+			else LeagueTextField.type_name(query, code)
 		if not bool(typed[0]):
 			return false
 		screen.state.news_filter["query"] = str(typed[1]).to_lower()

@@ -225,6 +225,20 @@ func test_the_article_view_reads_key_facts_timeline_and_actions() -> void:
 		ids.append(str(action["id"]))
 	for want in ["war:W-9", "deal:D-3", "match:F-7", "club:C-A", "player:P-1", "comp:PL"]:
 		assert_true(ids.has(want), "the reader missed action %s: %s" % [want, str(ids)])
+	var sheet := LeagueNewsArticleSheet.new()
+	var layout: Array = sheet.layout(Vector2(900, 1800), view)
+	var related_at := -1
+	var action_at := -1
+	for index in range(layout.size()):
+		var item: Dictionary = layout[index]
+		var id := str(item.get("id", ""))
+		if related_at < 0 and str(item.get("kind", "")) == "news_row":
+			related_at = index
+		if action_at < 0 and id == "war:W-9":
+			action_at = index
+	assert_gt(related_at, -1, "the reader laid out no related coverage")
+	assert_gt(action_at, -1, "the reader laid out no action buttons")
+	assert_lt(related_at, action_at, "related coverage must sit above the action buttons")
 	assert_ne(first, second, "the saga helper ingests collided")
 
 
@@ -289,6 +303,31 @@ func test_the_hub_sheet_lays_out_chips_cards_rows_and_picker() -> void:
 			assert_eq(str(item.get("kind", "")), "field", "the picker lost its query field")
 			has_field = true
 	assert_true(has_field, "the picker did not open")
+
+
+func test_the_picker_search_field_takes_focus_and_text() -> void:
+	var season = _fresh("News Picker Focus")
+	var date := _day(season)
+	_ingest(season, "nf|1", "signed", "transfers", date, ["C-A"], "PL")
+	press_nav("nav:news")
+	LeagueNewsDoors.press(screen(), "news:pick:competition")
+	var rect := LeagueFieldFocus.field_rect(screen(), LeagueFieldFocus.NEWS_PICK)
+	assert_gt(rect.size.y, 0.0, "the picker filter has no rect to take focus on")
+	LeagueFieldFocus.press(screen(), LeagueFieldFocus.NEWS_PICK)
+	assert_eq(str(screen().focus.kind), LeagueFieldFocus.NEWS_PICK,
+		"the picker filter did not take focus")
+	assert_true(LeagueDoors.text_key(screen(), 0, "P".unicode_at(0)),
+		"the picker did not take a typed letter")
+	assert_eq(str(screen().state.news_filter.get("query", "")), "p",
+		"the typed letter did not reach the filter")
+	assert_true(LeagueDoors.key(screen(), KEY_BACKSPACE),
+		"the picker did not take a backspace")
+	assert_eq(str(screen().state.news_filter.get("query", "")), "",
+		"the backspace did not reach the filter")
+	screen().focus.blur()
+	LeagueNewsDoors.press(screen(), "news:pick:close")
+	assert_eq(LeagueFieldFocus.field_rect(screen(), LeagueFieldFocus.NEWS_PICK), Rect2(),
+		"the filter kept a rect outside the picker")
 
 
 func test_the_news_board_renders_its_item_kinds() -> void:

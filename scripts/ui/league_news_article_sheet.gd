@@ -81,9 +81,6 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 					"current": bool(stage.get("current", false))}},
 				_stage_h(usable, text), 4.0)
 		lane.skip(SURFACE_GAP)
-	var actions: Array = view.get("actions", [])
-	if not actions.is_empty():
-		_action_buttons(items, lane, actions, touch)
 	var related: Array = view.get("related", [])
 	if not related.is_empty():
 		lane.caption(items, "RELATED COVERAGE")
@@ -96,6 +93,9 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 				"row": {"headline": str(rel_copy.get("headline", "")),
 					"date_label": FixtureCalendar.day_label(str(rel_article.get("date", ""))),
 					"new": bool(entry.get("unread", false))}}, row_h, 4.0)
+	var actions: Array = view.get("actions", [])
+	if not actions.is_empty():
+		_action_buttons(items, lane, actions, touch)
 	lane.skip(TRAILING)
 
 
