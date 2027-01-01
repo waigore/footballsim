@@ -24,6 +24,8 @@ static func step(state: Dictionary, budget_usec: int = STEP_BUDGET_USEC) -> bool
 			return _money(state, budget_usec)
 		"staff":
 			return _staff(state)
+		"academy":
+			return _academy(state, budget_usec)
 		"youth":
 			return _youth(state, budget_usec)
 		"development":
@@ -75,6 +77,21 @@ static func _staff(state: Dictionary) -> bool:
 		return _fail(state, "the custom club finances could not be written")
 	save.put_meta(MarketTick.AI_KEY, "on")
 	save.put_meta(JobTick.ENABLED_KEY, "on")
+	state["phase"] = "academy"
+	return false
+
+
+static func _academy(state: Dictionary, budget_usec: int) -> bool:
+	var save: LeagueSave = state["save"]
+	var sub: Dictionary = state["sub"]
+	if sub.is_empty():
+		state["sub"] = DevelopmentBootstrapRun.begin_academy(save)
+		return false
+	if not DevelopmentBootstrapRun.step(sub, budget_usec):
+		return false
+	state["sub"] = {}
+	if not bool((sub["result"] as Dictionary).get("ok", false)):
+		return _fail(state, "the club academy grades could not be written")
 	state["phase"] = "youth"
 	return false
 

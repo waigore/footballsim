@@ -2,9 +2,8 @@ class_name ResultEventLine
 extends HBoxContainer
 
 const MARK_BOX := 10.0
-const MARK_PX := 10
-const MINUTE_SIZE := 10
-const NAME_SIZE := 10
+const MINUTE_SIZE := &"label"
+const NAME_SIZE := &"body"
 const EDGE := 4.0
 const MARK_GAP := 4.0
 
@@ -47,7 +46,8 @@ func show_event(line_event: Dictionary, room: float) -> void:
 	var bold := UiTheme.bold()
 	var minute_w: float = minf(
 		InterestNames.width(bold, minute.text + " ", MINUTE_SIZE), maxf(room, 0.0))
-	minute.custom_minimum_size = Vector2(minute_w, float(MARK_PX) * 1.4)
+	minute.custom_minimum_size = Vector2(minute_w, maxf(MARK_BOX * 1.4,
+		float(UiTypography.size(MINUTE_SIZE)) * 1.4))
 	detail.text = fitted(event, room - MARK_BOX - MARK_GAP - minute_w - MARK_GAP)
 	settle(room)
 
@@ -73,7 +73,8 @@ func name_zone(player_id: String, line_event: Dictionary) -> Dictionary:
 
 
 func settle(room: float) -> void:
-	var height: float = maxf(float(MARK_PX) * 1.4, MARK_BOX)
+	var height: float = maxf(maxf(MARK_BOX * 1.4,
+		float(UiTypography.size(MINUTE_SIZE)) * 1.4), MARK_BOX)
 	size = Vector2(maxf(room, 0.0) + EDGE * 2.0, height)
 	detail.size = Vector2(maxf(size.x - EDGE * 2.0 - MARK_BOX - minute.custom_minimum_size.x
 		- MARK_GAP * 2.0, 0.0), detail.size.y)
@@ -110,7 +111,7 @@ static func _gap(width: float) -> Control:
 	return out
 
 
-static func _label(node_name: String, px: int, bold: bool, ink: Color) -> Label:
+static func _label(node_name: String, px: Variant, bold: bool, ink: Color) -> Label:
 	var label := WikiText.new_label(px, bold, ink)
 	label.name = node_name
 	return label

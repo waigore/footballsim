@@ -6,8 +6,11 @@ static func value_blocks(player: Dictionary, player_id: String) -> Array:
 	if int(player.get("ovr", 0)) <= 0:
 		return []
 	var contract := MarketContracts.of_player(player_id)
-	var worth := MarketValuation.value(player, contract, _valuation_date())
-	var wage := MarketValuation.weekly_wage(worth, int(contract.get("wage", 0)))
+	var pot := DevelopmentView.potential(player_id, int(player.get("ovr", 0)))
+	var breakdown := MarketValuation.breakdown(player, contract, _valuation_date(), pot)
+	var worth := int(breakdown.get("value", 0))
+	var wage := MarketValuation.weekly_wage(int(breakdown.get("base_value", 0)),
+		int(contract.get("wage", 0)))
 	var items: Array = [
 		["VALUE", MarketCurrency.format(worth), true],
 		["WAGE ASK", MarketWages.weekly(wage), false],

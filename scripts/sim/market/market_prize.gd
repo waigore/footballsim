@@ -145,6 +145,8 @@ static func pay(club_id: String, date: String, amount: int, counterparty: String
 		season_index: int) -> bool:
 	if amount <= 0 or club_id == "":
 		return false
+	if _fast_only_club(club_id):
+		return false
 	if defer_payments:
 		deferred.append({"club": club_id, "date": date, "amount": amount,
 			"counterparty": counterparty, "season": season_index})
@@ -157,6 +159,19 @@ static func pay(club_id: String, date: String, amount: int, counterparty: String
 
 static func season_index() -> int:
 	return LeagueSave.current.season_index() if LeagueSave.current != null else 0
+
+
+static func _fast_only_club(club_id: String) -> bool:
+	var save: LeagueSave = LeagueSave.current
+	if save == null or not PLDatabase.table_exists("club_finance"):
+		return false
+	var comp := str(PLDatabase.row(
+		"SELECT competition_id FROM club WHERE id = ? LIMIT 1;", [club_id])
+		.get("competition_id", ""))
+	if comp == "" or not save.fast_competition_ids().has(comp):
+		return false
+	return PLDatabase.row(
+		"SELECT 1 AS n FROM club_finance WHERE club_id = ? LIMIT 1;", [club_id]).is_empty()
 
 
 static func _curve(place: int, clubs: int) -> float:

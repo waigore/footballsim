@@ -187,6 +187,7 @@ static func can_afford(club_id: String, amount: int) -> bool:
 static func invalidate() -> void:
 	PLDatabase.forget_tables()
 	MarketFinanceFlows.invalidate()
+	MarketSellerPricing.invalidate()
 
 
 static func amortisation(fee: int, years: int = 0) -> int:

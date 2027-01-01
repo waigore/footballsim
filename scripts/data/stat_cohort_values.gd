@@ -246,17 +246,17 @@ func _player_values(metric_id: String, eff: String, scope_id: String) -> Diction
 				out[pid] = float((contracts[pid] as Dictionary).get("wage", 0.0))
 		return out
 	if metric_id == "player.wage_ask":
-		var values := _market_values(eff, scope_id)
+		var bases := _base_values(eff, scope_id)
 		var contracts := {}
 		if PLDatabase.table_exists("player_contract"):
 			contracts = _base_dict("contracts", func() -> Dictionary:
 				return StatCohortPlayerReads.contracts())
 		for raw_id in players.keys():
 			var pid := str(raw_id)
-			if not values.has(pid):
+			if not bases.has(pid):
 				continue
 			var wage := int((contracts.get(pid, {}) as Dictionary).get("wage", 0))
-			out[pid] = float(MarketValuation.weekly_wage(int(values[pid]), wage))
+			out[pid] = float(MarketValuation.weekly_wage(int(bases[pid]), wage))
 		return out
 	if metric_id == "player.form":
 		if not PLDatabase.table_exists("player_form"):
@@ -343,6 +343,26 @@ func _market_values(eff: String, scope_id: String) -> Dictionary:
 			return StatCohortPlayerReads.contracts())
 	var season := _base_dict("season_stats", func() -> Dictionary:
 		return StatCohortPlayerReads.season_stats())
-	var out := StatCohortPlayerReads.market_values(players, contracts, season)
+	var potentials := _base_dict("potentials", func() -> Dictionary:
+		return StatCohortPlayerReads.potentials())
+	var out := StatCohortPlayerReads.market_values(players, contracts, season, potentials)
+	_base[key] = out
+	return out
+
+
+func _base_values(eff: String, scope_id: String) -> Dictionary:
+	_sync()
+	var key := "base_values|%s|%s" % [eff, scope_id]
+	if _base.has(key):
+		var cached: Variant = _base[key]
+		return cached if cached is Dictionary else {}
+	var players := _players(eff, scope_id)
+	var contracts := {}
+	if PLDatabase.table_exists("player_contract"):
+		contracts = _base_dict("contracts", func() -> Dictionary:
+			return StatCohortPlayerReads.contracts())
+	var season := _base_dict("season_stats", func() -> Dictionary:
+		return StatCohortPlayerReads.season_stats())
+	var out := StatCohortPlayerReads.base_values(players, contracts, season)
 	_base[key] = out
 	return out

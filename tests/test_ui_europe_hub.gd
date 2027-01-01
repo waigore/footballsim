@@ -129,27 +129,31 @@ func test_a_section_caption_marks_its_stripe() -> void:
 	assert_gte(captions, 2, "the hub lost the DRAW CEREMONY or TONIGHT caption")
 
 
-func test_the_drawer_tab_clears_section_captions_and_notes() -> void:
-	var tab_end: float = LeaguePanel.TAB_MARGIN + LeaguePanel.TAB_W
+func test_the_header_drawer_door_clears_section_captions_and_notes() -> void:
 	_open(DESKTOP, _view(false, []))
+	var door: Rect2 = LeaguePanel.new().tab_rect(DESKTOP)
+	assert_lte(door.end.y, LeagueChrome.HEADER, "the desktop drawer door left the header band")
 	var body := sheet.europe_layer()
 	var captions := 0
 	for node in body._captions:
 		if not (node as Control).visible:
 			continue
 		var label := (node as Control).get_node("Label") as Label
-		assert_gte((node as Control).position.x + label.position.x, tab_end + 8.0,
-			"a section caption glyph sits under the drawer tab")
+		assert_gte((node as Control).position.x + label.position.x, 24.0,
+			"a section caption glyph left the hub margin")
+		assert_gte((node as Control).position.y, door.end.y,
+			"a section caption glyph sits in the drawer door band")
 		captions += 1
-	assert_gte(captions, 1, "the hub lost its caption for the tab clearance check")
+	assert_gte(captions, 1, "the hub lost its caption for the door clearance check")
 	var notes := 0
 	for node in body._notes:
 		if not (node as Control).visible:
 			continue
-		assert_gte((node as Control).position.x, tab_end + 8.0,
-			"a note glyph sits under the drawer tab")
+		assert_gte((node as Control).position.x, 24.0, "a note glyph left the hub margin")
+		assert_gte((node as Control).position.y, door.end.y,
+			"a note glyph sits in the drawer door band")
 		notes += 1
-	assert_gte(notes, 1, "the hub lost its note for the tab clearance check")
+	assert_gte(notes, 1, "the hub lost its note for the door clearance check")
 
 
 func test_a_draw_chip_reads_run_the_draw() -> void:

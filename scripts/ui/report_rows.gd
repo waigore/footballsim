@@ -32,7 +32,7 @@ static func result(panel: Panel, rect: Rect2, item: Dictionary, interest: Dictio
 	panel.visible = true
 	var fx := LeagueReportCompact.block_fixture(item["report"])
 	var bold := UiTheme.bold()
-	var name_px := LeagueReportCompact.name_px()
+	var name_px: int = UiTypography.size(LeagueReportCompact.NAME_SIZE)
 	var place := LeagueReportCompact.cells(rect, fx, bold, LeaguePlanRows.frame_lead(),
 		LeaguePlanRows.chip_trail())
 	var home_id := str(fx.get("home_club_id", ""))
@@ -69,7 +69,7 @@ static func result(panel: Panel, rect: Rect2, item: Dictionary, interest: Dictio
 	away.add_theme_font_size_override("font_size", name_px)
 	away.add_theme_color_override("font_color", LeagueInterestMark.ink(interest, away_id))
 	WikiText.right(away, away_text, away_right, base)
-	var away_text_w: float = InterestNames.width(bold, away_text, name_px)
+	var away_text_w: float = InterestNames.width(UiTheme.medium(), away_text, name_px)
 	EntityLabel.flag_at(panel, 1, Vector2(away_right - away_text_w - flag_h.x - 4.0,
 		base - float(name_px) * 0.8), flag_h.y, away_flag)
 	EntityLabel.settle_flags(panel, 2 if away_flag != null else (1 if home_flag != null else 0))
@@ -120,12 +120,12 @@ static func note(label: Label, rect: Rect2, item: Dictionary) -> void:
 static func build_result(panel: Panel) -> void:
 	WikiText.style_panel(panel, UiTheme.color(&"panel"), 5, UiTheme.color(&"border"), 1)
 	for part in ["Home", "Score", "Away"]:
-		WikiText.label(panel, part, ChromeDensity.read_size(ReportChrome.RESULT_SIZE), true,
+		WikiText.label(panel, part, ReportChrome.RESULT_SIZE, true,
 			UiTheme.color(&"text"))
 
 
 static func build_play(panel: Panel) -> void:
 	WikiText.style_panel(panel, UiTheme.color(&"panel_light"), 6,
 		Color(UiTheme.color(&"gold"), 0.55), 1)
-	WikiText.label(panel, "Text", ChromeDensity.read_size(ReportChrome.PLAY_SIZE), true,
+	WikiText.label(panel, "Text", ReportChrome.PLAY_SIZE, true,
 		UiTheme.color(&"gold"))

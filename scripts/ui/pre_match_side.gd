@@ -44,13 +44,14 @@ func _build() -> void:
 	_accent.name = tag + "Accent"
 	_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_accent)
-	_abbr = LeafText.label(tag + "Abbr", 20, HORIZONTAL_ALIGNMENT_LEFT, true)
-	_abbr.add_theme_color_override("font_color", UiTheme.color(&"text"))
-	add_child(_abbr)
-	_name = LeafText.label(tag + "Name", 11, HORIZONTAL_ALIGNMENT_LEFT, false)
-	_name.add_theme_color_override("font_color", UiTheme.color(&"dim"))
+	_name = LeafText.label(tag + "Name", &"section", HORIZONTAL_ALIGNMENT_LEFT, true)
+	_name.add_theme_color_override("font_color", UiTheme.color(&"text"))
 	add_child(_name)
-	_strip = LeafText.label(tag + "Strip", 10, HORIZONTAL_ALIGNMENT_RIGHT, true)
+	_abbr = LeafText.label(tag + "Abbr", &"label", HORIZONTAL_ALIGNMENT_LEFT, true)
+	_abbr.add_theme_color_override("font_color", UiTheme.color(&"dim"))
+	add_child(_abbr)
+	var strip_px: int = UiTypography.size(&"caption")
+	_strip = LeafText.label(tag + "Strip", strip_px, HORIZONTAL_ALIGNMENT_RIGHT, true)
 	_strip.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_strip)
 	_pitch = PreMatchPitch.Pitch.new()
@@ -100,52 +101,7 @@ func settle(pitch_rect: Rect2, out_rect: Rect2, quote_rect: Rect2, rows: int) ->
 	var team: Dictionary = data.get(key, {})
 	var bold := UiTheme.bold()
 	_accent.color = team.get("color", UiTheme.color(&"gold"))
-	_accent.position = Vector2(pitch_rect.position.x, pitch_rect.position.y - 20.0)
-	_accent.size = Vector2(3.0, 16.0)
-	var abbr_text := str(team.get("abbr", ""))
-	_abbr.text = abbr_text
-	var flag_h := EntityLabel.icon_size(24.0)
-	var flag: Texture2D = EntityLabel.club_flag(str(team.get("id", "")))
-	var lead: float = EntityLabel.flag_at(self, 0, Vector2(pitch_rect.position.x + 10.0,
-		pitch_rect.position.y - 22.0), flag_h.y, flag)
-	EntityLabel.settle_flags(self, 1 if flag != null else 0)
-	var abbr_x := pitch_rect.position.x + 10.0 + lead
-	LeafText.place(
-		_abbr,
-		Vector2(abbr_x, pitch_rect.position.y - 6.0),
-		20,
-		maxf(pitch_rect.size.x - 20.0 - lead, 0.0)
-	)
-	var abbr_w: float = bold.get_string_size(abbr_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	var name_x: float = abbr_x + abbr_w + 10.0
-	var strip_x: float = name_x
-	var strip_room: float = maxf(pitch_rect.end.x - strip_x, 0.0)
-	_strip.text = PreMatchScreen.strip_fit(
-		str(data.get(key + "_preferred", team.get("formation", ""))),
-		str(data.get(key + "_formation", team.get("formation", ""))),
-		int(data.get(key + "_position", 0)),
-		str(data.get(key + "_form", "")),
-		bold,
-		10,
-		strip_room
-	)
-	var strip_w: float = bold.get_string_size(
-		_strip.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10
-	).x
-	_name.text = str(team.get("name", "")).to_upper()
-	var name_w: float = UiTheme.medium().get_string_size(
-		_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11
-	).x
-	_name.visible = strip_w > 0.0 and name_x + name_w + 8.0 <= pitch_rect.end.x - strip_w
-	LeafText.place(
-		_name,
-		Vector2(name_x, pitch_rect.position.y - 7.0),
-		11,
-		maxf(pitch_rect.end.x - strip_w - 8.0 - name_x, 0.0) if _name.visible else 0.0
-	)
-	LeafText.place(
-		_strip, Vector2(strip_x, pitch_rect.position.y - 7.0), 10, strip_room
-	)
+	_settle_header(key, team, pitch_rect, bold)
 	_pitch.position = pitch_rect.position
 	_pitch.size = pitch_rect.size
 	var shaped: Dictionary = team.duplicate()
@@ -155,6 +111,150 @@ func settle(pitch_rect: Rect2, out_rect: Rect2, quote_rect: Rect2, rows: int) ->
 	_pitch.set_side(shaped, data.get(key + "_xi", []), str(data.get(key + "_captain", "")), side == 1)
 	_settle_out(key, out_rect, rows)
 	_settle_quote(key, quote_rect)
+
+
+func _settle_header(key: String, team: Dictionary, pitch_rect: Rect2, bold: Font) -> void:
+	var club_id := str(team.get("id", ""))
+	var full_name := str(team.get("name", "")).to_upper()
+	var code := str(team.get("abbr", "")).to_upper()
+	var base: Vector2i = UiTypography.pair(&"section", &"label")
+	var code_px: int = base.y
+	var strip_px: int = UiTypography.size(&"caption")
+	var flag: Texture2D = EntityLabel.club_flag(club_id)
+	var strip := _strip_state(key, team, bold, strip_px)
+	var inner_x: float = pitch_rect.position.x + 10.0
+	var pick := _pick_header({
+		"choices": _heading_choices(), "bold": bold,
+		"code_font": UiTypography.font(&"label"), "code_px": code_px,
+		"full_name": full_name, "code": code,
+		"has_code": code != "" and code != full_name,
+		"flag": flag, "inner_x": inner_x, "right": pitch_rect.end.x,
+		"strip_min": float(strip["min"]),
+	})
+	var role: StringName = pick["role"]
+	var px: int = int(pick["px"])
+	UiTypography.apply_pair(_name, _abbr, role, &"label")
+	var box: Vector2 = pick["box"]
+	var door_h: float = PreMatchGeometry.club_door_h(touch)
+	var mid: float = pitch_rect.position.y - door_h * 0.5
+	var baseline: float = mid + bold.get_ascent(px) * 0.5
+	_accent.position = Vector2(pitch_rect.position.x, mid - box.y * 0.5)
+	_accent.size = Vector2(3.0, box.y)
+	var lead: float = EntityLabel.heading_flag_at(self, 0, inner_x, baseline, bold,
+		float(px), flag)
+	EntityLabel.settle_flags(self, 1 if flag != null else 0)
+	var name_x: float = inner_x + lead
+	var ink: Color = UiTheme.color(&"gold") if _is_followed(club_id) else UiTheme.color(&"text")
+	_name.add_theme_color_override("font_color", ink)
+	_name.text = str(pick["text"])
+	_name.visible = true
+	LeafText.place(_name, Vector2(name_x, baseline), px, float(pick["text_w"]) + 4.0)
+	var identity_end: float = name_x + float(pick["text_w"])
+	_abbr.add_theme_color_override("font_color", UiTheme.color(&"dim"))
+	if int(pick["step"]) == 1:
+		var code_x: float = name_x + float(pick["name_w"]) + 8.0
+		_abbr.text = code
+		_abbr.visible = true
+		LeafText.place(_abbr, Vector2(code_x, baseline), code_px, float(pick["muted_w"]) + 4.0)
+		identity_end = code_x + float(pick["muted_w"])
+	else:
+		_abbr.text = ""
+		_abbr.visible = false
+	var strip_x: float = identity_end + 8.0
+	var strip_room: float = maxf(pitch_rect.end.x - strip_x, 0.0)
+	_strip.text = PreMatchScreen.strip_fit(str(strip["preferred"]), str(strip["today"]),
+		int(strip["position"]), str(strip["form"]), bold, strip_px, strip_room)
+	LeafText.place(_strip, Vector2(strip_x, mid + bold.get_ascent(strip_px) * 0.5),
+		strip_px, strip_room)
+
+
+func _heading_choices() -> Array:
+	var out: Array = []
+	var ceiling := 1 << 30
+	for role in [&"section", &"subhead", &"lead"]:
+		var px: int = UiTypography.pair(role, &"label").x
+		if px >= ceiling:
+			continue
+		ceiling = px
+		out.append({"role": role, "px": px})
+	return out
+
+
+func _strip_state(key: String, team: Dictionary, bold: Font, strip_px: int) -> Dictionary:
+	var preferred := str(data.get(key + "_preferred", team.get("formation", "")))
+	var today := str(data.get(key + "_formation", team.get("formation", "")))
+	var compact := PreMatchScreen.shapes_line(preferred, today, 0, "", false)
+	var min_w: float = bold.get_string_size(compact, HORIZONTAL_ALIGNMENT_LEFT, -1, strip_px).x \
+		if compact != "" else 0.0
+	return {"preferred": preferred, "today": today,
+		"position": int(data.get(key + "_position", 0)),
+		"form": str(data.get(key + "_form", "")), "min": min_w}
+
+
+func _pick_header(ctx: Dictionary) -> Dictionary:
+	var bold: Font = ctx["bold"]
+	var code_font: Font = ctx["code_font"]
+	var code_px: int = int(ctx["code_px"])
+	var full_name := str(ctx["full_name"])
+	var code := str(ctx["code"])
+	var has_code := bool(ctx["has_code"])
+	var has_flag: bool = ctx["flag"] != null
+	var inner_x: float = float(ctx["inner_x"])
+	var right: float = float(ctx["right"])
+	var strip_min: float = float(ctx["strip_min"])
+	var choices: Array = ctx["choices"]
+	for raw in choices:
+		var choice: Dictionary = raw
+		var px: int = int(choice["px"])
+		var box: Vector2 = EntityLabel.heading_flag_size(float(px))
+		var flag_adv: float = box.x + EntityLabel.heading_flag_gap(float(px)) if has_flag else 0.0
+		var lane: float = right - inner_x - flag_adv - 8.0 - strip_min
+		var name_w: float = bold.get_string_size(full_name, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var code_w: float = bold.get_string_size(code, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var muted_w: float = code_font.get_string_size(code,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, code_px).x
+		var picked := {"role": choice["role"], "px": px, "box": box, "flag_adv": flag_adv,
+			"name_w": name_w, "muted_w": muted_w, "lane": lane}
+		if has_code and name_w + 8.0 + muted_w <= lane:
+			picked.merge({"step": 1, "text": full_name, "text_w": name_w})
+			return picked
+		if name_w <= lane:
+			picked.merge({"step": 2, "text": full_name, "text_w": name_w})
+			return picked
+		if has_code and code_w <= lane:
+			picked.merge({"step": 3, "text": code, "text_w": code_w})
+			return picked
+		if not has_code and lane > 0.0:
+			var fitted: String = LeagueColumns.fit_name(full_name, bold, px, lane)
+			picked.merge({"step": 3, "text": fitted,
+				"text_w": bold.get_string_size(fitted, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x})
+			return picked
+	return _fallback_header(ctx, choices[choices.size() - 1] as Dictionary)
+
+
+func _fallback_header(ctx: Dictionary, choice: Dictionary) -> Dictionary:
+	var bold: Font = ctx["bold"]
+	var px: int = int(choice["px"])
+	var box: Vector2 = EntityLabel.heading_flag_size(float(px))
+	var flag_adv: float = box.x + EntityLabel.heading_flag_gap(float(px)) \
+		if ctx["flag"] != null else 0.0
+	var lane: float = maxf(float(ctx["right"]) - float(ctx["inner_x"]) - flag_adv - 8.0
+		- float(ctx["strip_min"]), 0.0)
+	var full_name := str(ctx["full_name"])
+	var text := str(ctx["code"]) if bool(ctx["has_code"]) \
+		else LeagueColumns.fit_name(full_name, bold, px, lane)
+	return {"role": choice["role"], "px": px, "box": box, "flag_adv": flag_adv,
+		"name_w": bold.get_string_size(full_name, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x,
+		"muted_w": (ctx["code_font"] as Font).get_string_size(str(ctx["code"]),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, int(ctx["code_px"])).x,
+		"lane": lane, "step": 3, "text": text,
+		"text_w": bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x}
+
+
+func _is_followed(club_id: String) -> bool:
+	if club_id == "" or sheet == null or not sheet.has_method("followed_clubs"):
+		return false
+	return (sheet.followed_clubs() as Dictionary).has(club_id)
 
 
 func player_zones() -> Array:

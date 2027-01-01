@@ -65,26 +65,6 @@ static func prospect_max_age() -> int:
 	return int(MarketRules.count("clause", "prospect_max_age", 21))
 
 
-static func prospect_pot_gap() -> int:
-	return int(MarketRules.count("clause", "prospect_pot_gap", 4))
-
-
-static func round_major_threshold() -> int:
-	return int(MarketRules.count("clause", "round_major_threshold", 1000000))
-
-
-static func round_major() -> int:
-	return maxi(int(MarketRules.count("clause", "round_major", 100000)), 1)
-
-
-static func round_minor() -> int:
-	return maxi(int(MarketRules.count("clause", "round_minor", 10000)), 1)
-
-
-static func contract_knobs() -> Dictionary:
-	return MarketRules.section("contract")
-
-
 static func prospect_cap() -> float:
 	return MarketRules.number("clause", "prospect_cap", 2.25)
 
@@ -118,17 +98,11 @@ static func resolve_potential(ovr: int, development: int, extras: Variant = null
 	return ovr
 
 
-static func step_for(amount) -> int:
+static func step_for(amount: float) -> int:
 	var threshold := float(MarketRules.count("clause", "round_major_threshold", 1000000))
 	if float(amount) >= threshold:
 		return maxi(MarketRules.count("clause", "round_major", 100000), 1)
 	return maxi(MarketRules.count("clause", "round_minor", 10000), 1)
-
-
-static func rounded(amount: int) -> bool:
-	if amount <= 0:
-		return true
-	return amount % step_for(amount) == 0
 
 
 static func associations(key: String) -> Array:

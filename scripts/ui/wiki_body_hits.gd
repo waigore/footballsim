@@ -64,6 +64,16 @@ static func button_id(rows: Array, p: Vector2, origin: Vector2, area: Vector2,
 			if close_area.has_point(local):
 				return "bar:close:%s" % str(row.get("slot_key", ""))
 			continue
+		if kind == "section":
+			var button: Dictionary = row.get("action", {})
+			if button.is_empty():
+				continue
+			var button_rect: Rect2 = button["rect"]
+			var hit_area := Rect2((row["rect"] as Rect2).position + button_rect.position,
+				button_rect.size)
+			if hit_area.has_point(local):
+				return str(button.get("id", ""))
+			continue
 		if kind != "trow":
 			continue
 		var action: Dictionary = row.get("action", {})

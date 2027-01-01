@@ -758,8 +758,9 @@ func test_scaled_text_refreshes_wizard_fonts_and_fits_names() -> void:
 	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
 	sheet.wizard_layout(Vector2(1600, 900), _wizard_view())
 	var dense: int = ChromeDensity.read_size(LeagueWizardNationsMetrics.HEAD_SIZE)
-	var nation := sheet.wizard_board.controls("nation")[0] as Label
-	assert_eq(nation.get_theme_font_size("font_size"), dense,
+	var nation := sheet.wizard_board.controls("nation")[0] as NationLabel
+	assert_true(nation != null, "a nation name is not a NationLabel")
+	assert_eq((nation.get_node("Text") as Label).get_theme_font_size("font_size"), dense,
 		"a scaled nation name kept its old font size")
 	var floor := sheet.wizard_board.controls("floor")[0] as FloorSelect
 	assert_eq((floor.get_node("Row/Value") as Label).get_theme_font_size("font_size"), dense,
@@ -776,11 +777,15 @@ func test_scaled_text_refreshes_wizard_fonts_and_fits_names() -> void:
 		_wizard_view())
 	var fitted := _body_item(narrow, "wname:Netherlands")
 	assert_false(fitted.is_empty(), "the narrow wizard lost a nation row")
+	assert_true(bool(fitted.get("compact", false)),
+		"a nation row narrower than the breakpoint did not compact")
 	var shown := str(fitted["label"])
-	assert_true(shown.ends_with("…"), "a nation name wider than its cell kept no ellipsis")
+	var row: Rect2 = fitted["rect"]
+	var text_room := row.size.x - EntityLabel.icon_size(row.size.y).x - NationLabel.FLAG_GAP
+	assert_eq(shown, "NED", "a compact nation row lost its code")
 	assert_lte(UiChrome.text_width(UiTheme.bold(), shown,
-		LeagueWizardNationsMetrics.HEAD_SIZE), (fitted["rect"] as Rect2).size.x + 0.01,
-		"a fitted nation name still runs wider than its cell")
+		LeagueWizardNationsMetrics.HEAD_SIZE), text_room + 0.01,
+		"a fitted nation name still runs wider than its text room")
 
 
 
@@ -1684,13 +1689,19 @@ func test_the_calendar_names_what_its_day_counters_count() -> void:
 				"the legend does not name the pair it explains: " + text)
 			assert_eq(text, LeagueCalendarView.LEGEND, "a roomy sheet shortened the legend at %s" % vp)
 			assert_almost_eq(rect.position.x, 24.0 + UiChrome.text_width(fonts["bold"],
-				LeagueMonth.label("2026-08"), 13) + 12.0, 0.01, "the legend does not sit by the month")
+				LeagueMonth.label("2026-08"), LeagueCalendarView.MONTH_SIZE) + 12.0, 0.01,
+				"the legend does not sit by the month")
 			assert_almost_eq(rect.end.y, LeagueCalendarView.HEADER + 25.0, 0.01,
 				"the legend left the month's line")
 			assert_lt(rect.end.y, LeagueCalendarView.grid_top(touch), "the legend crowds the day grid")
 			assert_lte(rect.end.x, LeagueCalendarView.month_door_rects(vp, touch)[0].position.x - 12.0,
 				"the legend runs into the month doors at %s" % vp)
 			assert_lte(rect.end.x, vp.x - 24.0, "the legend runs off the sheet at %s" % vp)
+			var cut := LeagueCalendarView.body_top({"touch": touch})
+			assert_gt(cut, rect.end.y, "the calendar body still starts inside the legend at %s" % vp)
+			for door in LeagueCalendarView.month_door_rects(vp, touch):
+				assert_lte((door as Rect2).end.y, cut,
+					"a month door drops into the scrolling calendar body at %s" % vp)
 
 
 func test_a_mixed_uefa_month_explains_its_day_marks() -> void:
@@ -2569,7 +2580,7 @@ func test_a_phone_header_hangs_the_drawer_door_beside_back() -> void:
 		var cont := _item_rect(sheet.hub_layout(vp, state), "continue")
 		var band := LeagueExtra.header_band(vp, bold, LeagueSheet.HUB_TITLE,
 			LeagueSheet.hub_caption(state), cont.size.x + 12.0, false, true)
-		var door := LeagueExtra.nav_rect(vp)
+		var door := LeagueExtra.nav_rect(vp, true)
 		assert_false(door == Rect2(), "no header lane for the drawer door at %s" % vp)
 		assert_almost_eq(door.position.x, LeagueExtra.back_rect(true).end.x + LeagueExtra.NAV_GAP, 0.01,
 			"the drawer door left BACK's shoulder at %s" % vp)
@@ -2585,13 +2596,22 @@ func test_a_phone_header_hangs_the_drawer_door_beside_back() -> void:
 			assert_lte(strip.end.x, cont.position.x - 12.0, "the caption runs under CONTINUE at %s" % vp)
 			assert_gte(strip.position.x, title.end.x, "the caption is painted through the title at %s" % vp)
 
+	var desk_door := LeagueExtra.nav_rect(Vector2(1600, 900))
+	assert_false(desk_door == Rect2(), "no header lane for the desktop drawer door")
+	assert_almost_eq(desk_door.position.x, LeagueExtra.back_rect(false).end.x + LeagueExtra.NAV_GAP,
+		0.01, "the desktop drawer door left BACK's shoulder")
+	assert_almost_eq(desk_door.position.y, LeagueExtra.back_rect(false).position.y, 0.01,
+		"the desktop drawer door left BACK's top edge")
+	assert_almost_eq(desk_door.size, Vector2(76.0, 32.0), 0.01, "the desktop drawer door changed shape")
 	var desk := LeagueExtra.header_band(Vector2(1600, 900), bold, LeagueSheet.HUB_TITLE, "", 152.0)
-	assert_almost_eq((desk["title_rect"] as Rect2).position.x, LeagueExtra.TITLE_X, 0.01,
-		"the desktop title lane moved")
-	var desk_hub := LeagueExtra.header_band(Vector2(1600, 900), bold, LeagueSheet.HUB_TITLE, "",
-		152.0, false, false)
-	assert_almost_eq((desk_hub["title_rect"] as Rect2).position.x, LeagueExtra.TITLE_X, 0.01,
-		"a desktop header made room for a door it does not paint")
+	assert_gte((desk["title_rect"] as Rect2).position.x, desk_door.end.x,
+		"the desktop title lane sits on the drawer door")
+	assert_almost_eq((desk["title_rect"] as Rect2).position.x, desk_door.end.x + 12.0, 0.01,
+		"the desktop title lane did not clear the drawer door")
+	var desk_plain := LeagueExtra.header_band(Vector2(1600, 900), bold, LeagueSheet.HUB_TITLE, "",
+		152.0, false, false, false)
+	assert_almost_eq((desk_plain["title_rect"] as Rect2).position.x, LeagueExtra.TITLE_X, 0.01,
+		"a desktop header without a drawer moved its title lane")
 
 
 func test_a_phone_header_starts_after_the_magnifier() -> void:
@@ -2633,7 +2653,7 @@ func test_a_phone_sheet_keeps_its_title_beside_the_magnifier() -> void:
 func test_a_header_that_cannot_hold_its_title_shortens_or_drops_it() -> void:
 	var bold: Font = UiChrome.fonts()["bold"]
 	for vp in [Vector2(411, 914), Vector2(375, 812), Vector2(320, 480)]:
-		var door := LeagueExtra.nav_rect(vp)
+		var door := LeagueExtra.nav_rect(vp, true)
 		assert_false(door == Rect2(), "a narrow sheet lost the drawer door at %s" % vp)
 		var cont := LeagueExtra.primary_rect(vp, 140.0, true)
 		assert_lte(door.end.x, cont.position.x, "the drawer door sits under CONTINUE at %s" % vp)
@@ -2643,8 +2663,9 @@ func test_a_header_that_cannot_hold_its_title_shortens_or_drops_it() -> void:
 		assert_gte(title.position.x, door.end.x, "the title starts on the drawer door at %s" % vp)
 		assert_lte(title.end.x, cont.position.x, "the title runs under CONTINUE at %s" % vp)
 		var drawn := str(band["title"])
-		assert_true(drawn == "" or drawn.begins_with("Today"),
-			"a narrow header drew neither its page name nor nothing at %s: '%s'" % [vp, drawn])
+		assert_true(drawn == "" or drawn == "…" or (drawn.ends_with("…")
+			and LeagueSheet.HUB_TITLE.begins_with(drawn.trim_suffix("…"))),
+			"a narrow header drew something other than its page name at %s: '%s'" % [vp, drawn])
 		if drawn.length() > 1:
 			assert_true(drawn == LeagueSheet.HUB_TITLE or drawn.ends_with("…"),
 				"a narrow header lost its name instead of being shortened at %s" % vp)
@@ -2656,7 +2677,7 @@ func test_a_phone_header_never_lays_a_row_under_the_drawer_door() -> void:
 	panel.touch = true
 	var vp := Vector2(913, 411)
 	var door := panel.tab_rect(vp)
-	assert_almost_eq(door.end.y, LeagueExtra.nav_rect(vp).end.y, 0.01,
+	assert_almost_eq(door.end.y, LeagueExtra.nav_rect(vp, true).end.y, 0.01,
 		"the painted door and the answer box disagree")
 	assert_lte(door.end.y, LeagueChrome.HEADER, "the door reached into the body")
 	assert_gte(LeagueBody.TOP, door.end.y, "the body starts above the drawer door")
@@ -3066,8 +3087,8 @@ func test_a_phone_calendar_lays_day_cells_and_month_doors_for_a_finger() -> void
 	var vp := Vector2(913, 411)
 	var view := {"month": "2026-10", "day": "2026-10-17", "days": {}, "day_fixtures": [_fixture(1)]}
 	var desk: Array = book.calendar_layout(vp, view)
-	assert_almost_eq(_item_rect(desk, "day:2026-10-01").size.y, 28.0, 0.01,
-		"the desktop calendar cell left its dense pitch")
+	assert_almost_eq(_item_rect(desk, "day:2026-10-01").size.y, 32.0, 0.01,
+		"the compact calendar cell left its role pitch")
 	assert_almost_eq(_item_rect(desk, "month:1").size.y, 24.0, 0.01,
 		"the desktop month door left its dense pitch")
 
@@ -3971,8 +3992,8 @@ func test_a_desktop_table_keeps_its_dense_pitch() -> void:
 			pitches.append((item["rect"] as Rect2).position.y)
 	assert_almost_eq(float(pitches[1]) - float(pitches[0]), 22.0, 0.01,
 		"the desktop table pitch moved: it must stay the dense 22-unit reading")
-	assert_almost_eq(LeagueTableHead.height(false), 12.0, 0.01,
-		"the desktop header band grew past its one caption line")
+	assert_almost_eq(LeagueTableHead.height(false), LeagueTableHead.line_h(TableBoard.HEAD_SIZE),
+		0.01, "the desktop header band does not fit its column label line")
 
 	assert_almost_eq(LeagueTableView.row_height({}), 22.0, 0.01,
 		"a pose with no touch reading did not default to the desktop pitch")
@@ -4049,12 +4070,58 @@ func test_a_retina_desktop_lifts_the_header_bands_to_its_type() -> void:
 	assert_eq(heads, 22, "the full header lost a column on a dense desktop")
 	board.free()
 
+func test_the_desktop_header_lane_clears_every_league_door() -> void:
+	var bold: Font = UiChrome.fonts()["bold"]
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(1024, 600), Vector2(913, 411)]:
+			var back := LeagueExtra.back_rect(false)
+			var door := LeagueExtra.nav_rect(vp)
+			assert_false(door == Rect2(), "no desktop nav door lane at %s" % vp)
+			assert_almost_eq(door.position.x, back.end.x + LeagueExtra.NAV_GAP, 0.01,
+				"the desktop nav door left BACK's shoulder at %s" % vp)
+			assert_almost_eq(door.position.y, back.position.y, 0.01,
+				"the desktop nav door left BACK's top at %s" % vp)
+			assert_almost_eq(door.size.y, back.size.y, 0.01,
+				"the desktop nav door left BACK's height at %s" % vp)
+			assert_almost_eq(door.size.x, 76.0, 0.01,
+				"the desktop nav door lost its pill width at %s" % vp)
+			assert_lte(door.end.y, LeagueChrome.HEADER,
+				"the desktop nav door left the header at %s" % vp)
+			assert_lte(door.end.y, LeagueBody.TOP,
+				"the desktop nav door reached the body at %s" % vp)
+			var band := LeagueExtra.header_band(vp, bold, "LEAGUE TABLE", "", 360.0)
+			var title: Rect2 = band["title_rect"]
+			assert_gte(title.position.x, door.end.x + LeagueExtra.NAV_LANE,
+				"the desktop title lane sits on the nav door at %s" % vp)
+			assert_false(title.intersects(door),
+				"the desktop title paints through the nav door at %s" % vp)
+			var plain := LeagueExtra.header_band(vp, bold, "LEAGUE TABLE", "", 360.0,
+				true, false, false)
+			assert_almost_eq((plain["title_rect"] as Rect2).position.x, LeagueExtra.TITLE_X,
+				0.01, "a drawerless desktop header reserved a nav lane at %s" % vp)
+			var lane: float = SearchBand.lane_start(vp, false, true)
+			assert_gte(lane, door.end.x + SearchBand.LANE_GAP,
+				"the desktop search lane sits on the nav door at %s" % vp)
+			assert_almost_eq(SearchBand.lane_start(vp, false),
+				back.end.x + SearchBand.LANE_GAP, 0.01,
+				"a drawerless desktop search lane moved off BACK at %s" % vp)
+			var field := SearchBand.field_rect(vp, false, 360.0, false, 0.0, true)
+			if field != Rect2():
+				assert_false(field.intersects(door),
+					"the desktop search field sits on the nav door at %s" % vp)
+				assert_gte(field.position.x, door.end.x,
+					"the desktop search field left its lane at %s" % vp)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
 func test_the_panel_drawer_door_is_a_finger_sized_header_door() -> void:
 	var panel := LeaguePanel.new()
 	panel.touch = true
 	for vp in [Vector2(411, 914), Vector2(640, 360), Vector2(913, 411)]:
 		var door := panel.tab_rect(vp)
-		assert_eq(door, LeagueExtra.nav_rect(vp), "the drawer door left the header lane at %s" % vp)
+		assert_eq(door, LeagueExtra.nav_rect(vp, true),
+			"the drawer door left the header lane at %s" % vp)
 		assert_gte(door.size.x, UiChrome.TAP_H, "the drawer door is narrower than a finger at %s" % vp)
 		assert_gte(door.size.y, UiChrome.TAP_H, "the drawer door is shorter than a finger at %s" % vp)
 		assert_gte(door.position.x, LeagueExtra.back_rect(true).end.x,
@@ -4074,7 +4141,8 @@ func test_a_window_too_narrow_for_the_header_door_keeps_the_edge_plate() -> void
 	var panel := LeaguePanel.new()
 	panel.touch = true
 	var vp := Vector2(280, 240)
-	assert_eq(LeagueExtra.nav_rect(vp), Rect2(), "a narrow window still claims a header lane")
+	assert_eq(LeagueExtra.nav_rect(vp, true), Rect2(),
+		"a narrow window still claims a header lane")
 	var door := panel.tab_rect(vp)
 	assert_gte(door.size.x, 48.0, "the edge plate is narrower than a finger")
 	assert_gte(door.size.y, 48.0, "the edge plate is shorter than a finger")
@@ -4082,20 +4150,40 @@ func test_a_window_too_narrow_for_the_header_door_keeps_the_edge_plate() -> void
 	assert_eq(panel.hit(door.get_center(), vp), "panel", "the edge plate answers no press")
 
 
-func test_the_desktop_drawer_door_keeps_its_edge_sliver() -> void:
+func test_the_desktop_drawer_door_sits_beside_back_in_the_header() -> void:
 	var panel := LeaguePanel.new()
-	var vp := Vector2(913, 411)
+	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(1024, 600), Vector2(913, 411)]:
+		var door := panel.tab_rect(vp)
+		assert_eq(door, LeagueExtra.nav_rect(vp),
+			"the desktop door left the header lane at %s" % vp)
+		assert_almost_eq(door.position.x,
+			LeagueExtra.back_rect().end.x + LeagueExtra.NAV_GAP, 0.01,
+			"the desktop door left BACK's shoulder at %s" % vp)
+		assert_almost_eq(door.position.y, LeagueExtra.back_rect().position.y, 0.01,
+			"the desktop door left BACK's top edge at %s" % vp)
+		assert_almost_eq(door.size, Vector2(76.0, 32.0), 0.01,
+			"the desktop door changed shape at %s" % vp)
+		assert_lte(door.end.y, LeagueChrome.HEADER,
+			"the desktop door left the header band at %s" % vp)
+		assert_lte(door.end.x, LeagueExtra.primary_rect(vp).position.x,
+			"the desktop door sits under the primary door at %s" % vp)
+		assert_eq(panel.hit(door.get_center(), vp), "panel",
+			"the desktop door centre does not open it at %s" % vp)
+		assert_eq(panel.hit(Vector2(door.end.x + 8.0, door.get_center().y), vp), "",
+			"a press beside the desktop door opened the panel at %s" % vp)
+
+
+func test_a_narrow_desktop_window_keeps_the_edge_plate_door() -> void:
+	var panel := LeaguePanel.new()
+	var vp := Vector2(340, 260)
+	assert_eq(LeagueExtra.nav_rect(vp), Rect2(),
+		"a narrow desktop window still claims a header lane")
 	var door := panel.tab_rect(vp)
-	assert_almost_eq(door.position.x, LeaguePanel.TAB_MARGIN, 0.01,
-		"the desktop door left its viewport margin")
-	assert_gte(door.position.x, 8.0, "the desktop door touches the viewport edge")
-	assert_almost_eq(door.size.x, 24.0, 0.01, "the desktop door grew into the club rows")
-	assert_almost_eq(door.size.y, 104.0, 0.01, "the desktop door lost its tall strip")
+	assert_eq(door, Rect2(LeaguePanel.TAB_MARGIN, vp.y * 0.5 - LeaguePanel.TAB_H * 0.5,
+		LeaguePanel.TAB_W, LeaguePanel.TAB_H),
+		"the desktop fallback door left the edge plate")
 	assert_eq(panel.hit(door.get_center(), vp), "panel",
-		"the desktop door no longer answers its plate")
-	assert_eq(panel.hit(Vector2(2.0, door.get_center().y), vp), "",
-		"a press outside the desktop door opened the panel")
-	assert_lte(door.end.x, 32.0, "the desktop door now covers the club rows")
+		"the desktop edge plate answers no press")
 
 
 func test_a_touch_full_table_still_pans_to_its_last_column() -> void:

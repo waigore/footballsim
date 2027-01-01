@@ -6,6 +6,7 @@ static var _key := ""
 static var _pool: Array = []
 static var _by_group: Dictionary = {}
 static var _position: Dictionary = {}
+static var _potential: Dictionary = {}
 
 
 static func reset() -> void:
@@ -13,6 +14,7 @@ static func reset() -> void:
 	_pool = []
 	_by_group = {}
 	_position = {}
+	_potential = {}
 
 
 static func index(save: LeagueSave) -> Array:
@@ -23,17 +25,26 @@ static func index(save: LeagueSave) -> Array:
 	_pool = []
 	_by_group = {}
 	_position = {}
+	_potential = {}
+	var join := ""
+	var pot_column := "0"
+	if DevelopmentView.available():
+		join = " LEFT JOIN player_development d ON d.player_id = p.id"
+		pot_column = "COALESCE(d.potential, 0)"
 	for row in PLDatabase.rows(
-			"SELECT p.id, p.club_id, p.pos, p.ovr, p.age FROM player p "
-			+ "JOIN club c ON c.id = p.club_id WHERE c.stub = 0 AND p.club_id <> ''"
+			"SELECT p.id, p.club_id, p.pos, p.ovr, p.age, " + pot_column + " AS potential "
+			+ "FROM player p JOIN club c ON c.id = p.club_id" + join
+			+ " WHERE c.stub = 0 AND p.club_id <> ''"
 			+ PlayerRoster.senior() + " ORDER BY p.ovr, p.id;"):
 		var entry := {
 			"id": str(row.get("id", "")), "club_id": str(row.get("club_id", "")),
 			"pos": str(row.get("pos", "")),
 			"group": MarketNeeds.group_of(str(row.get("pos", ""))),
 			"ovr": int(row.get("ovr", 0)), "age": int(row.get("age", 0)),
+			"potential": int(row.get("potential", 0)),
 		}
 		_position[str(entry["id"])] = _pool.size()
+		_potential[str(entry["id"])] = int(entry["potential"])
 		_pool.append(entry)
 	for i in range(_pool.size()):
 		var entry: Dictionary = _pool[i]
@@ -42,6 +53,10 @@ static func index(save: LeagueSave) -> Array:
 			_by_group[group] = []
 		(_by_group[group] as Array).append(i)
 	return _pool
+
+
+static func potential_of(player_id: String) -> int:
+	return int(_potential.get(player_id, 0))
 
 
 static func move(player_id: String, club_id: String) -> void:

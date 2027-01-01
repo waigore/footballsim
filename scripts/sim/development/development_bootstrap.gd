@@ -16,6 +16,13 @@ static func ensure(save: LeagueSave) -> Dictionary:
 	return state["result"]
 
 
+static func ensure_academy(save: LeagueSave) -> Dictionary:
+	var state := DevelopmentBootstrapRun.begin_academy(save)
+	while not DevelopmentBootstrapRun.step(state, -1):
+		pass
+	return state["result"]
+
+
 static func ensure_new(save: LeagueSave) -> Dictionary:
 	if save == null or not save.ensure_open():
 		return {"ok": false, "reason": "no_save", "players": 0}

@@ -58,7 +58,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	if clubs.size() >= 2:
 		var club := str(view.get("club", ""))
 		var all_label := "ALL CLUBS"
-		var club_w: float = minf(160.0, (vp.x - 48.0) / 4.0)
+		var club_w: float = minf(160.0, (vp.x - 48.0 - CHIP_GAP * 3.0) / 4.0)
 		var cx := 24.0
 		var rows_count := int(ceil(float(clubs.size() + 1) / 4.0))
 		var row := 0
@@ -74,7 +74,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			var selected := str(entry["id"]) == club
 			items.append({"id": "inews:club:" + str(entry["id"]), "kind": "chip",
 				"label": str(entry["label"]), "selected": selected,
-				"rect": Rect2(cx, y, club_w, chip_h)})
+				"rect": Rect2(cx, y + float(row) * (chip_h + 8.0), club_w, chip_h)})
 			cx += club_w + CHIP_GAP
 			placed += 1
 		y += float(rows_count) * (chip_h + 8.0)

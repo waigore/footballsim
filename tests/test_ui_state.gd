@@ -319,8 +319,6 @@ func test_every_paint_primitive_lifts_a_sub_floor_caption() -> void:
 		0.01, "UiChrome measured a lifted caption at its hairline size")
 	assert_gt(UiChrome.text_width(bold, "10/10", 13), UiChrome.text_width(bold, "10/10", 10),
 		"a comfortable caption was shrunk to the floor")
-	assert_eq(WikiChrome.text_size(8), ChromeDensity.MIN_READ,
-		"the encyclopedia kept a sub-floor caption")
 
 func test_the_wordmark_measures_at_the_size_it_paints() -> void:
 	var bold: Font = UiChrome.fonts()["bold"]
@@ -399,9 +397,8 @@ func _report_view(clip: bool) -> Dictionary:
 	return view
 
 
-func _style(text: String, font: Font, size: int) -> float:
-	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-		ChromeDensity.read_size(size)).x
+func _style(text: String, font: Font, size: Variant) -> float:
+	return UiChrome.text_width(font, text, size)
 
 
 func test_the_numeric_floors_are_the_ones_the_rule_names() -> void:

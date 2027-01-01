@@ -54,7 +54,7 @@ func _place_header(vp: Vector2, head: Dictionary, touch: bool, line: String,
 	var show_title := bool(head["title"])
 	view._title.visible = show_title
 	if show_title:
-		var size := int(head["title_size"])
+		var size: int = UiTypography.size(head["title_size"])
 		view._title.text = "SELECT FIXTURE"
 		view._title.add_theme_font_size_override("font_size", size)
 		var title_ascent: float = bold.get_ascent(size)
