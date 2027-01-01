@@ -266,6 +266,10 @@ func has_search() -> bool:
 	return LeagueView.panel_reading(mode) != ""
 
 
+func search_nav() -> bool:
+	return has_search()
+
+
 func search_right() -> float:
 	var pose: LeaguePose = poses.of(mode)
 	if pose == null or not pose.primary():

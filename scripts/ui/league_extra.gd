@@ -16,7 +16,9 @@ const CAPTION_SIZE := &"caption"
 const CAPTION_MIN := 140.0
 
 const NAV_DOOR := 44.0
+const NAV_W := 76.0
 const NAV_GAP := 8.0
+const NAV_LANE := 12.0
 const TOUCH_PRIMARY_W := 96.0
 const TOUCH_TIGHT_W := 560.0
 const TITLE_FLOOR := 40.0
@@ -61,18 +63,19 @@ static func back_rect(touch := false) -> Rect2:
 	return Rect2(24.0, 12.0, 96.0, 32.0)
 
 
-static func nav_rect(vp: Vector2) -> Rect2:
-	var back: Rect2 = back_rect(true)
-	var lane_end: float = vp.x - 24.0 - primary_width(vp, 140.0, true)
-	if back.end.x + NAV_GAP + NAV_DOOR + NAV_GAP > lane_end:
+static func nav_rect(vp: Vector2, touch := false) -> Rect2:
+	var back: Rect2 = back_rect(touch)
+	var width: float = NAV_DOOR if touch else NAV_W
+	var lane_end: float = vp.x - 24.0 - primary_width(vp, 140.0, touch)
+	if back.end.x + NAV_GAP + width + NAV_GAP > lane_end:
 		return Rect2()
-	return Rect2(back.end.x + NAV_GAP, back.position.y, NAV_DOOR, NAV_DOOR)
+	return Rect2(back.end.x + NAV_GAP, back.position.y, width, back.size.y)
 
 
 static func search_door_rect(vp: Vector2) -> Rect2:
 	var until: float = vp.x - EDGE - primary_width(vp, 140.0, true) - SEARCH_GAP
 	var left: float = back_rect(true).end.x + SEARCH_GAP
-	var nav: Rect2 = nav_rect(vp)
+	var nav: Rect2 = nav_rect(vp, true)
 	if nav.size.x > 0.0:
 		left = maxf(left, nav.end.x + SEARCH_GAP)
 	var rect := Rect2(left, back_rect(true).position.y, NAV_DOOR, UiChrome.TAP_H)
@@ -83,15 +86,20 @@ static func search_door_rect(vp: Vector2) -> Rect2:
 
 static func title_x(vp: Vector2, touch := false, nav := true) -> float:
 	if not touch:
-		return TITLE_X
+		if not nav:
+			return TITLE_X
+		var desk: Rect2 = nav_rect(vp)
+		if desk.size.x <= 0.0:
+			return TITLE_X
+		return desk.end.x + NAV_LANE
 	var left: float = TITLE_X
 	if nav:
-		var door: Rect2 = nav_rect(vp)
+		var door: Rect2 = nav_rect(vp, true)
 		if door.size.x > 0.0:
-			left = door.end.x + 12.0
+			left = door.end.x + NAV_LANE
 	var search: Rect2 = search_door_rect(vp)
 	if search.size.x > 0.0:
-		left = maxf(left, search.end.x + 12.0)
+		left = maxf(left, search.end.x + NAV_LANE)
 	return left
 
 

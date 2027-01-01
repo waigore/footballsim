@@ -14,21 +14,19 @@ const ACTION_EDGE := 24.0
 static func header_actions(vp: Vector2, touch: bool, has_finals: bool) -> Dictionary:
 	var count := 3 if has_finals else 2
 	var right: float = vp.x - ACTION_EDGE
-	var guard := 0.0
+	var guard: float = LeagueExtra.back_rect(touch).end.x
+	var nav: Rect2 = LeagueExtra.nav_rect(vp, touch)
+	if nav.size.x > 0.0:
+		guard = maxf(guard, nav.end.x)
 	if touch:
-		guard = LeagueExtra.back_rect(true).end.x
-		var nav: Rect2 = LeagueExtra.nav_rect(vp)
-		if nav.size.x > 0.0:
-			guard = maxf(guard, nav.end.x)
 		var search: Rect2 = LeagueExtra.search_door_rect(vp)
 		if search.size.x > 0.0:
 			guard = maxf(guard, search.end.x)
-		guard += ACTION_GAP
+	guard += ACTION_GAP
 	var width := RULES_W
-	if guard > 0.0:
-		var room: float = right - guard
-		var fit: float = (room - ACTION_GAP * float(count - 1)) / float(count)
-		width = clampf(fit, ACTION_MIN, RULES_W)
+	var room: float = right - guard
+	var fit: float = (room - ACTION_GAP * float(count - 1)) / float(count)
+	width = clampf(fit, ACTION_MIN, RULES_W)
 	var total: float = width * float(count) + ACTION_GAP * float(count - 1)
 	var left: float = maxf(right - total, guard)
 	var y: float = LeagueExtra.back_rect(touch).position.y
