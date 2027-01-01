@@ -212,6 +212,7 @@ func _write_payload(errors: Array[Dictionary], phase: String) -> void:
 	elif not missing.is_empty():
 		summary = "expected error missing: %s" % str((missing[0] as Dictionary).get("expected", ""))
 	var payload := {
+		"gate": "e2e_runtime_gate",
 		"leg": leg,
 		"script": _script_res_path(),
 		"phase": phase,

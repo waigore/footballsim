@@ -803,6 +803,7 @@ func _write_fail_file() -> void:
 	for msg in failures:
 		rows.append({"file": SCRIPT_PATH, "line": 0, "message": str(msg), "frame": ""})
 	var payload := {
+		"gate": "e2e_runtime_gate",
 		"leg": LEG,
 		"script": SCRIPT_PATH,
 		"phase": phase,
