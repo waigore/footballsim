@@ -76,8 +76,6 @@ static func _pool_index(save: LeagueSave, country: String, played_index: int) ->
 	if not CALENDAR_YEAR.has(country):
 		return played_index
 	var cycle := str(SeasonHemisphere.COUNTRY_CYCLES.get(country, ""))
-	if cycle == "":
-		return played_index
 	var own := SeasonHemisphere.index_of(save, cycle) - 1
 	return own if own >= 0 else played_index
 

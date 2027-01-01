@@ -111,3 +111,59 @@ func test_the_domestic_pool_helper_rebuilds_the_country_pools() -> void:
 	assert_true(bool((pools as Dictionary).get("ok", false)), "the domestic pool helper failed")
 	assert_eq(_sorted(_cup_members("CS", "F")), _sorted([str(places[0]), winner]),
 		"the shield pool missed last season's champion and cup winner")
+
+
+func test_rebuild_pools_scopes_europe_and_south_america() -> void:
+	var season = _finished("Scoped Pools", true, ["PL"], true)
+	var places := _finish_places(season)
+	var winner := str(places[4])
+	var runner := str(places[5])
+	_pin_cup_final("FAC", winner, runner)
+	SeasonArchive.write(season, 0)
+	var europe: Variant = SeasonRolloverCups.rebuild_pools(season, SeasonHemisphere.EUROPE,
+		0, {"FAC": winner}, {"FAC": runner})
+	assert_true(europe is int, "the Europe pool rebuild did not report a count")
+	var south: Variant = SeasonRolloverCups.rebuild_pools(season,
+		SeasonHemisphere.SOUTH_AMERICA, 0, {"FAC": winner}, {"FAC": runner})
+	assert_true(south is int, "the South America pool rebuild did not report a count")
+	for cycle in [SeasonHemisphere.AUSTRALIA, SeasonHemisphere.KOREA, SeasonHemisphere.NORWAY]:
+		var other: Variant = SeasonRolloverCups.rebuild_pools(season, str(cycle), 0,
+			{"FAC": winner}, {"FAC": runner})
+		assert_true(other is int, "the %s pool rebuild did not report a count" % str(cycle))
+
+
+func test_the_rule_shifter_tolerates_missing_and_malformed_rules() -> void:
+	SeasonRolloverCups._shift_rules("NO-SUCH-CUP", "2027-28")
+	assert_eq(SeasonRolloverCups._add_year("bogus"), "bogus",
+		"a malformed date was rewritten")
+	assert_eq(SeasonRolloverCups._add_year("2024-02-29"), "2025-02-28",
+		"a leap day was not clamped")
+	assert_eq(SeasonRolloverCups._add_year("2027-02-28"), "2028-02-28",
+		"a leap year February date drifted")
+	assert_eq(SeasonRolloverCups._add_year("2027-04-30"), "2028-04-30",
+		"an April date was not clamped")
+	var season = _finished("Malformed Rules", true)
+	var stored := PLDatabase.row("SELECT rules FROM competition WHERE id = 'FAC';")
+	var rules: Dictionary = JSON.parse_string(str(stored.get("rules", "{}")))
+	(rules["rounds"] as Array).append("junk")
+	rules["season_start"] = "bogus"
+	rules["season_end"] = "2025-02-29"
+	PLDatabase.execute("UPDATE competition SET rules = ? WHERE id = ?;",
+		[JSON.stringify(rules), "FAC"])
+	PLRepository.shared().invalidate()
+	SeasonRolloverCups._shift_rules("FAC", "2027-28")
+	var updated := PLDatabase.row("SELECT season_label, rules FROM competition WHERE id = 'FAC';")
+	assert_eq(str(updated.get("season_label", "")), "2027-28",
+		"the shifter kept a stale label")
+	var shifted: Dictionary = JSON.parse_string(str(updated.get("rules", "{}")))
+	assert_eq(str(shifted.get("season_start", "")), "bogus",
+		"a malformed season start was rewritten")
+	assert_eq(str(shifted.get("season_end", "")), "2026-02-28",
+		"a leap-day season end was not clamped")
+
+
+func test_the_hemisphere_rollover_delegates_cup_restarts() -> void:
+	var season = _finished("Hemisphere Restart", true)
+	var restarted := SeasonHemisphereRollover.restart_cups(season, SeasonHemisphere.EUROPE,
+		"2027-28")
+	assert_gte(restarted, 1, "the hemisphere cup restart touched no cups")

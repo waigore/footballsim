@@ -127,6 +127,58 @@ func test_a_sourced_cup_rebuilds_its_pool() -> void:
 	assert_eq(LeagueMembership.members(CUP, "R1").size(), 14, "the pool is not fourteen")
 
 
+func test_a_sourced_cup_scopes_the_rebuild_to_its_cycle() -> void:
+	_seed_pool()
+	var other := LeagueCupPools.rebuild(season, -1, {"SCUP": "outsider"}, {},
+		SeasonHemisphere.SOUTH_AMERICA)
+	assert_true(bool(other.get("ok", false)), "the scoped rebuild failed")
+	assert_false((other["entries"] as Dictionary).has(CUP),
+		"a sourced cup from another cycle stayed in the pool")
+	var same := LeagueCupPools.rebuild_sourced(season, SeasonHemisphere.EUROPE, -1,
+		{"SCUP": "outsider"})
+	assert_true(bool(same.get("ok", false)), "the sourced rebuild failed")
+	assert_true((same["entries"] as Dictionary).has(CUP), "the sourced rebuild dropped its cup")
+	assert_eq(LeagueMembership.members(CUP, "R1").size(), 14, "the sourced rebuild lost clubs")
+	assert_false(LeagueCupPools.reading(season.save, CUP).is_empty(),
+		"the sourced rebuild wrote no readable pool")
+	var away := LeagueCupPools.rebuild_sourced(season, SeasonHemisphere.SOUTH_AMERICA, -1,
+		{"SCUP": "outsider"})
+	assert_true((away["entries"] as Dictionary).is_empty(),
+		"the sourced rebuild kept a cup from another cycle")
+	var guard := LeagueCupPools.rebuild_sourced(null, SeasonHemisphere.EUROPE, -1, {})
+	assert_false(bool(guard.get("ok", true)), "the sourced rebuild accepted a null season")
+	season.save.put_meta("cups", "off")
+	var dark := LeagueCupPools.rebuild_sourced(season, SeasonHemisphere.EUROPE, -1, {})
+	assert_false(bool(dark.get("ok", true)), "the sourced rebuild ran with cups off")
+	season.save.put_meta("cups", "on")
+
+
+func test_calendar_year_pools_read_their_own_cycle_index() -> void:
+	var own := SeasonHemisphere.index_of(season.save, SeasonHemisphere.NORWAY) - 1
+	assert_eq(LeagueCupPools._pool_index(season.save, "England", 4), 4,
+		"a split-year country did not pass through the played index")
+	var fallback := LeagueCupPools._pool_index(season.save, "Norway", 6)
+	var expected := own if own >= 0 else 6
+	assert_eq(fallback, expected, "the calendar-year pool index read the wrong cycle")
+	season.save.put_meta(SeasonHemisphere.KEY_INDEX % SeasonHemisphere.NORWAY, "3")
+	assert_eq(LeagueCupPools._pool_index(season.save, "Norway", 6), 2,
+		"the calendar-year pool index did not use the Norway cycle")
+	season.save.put_meta(SeasonHemisphere.KEY_INDEX % SeasonHemisphere.NORWAY, "")
+
+
+func test_pool_readings_tolerate_malformed_meta() -> void:
+	season.save.put_meta("cup_pools", JSON.stringify({"entries": {"CSC": "bogus"}}))
+	assert_true(LeagueCupPools.reading(season.save, "CSC").is_empty(),
+		"a non-dictionary pool cell was returned")
+	season.save.put_meta("cup_pools", JSON.stringify({"entries": "bogus"}))
+	assert_true(LeagueCupPools.all_reading(season.save).is_empty(),
+		"a non-dictionary entries map was returned")
+	season.save.put_meta("cup_pools", JSON.stringify([1, 2]))
+	assert_true(LeagueCupPools.all_reading(season.save).is_empty(),
+		"a non-dictionary pool meta was returned")
+	_seed_pool()
+
+
 func test_switched_off_cups_keep_the_sourced_cup_dark() -> void:
 	season.save.put_meta("cups_off", "Atlantis")
 	assert_false(LeagueCupActive.sourced(season.save).has(CUP), "a switched-off country stayed live")

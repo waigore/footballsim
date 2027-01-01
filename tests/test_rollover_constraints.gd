@@ -912,6 +912,31 @@ func test_the_fast_rollover_guards_its_entry_points() -> void:
 		"drain skipped a finished fast cycle")
 
 
+func test_the_fast_rollover_covers_a_fast_europe_cycle() -> void:
+	var season = _fast_fresh("fast_europe_cycle")
+	_fast_mark(season, ["PL"])
+	_fast_finish_cycle(season, SeasonHemisphere.EUROPE)
+	var result: Dictionary = SeasonFastRollover.run(season, SeasonHemisphere.EUROPE)
+	assert_true(bool(result.get("ok", false)), "the fast Europe rollover was refused")
+	assert_eq(str(result.get("hemisphere", "")), SeasonHemisphere.EUROPE,
+		"the fast Europe rollover reported the wrong cycle")
+
+
+func test_the_legacy_rollover_shifts_continental_rules() -> void:
+	var season = _fresh("legacy_continental_shift")
+	season.save.put_meta("afc", "on")
+	season.save.actives.append("J1L")
+	var run := SeasonRolloverRun.new(season, {
+		"hemisphere": "", "competitions": [],
+		"played_index": 0, "index": 1,
+		"played_label": "2026-27", "from_date": "2026-08-01",
+	})
+	run._shift_continental("2027-28")
+	PLRepository.shared().invalidate()
+	var shifted := str(PLRepository.shared().competition("ACLE").get("season_label", ""))
+	assert_eq(shifted, "2027-28", "the legacy rollover did not shift the AFC label")
+
+
 func test_split_year_cycles_advance_the_full_label_window() -> void:
 	for cycle in [SeasonHemisphere.EUROPE, SeasonHemisphere.AUSTRALIA]:
 		assert_true(SeasonHemisphere.split_year(cycle), "%s lost its split-year flag" % cycle)

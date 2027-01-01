@@ -341,6 +341,19 @@ func test_prize_helpers_reject_empty_inputs() -> void:
 	assert_true(season != null, "the guard season was not created")
 
 
+func test_fast_only_guard_accepts_unknown_and_full_clubs() -> void:
+	var season = _season("Fast Only Guard")
+	assert_false(MarketPrize._fast_only_club("NO-SUCH-CLUB"),
+		"an unknown club was called fast-only")
+	var full := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1;").get("id", ""))
+	assert_false(MarketPrize._fast_only_club(full), "a full club was called fast-only")
+	season.save.detail_by["PL"] = "fast"
+	PLDatabase.execute("DELETE FROM club_finance WHERE club_id = ?;", [full])
+	assert_true(MarketPrize._fast_only_club(full),
+		"a fast club without a finance row was not guarded")
+
+
 func test_fast_only_club_without_finance_is_not_paid() -> void:
 	var season = _season("Fast Prize Skip")
 	var club := PLDatabase.row(
