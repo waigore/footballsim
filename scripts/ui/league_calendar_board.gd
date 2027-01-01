@@ -125,7 +125,7 @@ func sync_sticky(_scroll: float, _hscroll: float) -> void:
 		var ink := _text_ink(label)
 		if ink.size.x <= 0.0 or ink.size.y <= 0.0:
 			continue
-		if ink.position.y >= LeagueChrome.HEADER and not _ink_hits(ink, blockers):
+		if ink.position.y >= LeagueChrome.HEADER + WEEKDAY_BAND and not _ink_hits(ink, blockers):
 			continue
 		label.set_meta("sticky_was", true)
 		label.visible = false
