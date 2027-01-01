@@ -42,7 +42,7 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 		outcome)
 	var switched: Dictionary = outcome.get("detail_switch", {})
 	_seal(season, hemisphere, played_index, index, played_label, label, others_before,
-		from_date, trace, switched)
+		from_date, trace, switched, comps)
 	_reload(season)
 	return _result(season, hemisphere, index, label, outcome)
 
@@ -230,7 +230,7 @@ static func _install_fixtures(season: LeagueSeason, comps: Array, index: int) ->
 
 static func _seal(season: LeagueSeason, hemisphere: String, played_index: int, index: int,
 		played_label: String, label: String, others_before: Dictionary, before_date: String,
-		trace: Array, detail_switch: Dictionary = {}) -> void:
+		trace: Array, detail_switch: Dictionary = {}, competitions: Array = []) -> void:
 	season.save.put_meta(SeasonHemisphere.trace_key(hemisphere), JSON.stringify(trace))
 	season.save.put_meta(ConstraintOracles.TRACE_KEY, JSON.stringify(trace))
 	RolloverConstraints.scan("rollover", {
@@ -242,6 +242,8 @@ static func _seal(season: LeagueSeason, hemisphere: String, played_index: int, i
 		"others_after": _other_cycles(season, hemisphere),
 		"trace": trace, "fast": true,
 		"detail_switch": detail_switch,
+		"replenish": RolloverReplenishScopes.context(season.save, competitions, index,
+			before_date, true),
 	})
 
 
