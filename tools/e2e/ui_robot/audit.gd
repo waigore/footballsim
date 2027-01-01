@@ -677,6 +677,19 @@ static func check_row_containment(screen_id: String, root_control: Control) -> A
 	return UiRobotAuditBounds.check_row_containment(screen_id, root_control)
 
 
+static func check_label_border_crowded(screen_id: String, root_control: Control) -> Array:
+	return UiRobotAuditBounds.check_label_border_crowded(screen_id, root_control)
+
+
+static func check_label_box_overflow(screen_id: String, root_control: Control) -> Array:
+	return UiRobotAuditBounds.check_label_box_overflow(screen_id, root_control)
+
+
+static func check_font_metrics(screen_id: String, root_control: Control,
+		surface: StringName = &"chrome") -> Array:
+	return UiRobotAuditMetrics.check_font_metrics(screen_id, root_control, surface)
+
+
 static func check_outer_margins(screen_id: String, root_control: Control) -> Array:
 	return UiRobotAuditBounds.check_outer_margins(screen_id, root_control)
 
@@ -734,47 +747,40 @@ static func check_label_containment(screen_id: String, root_control: Control) ->
 	var out: Array = []
 	if root_control == null:
 		return out
-	var controls: Array = []
-	_collect_controls(root_control, controls)
-	for c in controls:
-		if not (c is Label):
+	for raw in UiRobotAuditGeom.visible_controls(root_control):
+		if not (raw is Label):
 			continue
-		var lbl: Label = c
-		if lbl.text.strip_edges().is_empty():
+		var lbl := raw as Label
+		if not UiRobotAuditGeom.label_auditable(root_control, lbl):
 			continue
-		if lbl.size.x <= 0.5 or lbl.size.y <= 0.5:
+		var plate := UiRobotAuditGeom.nearest_plate(lbl)
+		if plate == null or not (plate is Panel or plate is PanelContainer):
 			continue
-		var parent := lbl.get_parent()
-		if not (parent is Panel or parent is PanelContainer):
+		if not plate.visible:
 			continue
-		var pctrl := parent as Control
-		if not pctrl.visible:
-			continue
-		var pr := pctrl.get_global_rect()
+		var pr := plate.get_global_rect()
 		if pr.size.x <= 0.5 or pr.size.y <= 0.5:
 			continue
-		var ink := _label_ink_rect(lbl)
+		var ink := UiRobotAuditGeom.label_ink_rect(lbl)
 		if not bool(ink.get("ok", false)):
 			continue
 		var ir: Rect2 = ink["rect"]
-		if ir.end.y <= pr.position.y + OVERLAP_EPS \
-				and ir.position.x >= pr.position.x - OVERLAP_EPS \
-				and ir.end.x <= pr.end.x + OVERLAP_EPS:
+		if UiRobotAuditGeom.floats_above(ir, pr, plate):
 			continue
-		var loc := "%s/%s" % [str(parent.name), str(lbl.name)]
+		var loc := "%s/%s" % [str(plate.name), str(lbl.name)]
 		if ir.position.y < pr.position.y - OVERLAP_EPS or ir.end.y > pr.end.y + OVERLAP_EPS:
 			out.append(spatial_finding(
 				screen_id, "label_overflows_parent", loc,
 				"label '%s' vertical ink [%.1f..%.1f] exceeds parent '%s' [%.1f..%.1f]" % [
 					lbl.text.left(32), ir.position.y, ir.end.y,
-					str(parent.name), pr.position.y, pr.end.y],
+					str(plate.name), pr.position.y, pr.end.y],
 				ir, pr, "parent_outer"))
 		elif ir.position.x < pr.position.x - OVERLAP_EPS or ir.end.x > pr.end.x + OVERLAP_EPS:
 			out.append(spatial_finding(
 				screen_id, "label_overflows_parent", loc,
 				"label '%s' horizontal ink [%.1f..%.1f] exceeds parent '%s' [%.1f..%.1f]" % [
 					lbl.text.left(32), ir.position.x, ir.end.x,
-					str(parent.name), pr.position.x, pr.end.x],
+					str(plate.name), pr.position.x, pr.end.x],
 				ir, pr, "parent_outer"))
 	return out
 
