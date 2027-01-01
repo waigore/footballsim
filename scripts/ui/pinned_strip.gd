@@ -28,8 +28,8 @@ func _init() -> void:
 	_band_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_band_root.clip_contents = true
 	add_child(_band_root)
-	_cue_left = _cue("‹")
-	_cue_right = _cue("›")
+	_cue_left = _cue("‹", "StripCueLeft")
+	_cue_right = _cue("›", "StripCueRight")
 
 
 func settle(items: Array, vp: Vector2) -> void:
@@ -195,9 +195,9 @@ func _pool(pool: Array, parent: Node, index: int) -> Panel:
 		return panel) as Panel
 
 
-func _cue(glyph: String) -> Label:
+func _cue(glyph: String, node_name: String) -> Label:
 	var label := Label.new()
-	label.name = "Cue"
+	label.name = node_name
 	label.text = glyph
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

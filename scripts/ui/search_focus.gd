@@ -104,7 +104,8 @@ func expand() -> void:
 
 func lanes(vp: Vector2, touch_in: bool, right: float) -> Array:
 	touch = touch_in
-	var field: Rect2 = SearchBand.field_rect(vp, touch_in, right, state.expanded)
+	var nav: bool = frame != null and frame.nav_lane()
+	var field: Rect2 = SearchBand.field_rect(vp, touch_in, right, state.expanded, 0.0, nav)
 	var door: Rect2 = SearchBand.door_rect(vp) if door_shown() else Rect2()
 	return [field, door]
 

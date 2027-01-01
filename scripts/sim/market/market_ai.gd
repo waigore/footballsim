@@ -167,8 +167,10 @@ static func _deal(save: LeagueSave, day: String, club_id: String, pick: Dictiona
 	var fee_cap := int(float(budget) * 0.85)
 	fee = mini(fee, fee_cap)
 	var clause := MarketAttribution.release_clause(player_id)
-	if clause > 0 and not _rival_at_clause(player_id, club_id, clause):
-		fee = mini(fee, clause)
+	var clause_capped := false
+	if clause > 0 and not _rival_at_clause(player_id, club_id, clause) and fee > clause:
+		fee = clause
+		clause_capped = true
 	if fee < MarketRules.count("deal", "fee_min", 0):
 		return {}
 	var current_wage := int(contract.get("wage", 0))
@@ -192,7 +194,8 @@ static func _deal(save: LeagueSave, day: String, club_id: String, pick: Dictiona
 	}
 	if not _consents(day, club_id, player, current_wage, wage, seed_value):
 		return {}
-	terms["rationale"] = MarketRationale.build(track, club_id, player_id, day, fee, wage)
+	terms["rationale"] = MarketRationale.build(track, club_id, player_id, day, fee, wage,
+		{"release_clause": clause, "clause_capped": clause_capped})
 	terms["ai"] = true
 	if MarketWarMatrix.meaningful(terms, club_id, player_id):
 		var war := MarketWars.open(save, club_id, player_id, terms, day)

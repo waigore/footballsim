@@ -469,12 +469,12 @@ func test_the_rollover_commit_scans_development() -> void:
 	assert_eq(str(report.get("scope", "")), "world", "the scan did not run the world scope")
 
 
-func test_the_registry_reads_nine_predicates() -> void:
+func test_the_registry_reads_eleven_predicates() -> void:
 	var counts := DevelopmentConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 9, "the registry should hold nine predicates")
-	assert_eq(int(counts["checked"]), 9, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 11, "the registry should hold eleven predicates")
+	assert_eq(int(counts["checked"]), 11, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(DevelopmentConstraints.checked_ids().size(), 9,
+	assert_eq(DevelopmentConstraints.checked_ids().size(), 11,
 		"every tiered predicate needs a check")
 
 
@@ -635,6 +635,40 @@ func test_the_projection_plants_trip_the_projection_predicate() -> void:
 		var spec := TestPlants.plant(DEV_PLANT_PATH, name)
 		assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
 		var report := DevelopmentConstraints.scan("projection",
+			TestPlants.overrides(spec).duplicate(true))
+		for raw_id in TestPlants.expected(spec):
+			assert_true(_dev_ids(report).has(str(raw_id)),
+				"%s did not report %s (got %s)" % [name, str(raw_id), str(_dev_ids(report))])
+
+
+func test_the_intake_calibration_plants_trip_the_intake_calibration_predicate() -> void:
+	for name in ["intake_synthesis_overshoot", "intake_missing_academy_grade",
+			"intake_potential_below_ovr", "intake_elite_tail_flood",
+			"intake_conmebol_hard_floor"]:
+		_dev_fresh("Dev " + name)
+		assert_true(bool(DevelopmentConstraints.scan("intake", {}).get("ok", false)),
+			"the clean intake scope reported a breach before %s" % name)
+		var spec := TestPlants.plant(DEV_PLANT_PATH, name)
+		assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
+		if not (spec.get("sql", []) as Array).is_empty():
+			TestPlants.apply_sql(spec)
+		var report := DevelopmentConstraints.scan("intake",
+			TestPlants.overrides(spec).duplicate(true))
+		for raw_id in TestPlants.expected(spec):
+			assert_true(_dev_ids(report).has(str(raw_id)),
+				"%s did not report %s (got %s)" % [name, str(raw_id), str(_dev_ids(report))])
+
+
+func test_the_ai_promotion_plants_trip_the_ai_promotion_predicate() -> void:
+	_dev_fresh("Dev Ai Promote Plants")
+	assert_true(bool(DevelopmentConstraints.scan("promote", {}).get("ok", false)),
+		"the clean promote scope reported a breach")
+	for name in ["ai_promotion_underage", "ai_promotion_age17_below_median",
+			"ai_promotion_false_shortage", "ai_promotion_past_shortage",
+			"ai_promotion_over_cap", "ai_graduation_weak_twenty_one"]:
+		var spec := TestPlants.plant(DEV_PLANT_PATH, name)
+		assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
+		var report := DevelopmentConstraints.scan("promote",
 			TestPlants.overrides(spec).duplicate(true))
 		for raw_id in TestPlants.expected(spec):
 			assert_true(_dev_ids(report).has(str(raw_id)),
@@ -910,6 +944,32 @@ func test_the_fast_rollover_guards_its_entry_points() -> void:
 	season.save.set_status("in_progress")
 	assert_eq(SeasonFastRollover.drain(season), [SeasonHemisphere.SOUTH_AMERICA],
 		"drain skipped a finished fast cycle")
+
+
+func test_the_fast_rollover_covers_a_fast_europe_cycle() -> void:
+	var season = _fast_fresh("fast_europe_cycle")
+	_fast_mark(season, ["PL"])
+	_fast_finish_cycle(season, SeasonHemisphere.EUROPE)
+	var result: Dictionary = SeasonFastRollover.run(season, SeasonHemisphere.EUROPE)
+	assert_true(bool(result.get("ok", false)), "the fast Europe rollover was refused")
+	assert_eq(str(result.get("hemisphere", "")), SeasonHemisphere.EUROPE,
+		"the fast Europe rollover reported the wrong cycle")
+
+
+func test_the_legacy_rollover_shifts_continental_rules() -> void:
+	var season = _fresh("legacy_continental_shift")
+	season.save.put_meta("afc", "on")
+	season.save.actives.append("J1L")
+	var run := SeasonRolloverRun.new(season, {
+		"hemisphere": "", "competitions": [],
+		"played_index": 0, "index": 1,
+		"played_label": "2026-27", "from_date": "2026-08-01",
+	})
+	run._shift_continental("2027-28")
+	PLDatabase.invalidate_caches()
+	var shifted := str(PLDatabase.row(
+		"SELECT season_label FROM competition WHERE id = 'ACLE';").get("season_label", ""))
+	assert_eq(shifted, "2027-28", "the legacy rollover did not shift the AFC label")
 
 
 func test_split_year_cycles_advance_the_full_label_window() -> void:

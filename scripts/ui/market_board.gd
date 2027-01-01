@@ -2,7 +2,7 @@ class_name MarketBoard
 extends Control
 
 
-var note_size := 10
+var note_size: StringName = &"caption"
 
 var _rows: Array = []
 var _labels: Array = []
@@ -99,7 +99,7 @@ func _door(index: int) -> Panel:
 	return WikiNodePool.borrow(_doors, self, "Door", index, func() -> Control:
 		var door := Panel.new()
 		door.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var label := WikiText.label(door, "Text", 12, true, UiTheme.color(&"text"))
+		var label := WikiText.label(door, "Text", &"meta", true, UiTheme.color(&"text"))
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		return door) as Panel
 

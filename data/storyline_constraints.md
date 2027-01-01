@@ -20,14 +20,14 @@ The storyline scorer's named invariants live in one machine-readable registry,
 
 | ID | Predicate |
 |----|-----------|
-| C-STORY-01 | Pre-match tags are unique per fixture, lexicographic-top, and fact-backed. |
+| C-STORY-01 | Pre-match tags are unique per fixture, lexicographic-top, fact-backed, and knockout hooks reflect the tie's leg and total legs. |
 | C-STORY-02 | Post-match tags are unique per result, lexicographic-top, and fact-backed. |
 | C-STORY-03 | DERBY implies a pair in the shared derby catalogue. |
 | C-STORY-04 | LATE WINNER implies a decisive winning goal at minute 85 or later. |
 | C-STORY-05 | 10-MAN WIN implies a winning-side red card. |
 | C-STORY-06 | HAT-TRICK implies three or more non-own goals by one player. |
 | C-STORY-07 | COMEBACK implies the winner trailed in the goal sequence. |
-| C-STORY-08 | UPSET / GIANT-KILLING implies a tier or reputation gap. |
+| C-STORY-08 | UPSET / GIANT-KILLING implies a division-tier gap (known positive tiers from the pyramid or a stored club tier) or an independent reputation gap. |
 | C-STORY-09 | Whole-day headlines hold one to three distinct qualifying fixtures, else zero. |
 | C-STORY-10 | Repeated calls and reloads are deterministic. |
 | C-STORY-11 | Pre-season friendlies emit no tag, headline, story, or suggestion. |
@@ -37,6 +37,12 @@ Table-band signals read the standings only once both clubs have played: on
 matchweek one every club sits on zero, so `TITLE RACE`, `TOP-4 CLASH` and
 `RELEGATION` stay quiet until a played sample exists. The pre-match STREAK
 copy names the club, never its raw ID.
+
+Knockout headline hooks reflect the tie's total legs from competition round rules
+and the fixture's leg number: single-leg ties keep single-match wording,
+two-legged first legs say a return leg is to come, and deciding second legs say
+they settle the tie. Pre-match `FINAL`, `SEMI-FINAL` and `KNOCKOUT` facts record
+the fixture `leg` and total `legs`.
 
 ## Checker
 

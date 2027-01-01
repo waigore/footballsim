@@ -82,6 +82,7 @@ var bar_values := [false, "", "", ""]
 var ffp_clear: WikiFfpClear = null
 var promote: WikiPromote = null
 var confirm: ConfirmSheet = null
+var dev_examples: DevExamplesSheet = null
 var picker: WikiSquadPicker = null
 var jump: WikiJump = null
 var radar := WikiRadarState.new()
@@ -145,6 +146,8 @@ func _ready() -> void:
 	overlay = WikiChromeView.new()
 	overlay.name = "Overlay"
 	add_child(overlay)
+	dev_examples = DevExamplesSheet.new()
+	add_child(dev_examples)
 
 
 func bind_season(target: LeagueSeason) -> void:
@@ -177,6 +180,8 @@ func close() -> void:
 		jump.close()
 	if radar_picker != null:
 		radar_picker.close()
+	if dev_examples != null:
+		dev_examples.close()
 	state.close()
 	strip.clear()
 	closed.emit()

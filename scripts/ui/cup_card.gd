@@ -1,17 +1,40 @@
 class_name CupCard
 extends Panel
 
-const NAME_SIZE := 15
-const STAGE_SIZE := 9
-const FULL_SIZE := 9
-const LINE_SIZE := 11
-const HINT_SIZE := 9
+const NAME_SIZE := &"lead"
+const STAGE_SIZE := &"caption"
+const FULL_SIZE := &"caption"
+const LINE_SIZE := &"label"
+const HINT_SIZE := &"caption"
 const STRIPE_W := 3.0
 const PILL_H := 18.0
 const PILL_PAD := 18.0
 const EDGE := 12.0
 const INSET := 14.0
 const LINE_Y := 48.0
+
+
+static func pill_h() -> float:
+	return maxf(PILL_H, ChromeRhythm.box_h(UiTypography.font(STAGE_SIZE), STAGE_SIZE) + 6.0)
+
+
+static func name_y() -> float:
+	return maxf(26.0, 8.0 + ChromeRhythm.ascent(UiTypography.font(NAME_SIZE), NAME_SIZE))
+
+
+static func line_y() -> float:
+	var name_font: Font = UiTypography.font(NAME_SIZE)
+	var line_font: Font = UiTypography.font(LINE_SIZE)
+	return maxf(LINE_Y, name_y() + ChromeRhythm.descent(name_font, NAME_SIZE) + 6.0
+		+ ChromeRhythm.ascent(line_font, LINE_SIZE))
+
+
+static func card_height(design: float) -> float:
+	var line_font: Font = UiTypography.font(LINE_SIZE)
+	var hint_font: Font = UiTypography.font(HINT_SIZE)
+	var used: float = line_y() + ChromeRhythm.descent(line_font, LINE_SIZE) + 8.0 \
+		+ ChromeRhythm.box_h(hint_font, HINT_SIZE) + 12.0
+	return maxf(design, used)
 
 var complete := false
 
@@ -99,7 +122,7 @@ func show_cup(cup: Dictionary, winner: Dictionary = {}) -> void:
 	var lines := LeagueCupsSheet.card_lines(cup)
 	_stage.text = str(lines[0])
 	_line.text = str(lines[1])
-	var lead: float = EntityLabel.flag_at(self, 0, Vector2(INSET, LINE_Y - 14.0), 12.0,
+	var lead: float = EntityLabel.flag_at(self, 0, Vector2(INSET, line_y() - 14.0), 12.0,
 		winner_flag if complete else null)
 	EntityLabel.settle_flags(self, 1 if complete and winner_flag != null else 0)
 	_line.position.x = INSET + lead
@@ -115,26 +138,27 @@ func settle() -> void:
 	var h := size.y
 	_stripe.position = Vector2(0.0, 8.0)
 	_stripe.size = Vector2(STRIPE_W, maxf(h - 16.0, 0.0))
-	var stage_w: float = UiTheme.bold().get_string_size(_stage.text, HORIZONTAL_ALIGNMENT_LEFT,
-		-1, STAGE_SIZE).x + PILL_PAD
+	var stage_w: float = ChromeRhythm.width(UiTypography.font(STAGE_SIZE), _stage.text,
+		STAGE_SIZE) + PILL_PAD
 	var pill_x: float = maxf(w - EDGE - stage_w, INSET)
-	_pill.position = Vector2(pill_x, 12.0)
-	_pill.size = Vector2(stage_w, PILL_H)
+	var pill_top: float = 12.0
+	var stage_h: float = pill_h()
+	_pill.position = Vector2(pill_x, pill_top)
+	_pill.size = Vector2(stage_w, stage_h)
 	_stage.position = Vector2.ZERO
-	_stage.size = Vector2(stage_w, PILL_H)
+	_stage.size = Vector2(stage_w, stage_h)
 	var badge_w: float = 0.0
 	if _badge.visible:
-		badge_w = UiTheme.bold().get_string_size(_badge.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			STAGE_SIZE).x
+		badge_w = ChromeRhythm.width(UiTypography.font(STAGE_SIZE), _badge.text, STAGE_SIZE)
 	var badge_x: float = maxf(pill_x - badge_w - 8.0, INSET)
 	if _badge.visible:
-		_badge.position = Vector2(badge_x, 12.0)
-		_badge.size = Vector2(badge_w, PILL_H)
+		_badge.position = Vector2(badge_x, pill_top)
+		_badge.size = Vector2(badge_w, stage_h)
 	var right_edge: float = badge_x - 6.0 if _badge.visible else pill_x - 8.0
 	var name_room: float = maxf(right_edge - INSET, 40.0)
-	LeafText.place(_name, Vector2(INSET, 26.0), NAME_SIZE, name_room)
-	var name_w: float = minf(UiTheme.bold().get_string_size(_name.text,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE).x, name_room)
+	LeafText.place(_name, Vector2(INSET, name_y()), NAME_SIZE, name_room)
+	var name_w: float = minf(ChromeRhythm.width(UiTypography.font(NAME_SIZE), _name.text,
+		NAME_SIZE), name_room)
 	var full_end: float = maxf(right_edge, INSET + 40.0)
 	var full_room: float = full_end - (INSET + name_w)
 	_full.visible = full_room >= 8.0 and not _badge.visible
@@ -142,12 +166,13 @@ func settle() -> void:
 	_full.clip_text = true
 	_full.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	if _full.visible:
-		_full.add_theme_font_size_override("font_size", FULL_SIZE)
-		var full_ascent: float = UiTheme.medium().get_ascent(FULL_SIZE)
-		_full.position = Vector2(full_end - full_room, 25.0 - full_ascent)
-		_full.size = Vector2(full_room, float(FULL_SIZE) * 1.4)
+		UiTypography.apply(_full, FULL_SIZE)
+		var full_font: Font = UiTypography.font(FULL_SIZE)
+		var full_ascent: float = ChromeRhythm.ascent(full_font, FULL_SIZE)
+		_full.position = Vector2(full_end - full_room, name_y() - 1.0 - full_ascent)
+		_full.size = Vector2(full_room, float(UiTypography.size(FULL_SIZE)) * 1.4)
 	var line_x: float = INSET + (EntityLabel.icon_size(12.0).x + 6.0 if complete else 0.0)
-	LeafText.place(_line, Vector2(line_x, LINE_Y), LINE_SIZE, maxf(w - EDGE - line_x, 40.0))
+	LeafText.place(_line, Vector2(line_x, line_y()), LINE_SIZE, maxf(w - EDGE - line_x, 40.0))
 	var hint_room: float = maxf(w - EDGE - INSET, 40.0)
 	if pending:
 		hint_room = maxf(w - minf(LeagueCupsSheet.DRAW_W, w * 0.34) - 18.0 - INSET, 40.0)
