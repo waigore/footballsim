@@ -321,6 +321,23 @@ func test_the_news_board_renders_its_item_kinds() -> void:
 	board.touch = false
 	board.settle(hub_items, Vector2(900, 1600))
 	assert_gt(board.get_child_count(), 0, "the news board rendered no controls")
+	var saw_on := false
+	var saw_off := false
+	for child in board.get_children():
+		if not (child is Panel) or not str(child.name).begins_with("Chip"):
+			continue
+		var chip := child as Panel
+		var label := chip.get_node_or_null("Text") as Label
+		if label == null or not chip.visible:
+			continue
+		var ink: Color = label.get_theme_color("font_color")
+		if ink.is_equal_approx(UiTheme.color(&"ink")):
+			saw_on = true
+		else:
+			assert_true(ink.is_equal_approx(UiTheme.color(&"text")),
+				"an idle news filter chip stayed muted")
+			saw_off = true
+	assert_true(saw_on and saw_off, "the news board missed selected or idle chips")
 	board.settle(reader_items, Vector2(900, 1600))
 	assert_gt(board.get_child_count(), 0, "the news board lost its reader controls")
 	board.queue_free()

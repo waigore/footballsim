@@ -50,6 +50,9 @@ func settle(items: Array, vp: Vector2) -> void:
 				if chip_text != null:
 					UiTypography.apply(chip_text, EuropeChromeParts.CHIP_SIZE)
 				EuropeStagePillView.paint_chip(chip, rect, item)
+				if chip_text != null:
+					if not bool(item.get("selected", false)):
+						chip_text.add_theme_color_override("font_color", UiTheme.color(&"text"))
 				used["chip"] += 1
 			"news_hero", "news_card", "news_reader":
 				_card_at(_card(used["card"]), rect, item)
