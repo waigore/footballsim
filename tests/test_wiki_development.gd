@@ -16,7 +16,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeasonCore.create("_dev_ui_pristine", "generated", "fixture_days", SEED,
+	var built := TestWorldCache.open("_dev_ui_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the dev UI pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)

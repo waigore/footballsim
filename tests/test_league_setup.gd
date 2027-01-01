@@ -17,7 +17,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("Setup", "generated", "", SEED)
+	var built := TestWorldCache.open("Setup", "generated", "", SEED)
 	assert_not_null(built, "the setup pristine was not created")
 	LeagueInterest.set_setup_done(built.save, false)
 	pristine = "pristine.sqlite"

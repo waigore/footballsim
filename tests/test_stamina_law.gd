@@ -19,7 +19,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeasonCore.create("Stamina Season", "generated", "fixture_days", SEED)
+	season = TestWorldCache.open("Stamina Season", "generated", "fixture_days", SEED)
 
 
 func after_all() -> void:

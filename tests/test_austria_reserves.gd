@@ -20,7 +20,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	GreeceSplitHarness.invalidate()
-	season = LeagueSeasonReport.create("Austrian Pair", "generated", "fixture_days", SEED, PAIR)
+	season = TestWorldCache.open("Austrian Pair", "generated", "fixture_days", SEED, PAIR)
 	assert_not_null(season, "the Austrian pair was not created")
 	TestSeasonMint.mark_finished(season)
 	AustrianSplit.maybe_apply(season)

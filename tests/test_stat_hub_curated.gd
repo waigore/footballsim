@@ -18,7 +18,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeasonCore.create("Stat Hub Season", "generated", "fixture_days", SEED)
+	season = TestWorldCache.open("Stat Hub Season", "generated", "fixture_days", SEED)
 	assert_not_null(season, "the shared stat hub season was not created")
 	slug = season.save.slug
 	_snapshot()

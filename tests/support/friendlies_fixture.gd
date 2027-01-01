@@ -24,7 +24,7 @@ static func open(stem: String) -> void:
 	if _adopt():
 		return
 	TestScratch.clear(_cache_dir)
-	var built := LeagueSeasonCore.create("_%s_pristine" % stem, "generated", "fixture_days",
+	var built := TestWorldCache.open("_%s_pristine" % stem, "generated", "fixture_days",
 		SEED, COMPETITIONS, true, [], false)
 	if built == null:
 		_ready = false
