@@ -135,6 +135,11 @@ static func cache(ctx: Dictionary) -> Array:
 	if PLDatabase.query_count != filter_queries:
 		found.append(ConstraintDomain.breach(ID_CACHE,
 			"a filtered leaderboard page turn issued new queries"))
+	_cache_hub_checks(found, scope_id)
+	return found
+
+
+static func _cache_hub_checks(found: Array, scope_id: String) -> void:
 	var hub := StatHubStore.shared()
 	hub.invalidate()
 	StatHubClubs.table("league", scope_id, 1, "table")
@@ -161,7 +166,6 @@ static func cache(ctx: Dictionary) -> Array:
 	if again != snapshot:
 		found.append(ConstraintDomain.breach(ID_CACHE,
 			"a repeated overview returned different cards"))
-	return found
 
 
 static func _check_page_partition(found: Array, index: StatCohortIndex) -> void:
