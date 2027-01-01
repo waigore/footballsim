@@ -1,6 +1,5 @@
 {
  "contract": {
-  "clause_years": 2,
   "option_share": 0.34,
   "option_step": 0.1,
   "renewal_years": 2,
@@ -657,7 +656,25 @@
   }
  },
  "clause": {
-  "ask_multiple": 1.5
+  "ask_multiple": 1.5,
+  "floor": 100000,
+  "mandatory_associations": [
+   "ESP",
+   "POR",
+   "BRA"
+  ],
+  "max_multiple": 2.0,
+  "optional_share": 0.2,
+  "prohibited_associations": [
+   "FRA"
+  ],
+  "prospect_bonus": 0.25,
+  "prospect_cap": 2.25,
+  "prospect_max_age": 21,
+  "prospect_pot_gap": 4,
+  "round_major": 100000,
+  "round_major_threshold": 1000000,
+  "round_minor": 10000
  },
  "attribution": {
   "solidarity_share": 0.05,

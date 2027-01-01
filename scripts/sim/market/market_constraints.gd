@@ -51,6 +51,20 @@ static func after_world() -> Dictionary:
 	return _finish("world", _run("world", ""))
 
 
+static func after_creation(low: int, high: int = -1, seed_value: int = -1) -> Array:
+	if not MarketFinance.available():
+		return []
+	var through := high if high >= 0 else MarketClauses.top_rowid()
+	if through <= low:
+		return []
+	var seed := seed_value if seed_value >= 0 else MarketClauses.seed_value()
+	var found := ConstraintClause.creation_breaches(low, through, seed)
+	if found.is_empty():
+		return []
+	_finish("world", found)
+	return found
+
+
 static func after_month() -> Dictionary:
 	return _finish("month", _run("month", ""))
 

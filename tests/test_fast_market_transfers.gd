@@ -544,3 +544,74 @@ func _full_numbers() -> Dictionary:
 	for number in range(1, 100):
 		out[number] = true
 	return out
+
+
+func _rule_expected_clause(row: Dictionary, seed: int) -> int:
+	var player_id := str(row.get("player_id", ""))
+	var ovr := int(row.get("ovr", 0))
+	var facts := {"id": player_id, "pos": str(row.get("pos", row.get("role", ""))),
+		"role": str(row.get("role", "")), "ovr": ovr, "age": int(row.get("age", 0))}
+	var potential := MarketClauses.resolve_potential(ovr, int(row.get("dev_potential", 0)),
+		row.get("extras", null))
+	var club := {"competition_id": str(row.get("competition_id", "")),
+		"country": str(row.get("country", ""))}
+	return MarketClauses.price(facts, club, str(row.get("start_date", "")),
+		str(row.get("end_date", "")), seed, potential)
+
+
+func _rule_contract_rows_after(low: int) -> Array:
+	return fx.rows(
+		"SELECT c.player_id, c.club_id, c.start_date, c.end_date, c.release_clause, "
+		+ "p.pos, p.role, p.ovr, p.age, p.extras, COALESCE(d.potential, 0) AS dev_potential, "
+		+ "COALESCE(cl.competition_id, '') AS competition_id, COALESCE(cl.country, '') AS country "
+		+ "FROM player_contract c JOIN player p ON p.id = c.player_id "
+		+ "LEFT JOIN club cl ON cl.id = c.club_id "
+		+ "LEFT JOIN player_development d ON d.player_id = p.id "
+		+ "WHERE c.rowid > ? ORDER BY c.rowid;", [low])
+
+
+func test_fast_market_write_records_the_helper_price() -> void:
+	var season = fx.restore("clause_fast_market")
+	assert_not_null(season, "the fast market clause save did not restore")
+	var seed := int(str(season.save.meta.get("seed", "0")))
+	var low := MarketClauses.top_rowid()
+	var out: Dictionary = FastMarketTransfers.run_day(season.save, DAY)
+	assert_true(bool(out.get("ok", false)), "the fast market checkpoint failed")
+	assert_gt(int(out.get("moved", 0)), 0, "the fast market checkpoint moved no players")
+	var rows := _rule_contract_rows_after(low)
+	assert_gt(rows.size(), 0, "the fast market write recorded no new contracts")
+	var checked := 0
+	for raw in rows:
+		var row: Dictionary = raw
+		assert_eq(int(row.get("release_clause", -1)), _rule_expected_clause(row, seed),
+			"the fast market write stored clause drifted for %s"
+			% str(row.get("player_id", "")))
+		if str(row.get("start_date", "")) == DAY:
+			checked += 1
+	assert_gt(checked, 0, "no fast market contract carried the window day")
+
+
+func test_fast_squad_replenish_records_the_helper_price() -> void:
+	var season = fx.restore("clause_fast_replenish")
+	assert_not_null(season, "the fast replenish clause save did not restore")
+	var seed := int(str(season.save.meta.get("seed", "0")))
+	var club_id := ""
+	for raw in fx.rows(
+			"SELECT id FROM club WHERE competition_id = 'CH' AND stub = 0 ORDER BY id;"):
+		club_id = str((raw as Dictionary).get("id", ""))
+		break
+	assert_true(club_id != "", "the fast replenish save has no CH club")
+	fx.thin_club(club_id, 13, 1)
+	var low := MarketClauses.top_rowid()
+	var date := str(season.save.current_date())
+	var result: Dictionary = fx.apply_replenish(season, 1, date, ["CH"])
+	assert_true(bool(result.get("ok", false)), "the fast replenish failed: %s"
+		% str(result.get("reason", "")))
+	assert_gt(int(result.get("players", 0)), 0, "the fast replenish minted no players")
+	var rows := _rule_contract_rows_after(low)
+	assert_gt(rows.size(), 0, "the fast replenish wrote no new contracts")
+	for raw in rows:
+		var row: Dictionary = raw
+		assert_eq(int(row.get("release_clause", -1)), _rule_expected_clause(row, seed),
+			"the fast squad mint stored clause drifted for %s"
+			% str(row.get("player_id", "")))

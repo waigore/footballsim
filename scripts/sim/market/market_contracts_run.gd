@@ -10,8 +10,8 @@ const STEP_BUDGET_USEC := 8000
 static func begin(save: LeagueSave, start_date: String = "") -> Dictionary:
 	var state := {"phase": "squads", "done": false, "contracts": 0, "clubs": 0,
 		"start": start_date, "seed": 0, "save": save, "club_rows": [], "squads": {},
-		"squad_index": 0, "club_index": 0, "reg_index": 0, "au_index": 0,
-		"au_rows": [], "result": {"ok": false, "reason": "no_save", "contracts": 0}}
+		"potentials": {}, "squad_index": 0, "club_index": 0, "reg_index": 0, "au_index": 0,
+		"au_rows": [], "result": {"ok": false, "reason": "no_save", "contracts": 0}, "low": 0}
 	if save == null or not save.ensure_open() or not MarketContracts.available():
 		state["done"] = true
 		return state
@@ -30,8 +30,21 @@ static func begin(save: LeagueSave, start_date: String = "") -> Dictionary:
 	state["start"] = start
 	state["seed"] = int(str(save.meta.get("seed", "0")))
 	state["club_rows"] = PLDatabase.rows(
-		"SELECT id, competition_id, capacity FROM club ORDER BY id;")
+		"SELECT id, competition_id, capacity, country FROM club ORDER BY id;")
+	var has_dev := PLDatabase.table_exists("player_development")
+	var facts := PLDatabase.row(
+		"SELECT COALESCE(MAX(rowid), 0) AS n, "
+		+ ("EXISTS(SELECT 1 FROM player_development) AS dev" if has_dev else "0 AS dev")
+		+ " FROM player_contract;")
+	state["low"] = int(facts.get("n", 0))
+	state["has_development"] = int(facts.get("dev", 0)) > 0
 	PLDatabase.transaction("BEGIN TRANSACTION;")
+	if not save.meta.has(MarketClauses.MARKER_KEY) \
+			and not MarketClauses.set_marker(save, int(state.get("low", 0))):
+		PLDatabase.transaction("ROLLBACK;")
+		state["done"] = true
+		state["result"] = {"ok": false, "reason": "no_marker", "contracts": 0}
+		return state
 	return state
 
 
@@ -57,8 +70,10 @@ static func step(state: Dictionary, budget_usec: int = STEP_BUDGET_USEC) -> bool
 	if phase == "australia":
 		_australia(state, budget_usec)
 		return false
-	MarketFinance.invalidate()
 	PLDatabase.transaction("COMMIT;")
+	MarketFinance.invalidate()
+	MarketConstraints.after_creation(int(state.get("low", 0)), MarketClauses.top_rowid(),
+		int(state.get("seed", 0)))
 	state["result"] = {"ok": true, "skipped": false, "contracts": int(state["contracts"]),
 		"clubs": int(state["clubs"]), "start": str(state["start"])}
 	state["done"] = true
@@ -76,13 +91,21 @@ static func _squads(state: Dictionary, _budget_usec: int) -> void:
 		var marks := ConstraintCommon.marks(chunk.size())
 		var squads: Dictionary = state["squads"]
 		var rows := PLDatabase.rows(
-			"SELECT id, ovr, club_id FROM player WHERE club_id IN (" + marks + ")"
+			"SELECT id, ovr, club_id, pos, role, age, extras FROM player "
+			+ "WHERE club_id IN (" + marks + ")"
 			+ PlayerRoster.senior() + " ORDER BY club_id, id;", chunk)
 		for row in rows:
 			var club_id := str(row.get("club_id", ""))
 			if not squads.has(club_id):
 				squads[club_id] = []
 			(squads[club_id] as Array).append(row)
+		if bool(state.get("has_development", false)):
+			var potentials: Dictionary = state["potentials"]
+			for pot_row in PLDatabase.rows(
+					"SELECT d.player_id, d.potential FROM player_development d "
+					+ "WHERE d.player_id IN (SELECT p.id FROM player p WHERE p.club_id IN ("
+					+ marks + ")" + PlayerRoster.senior() + ") AND d.potential > 0;", chunk):
+				potentials[str(pot_row.get("player_id", ""))] = int(pot_row.get("potential", 0))
 		index = stop
 	state["squad_index"] = index
 	if index >= clubs.size():
@@ -105,7 +128,8 @@ static func _insert(state: Dictionary, budget_usec: int) -> void:
 		if not squad.is_empty():
 			var wages := MarketSalaryCap.fit(str(club.get("competition_id", "")),
 				MarketWages.allocate(squad, MarketWages.wage_budget(club)))
-			count += MarketContracts._insert_squad(club_id, squad, wages, seed, start)
+			count += MarketContracts._insert_squad(club, squad, wages, seed, start,
+				state["potentials"])
 			filled += 1
 		index += 1
 		if budget_usec >= 0 and Time.get_ticks_usec() - started >= budget_usec:

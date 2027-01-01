@@ -47,6 +47,7 @@ deferred table may only name them.
 | C-DEAL-04 | Every signed deal leaves the player at the buying club: `player.club_id = to_club_id` at signing and after. | A |
 | C-CLAUSE-01 | An AI opening or joining permanent bid for a player whose contract in force when the bid opened had a positive release clause R never has fee > R; the opening fee is `min(ordinary fee, R)`. Exception: when joining an open war where another club already has an active bid at or above R, the AI may bid up to its ordinary fee, still bounded by valuation × `min(bid multiplier, need ceiling)` and `85%` of budget. | A, B |
 | C-CLAUSE-02 | For every stored `market_bid` row, `clause_met = 1` exactly when the player's release clause R on the contract in force when the bid opened is positive and the stored fee `>= R`; a join or raise that changes the fee recomputes `clause_met`. | A, B |
+| C-CLAUSE-03 | For every `player_contract` row written under the new release-clause rule (rows above the save's `clause_rule_from_rowid` marker; legacy rows and saves with no marker are exempt), a contract whose employer association is in `prohibited_associations` has `release_clause = 0`; a contract whose employer association is in `mandatory_associations` has `release_clause > 0`; any positive clause is at least `clause.floor` and is rounded to the configured step; and at the creation checkpoint the stored clause equals `MarketClauses.price(player, club, start_date, end_date, save_seed, potential)`, so it lies in the configured `1.5×–2.0×` creation-valuation band (up to `2.25×` for an eligible U21 prospect) and is never below `1.5×` creation valuation. | A, B |
 | C-ELIG-01 | Selectable implies a registration row that is not `ineligible`, `pending` or `unlisted`. | A |
 | C-ELIG-02 | League fixtures never cup-tie; one domestic cup never bars another; single-match supercups never cup-tie. | A, C |
 | C-ELIG-03 | Cup-tied appearance iff pitch entry (starter or used substitute); unused bench and friendlies do not count; AUTO and WATCH agree. | A, B |
@@ -232,9 +233,18 @@ The `news` oracle scans transfer `interest_event` rows with their deal/war conte
 The `world` oracle scans stored `market_bid` rows against the release clause
 on the contract that covered the bid's opening day. `C-CLAUSE-01` catches a
 permanent bid above the clause with no earlier rival at the clause (a raised
-bid is exempt); `C-CLAUSE-02` catches a stale `clause_met`. The seeded fuzz
-runs one clause war, and the plants `clause_open_above` and `clause_met_stale`
-prove each predicate is caught.
+bid is exempt); `C-CLAUSE-02` catches a stale `clause_met`. `C-CLAUSE-03`
+checks every contract row above the save's `clause_rule_from_rowid` marker:
+prohibited associations (`FRA`) never store a clause, mandatory associations
+(`ESP`, `POR`, `BRA`) always store one, other associations keep the
+deterministic 20% presence roll, and any positive clause is at least the floor
+and rounded to the configured step; at the creation checkpoint the stored
+clause equals `MarketClauses.price(...)`, which proves the `1.5×–2.0×` band,
+the U21 prospect premium (capped at `2.25×`) and the "never below `1.5×`"
+clamp. Legacy rows and saves without the marker are exempt. The seeded fuzz
+runs one clause war plus a new-rule contract scan covering the
+association/prospect branches, and the plants `clause_open_above`,
+`clause_met_stale` and `clause_below_floor` prove each predicate is caught.
 
 ## Tier C: the Alloy model
 
