@@ -114,6 +114,8 @@ static func club(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
 		return pass_with("obligation")
 	if str(player.get("club_id", "x")) != str(deal.get("from_club_id", "")):
 		return fail(NOT_AT_CLUB, "the player is not at the selling club")
+	if not MarketLoanRecords.active_for(str(deal.get("player_id", ""))).is_empty():
+		return fail(NOT_AT_CLUB, "the player is out on loan")
 	var live := MarketDealRecords.live_for(str(deal.get("player_id", "")),
 		str(deal.get("id", "")))
 	if not live.is_empty():

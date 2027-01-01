@@ -120,6 +120,8 @@ static func _pick_from(wanted: Array, day: String, club_id: String, budget: int,
 		var seller := str(player.get("club_id", ""))
 		if seller == "" or seller == club_id:
 			continue
+		if not MarketLoanRecords.active_for(str(player_id)).is_empty():
+			continue
 		var contract := MarketDealRecords.active_contract(str(player_id))
 		var pot := MarketShortlist.potential_of(str(player_id))
 		if pot <= 0:

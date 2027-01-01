@@ -364,6 +364,24 @@ func test_a_parent_sale_while_loaned_is_refused() -> void:
 		"the parent sold a player who is out on loan")
 
 
+func test_a_loanee_sale_while_loaned_is_refused() -> void:
+	var season := _fresh("Loan Loanee Sale")
+	var parent := _club_in("PL", 0)
+	var loanee := _club_in("PL", 1)
+	var player := _player_at(parent)
+	var out := _loan(season, parent, loanee, player)
+	assert_true(bool(out.get("ok", false)), "the sale loan did not seal")
+	var wage := int(MarketDealRecords.active_contract(player).get("wage", 5000))
+	var third := _club_in("PL", 2)
+	var terms := {"fee": 1_000_000, "wage": maxi(wage, 5000), "years": 3, "agent_fee": 0,
+		"signing_bonus": 0, "sell_on": 0.0}
+	var opened := MarketDeals.propose(season.save, loanee, third, player, terms, DATE)
+	var agreed := MarketDeals.agree(str(opened.get("deal", "")), DATE, {})
+	assert_eq(str(agreed.get("reason", "")), MarketDealRules.NOT_AT_CLUB,
+		"the loanee sold a player who is out on loan")
+	assert_eq(_player_club(player), loanee, "the refused loanee sale moved the player")
+
+
 func test_a_returned_loan_reopens_its_cap_slots() -> void:
 	var season := _fresh("Loan Caps Reopen")
 	var parent := _club_in("PL", 0)
