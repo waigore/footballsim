@@ -159,6 +159,31 @@ func test_every_nav_row_follows_its_item_rect() -> void:
 				"row %d lost its label at %s" % [i, vp])
 
 
+func test_the_news_row_sits_second_and_carries_the_unread_badge() -> void:
+	var items: Array = panel.items()
+	assert_eq(str(items[0]["id"]), "nav:fixtures", "CLUBS stopped being first")
+	assert_eq(str(items[1]["id"]), "nav:news", "NEWS is not the second row")
+	_open(DESKTOP)
+	panel.news_unread = 3
+	view.sync(DESKTOP, panel, panel.active)
+	var row: Dictionary = view._rows[1]
+	var badge := row["badge"] as Label
+	var label := row["label"] as Label
+	assert_true(badge.visible, "the badge stayed hidden with three unread")
+	assert_eq(badge.text, "3", "the badge read another number")
+	assert_almost_eq(label.size.x, panel.item_rect(DESKTOP, 1).size.x - 78.0, 0.5,
+		"the label did not make room for the badge")
+	panel.news_unread = 0
+	view.sync(DESKTOP, panel, panel.active)
+	assert_false(badge.visible, "the badge stayed visible at zero")
+	assert_almost_eq(label.size.x, panel.item_rect(DESKTOP, 1).size.x - 58.0, 0.5,
+		"the label kept the badge inset at zero")
+	panel.news_unread = 150
+	view.sync(DESKTOP, panel, panel.active)
+	assert_eq(badge.text, "99+", "the badge did not cap at 99+")
+	panel.news_unread = 0
+
+
 func test_the_active_row_is_gold_and_the_others_are_not() -> void:
 	_open(DESKTOP)
 	panel.active = "table"

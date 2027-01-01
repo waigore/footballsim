@@ -126,10 +126,11 @@ static func _label_pairs(screen_id: String, items: Array) -> Array:
 			if _sticky_header_pair(na, nb) or _painted_pin_duplicate(na, nb) \
 					or _pinned_over_scroll(na, nb):
 				continue
-			out.append(UiRobotAudit.make_finding(
+			out.append(UiRobotAudit.spatial_finding(
 				screen_id, "overlapping_labels",
 				"%s+%s" % [str(a["id"]), str(b["id"])],
-				"labels collide by %s" % str(inter.size)))
+				"labels collide by %s" % str(inter.size),
+				ra, rb, "sibling"))
 	return out
 
 
@@ -220,10 +221,11 @@ static func _control_pairs(screen_id: String, items: Array) -> Array:
 			var inter := ra.intersection(rb)
 			if inter.size.x <= OVERLAP_EPS or inter.size.y <= OVERLAP_EPS:
 				continue
-			out.append(UiRobotAudit.make_finding(
+			out.append(UiRobotAudit.spatial_finding(
 				screen_id, "overlapping_controls",
 				"%s+%s" % [str(a["id"]), str(b["id"])],
-				"controls intersect by %s" % str(inter.size)))
+				"controls intersect by %s" % str(inter.size),
+				ra, rb, "sibling"))
 	return out
 
 

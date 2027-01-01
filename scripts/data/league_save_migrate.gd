@@ -57,6 +57,10 @@ static func ensure(save: LeagueSave) -> void:
 	LeagueSaveSchema.add_column("league_fixture", "summary_only", "INTEGER NOT NULL DEFAULT 0")
 	LeagueSaveSchema.add_column("league_player_stat", "summary_goals",
 		"INTEGER NOT NULL DEFAULT 0")
+	LeagueSaveSchema.add_column("league_player_stat", "clean_sheets",
+		"INTEGER NOT NULL DEFAULT 0")
+	LeagueSaveSchema.add_column("player_season_archive", "clean_sheets",
+		"INTEGER NOT NULL DEFAULT 0")
 	LeagueSaveSchema.add_column("club", "reserve_of", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("club", "away_kits", "TEXT NOT NULL DEFAULT '[]'")
 	LeagueSaveSchema.add_column("player", "roster", "TEXT NOT NULL DEFAULT 'senior'")
@@ -130,6 +134,7 @@ static func _rebuild_player_stat_for_season() -> void:
 	if LeagueSaveSchema.columns("league_player_stat_pre_season").has("season_index"):
 		sets.append("season_index")
 	sets.append("summary_goals")
+	sets.append("clean_sheets")
 	PLDatabase.execute(
 		"INSERT INTO league_player_stat (" + ", ".join(sets) + ") SELECT "
 		+ ", ".join(sets) + " FROM league_player_stat_pre_season;")

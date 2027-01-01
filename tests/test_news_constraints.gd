@@ -80,7 +80,7 @@ func _clean_payload(season: Variant, dedupe: String, club: String = "C-A",
 		"season_index": season.save.season_index()}
 
 
-func test_the_registry_and_mirror_list_the_seven_predicates() -> void:
+func test_the_registry_and_mirror_list_the_nine_predicates() -> void:
 	var text := FileAccess.get_file_as_string("res://data/news_constraints.json")
 	var doc: Variant = JSON.parse_string(text)
 	assert_true(doc is Dictionary, "the news registry is not JSON")
@@ -89,17 +89,20 @@ func test_the_registry_and_mirror_list_the_seven_predicates() -> void:
 		var entry: Dictionary = raw
 		var raw_id := str(entry.get("id", ""))
 		ids.append(raw_id)
-		assert_eq(str(entry.get("scope", "")),
-			"store" if ["C-NHUB-01", "C-NHUB-02", "C-NHUB-03", "C-NHUB-04"].has(raw_id) else "copy",
-			"a predicate scope drifted")
+		var scope := "store"
+		if ["C-NHUB-05", "C-NHUB-06", "C-NHUB-07"].has(raw_id):
+			scope = "copy"
+		elif ["C-NHUB-08", "C-NHUB-09"].has(raw_id):
+			scope = "gate"
+		assert_eq(str(entry.get("scope", "")), scope, "a predicate scope drifted")
 		assert_eq(str(entry.get("owner", "")), "news", "a predicate owner drifted")
 		assert_eq(entry.get("tiers", []), ["A", "B"], "a predicate lost its tiers")
 	assert_eq(ids, ["C-NHUB-01", "C-NHUB-02", "C-NHUB-03", "C-NHUB-04", "C-NHUB-05",
-		"C-NHUB-06", "C-NHUB-07"], "the predicate ids drifted")
+		"C-NHUB-06", "C-NHUB-07", "C-NHUB-08", "C-NHUB-09"], "the predicate ids drifted")
 	var page := FileAccess.get_file_as_string("res://data/news_constraints.md")
 	for raw_id in ids:
 		assert_string_contains(page, str(raw_id), "%s missing from the mirror" % str(raw_id))
-	assert_eq(NewsConstraints.SCOPES, ["store", "copy"], "the oracle scopes drifted")
+	assert_eq(NewsConstraints.SCOPES, ["store", "copy", "gate"], "the oracle scopes drifted")
 	assert_true(NewsConstraints.DEFERRED.is_empty(), "the oracle defers an id")
 	_fresh("registry")
 	var report := NewsConstraints.scan("store")
@@ -335,3 +338,60 @@ func test_the_copy_oracle_passes_ingested_stories_with_full_sagas() -> void:
 	assert_true(NewsConstraints._bad_text("a  b"), "double spaces passed the bad token check")
 	assert_false(NewsConstraints._bad_text("A clean sentence."),
 		"a clean sentence failed the bad token check")
+
+
+func test_the_gate_oracle_catches_each_plant() -> void:
+	var season = _fresh("gate")
+	var save = season.save
+	var date := str(save.current_date())
+	PLDatabase.execute("DELETE FROM news_article;")
+	PLDatabase.execute("DELETE FROM news_article_entity;")
+	PLDatabase.execute("DELETE FROM league_interest;")
+	PLDatabase.execute("DELETE FROM player_interest;")
+	PLDatabase.execute("DELETE FROM interest_event;")
+	var world := NewsStore.ingest(_clean_payload(season, "gate|world", "C-B"))
+	assert_gt(world, 0, "the world story was refused")
+	var world_clean := bool(NewsConstraints.scan("gate",
+		{"stop": "", "badge": 0, "badge_label": ""}).get("ok", false))
+	assert_true(world_clean, "an unfollowed world story stopped CONTINUE")
+	PLDatabase.execute("INSERT OR IGNORE INTO league_interest (club_id) VALUES ('C-A');")
+	var id := NewsStore.ingest(_clean_payload(season, "gate|followed", "C-A"))
+	assert_gt(id, 0, "the followed story was refused")
+	var followed_stop := bool(NewsConstraints.scan("gate",
+		{"stop": "news", "badge": 1, "badge_label": "1"}).get("ok", false))
+	assert_true(followed_stop, "the followed story did not stop CONTINUE")
+	assert_true(_breached(NewsConstraints.scan("gate", {"continue_cleared": true}), "C-NHUB-08"),
+		"an uncleared unread source passed CONTINUE")
+	var auto_scan := NewsConstraints.scan("gate", {"auto": true, "stop": "news", "lens": "world"})
+	assert_true(_breached(auto_scan, "C-NHUB-08"),
+		"auto advance left the news stop off the Following lens")
+	assert_true(_breached(NewsConstraints.scan("gate", {"stop": "news", "badge": 0}), "C-NHUB-09"),
+		"a bad drawer badge passed")
+	NewsQuery.mark_followed_viewed(save, date)
+	assert_true(bool(NewsConstraints.scan("gate", {"continue_cleared": true, "stop": "",
+		"badge": 0, "badge_label": ""}).get("ok", false)), "the clean CONTINUE gate failed")
+	PLDatabase.execute("UPDATE news_article SET viewed = 0 WHERE id = ?;", [id])
+	var before := {}
+	for raw in PLDatabase.rows("SELECT * FROM news_article ORDER BY id;"):
+		before[int((raw as Dictionary).get("id", 0))] = (raw as Dictionary).duplicate(true)
+	NewsQuery.mark_viewed(save, id)
+	var after := {}
+	for raw in PLDatabase.rows("SELECT * FROM news_article ORDER BY id;"):
+		after[int((raw as Dictionary).get("id", 0))] = (raw as Dictionary).duplicate(true)
+	assert_true(bool(NewsConstraints.scan("gate", {"stop": "", "badge": 0, "badge_label": "",
+		"before": before, "after": after}).get("ok", false)), "the single clean open breached")
+	var two: Dictionary = after.duplicate(true)
+	two[world] = (two[world] as Dictionary).duplicate(true)
+	two[world]["viewed"] = 1
+	assert_true(_breached(NewsConstraints.scan("gate", {"before": before, "after": two}),
+		"C-NHUB-09"), "a multi-row change passed")
+	var bad: Dictionary = after.duplicate(true)
+	bad[id] = (bad[id] as Dictionary).duplicate(true)
+	bad[id]["category"] = "competitions"
+	assert_true(_breached(NewsConstraints.scan("gate", {"before": before, "after": bad}),
+		"C-NHUB-09"), "an open rewrote another column")
+	PLDatabase.execute("UPDATE news_article SET viewed = 2 WHERE id = ?;", [id])
+	assert_true(_breached(NewsConstraints.scan("gate"), "C-NHUB-09"), "a bad viewed flag passed")
+	PLDatabase.execute("UPDATE news_article SET viewed = 0 WHERE id = ?;", [id])
+	assert_true(_breached(NewsConstraints.scan("gate", {"stop": ""}), "C-NHUB-08"),
+		"a followable unread story disappeared from the stop")

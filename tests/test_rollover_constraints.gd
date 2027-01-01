@@ -733,7 +733,8 @@ func test_the_ai_promotion_plants_trip_the_ai_promotion_predicate() -> void:
 		"the clean promote scope reported a breach")
 	for name in ["ai_promotion_underage", "ai_promotion_age17_below_median",
 			"ai_promotion_false_shortage", "ai_promotion_past_shortage",
-			"ai_promotion_over_cap", "ai_graduation_weak_twenty_one"]:
+			"ai_promotion_stale_group_depth", "ai_promotion_over_cap",
+			"ai_graduation_weak_twenty_one"]:
 		var spec := TestPlants.plant(DEV_PLANT_PATH, name)
 		assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
 		var report := DevelopmentConstraints.scan("promote",

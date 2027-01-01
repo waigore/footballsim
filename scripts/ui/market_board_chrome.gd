@@ -18,6 +18,12 @@ static func text_at(label: Label, rect: Rect2, kind: String, item: Dictionary,
 	WikiText.style(label, role, false, ink)
 	label.add_theme_color_override("font_color", ink)
 	label.visible = true
+	var wrapped := bool(item.get("wrap", false)) and kind == "note"
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrapped \
+		else TextServer.AUTOWRAP_OFF
+	label.clip_text = not wrapped
+	if wrapped:
+		label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	var px: float = float(UiTypography.size(role))
 	var base: float = maxf(16.0 if kind == "title" else 14.0, ChromeRhythm.ascent(font, role))
 	var text := str(item.get("label", ""))
@@ -28,6 +34,12 @@ static func text_at(label: Label, rect: Rect2, kind: String, item: Dictionary,
 	var lead: float = EntityLabel.flag_at(label.get_parent(), 0,
 		Vector2(rect.position.x, rect.position.y + base - px * 1.15), px, flag)
 	EntityLabel.settle_flags(label.get_parent(), 1 if flag != null else 0)
+	if wrapped:
+		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		label.position = Vector2(rect.position.x + lead, rect.position.y)
+		label.size = Vector2(maxf(rect.size.x - lead, 0.0), rect.size.y)
+		label.text = text
+		return
 	WikiText.fill(label, text, Vector2(rect.position.x + lead, rect.position.y + base),
 		maxf(rect.size.x - lead, 0.0))
 
@@ -160,9 +172,10 @@ static func _card_lines(rect: Rect2, name_font: Font, mark_lead: float,
 			name_font, MarketBoardLayout.NAME_SIZE, MarketBoardLayout.NOTE_SIZE), "box": 0.0}
 	var name_box := ChromeRhythm.box_h(name_font, MarketBoardLayout.NAME_SIZE)
 	var note_box := ChromeRhythm.box_h(note_font, MarketBoardLayout.NOTE_SIZE)
+	var rationale_box := ChromeRhythm.box_h(note_font, UiTypography.size(&"caption"))
 	var room := maxf(rect.size.x - MarketBoardLayout.PAD_X * 2.0 - mark_lead, 1.0)
 	var box := float(WikiWrap.lines(note_font, rationale_text,
-		UiTypography.size(&"caption"), room)) * note_box
+		UiTypography.size(&"caption"), room)) * rationale_box
 	var span := name_box + ChromeRhythm.CLEAR + note_box + ChromeRhythm.CLEAR + box
 	var top := maxf((rect.size.y - span) * 0.5, MarketBoardLayout.PAD_Y)
 	var ascent_name := ChromeRhythm.ascent(name_font, MarketBoardLayout.NAME_SIZE)
@@ -181,11 +194,12 @@ static func _paint_card_rationale(card: Dictionary, rect: Rect2, note_font: Font
 	WikiText.style(rationale, &"caption", true, UiTheme.color(&"soft"))
 	rationale.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rationale.clip_text = false
-	rationale.text = text
+	rationale.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	rationale.position = Vector2(MarketBoardLayout.PAD_X + mark_lead,
 		float(lines[2]) - ChromeRhythm.ascent(note_font, MarketBoardLayout.NOTE_SIZE))
 	rationale.size = Vector2(maxf(rect.size.x - MarketBoardLayout.PAD_X * 2.0 - mark_lead, 0.0),
 		box)
+	rationale.text = text
 
 
 static func make_card(parent: Control, index: int) -> Dictionary:

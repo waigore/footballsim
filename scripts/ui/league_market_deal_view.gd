@@ -44,6 +44,7 @@ static func deal(screen: Object) -> Dictionary:
 	if not MarketRationaleCopy.valid(raw):
 		raw = ""
 	var compact := MarketRationaleCopy.compact(raw)
+	var pricing_reasons := MarketRationaleCopy.pricing_reason_line(raw, true)
 	var buyer_name := LeagueMarketView.club_name(buyer)
 	var view := {
 		"empty": false, "deal_id": deal_id, "deal": deal, "date": day,
@@ -72,10 +73,13 @@ static func deal(screen: Object) -> Dictionary:
 		"rationale_open": bool(panels.get("rationale", false)),
 		"briefing_rationale": "Why %s moved: %s." % [buyer_name, compact] \
 			if compact != "" else "",
+		"briefing_pricing": "Seller pricing: %s." % pricing_reasons \
+			if pricing_reasons != "" else "",
 		"notice": LeagueMarketNotice.current(screen, day),
 	}
 	view["can_act"] = LeagueDealSheet.can_show_strip(view)
 	view["briefing"] = MarketDealCopy.briefing(view)
+	view["news"] = _related_news(screen, deal_id, str(deal.get("war_id", "")))
 	return view
 
 
@@ -118,3 +122,13 @@ static func _cup_tied_note(deal: Dictionary) -> String:
 	if names.is_empty():
 		return ""
 	return "CUP-TIED · " + " · ".join(PackedStringArray(names))
+
+
+static func _related_news(screen: Object, deal_id: String, war_id: String) -> Array:
+	var save: LeagueSave = LeagueSave.current
+	var raw: Variant = screen.season
+	if raw is LeagueSeason:
+		save = (raw as LeagueSeason).save
+	if save == null:
+		return []
+	return NewsQuery.for_deal(save, deal_id, war_id)

@@ -22,6 +22,7 @@ static func finish_advance(screen: Object, job: LeagueBusyJob, from: String = ""
 	var target := str(screen.state.advance_target)
 	screen.state.advance_target = ""
 	LeagueMarketNotice.clear(screen)
+	LeagueNewsBadge.sync(screen)
 	var result: Dictionary = job.result if job.result is Dictionary else {}
 	if bool(result.get("complete", false)):
 		LeagueDoors.go(screen, screen.MODE_PODIUM)
@@ -58,7 +59,9 @@ static func settled_between(season: LeagueSeason, from: String, end: String) -> 
 
 
 static func continue_day(screen: Object) -> LeagueBusyJob:
-	if screen.mode == "interest_news" and screen.season != null:
+	if screen.season != null and (screen.mode == "interest_news" or screen.mode == LeagueScreen.MODE_NEWS_HUB):
+		if screen.mode == LeagueScreen.MODE_NEWS_HUB:
+			NewsQuery.mark_followed_viewed(screen.season.save, screen.season.save.current_date())
 		LeagueInterestEvent.mark_viewed(screen.season.save,
 			screen.season.save.current_date())
 	if screen.season == null or screen.season.finishing:
@@ -111,6 +114,7 @@ static func finish_auto(screen: Object, job: LeagueBusyJob) -> void:
 	LeagueMarketNotice.clear(screen)
 	var result: Dictionary = job.result if job.result is Dictionary else {}
 	screen.set_meta("busy_stop_ok", false)
+	LeagueNewsBadge.sync(screen)
 	var stop := str(result.get("stop", ""))
 	if bool(result.get("complete", false)) or stop == "podium":
 		LeagueDoors.go(screen, screen.MODE_PODIUM)
@@ -118,10 +122,12 @@ static func finish_auto(screen: Object, job: LeagueBusyJob) -> void:
 		screen.refresh()
 		return
 	if stop == "news":
-		if screen.poses.of("interest_news") != null:
-			LeagueDoors.go(screen, "interest_news")
 		screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
-		screen.refresh()
+		if screen.poses.of(LeagueScreen.MODE_NEWS_HUB) != null:
+			LeagueNewsDoors.open_hub(screen, {"lens": "following"})
+		elif screen.poses.of("interest_news") != null:
+			LeagueDoors.go(screen, "interest_news")
+			screen.refresh()
 		return
 	var pending: Array = result.get("pending", [])
 	if not pending.is_empty() and bool(result.get("play", false)):
@@ -137,6 +143,7 @@ static func finish_auto(screen: Object, job: LeagueBusyJob) -> void:
 
 static func finish_continue(screen: Object, job: LeagueBusyJob) -> void:
 	LeagueMarketNotice.clear(screen)
+	LeagueNewsBadge.sync(screen)
 	var result: Dictionary = job.result if job.result is Dictionary else {}
 	var played: Array = result.get("played", [])
 	if str(result.get("status", "")) == "complete" or bool(result.get("complete", false)):
@@ -193,7 +200,7 @@ static func seek_interest(screen: Object) -> bool:
 	if not LeagueInterest.active(save):
 		return false
 	var date := str(save.current_date())
-	if not LeagueInterestEvent.unviewed(save, date).is_empty():
+	if NewsQuery.has_unread(save, date):
 		return false
 	if not LeagueSeasonAdvance._attention(screen.season, date).is_empty():
 		return false

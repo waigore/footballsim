@@ -184,16 +184,18 @@ static func stats(rows: Array) -> void:
 	if rows.is_empty():
 		return
 	var sql := "INSERT INTO league_player_stat (player_id, competition_id, club_id, "
-	sql += "season_index, apps, goals, assists, yellow, red, summary_goals) SELECT "
+	sql += "season_index, apps, goals, assists, yellow, red, clean_sheets, summary_goals) SELECT "
 	sql += "json_extract(value,'$[0]'), json_extract(value,'$[1]'), "
 	sql += "json_extract(value,'$[2]'), json_extract(value,'$[3]'), "
 	sql += "json_extract(value,'$[4]'), json_extract(value,'$[5]'), "
-	sql += "json_extract(value,'$[6]'), 0, 0, json_extract(value,'$[7]') "
+	sql += "json_extract(value,'$[6]'), 0, 0, COALESCE(json_extract(value,'$[8]'), 0), "
+	sql += "json_extract(value,'$[7]') "
 	sql += "FROM json_each(?) WHERE true ON CONFLICT(player_id, competition_id, club_id) "
 	sql += "DO UPDATE SET season_index = excluded.season_index, "
 	sql += "apps = league_player_stat.apps + excluded.apps, "
 	sql += "goals = league_player_stat.goals + excluded.goals, "
 	sql += "assists = league_player_stat.assists + excluded.assists, "
+	sql += "clean_sheets = league_player_stat.clean_sheets + excluded.clean_sheets, "
 	sql += "summary_goals = league_player_stat.summary_goals + excluded.summary_goals;"
 	_write_json(sql, rows)
 

@@ -49,6 +49,20 @@
       "tiers": ["A", "B"],
       "scope": "copy",
       "owner": "news"
+    },
+    {
+      "id": "C-NHUB-08",
+      "text": "LeagueSeasonAdvance stops with stop \"news\" iff NewsQuery.has_unread(save, date) is true (unread followed-club/player articles or legacy unviewed interest_event rows); unfollowed world articles never stop CONTINUE; CONTINUE pressed on the NEWS hub marks followed alerts and legacy interest events read before advancing; finish_auto with stop \"news\" lands on MODE_NEWS_HUB with lens following.",
+      "tiers": ["A", "B"],
+      "scope": "gate",
+      "owner": "news"
+    },
+    {
+      "id": "C-NHUB-09",
+      "text": "Opening an article (news:open:<id>) sets only that article's viewed to 1 (never any other column or row); read/unread state survives save/load; LeagueNavStack restores news_filter and news_article_id so BACK returns to the same filtered hub; the drawer badge equals NewsQuery.unread_followed_count(save) (hidden at 0, 99+ at 100+).",
+      "tiers": ["A", "B"],
+      "scope": "gate",
+      "owner": "news"
     }
   ]
 }

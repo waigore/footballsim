@@ -2,10 +2,10 @@
 name: orc-daemon-monitor
 description: |-
   Start (or adopt) the local agent-orc daemon for Footballsim outside the agent
-  session via a systemd user unit, then run a report-only monitor that tells
-  the user what every orc agent is doing every 15 minutes. Use when the user
-  asks to start/launch/restart orc, start the orc daemon, monitor or watch the
-  orc agents, or get periodic orc status.
+  session via systemd on Linux or launchd on macOS, then run a report-only
+  monitor that tells the user what every orc agent is doing every 15 minutes.
+  Use when the user asks to start/launch/restart orc, start the orc daemon,
+  monitor or watch the orc agents, or get periodic orc status.
 
   Examples:
     - "start orc and monitor it" → start.sh, then 15-min tick loop
@@ -15,14 +15,14 @@ description: |-
 
 # Orc daemon monitor
 
-Two scripts, both honouring `ORC_REPO_ROOT` (default `~/footballsim/h`) and `ORC_HOME` (default `~/agent-orc`):
+Two scripts, both honouring `ORC_REPO_ROOT` and `ORC_HOME`. If unset, they use `~/footballsim/h` and `~/agent-orc` when those exist; otherwise the repo that contains this skill, and `~/Documents/GitHub/agent-orc` when that install exists.
 
 | Script | Does |
 |--------|------|
-| `scripts/start.sh` | Enables linger; adopts a running daemon (rewrites `.orc/agent-orc.pid`) or starts one as systemd user unit `agent-orc-<repo>`; exit 3 on stacked daemons |
+| `scripts/start.sh` | Adopts a running daemon (rewrites `.orc/agent-orc.pid`) or starts one outside the agent session: systemd user unit on Linux, launchd user agent on macOS. Exit 3 on stacked daemons |
 | `scripts/tick.sh [since]` | Read-only report: daemon, per-agent worktree progress, stale worktrees, filtered `orchestrator.log` since the last tick, load, PRs, issue labels |
 
-Paths below are relative to this skill folder.
+Paths below are relative to this skill folder. Both scripts run on Linux and macOS (`bash` 3.2+).
 
 ## 1. Start
 
@@ -66,4 +66,4 @@ Interpreting progress:
 
 ## Stop
 
-Kill the loop shell and its `sleep` child; the daemon keeps running. Stop the daemon only on request: `ORC_REPO_ROOT=… ~/agent-orc/orc-daemon.sh stop`.
+Kill the loop shell and its `sleep` child; the daemon keeps running. Stop the daemon only on request: `ORC_REPO_ROOT=… "$ORC_HOME/orc-daemon.sh" stop` (`ORC_HOME` defaults as above).
