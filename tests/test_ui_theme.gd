@@ -921,15 +921,27 @@ func test_the_picker_card_leads_with_the_full_club_name_and_falls_back() -> void
 		var text_w: float = name_font.get_string_size(card._name.text,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, heading_px).x
 		var total: float = flag.size.x + 8.0 + text_w
-		assert_almost_eq(flag.position.x + total * 0.5, card.size.x * 0.5, 0.01,
+		var lane_centre: float = PickerCard.INNER_LEFT + (card.size.x
+			- PickerCard.INNER_LEFT - PickerCard.INNER_RIGHT) * 0.5
+		assert_almost_eq(flag.position.x + total * 0.5, lane_centre, 0.01,
 			"the card flag and heading left the card centre")
+		var text_left: float = card._name.position.x \
+			+ (card._name.size.x - text_w) * 0.5
+		assert_almost_eq(text_left, flag.position.x + flag.size.x + 8.0, 0.01,
+			"the card heading flag overlapped the full club name")
+		assert_eq(card._name.vertical_alignment, VERTICAL_ALIGNMENT_TOP,
+			"the card heading centred its text box away from the cap line")
 	card.size = Vector2(120.0, 250.0)
 	card.show_team(team, 0, false, "ENG-MUN1")
 	assert_eq(card._name.text, "MUN",
 		"the narrow card did not promote the 3-letter code to the heading")
 	assert_false(card._abbr.visible, "the narrow card printed the 3-letter code twice")
 	assert_true(card._view.visible, "the narrow card lost its VIEW CLUB cue")
-	assert_lte(card._name.position.x, 15.0, "the narrow heading left the card lane")
+	assert_gte(card._name.position.x, PickerCard.INNER_LEFT - 0.01,
+		"the narrow heading left the card lane")
+	assert_lte(card._name.position.x + card._name.size.x,
+		card.size.x - PickerCard.INNER_RIGHT + 0.01,
+		"the narrow heading ran past the card lane")
 	card.queue_free()
 
 

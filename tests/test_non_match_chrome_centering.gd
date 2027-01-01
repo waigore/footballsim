@@ -2308,3 +2308,60 @@ func test_title_text_rows_place_flags_with_the_heading_helper() -> void:
 	assert_true(stale == null or not stale.visible,
 		"a title row without a club kept a stale flag")
 	holder.queue_free()
+
+
+func test_market_board_rows_keep_one_flag_slot_per_text_row() -> void:
+	_sync(PROFILES[0])
+	var view := {
+		"date": "2026-07-03", "touch": false, "club_id": "ENG-MUN1",
+		"club_name": "Manchester United", "query": "",
+		"shortlist": [{"manager_id": "MGR-1", "name": "A. One", "fit": 0.9, "blocked": false}],
+		"unemployed": [{"manager_id": "MGR-2", "name": "B. Two", "line": "REP 60"}],
+		"employed": [{"manager_id": "MGR-3", "name": "C. Three", "club_id": "ENG-X",
+			"club_name": "Ex FC"}],
+	}
+	var vp := Vector2(1600, 900)
+	var sheet := LeagueJobPickSheet.new()
+	var items: Array = sheet.layout(vp, view)
+	var board := sheet.body_board()
+	add_child(board)
+	sheet.settle(items, vp)
+	var title_flag := board.get_node_or_null("Flag0") as TextureRect
+	assert_not_null(title_flag, "the appoint sheet title lost its club flag")
+	assert_true(title_flag.visible, "a later caption row hid the appoint sheet title flag")
+	var title_label := board.get_node_or_null("Text0") as Label
+	assert_not_null(title_label, "the appoint sheet lost its title row")
+	assert_almost_eq(title_label.position.x,
+		title_flag.position.x + title_flag.size.x + 8.0, 0.01,
+		"the appoint sheet title flag no longer sets the title indent")
+	var visible_flags := 0
+	for child in board.get_children():
+		if child is TextureRect and child.has_meta("entity_flag") \
+				and (child as Control).visible:
+			visible_flags += 1
+	assert_eq(visible_flags, 1, "a caption row kept a stray club flag")
+	board.queue_free()
+	var two_row := MarketBoard.new()
+	add_child(two_row)
+	two_row.settle([
+		{"rect": Rect2(24.0, 20.0, 400.0, 24.0), "kind": "title", "label": "CLUB A",
+			"flag": EntityLabel.flag("ENG")},
+		{"rect": Rect2(24.0, 48.0, 400.0, 20.0), "kind": "caption", "label": "SHORTLIST"},
+		{"rect": Rect2(24.0, 76.0, 400.0, 24.0), "kind": "title", "label": "CLUB B",
+			"flag": EntityLabel.flag("ESP")},
+	], vp)
+	var first := two_row.get_node_or_null("Flag0") as TextureRect
+	var second := two_row.get_node_or_null("Flag2") as TextureRect
+	assert_true(first != null and first.visible,
+		"the first flagged title row lost its club flag")
+	assert_true(second != null and second.visible,
+		"the second flagged title row lost its club flag")
+	var subhead := UiTypography.font(&"subhead")
+	var heading_px: int = UiTypography.size(&"subhead")
+	var base: float = maxf(16.0, ChromeRhythm.ascent(subhead, &"subhead"))
+	var cap: float = subhead.get_ascent(heading_px)
+	assert_almost_eq(first.position.y + first.size.y * 0.5, 20.0 + base - cap * 0.5,
+		0.01, "the first title flag left its cap box")
+	assert_almost_eq(second.position.y + second.size.y * 0.5, 76.0 + base - cap * 0.5,
+		0.01, "the second title flag left its cap box")
+	two_row.queue_free()

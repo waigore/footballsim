@@ -123,28 +123,27 @@ func settle() -> void:
 	_meta.visible = show_meta
 	_view.visible = true
 	var y: float = region_top + maxf((region_h - needed) * 0.5, 0.0)
-	var centre: float = w * 0.5
+	var centre: float = INNER_LEFT + lane * 0.5
 	var name_ascent: float = name_font.get_ascent(sizes.x)
 	var name_base: float = y + name_ascent
-	_place_centred(_name, Vector2(INNER_LEFT, name_base - name_ascent),
-		Vector2(lane, float(sizes.x) * 1.4))
 	var text_w: float = _w(name_font, _name.text, sizes.x)
 	var flag_adv: float = EntityLabel.heading_flag_advance(float(sizes.x), flag)
+	_place_centred(_name, Vector2(INNER_LEFT + flag_adv, y),
+		Vector2(maxf(lane - flag_adv, 0.0), float(sizes.x) * 1.4))
 	EntityLabel.heading_flag_at(self, 0, centre - (flag_adv + text_w) * 0.5,
 		name_base, name_font, float(sizes.x), flag)
 	y += name_h + ChromeRhythm.ROW_PAD
 	if show_code:
-		_place_centred(_abbr, Vector2(INNER_LEFT, y + code_font.get_ascent(sizes.y)),
-			Vector2(lane, float(sizes.y) * 1.4))
+		_place_centred(_abbr, Vector2(INNER_LEFT, y), Vector2(lane, float(sizes.y) * 1.4))
 		y += code_h + ChromeRhythm.ROW_PAD
 	if show_nick:
 		var nick_px: int = UiTypography.size(NICK_ROLE)
-		_place_centred(_nick, Vector2(INNER_LEFT, y + nick_font.get_ascent(nick_px)),
+		_place_centred(_nick, Vector2(INNER_LEFT, y),
 			Vector2(lane, float(nick_px) * 1.4))
 		y += nick_h + ChromeRhythm.ROW_PAD
 	if show_meta:
 		var meta_px: int = UiTypography.size(META_ROLE)
-		_place_centred(_meta, Vector2(INNER_LEFT, y + meta_font.get_ascent(meta_px)),
+		_place_centred(_meta, Vector2(INNER_LEFT, y),
 			Vector2(lane, float(meta_px) * 1.4))
 	_place(_view, META_ROLE, w, footer_base)
 	_place_side(_side, META_ROLE, w)
@@ -236,7 +235,7 @@ func _label(node_name: String, role: StringName) -> Label:
 	var label := Label.new()
 	label.name = node_name
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	label.clip_text = true
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UiTypography.apply(label, role)
