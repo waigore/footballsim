@@ -1,6 +1,24 @@
 class_name LeaguePlaceDoors
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"place:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"place:done:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"place:fin:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"place:league:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"place:ov:": {"category": "god", "scope": "world", "sim_entry": ["LeagueSeasonBoot.begin_create"], "god_coupled": false},
+	"place:pick:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"place:picker": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"place:picker:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"place:reset:": {"category": "god", "scope": "world", "sim_entry": ["LeagueSeasonBoot.begin_create"], "god_coupled": false},
+	"place:search": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"place:skip": {"category": "god", "scope": "world", "sim_entry": ["LeagueSeasonBoot.begin_create"], "god_coupled": false},
+	"place:swap:": {"category": "god", "scope": "world", "sim_entry": ["LeagueSeasonBoot.begin_create"], "god_coupled": false},
+	"place:tab:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"place:undo:": {"category": "god", "scope": "world", "sim_entry": ["LeagueSeasonBoot.begin_create"], "god_coupled": false},
+}
+
+
 
 const PREFIX := "place:"
 const NEED_PICK := "Choose a custom club first, then the club it replaces."

@@ -1,6 +1,12 @@
 class_name LeagueContinentalDoors
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"comp:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"tab:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 static func save_of(screen: Object) -> LeagueSave:
 	if screen.season == null:

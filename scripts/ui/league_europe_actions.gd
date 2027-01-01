@@ -1,6 +1,16 @@
 class_name LeagueEuropeActions
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"europe:comp:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"europe:draw:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"europe:draw:open": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"europe:draw:skip": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"europe:round:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"europe:tab:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 const STEP := 0.24
 

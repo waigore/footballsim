@@ -1,6 +1,17 @@
 class_name LeagueDoors
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"advance_date": {"category": "all", "scope": "world", "sim_entry": ["LeagueSeasonAdvance.to_date"], "god_coupled": false},
+	"back": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"continue": {"category": "all", "scope": "world", "sim_entry": ["LeagueSeasonAdvance.begin", "LeagueSeasonAdvance.auto"], "god_coupled": false},
+	"create": {"category": "god", "scope": "world", "sim_entry": ["LeagueSeasonBoot.begin_create"], "god_coupled": false},
+	"delete_no": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"delete_yes": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"place:ov:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 const PAGE := 0.9
 

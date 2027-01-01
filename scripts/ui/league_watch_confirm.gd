@@ -1,6 +1,14 @@
 class_name LeagueWatchConfirm
 extends LeagueWatchConfirmLayout
 
+const ACTION_AUTHORITY := {
+	"watch:cancel": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"watch:club:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"watch:confirm": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"watch:match": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 func _init() -> void:
 	name = "WatchConfirm"

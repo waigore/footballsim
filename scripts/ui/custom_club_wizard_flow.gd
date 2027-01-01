@@ -1,6 +1,16 @@
 class_name CustomClubWizardFlow
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"act:add": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"back": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"next": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"prev": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"save": {"category": "god", "scope": "world", "sim_entry": ["CustomClubStore.write"], "god_coupled": false},
+	"step:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 var shell = null
 var wizard: CustomClubWizard = null
 var screen_id := AppShell.SCREEN_CLUB_EDIT

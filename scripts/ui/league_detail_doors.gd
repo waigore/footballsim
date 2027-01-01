@@ -1,6 +1,17 @@
 class_name LeagueDetailDoors
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"detail:cancel:": {"category": "god", "scope": "world", "sim_entry": ["SimulationDetail.cancel_nation"], "god_coupled": false},
+	"detail:cancelall": {"category": "god", "scope": "world", "sim_entry": ["SimulationDetail.cancel_all"], "god_coupled": false},
+	"detail:floor:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"detail:fold:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"detail:open": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"wlist:close": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"wpick:": {"category": "god", "scope": "world", "sim_entry": ["SimulationDetail.queue_nation_floor"], "god_coupled": false},
+}
+
+
 
 static var ROUTES := {
 	"detail:open": Callable(LeagueDetailDoors, "open"),

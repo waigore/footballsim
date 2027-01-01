@@ -1,6 +1,11 @@
 class_name LeagueCompDoors
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"comp:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 const PREFIX := "comp:"
 

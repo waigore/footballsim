@@ -1,6 +1,20 @@
 class_name CustomClubsFlow
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"back": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"bad:": {"category": "god", "scope": "world", "sim_entry": ["CustomClubStore.delete_file"], "god_coupled": false},
+	"banner:dismiss": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"cancel": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"confirm:club": {"category": "god", "scope": "world", "sim_entry": ["CustomClubStore.delete"], "god_coupled": false},
+	"confirm:file": {"category": "god", "scope": "world", "sim_entry": ["CustomClubStore.delete_file"], "god_coupled": false},
+	"del:": {"category": "god", "scope": "world", "sim_entry": ["CustomClubStore.delete"], "god_coupled": false},
+	"dup:": {"category": "god", "scope": "world", "sim_entry": ["CustomClubStore.duplicate_club"], "god_coupled": false},
+	"edit:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"new": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 const CONFIRM_ACTION := "custom_club"
 const NAMED_SAVES := 3
 const DRAG_SLOP := 6.0

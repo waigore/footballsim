@@ -1,6 +1,15 @@
 class_name PreMatchScreen
 extends Control
 
+const ACTION_AUTHORITY := {
+	"back": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"club:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"kick": {"category": "all", "scope": "world", "sim_entry": ["MatchEngine._init"], "god_coupled": false},
+	"player:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"skip": {"category": "all", "scope": "world", "sim_entry": ["LeagueSeasonWatch.settle_as_auto"], "god_coupled": false},
+}
+
+
 signal kick_off
 signal cancelled
 signal skipped
