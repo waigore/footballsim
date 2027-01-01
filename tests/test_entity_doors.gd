@@ -4,6 +4,21 @@ extends GdToolsTest
 const DESKTOP := Vector2(1600, 900)
 const PHONE := Vector2(391, 844)
 
+var DOORS_CACHE := TestScratch.dir("cache_test_entity_doors")
+
+
+func before_all() -> void:
+	PLDatabase.cache_dir = DOORS_CACHE
+	TestScratch.clear(DOORS_CACHE)
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
+func after_all() -> void:
+	PLDatabase.reset()
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	TestScratch.clear(DOORS_CACHE)
+
 
 func test_every_seeded_country_ships_a_flag() -> void:
 	var parsed: Variant = JSON.parse_string(

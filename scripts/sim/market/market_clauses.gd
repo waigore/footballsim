@@ -6,6 +6,8 @@ const SALT_PRESENCE := 53
 const SALT_MULTIPLIER := 54
 const MARKER_KEY := "clause_rule_from_rowid"
 
+static var _lists := {}
+
 
 static func price(player: Dictionary, club: Dictionary, start_date: String,
 		end_date: String, save_seed: int, potential: int = 0) -> int:
@@ -17,18 +19,19 @@ static func price(player: Dictionary, club: Dictionary, start_date: String,
 	var ovr := int(player.get("ovr", 0))
 	var age := int(player.get("age", 0))
 	var pot := potential if potential > 0 else ovr
-	var valuation := MarketValuation.value(player, {"end_date": end_date}, start_date)
-	var ask := MarketRules.number("clause", "ask_multiple", 1.5)
-	var ceiling := MarketRules.number("clause", "max_multiple", 2.0)
+	var valuation := MarketValuation.value(player, {"end_date": end_date}, start_date, pot)
+	var rule := MarketRules.section("clause")
+	var ask := float(rule.get("ask_multiple", 1.5))
+	var ceiling := float(rule.get("max_multiple", 2.0))
 	var multiplier := ask + MarketSeed.unit(save_seed, key, SALT_MULTIPLIER) * (ceiling - ask)
-	if age > 0 and age <= MarketRules.count("clause", "prospect_max_age", 21) \
-			and pot >= ovr + MarketRules.count("clause", "prospect_pot_gap", 4):
-		multiplier = minf(multiplier + MarketRules.number("clause", "prospect_bonus", 0.25),
-			MarketRules.number("clause", "prospect_cap", 2.25))
+	if age > 0 and age <= int(rule.get("prospect_max_age", 21)) \
+			and pot >= ovr + int(rule.get("prospect_pot_gap", 4)):
+		multiplier = minf(multiplier + float(rule.get("prospect_bonus", 0.25)),
+			float(rule.get("prospect_cap", 2.25)))
 	var raw := float(valuation) * multiplier
 	var step := step_for(raw)
 	var rounded := int(round(raw / float(step))) * step
-	var base := maxi(rounded, MarketRules.count("clause", "floor", 100000))
+	var base := maxi(rounded, int(rule.get("floor", 100000)))
 	if valuation > 0:
 		var minimum := int(ceil(float(valuation) * ask / float(step))) * step
 		base = maxi(base, minimum)
@@ -36,17 +39,18 @@ static func price(player: Dictionary, club: Dictionary, start_date: String,
 
 
 static func mandatory_associations() -> Array:
-	return _associations("mandatory_associations")
+	return _associations("mandatory_associations").duplicate()
 
 
 static func prohibited_associations() -> Array:
-	return _associations("prohibited_associations")
+	return _associations("prohibited_associations").duplicate()
 
 
 static func override_associations(mandatory: Array, prohibited: Array) -> void:
 	var clause: Dictionary = MarketRules.section("clause")
 	clause["mandatory_associations"] = mandatory.duplicate()
 	clause["prohibited_associations"] = prohibited.duplicate()
+	_lists = {}
 
 
 static func floor_value() -> int:
@@ -75,7 +79,7 @@ static func holds(save_seed: int, player_id: String, start_date: String,
 		return false
 	if _associations("mandatory_associations").has(association):
 		return true
-	var share := MarketRules.number("clause", "optional_share", 0.2)
+	var share := float(MarketRules.section("clause").get("optional_share", 0.2))
 	return MarketSeed.unit(save_seed, "clause|%s|%s" % [player_id, start_date],
 		SALT_PRESENCE) < share
 
@@ -99,22 +103,26 @@ static func resolve_potential(ovr: int, development: int, extras: Variant = null
 
 
 static func step_for(amount: float) -> int:
-	var threshold := float(MarketRules.count("clause", "round_major_threshold", 1000000))
+	var rule: Dictionary = MarketRules.section("clause")
+	var threshold := float(rule.get("round_major_threshold", 1000000))
 	if float(amount) >= threshold:
-		return maxi(MarketRules.count("clause", "round_major", 100000), 1)
-	return maxi(MarketRules.count("clause", "round_minor", 10000), 1)
+		return maxi(int(rule.get("round_major", 100000)), 1)
+	return maxi(int(rule.get("round_minor", 10000)), 1)
 
 
 static func associations(key: String) -> Array:
-	return _associations(key)
+	return _associations(key).duplicate()
 
 
 static func _associations(key: String) -> Array:
+	if _lists.has(key):
+		return _lists[key]
 	var out: Array = []
 	var raw: Variant = MarketRules.section("clause").get(key, [])
 	if raw is Array:
 		for item in raw:
 			out.append(str(item))
+	_lists[key] = out
 	return out
 
 

@@ -46,32 +46,32 @@ func _init() -> void:
 func build() -> void:
 	_music_head_row = _row("MusicHead")
 	add_child(_music_head_row)
-	music_title = _label("MusicTitle", &"Band", 18, "MENU MUSIC", HORIZONTAL_ALIGNMENT_LEFT)
+	music_title = _label("MusicTitle", &"subhead", "MENU MUSIC", HORIZONTAL_ALIGNMENT_LEFT)
 	_music_head_row.add_child(music_title)
-	music_caption = _label("MusicCaption", &"Caption", 10, MUSIC_HINT, HORIZONTAL_ALIGNMENT_LEFT)
+	music_caption = _label("MusicCaption", &"caption", MUSIC_HINT, HORIZONTAL_ALIGNMENT_LEFT)
 	_music_head_row.add_child(music_caption)
-	music_value = _label("MusicValue", &"Gold", 26, "70%", HORIZONTAL_ALIGNMENT_RIGHT)
+	music_value = _label("MusicValue", &"title", "70%", HORIZONTAL_ALIGNMENT_RIGHT)
 	_music_head_row.add_child(music_value)
 
 	_music_row = _row("MusicRow")
 	add_child(_music_row)
-	minus = _door("-", 24)
+	minus = _door("-", &"title")
 	minus.custom_minimum_size = Vector2(ROW_H, ROW_H)
 	_music_row.add_child(minus)
 	slider = VolumeSlider.new()
 	_music_row.add_child(slider)
-	plus = _door("+", 24)
+	plus = _door("+", &"title")
 	plus.custom_minimum_size = Vector2(ROW_H, ROW_H)
 	_music_row.add_child(plus)
 
 	_ascale_row = _row("ScaleRow")
 	add_child(_ascale_row)
-	scale_low = _label("Zero", &"Caption", 10, "0", HORIZONTAL_ALIGNMENT_LEFT)
+	scale_low = _label("Zero", &"caption", "0", HORIZONTAL_ALIGNMENT_LEFT)
 	_ascale_row.add_child(scale_low)
-	scale_high = _label("Hundred", &"Caption", 10, "100", HORIZONTAL_ALIGNMENT_RIGHT)
+	scale_high = _label("Hundred", &"caption", "100", HORIZONTAL_ALIGNMENT_RIGHT)
 	_ascale_row.add_child(scale_high)
 
-	audio_hint = _label("AudioHint", &"Caption", 10, AUDIO_HINT, HORIZONTAL_ALIGNMENT_LEFT)
+	audio_hint = _label("AudioHint", &"caption", AUDIO_HINT, HORIZONTAL_ALIGNMENT_LEFT)
 	add_child(audio_hint)
 
 	_top_divider = _divider()
@@ -81,16 +81,16 @@ func build() -> void:
 
 	_hud_row = _row("HudRow")
 	add_child(_hud_row)
-	hud_title = _label("HudTitle", &"Band", 18, "MATCH HUD", HORIZONTAL_ALIGNMENT_LEFT)
+	hud_title = _label("HudTitle", &"subhead", "MATCH HUD", HORIZONTAL_ALIGNMENT_LEFT)
 	_hud_row.add_child(hud_title)
-	hud_hint = _label("HudHint", &"Caption", 10, HUD_ROW_HINT, HORIZONTAL_ALIGNMENT_LEFT)
+	hud_hint = _label("HudHint", &"caption", HUD_ROW_HINT, HORIZONTAL_ALIGNMENT_LEFT)
 	_hud_row.add_child(hud_hint)
 	switch = SwitchButton.new()
 	_hud_row.add_child(switch)
 
 	_mode_row = _row("ModeRow")
 	add_child(_mode_row)
-	mode_title = _label("ModeTitle", &"Band", 18, "MATCH VIEW", HORIZONTAL_ALIGNMENT_LEFT)
+	mode_title = _label("ModeTitle", &"subhead", "MATCH VIEW", HORIZONTAL_ALIGNMENT_LEFT)
 	_mode_row.add_child(mode_title)
 	for i in range(Prefs.MODES.size()):
 		var seg := SegmentButton.new()
@@ -102,7 +102,7 @@ func build() -> void:
 	add_child(_currency_divider)
 	_currency_row = _row("CurrencyRow")
 	add_child(_currency_row)
-	currency_title = _label("CurrencyTitle", &"Band", 18, "CURRENCY",
+	currency_title = _label("CurrencyTitle", &"subhead", "CURRENCY",
 		HORIZONTAL_ALIGNMENT_LEFT)
 	_currency_row.add_child(currency_title)
 	currency_codes = MarketCurrency.ordered_codes()
@@ -204,22 +204,21 @@ func _divider() -> ColorRect:
 	return line
 
 
-func _label(node_name: String, role: StringName, px: int, text: String = "",
+func _label(node_name: String, role: StringName, text: String = "",
 		align: int = HORIZONTAL_ALIGNMENT_CENTER) -> Label:
 	var label := Label.new()
 	label.name = node_name
-	label.theme_type_variation = role
 	label.text = text
 	label.horizontal_alignment = align
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.clip_text = true
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", px)
+	UiTypography.apply(label, role)
 	return label
 
 
-func _door(label: String, px: int) -> DoorButton:
+func _door(label: String, role: StringName) -> DoorButton:
 	var door := DoorButton.new()
 	door.text = label
-	door.add_theme_font_size_override("font_size", px)
+	UiTypography.apply(door, role)
 	return door

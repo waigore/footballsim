@@ -36,7 +36,7 @@ func _init() -> void:
 func _build() -> void:
 	_back = DoorButton.new()
 	_back.text = "‹  BACK"
-	_back.add_theme_font_size_override("font_size", 13)
+	UiTypography.apply(_back, &"body")
 	add_child(_back)
 
 	_rule = ColorRect.new()
@@ -47,13 +47,12 @@ func _build() -> void:
 
 	_title = Label.new()
 	_title.name = "Title"
-	_title.theme_type_variation = &"Band"
 	_title.text = "SETTINGS"
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_title.clip_text = true
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_title.add_theme_font_size_override("font_size", 38)
+	UiTypography.apply(_title, &"section")
 	add_child(_title)
 
 	card = SettingsCard.new()
@@ -107,7 +106,6 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	_back.size = Vector2(116.0, ROW_H)
 	var compact := vp.y < COMPACT_H
 	card.set_compact_captions(compact)
-	_title.add_theme_font_size_override("font_size", 30 if compact else 38)
 	var rule_w := 48.0 if compact else 54.0
 	_rule.size = Vector2(rule_w, 3.0)
 	_rule.position = Vector2(vp.x * 0.5 - rule_w * 0.5, vp.y * (0.135 if compact else 0.185))

@@ -16,9 +16,14 @@ const DENSITY_CASES := [
 
 var sheet := LeagueReportSheet.new()
 var strip := PlanRowStrip.new()
+var STORY_CACHE := TestScratch.dir("cache_test_matchday_storylines_ui")
 
 
 func before_all() -> void:
+	PLDatabase.cache_dir = STORY_CACHE
+	TestScratch.clear(STORY_CACHE)
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
 	add_child(sheet.report_layer())
 	add_child(strip)
 
@@ -28,6 +33,9 @@ func after_all() -> void:
 		sheet.board.queue_free()
 	if is_instance_valid(strip):
 		strip.queue_free()
+	PLDatabase.reset()
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	TestScratch.clear(STORY_CACHE)
 
 
 func after_each() -> void:

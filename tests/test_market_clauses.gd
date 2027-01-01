@@ -335,7 +335,7 @@ func test_the_clause_rule_price_is_deterministic_and_bounded() -> void:
 	var start := DATE
 	var end := "2029-08-19"
 	var player := _rule_player("band-1", 25, 80)
-	var valuation := MarketValuation.value(player, {"end_date": end}, start)
+	var valuation := MarketValuation.value(player, {"end_date": end}, start, 80)
 	assert_gt(valuation, 0, "the band fixture has no creation valuation")
 	var club := _rule_club("ESP")
 	var clause := MarketClauses.price(player, club, start, end, SEED, 80)
@@ -384,18 +384,24 @@ func test_the_clause_rule_prospect_bonus_boundaries_and_potential_order() -> voi
 	var base := MarketClauses.price(base_player, club, start, end, SEED, 82)
 	var prospect := MarketClauses.price(base_player, club, start, end, SEED, 86)
 	assert_gt(prospect, base, "an eligible U21 prospect got no premium")
-	var gap := _rule_player("prospect-1", 21, 82)
-	assert_eq(MarketClauses.price(gap, club, start, end, SEED, 85), base,
+	var gap_player := _rule_player("prospect-1", 21, 82)
+	var gap := MarketClauses.price(gap_player, club, start, end, SEED, 85)
+	assert_gt(gap, base, "a three-point gap lost its creation valuation premium")
+	assert_true(float(gap) <= float(MarketValuation.value(gap_player, {"end_date": end}, start, 85))
+		* MarketClauses.max_multiple() + float(MarketClauses.step_for(gap)),
 		"a three-point potential gap wrongly earned the prospect bonus")
 	var older := _rule_player("prospect-1", 22, 82)
-	assert_eq(MarketClauses.price(older, club, start, end, SEED, 86),
-		MarketClauses.price(older, club, start, end, SEED, 82),
+	var older_pot := MarketClauses.price(older, club, start, end, SEED, 86)
+	assert_gt(older_pot, MarketClauses.price(older, club, start, end, SEED, 82),
+		"an older player lost the creation valuation premium")
+	assert_true(float(older_pot) <= float(MarketValuation.value(older, {"end_date": end}, start, 86))
+		* MarketClauses.max_multiple() + float(MarketClauses.step_for(older_pot)),
 		"an older player wrongly earned the prospect bonus")
 	var unborn := _rule_player("prospect-1", 0, 82)
 	assert_eq(MarketClauses.price(unborn, club, start, end, SEED, 86),
 		MarketClauses.price(unborn, club, start, end, SEED, 82),
 		"a zero-age player wrongly earned the prospect bonus")
-	var valuation := MarketValuation.value(base_player, {"end_date": end}, start)
+	var valuation := MarketValuation.value(base_player, {"end_date": end}, start, 86)
 	var cap := MarketClauses.prospect_cap()
 	var step := MarketClauses.step_for(prospect)
 	assert_true(float(prospect) <= float(valuation) * cap + float(step),

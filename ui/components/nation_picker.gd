@@ -3,7 +3,7 @@ extends Control
 
 const SEARCH_H := NationPickerModel.SEARCH_H
 const GAP := NationPickerModel.GAP
-const TEXT_SIZE := 13
+const TEXT_SIZE := &"body"
 
 var rect := Rect2()
 var path := ""
@@ -36,8 +36,7 @@ func _build() -> void:
 	_query_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_query_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_query_label.clip_text = true
-	_query_label.add_theme_font_override("font", UiTheme.medium())
-	_query_label.add_theme_font_size_override("font_size", ChromeDensity.read_size(TEXT_SIZE))
+	UiTypography.apply(_query_label, TEXT_SIZE)
 	_band.add_child(_query_label)
 	_caret = ColorRect.new()
 	_caret.name = "Caret"
@@ -122,7 +121,7 @@ func _lay_band(query: String) -> void:
 	var font := UiTheme.medium()
 	if font != null:
 		text_w = font.get_string_size(_query_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			ChromeDensity.read_size(TEXT_SIZE)).x
+			UiTypography.size(TEXT_SIZE)).x
 	var caret_h := 17.0
 	_caret.position = Vector2(minf(10.0 + text_w + 1.0, maxf(size.x - 12.0, 10.0)),
 		(SEARCH_H - caret_h) * 0.5)

@@ -17,15 +17,14 @@ func _init() -> void:
 	focus_mode = Control.FOCUS_NONE
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
-	add_theme_font_size_override("font_size", 20)
+	UiTypography.apply(self, &"section")
 	_hint = Label.new()
 	_hint.name = "Hint"
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_hint.clip_text = true
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint.add_theme_font_override("font", UiTheme.medium())
-	_hint.add_theme_font_size_override("font_size", 10)
+	UiTypography.apply(_hint, &"caption")
 	add_child(_hint)
 
 
