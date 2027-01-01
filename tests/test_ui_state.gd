@@ -319,8 +319,8 @@ func test_every_paint_primitive_lifts_a_sub_floor_caption() -> void:
 		0.01, "UiChrome measured a lifted caption at its hairline size")
 	assert_gt(UiChrome.text_width(bold, "10/10", 13), UiChrome.text_width(bold, "10/10", 10),
 		"a comfortable caption was shrunk to the floor")
-	assert_eq(WikiChrome.text_size(8), ChromeDensity.MIN_READ,
-		"the encyclopedia kept a sub-floor caption")
+	assert_gte(UiTypography.resolve(&"caption"), ChromeDensity.MIN_READ,
+		"the encyclopedia caption role fell below the paint floor")
 
 func test_the_wordmark_measures_at_the_size_it_paints() -> void:
 	var bold: Font = UiChrome.fonts()["bold"]

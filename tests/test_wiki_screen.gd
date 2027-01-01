@@ -2533,10 +2533,10 @@ func _assert_nav_aligned(screen: WikiScreen, vp: Vector2, head: float) -> void:
 
 func test_the_non_compact_header_bands_clear_each_other() -> void:
 	var configs := [
-		[Vector2(1649.0, 900.0), false, 1.0, 168.0, 179.0],
-		[Vector2(1600.0, 900.0), false, 1.0, 168.0, 179.0],
+		[Vector2(1649.0, 900.0), false, 1.0, 168.0, 182.0],
+		[Vector2(1600.0, 900.0), false, 1.0, 168.0, 182.0],
 		[Vector2(1649.0, 900.0), false, 2.0, 168.0, 195.0],
-		[Vector2(411.0, 914.0), true, 1.0, 168.0, 207.0],
+		[Vector2(411.0, 914.0), true, 1.0, 168.0, 210.0],
 	]
 	for raw in configs:
 		var cfg: Array = raw
@@ -2589,8 +2589,8 @@ func test_the_non_compact_header_bands_clear_each_other() -> void:
 	var desk: Dictionary = WikiHeader.metrics(Vector2(1649.0, 900.0), false, false, false, true)
 	assert_almost_eq(float(desk["eyebrow_y"]), 62.0, 0.01, "the desktop eyebrow moved")
 	assert_almost_eq(float(desk["title_y"]), 106.0, 0.01, "the desktop title moved")
-	assert_almost_eq(float(desk["sub_y"]), 131.0, 0.01, "the desktop subtitle moved")
-	assert_almost_eq(float(desk["head"]), 179.0, 0.01, "the desktop depth-2 header moved")
+	assert_almost_eq(float(desk["sub_y"]), 133.0, 0.01, "the desktop subtitle moved")
+	assert_almost_eq(float(desk["head"]), 182.0, 0.01, "the desktop depth-2 header moved")
 
 
 func test_the_encyclopedia_header_paints_separate_bands_on_desktop() -> void:
@@ -2615,7 +2615,7 @@ func test_the_encyclopedia_header_paints_separate_bands_on_desktop() -> void:
 		wiki.push(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
 		WikiHeaderPaint.paint(wiki)
 		var m2: Dictionary = WikiHeader.metrics(vp, false, false, false, true)
-		var want_head: float = 179.0 if density == 1.0 else 195.0
+		var want_head: float = 182.0 if density == 1.0 else 195.0
 		assert_almost_eq(float(m2["head"]), want_head, 0.01,
 			"the depth-2 desktop header height moved at density %s" % density)
 		var doors: Array = _crumb_doors(wiki)
@@ -2642,7 +2642,7 @@ func test_the_portrait_touch_header_keeps_44_unit_crumb_pills() -> void:
 	assert_almost_eq(screen.design_vp().x, 411.0, 0.5, "the portrait viewport moved")
 	assert_false(WikiHeader.compact(screen), "the portrait phone fell into compact mode")
 	var m: Dictionary = WikiHeader.metrics(vp, false, true, false, true)
-	assert_almost_eq(float(m["head"]), 207.0, 0.01, "the portrait touch header moved")
+	assert_almost_eq(float(m["head"]), 210.0, 0.01, "the portrait touch header moved")
 	assert_almost_eq(float(m["crumb_h"]), 44.0, 0.01,
 		"the portrait touch crumb row is not 44 units")
 	_assert_header_bands(screen, vp, m, true)
@@ -2740,7 +2740,7 @@ func test_the_nav_band_picker_and_jump_start_under_the_measured_header() -> void
 	wiki.push(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
 	WikiHeaderPaint.paint(wiki)
 	var m: Dictionary = WikiHeader.metrics(vp, false, false, false, true)
-	assert_almost_eq(float(m["head"]), 179.0, 0.01, "the depth-2 header height moved")
+	assert_almost_eq(float(m["head"]), 182.0, 0.01, "the depth-2 header height moved")
 	_assert_nav_aligned(wiki, vp, float(m["head"]))
 	wiki.open(WikiModel.LEAGUE, "")
 	wiki.touch = false

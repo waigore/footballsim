@@ -147,10 +147,11 @@ static func paint_band(screen: Object, view: WikiChromeView, vp: Vector2) -> voi
 		Vector2(band.end.x, band.end.y - 0.5), Color(1.0, 1.0, 1.0, 0.12), 1.0)
 	var body_w: float = ResponsiveGrid.usable_width(vp)
 	var x0: float = ResponsiveGrid.MARGIN
+	var band_role: StringName = &"body"
 	var label: String = "SECTIONS · %s ▾" % str(rows[current_index(screen, rows)]["text"])
 	view.label(Vector2(x0, band.position.y + band.size.y * 0.64),
-		WikiChrome.fit(UiTheme.bold(), label, 11, maxf(body_w - 8.0, 20.0)), 11, true,
-		WikiChrome.TEXT if hovered else WikiChrome.DIM)
+		WikiChrome.fit(UiTypography.font(band_role), label, band_role, maxf(body_w - 8.0, 20.0)),
+		band_role, true, WikiChrome.TEXT if hovered else WikiChrome.DIM)
 	screen.buttons.append({"id": "jump:open", "rect": band})
 
 
@@ -164,6 +165,8 @@ func paint_list(screen: Object, view: WikiChromeView, vp: Vector2) -> void:
 	var usable: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 	WikiPickerChrome.paint_scrim_and_panel(view, vp, panel, UiChrome.C_PANEL, usable)
 	var hover: Vector2 = screen.mouse
+	var row_role: StringName = &"body"
+	var row_font: Font = UiTypography.font(row_role)
 	for raw in built["items"]:
 		var item: Dictionary = raw
 		var full: Rect2 = item["full"]
@@ -176,7 +179,7 @@ func paint_list(screen: Object, view: WikiChromeView, vp: Vector2) -> void:
 		if baseline < list.position.y + 2.0 or baseline > list.end.y:
 			continue
 		view.label(Vector2(list.position.x + 10.0, baseline),
-			WikiChrome.fit(UiTheme.bold(), str(item["text"]), 12, list.size.x - 20.0), 12, true,
+			WikiChrome.fit(row_font, str(item["text"]), row_role, list.size.x - 20.0), row_role, true,
 			WikiChrome.TEXT)
 	WikiPickerChrome.paint_track(view, panel.end.x - PAD + 2.0, list,
 		float(built["content_h"]), float(built["max_scroll"]), scroll)

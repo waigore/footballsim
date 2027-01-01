@@ -158,13 +158,14 @@ static func paint_bar(screen: Object, view: WikiChromeView, vp: Vector2) -> void
 		Color(0.012, 0.020, 0.026, 0.985))
 	var body_w: float = ResponsiveGrid.usable_width(vp)
 	var x0: float = ResponsiveGrid.MARGIN
-	var font: Font = UiTheme.bold()
+	var tab_role: StringName = &"body"
+	var tab_px := UiTypography.size(tab_role)
+	var font: Font = UiTypography.font(tab_role)
 	var widths: Array = []
 	var total := 0.0
 	for raw in tabs:
 		var label := str((raw as Dictionary).get("id", ""))
-		var w: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			ChromeDensity.read_size(11)).x + 28.0
+		var w: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, tab_px).x + 28.0
 		widths.append(w)
 		total += w
 	if total > body_w and total > 0.0:
@@ -189,7 +190,7 @@ static func paint_bar(screen: Object, view: WikiChromeView, vp: Vector2) -> void
 			view.fill(Rect2(rect.position.x, rect.end.y - 3.0, rect.size.x, 3.0), accent)
 		var ink: Color = accent if on else (WikiChrome.TEXT if hovered else WikiChrome.DIM)
 		view.text_center(rect.get_center().x, rect.position.y + rect.size.y * 0.64,
-			WikiChrome.fit(font, id, 11, w - 16.0), 11, true, ink)
+			WikiChrome.fit(font, id, tab_role, w - 16.0), tab_role, true, ink)
 		screen.buttons.append({"id": "tab:%s" % id, "rect": rect})
 		x += w
 	view.line(Vector2(x0, bar.end.y - 0.5), Vector2(x0 + body_w, bar.end.y - 0.5),

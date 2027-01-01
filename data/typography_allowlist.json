@@ -105,17 +105,8 @@
     "scripts/ui/table_row.gd": {"raw_size": 4, "bypass": 4, "unknown_role": 0, "scene_size": 0},
     "scripts/ui/ui_chrome.gd": {"raw_size": 0, "bypass": 3, "unknown_role": 0, "scene_size": 0},
     "scripts/ui/wiki_chart_layout.gd": {"raw_size": 1, "bypass": 0, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/wiki_chrome_view.gd": {"raw_size": 0, "bypass": 6, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/wiki_header.gd": {"raw_size": 6, "bypass": 0, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/wiki_header_crumbs.gd": {"raw_size": 6, "bypass": 0, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/wiki_jump.gd": {"raw_size": 2, "bypass": 0, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/wiki_page_strip.gd": {"raw_size": 1, "bypass": 1, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/wiki_picker_chrome.gd": {"raw_size": 1, "bypass": 0, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/wiki_radar_picker.gd": {"raw_size": 3, "bypass": 1, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/wiki_squad_picker_paint.gd": {"raw_size": 2, "bypass": 2, "unknown_role": 0, "scene_size": 0},
     "scripts/ui/wiki_stat_block.gd": {"raw_size": 1, "bypass": 0, "unknown_role": 0, "scene_size": 0},
     "scripts/ui/wiki_stat_cues.gd": {"raw_size": 1, "bypass": 0, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/wiki_tabs.gd": {"raw_size": 1, "bypass": 1, "unknown_role": 0, "scene_size": 0},
     "ui/components/confirm_sheet.gd": {"raw_size": 1, "bypass": 0, "unknown_role": 0, "scene_size": 0},
     "ui/components/europe_card.gd": {"raw_size": 1, "bypass": 0, "unknown_role": 0, "scene_size": 0},
     "ui/components/menu_door.gd": {"raw_size": 2, "bypass": 0, "unknown_role": 0, "scene_size": 0},
@@ -134,8 +125,7 @@
     "ui/components/wiki_row_chrome.gd": {"raw_size": 8, "bypass": 0, "unknown_role": 0, "scene_size": 0},
     "ui/components/wiki_row_grid.gd": {"raw_size": 2, "bypass": 0, "unknown_role": 0, "scene_size": 0},
     "ui/components/wiki_row_radar.gd": {"raw_size": 3, "bypass": 0, "unknown_role": 0, "scene_size": 0},
-    "ui/components/wiki_row_statcard.gd": {"raw_size": 2, "bypass": 0, "unknown_role": 0, "scene_size": 0},
-    "ui/components/wiki_strip_chip.gd": {"raw_size": 1, "bypass": 0, "unknown_role": 0, "scene_size": 0}
+    "ui/components/wiki_row_statcard.gd": {"raw_size": 2, "bypass": 0, "unknown_role": 0, "scene_size": 0}
   },
   "runtime_screens": ["custom-club-editor", "custom-clubs", "custom-competition-editor", "custom-competitions", "encyclopedia", "fixture-picker", "league-afc", "league-afc-stage", "league-calendar", "league-conmebol", "league-cups", "league-detail", "league-europe", "league-hub", "league-interest", "league-interest-news", "league-jobs", "league-jobs-pick", "league-networks", "league-news", "league-placement", "league-player-interest", "league-podium", "league-pulse", "league-rules", "league-setup", "league-stats", "league-system", "league-table", "league-transfers", "load-league", "main-menu", "match-hud", "match-hud-hidden", "match-report", "new-league", "pre-match", "quit-confirm", "settings"]
 }

@@ -33,12 +33,11 @@ static func _paint_presets(view: WikiChromeView, built: Dictionary, active: Stri
 		var ink: Color = UiTheme.color(&"gold") if on \
 			else (WikiChrome.TEXT if hovered else WikiChrome.DIM)
 		view.text_center(rect.get_center().x, rect.position.y + rect.size.y * 0.64,
-			name.to_upper(), 11, true, ink)
+			name.to_upper(), &"label", true, ink)
 
 
 static func _paint_rows(view: WikiChromeView, built: Dictionary, content: Rect2,
 		hover: Vector2) -> void:
-	var font: Font = UiTheme.bold()
 	for raw in built["items"]:
 		var item: Dictionary = raw
 		var full: Rect2 = item["full"]
@@ -49,40 +48,42 @@ static func _paint_rows(view: WikiChromeView, built: Dictionary, content: Rect2,
 			var title_baseline: float = full.position.y + full.size.y * 0.72
 			if title_baseline - 10.0 < content.position.y or title_baseline > content.end.y:
 				continue
-			var size: int = 11 if kind == "title" else 10
-			var title_ink: Color = UiTheme.color(&"gold") if kind == "title" \
-				else WikiChrome.DIM
+			var role: StringName = &"label" if kind == "title" else &"caption"
+			var ink: Color = UiTheme.color(&"gold") if kind == "title" else WikiChrome.DIM
 			view.label(Vector2(content.position.x, title_baseline),
-				WikiChrome.fit(font, str(item["text"]), size, content.size.x), size, true,
-				title_ink)
+				WikiChrome.fit(UiTypography.font(role), str(item["text"]), role, content.size.x),
+				role, true, ink)
 			continue
 		if full.has_point(hover) and content.has_point(hover):
 			view.fill(full.intersection(content), WikiRowPaint.chip(0.55))
-		_paint_option(view, item, full, content, font)
+		_paint_option(view, item, full, content)
 
 
-static func _paint_option(view: WikiChromeView, item: Dictionary, full: Rect2, content: Rect2,
-		font: Font) -> void:
+static func _paint_option(view: WikiChromeView, item: Dictionary, full: Rect2,
+		content: Rect2) -> void:
 	var baseline: float = full.position.y + full.size.y * 0.64
 	if baseline < content.position.y + 2.0 or baseline > content.end.y:
 		return
 	var pinned := bool(item.get("pinned", false))
 	var on := bool(item.get("on", false))
 	var right_text: String = "PINNED · ON" if pinned else ("[x]" if on else "[ ]")
+	var role: StringName = &"label"
+	var font: Font = UiTypography.font(role)
+	var px := UiTypography.size(role)
 	var right_w: float = font.get_string_size(right_text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-		ChromeDensity.read_size(11)).x + 14.0
+		px).x + 14.0
 	var room: float = maxf(content.size.x - 24.0 - right_w, 10.0)
-	var head := WikiChrome.fit(font, str(item["head"]), 11, room)
+	var head := WikiChrome.fit(font, str(item["head"]), role, room)
 	var head_ink: Color = WikiChrome.DIM if pinned else WikiChrome.TEXT
-	view.label(Vector2(content.position.x + 10.0, baseline), head, 11, true, head_ink)
+	view.label(Vector2(content.position.x + 10.0, baseline), head, role, true, head_ink)
 	var hint := str(item.get("hint", ""))
 	if hint != "":
-		var used: float = font.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			ChromeDensity.read_size(11)).x
+		var used: float = font.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		if used + 16.0 < room:
+			var sub_role: StringName = &"caption"
 			view.label(Vector2(content.position.x + 10.0 + used + 10.0, baseline),
-				WikiChrome.fit(UiTheme.medium(), hint, 9, room - used - 12.0), 9, false,
-				WikiChrome.DIM)
+				WikiChrome.fit(UiTypography.font(sub_role), hint, sub_role, room - used - 12.0),
+				sub_role, false, WikiChrome.DIM)
 	var state_ink: Color = UiTheme.color(&"gold") if on and not pinned else WikiChrome.DIM
-	view.text_right(content.position.x + content.size.x - 8.0, baseline, right_text, 11,
+	view.text_right(content.position.x + content.size.x - 8.0, baseline, right_text, role,
 		true, state_ink)
