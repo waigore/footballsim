@@ -75,7 +75,7 @@ static func draw(iso: String, round_id: String, source: String, slot_kind: Strin
 		places: Array, taken: Dictionary, league: String, competition_id: String,
 		cups: Dictionary = {}) -> Dictionary:
 	if source == "eps":
-		var holder := best_unentered(iso, taken)
+		var holder := best_unentered(iso, taken, places)
 		if holder == "":
 			return {}
 		return {"comp": competition_id, "round": round_id, "club": holder,
@@ -164,7 +164,14 @@ static func first(iso: String, places: Array, taken: Dictionary) -> String:
 	return ""
 
 
-static func best_unentered(iso: String, taken: Dictionary) -> String:
+static func best_unentered(iso: String, taken: Dictionary, places: Array = []) -> String:
+	for club_id in places:
+		var ranked := str(club_id)
+		if taken.has(ranked) or has_entry(ranked):
+			continue
+		if iso == "SUI" and not SwissCrossBorder.eligible(ranked):
+			continue
+		return ranked
 	var ids: Array = []
 	for row in PLDatabase.rows(
 			"SELECT id FROM club WHERE country = ? ORDER BY id;", [iso]):
@@ -184,7 +191,12 @@ static func best_unentered(iso: String, taken: Dictionary) -> String:
 static func strength(club_id: String) -> float:
 	var row := PLDatabase.row(
 		"SELECT AVG(ovr) AS s FROM player WHERE club_id = ? AND squad = 'starter';", [club_id])
-	return float(row.get("s", 0.0))
+	if row.get("s", null) != null:
+		return float(row["s"])
+	var top := PLDatabase.row(
+		"SELECT AVG(ovr) AS s FROM (SELECT ovr FROM player WHERE club_id = ?"
+		+ PlayerRoster.senior() + " ORDER BY ovr DESC LIMIT 11);", [club_id])
+	return float(top["s"]) if top.get("s", null) != null else 0.0
 
 
 static func has_entry(club_id: String) -> bool:

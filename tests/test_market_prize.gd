@@ -341,6 +341,43 @@ func test_prize_helpers_reject_empty_inputs() -> void:
 	assert_true(season != null, "the guard season was not created")
 
 
+func test_fast_only_guard_accepts_unknown_and_full_clubs() -> void:
+	var season = _season("Fast Only Guard")
+	assert_false(MarketPrize._fast_only_club("NO-SUCH-CLUB"),
+		"an unknown club was called fast-only")
+	var full := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1;").get("id", ""))
+	assert_false(MarketPrize._fast_only_club(full), "a full club was called fast-only")
+	season.save.detail_by["PL"] = "fast"
+	PLDatabase.execute("DELETE FROM club_finance WHERE club_id = ?;", [full])
+	assert_true(MarketPrize._fast_only_club(full),
+		"a fast club without a finance row was not guarded")
+
+
+func test_fast_only_club_without_finance_is_not_paid() -> void:
+	var season = _season("Fast Prize Skip")
+	var club := PLDatabase.row(
+		"SELECT * FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1;")
+	var funded := PLDatabase.row(
+		"SELECT * FROM club WHERE competition_id = 'PL' AND id <> ? ORDER BY id LIMIT 1;",
+		[str(club.get("id", ""))])
+	assert_true(not club.is_empty() and not funded.is_empty(), "no PL clubs were available")
+	PLDatabase.execute(
+		"INSERT INTO club_finance (club_id, cash) VALUES (?, 1000000) "
+		+ "ON CONFLICT(club_id) DO UPDATE SET cash = 1000000;",
+		[str(funded.get("id", ""))])
+	PLDatabase.execute("DELETE FROM club_finance WHERE club_id = ?;",
+		[str(club.get("id", ""))])
+	season.save.detail_by["PL"] = "fast"
+	var date := str(season.save.current_date())
+	assert_true(MarketPrize.pay(str(funded.get("id", "")), date, 40, "PL:fast-funded", 1),
+		"a fast club with a cash row was refused")
+	assert_false(MarketPrize.pay(str(club.get("id", "")), date, 40, "PL:fast-only", 1),
+		"a fast club with no cash row still received a prize")
+	assert_false(MarketPrize.paid(str(club.get("id", "")), "PL:fast-only", 1),
+		"the skipped prize still wrote a ledger row")
+
+
 func test_deferred_prizes_are_collected_and_discarded() -> void:
 	var season = _season("Deferred Prize")
 	var row := PLDatabase.row(

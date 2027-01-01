@@ -123,7 +123,7 @@ func test_every_track_reads_in_plain_english_without_raw_codes() -> void:
 		"squad_depth": "Squad depth needed · 5/6 midfielders (best 72)",
 		"quality_upgrade": "Quality upgrade · Midfielders best 72 vs league median 76",
 		"first_option": "First-option match · Affiliated parent club right",
-		"shed_target": "Listed target · Seller marked available (5/6 midfielders)",
+		"shed_target": "Listed target · Seller marked available · Buying club has 5 of 6 midfielders",
 		"dev_loan": "Development loan · Surplus U21 minutes",
 		"option_exercise": "Loan buy-out · Option exercised",
 		"free_agent_topup": "Free-agent cover · Matchday squad floor",
@@ -547,6 +547,91 @@ func test_interest_news_saga_context_and_cards_render_the_buyer_rationale() -> v
 	assert_false((legacy_node.get_node("Rationale") as Label).visible, "a legacy saga card showed a rationale label")
 	node.free()
 	legacy_node.free()
+
+
+func test_a_shed_target_attributes_the_depth_count_to_the_buyer() -> void:
+	var snap := _snapshot("shed_target")
+	var group: Dictionary = snap["buyer_group"]
+	group["depth"] = 6
+	group["required"] = 8
+	group["group"] = "DEF"
+	assert_eq(MarketRationaleCopy.compact(_raw_of(snap)),
+		"Listed target · Seller marked available · Buying club has 6 of 8 defenders",
+		"the shed target attached the buyer's depth to the seller")
+	var sections := MarketRationaleCopy.sections(_raw_of(snap))
+	var trigger_lines: Array = Array((sections[0] as Dictionary).get("lines", []))
+	assert_eq(trigger_lines, ["Listed target · Seller marked available"],
+		"the shed target trigger kept the buyer's depth count")
+	var buyer_lines: Array = (sections[2] as Dictionary).get("lines", [])
+	assert_true(str(buyer_lines[0]).contains("Depth 6/8"), "the buyer section lost its depth count")
+	group["required"] = 0
+	assert_eq(MarketRationaleCopy.compact(_raw_of(snap)),
+		"Listed target · Seller marked available", "a zero required printed 0 of 0")
+	group["required"] = 8
+	group["group"] = "UNKNOWN"
+	assert_eq(MarketRationaleCopy.compact(_raw_of(snap)),
+		"Listed target · Seller marked available · Buying club has 6 of 8 players",
+		"an unknown group lost the players fallback")
+	var legacy := "{\"v\":1,\"track\":\"shed_target\",\"player\":{\"pos\":\"CB\",\"group\":\"DEF\",\"age\":24,\"ovr\":74,\"pot\":82,\"value\":12000000,\"ask\":0,\"listed\":true},\"buyer_group\":{\"group\":\"DEF\",\"depth\":6,\"required\":8,\"best_ovr\":78,\"league_median\":78,\"severity\":0.1,\"incumbents\":[]},\"finance\":{\"budget_before\":40000000,\"fee\":5500000,\"budget_share_pct\":14,\"wage_room_before\":6240000,\"weekly_wage\":80000}}"
+	assert_eq(MarketRationaleCopy.compact(legacy),
+		"Listed target · Seller marked available · Buying club has 6 of 8 defenders",
+		"a legacy v1 shed target rendered the old wording")
+	assert_eq(Array(MarketRationaleCopy.sections(legacy)[0]["lines"]),
+		["Listed target · Seller marked available"],
+		"a legacy v1 shed target trigger kept the count")
+
+
+func test_a_shed_target_surface_copy_names_the_buying_club() -> void:
+	var season = _fresh("shed_surface_copy")
+	var seller := _club(0)
+	var buyer := _club(1)
+	var player := _player_at(seller)
+	var raw := _raw("shed_target", buyer, player, 6_000_000)
+	var expected := MarketRationaleCopy.compact(raw)
+	assert_true(expected.begins_with("Listed target · Seller marked available · Buying club has "),
+		"the shed target copy lost the buyer attribution")
+	var opened_war := MarketWars.open(season.save, buyer, player, _terms(player, 6_000_000, raw), DATE)
+	assert_true(bool(opened_war.get("ok", false)), "the shed target probe war did not open")
+	var war_id := str(opened_war.get("war", ""))
+	var bid_id := str(MarketWarRecords.active_bid(war_id, buyer).get("id", ""))
+	var screen := TestRationaleScreen.new(season)
+	screen.war_id = war_id
+	var view := LeagueMarketWarView.war(screen)
+	var sheet := LeagueWarSheet.new()
+	var items: Array = sheet.layout(Vector2(1600, 900), view)
+	var bubble := _bubble(items, bid_id)
+	assert_eq(str(bubble.get("rationale", "")), expected, "the bid bubble lost the buyer attribution")
+	var rest_view := view.duplicate(true)
+	(rest_view["rest"] as Array).append((rest_view["bids"] as Array)[0])
+	rest_view["more"] = true
+	var rest_items: Array = sheet.layout(Vector2(1600, 900), rest_view)
+	var bid_rows := _items_of(rest_items, "bid")
+	assert_gte(bid_rows.size(), 1, "the sheet lost its ALL BIDS rows")
+	assert_eq(str((bid_rows[0] as Dictionary).get("rationale", "")), expected,
+		"the ALL BIDS row lost the buyer attribution")
+	PLDatabase.execute("UPDATE market_war SET state = 'settled', winner_bid_id = ? WHERE id = ?;",
+		[bid_id, war_id])
+	PLDatabase.execute("UPDATE market_bid SET state = 'won' WHERE id = ?;", [bid_id])
+	var outcome_view := LeagueMarketWarView.war(screen)
+	assert_eq(str(outcome_view.get("outcome_rationale", "")), expected,
+		"the settled outcome lost the buyer attribution")
+	var deal_id := TestRationaleScreen.sign_deal(season.save, seller, buyer, player, raw, DATE)
+	assert_true(deal_id != "", "the shed target probe deal did not sign")
+	var deal_screen := TestRationaleScreen.new(season)
+	deal_screen.deal_id = deal_id
+	var deal_view := LeagueMarketDealView.deal(deal_screen)
+	assert_true(str(deal_view.get("briefing_rationale", "")).ends_with(expected + "."),
+		"the deal briefing lost the buyer attribution")
+	var context := {"deals": {}, "wars": {war_id: {"from_club_id": seller, "buyer_id": buyer,
+		"resolved_player_id": player, "rationale": raw}},
+		"clubs": {seller: "Real Betis", buyer: "Liverpool"}, "players": {player: "Natan"}}
+	var rows := [{"id": 1, "club_id": buyer, "other_club_id": seller, "player_id": player,
+		"club_name": "Liverpool", "other_name": "Real Betis", "player_name": "Natan",
+		"subkind": "signed", "date": DATE, "payload": "{\"detail\":\"\"}", "viewed": 0}]
+	var cards := LeagueInterestNewsSagas.build({"war|%s" % war_id: rows}, context)
+	assert_eq(cards.size(), 1, "the shed target saga builder lost the card")
+	assert_eq(str((cards[0] as Dictionary).get("rationale", "")), expected,
+		"the news saga card lost the buyer attribution")
 
 
 func test_the_scouting_panel_renders_four_sections_as_controls() -> void:
