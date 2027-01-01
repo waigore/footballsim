@@ -25,7 +25,13 @@ except ModuleNotFoundError:
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST_REL = "tools/e2e/e2e_manifest.toml"
 E2E_DIR_REL = "tools/e2e"
+TIER3_REL = ".github/workflows/tier3.yml"
 VALID_TIERS = frozenset({"pr", "pr_scoped_and_tier2", "tier2"})
+NIGHTLY_TIERS = frozenset({"pr_scoped_and_tier2", "tier2"})
+SHARED_HELPERS = (
+    "tools/e2e/e2e_runtime_gate.gd",
+    "tools/e2e/e2e_scratch.gd",
+)
 BLANKET_GLOBS = frozenset({"*", "**", "**/*", "scripts/**", "scripts/sim/**", "tools/**"})
 EXTENDS_SCENETREE_RE = re.compile(r"(?m)^\s*extends\s+SceneTree\b")
 
@@ -116,9 +122,60 @@ def validate_manifest(root: Path, manifest_path: Path) -> list[str]:
             if not _glob_matches_any(root, pat):
                 problems.append(f"{label}: path glob matches 0 files: {pat!r}")
 
+        if tier in NIGHTLY_TIERS:
+            normalized = {str(p).strip().replace("\\", "/") for p in paths}
+            for helper in SHARED_HELPERS:
+                if helper not in normalized:
+                    problems.append(
+                        f"{label}: tier2 entry must list shared helper {helper!r} in paths"
+                    )
+
     for missing in sorted(discovered - registered_scripts):
         problems.append(f"{missing}: SceneTree E2E script is not registered in {MANIFEST_REL}")
 
+    return problems
+
+
+def nightly_job_block(text: str) -> str:
+    """Return the e2e-nightly job block of tier3.yml (two-space indented job)."""
+    lines = text.splitlines()
+    start = -1
+    for idx, line in enumerate(lines):
+        if line.strip() == "e2e-nightly:" and line.startswith("  "):
+            start = idx
+            break
+    if start < 0:
+        return ""
+    out = [lines[start]]
+    for line in lines[start + 1:]:
+        if line.startswith("  ") and not line.startswith("   ") and line.strip() \
+                and not line.strip().startswith("#"):
+            break
+        out.append(line)
+    return "\n".join(out)
+
+
+def validate_tier3(root: Path) -> list[str]:
+    """Fail-closed: nightly E2E must be manifest-driven so no leg is omitted."""
+    path = root / TIER3_REL
+    if not path.is_file():
+        return [f"{TIER3_REL}: workflow missing"]
+    text = path.read_text(encoding="utf-8", errors="ignore")
+    block = nightly_job_block(text)
+    if not block:
+        return [f"{TIER3_REL}: e2e-nightly job missing"]
+    problems: list[str] = []
+    for token in ("select_e2e.py", "--tier tier2", "--all"):
+        if token not in text:
+            problems.append(f"{TIER3_REL}: nightly E2E must run the manifest ({token} missing)")
+    if "fromJSON(" not in block:
+        problems.append(
+            f"{TIER3_REL}: e2e-nightly matrix must come from the manifest (fromJSON missing)"
+        )
+    if re.search(r"(?m)^\s*(?:-\s*)?script:\s*tools/e2e/", block):
+        problems.append(
+            f"{TIER3_REL}: e2e-nightly hard-codes a leg; nightly legs must come from the manifest"
+        )
     return problems
 
 
@@ -131,6 +188,21 @@ def self_test() -> int:
         (root / "scripts/sim/x/foo.gd").write_text("extends RefCounted\n", encoding="utf-8")
         (root / "tools/e2e/ok.gd").write_text("extends SceneTree\n", encoding="utf-8")
         (root / "tools/e2e/unreg.gd").write_text("extends SceneTree\n", encoding="utf-8")
+        (root / "tools/e2e/e2e_runtime_gate.gd").write_text("extends RefCounted\n", encoding="utf-8")
+        (root / "tools/e2e/e2e_scratch.gd").write_text("extends RefCounted\n", encoding="utf-8")
+        wf_dir = root / ".github/workflows"
+        wf_dir.mkdir(parents=True)
+        (wf_dir / "tier3.yml").write_text(
+            "jobs:\n"
+            "  e2e-plan:\n"
+            "    steps:\n"
+            "      - run: python tools/ci/select_e2e.py --tier tier2 --all --format matrix\n"
+            "  e2e-nightly:\n"
+            "    strategy:\n"
+            "      matrix:\n"
+            "        include: ${{ fromJSON(needs.e2e-plan.outputs.matrix) }}\n",
+            encoding="utf-8",
+        )
         mpath = root / "tools/e2e/e2e_manifest.toml"
         mpath.write_text(
             '[[e2e]]\n'
@@ -161,6 +233,33 @@ def self_test() -> int:
         if clean:
             problems.append(f"self-test clean manifest failed: {clean}")
 
+        mpath.write_text(
+            '[[e2e]]\n'
+            'name = "night"\n'
+            'script = "tools/e2e/ok.gd"\n'
+            'tier = "tier2"\n'
+            'budget_seconds = 60\n'
+            'paths = ["scripts/sim/x/**"]\n',
+            encoding="utf-8",
+        )
+        helper_errs = "\n".join(validate_manifest(root, mpath))
+        if "shared helper" not in helper_errs:
+            problems.append(f"self-test missed shared-helper rule: {helper_errs}")
+
+        (wf_dir / "tier3.yml").write_text(
+            "jobs:\n"
+            "  e2e-nightly:\n"
+            "    strategy:\n"
+            "      matrix:\n"
+            "        include:\n"
+            "          - script: tools/e2e/ok.gd\n",
+            encoding="utf-8",
+        )
+        tier3_errs = "\n".join(validate_tier3(root))
+        for token in ("hard-codes a leg", "select_e2e.py", "fromJSON"):
+            if token not in tier3_errs:
+                problems.append(f"self-test missed tier3 {token!r}: {tier3_errs}")
+
     if problems:
         print("lint-e2e-manifest self-test FAILED:", file=sys.stderr)
         for line in problems:
@@ -177,7 +276,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.self_test:
         return self_test()
     manifest_path = ROOT / MANIFEST_REL
-    problems = validate_manifest(ROOT, manifest_path)
+    problems = validate_manifest(ROOT, manifest_path) + validate_tier3(ROOT)
     if problems:
         print(f"e2e-manifest FAIL ({len(problems)} error(s)):", file=sys.stderr)
         for line in problems:

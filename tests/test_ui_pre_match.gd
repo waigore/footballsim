@@ -821,3 +821,13 @@ func test_a_club_header_is_a_band_tall_tap_and_hold_target_that_tints_when_follo
 		"an unfollowed club kept the gold tint")
 	screen.interest.season_of = prior
 
+
+func test_the_interest_marks_read_the_model_snapshot() -> void:
+	screen.setup(PreMatchModel.build("ENG-MUN1", "ENG-MCI1", {}, null))
+	screen.view["followed_clubs"] = ["ENG-MUN1"]
+	screen.view["starred_players"] = ["ENG-MUN1-P1"]
+	assert_eq(screen.followed_clubs(), {"ENG-MUN1": true},
+		"the followed clubs snapshot was not honoured")
+	assert_eq(screen.starred(), {"ENG-MUN1-P1": true},
+		"the starred players snapshot was not honoured")
+

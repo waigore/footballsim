@@ -188,10 +188,10 @@ func test_a_plant_applied_to_a_dirty_save_reports_dirty_save() -> void:
 
 func test_registry_matches_the_oracle() -> void:
 	var counts := MarketConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 92, "the registry should hold 92 predicates")
-	assert_eq(int(counts["checked"]), 92, "every predicate carries a live oracle tier")
+	assert_eq(int(counts["total"]), 93, "the registry should hold 93 predicates")
+	assert_eq(int(counts["checked"]), 93, "every predicate carries a live oracle tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is model-ahead")
-	assert_eq(MarketConstraints.checked_ids().size(), 92, "every live predicate needs a family")
+	assert_eq(MarketConstraints.checked_ids().size(), 93, "every live predicate needs a family")
 	var missing: Array = []
 	for raw_id in MarketConstraints.checked_ids():
 		if MarketConstraints.DEFERRED.has(raw_id):
@@ -307,6 +307,20 @@ func test_a_tv_twin_line_is_reported() -> void:
 		+ "FROM club_ledger WHERE kind = ? LIMIT 1;", [MarketFinance.KIND_PRIZE])
 	var after := MarketConstraints.scan("world")
 	assert_true(_ids(after).has("C-PRIZE-02"), "a competition TV twin was not reported")
+
+
+func test_a_finished_but_unsettled_league_is_green_on_the_month_scan() -> void:
+	var season = _fresh("prize_unsettled")
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 2, "
+		+ "away_goals = 1 WHERE competition_id = 'PL' AND status <> 'played';")
+	season.record.standings.recompute()
+	var month := MarketConstraints.scan("month")
+	assert_true(bool(month.get("ok", false)),
+		"an unsettled finished league breached the month scan: %s"
+		% JSON.stringify(month.get("breaches", [])))
+	var world := MarketConstraints.scan("world")
+	assert_true(_ids(world).has("C-PRIZE-01"),
+		"the world scan skipped the unsettled league's unpaid places")
 
 
 func test_prize_shape_and_scope_guards() -> void:

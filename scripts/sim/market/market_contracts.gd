@@ -131,14 +131,16 @@ static func available() -> bool:
 	return PLDatabase.table_exists("player_contract")
 
 
-static func _insert_squad(club_id: String, squad: Array, wages: Dictionary, seed: int,
-		start: String) -> int:
+static func _insert_squad(club: Dictionary, squad: Array, wages: Dictionary, seed: int,
+		start: String, potentials: Dictionary) -> int:
+	var club_id := str(club.get("id", ""))
+	var assoc_club := {"competition_id": str(club.get("competition_id", "")),
+		"country": str(club.get("country", ""))}
 	var marks: Array = []
 	var values: Array = []
 	var years_min := maxi(MarketRules.count("contract", "years_min", 1), 1)
 	var years_span := maxi(MarketRules.count("contract", "years_max", 4) - years_min + 1, 1)
 	var option_share := MarketRules.number("contract", "option_share", 0.34)
-	var clause_years := MarketRules.count("contract", "clause_years", 2)
 	var ends := {}
 	for years in range(years_min, years_min + years_span):
 		ends[years] = FixtureCalendar.add_days(FixtureCalendar.add_years(start, years), -1)
@@ -148,9 +150,16 @@ static func _insert_squad(club_id: String, squad: Array, wages: Dictionary, seed
 		var years := years_min + MarketSeed.mix(seed, id, 0) % years_span
 		years = clampi(years, years_min, years_min + years_span - 1)
 		var option := 1 if MarketSeed.unit(seed, id, 1) < option_share else 0
+		var end := str(ends[years])
+		var ovr := int(player.get("ovr", 0))
+		var facts := {"id": id, "pos": str(player.get("pos", player.get("role", ""))),
+			"role": str(player.get("role", "")), "ovr": ovr,
+			"age": int(player.get("age", 0))}
+		var potential := MarketClauses.resolve_potential(ovr, int(potentials.get(id, 0)),
+			player.get("extras", null))
+		var clause := MarketClauses.price(facts, assoc_club, start, end, seed, potential)
 		marks.append("(?, ?, 0, ?, ?, ?, 0, 0, ?, ?, 'active', '', 0)")
-		values.append_array([id, club_id, start, str(ends[years]), wage,
-			wage * 52 * clause_years, option])
+		values.append_array([id, club_id, start, end, wage, clause, option])
 	if marks.is_empty():
 		return 0
 	PLDatabase.execute(

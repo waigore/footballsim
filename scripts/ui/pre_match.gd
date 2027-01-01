@@ -32,7 +32,7 @@ func _init() -> void:
 	interest.entity_at = func(p: Vector2) -> Dictionary:
 		return names.entity_at(p)
 	interest.season_of = func(): return LeagueSeason.active
-	interest.on_changed = func(): _dirty = true
+	interest.on_changed = func(): _on_interest_changed()
 	menu_layer = InterestLayer.new()
 	menu_layer.hold = interest
 	menu_layer.screen = self
@@ -51,8 +51,19 @@ func current_season():
 	return interest.season_of.call()
 
 
+func _on_interest_changed() -> void:
+	view.erase("starred_players")
+	view.erase("followed_clubs")
+	_dirty = true
+
+
 func starred() -> Dictionary:
 	var out := {}
+	var listed: Variant = view.get("starred_players", null)
+	if listed is Array:
+		for player_id in listed:
+			out[str(player_id)] = true
+		return out
 	var season = current_season()
 	if season == null or season.record == null or season.record.player_interest == null:
 		return out
@@ -63,6 +74,11 @@ func starred() -> Dictionary:
 
 func followed_clubs() -> Dictionary:
 	var out := {}
+	var listed: Variant = view.get("followed_clubs", null)
+	if listed is Array:
+		for club_id in listed:
+			out[str(club_id)] = true
+		return out
 	var season = current_season()
 	if season == null or season.record == null:
 		return out

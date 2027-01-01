@@ -1393,6 +1393,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 
 	func _apply_audit_viewport() -> void:
 		if audit_viewport == "desktop":
+			root.size = Vector2i(1600, 900)
 			return
 		var target := Vector2i(411, 914) if audit_viewport == "phone_portrait" else Vector2i(913, 411)
 		root.size = target
@@ -1448,6 +1449,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 				var id := str(token).strip_edges()
 				if id != "":
 					want[id] = true
+		if audit_diff_local and audit_baseline == "":
+			audit_baseline = UiRobotAudit.KNOWN_FINDINGS_PATH
 
 	func _needed(screen_id: String) -> bool:
 		return want.is_empty() or want.has(screen_id)
@@ -1693,12 +1696,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			scene.prematch.close()
 		await _maybe("new-league", _new_league)
 		await _maybe("league-placement", _league_placement)
-		var comps: Array = ["PL"]
-		var want_conmebol := _needed("league-conmebol")
-		if want_conmebol:
-			comps = ["PL", "BSA"]
 		var season := LeagueSeason.create("Catalogue Season", "generated", "fixture_days", SEED,
-			comps, false, [], true, want_conmebol)
+			["PL", "BSA"], false, [], true, true)
 		if season == null:
 			print("SKIP season sheets (no season)")
 			return
@@ -1880,6 +1879,9 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _maybe("league-afc", func() -> void:
 			LeaguePanelDoors.nav(league.screen, "afc")
 			await _frames(3)
+			var reason = league.screen.get_meta("reason_layer", null)
+			if reason != null:
+				reason._process(0.3)
 			await _catalogue_shot("league-afc"))
 		await _maybe("league-afc-stage", func() -> void:
 			TestAfcMint.until(season, LeagueAfc.ELITE, LeagueAfc.LEAGUE_STAGE)
@@ -1887,6 +1889,9 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			LeagueAfcActions.open(league.screen)
 			LeagueAfcActions.open_stage(league.screen, LeagueAfc.ELITE)
 			await _frames(3)
+			var reason = league.screen.get_meta("reason_layer", null)
+			if reason != null:
+				reason._process(0.3)
 			await _catalogue_shot("league-afc-stage"))
 		league.close()
 		await _frames(2)
@@ -2133,10 +2138,14 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 				replay_target, audit_baseline)
 			_geom_findings.append(row)
 
-	func _geometry_rule_findings(screen_id: String, ctrl: Control) -> Array:
+	func _geometry_rule_findings(screen_id: String, ctrl: Control,
+			surface: StringName = &"chrome") -> Array:
 		var out: Array = []
 		out.append_array(UiRobotAudit.check_label_containment(screen_id, ctrl))
 		out.append_array(UiRobotAudit.check_row_containment(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_label_border_crowded(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_label_box_overflow(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_font_metrics(screen_id, ctrl, surface))
 		out.append_array(UiRobotAudit.check_clipped_labels(screen_id, ctrl))
 		out.append_array(UiRobotAudit.check_scroll_end_gap(screen_id, ctrl))
 		out.append_array(UiRobotAudit.check_track_alignment(screen_id, ctrl))
@@ -2151,6 +2160,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		var out: Array = []
 		out.append_array(UiRobotAudit.check_label_containment(screen_id, ctrl))
 		out.append_array(UiRobotAudit.check_row_containment(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_label_border_crowded(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_label_box_overflow(screen_id, ctrl))
 		out.append_array(UiRobotAudit.check_clipped_labels(screen_id, ctrl))
 		out.append_array(UiRobotAudit.check_track_alignment(screen_id, ctrl))
 		out.append_array(UiRobotAudit.check_column_alignment(screen_id, ctrl))
@@ -2180,8 +2191,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		pass_findings.append_array(UiRobotAudit.check_typography(type_id, ctrl, surface))
 		pass_findings.append_array(UiRobotAudit.check_typography_records(type_id,
 			Rect2(Vector2.ZERO, design_vp), surface))
-		if ctrl != null and not match_screen:
-			pass_findings.append_array(_geometry_rule_findings(screen_id, ctrl))
+		if ctrl != null:
+			pass_findings.append_array(_geometry_rule_findings(screen_id, ctrl, surface))
 			_capture_pass_crops(pass_findings, tag, design_vp)
 			_append_geom_findings(pass_findings, tag, parent_target)
 			var capture_stop := func(stop_findings: Array) -> void:
@@ -2206,8 +2217,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		retina_findings.append_array(UiRobotAudit.check_typography(type_id, ctrl, surface))
 		retina_findings.append_array(UiRobotAudit.check_typography_records(type_id,
 			Rect2(Vector2.ZERO, design_vp), surface))
-		if ctrl != null and not match_screen:
-			retina_findings.append_array(_geometry_rule_findings(screen_id, ctrl))
+		if ctrl != null:
+			retina_findings.append_array(_geometry_rule_findings(screen_id, ctrl, surface))
 			_capture_pass_crops(retina_findings, "2x_retina", design_vp)
 			_append_geom_findings(retina_findings, "2x_retina", parent_target)
 			var capture_retina := func(stop_findings: Array) -> void:
