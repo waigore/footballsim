@@ -16,7 +16,7 @@ static func rebuild(season: LeagueSeason, country: String, played_index: int,
 	var spec: Dictionary = SOLO.get(country, {})
 	if spec.is_empty() or season == null or season.save == null or not season.save.ensure_open():
 		return out
-	if not LeagueCup.country_cups_enabled(season.save, country):
+	if not LeagueCup.country_cups_enabled(season.save, country) and not season.save.is_world():
 		return out
 	var league := str(spec["league"])
 	if not season.save.actives.has(league):

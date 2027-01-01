@@ -31,7 +31,10 @@ static func uefa(season: LeagueSeason, overrides: Dictionary, cups: Dictionary,
 						shaped.erase(key)
 					elif kind == "cup" and danish_cup == "" and danish_cups:
 						shaped.erase(key)
-			var picks := LeagueEuropePicks.fill(str(iso), str(cid), shaped, places, cups, taken)
+			var allow := not save.is_world() \
+				or not LeagueEuropePicks.ASSOCIATION_LEAGUE.has(str(iso))
+			var picks := LeagueEuropePicks.fill(str(iso), str(cid), shaped, places, cups,
+				taken, allow)
 			for pick in picks:
 				var comp := str((pick as Dictionary).get("comp", ""))
 				var by_club: Dictionary = out.get(comp, {})
