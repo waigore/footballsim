@@ -1540,3 +1540,75 @@ func test_wiki_body_delegates_its_hit_testing() -> void:
 	var owner := FileAccess.get_file_as_string("res://scripts/ui/wiki_body_hits.gd")
 	assert_true(owner.contains("static func button_id("), "WikiBodyHits lost the door lookup")
 	assert_true(owner.contains("static func head_rect("), "WikiBodyHits lost the sticky head")
+
+
+func _section_block(text: String, action: bool = true) -> Dictionary:
+	var block := {"k": "section", "text": text}
+	if action:
+		block["action"] = {"text": "? EXAMPLES", "short": "?", "id": "dev_examples:open"}
+	return block
+
+
+func test_section_header_action_fits_desktop_and_collapses_on_a_phone() -> void:
+	var wide: Array = WikiBodyLayout.build([_section_block("DEVELOPMENT")], 1000.0, false,
+		false)["rows"]
+	var row: Dictionary = wide[0]
+	assert_almost_eq((row["rect"] as Rect2).size.y, WikiBodyLayout.SECTION_H, 0.01,
+		"a desktop action header left the 30-unit band")
+	var action: Dictionary = row["action"]
+	assert_eq(str(action.get("text", "")), "? EXAMPLES",
+		"the wide header dropped the full trigger label")
+	var rect: Rect2 = action["rect"]
+	assert_almost_eq(rect.size.y, WikiBlockLayout.SECTION_ACTION_H, 0.01,
+		"the desktop action height drifted")
+	assert_almost_eq(rect.end.x, 1000.0 - WikiBlockLayout.SECTION_LABEL_INSET, 0.01,
+		"the section action lost its right inset")
+	assert_true(rect.position.y >= 0.0 and rect.end.y <= (row["rect"] as Rect2).size.y,
+		"the desktop action left its header band")
+	assert_gte(float(row["label_room"]),
+		WikiText.width(UiTheme.bold(), "DEVELOPMENT", 11),
+		"the desktop heading lost its room")
+	var narrow_w := 140.0
+	var phone: Array = WikiBodyLayout.build([_section_block("ACADEMY  ·  12 YOUTH")],
+		narrow_w, true, true)["rows"]
+	var narrow: Dictionary = phone[0]
+	assert_almost_eq((narrow["rect"] as Rect2).size.y, 44.0, 0.01,
+		"a touch action header did not grow for a finger")
+	var small: Dictionary = narrow["action"]
+	assert_eq(str(small.get("text", "")), "?", "a narrow header kept the long trigger label")
+	var small_rect: Rect2 = small["rect"]
+	assert_gte(small_rect.size.x, 44.0, "the phone trigger is under a finger")
+	assert_gte(small_rect.size.y, 44.0, "the phone trigger is under a finger")
+	assert_true(small_rect.position.y >= 0.0 and small_rect.end.y <= 44.0,
+		"the phone trigger left its header band")
+	assert_lte(small_rect.end.x, narrow_w, "the phone trigger ran past the header")
+	assert_gt(float(narrow["label_room"]), 0.0, "the phone heading lost all its room")
+	var plain: Dictionary = WikiBodyLayout.build([_section_block("SQUAD", false)], 280.0,
+		true, true)["rows"][0]
+	assert_almost_eq((plain["rect"] as Rect2).size.y, WikiBodyLayout.SECTION_COMPACT_H, 0.01,
+		"a touch header without an action bloated")
+	assert_true((plain.get("action", {}) as Dictionary).is_empty(),
+		"a plain header claimed an action")
+	var wide_plain: Dictionary = WikiBodyLayout.build([_section_block("SQUAD", false)], 1000.0,
+		false, false)["rows"][0]
+	assert_almost_eq((wide_plain["rect"] as Rect2).size.y, WikiBodyLayout.SECTION_H, 0.01,
+		"a plain desktop header changed height")
+
+
+func test_section_header_action_hit_testing_only_answers_the_button() -> void:
+	var rows: Array = WikiBodyLayout.build([_section_block("SQUAD", false),
+		_section_block("DEVELOPMENT")], 800.0, false, false)["rows"]
+	var row: Dictionary = rows[1]
+	var origin := Vector2(0.0, 20.0)
+	var area := Vector2(800.0, 200.0)
+	var rect: Rect2 = (row["action"] as Dictionary)["rect"]
+	var hit: Vector2 = origin + (row["rect"] as Rect2).position + rect.get_center()
+	assert_eq(WikiBodyHits.button_id(rows, hit, origin, area, 0.0), "dev_examples:open",
+		"the header action did not answer a press")
+	var heading: Vector2 = origin + (row["rect"] as Rect2).position + Vector2(40.0, 10.0)
+	assert_eq(WikiBodyHits.button_id(rows, heading, origin, area, 0.0), "",
+		"the heading text answered a press")
+	assert_eq(WikiBodyHits.button_id(rows, hit - Vector2(0.0, 20.0), origin, area, 20.0),
+		"dev_examples:open", "the header action ignored the scroll offset")
+	assert_eq(WikiBodyHits.row_at(rows, hit, origin, area, 0.0), 1,
+		"the action named the wrong row index")
