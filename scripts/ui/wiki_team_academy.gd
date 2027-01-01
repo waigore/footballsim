@@ -35,7 +35,7 @@ static func append_academy(out: Dictionary, club_id: String, club: Dictionary) -
 			"value": str(effect["value"])})
 	out["blocks"].append({"k": "facts", "items": facts})
 	out["blocks"].append({"k": "note", "text": AcademyGradeEffects.mentor_note(false)})
-	out["blocks"].append({"k": "note", "text": AcademyGradeEffects.WHAT_CHANGES})
+	out["blocks"].append({"k": "note", "text": AcademyGradeEffects.what_changes()})
 	if youth.is_empty():
 		out["blocks"].append({"k": "note",
 			"text": "NO ACADEMY PLAYERS — NEXT INTAKE AT SEASON ROLLOVER"})
