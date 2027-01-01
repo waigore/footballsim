@@ -22,6 +22,7 @@ tier = "pr"
 budget_seconds = 180
 paths = [
   "scripts/sim/league/**",
+  "scripts/sim/season_bridge/**",
   "scripts/data/**",
   "data/**",
   "tools/e2e/all_leagues.gd",
@@ -144,6 +145,30 @@ paths = [
   "scripts/data/entity_search.gd",
   "tools/e2e/mobile_input_e2e.gd",
   "tools/e2e/ui_robot/driver.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
+]
+
+[[e2e]]
+name = "save-lifecycle"
+script = "tools/e2e/save_lifecycle_e2e.gd"
+tier = "tier2"
+budget_seconds = 900
+paths = [
+  "scenes/main.tscn",
+  "scripts/main.gd",
+  "scripts/back_press.gd",
+  "scripts/ui/league_*.gd",
+  "scripts/ui/menu_*.gd",
+  "scripts/ui/app_shell*.gd",
+  "scripts/ui/wiki_*.gd",
+  "scripts/ui/state/ui_bus.gd",
+  "scripts/data/**",
+  "scripts/sim/league/**",
+  "scripts/sim/market/**",
+  "scripts/sim/jobs/**",
+  "scripts/sim/news/**",
+  "tools/e2e/save_lifecycle_e2e.gd",
   "tools/e2e/e2e_runtime_gate.gd",
   "tools/e2e/e2e_scratch.gd",
 ]

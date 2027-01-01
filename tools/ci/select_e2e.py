@@ -58,6 +58,8 @@ def tier_matches(entry_tier: str, wanted_tier: str) -> bool:
         return entry_tier == "pr"
     if wanted_tier == "tier2":
         return entry_tier in ("tier2", "pr_scoped_and_tier2")
+    if wanted_tier == "tier2-only":
+        return entry_tier == "tier2"
     return entry_tier == wanted_tier
 
 
@@ -125,6 +127,15 @@ def self_test() -> int:
         problems.append("match change must select derby only")
     if [e["name"] for e in select_entries(entries, ["scripts/sim/custom_clubs/x.gd"], "tier2")] != ["clubs"]:
         problems.append("custom_clubs change must select clubs on tier2")
+    if [e["name"] for e in select_entries(entries, [], "tier2", select_all=True)] != ["clubs", "ui"]:
+        problems.append("--all --tier tier2 must return tier2 plus pr_scoped_and_tier2 legs")
+    if [e["name"] for e in select_entries(entries, [], "tier2-only", select_all=True)] != ["clubs"]:
+        problems.append("--all --tier tier2-only must return only strict tier2 legs")
+    if [e["name"] for e in select_entries(entries, ["scripts/ui/foo.gd"], "tier2-only", select_all=False)] != []:
+        problems.append("tier2-only must not select pr_scoped_and_tier2 legs")
+    payload = json.loads(json.dumps(select_entries(entries, [], "tier2-only", select_all=True), indent=2))
+    if [row.get("name") for row in payload] != ["clubs"]:
+        problems.append(f"tier2-only JSON output wrong: {payload}")
     if [e["name"] for e in select_entries(entries, [], "pr", select_all=True)] != ["derby", "leagues"]:
         problems.append("--all --tier pr must return both pr legs")
     if not match_glob("scripts/sim/match/a/b.gd", "scripts/sim/match/**"):
@@ -144,14 +155,14 @@ def self_test() -> int:
         for line in problems:
             print(f"  {line}", file=sys.stderr)
         return 1
-    print("select-e2e self-test OK (path scoping, tiers, ** globbing).")
+    print("select-e2e self-test OK (path scoping, tiers, tier2-only, JSON, ** globbing).")
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test", action="store_true")
-    parser.add_argument("--tier", choices=("pr", "tier2", "all"), default="pr")
+    parser.add_argument("--tier", choices=("pr", "tier2", "tier2-only", "all"), default="pr")
     parser.add_argument("--base", default="origin/main")
     parser.add_argument("--name", default="")
     parser.add_argument("--all", action="store_true", dest="select_all")
