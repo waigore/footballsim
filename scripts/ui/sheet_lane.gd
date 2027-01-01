@@ -68,3 +68,17 @@ func note(items: Array, label: String, h: float = NOTE_H, after: float = SPACED)
 	items.append({"id": "", "kind": "note", "label": label, "rect": box})
 	y += height + after
 	return box
+
+
+func wrapped_note(items: Array, label: String, h: float = NOTE_H,
+		after: float = SPACED) -> Rect2:
+	var role: StringName = &"caption"
+	var font := UiTypography.font(role)
+	var px := UiTypography.size(role)
+	var count := WikiWrap.lines(font, label, px, maxf(width(), 1.0))
+	var line_box := ChromeRhythm.box_h(font, px)
+	var height := line_h(h, after, font, px) + float(maxi(count - 1, 0)) * line_box
+	var box := rect(height)
+	items.append({"id": "", "kind": "note", "label": label, "wrap": true, "rect": box})
+	y += height + after
+	return box
