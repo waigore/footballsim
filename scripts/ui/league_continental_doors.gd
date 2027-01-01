@@ -30,6 +30,31 @@ static func open_stage(screen: Object, competition_id: String, mode: String) -> 
 	screen.refresh()
 
 
+static func open_region(screen: Object, prefix: String) -> void:
+	open(screen, _region_ids(screen, prefix), _region_mode(prefix, false))
+
+
+static func open_stage_region(screen: Object, competition_id: String, prefix: String) -> void:
+	open_stage(screen, competition_id, _region_mode(prefix, true))
+
+
+static func press_region(screen: Object, id: String, prefix: String) -> bool:
+	return press(screen, id, prefix, _region_mode(prefix, true), prefix == "afc:")
+
+
+static func _region_ids(screen: Object, prefix: String) -> Array:
+	var save := save_of(screen)
+	if prefix == "afc:":
+		return LeagueAfc.active_ids(save)
+	return LeagueConmebol.active_ids(save)
+
+
+static func _region_mode(prefix: String, stage: bool) -> String:
+	if prefix == "afc:":
+		return LeagueScreen.MODE_AFC_STAGE if stage else LeagueScreen.MODE_AFC
+	return LeagueScreen.MODE_CONMEBOL_STAGE if stage else LeagueScreen.MODE_CONMEBOL
+
+
 static func press(screen: Object, id: String, prefix: String, stage_mode: String,
 		keeps_tab: bool) -> bool:
 	if id.begins_with(prefix + "comp:"):

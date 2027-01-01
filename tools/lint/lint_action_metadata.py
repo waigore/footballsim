@@ -2,7 +2,7 @@
 """Static audit for co-located UI action authority metadata (#3165).
 
 Checks:
-- schema of every ``const ACTION_AUTHORITY`` table;
+- schema of every ``const ACTION_AUTHORITY`` or ``const ACTION_AUTHORITY_OVERRIDE`` table;
 - ``sim_entry`` symbols exist in ``scripts/sim`` / ``scripts/data``;
 - 100% coverage of door ``ROUTES`` keys and handled action IDs (prefix-aware);
 - tracked non-door surface metadata matches ``tools/arch/action_surfaces.json``;
@@ -429,7 +429,7 @@ class FileInfo:
             self.consts[m.group(1)] = json.loads(m.group(2))
 
     def action_table(self):
-        m = re.search(r"^const\s+ACTION_AUTHORITY\b[^=\n]*=\s*\{", self.src, re.M)
+        m = re.search(r"^const\s+ACTION_AUTHORITY(?:_OVERRIDE)?\b[^=\n]*=\s*\{", self.src, re.M)
         if not m:
             return None
         block = extract_braces(self.src, m.end() - 1)

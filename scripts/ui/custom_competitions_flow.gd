@@ -1,7 +1,7 @@
 class_name CustomCompetitionsFlow
 extends CustomClubsFlow
 
-const ACTION_AUTHORITY := {
+const ACTION_AUTHORITY_OVERRIDE := {
 	"back": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
 	"bad:": {"category": "god", "scope": "world", "sim_entry": ["CustomCompetitionStore.delete_file"], "god_coupled": false},
 	"banner:dismiss": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},

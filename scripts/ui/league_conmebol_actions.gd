@@ -8,14 +8,8 @@ const ACTION_AUTHORITY := {
 
 
 static func open(screen: Object) -> void:
-	LeagueContinentalDoors.open(screen,
-		LeagueConmebol.active_ids(LeagueContinentalDoors.save_of(screen)),
-		LeagueScreen.MODE_CONMEBOL)
-
-
-static func open_stage(screen: Object, competition_id: String) -> void:
-	LeagueContinentalDoors.open_stage(screen, competition_id, LeagueScreen.MODE_CONMEBOL_STAGE)
+	LeagueContinentalDoors.open_region(screen, "conmebol:")
 
 
 static func press(screen: Object, id: String) -> bool:
-	return LeagueContinentalDoors.press(screen, id, "conmebol:", LeagueScreen.MODE_CONMEBOL_STAGE, false)
+	return LeagueContinentalDoors.press_region(screen, id, "conmebol:")

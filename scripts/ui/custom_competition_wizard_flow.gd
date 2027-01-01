@@ -1,7 +1,7 @@
 class_name CustomCompetitionWizardFlow
 extends CustomClubWizardFlow
 
-const ACTION_AUTHORITY := {
+const ACTION_AUTHORITY_OVERRIDE := {
 	"act:add": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
 	"back": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
 	"next": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},

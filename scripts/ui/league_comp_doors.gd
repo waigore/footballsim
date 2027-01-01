@@ -65,11 +65,11 @@ static func open(screen: Object, competition_id: String) -> bool:
 static func _open_continental(screen: Object, competition_id: String) -> bool:
 	var confederation := LeagueContinental.confederation_of(competition_id)
 	if confederation == LeagueContinental.CONMEBOL:
-		LeagueConmebolActions.open_stage(screen, competition_id)
+		LeagueContinentalDoors.open_stage_region(screen, competition_id, "conmebol:")
 		return true
 	if confederation == LeagueContinental.AFC:
 		screen.state.europe["tab"] = ""
-		LeagueAfcActions.open_stage(screen, competition_id)
+		LeagueContinentalDoors.open_stage_region(screen, competition_id, "afc:")
 		return true
 	LeagueEuropeActions.open_stage(screen, competition_id)
 	return true
