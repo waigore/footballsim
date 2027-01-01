@@ -1,12 +1,12 @@
 class_name StartBoard
 extends Control
 
-const COUNTRY_SIZE := 10
-const CAPTION_SIZE := 10
-const FIELD_LABEL_SIZE := 10
-const FIELD_SIZE := 15
-const CHOICE_SIZE := 12
-const CUE_VALUE_SIZE := 12
+const COUNTRY_SIZE := &"caption"
+const CAPTION_SIZE := &"caption"
+const FIELD_LABEL_SIZE := &"caption"
+const FIELD_SIZE := &"lead"
+const CHOICE_SIZE := &"meta"
+const CUE_VALUE_SIZE := &"meta"
 const CUE_INSET := 12.0
 const CUE_CAPTION_BASELINE := 20.0
 const FIELD_LABEL_DROP := 8.0
@@ -125,8 +125,8 @@ func settle(items: Array, live: bool) -> void:
 
 func _country_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var label := BoardPool.leaf(_pool("country"), self, index, "Country",
-		ChromeDensity.read_size(COUNTRY_SIZE), true, &"gold")
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(COUNTRY_SIZE))
+		COUNTRY_SIZE, true, &"gold")
+	UiTypography.apply(label, COUNTRY_SIZE)
 	_label_at(label, rect, str(item.get("label", "")))
 	var rule := BoardPool.rule(_pool("country_rule"), self, index, "CountryRule")
 	rule.position = Vector2(rect.position.x, rect.end.y + COUNTRY_RULE_DROP)
@@ -142,15 +142,15 @@ func _label_at(label: Label, rect: Rect2, text: String) -> void:
 
 func _caption_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var label := BoardPool.leaf(_pool("caption"), self, index, "Caption",
-		ChromeDensity.read_size(CAPTION_SIZE), true, &"dim")
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CAPTION_SIZE))
+		CAPTION_SIZE, true, &"dim")
+	UiTypography.apply(label, CAPTION_SIZE)
 	_label_at(label, rect, str(item.get("label", "")))
 
 
 func _note_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var label := BoardPool.leaf(_pool("note"), self, index, "Note",
-		ChromeDensity.read_size(CAPTION_SIZE), false, &"dim")
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CAPTION_SIZE))
+		CAPTION_SIZE, false, &"dim")
+	UiTypography.apply(label, CAPTION_SIZE)
 	_label_at(label, rect, str(item.get("label", "")))
 
 
@@ -159,16 +159,15 @@ func _field_at(index: int, rect: Rect2, item: Dictionary, live: bool) -> void:
 	var field := BoardPool.at(BoardPool.pool(_pool("field"), self, index, "Field",
 		_build_field), rect, UiTheme.color(&"panel"), 6, UiTheme.color(&"gold"))
 	var caption := field.get_node("Caption") as Label
-	caption.add_theme_font_size_override("font_size",
-		ChromeDensity.read_size(FIELD_LABEL_SIZE))
+	UiTypography.apply(caption, FIELD_LABEL_SIZE)
 	WikiText.fill_color(caption, UiTheme.color(&"dim"))
 	WikiText.fill(caption, "SAVE NAME", Vector2(0.0, -FIELD_LABEL_DROP),
 		maxf(rect.size.x, 0.0))
 	caption.visible = true
 	typed = typed if typed != "" else LeagueStartSheet.SAVE_NAME
 	var value := field.get_node("Value") as Label
-	var px: int = ChromeDensity.read_size(FIELD_SIZE)
-	value.add_theme_font_size_override("font_size", px)
+	var px: int = UiTypography.size(FIELD_SIZE)
+	UiTypography.apply(value, FIELD_SIZE)
 	WikiText.fill_color(value, UiTheme.color(&"text") if str(item.get("value", "")) != ""
 		else UiTheme.color(&"dim"))
 	var base: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), FIELD_SIZE)
@@ -187,11 +186,11 @@ func _field_at(index: int, rect: Rect2, item: Dictionary, live: bool) -> void:
 func _choice_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var chosen := bool(item.get("selected", false))
 	var panel := BoardPool.at(BoardPool.texted(_pool("choice"), self, index, "Choice",
-		ChromeDensity.read_size(CHOICE_SIZE), true, &"text"), rect,
+		CHOICE_SIZE, true, &"text"), rect,
 		UiTheme.color(&"gold").darkened(0.1) if chosen else UiTheme.color(&"panel"), 6,
 		UiTheme.color(&"gold") if chosen else UiTheme.color(&"border"))
 	var label := panel.get_node("Text") as Label
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CHOICE_SIZE))
+	UiTypography.apply(label, CHOICE_SIZE)
 	BoardPool.centred(panel, "Text", str(item.get("label", "")),
 		UiTheme.color(&"ink") if chosen else UiTheme.color(&"text"), CHOICE_SIZE)
 
@@ -210,9 +209,9 @@ func _button_at(index: int, rect: Rect2, item: Dictionary) -> void:
 		edge = UiTheme.color(&"gold")
 		ink = UiTheme.color(&"ink")
 	var panel := BoardPool.at(BoardPool.texted(_pool("button"), self, index, "Button",
-		ChromeDensity.read_size(FIELD_SIZE), true, &"text"), rect, fill, 7, edge)
+		FIELD_SIZE, true, &"text"), rect, fill, 7, edge)
 	var label := panel.get_node("Text") as Label
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(FIELD_SIZE))
+	UiTypography.apply(label, FIELD_SIZE)
 	BoardPool.centred(panel, "Text", str(item.get("label", "")), ink, FIELD_SIZE)
 
 
@@ -221,8 +220,8 @@ func _cue_at(index: int, rect: Rect2, item: Dictionary) -> void:
 		rect, UiTheme.color(&"panel"), 7, UiTheme.color(&"border"))
 	var caption := panel.get_node("Caption") as Label
 	var value := panel.get_node("Value") as Label
-	caption.add_theme_font_size_override("font_size", ChromeDensity.read_size(CAPTION_SIZE))
-	value.add_theme_font_size_override("font_size", ChromeDensity.read_size(CUE_VALUE_SIZE))
+	UiTypography.apply(caption, CAPTION_SIZE)
+	UiTypography.apply(value, CUE_VALUE_SIZE)
 	var caption_text := str(item.get("caption", ""))
 	caption.visible = caption_text != ""
 	if caption.visible:
@@ -241,17 +240,15 @@ func _cue_at(index: int, rect: Rect2, item: Dictionary) -> void:
 
 
 func _build_cue(panel: Panel) -> void:
-	WikiText.label(panel, "Caption", ChromeDensity.read_size(CAPTION_SIZE), true,
-		UiTheme.color(&"dim"))
-	WikiText.label(panel, "Value", ChromeDensity.read_size(CUE_VALUE_SIZE), true,
-		UiTheme.color(&"text"))
+	WikiText.label(panel, "Caption", CAPTION_SIZE, true, UiTheme.color(&"dim"))
+	WikiText.label(panel, "Value", CUE_VALUE_SIZE, true, UiTheme.color(&"text"))
 
 
 func _nation_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var label := _seat("nation", index, "Nation",
 		func() -> Control: return NationLabel.new()) as NationLabel
 	label.settle(rect, str(item.get("country", "")), bool(item.get("compact", false)),
-		ChromeDensity.read_size(COUNTRY_SIZE))
+		UiTypography.size(COUNTRY_SIZE))
 
 
 func _floor_at(index: int, rect: Rect2, item: Dictionary) -> void:
@@ -328,9 +325,7 @@ func _pool(kind: String) -> Array:
 
 
 func _build_field(panel: Panel) -> void:
-	WikiText.label(panel, "Caption", ChromeDensity.read_size(FIELD_LABEL_SIZE), true,
-		UiTheme.color(&"dim"))
-	WikiText.label(panel, "Value", ChromeDensity.read_size(FIELD_SIZE), true,
-		UiTheme.color(&"text"))
+	WikiText.label(panel, "Caption", FIELD_LABEL_SIZE, true, UiTheme.color(&"dim"))
+	WikiText.label(panel, "Value", FIELD_SIZE, true, UiTheme.color(&"text"))
 	WikiText.block(panel, "Caret", UiTheme.color(&"gold"), Vector2.ZERO,
 		Vector2(CARET_W, 1.0)).visible = false

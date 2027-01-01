@@ -26,15 +26,16 @@ func _init() -> void:
 
 
 func _build() -> void:
-	_brand = _label("Brand", &"Band", 96, UiChrome.PRODUCT, HORIZONTAL_ALIGNMENT_LEFT)
+	_brand = _label("Brand", MenuLayout.TITLE_ROLE, UiChrome.PRODUCT, HORIZONTAL_ALIGNMENT_LEFT)
 	_brand.add_theme_color_override("font_color", UiTheme.color(&"text"))
 	add_child(_brand)
 
-	_brand_tail = _label("BrandTail", &"Band", 96, UiChrome.PRODUCT_TAIL, HORIZONTAL_ALIGNMENT_LEFT)
+	_brand_tail = _label("BrandTail", MenuLayout.TITLE_ROLE, UiChrome.PRODUCT_TAIL,
+		HORIZONTAL_ALIGNMENT_LEFT)
 	_brand_tail.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_brand_tail)
 
-	_tagline = _label("Tagline", &"Body", MenuLayout.TAGLINE_SIZE, MenuLayout.TAGLINE,
+	_tagline = _label("Tagline", MenuLayout.TAGLINE_SIZE, MenuLayout.TAGLINE,
 		HORIZONTAL_ALIGNMENT_LEFT)
 	_tagline.add_theme_color_override("font_color", UiTheme.color(&"soft"))
 	add_child(_tagline)
@@ -140,24 +141,21 @@ func _lay_title(vp: Vector2, mx: float, title: Dictionary) -> void:
 		return
 	var bold := UiTheme.bold()
 	var ty := float(title["y"])
-	var ascent: float = bold.get_ascent(px)
+	var ascent: float = ChromeRhythm.ascent(bold, MenuLayout.TITLE_ROLE)
 	var top := ty - ascent
 	var height := float(px) * 1.28
-	_brand.add_theme_font_size_override("font_size", px)
-	_brand_tail.add_theme_font_size_override("font_size", px)
-	var head_w: float = bold.get_string_size(UiChrome.PRODUCT, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	var tail_w: float = bold.get_string_size(
-		UiChrome.PRODUCT_TAIL, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var head_w: float = ChromeRhythm.width(bold, UiChrome.PRODUCT, MenuLayout.TITLE_ROLE)
+	var tail_w: float = ChromeRhythm.width(bold, UiChrome.PRODUCT_TAIL, MenuLayout.TITLE_ROLE)
 	var gap: float = float(px) * 0.22
 	_brand.position = Vector2(mx, top)
 	_brand.size = Vector2(head_w + 8.0, height)
 	_brand_tail.position = Vector2(mx + head_w + gap, top)
 	_brand_tail.size = Vector2(tail_w + 8.0, height)
 	if _tagline.visible:
-		var med := UiTheme.medium()
-		var tag_ascent: float = med.get_ascent(MenuLayout.TAGLINE_SIZE)
+		var tag_ascent: float = ChromeRhythm.ascent(UiTheme.medium(), MenuLayout.TAGLINE_SIZE)
 		_tagline.position = Vector2(mx + 2.0, ty + float(title["drop"]) - tag_ascent)
-		_tagline.size = Vector2(maxf(vp.x - 2.0 * mx, 1.0), float(MenuLayout.TAGLINE_SIZE) * 1.5)
+		_tagline.size = Vector2(maxf(vp.x - 2.0 * mx, 1.0),
+			float(UiTypography.size(MenuLayout.TAGLINE_SIZE)) * 1.5)
 		_rule.position = Vector2(mx + 2.0, ty + float(title["rule"]))
 		_rule.size = Vector2(MenuLayout.RULE_W, 3.0)
 
@@ -195,13 +193,12 @@ func _lay_bar(vp: Vector2, ctx: Dictionary, sheet: Dictionary) -> void:
 		false, sheet["bar_column"] as Rect2)
 
 
-func _label(node_name: String, role: StringName, px: int, text: String, align: int) -> Label:
+func _label(node_name: String, role: StringName, text: String, align: int) -> Label:
 	var label := Label.new()
 	label.name = node_name
-	label.theme_type_variation = role
 	label.text = text
 	label.horizontal_alignment = align
 	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", px)
+	UiTypography.apply(label, role)
 	return label

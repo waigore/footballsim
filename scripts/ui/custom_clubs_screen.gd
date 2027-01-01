@@ -56,7 +56,7 @@ func _init() -> void:
 	theme = UiTheme.theme()
 	_back = _door("‹  BACK", self, "Back")
 	_new = _door(new_text, self, "New")
-	_title = _label(self, "Title", &"Band", 30, title_text)
+	_title = _label(self, "Title", &"headline", title_text)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_body = Control.new()
 	_body.name = "Body"
@@ -73,7 +73,7 @@ func _init() -> void:
 	saved_box.set_border_width_all(1)
 	_banner.add_theme_stylebox_override("panel", saved_box)
 	add_child(_banner)
-	_banner_text = _label(_banner, "Text", &"Body", 14, "")
+	_banner_text = _label(_banner, "Text", &"lead", "")
 	_banner_text.add_theme_color_override("font_color", UiTheme.color(&"live"))
 	_banner_close = _door("×", _banner, "Close")
 	_banner.visible = false
@@ -84,20 +84,19 @@ func _door(text: String, parent: Node = null, node_name: String = "Door") -> Doo
 	var door := DoorButton.new()
 	door.name = node_name
 	door.setup(text)
-	door.add_theme_font_size_override("font_size", 13)
+	UiTypography.apply(door, &"body")
 	(parent if parent != null else self).add_child(door)
 	return door
 
 
-func _label(parent: Node, node_name: String, role: StringName, px: int, text: String) -> Label:
+func _label(parent: Node, node_name: String, role: StringName, text: String) -> Label:
 	var label := Label.new()
 	label.name = node_name
-	label.theme_type_variation = role
 	label.text = text
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", px)
+	UiTypography.apply(label, role)
 	parent.add_child(label)
 	return label
 
@@ -131,11 +130,11 @@ func _rebuild() -> void:
 	for row in clubs:
 		_card(row as Dictionary)
 	if clubs.is_empty():
-		var lead := _label(_body, "EmptyLead", &"Body", 15, empty_lead)
+		var lead := _label(_body, "EmptyLead", &"lead", empty_lead)
 		lead.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		doors["new"] = _door(empty_cta, _body, "Create")
 	if not invalid.is_empty():
-		var head := _label(_body, "BadHead", &"Caption", 13, "!  UNREADABLE FILES")
+		var head := _label(_body, "BadHead", &"body", "!  UNREADABLE FILES")
 		head.add_theme_color_override("font_color", UiTheme.color(&"danger"))
 	for bad in invalid:
 		_bad_row(bad as Dictionary)
@@ -152,8 +151,8 @@ func _card(row: Dictionary) -> void:
 
 func _card_text(panel: Panel, row: Dictionary) -> void:
 	var id := str(row.get("id", ""))
-	_label(panel, "Name", &"Band", 18, str(row.get("name", "")))
-	_label(panel, "Detail", &"Dim", 12, str(row.get("detail", "")))
+	_label(panel, "Name", &"subhead", str(row.get("name", "")))
+	_label(panel, "Detail", &"meta", str(row.get("detail", "")))
 	for action in actions:
 		var door := _door(str(ACTION_TEXT[action]), panel, str(action).capitalize())
 		if action == "del":
@@ -175,8 +174,8 @@ func _panel(node_name: String) -> Panel:
 func _bad_row(bad: Dictionary) -> void:
 	var file := str(bad.get("file", ""))
 	var panel := _panel("Bad_" + file.get_basename())
-	_label(panel, "File", &"Band", 14, file)
-	var why := _label(panel, "Why", &"Dim", 11, str(bad.get("error", "")))
+	_label(panel, "File", &"lead", file)
+	var why := _label(panel, "Why", &"label", str(bad.get("error", "")))
 	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	why.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	var door := _door("DELETE", panel, "Delete")
