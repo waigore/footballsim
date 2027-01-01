@@ -207,6 +207,22 @@ func test_a_closed_window_refuses_the_loan() -> void:
 	assert_eq(_player_club(player), parent, "a refused loan moved the player")
 
 
+func test_a_failed_registration_discards_the_loan() -> void:
+	var season := _fresh("Loan Registration Fail")
+	var parent := _club_in("PL", 0)
+	var loanee := _club_in("PL", 1)
+	var player := _player_at(parent)
+	var proposed := MarketLoans.propose(season.save, parent, loanee, player, _terms(player), DATE)
+	var loan_id := str(proposed.get("loan", ""))
+	MarketRegistrationGate.force_write_failure = true
+	var refused := MarketLoans.seal(loan_id, DATE)
+	MarketRegistrationGate.force_write_failure = false
+	assert_eq(str(refused.get("reason", "")), "registration", "a failed write sealed the loan")
+	assert_eq(str(refused.get("state", "")), "failed", "a failed registration kept the loan state")
+	assert_true(MarketLoanRecords.load(loan_id).is_empty(), "the failed loan row survived")
+	assert_eq(_player_club(player), parent, "a failed loan moved the player")
+
+
 func test_an_appearance_trigger_converts_through_the_permanent_path() -> void:
 	var season := _fresh("Loan Trigger")
 	var parent := _club_in("PL", 0)
@@ -346,6 +362,24 @@ func test_a_parent_sale_while_loaned_is_refused() -> void:
 	var agreed := MarketDeals.agree(str(opened.get("deal", "")), DATE, {})
 	assert_eq(str(agreed.get("reason", "")), MarketDealRules.NOT_AT_CLUB,
 		"the parent sold a player who is out on loan")
+
+
+func test_a_loanee_sale_while_loaned_is_refused() -> void:
+	var season := _fresh("Loan Loanee Sale")
+	var parent := _club_in("PL", 0)
+	var loanee := _club_in("PL", 1)
+	var player := _player_at(parent)
+	var out := _loan(season, parent, loanee, player)
+	assert_true(bool(out.get("ok", false)), "the sale loan did not seal")
+	var wage := int(MarketDealRecords.active_contract(player).get("wage", 5000))
+	var third := _club_in("PL", 2)
+	var terms := {"fee": 1_000_000, "wage": maxi(wage, 5000), "years": 3, "agent_fee": 0,
+		"signing_bonus": 0, "sell_on": 0.0}
+	var opened := MarketDeals.propose(season.save, loanee, third, player, terms, DATE)
+	var agreed := MarketDeals.agree(str(opened.get("deal", "")), DATE, {})
+	assert_eq(str(agreed.get("reason", "")), MarketDealRules.NOT_AT_CLUB,
+		"the loanee sold a player who is out on loan")
+	assert_eq(_player_club(player), loanee, "the refused loanee sale moved the player")
 
 
 func test_a_returned_loan_reopens_its_cap_slots() -> void:

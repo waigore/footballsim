@@ -561,6 +561,78 @@ func test_the_wiki_news_door_opens_the_club_filtered_hub_and_returns() -> void:
 	assert_true(game.menus.league_active(), "closing the page did not give the league back")
 	press_id("back")
 
+func test_stat_hub_pager_turns_bounded_player_pages() -> void:
+	new_season()
+	press_nav("nav:stats")
+	assert_eq(screen().mode, "stats", "Stats did not open")
+	press_id("statstab:players")
+	assert_eq(str(screen().state.stats_filter["tab"]), "players", "the players tab refused")
+	var filters: Dictionary = screen().state.stats_filter
+	assert_eq(str(filters["player_metric"]), "player.overall", "players did not default to overall rating")
+	assert_eq(str(filters["scope"]), "league", "players did not default to league scope")
+	var rows := 0
+	var next_rect := Rect2()
+	for item in screen().buttons:
+		var id := str(item["id"])
+		if id.begins_with("player:"):
+			rows += 1
+		elif id == "statspage:1":
+			next_rect = item["rect"]
+	assert_lte(rows, 50, "the hub drew more than 50 player rows")
+	assert_eq(rows, 50, "the fixture league did not fill a page of players")
+	assert_false(next_rect.size == Vector2.ZERO, "a full page drew no NEXT control")
+	assert_lte((screen().sheets.stats.strip._hubrows as Array).size(), 50,
+		"the drawn hub row widgets were not bounded to 50")
+	var body: LeagueBody = screen().body
+	body.scroll_to(body.max_scroll())
+	screen().refresh()
+	press_id("statspage:1")
+	assert_eq(int((filters["players"] as Dictionary)["page"]), 1, "NEXT did not turn to page 2")
+	assert_almost_eq(body.scroll, 0.0, 0.5, "turning a page did not scroll back to the top")
+	var now_rows := 0
+	for item in screen().buttons:
+		if str(item["id"]).begins_with("player:"):
+			now_rows += 1
+	assert_lte(now_rows, 50, "the second page drew more than 50 rows")
+	assert_lte((screen().sheets.stats.strip._hubrows as Array).size(), 50,
+		"the hub row pool was not bounded on page 2")
+	press_id("back")
+
+
+func test_stat_hub_player_jump_lands_on_the_focused_page() -> void:
+	new_season()
+	press_nav("nav:table")
+	var index := StatCohortIndex.shared()
+	var leagues: Array = index.scope_ids("league")
+	assert_gt(leagues.size(), 0, "the panel season has no active league")
+	var league_id := str(leagues[0])
+	var full := index.leaderboard("player.overall", "league", league_id)
+	assert_gt(full.size(), 75, "the panel player cohort is too small for a page jump")
+	var target := str((full[73] as Dictionary).get("id", ""))
+	var wiki = game.wiki_host
+	wiki.open_page_over_league("player", target)
+	await get_tree().process_frame
+	wiki.screen.emit_signal("stat_hub_requested", "player.overall", "league", "")
+	await get_tree().process_frame
+	assert_eq(screen().mode, "stats", "the player deep link did not open the hub")
+	var filters: Dictionary = screen().state.stats_filter
+	assert_eq(str(filters["tab"]), "players", "the player jump opened the wrong tab")
+	assert_eq(str(filters["player_metric"]), "player.overall", "the player jump opened another metric")
+	assert_eq(str(filters["scope"]), "league", "the player jump opened another scope")
+	assert_eq(str(filters["scope_id"]), league_id, "the player jump opened another league")
+	assert_eq(int((filters["players"] as Dictionary)["page"]), 1,
+		"the player jump did not open the page holding the entity")
+	assert_false(bool(filters["focus_scroll"]), "the focused row was not scrolled into view once")
+	var found := false
+	for item in screen().buttons:
+		if str(item["id"]) == "player:" + target:
+			found = true
+	assert_true(found, "the focused player is missing from the landed page")
+	wiki.screen.close()
+	await get_tree().process_frame
+	press_id("back")
+
+
 func test_a_stat_hub_row_returns_to_the_hub_before_the_league_sheet() -> void:
 	new_season()
 	press_nav("nav:table")

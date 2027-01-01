@@ -514,7 +514,8 @@ func test_players_search_drops_to_a_second_row_below_nine_sixty() -> void:
 		"the world scope did not apply on players")
 	view = _view(screen)
 	var world := _open(DESKTOP, view)
-	assert_eq(_of_kind(world, "stepper").size(), 0,
+	assert_true(_item(world, "statscycle:1").is_empty()
+		and _item(world, "statscycle:-1").is_empty(),
 		"the world scope kept a scope stepper")
 	assert_false(filters.has("scope_id") and str(filters["scope_id"]) != "",
 		"the world scope kept a scope choice")

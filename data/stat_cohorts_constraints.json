@@ -10,7 +10,7 @@
     },
     {
       "id": "C-STAT-02",
-      "text": "For every cohort and metric, percentile equals round(100 * (count_worse + 0.5 * count_equal) / N) with count_worse on the metric's worse side (-1 when N <= 1), ties share percentile and rank, rank = count_better + 1, ordering is monotonic in the metric direction, and leaderboard tie-break is name then id.",
+      "text": "For every cohort and metric, percentile equals round(100 * (count_worse + 0.5 * count_equal) / N) with count_worse on the metric's worse side (-1 when N <= 1), ties share percentile and rank, rank = count_better + 1, ordering is monotonic in the metric direction, and leaderboard tie-break is name then id; binary-search percentile and rank match the linear tie-safe reference bit-for-bit, and paginated leaderboard slices partition the full filtered leaderboard exactly with at most 50 rows per page and focus index/page reported.",
       "tiers": ["A", "B"],
       "scope": "percentiles",
       "owner": "stat-cohorts"
@@ -31,7 +31,7 @@
     },
     {
       "id": "C-STAT-05",
-      "text": "Cache coherence and batch reads: repeated reads within one (db_epoch, write_stamp) return identical results with zero new SQL; changing either invalidates every cached cohort; each distribution is a bounded set of batch queries (no query per entity); World player cohorts are only built on request.",
+      "text": "Cache coherence and batch reads: repeated reads within one (db_epoch, write_stamp) return identical results with zero new SQL; changing either invalidates every cached cohort and cached sorted leaderboard rows; each distribution and leaderboard partition is built once per epoch and page turns or search filters issue zero new SQL; each distribution is a bounded set of batch queries (no query per entity); World player cohorts are only built on request.",
       "tiers": ["A"],
       "scope": "cache",
       "owner": "stat-cohorts"

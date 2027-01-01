@@ -33,12 +33,16 @@ var _epoch := -1
 var _stamp := -1
 var _cache := {}
 var _base := {}
+var _rows := {}
+var _filtered := {}
 
 
 func _sync() -> void:
 	if _epoch != PLDatabase.db_epoch or _stamp != PLDatabase.write_stamp:
 		_cache.clear()
 		_base.clear()
+		_rows.clear()
+		_filtered.clear()
 		_epoch = PLDatabase.db_epoch
 		_stamp = PLDatabase.write_stamp
 

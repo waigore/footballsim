@@ -50,7 +50,8 @@ static func can_promote(player_id: String, actor: String, date: String = "") -> 
 	return {"ok": true, "code": MarketRegistration.OK, "detail": "", "club_id": club_id}
 
 
-static func promote(player_id: String, date: String, actor: String = "god") -> Dictionary:
+static func promote(player_id: String, date: String, actor: String = "god",
+		armed: bool = false, verify: bool = true) -> Dictionary:
 	var verdict := can_promote(player_id, actor, date)
 	if not bool(verdict.get("ok", false)):
 		return {"ok": false, "code": str(verdict.get("code", "")), "player": player_id,
@@ -67,8 +68,13 @@ static func promote(player_id: String, date: String, actor: String = "god") -> D
 		PLDatabase.transaction("ROLLBACK;")
 		return {"ok": false, "code": str(guard.get("code", "")), "player": player_id,
 			"detail": str(guard.get("detail", ""))}
+	var low := MarketClauses.top_rowid() if verify else -1
+	if not armed:
+		MarketClauses.arm_marker(LeagueSave.current)
 	var player := PLDatabase.row(
-		"SELECT id, club_id, age, ovr, homegrown_club_id FROM player WHERE id = ?;", [player_id])
+		"SELECT p.id, p.club_id, p.age, p.ovr, p.pos, p.role, p.extras, p.homegrown_club_id, "
+		+ "COALESCE(d.potential, 0) AS dev_potential FROM player p "
+		+ "LEFT JOIN player_development d ON d.player_id = p.id WHERE p.id = ?;", [player_id])
 	var number := _free_number(club_id)
 	var ord := int(PLDatabase.row(
 		"SELECT COALESCE(MAX(ord), -1) AS n FROM player WHERE club_id = ?;",
@@ -78,16 +84,26 @@ static func promote(player_id: String, date: String, actor: String = "god") -> D
 		[number, ord, player_id])
 	var wage := _wage(int(player.get("ovr", 0)))
 	var end := FixtureCalendar.add_days(FixtureCalendar.add_years(day, CONTRACT_YEARS), -1)
+	var ovr := int(player.get("ovr", 0))
+	var facts := {"id": player_id, "pos": str(player.get("pos", player.get("role", ""))),
+		"role": str(player.get("role", "")), "ovr": ovr, "age": int(player.get("age", 0))}
+	var potential := MarketClauses.resolve_potential(ovr,
+		int(player.get("dev_potential", 0)), player.get("extras", null))
+	var club := PLRepository.shared().club_row(club_id)
+	var clause := MarketClauses.price(facts, club, day, end, MarketClauses.seed_value(),
+		potential)
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO player_contract (player_id, club_id, season_index, start_date, "
 		+ "end_date, wage, signing_bonus, agent_fee, release_clause, option_years, status, "
 		+ "deal_id, declined) VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, 0, 'active', '', 0);",
-		[player_id, club_id, season, day, end, wage, wage * 52 * 2])
+		[player_id, club_id, season, day, end, wage, clause])
 	var homegrown := str(player.get("homegrown_club_id", ""))
 	MarketRegistrationGate.verify(player_id, club_id, competition_id, "youth", "", season)
 	for list_id in SquadList.entries(club_id):
 		MarketRegistrationGate.verify(player_id, club_id, str(list_id), "youth", "", season)
 	PLDatabase.transaction("COMMIT;")
+	if verify:
+		MarketConstraints.after_creation(low, MarketClauses.top_rowid())
 	_news(player_id, club_id, day)
 	NewsIngest.from_youth_promotion(player_id, club_id, day)
 	_invalidate(club_id)
@@ -100,6 +116,8 @@ static func graduate_rollover(save: LeagueSave, date: String,
 		competitions: Array = []) -> Dictionary:
 	if save == null or date == "" or not PlayerRoster.available():
 		return {"entries": 0, "records": []}
+	MarketClauses.arm_marker(save)
+	var low := MarketClauses.top_rowid()
 	var snapshots := {}
 	var entries := 0
 	var records: Array = []
@@ -123,7 +141,7 @@ static func graduate_rollover(save: LeagueSave, date: String,
 		var verdict := ai_qualifies(age, ovr, group, snapshot)
 		if bool(verdict.get("ok", false)) \
 				and bool(can_promote(player_id, "ai", date).get("ok", false)) \
-				and bool(promote(player_id, date, "ai").get("ok", false)):
+				and bool(promote(player_id, date, "ai", true, false).get("ok", false)):
 			records.append(_record(club_id, player_id, age, ovr, pos, group, snapshot,
 				str(verdict.get("reason", ""))))
 			_bump(snapshot, group)
@@ -131,6 +149,7 @@ static func graduate_rollover(save: LeagueSave, date: String,
 			continue
 		_release(player_id, club_id, date)
 		entries += 1
+	MarketConstraints.after_creation(low, MarketClauses.top_rowid())
 	return {"entries": entries, "records": records}
 
 
@@ -140,17 +159,20 @@ static func run_ai_month(save: LeagueSave, date: String) -> Dictionary:
 	var promoted := 0
 	var ids: Array = []
 	var records: Array = []
+	MarketClauses.arm_marker(save)
+	var low := MarketClauses.top_rowid()
 	for row in PLDatabase.rows(
 			"SELECT id, competition_id FROM club WHERE stub = 0 AND competition_id <> '' "
 			+ "ORDER BY id;"):
 		var club_id := str(row.get("id", ""))
 		if not save.full_actives().has(str(row.get("competition_id", ""))):
 			continue
-		var done := _promote_club(club_id, date, AI_MONTH_CAP)
+		var done := _promote_club(club_id, date, AI_MONTH_CAP, true)
 		for record in done:
 			ids.append(str((record as Dictionary).get("player_id", "")))
 			records.append(record)
 		promoted += done.size()
+	MarketConstraints.after_creation(low, MarketClauses.top_rowid())
 	return {"ok": true, "promoted": promoted, "ids": ids, "records": records}
 
 
@@ -161,6 +183,8 @@ static func run_ai_rollover(save: LeagueSave, date: String,
 	var promoted := 0
 	var ids: Array = []
 	var records: Array = []
+	MarketClauses.arm_marker(save)
+	var low := MarketClauses.top_rowid()
 	for row in PLDatabase.rows(
 			"SELECT id, competition_id FROM club WHERE stub = 0 AND competition_id <> '' "
 			+ "ORDER BY id;"):
@@ -170,11 +194,12 @@ static func run_ai_rollover(save: LeagueSave, date: String,
 		if competitions.is_empty() and not save.full_actives().has(
 				str(row.get("competition_id", ""))):
 			continue
-		var done := _promote_club(club_id, date, -1)
+		var done := _promote_club(club_id, date, -1, true)
 		for record in done:
 			ids.append(str((record as Dictionary).get("player_id", "")))
 			records.append(record)
 		promoted += done.size()
+	MarketConstraints.after_creation(low, MarketClauses.top_rowid())
 	var graduated := graduate_rollover(save, date, competitions)
 	records.append_array(graduated.get("records", []))
 	return {"ok": true, "promoted": promoted, "graduated": int(graduated.get("entries", 0)),
@@ -213,10 +238,13 @@ static func ai_qualifies(age: int, ovr: int, group: String, snapshot: Dictionary
 	return {"ok": false, "reason": ""}
 
 
-static func _promote_club(club_id: String, date: String, cap: int) -> Array:
+static func _promote_club(club_id: String, date: String, cap: int,
+		armed: bool = false) -> Array:
 	var snapshot := club_snapshot(club_id)
 	if int(snapshot.get("median", 0)) <= 0:
 		return []
+	if not armed:
+		MarketClauses.arm_marker(LeagueSave.current)
 	var records: Array = []
 	for row in PLDatabase.rows(
 			"SELECT id, pos, ovr, age, date_of_birth FROM player WHERE club_id = ? "
@@ -231,7 +259,7 @@ static func _promote_club(club_id: String, date: String, cap: int) -> Array:
 		var verdict := ai_qualifies(age, ovr, group, snapshot)
 		if not bool(verdict.get("ok", false)):
 			continue
-		if not bool(promote(player_id, date, "ai").get("ok", false)):
+		if not bool(promote(player_id, date, "ai", true, false).get("ok", false)):
 			continue
 		records.append(_record(club_id, player_id, age, ovr, pos, group, snapshot,
 			str(verdict.get("reason", ""))))

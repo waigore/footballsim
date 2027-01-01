@@ -460,3 +460,73 @@ func test_the_legacy_stats_view_without_a_hub_key_stays_matchdays() -> void:
 			"a synthetic legacy view gained a tab row")
 	assert_true(ids.has("statsleague:"), "a legacy view lost its league chips")
 	assert_true(ids.has("statssort:value") == false, "a legacy view gained a sort header")
+
+
+func _with_label(items: Array, label: String) -> Dictionary:
+	for raw in items:
+		if str((raw as Dictionary).get("label", "")) == label:
+			return raw as Dictionary
+	return {}
+
+
+func test_the_hub_pager_appears_only_for_multiple_pages() -> void:
+	var single := _open(DESKTOP, _hub_view("clubs"))
+	for raw in single:
+		var item: Dictionary = raw
+		assert_false(str(item.get("label", "")).begins_with("PAGE "),
+			"a one-page cohort drew a pager")
+		assert_false(_ids(single).has("statspage:1"), "a one-page cohort drew a NEXT button")
+		assert_false(_ids(single).has("statspage:-1"), "a one-page cohort drew a PREV button")
+	for vp in VIEWPORTS:
+		var touch: bool = vp == PHONE
+		var items := _open(vp, _hub_view("clubs", {"touch": touch, "hub_total": 10582,
+			"hub_page": 0, "hub_total_pages": 212}))
+		var ids := _ids(items)
+		assert_true(ids.has("statspage:1"), "the first page lost its NEXT button at %s" % vp)
+		assert_false(ids.has("statspage:-1"), "the first page kept an enabled PREV button")
+		var prev := _with_label(items, "< PREV")
+		var next := _with_label(items, "NEXT >")
+		var readout := _with_label(items, "PAGE 1 / 212 · 1–50 OF 10,582")
+		assert_false(prev.is_empty(), "the first page lost its PREV label")
+		assert_false(next.is_empty(), "the first page lost its NEXT label")
+		assert_false(readout.is_empty(), "the first page lost its full readout at %s" % vp)
+		assert_true(bool(prev.get("disabled", false)), "a first-page PREV is not disabled")
+		assert_false(bool(next.get("disabled", false)), "a first-page NEXT is disabled")
+		var pager_rect: Rect2 = next["rect"]
+		if touch:
+			assert_gte(pager_rect.size.y, UiTokens.TAP_H, "the pager is under a finger")
+		else:
+			assert_gte(pager_rect.size.y, 28.0 - 0.01, "the desktop pager is too short")
+			assert_lte(pager_rect.size.y, 30.0 + 0.01, "the desktop pager is too tall")
+		for raw in [prev, next, readout]:
+			var rect: Rect2 = (raw as Dictionary)["rect"]
+			assert_gte(rect.position.x, 24.0 - 0.01, "the pager left the left margin")
+			assert_lte(rect.end.x, vp.x - 24.0 + 0.01, "the pager ran past the right margin")
+		var last_row: Rect2 = _item(items, "club:ENG-MUN1")["rect"]
+		assert_gte(pager_rect.position.y, last_row.end.y - 0.01,
+			"the pager sat above the last visible row at %s" % vp)
+		var narrow := _open(Vector2(320.0, 760.0), _hub_view("clubs", {"touch": true,
+			"hub_total": 10582, "hub_page": 0, "hub_total_pages": 212}))
+		assert_true(_with_label(narrow, "PAGE 1 / 212 · 1–50 OF 10,582").is_empty(),
+			"the full readout did not shorten on a narrow screen")
+		assert_false(_with_label(narrow, "PAGE 1 / 212").is_empty(),
+			"the narrow screen lost its short readout")
+		var last_page := _open(DESKTOP, _hub_view("clubs", {"hub_total": 10582,
+			"hub_page": 211, "hub_total_pages": 212}))
+		assert_true(_ids(last_page).has("statspage:-1"), "the last page lost its PREV button")
+		assert_false(_ids(last_page).has("statspage:1"), "the last page kept an enabled NEXT button")
+		assert_false(_with_label(last_page,
+			"PAGE 212 / 212 · 10551–10582 OF 10,582").is_empty(),
+			"the last page reported the wrong range")
+
+
+func test_the_hub_row_pool_stays_bounded_to_a_page() -> void:
+	var rows: Array = []
+	for i in range(50):
+		rows.append({"id": "ENG-C%d" % i, "club_id": "ENG-C%d" % i, "name": "Club %d" % i,
+			"value_text": str(100 - i), "pct_text": "P50", "rank": i + 1, "focus": false})
+		_open(DESKTOP, _hub_view("clubs", {"hub_rows": rows, "hub_total": 5000,
+			"hub_page": i % 3, "hub_total_pages": 100}))
+	assert_lte((sheet.strip._hubrows as Array).size(), 50,
+		"the hub row pool grew past one page")
+	assert_eq(_shown_dicts(sheet.strip._hubrows), 50, "a full page lost rows")

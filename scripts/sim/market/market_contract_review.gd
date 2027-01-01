@@ -14,7 +14,10 @@ static func run(save: LeagueSave, season_index: int, date: String,
 	out["forgotten"] = _forget_missing()
 	var sql := (
 		"SELECT c.player_id, c.club_id, c.start_date, c.end_date, c.wage, c.option_years, "
-		+ "c.declined, p.ovr FROM player_contract c JOIN player p ON p.id = c.player_id "
+		+ "c.declined, p.ovr, p.pos, p.role, p.age, p.extras, "
+		+ "COALESCE(d.potential, 0) AS dev_potential "
+		+ "FROM player_contract c JOIN player p ON p.id = c.player_id "
+		+ "LEFT JOIN player_development d ON d.player_id = p.id "
 		+ "WHERE c.status = 'active' AND c.end_date <> '' AND c.end_date < ? "
 		+ "AND p.club_id = c.club_id")
 	var bindings: Array = [date]
@@ -35,18 +38,22 @@ static func run(save: LeagueSave, season_index: int, date: String,
 		if not by_club.has(club_id):
 			by_club[club_id] = []
 		(by_club[club_id] as Array).append(row)
+	var seed := int(str(save.meta.get("seed", "0")))
+	var low := MarketClauses.top_rowid()
 	PLDatabase.transaction("BEGIN TRANSACTION;")
+	MarketClauses.arm_marker(save)
 	for club_id in by_club:
-		var counts := _review_club(str(club_id), by_club[club_id], season_index, date)
+		var counts := _review_club(str(club_id), by_club[club_id], season_index, date, seed)
 		for key in counts:
 			out[key] = int(out.get(key, 0)) + int(counts[key])
 	PLDatabase.transaction("COMMIT;")
 	MarketFinance.invalidate()
+	MarketConstraints.after_creation(low, MarketClauses.top_rowid())
 	return out
 
 
 static func _review_club(club_id: String, expiring: Array, season_index: int,
-		date: String) -> Dictionary:
+		date: String, seed: int) -> Dictionary:
 	var out := {"expired": 0, "exercised": 0, "renewed": 0}
 	var club := PLRepository.shared().club_row(club_id)
 	var median := _median(str(club.get("competition_id", "")))
@@ -63,7 +70,7 @@ static func _review_club(club_id: String, expiring: Array, season_index: int,
 			out["exercised"] = int(out["exercised"]) + 1
 			continue
 		if wanted:
-			_renew(row, season_index, date)
+			_renew(row, season_index, date, club, seed)
 			out["renewed"] = int(out["renewed"]) + 1
 			continue
 		_expire(row, season_index)
@@ -85,11 +92,18 @@ static func _exercise(row: Dictionary) -> void:
 			raised, str(row["player_id"]), str(row["start_date"])])
 
 
-static func _renew(row: Dictionary, season_index: int, date: String) -> void:
+static func _renew(row: Dictionary, season_index: int, date: String, club: Dictionary,
+		seed: int) -> void:
 	var player_id := str(row["player_id"])
 	var club_id := str(row["club_id"])
 	var years := maxi(MarketRules.count("contract", "renewal_years", 2), 1)
 	var end := FixtureCalendar.add_days(FixtureCalendar.add_years(date, years), -1)
+	var ovr := int(row.get("ovr", 0))
+	var facts := {"id": player_id, "pos": str(row.get("pos", row.get("role", ""))),
+		"role": str(row.get("role", "")), "ovr": ovr, "age": int(row.get("age", 0))}
+	var potential := MarketClauses.resolve_potential(ovr, int(row.get("dev_potential", 0)),
+		row.get("extras", null))
+	var clause := MarketClauses.price(facts, club, date, end, seed, potential)
 	PLDatabase.execute(
 		"UPDATE player_contract SET status = 'renewed' WHERE player_id = ? AND start_date = ?;",
 		[player_id, str(row["start_date"])])
@@ -97,8 +111,7 @@ static func _renew(row: Dictionary, season_index: int, date: String) -> void:
 		"INSERT INTO player_contract (player_id, club_id, season_index, start_date, end_date, "
 		+ "wage, signing_bonus, agent_fee, release_clause, option_years, status, deal_id, declined) "
 		+ "VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, 0, 'active', '', 0);",
-		[player_id, club_id, season_index, date, end, int(row["wage"]),
-			int(row["wage"]) * 52 * MarketRules.count("contract", "clause_years", 2)])
+		[player_id, club_id, season_index, date, end, int(row["wage"]), clause])
 
 
 static func _expire(row: Dictionary, season_index: int) -> void:

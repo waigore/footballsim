@@ -1096,6 +1096,16 @@
       "fuzz": true
     },
     {
+      "name": "clause_below_floor",
+      "expected": [
+        "C-CLAUSE-03"
+      ],
+      "scope": "world",
+      "sql": [
+        "UPDATE player_contract SET release_clause = 50000 WHERE player_id = (SELECT player_id FROM deal WHERE id = ?) AND club_id = (SELECT from_club_id FROM deal WHERE id = ?) AND status = 'moved';"
+      ]
+    },
+    {
       "name": "fast_marker_corrupt",
       "expected": [
         "C-FAST-01"
