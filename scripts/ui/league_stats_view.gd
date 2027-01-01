@@ -2,12 +2,6 @@ class_name LeagueStatsView
 extends RefCounted
 
 
-const POSITION_GROUPS := ["", "GK", "CB", "FB", "PIVOT", "WING", "CAM", "ST"]
-const SCOPE_ORDER := [StatMetrics.LEAGUE, StatMetrics.COUNTRY,
-	StatMetrics.CONTINENT, StatMetrics.WORLD]
-const PAGE_SIZE := 50
-
-
 static func build(screen: Object, state: Dictionary) -> Dictionary:
 	var season = screen.season
 	var filters: Dictionary = screen.state.stats_filter
@@ -35,36 +29,15 @@ static func build(screen: Object, state: Dictionary) -> Dictionary:
 
 static func _fill_overview(view: Dictionary, filters: Dictionary) -> void:
 	var state := LeagueUiState.stats_tab_of(filters, LeagueStatsTabs.OVERVIEW)
-	var scope := str(state.get("scope", StatMetrics.LEAGUE))
-	if not SCOPE_ORDER.has(scope):
-		scope = StatMetrics.LEAGUE
-	state["scope"] = scope
 	var index := StatCohortIndex.shared()
 	var available_scope := index.available()
-	var ids: Array = []
-	if available_scope and scope != StatMetrics.WORLD:
-		ids = index.scope_ids(scope)
-	var scope_id := str(state.get("scope_id", ""))
-	if scope == StatMetrics.WORLD or ids.is_empty():
-		scope_id = ""
-	elif not ids.has(scope_id):
-		scope_id = str(ids[0])
-	state["scope_id"] = scope_id
-	var label := str(StatMetricCatalog.SCOPE_LABELS.get(scope, scope.to_upper()))
-	if available_scope and scope != StatMetrics.WORLD:
-		var computed := index.scope_label("", scope, scope_id)
-		if computed != "":
-			label = computed
-	if scope == StatMetrics.WORLD:
-		label = "WORLD"
-	var overview := LeagueStatsOverviewLayout.model(scope, scope_id)
+	var scope := StatMetrics.LEAGUE if not StatCohortIndex.SCOPES.has(str(state.get("scope", ""))) \
+		else str(state["scope"])
+	state["scope"] = scope
+	var block := _scope_block(index, state, scope, "", available_scope)
+	var overview := LeagueStatsOverviewLayout.model(scope, str(block.get("scope_id", "")))
 	_annotate(overview, view)
-	view["hub_scopes"] = _scope_items(scope)
-	view["hub_scope"] = scope
-	view["hub_scope_id"] = scope_id
-	view["hub_scope_ids"] = ids
-	view["hub_scope_index"] = ids.find(scope_id)
-	view["hub_scope_label"] = label
+	_fill_scope(view, scope, block)
 	view["hub_status"] = str(overview.get("status", ""))
 	view["overview"] = overview
 	view["hub_query"] = ""
@@ -109,28 +82,21 @@ static func _fill_hub(view: Dictionary, filters: Dictionary, state: Dictionary,
 	if not families.has(family):
 		family = str(families[0])
 	state[family_key] = family
-	var entries: Array = _entries(kind, family)
+	var entries: Array = StatMetricCatalog.for_family(kind, family)
 	var metric := str(state.get(metric_key, ""))
-	if not _has_entry(entries, metric):
+	if StatMetricCatalog.find_entry(entries, metric).is_empty():
 		metric = str((entries[0] as Dictionary).get("id", "")) if not entries.is_empty() else ""
 	state[metric_key] = metric
-	var scope := _scope_for(str(state.get("scope", "")), metric, is_club)
+	var scope := StatMetricCatalog.resolve_scope(str(state.get("scope", "")), metric, kind)
 	state["scope"] = scope
 	var index := StatCohortIndex.shared()
 	var available_scope := index.available()
-	var ids: Array = []
-	if available_scope and scope != StatMetrics.WORLD:
-		ids = index.scope_ids(scope)
-	var scope_id := str(state.get("scope_id", ""))
-	if scope == StatMetrics.WORLD or ids.is_empty():
-		scope_id = ""
-	elif scope_id == "" or not ids.has(scope_id):
-		scope_id = str(ids[0])
-	state["scope_id"] = scope_id
+	var block := _scope_block(index, state, scope, metric, available_scope)
+	var scope_id := str(block.get("scope_id", ""))
 	var position := ""
 	if not is_club:
 		position = str(state.get("position", ""))
-		if not POSITION_GROUPS.has(position):
+		if not StatMetricCatalog.POSITION_GROUPS.has(position):
 			position = ""
 		state["position"] = position
 	var query := str(filters.get("query", ""))
@@ -141,6 +107,32 @@ static func _fill_hub(view: Dictionary, filters: Dictionary, state: Dictionary,
 	if raw_focus is Dictionary:
 		focus = raw_focus as Dictionary
 	filters["focus"] = focus
+	view["hub_families"] = _family_items(families, family)
+	view["hub_metrics"] = _entry_items(entries, metric)
+	_fill_scope(view, scope, block)
+	view["hub_positions"] = _position_items(position)
+	view["hub_query"] = query
+	view["hub_search_label"] = "SEARCH CLUBS" if is_club else "SEARCH PLAYERS"
+	view["hub_sort_desc"] = sort_desc
+	view["hub_family"] = family
+	view["hub_metric"] = metric
+	view["hub_metric_label"] = str(StatMetricCatalog.find_entry(entries, metric).get("hub_label", ""))
+	view["scroll_focus"] = bool(filters.get("focus_scroll", false))
+	view.merge(_table(metric, kind, scope, scope_id, position, query, sort_desc,
+		focus, available_scope, int(state.get("page", 0)), state), true)
+
+
+static func _scope_block(index: StatCohortIndex, state: Dictionary, scope: String,
+		metric: String, available_scope: bool) -> Dictionary:
+	var ids: Array = []
+	if available_scope and scope != StatMetrics.WORLD:
+		ids = index.scope_ids(scope)
+	var scope_id := str(state.get("scope_id", ""))
+	if scope == StatMetrics.WORLD or ids.is_empty():
+		scope_id = ""
+	elif scope_id == "" or not ids.has(scope_id):
+		scope_id = str(ids[0])
+	state["scope_id"] = scope_id
 	var label := str(StatMetricCatalog.SCOPE_LABELS.get(scope, scope.to_upper()))
 	if available_scope and scope != StatMetrics.WORLD:
 		var computed := index.scope_label(metric, scope, scope_id)
@@ -148,63 +140,18 @@ static func _fill_hub(view: Dictionary, filters: Dictionary, state: Dictionary,
 			label = computed
 	if scope == StatMetrics.WORLD:
 		label = "WORLD"
-	view["hub_families"] = _family_items(families, family)
-	view["hub_metrics"] = _entry_items(entries, metric)
+	return {"scope_id": scope_id, "ids": ids, "label": label}
+
+
+static func _fill_scope(view: Dictionary, scope: String, block: Dictionary) -> void:
+	var ids: Array = block.get("ids", [])
+	var scope_id := str(block.get("scope_id", ""))
 	view["hub_scopes"] = _scope_items(scope)
 	view["hub_scope"] = scope
 	view["hub_scope_id"] = scope_id
 	view["hub_scope_ids"] = ids
 	view["hub_scope_index"] = ids.find(scope_id)
-	view["hub_scope_label"] = label
-	view["hub_positions"] = _position_items(position)
-	view["hub_query"] = query
-	view["hub_search_label"] = "SEARCH CLUBS" if is_club else "SEARCH PLAYERS"
-	view["hub_sort_desc"] = sort_desc
-	view["hub_family"] = family
-	view["hub_metric"] = metric
-	view["hub_metric_label"] = _metric_label(entries, metric)
-	view["scroll_focus"] = bool(filters.get("focus_scroll", false))
-	view.merge(_table(metric, kind, scope, scope_id, position, query, sort_desc,
-		focus, available_scope, int(state.get("page", 0)), state), true)
-
-
-static func _entries(kind: String, family: String) -> Array:
-	var out: Array = []
-	for raw in StatMetricCatalog.all_for(kind):
-		var item: Dictionary = raw
-		if str(item.get("hub_family", "")) == family:
-			out.append(item)
-	return out
-
-
-static func _has_entry(entries: Array, metric: String) -> bool:
-	if metric == "":
-		return false
-	for raw in entries:
-		if str((raw as Dictionary).get("id", "")) == metric:
-			return true
-	return false
-
-
-static func _metric_label(entries: Array, metric: String) -> String:
-	for raw in entries:
-		var item: Dictionary = raw
-		if str(item.get("id", "")) == metric:
-			return str(item.get("hub_label", ""))
-	return ""
-
-
-static func _scope_for(scope: String, metric: String, is_club: bool) -> String:
-	if scope == StatMetrics.POSITION_LEAGUE:
-		return StatMetrics.LEAGUE
-	if SCOPE_ORDER.has(scope):
-		return scope
-	if not is_club:
-		return StatMetrics.LEAGUE
-	var fallback := StatMetrics.default_scope(metric)
-	if fallback == StatMetrics.CONTINENT or fallback == StatMetrics.LEAGUE:
-		return fallback
-	return StatMetrics.LEAGUE
+	view["hub_scope_label"] = str(block.get("label", ""))
 
 
 static func _family_items(families: Array, family: String) -> Array:
@@ -229,7 +176,7 @@ static func _entry_items(entries: Array, metric: String) -> Array:
 
 static func _scope_items(scope: String) -> Array:
 	var out: Array = []
-	for raw in SCOPE_ORDER:
+	for raw in StatCohortIndex.SCOPES:
 		var key := str(raw)
 		out.append({"id": key,
 			"label": str(StatMetricCatalog.SCOPE_LABELS.get(key, key.to_upper())),
@@ -239,7 +186,7 @@ static func _scope_items(scope: String) -> Array:
 
 static func _position_items(position: String) -> Array:
 	var out: Array = []
-	for raw in POSITION_GROUPS:
+	for raw in StatMetricCatalog.POSITION_GROUPS:
 		var key := str(raw)
 		out.append({"id": key, "label": "ALL" if key == "" else key,
 			"selected": key == position})
@@ -264,12 +211,12 @@ static func _table(metric: String, kind: String, scope: String, scope_id: String
 		if available:
 			var dist := index.distribution(metric, scope, scope_id, position)
 			var result := index.leaderboard_page(metric, scope, scope_id, position,
-				query, sort_desc, page, PAGE_SIZE, focus)
+				query, sort_desc, page, StatCohortIndex.PAGE_SIZE, focus)
 			var focus_index := int(result.get("focus_index", -1))
 			var focus_page := int(result.get("focus_page", 0))
 			if focus_index >= 0 and focus_page != int(result.get("page", 0)):
 				result = index.leaderboard_page(metric, scope, scope_id, position,
-					query, sort_desc, focus_page, PAGE_SIZE, focus)
+					query, sort_desc, focus_page, StatCohortIndex.PAGE_SIZE, focus)
 			rows = result.get("rows", []) as Array
 			total = int(result.get("total", 0))
 			current_page = int(result.get("page", 0))

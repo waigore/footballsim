@@ -21,10 +21,6 @@ const ACTION_AUTHORITY := {
 }
 
 
-const POSITION_GROUPS := ["", "GK", "CB", "FB", "PIVOT", "WING", "CAM", "ST"]
-const SCOPE_ORDER := [StatMetrics.LEAGUE, StatMetrics.COUNTRY,
-	StatMetrics.CONTINENT, StatMetrics.WORLD]
-
 static var ROUTES := {
 	"statsleague:": func(screen: Object, rest: String) -> bool:
 		screen.state.stats_filter["league"] = rest
@@ -119,9 +115,9 @@ static func _kind(screen: Object, kind: String) -> bool:
 	var family := str(state.get(family_key, families[0]))
 	if not families.has(family):
 		family = str(families[0])
-	var entries: Array = _entries(metric_kind, family)
+	var entries: Array = StatMetricCatalog.for_family(metric_kind, family)
 	var metric := str(state.get(metric_key, ""))
-	if not _has_metric(entries, metric):
+	if StatMetricCatalog.find_entry(entries, metric).is_empty():
 		metric = str((entries[0] as Dictionary).get("id", "")) if not entries.is_empty() else ""
 	_apply_metric(screen, metric_kind, family, metric)
 	return true
@@ -146,7 +142,7 @@ static func _view_all(screen: Object, card_id: String) -> bool:
 	if not LeagueStatsTabs.switch_to(filters, tab):
 		return false
 	var target := LeagueUiState.stats_tab_of(filters, tab)
-	var resolved := scope if SCOPE_ORDER.has(scope) else StatMetrics.LEAGUE
+	var resolved := scope if StatCohortIndex.SCOPES.has(scope) else StatMetrics.LEAGUE
 	target["scope"] = resolved
 	target["scope_id"] = "" if resolved == StatMetrics.WORLD else scope_id
 	var family := str(dest.get("family", ""))
@@ -171,7 +167,7 @@ static func _family(screen: Object, family: String) -> bool:
 		else StatMetrics.PLAYER_FAMILIES
 	if not families.has(family):
 		return false
-	var entries: Array = _entries(kind, family)
+	var entries: Array = StatMetricCatalog.for_family(kind, family)
 	var metric := str((entries[0] as Dictionary).get("id", "")) if not entries.is_empty() else ""
 	_apply_metric(screen, kind, family, metric)
 	return true
@@ -211,7 +207,7 @@ static func _apply_metric(screen: Object, kind: String, family: String,
 			"players" if kind == StatMetrics.PLAYER else "clubs")
 		state["family"] = family
 		state["metric"] = metric
-	var scope := _default_scope(metric, kind)
+	var scope := StatMetricCatalog.default_scope_for(metric, kind)
 	state["scope"] = scope
 	state["scope_id"] = _first_scope_id(scope)
 	state["page"] = 0
@@ -219,25 +215,21 @@ static func _apply_metric(screen: Object, kind: String, family: String,
 
 
 static func _scope(screen: Object, scope: String) -> bool:
-	if not SCOPE_ORDER.has(scope):
+	if not StatCohortIndex.SCOPES.has(scope):
 		return false
 	var filters: Dictionary = screen.state.stats_filter
 	var state := _active_state(filters)
 	state["scope"] = scope
 	state["scope_id"] = _first_scope_id(scope)
 	state["page"] = 0
-	filters["focus"] = {}
-	filters["focus_scroll"] = false
-	LeagueUiState.stats_project(filters)
-	screen.refresh()
-	return true
+	return _commit(screen, filters)
 
 
 static func _cycle(screen: Object, delta: int) -> bool:
 	var filters: Dictionary = screen.state.stats_filter
 	var state := _active_state(filters)
 	var scope := str(state.get("scope", ""))
-	if not SCOPE_ORDER.has(scope) or scope == StatMetrics.WORLD:
+	if not StatCohortIndex.SCOPES.has(scope) or scope == StatMetrics.WORLD:
 		return false
 	var ids: Array = StatCohortIndex.shared().scope_ids(scope)
 	if ids.size() < 2:
@@ -254,7 +246,7 @@ static func _cycle(screen: Object, delta: int) -> bool:
 
 static func _position(screen: Object, group: String) -> bool:
 	var pos := "" if group == "all" else group
-	if not POSITION_GROUPS.has(pos):
+	if not StatMetricCatalog.POSITION_GROUPS.has(pos):
 		return false
 	var filters: Dictionary = screen.state.stats_filter
 	if _kind_of(filters) == "":
@@ -310,7 +302,8 @@ static func _jump(screen: Object, rest: String) -> bool:
 	var state := LeagueUiState.stats_tab_of(filters, tab)
 	state["family"] = str(entry.get("hub_family", ""))
 	state["metric"] = metric
-	var resolved := scope if SCOPE_ORDER.has(scope) else _default_scope(metric, kind)
+	var resolved := scope if StatCohortIndex.SCOPES.has(scope) \
+		else StatMetricCatalog.default_scope_for(metric, kind)
 	state["scope"] = resolved
 	if resolved == StatMetrics.CONTINENT and metric == "club.uefa_five_year":
 		state["scope_id"] = "europe"
@@ -360,33 +353,6 @@ static func _kind_of(filters: Dictionary) -> String:
 		return StatMetrics.PLAYER if str(state.get("explore_kind", "clubs")) == "players" \
 			else StatMetrics.CLUB
 	return ""
-
-
-static func _has_metric(entries: Array, metric: String) -> bool:
-	if metric == "":
-		return false
-	for raw in entries:
-		if str((raw as Dictionary).get("id", "")) == metric:
-			return true
-	return false
-
-
-static func _entries(kind: String, family: String) -> Array:
-	var out: Array = []
-	for raw in StatMetricCatalog.all_for(kind):
-		var item: Dictionary = raw
-		if str(item.get("hub_family", "")) == family:
-			out.append(item)
-	return out
-
-
-static func _default_scope(metric: String, kind: String) -> String:
-	if kind == StatMetrics.PLAYER:
-		return StatMetrics.LEAGUE
-	var fallback := StatMetrics.default_scope(metric)
-	if fallback == StatMetrics.CONTINENT or fallback == StatMetrics.LEAGUE:
-		return fallback
-	return StatMetrics.LEAGUE
 
 
 static func _first_scope_id(scope: String) -> String:

@@ -1277,6 +1277,95 @@ func test_stat_hub_leaderboard_focus_opens_the_focused_page() -> void:
 			"a missing focused entity left a highlight")
 
 
+func test_the_stat_catalog_scope_helpers_fall_back_to_the_league() -> void:
+	var clubs: Array = StatMetricCatalog.for_family(StatMetrics.CLUB, "coefficients")
+	assert_true(StatMetricCatalog.find_entry(clubs, "").is_empty(),
+		"an empty metric id matched a catalog entry")
+	assert_eq(StatMetricCatalog.default_scope_for("club.cash", StatMetrics.CLUB),
+		StatMetrics.LEAGUE, "a league club metric did not default to the league scope")
+	assert_eq(StatMetricCatalog.default_scope_for("club.nope", StatMetrics.CLUB),
+		StatMetrics.LEAGUE, "an unknown club metric did not default to the league scope")
+	assert_eq(StatMetricCatalog.resolve_scope(StatMetrics.POSITION_LEAGUE,
+		"player.overall", StatMetrics.PLAYER), StatMetrics.LEAGUE,
+		"a position-in-league scope did not collapse to the league scope")
+	assert_eq(StatMetricCatalog.resolve_scope("nope", "club.cash", StatMetrics.CLUB),
+		StatMetrics.LEAGUE, "an unknown scope did not fall back to the metric default")
+
+
+func test_the_stat_hub_guards_reject_unknown_choices() -> void:
+	assert_not_null(season, "the season fixture did not open")
+	var screen := FakeStats.new()
+	screen.season = season
+	assert_true(LeagueStatsActions.press(screen, "statstab:explorer"), "the explorer tab refused")
+	var filters: Dictionary = screen.state.stats_filter
+	var explorer: Dictionary = filters["explorer"]
+	explorer["player_metric"] = ""
+	assert_true(LeagueStatsActions.press(screen, "statskind:players"),
+		"the explorer players switch refused")
+	assert_eq(str(explorer["player_metric"]), "player.overall",
+		"an empty explorer metric did not fall back to the first entry")
+	assert_false(LeagueStatsActions.press(screen, "statsscope:nope"),
+		"an unknown scope door was accepted")
+	assert_false(LeagueStatsActions.press(screen, "statspos:NOPE"),
+		"an unknown position door was accepted")
+	explorer["scope"] = "nope"
+	assert_false(LeagueStatsActions.press(screen, "statscycle:1"),
+		"an unknown scope answered the cycle door")
+
+
+func test_the_stat_hub_view_all_and_scope_fallbacks_keep_the_league() -> void:
+	assert_not_null(season, "the season fixture did not open")
+	var screen := FakeStats.new()
+	screen.season = season
+	var filters: Dictionary = screen.state.stats_filter
+	var overview: Dictionary = filters["overview"]
+	overview["scope"] = "country"
+	overview["scope_id"] = "ENG"
+	assert_true(LeagueStatsActions.press(screen, "statscard:view_all:top_scorers"),
+		"the top scorers VIEW ALL door refused")
+	var players: Dictionary = filters["players"]
+	assert_eq(str(players["scope"]), "country", "VIEW ALL did not copy a valid scope")
+	assert_eq(str(players["scope_id"]), "ENG", "VIEW ALL did not copy the scope id")
+	assert_eq(str(players["metric"]), "player.season_goals", "VIEW ALL lost its metric")
+	assert_true(LeagueStatsActions.press(screen, "statstab:overview"), "the overview tab refused")
+	overview["scope"] = "nope"
+	assert_true(LeagueStatsActions.press(screen, "statscard:view_all:top_scorers"),
+		"the top scorers VIEW ALL door refused an invalid scope")
+	assert_eq(str(players["scope"]), "league",
+		"an invalid overview scope did not fall back to the league scope")
+
+
+func test_the_stat_hub_view_clamps_unknown_and_world_scopes() -> void:
+	assert_not_null(season, "the season fixture did not open")
+	var screen := FakeStats.new()
+	screen.season = season
+	var filters: Dictionary = screen.state.stats_filter
+	var clubs: Dictionary = filters["clubs"]
+	clubs["scope"] = "world"
+	clubs["scope_id"] = "PL"
+	filters["tab"] = "clubs"
+	var world := LeagueStatsView.build(screen, season.state())
+	assert_eq(str(world["hub_scope"]), "world", "the world scope did not stick on the clubs tab")
+	assert_eq(str(world["hub_scope_id"]), "", "the world scope kept a cohort id")
+	assert_eq(str(world["hub_scope_label"]), "WORLD", "the world scope label was not WORLD")
+	filters["tab"] = "overview"
+	(filters["overview"] as Dictionary)["scope"] = "nope"
+	var fallback := LeagueStatsView.build(screen, season.state())
+	assert_eq(str(fallback["hub_scope"]), "league",
+		"an unknown overview scope did not fall back to the league scope")
+
+
+func test_the_stat_jump_without_a_scope_takes_the_metric_default() -> void:
+	var screen := FakeJumpScreen.new()
+	assert_true(LeagueStatsActions.press(screen, "statjump:player.overall"),
+		"the scoped jump refused a bare metric")
+	assert_eq(screen.mode, LeagueScreen.MODE_STATS, "the bare jump did not open the hub")
+	var filters: Dictionary = screen.state.stats_filter
+	assert_eq(str(filters["tab"]), "players", "the bare jump did not open the players tab")
+	assert_eq(str((filters["players"] as Dictionary)["scope"]), "league",
+		"a bare jump did not take the metric default scope")
+
+
 class FakeStats:
 	const MODE_STATS := LeagueScreen.MODE_STATS
 	const MODE_WIZARD := ""
