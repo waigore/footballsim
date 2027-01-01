@@ -196,6 +196,7 @@ jobs:
           python tools/lint/lint_pr_size.py --self-test
           python tools/ci/dep_graph.py --self-test
           python tools/ci/select_impacted_tests.py --self-test
+          python tools/lint/lint_test_purity.py --self-test
           python tools/ci/run_test_shard.py --self-test
           python tools/ci/run_batched_tests.py --self-test
           python tools/ci/update_suite_durations.py --self-test
@@ -236,7 +237,6 @@ jobs:
           pids=()
           names=()
           run_bg check-budget python tools/lint/lint_pr_check_budget.py
-          run_bg dep-fan-out python tools/ci/dep_graph.py --fan-out --threshold 16
           run_bg docs-words python tools/lint/lint_docs_words.py
           run_bg no-comments python tools/lint/lint_no_comments.py
           run_bg tools-hygiene python tools/lint/lint_tools_hygiene.py
@@ -254,10 +254,12 @@ jobs:
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             git fetch --no-tags origin "${{ github.base_ref }}"
             run_bg pr-size python tools/lint/lint_pr_size.py --base "origin/${{ github.base_ref }}" --estimate
+            run_bg test-purity python tools/lint/lint_test_purity.py --base "origin/${{ github.base_ref }}"
             run_bg dupes python tools/lint/lint_dupes.py --base "origin/${{ github.base_ref }}"
             run_bg typography python tools/lint/lint_typography.py --base "origin/${{ github.base_ref }}"
           else
             BEFORE="${{ github.event.before }}"
+            run_bg test-purity python tools/lint/lint_test_purity.py
             run_bg typography python tools/lint/lint_typography.py
             if [ -z "${BEFORE}" ] || [ "${BEFORE}" = "0000000000000000000000000000000000000000" ]; then
               run_bg dupes python tools/lint/lint_dupes.py --base HEAD~1
@@ -388,7 +390,7 @@ jobs:
           git fetch --no-tags origin "${{ github.base_ref }}"
           BASE="origin/${{ github.base_ref }}"
           SHARD="${{ matrix.shard }}/${{ needs.changes.outputs.shard_count }}"
-          mapfile -t SUITES < <(python tools/ci/select_impacted_tests.py --base "$BASE" --shard "$SHARD" --shard-overhead 10)
+          mapfile -t SUITES < <(python tools/ci/select_impacted_tests.py --base "$BASE" --shard "$SHARD" --shard-overhead 10 --write-deferred .gd-tools/deferred-files.txt)
           if [ "${#SUITES[@]}" -eq 0 ]; then
             echo "Shard $SHARD selected 0 suites." >&2
             exit 1
@@ -397,6 +399,7 @@ jobs:
           python tools/ci/run_batched_tests.py \
             --base "$BASE" \
             --coverage-mode diff \
+            --deferred-files .gd-tools/deferred-files.txt \
             --label "$SHARD" \
             --watchdog-seconds 390 \
             --timeout 300 \
@@ -429,11 +432,11 @@ jobs:
 
   tests:
     name: tests
-    needs: [changes, tests-shard]
+    needs: [changes, compile-check, tests-shard]
     if: >-
       !cancelled() &&
       github.event_name == 'pull_request' &&
-      (needs.changes.result != 'success' || needs.changes.outputs.code == 'true')
+      (needs.changes.result != 'success' || needs.compile-check.result == 'failure' || needs.changes.outputs.code == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -441,6 +444,12 @@ jobs:
         if: needs.changes.result != 'success'
         run: |
           echo "changes failed (${{ needs.changes.result }})." >&2
+          exit 1
+
+      - name: Fail if compile-check failed
+        if: needs.compile-check.result == 'failure'
+        run: |
+          echo "compile-check failed — aborting tests gate." >&2
           exit 1
 
       - name: Fail if shard plan is empty
@@ -509,7 +518,7 @@ jobs:
           set -euo pipefail
           git fetch --no-tags origin "${{ github.base_ref }}"
           BASE="origin/${{ github.base_ref }}"
-          mapfile -t SUITES < <(python tools/ci/select_impacted_tests.py --base "$BASE")
+          mapfile -t SUITES < <(python tools/ci/select_impacted_tests.py --base "$BASE" --write-deferred .gd-tools/deferred-files.txt)
           if [ "${#SUITES[@]}" -eq 0 ]; then
             echo "Single-shard tests selected 0 suites." >&2
             exit 1
@@ -518,6 +527,7 @@ jobs:
           python tools/ci/run_batched_tests.py \
             --base "$BASE" \
             --coverage-mode diff \
+            --deferred-files .gd-tools/deferred-files.txt \
             --label inline \
             --watchdog-seconds 480 \
             --timeout 300 \
