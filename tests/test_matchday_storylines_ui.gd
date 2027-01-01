@@ -31,7 +31,7 @@ func after_all() -> void:
 
 
 func after_each() -> void:
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	TestTypographyProbe.sync(1.0)
 
 
 func _fixture(id: String, tag: String = "") -> Dictionary:
@@ -318,7 +318,7 @@ func test_headline_cards_contain_their_stack_at_every_density() -> void:
 		var vp: Vector2 = case[0]
 		var density := float(case[1])
 		var touch := bool(case[2])
-		ChromeDensity.sync(ChromeDensity.scale_for(vp), null, density)
+		TestTypographyProbe.sync_view(vp, density)
 		for hub in [true, false]:
 			var floor_h: float = HeadlineStrip.CARD_TOUCH_H if touch \
 				else HeadlineStrip.CARD_H
@@ -362,7 +362,7 @@ func test_headline_strip_measures_its_heading_at_every_density() -> void:
 		var vp: Vector2 = case[0]
 		var density := float(case[1])
 		var touch := bool(case[2])
-		ChromeDensity.sync(ChromeDensity.scale_for(vp), null, density)
+		TestTypographyProbe.sync_view(vp, density)
 		var layout := HeadlineStrip.layout(vp, _stories(2), 80.0, touch, true)
 		var head_rect: Rect2 = _rects(layout["items"], "headline_head")[0]
 		var head_box: float = ChromeRhythm.box_h(UiTheme.bold(), HeadlinePool.HEAD_PX)
@@ -384,7 +384,7 @@ func test_the_first_competition_header_clears_the_headline_strip() -> void:
 		var vp: Vector2 = case[0]
 		var density := float(case[1])
 		var touch := bool(case[2])
-		ChromeDensity.sync(ChromeDensity.scale_for(vp), null, density)
+		TestTypographyProbe.sync_view(vp, density)
 		var state := {
 			"date": "2026-09-01", "day": "01/SEP/2026", "played": 0, "total": 1,
 			"plan": [_fixture("row-0", "DERBY")], "table": [], "rules": {},

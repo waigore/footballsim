@@ -56,9 +56,9 @@ func _init() -> void:
 
 
 static func metrics(hub: bool, touch: bool) -> Dictionary:
-	var tag_px: int = UiTypography.resolve(TAG_SIZE)
-	var tag_font := UiTypography.font(TAG_SIZE)
+	var tag_font: Font = UiTypography.font(TAG_SIZE)
 	var bold := UiTheme.bold()
+	var tag_px: int = UiTypography.resolve(TAG_SIZE)
 	var tag_h: float = StoryPill.height_for()
 	var line2_top: float = PAD + tag_h + GAP
 	if hub:
@@ -67,7 +67,8 @@ static func metrics(hub: bool, touch: bool) -> Dictionary:
 	var line2_bottom: float = line2_top \
 		+ maxf(ChromeRhythm.box_h(bold, name_px), float(name_px) * 1.4)
 	var line3_top: float = line2_bottom + GAP
-	var hook_h: float = maxf(ChromeRhythm.box_h(tag_font, TAG_SIZE), float(tag_px) * 1.4)
+	var hook_px: int = tag_px
+	var hook_h: float = maxf(ChromeRhythm.box_h(tag_font, TAG_SIZE), float(hook_px) * 1.4)
 	return {
 		"tag_px": tag_px,
 		"tag_h": tag_h,
@@ -77,7 +78,7 @@ static func metrics(hub: bool, touch: bool) -> Dictionary:
 		"line2_bottom": line2_bottom,
 		"line3_top": line3_top,
 		"line3": line3_top + ChromeRhythm.ascent(tag_font, TAG_SIZE),
-		"hook_px": tag_px,
+		"hook_px": hook_px,
 		"height": line3_top + hook_h + PAD,
 	}
 
