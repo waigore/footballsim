@@ -16,7 +16,7 @@ const SEED := 4091
 const PRISTINE := "_pristine.sqlite"
 const PRISTINE_SNAP := "_pristine.sqlite"
 
-var season: LeagueSeasonCore = null
+var season = null
 var slug := ""
 
 
@@ -27,7 +27,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeasonCore.create("Clean Sheet Season", "generated", "fixture_days", SEED)
+	season = LeagueSeasonInterest.create("Clean Sheet Season", "generated", "fixture_days", SEED)
 	assert_not_null(season, "the clean sheet season was not created")
 	slug = season.save.slug
 	_snapshot()
@@ -69,7 +69,7 @@ func _snapshot() -> void:
 	season.save.ensure_open()
 
 
-func _fresh() -> LeagueSeasonCore:
+func _fresh():
 	season = TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE_SNAP, season)
 	assert_not_null(season, "the pristine clean sheet save did not reopen")
 	return season
@@ -102,7 +102,7 @@ func _add_friendly() -> void:
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO competition (id, name, short_name, season_label, country, "
 		+ "rules) VALUES ('FRX', 'Friendly Cup', 'FRX', '2026', '', '{\"kind\":\"friendly\"}');")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _mp(key: String, team: int, role: String, is_gk: bool) -> MatchPlayer:
@@ -326,7 +326,7 @@ func test_legacy_save_migration_adds_zero_clean_sheets() -> void:
 	PLDatabase.transaction("COMMIT;")
 	season.close()
 	PLDatabase.close()
-	var reopened: LeagueSeasonCore = LeagueSeasonCore.open(slug)
+	var reopened = LeagueSeasonInterest.open(slug)
 	assert_not_null(reopened, "the legacy save did not reopen")
 	season = reopened
 	season.save.ensure_open()
