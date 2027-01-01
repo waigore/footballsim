@@ -10,7 +10,7 @@ static func begin(save: LeagueSave, season_index: int, date: String,
 	var state := {"done": false, "save": save, "season_index": season_index, "date": date,
 		"seed": 0, "scoped": not competitions.is_empty(), "competitions": competitions,
 		"full": [], "rows": [], "index": 0, "clubs": 0, "players": 0, "by_club": {},
-		"phase": "names",
+		"grades": {}, "phase": "names",
 		"result": {"ok": false, "reason": "no_save", "clubs": 0, "players": 0}}
 	if save == null or not save.ensure_open():
 		state["done"] = true
@@ -30,6 +30,7 @@ static func step(state: Dictionary, budget_usec: int = STEP_BUDGET_USEC) -> bool
 	var phase := str(state["phase"])
 	if phase == "names":
 		YouthIntake.names()
+		state["grades"] = YouthIntake.grades_map()
 		state["phase"] = "rows"
 		return false
 	if phase == "rows":
@@ -58,6 +59,7 @@ static func step(state: Dictionary, budget_usec: int = STEP_BUDGET_USEC) -> bool
 	var clubs := int(state["clubs"])
 	var players := int(state["players"])
 	var by_club: Dictionary = state["by_club"]
+	var grades: Dictionary = state["grades"]
 	while index < rows.size():
 		var club: Dictionary = rows[index]
 		index += 1
@@ -70,7 +72,7 @@ static func step(state: Dictionary, budget_usec: int = STEP_BUDGET_USEC) -> bool
 			continue
 		var club_id := str(club["id"])
 		var count := YouthIntake.intake_count(club_id, seed, season_index)
-		var made := YouthIntake._club(save, club, count, seed, season_index, date)
+		var made := YouthIntake._club(save, club, count, seed, season_index, date, grades)
 		if made > 0:
 			clubs += 1
 			players += made

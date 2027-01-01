@@ -114,6 +114,47 @@ func test_the_shared_flag_slot_paints_and_hides_again() -> void:
 	panel.queue_free()
 
 
+func test_the_heading_flag_helpers_keep_their_size_gap_and_cap_centring() -> void:
+	var font: Font = load("res://fonts/BarlowCondensed-SemiBold.ttf")
+	var box: Vector2 = EntityLabel.heading_flag_size(20.0)
+	assert_almost_eq(box.y, 16.0, 0.001, "a 20-unit heading lost its flag height")
+	assert_almost_eq(box.x / box.y, 4.0 / 3.0, 0.001, "the heading flag is not 4:3")
+	assert_almost_eq(EntityLabel.heading_flag_size(8.0).y, 14.0, 0.001,
+		"a small heading flag fell under the floor")
+	assert_almost_eq(EntityLabel.heading_flag_size(60.0).y, 28.0, 0.001,
+		"a large heading flag grew past the cap")
+	assert_almost_eq(EntityLabel.heading_flag_gap(20.0), 8.0, 0.001,
+		"a heading flag lost its 8-unit gap")
+	assert_almost_eq(EntityLabel.heading_flag_gap(15.0), 8.0, 0.001,
+		"a 15-unit heading took the compact gap")
+	assert_almost_eq(EntityLabel.heading_flag_gap(14.0), 6.0, 0.001,
+		"a compact sub-heading flag lost its 6-unit gap")
+	assert_almost_eq(EntityLabel.icon_size(24.0).y, 9.6, 0.001,
+		"the compact list-row flag size changed")
+	var y: float = EntityLabel.heading_flag_y(100.0, font, 20.0, box.y)
+	assert_almost_eq(y + box.y * 0.5, 100.0 - font.get_ascent(20) * 0.5, 0.001,
+		"the heading flag is not centred on the uppercase ink box")
+	assert_almost_eq(EntityLabel.heading_flag_y(100.0, null, 20.0, box.y),
+		100.0 - 10.0 - box.y * 0.5, 0.001, "a missing font lost its cap box")
+	var panel := Panel.new()
+	add_child(panel)
+	var lead: float = EntityLabel.heading_flag_at(panel, 0, 12.0, 100.0, font, 20.0,
+		EntityLabel.flag("ENG"))
+	var icon := panel.get_node_or_null("Flag0") as TextureRect
+	assert_not_null(icon, "the heading flag helper created no flag slot")
+	assert_true(icon.visible, "the heading flag helper hid a live flag")
+	assert_almost_eq(lead, box.x + 8.0, 0.001, "the heading flag helper returned the wrong lead")
+	assert_almost_eq(icon.size.x, box.x, 0.001, "the heading flag lost its box width")
+	assert_almost_eq(icon.position.y, y, 0.001, "the heading flag left its cap box")
+	assert_eq(EntityLabel.heading_flag_at(panel, 0, 12.0, 100.0, font, 20.0, null), 0.0,
+		"a missing heading flag still reserved ink")
+	assert_false(icon.visible, "a missing heading flag left the old slot visible")
+	var gap_lead: float = EntityLabel.heading_flag_at(panel, 0, 12.0, 100.0, font, 20.0,
+		EntityLabel.flag("ENG"), 6.0)
+	assert_almost_eq(gap_lead, box.x + 6.0, 0.001, "the heading helper ignored an explicit gap")
+	panel.queue_free()
+
+
 func test_the_doors_read_their_kind_and_close_on_empty() -> void:
 	assert_eq(EntityLabel.club_door("ENG-ARS1"), "club:ENG-ARS1", "a club door lost its kind")
 	assert_eq(EntityLabel.player_door("uuid-1"), "player:uuid-1", "a player door lost its kind")

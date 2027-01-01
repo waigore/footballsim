@@ -98,6 +98,71 @@ func test_giant_killing_streak_and_hot_seat_read_the_same_context() -> void:
 	assert_eq(str(story_signal.get("tag")), "HOT SEAT", "board pressure lost the tag")
 
 
+func test_knockout_hooks_reflect_tie_legs() -> void:
+	var cases := [
+		["FAC", "R4", 0, 1, "KNOCKOUT", "Knockout tie · no second chances"],
+		["FAC", "R4", 1, 1, "KNOCKOUT", "Knockout tie · no second chances"],
+		["UCL", "Q3CH", 0, 2, "KNOCKOUT", "First leg · return leg still to come"],
+		["UCL", "Q3CH", 1, 2, "KNOCKOUT", "First leg · return leg still to come"],
+		["UCL", "Q3CH", 2, 2, "KNOCKOUT", "Second leg · deciding leg of the tie"],
+		["FAC", "SF", 1, 1, "SEMI-FINAL", "Semi-final · a place in the final is at stake"],
+		["EFLC", "SF", 1, 2, "SEMI-FINAL", "Semi-final first leg · return leg to come"],
+		["EFLC", "SF", 2, 2, "SEMI-FINAL", "Semi-final second leg · decides the finalist"],
+		["FAC", "F", 1, 1, "FINAL", "Cup final · one match decides the trophy"],
+		["REC", "F", 1, 2, "FINAL", "Cup final first leg · return leg to come"],
+		["REC", "F", 2, 2, "FINAL", "Cup final second leg · decides the trophy"],
+	]
+	for raw in cases:
+		var row: Array = raw
+		var fx := _fixture(str(row[0]), str(row[1]))
+		fx["leg"] = int(row[2])
+		var story_signal := MatchStorylinesScore.pre(fx, _raw_ctx())
+		assert_eq(str(story_signal.get("tag", "")), str(row[4]),
+			"%s %s leg %d lost its tag" % [row[0], row[1], row[2]])
+		var facts: Dictionary = story_signal.get("facts", {})
+		assert_eq(int(facts.get("leg", -1)), int(row[2]),
+			"%s %s facts leg drifted" % [row[0], row[1]])
+		assert_eq(int(facts.get("legs", -1)), int(row[3]),
+			"%s %s facts legs drifted" % [row[0], row[1]])
+		var entry := {"tag": str(story_signal.get("tag", "")), "fixture": fx,
+			"home_name": "Home", "away_name": "Away", "facts": facts}
+		assert_eq(MatchStoryCopy.hook(entry), str(row[5]),
+			"%s %s leg %d hook drifted" % [row[0], row[1], row[2]])
+
+
+func test_knockout_hook_fallbacks_stay_safe() -> void:
+	var facts_only := {"tag": "KNOCKOUT", "facts": {"leg": 2, "legs": 2}}
+	assert_eq(MatchStoryCopy.hook(facts_only), "Second leg · deciding leg of the tie",
+		"facts-only knockout hook lost its leg")
+	var fixture_only := {"tag": "KNOCKOUT", "fixture": _fixture("UCL", "Q3CH")}
+	fixture_only["fixture"]["leg"] = 1
+	assert_eq(MatchStoryCopy.hook(fixture_only), "First leg · return leg still to come",
+		"fixture-only knockout hook lost its round legs")
+	var bare := {"tag": "SEMI-FINAL", "facts": {}}
+	assert_eq(MatchStoryCopy.hook(bare), "Semi-final · a place in the final is at stake",
+		"a bare semi-final hook invented a multi-leg round")
+	var empty_fixture := {"tag": "FINAL", "fixture": {}, "facts": {}}
+	assert_eq(MatchStoryCopy.hook(empty_fixture), "Cup final · one match decides the trophy",
+		"an empty final fixture invented a multi-leg round")
+	var partial := {"tag": "KNOCKOUT", "fixture": _fixture("UCL", "Q3CH"),
+		"facts": {"leg": 2}}
+	assert_eq(MatchStoryCopy.hook(partial), "Second leg · deciding leg of the tie",
+		"a partial facts hook lost its fixture legs")
+
+
+func test_knockout_pre_reads_loaded_context_rules() -> void:
+	var ctx := _raw_ctx({"rules_by": {"UCL": {"rounds": [{"id": "Q3CH", "legs": 1}]}}})
+	var fx := _fixture("UCL", "Q3CH")
+	var story_signal := MatchStorylinesScore.pre(fx, ctx)
+	var facts: Dictionary = story_signal.get("facts", {})
+	assert_eq(int(facts.get("legs", -1)), 1,
+		"the pre scorer ignored loaded context round rules")
+	assert_eq(MatchStoryCopy.hook({"tag": str(story_signal.get("tag", "")), "fixture": fx,
+		"home_name": "Home", "away_name": "Away", "facts": facts}),
+		"Knockout tie · no second chances",
+		"the loaded single-leg round kept multi-leg wording")
+
+
 func _marks(count: int, mark: String) -> Array:
 	var out: Array = []
 	for i in range(count):
@@ -168,6 +233,107 @@ func test_upset_leader_and_streak_read_the_save_facts() -> void:
 	snapped["forms"] = {"ENG-CHE1": _marks(5, "W")}
 	story_signal = MatchStorylinesScore.post(fx, [_goal(20, "ENG-ARS1")], snapped)
 	assert_eq(str(story_signal.get("tag")), "STREAK SNAPPED", "a snapped run lost its tag")
+
+
+func test_real_club_tiers_resolve_pyramid_then_stored_then_unknown() -> void:
+	assert_eq(MatchStorylinesContext.resolve_tier("PL", 0), 1, "PL is not tier 1")
+	assert_eq(MatchStorylinesContext.resolve_tier("CH", 0), 2, "CH is not tier 2")
+	assert_eq(MatchStorylinesContext.resolve_tier("UCL", 1), 1,
+		"a continental stub lost its stored tier")
+	assert_eq(MatchStorylinesContext.resolve_tier("FAC", 6), 6, "a cup stub lost its stored tier")
+	assert_eq(MatchStorylinesContext.resolve_tier("UCL", 0), 0, "an unknown tier was invented")
+	assert_eq(MatchStorylinesContext.resolve_tier("PL", 5), 1, "the pyramid lost to a stale tier")
+
+
+func test_continental_stub_tiers_do_not_mint_giant_killings() -> void:
+	var fx := _fixture("UCL", "Q3", "ALB-ALBR11", "ENG-ARS1")
+	var equal := {"clubs": {"ALB-ALBR11": {"tier": 1}, "ENG-ARS1": {"tier": 1}},
+		"tables": {}, "forms": {}, "reps": {}, "pressure": {}, "rules_by": {}}
+	assert_eq(str(MatchStorylinesScore.pre(fx, equal).get("tag", "")), "KNOCKOUT",
+		"an equal-tier continental tie earned GIANT-KILLING")
+	assert_eq(StorylinePredicates.raw_pre(fx, "2026-09-01", equal), "KNOCKOUT",
+		"raw pre gave an equal-tier continental tie GIANT-KILLING")
+	var unknown_home := {"clubs": {"ALB-ALBR11": {"tier": 0}, "ENG-ARS1": {"tier": 1}},
+		"tables": {}, "forms": {}, "reps": {}, "pressure": {}, "rules_by": {}}
+	assert_eq(str(MatchStorylinesScore.pre(fx, unknown_home).get("tag", "")), "KNOCKOUT",
+		"an unknown host tier invented GIANT-KILLING")
+	assert_eq(StorylinePredicates.raw_pre(fx, "2026-09-01", unknown_home), "KNOCKOUT",
+		"raw pre invented GIANT-KILLING from an unknown host tier")
+	var unknown_away := {"clubs": {"ALB-ALBR11": {"tier": 3}, "ENG-ARS1": {"tier": 0}},
+		"tables": {}, "forms": {}, "reps": {}, "pressure": {}, "rules_by": {}}
+	assert_eq(str(MatchStorylinesScore.pre(fx, unknown_away).get("tag", "")), "KNOCKOUT",
+		"an unknown visitor tier invented GIANT-KILLING")
+	assert_eq(StorylinePredicates.raw_pre(fx, "2026-09-01", unknown_away), "KNOCKOUT",
+		"raw pre invented GIANT-KILLING from an unknown visitor tier")
+	var cup := _fixture("FAC", "R4", "ENG-BUX1", "ENG-ARS1")
+	var cup_ctx := {"clubs": {"ENG-BUX1": {"tier": 6}, "ENG-ARS1": {"tier": 1}},
+		"tables": {}, "forms": {}, "reps": {}, "pressure": {}, "rules_by": {}}
+	var cup_signal := MatchStorylinesScore.pre(cup, cup_ctx)
+	assert_eq(str(cup_signal.get("tag", "")), "GIANT-KILLING", "a tier-6 cup stub lost the tag")
+	var facts: Dictionary = cup_signal.get("facts", {})
+	assert_eq(int(facts.get("home_tier", 0)), 6, "the cup stub kept a fake tier")
+	assert_eq(int(facts.get("away_tier", 0)), 1, "the cup visitor tier changed")
+	assert_eq(StorylinePredicates.raw_pre(cup, "2026-09-01", cup_ctx), "GIANT-KILLING",
+		"raw pre dropped the real cup giant-killing")
+
+
+func test_continental_stub_wins_do_not_mint_upsets() -> void:
+	var fx := _fixture("UCL", "Q3", "ALB-ALBR11", "ENG-ARS1")
+	fx["status"] = "played"
+	fx["home_goals"] = 1
+	fx["away_goals"] = 0
+	var events := [_goal(20, "ALB-ALBR11")]
+	var equal := {"clubs": {"ALB-ALBR11": {"tier": 1}, "ENG-ARS1": {"tier": 1}},
+		"tables": {}, "forms": {}, "reps": {"ALB-ALBR11": 50, "ENG-ARS1": 50},
+		"pressure": {}, "rules_by": {}}
+	assert_ne(str(MatchStorylinesScore.post(fx, events, equal).get("tag", "")), "UPSET",
+		"an equal-tier continental win earned UPSET")
+	assert_eq(StorylinePredicates.raw_post(fx, events, equal), "",
+		"raw post gave an equal-tier continental win UPSET")
+	var unknown := {"clubs": {"ALB-ALBR11": {"tier": 0}, "ENG-ARS1": {"tier": 1}},
+		"tables": {}, "forms": {}, "reps": {"ALB-ALBR11": 50, "ENG-ARS1": 50},
+		"pressure": {}, "rules_by": {}}
+	assert_ne(str(MatchStorylinesScore.post(fx, events, unknown).get("tag", "")), "UPSET",
+		"an unknown winner tier earned UPSET")
+	assert_eq(StorylinePredicates.raw_post(fx, events, unknown), "",
+		"raw post invented an upset from an unknown winner tier")
+	var reversed := _fixture("UCL", "Q3", "ENG-ARS1", "ALB-ALBR11")
+	reversed["status"] = "played"
+	reversed["home_goals"] = 1
+	reversed["away_goals"] = 0
+	var reversed_events := [_goal(20, "ENG-ARS1")]
+	var unknown_loser := {"clubs": {"ENG-ARS1": {"tier": 1}, "ALB-ALBR11": {"tier": 0}},
+		"tables": {}, "forms": {}, "reps": {"ENG-ARS1": 50, "ALB-ALBR11": 50},
+		"pressure": {}, "rules_by": {}}
+	var loser_signal := MatchStorylinesScore.post(reversed, reversed_events, unknown_loser)
+	assert_ne(str(loser_signal.get("tag", "")), "UPSET", "an unknown loser tier earned UPSET")
+	assert_eq(StorylinePredicates.raw_post(reversed, reversed_events, unknown_loser), "",
+		"raw post invented an upset from an unknown loser tier")
+	var cup := _fixture("FAC", "R4", "ENG-BUX1", "ENG-ARS1")
+	cup["status"] = "played"
+	cup["home_goals"] = 1
+	cup["away_goals"] = 0
+	var cup_events := [_goal(20, "ENG-BUX1")]
+	var cup_ctx := {"clubs": {"ENG-BUX1": {"tier": 6}, "ENG-ARS1": {"tier": 1}},
+		"tables": {}, "forms": {}, "reps": {"ENG-BUX1": 50, "ENG-ARS1": 50},
+		"pressure": {}, "rules_by": {}}
+	assert_eq(str(MatchStorylinesScore.post(cup, cup_events, cup_ctx).get("tag", "")), "UPSET",
+		"a tier-6 cup winner lost its upset claim")
+	assert_eq(StorylinePredicates.raw_post(cup, cup_events, cup_ctx), "UPSET",
+		"raw post dropped the real cup upset")
+
+
+func test_context_loads_stored_stub_tiers_from_club_rows() -> void:
+	var ctx := MatchStorylinesContext.load_context("2026-09-01", [
+		_fixture("UCL", "Q3", "ALB-ALBR11", "ENG-ARS1"),
+		_fixture("FAC", "R4", "ENG-BUX1", "ENG-ARS1")])
+	var clubs: Dictionary = ctx.get("clubs", {})
+	assert_eq(int((clubs.get("ALB-ALBR11", {}) as Dictionary).get("tier", 0)), 1,
+		"the context missed the continental stub's stored tier")
+	assert_eq(int((clubs.get("ENG-BUX1", {}) as Dictionary).get("tier", 0)), 6,
+		"the context missed the cup stub's stored tier")
+	assert_eq(int((clubs.get("ENG-ARS1", {}) as Dictionary).get("tier", 0)), 1,
+		"the context missed the pyramid top-flight tier")
 
 
 func test_playable_roundup_keeps_the_day_bounded_and_deterministic() -> void:

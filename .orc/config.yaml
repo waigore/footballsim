@@ -13,6 +13,8 @@ orchestrator:
   repo_root: .
   pull_before_run: true
   default_branch: main
+  max_continuations: 10
+  max_no_progress_continuations: 2
 
 # Agents listed under schedules are schedule-only (no cooldown loop). Cron uses
 # orchestrator.timezone. Overrunning a tick skips missed fires (no catch-up).
@@ -88,7 +90,7 @@ providers:
       - -m
       - deepseek/deepseek-v4.1-flash
       - --max-turns
-      - "120"
+      - "1000"
       - --config
       - auto-compact=160k
       - --config
@@ -107,7 +109,7 @@ providers:
       - --effort
       - low
       - --max-turns
-      - "80"
+      - "1000"
       - --config
       - auto-compact=128k
       - --config
@@ -124,7 +126,7 @@ providers:
       - -m
       - deepseek/deepseek-v4.1-flash
       - --max-turns
-      - "60"
+      - "1000"
       - --config
       - auto-compact=128k
       - --config
@@ -139,6 +141,11 @@ agents:
     provider: hermes
     enabled: true
     cooldown_seconds: 30
+    gate:
+      command:
+        - sh
+        - .orc/scripts/gate-open-prs.sh
+        - "8"
     prompt: |
       Load and follow the project skill implement-feature-agent (under .agents/skills).
       Run it unattended.
@@ -153,6 +160,10 @@ agents:
     cooldown_seconds: 30
     gate:
       command:
+        - sh
+        - .orc/scripts/gate-open-prs.sh
+        - "8"
+        - --
         - sh
         - .agents/skills/resolve-issue-agent/scripts/gate.sh
     prompt: |
@@ -170,6 +181,10 @@ agents:
     gate:
       command:
         - sh
+        - .orc/scripts/gate-open-prs.sh
+        - "8"
+        - --
+        - sh
         - .agents/skills/refactor-code-agent/scripts/gate.sh
     prompt: |
       Run the refactor-code-agent skill unattended.
@@ -180,6 +195,11 @@ agents:
     skill: optimize-tests-agent
     provider: commandcode-low
     enabled: true
+    gate:
+      command:
+        - sh
+        - .orc/scripts/gate-open-prs.sh
+        - "8"
     prompt: |
       Run the optimize-tests-agent skill unattended.
       Parallel id: {parallel_id}. Assigned issue: {issue}.
@@ -242,20 +262,27 @@ agents:
       otherwise pick one open resolved by judgement.
       One review pass; then exit.
 
-  # Continuous Command Code: eligible same-repo PRs (gated).
+  # Continuous Grok (3 parallel slots): eligible same-repo PRs (gated + claimed per PR).
   babysit-pr-agent:
     skill: babysit-pr-agent
-    provider: commandcode-babysit
+    provider: grok
     enabled: true
+    parallel_run: 3
     cooldown_seconds: 30
     gate:
       command:
         - sh
-        - .agents/skills/babysit-pr-agent/scripts/gate.sh
+        - .orc/scripts/list-babysit-prs.sh
+        - --gate
+    issues:
+      command:
+        - sh
+        - .orc/scripts/list-babysit-prs.sh
     prompt: |
       Run the babysit-pr-agent skill unattended.
       Parallel id: {parallel_id}. Assigned issue: {issue}.
-      Pick and unblock one same-repo PR; exit.
+      If Assigned issue is a PR number (not "none"), target ONLY PR #{issue} — do not pick or touch another PR.
+      Otherwise pick and unblock one eligible same-repo PR; exit.
       Skip fork PRs.
 
   fix-tests-agent:

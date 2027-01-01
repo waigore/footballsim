@@ -143,6 +143,42 @@
       "overrides": {"ignore_intl_rep": true}
     },
     {
+      "name": "intake_synthesis_overshoot",
+      "expected": ["C-DEV-10"],
+      "scope": "intake",
+      "sql": [
+        "UPDATE player SET ovr = MIN(99, ovr + 6) WHERE id = (SELECT id FROM player WHERE id LIKE 'Y%-%' ORDER BY id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "intake_missing_academy_grade",
+      "expected": ["C-DEV-10"],
+      "scope": "intake",
+      "sql": [
+        "DELETE FROM club_academy WHERE club_id = (SELECT club_id FROM player WHERE roster = 'academy' AND id LIKE 'Y%-%' ORDER BY id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "intake_potential_below_ovr",
+      "expected": ["C-DEV-10"],
+      "scope": "intake",
+      "sql": [
+        "UPDATE player_development SET potential = MAX(1, base_ovr - 1) WHERE player_id = (SELECT id FROM player WHERE id LIKE 'Y%-%' ORDER BY id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "intake_elite_tail_flood",
+      "expected": ["C-DEV-10"],
+      "scope": "intake",
+      "overrides": {"elite_flood": true}
+    },
+    {
+      "name": "intake_conmebol_hard_floor",
+      "expected": ["C-DEV-10"],
+      "scope": "intake",
+      "overrides": {"hard_floor": true}
+    },
+    {
       "name": "control_noop",
       "expected": ["C-DEV-01"],
       "scope": "tick",
