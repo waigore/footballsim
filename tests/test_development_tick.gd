@@ -768,7 +768,7 @@ func test_grade_words_clamp_and_default() -> void:
 	assert_eq(AcademyGradeEffects.dashboard_value({"coaching": 4}, "coaching"),
 		"4 / 5 · GOOD", "dashboard grade display drifted")
 	assert_eq(AcademyGradeEffects.description("facilities"),
-		"Training ground quality. Adds to Coaching to set how fast every player improves and how slowly they decline.",
+		"Training ground quality. Adds to Coaching to lift youth starting ratings, potential, and whole-squad growth.",
 		"facilities description drifted")
 	assert_eq(AcademyGradeEffects.description("coaching"),
 		"Coaching staff quality. Counts equally with Facilities; the two grades are added together.",
@@ -816,16 +816,22 @@ func test_every_facilities_and_coaching_pair_matches_the_curve() -> void:
 					"slower" if down < 0.0 else "faster"]
 				assert_eq(decline, decline_expected, "decline at %d+%d drifted" % [
 					facilities, coaching])
-			var room := clampf(float(total - 2) / 8.0, 0.0, 1.0)
-			var low := int(round(8.0 + 14.0 * room))
+			var outlook := DevelopmentSeed.youth_potential_outlook(facilities, coaching)
+			var expected_by_sum := {
+				2: [7, 11, "1.1"], 3: [8, 12, "1.4"], 4: [9, 13, "1.7"],
+				5: [9, 13, "2.0"], 6: [10, 14, "2.3"], 7: [11, 15, "2.7"],
+				8: [12, 16, "3.0"], 9: [12, 16, "3.3"], 10: [13, 17, "3.6"],
+			}
+			var expected: Array = expected_by_sum[total]
 			var potential := AcademyGradeEffects.new_youth_potential(grades)
-			assert_eq(potential, "+%d to +%d above starting rating (cap 99); 1 in 25 gets +6 more"
-				% [low, low + 4], "youth potential at %d+%d drifted" % [facilities, coaching])
-			var span := DevelopmentSeed.youth_gap_range(facilities, coaching)
-			assert_eq(int(span["low"]), low, "youth gap low at %d+%d drifted" % [
-				facilities, coaching])
-			assert_eq(int(span["high"]), low + 4, "youth gap high at %d+%d drifted" % [
-				facilities, coaching])
+			assert_eq(potential,
+				"Usually +%d to +%d above start (~%s%% chance of a rare elite prospect, cap 99)"
+					% [int(expected[0]), int(expected[1]), str(expected[2])],
+				"youth potential at %d+%d drifted" % [facilities, coaching])
+			assert_eq(int(outlook["low"]), int(expected[0]),
+				"outlook low at %d+%d drifted" % [facilities, coaching])
+			assert_eq(int(outlook["high"]), int(expected[1]),
+				"outlook high at %d+%d drifted" % [facilities, coaching])
 
 
 func test_known_effect_figures_match_the_issue() -> void:
@@ -844,11 +850,14 @@ func test_known_effect_figures_match_the_issue() -> void:
 	assert_eq(AcademyGradeEffects.decline_after_peak({"facilities": 5, "coaching": 5}),
 		"15% slower than average", "5+5 decline")
 	assert_eq(AcademyGradeEffects.new_youth_potential({"facilities": 1, "coaching": 1}),
-		"+8 to +12 above starting rating (cap 99); 1 in 25 gets +6 more", "1+1 potential")
+		"Usually +7 to +11 above start (~1.1% chance of a rare elite prospect, cap 99)",
+		"1+1 potential")
 	assert_eq(AcademyGradeEffects.new_youth_potential({"facilities": 3, "coaching": 3}),
-		"+15 to +19 above starting rating (cap 99); 1 in 25 gets +6 more", "3+3 potential")
+		"Usually +10 to +14 above start (~2.3% chance of a rare elite prospect, cap 99)",
+		"3+3 potential")
 	assert_eq(AcademyGradeEffects.new_youth_potential({"facilities": 5, "coaching": 5}),
-		"+22 to +26 above starting rating (cap 99); 1 in 25 gets +6 more", "5+5 potential")
+		"Usually +13 to +17 above start (~3.6% chance of a rare elite prospect, cap 99)",
+		"5+5 potential")
 	assert_eq(AcademyGradeEffects.mentor_boost({"mentoring": 3}),
 		"Mentored players improve 12% faster", "mentoring 3")
 	assert_eq(AcademyGradeEffects.mentor_boost({"mentoring": 1}),
@@ -872,11 +881,6 @@ func test_every_mentoring_grade_matches_the_curve() -> void:
 
 
 func test_the_named_youth_constants_drive_youth_potential() -> void:
-	assert_eq(DevelopmentSeed.YOUTH_GAP_BASE, 8.0, "YOUTH_GAP_BASE")
-	assert_eq(DevelopmentSeed.YOUTH_GAP_SPAN, 14.0, "YOUTH_GAP_SPAN")
-	assert_eq(DevelopmentSeed.YOUTH_GAP_JITTER, 4.0, "YOUTH_GAP_JITTER")
-	assert_eq(DevelopmentSeed.WONDERKID_ODDS, 25, "WONDERKID_ODDS")
-	assert_eq(DevelopmentSeed.WONDERKID_BONUS, 6, "WONDERKID_BONUS")
 	assert_eq(DevelopmentSeed.YOUTH_CORE_BASE, 7.0, "YOUTH_CORE_BASE")
 	assert_eq(DevelopmentSeed.YOUTH_CORE_SPAN, 6.0, "YOUTH_CORE_SPAN")
 	assert_eq(DevelopmentSeed.YOUTH_CORE_JITTER, 4.0, "YOUTH_CORE_JITTER")
@@ -1107,7 +1111,7 @@ func test_effect_rows_and_notes_are_shared() -> void:
 	assert_eq(str((rows[1] as Dictionary)["value"]), "3.75% slower than average",
 		"second effect value drifted")
 	assert_eq(str((rows[2] as Dictionary)["value"]),
-		"+17 to +21 above starting rating (cap 99); 1 in 25 gets +6 more",
+		"Usually +11 to +15 above start (~2.7% chance of a rare elite prospect, cap 99)",
 		"third effect value drifted")
 	assert_eq(str((rows[3] as Dictionary)["value"]), "Mentored players improve 8% faster",
 		"fourth effect value drifted")
@@ -1119,8 +1123,8 @@ func test_effect_rows_and_notes_are_shared() -> void:
 	assert_true(AcademyGradeEffects.mentor_note(true).ends_with(
 		"Developing count uses average peak ages until a save starts."),
 		"the wizard mentor note lost its estimate sentence")
-	assert_gt(AcademyGradeEffects.WHAT_CHANGES.length(), 130,
+	assert_gt(AcademyGradeEffects.what_changes().length(), 130,
 		"the what-changes note should exercise wrapping")
-	assert_eq(AcademyGradeEffects.WHAT_CHANGES,
-		"Facilities and Coaching affect the whole squad, not only youth. How many youth arrive each season and how good they start depend on club reputation, not these grades.",
+	assert_eq(AcademyGradeEffects.what_changes(),
+		"Facilities and Coaching shape the whole squad plus new youth starting ratings and potential (up to +6 starting rating from Poor to Elite). How many youth arrive each season still depends on club reputation.",
 		"the what-changes note drifted")

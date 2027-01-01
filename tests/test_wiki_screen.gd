@@ -3159,6 +3159,12 @@ func test_the_catalog_copy_and_formatting_match_the_accepted_design() -> void:
 		"a detailed attribute lost its standard copy")
 	assert_eq(str(ricardo.get("drives", "")),
 		"It feeds his match performance and market value.", "a detailed attribute lost its drive")
+	assert_eq(str(StatMetricCatalog.entry("club.academy_facilities").get("drives", "")),
+		"Together with coaching it lifts youth starting ratings and potential, speeds up player growth, and slows decline.",
+		"facilities drive lost its academy lift")
+	assert_eq(str(StatMetricCatalog.entry("club.academy_coaching").get("drives", "")),
+		"Together with facilities it lifts youth starting ratings and potential, speeds up player growth, and slows decline.",
+		"coaching drive lost its academy lift")
 	assert_eq(StatMetricCatalog.format("club.cash", 125000000),
 		MarketCurrency.format(125000000), "money did not format through the currency helper")
 	assert_eq(StatMetricCatalog.format("club.uefa_five_year", 20.5), "20.50",

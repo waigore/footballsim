@@ -422,12 +422,12 @@ func test_the_club_academy_block_explains_grades_effects_and_mentors() -> void:
 		assert_eq(str(fact.get("value", "")), str(want["value"]),
 			"effect value %d drifted" % i)
 	assert_has(notes, AcademyGradeEffects.mentor_note(false), "missing mentor rule note")
-	assert_has(notes, AcademyGradeEffects.WHAT_CHANGES, "missing what-changes note")
+	assert_has(notes, AcademyGradeEffects.what_changes(), "missing what-changes note")
 	assert_true(has_table, "the existing youth table was lost")
-	assert_gt(AcademyGradeEffects.WHAT_CHANGES.length(), 130,
+	assert_gt(AcademyGradeEffects.what_changes().length(), 130,
 		"the what-changes note should be longer than the old truncation limit")
 	var built := WikiBodyLayout.build([{"k": "note",
-		"text": AcademyGradeEffects.WHAT_CHANGES}], 300.0, true)
+		"text": AcademyGradeEffects.what_changes()}], 300.0, true)
 	assert_gt(((built["rows"][0] as Dictionary)["rect"] as Rect2).size.y,
 		WikiBodyLayout.NOTE_H, "a long note did not grow its row")
 	var compact := WikiBodyLayout.build(section, 360.0, true)

@@ -9,13 +9,12 @@ const BASELINE_GRADE := 3
 const AXES := ["facilities", "coaching", "mentoring"]
 const WORDS := {1: "Poor", 2: "Basic", 3: "Average", 4: "Good", 5: "Elite"}
 const DESCRIPTIONS := {
-	"facilities": "Training ground quality. Adds to Coaching to set how fast every player improves and how slowly they decline.",
+	"facilities": "Training ground quality. Adds to Coaching to lift youth starting ratings, potential, and whole-squad growth.",
 	"coaching": "Coaching staff quality. Counts equally with Facilities; the two grades are added together.",
 	"mentoring": "How much a senior mentor speeds up a developing teammate. Only helps players who have a mentor.",
 }
 const MENTOR_RULE := "A mentor is another teammate aged 26+ in the same position group (GK, FB, CB, CM/DM, Wing, CAM or ST) rated 75+, or 3+ above him."
 const MENTOR_ESTIMATE_NOTE := "Developing count uses average peak ages until a save starts."
-const WHAT_CHANGES := "Facilities and Coaching affect the whole squad, not only youth. How many youth arrive each season and how good they start depend on club reputation, not these grades."
 const EFFECT_LABELS := ["Growth speed", "Decline after peak", "New youth potential",
 	"Mentor boost", "Players with a mentor now"]
 
@@ -80,11 +79,17 @@ static func decline_after_peak(grades: Dictionary) -> String:
 
 
 static func new_youth_potential(grades: Dictionary) -> String:
-	var span := DevelopmentSeed.youth_gap_range(grade(grades, "facilities"),
-		grade(grades, "coaching"))
-	return "+%d to +%d above starting rating (cap 99); 1 in %d gets +%d more" % [
-		int(span["low"]), int(span["high"]), DevelopmentSeed.WONDERKID_ODDS,
-		DevelopmentSeed.WONDERKID_BONUS]
+	var outlook := DevelopmentSeed.youth_potential_outlook(
+		grade(grades, "facilities"), grade(grades, "coaching"))
+	return "Usually +%d to +%d above start (~%.1f%% chance of a rare elite prospect, cap 99)" % [
+		int(outlook["low"]), int(outlook["high"]), float(outlook["elite_pct"])]
+
+
+static func what_changes() -> String:
+	var lift := int(round(YouthIntake.START_GRADE_LIFT))
+	return ("Facilities and Coaching shape the whole squad plus new youth starting "
+		+ "ratings and potential (up to +%d starting rating from Poor to Elite). "
+		+ "How many youth arrive each season still depends on club reputation.") % lift
 
 
 static func mentor_boost(grades: Dictionary) -> String:
