@@ -79,7 +79,7 @@ func _ensure_field() -> void:
 	field.placeholder_text = "SEARCH PLAYERS"
 	field.max_length = 80
 	field.add_theme_font_override("font", UiTheme.medium())
-	field.add_theme_font_size_override("font_size", WikiChrome.text_size(12))
+	UiTypography.apply(field, &"body")
 	field.add_theme_color_override("font_color", UiTheme.color(&"text"))
 	field.add_theme_color_override("font_placeholder_color", UiTheme.color(&"dim"))
 	field.add_theme_color_override("caret_color", UiTheme.color(&"gold"))
@@ -189,10 +189,13 @@ static func _paint_rows(view: WikiChromeView, built: Dictionary, list: Rect2,
 		mouse: Vector2) -> void:
 	if built["rows"].is_empty():
 		var note := "TYPE PLAYER NAME" if str(built.get("query", "")) == "" else "NO PLAYERS MATCH"
-		view.label(Vector2(list.position.x + 10.0, list.position.y + 22.0), note, 10, true,
+		view.label(Vector2(list.position.x + 10.0, list.position.y + 22.0), note, &"caption", true,
 			UiTheme.color(&"dim"))
 		return
-	var font: Font = UiTheme.bold()
+	var name_role: StringName = &"body"
+	var cap_role: StringName = &"meta"
+	var name_font: Font = UiTypography.font(name_role)
+	var cap_font: Font = UiTypography.font(cap_role)
 	for raw in built["rows"]:
 		var row: Dictionary = raw
 		var full: Rect2 = row["full"]
@@ -207,15 +210,16 @@ static func _paint_rows(view: WikiChromeView, built: Dictionary, list: Rect2,
 			view.fill(Rect2(list.position.x, full.position.y, list.size.x, minf(full.size.y,
 				list.end.y - full.position.y)), WikiRowPaint.chip(0.65))
 		var baseline: float = full.position.y + full.size.y * 0.64
-		if baseline - 10.0 < list.position.y or baseline > list.end.y:
+		if baseline - float(UiTypography.size(name_role)) < list.position.y \
+				or baseline > list.end.y:
 			continue
 		var caption := str(row.get("caption", ""))
-		var caption_w: float = WikiText.width(font, caption, 10) + 14.0
+		var caption_w: float = WikiText.width(cap_font, caption, cap_role) + 14.0
 		var room: float = maxf(list.size.x - 20.0 - caption_w, 20.0)
 		view.label(Vector2(list.position.x + 10.0, baseline),
-			WikiChrome.fit(font, str(row.get("name", "")), 12, room), 12, true,
+			WikiChrome.fit(name_font, str(row.get("name", "")), name_role, room), name_role, true,
 			UiTheme.color(&"text"))
-		view.text_right(list.position.x + list.size.x - 8.0, baseline, caption, 10, true,
+		view.text_right(list.position.x + list.size.x - 8.0, baseline, caption, cap_role, true,
 			UiTheme.color(&"soft"))
 
 

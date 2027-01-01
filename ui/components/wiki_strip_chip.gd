@@ -32,8 +32,7 @@ func _build() -> void:
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_text.clip_text = true
 	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_text.add_theme_font_override("font", UiTheme.bold())
-	_text.add_theme_font_size_override("font_size", WikiPageStrip.SIZE)
+	UiTypography.apply(_text, WikiPageStrip.SIZE)
 	add_child(_text)
 
 
