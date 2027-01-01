@@ -245,29 +245,30 @@ func _squad_metrics(raws: Array, outfield: int) -> Dictionary:
 			"defence": def_num / maxf(def_w, 0.01)}}
 
 
-static func _lineup_entries(raws: Array) -> Array:
+func _lineup_entries(raws: Array) -> Array:
 	var out: Array = []
 	for i in range(raws.size()):
-		var arr: Array = raws[i]
-		var role := str(arr[2])
-		var gk := {}
-		if role == "GK":
-			gk = {
-				"div": int(arr[10]) if arr[10] != null else 30,
-				"han": int(arr[11]) if arr[11] != null else 30,
-				"ref": int(arr[12]) if arr[12] != null else 30,
-			}
-		out.append({
-			"id": str(arr[0]), "number": i + 1, "role": role, "pos": str(arr[3]),
-			"ovr": int(arr[9]) if arr[9] != null else 50,
-			"sho": int(arr[4]) if arr[4] != null else 50,
-			"pas": int(arr[5]) if arr[5] != null else 50,
-			"dri": int(arr[6]) if arr[6] != null else 50,
-			"def": int(arr[7]) if arr[7] != null else 50,
-			"phy": int(arr[8]) if arr[8] != null else 50,
-			"gk": gk,
-		})
+		var entry := _lineup_entry(raws[i] as Array)
+		entry["number"] = i + 1
+		out.append(entry)
 	return out
+
+
+func _lineup_entry(arr: Array) -> Dictionary:
+	return {
+		"id": str(arr[0]), "role": str(arr[2]), "pos": str(arr[3]),
+		"sho": float(arr[4]) if arr[4] != null else 50.0,
+		"pas": float(arr[5]) if arr[5] != null else 50.0,
+		"dri": float(arr[6]) if arr[6] != null else 50.0,
+		"def": float(arr[7]) if arr[7] != null else 50.0,
+		"phy": float(arr[8]) if arr[8] != null else 50.0,
+		"ovr": float(arr[9]) if arr[9] != null else 50.0,
+		"gk": {
+			"div": float(arr[10]) if arr[10] != null else 30.0,
+			"han": float(arr[11]) if arr[11] != null else 30.0,
+			"ref": float(arr[12]) if arr[12] != null else 30.0,
+		},
+	}
 
 
 func ensure_club(club_id: String) -> bool:
