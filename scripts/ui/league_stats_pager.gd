@@ -21,8 +21,8 @@ static func items(view: Dictionary, width: float, y: float, touch: bool) -> Arra
 	var door_w: float = UiChrome.tap_h(BUTTON_W, touch)
 	var prev_id := "statspage:-1" if page > 0 else ""
 	var next_id := "statspage:1" if page < pages - 1 else ""
-	var first := page * LeagueStatsView.PAGE_SIZE + 1
-	var last := mini((page + 1) * LeagueStatsView.PAGE_SIZE, total)
+	var first := page * StatCohortIndex.PAGE_SIZE + 1
+	var last := mini((page + 1) * StatCohortIndex.PAGE_SIZE, total)
 	var full := "PAGE %d / %d · %d–%d OF %s" % [page + 1, pages, first, last,
 		_thousands(total)]
 	var short := "PAGE %d / %d" % [page + 1, pages]

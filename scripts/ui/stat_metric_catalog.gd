@@ -13,6 +13,8 @@ const SCOPE_LABELS := {
 	"world": "WORLD", "position_league": "POSITION IN LEAGUE",
 }
 
+const POSITION_GROUPS := ["", "GK", "CB", "FB", "PIVOT", "WING", "CAM", "ST"]
+
 const COPY := {
 	"club.cash": ["Money the club has in the bank right now.",
 		"It pays wages, transfer fees and running costs; below zero the club is in arrears.",
@@ -251,6 +253,42 @@ static func cue(_metric_id: String, percentile: int) -> String:
 	if percentile < 0:
 		return "—"
 	return "P%d" % percentile
+
+
+static func for_family(kind: String, family: String) -> Array:
+	var out: Array = []
+	for raw in all_for(kind):
+		var item: Dictionary = raw
+		if str(item.get("hub_family", "")) == family:
+			out.append(item)
+	return out
+
+
+static func find_entry(entries: Array, metric_id: String) -> Dictionary:
+	if metric_id == "":
+		return {}
+	for raw in entries:
+		var item: Dictionary = raw
+		if str(item.get("id", "")) == metric_id:
+			return item
+	return {}
+
+
+static func default_scope_for(metric_id: String, kind: String) -> String:
+	if kind == StatMetrics.PLAYER:
+		return StatMetrics.LEAGUE
+	var fallback := StatMetrics.default_scope(metric_id)
+	if fallback == StatMetrics.CONTINENT or fallback == StatMetrics.LEAGUE:
+		return fallback
+	return StatMetrics.LEAGUE
+
+
+static func resolve_scope(scope: String, metric_id: String, kind: String) -> String:
+	if scope == StatMetrics.POSITION_LEAGUE:
+		return StatMetrics.LEAGUE
+	if StatCohortIndex.SCOPES.has(scope):
+		return scope
+	return default_scope_for(metric_id, kind)
 
 
 static func scope_label(metric_id: String, scope: String, scope_id: String,
