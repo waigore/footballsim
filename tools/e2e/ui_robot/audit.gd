@@ -378,34 +378,19 @@ static func collect_sibling_labels(root_control: Control) -> Array:
 			continue
 		var lbl: Label = c
 		var txt := lbl.text.strip_edges()
-		if txt.is_empty():
+		if txt.is_empty() or UiRobotAuditOverlap._skipped_ancestry(lbl):
 			continue
-		var r := lbl.get_global_rect()
-		if r.size.x <= 0.5 or r.size.y <= 0.5:
+		var ink := UiRobotAuditGeom.label_ink_rect(lbl)
+		if not bool(ink.get("ok", false)):
 			continue
-		var text_rect := r
-		var font := lbl.get_theme_font("font")
-		if font != null and lbl.autowrap_mode == TextServer.AUTOWRAP_OFF:
-			var fsize := lbl.get_theme_font_size("font_size")
-			if fsize <= 0:
-				fsize = 16
-			var tw := minf(r.size.x, font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x)
-			var th := minf(r.size.y, font.get_height(fsize))
-			var x0 := r.position.x
-			if lbl.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
-				x0 = r.end.x - tw
-			elif lbl.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER:
-				x0 = r.position.x + (r.size.x - tw) * 0.5
-			var y0 := r.position.y
-			if lbl.vertical_alignment == VERTICAL_ALIGNMENT_BOTTOM:
-				y0 = r.end.y - th
-			elif lbl.vertical_alignment == VERTICAL_ALIGNMENT_CENTER:
-				y0 = r.position.y + (r.size.y - th) * 0.5
-			text_rect = Rect2(Vector2(x0, y0), Vector2(tw, th))
+		var text_rect: Rect2 = ink["rect"]
+		if text_rect.size.x <= 0.5 or text_rect.size.y <= 0.5:
+			continue
 		out.append({
 			"id": str(lbl.name),
 			"rect": text_rect,
 			"parent": lbl.get_parent(),
+			"node": lbl,
 		})
 	return out
 
@@ -759,6 +744,13 @@ static func check_label_containment(screen_id: String, root_control: Control) ->
 	return out
 
 
+static func _mostly_covers(host: Rect2, guest: Rect2) -> bool:
+	var guest_area := guest.get_area()
+	if guest_area <= 0.0:
+		return false
+	return host.intersection(guest).get_area() >= guest_area * 0.9
+
+
 static func check_overlaps(screen_id: String, doors: Array, labels: Array = []) -> Array:
 	var out: Array = []
 	var vis_doors: Array = []
@@ -780,6 +772,10 @@ static func check_overlaps(screen_id: String, doors: Array, labels: Array = []) 
 			var rb: Rect2 = b["rect"]
 			if ra.encloses(rb) or rb.encloses(ra):
 				continue
+			if bool(a.get("nested", false)) and _mostly_covers(rb, ra):
+				continue
+			if bool(b.get("nested", false)) and _mostly_covers(ra, rb):
+				continue
 			var inter := ra.intersection(rb)
 			if inter.size.x > OVERLAP_EPS and inter.size.y > OVERLAP_EPS:
 				out.append(make_finding(
@@ -792,6 +788,13 @@ static func check_overlaps(screen_id: String, doors: Array, labels: Array = []) 
 		for j in range(i + 1, labels.size()):
 			var lb: Dictionary = labels[j]
 			if la.get("parent", null) != lb.get("parent", null):
+				continue
+			var na: Variant = la.get("node", null)
+			var nb: Variant = lb.get("node", null)
+			if na is Node and nb is Node and (
+					UiRobotAuditOverlap._sticky_header_pair(na as Node, nb as Node) \
+					or UiRobotAuditOverlap._painted_pin_duplicate(na as Node, nb as Node) \
+					or UiRobotAuditOverlap._pinned_over_scroll(na as Node, nb as Node)):
 				continue
 			var rb: Rect2 = lb.get("rect", Rect2())
 			var inter := ra.intersection(rb)
@@ -813,22 +816,23 @@ static func check_touch_ergonomics(screen_id: String, doors: Array, is_touch: bo
 			continue
 		var id := str(d.get("id", ""))
 		var rect: Rect2 = d.get("rect", Rect2())
+		var raw: Rect2 = d.get("raw_rect", rect)
 		if is_match_hud:
 			if id == "hud_toggle" or id == "hide_hud" or id == "show_hud":
-				if rect.size.y < TAP_H - 0.5:
+				if raw.size.y < TAP_H - 0.5:
 					out.append(make_finding(
 						screen_id, "touch_target_small", id,
-						"HUD toggle height %.1f < %.1f" % [rect.size.y, TAP_H]))
+						"HUD toggle height %.1f < %.1f" % [raw.size.y, TAP_H]))
 			continue
-		if rect.size.y < TAP_H - 0.5:
+		if raw.size.y < TAP_H - 0.5:
 			out.append(make_finding(
 				screen_id, "touch_target_small", id,
-				"touch target height %.1f < %.1f" % [rect.size.y, TAP_H]))
+				"touch target height %.1f < %.1f" % [raw.size.y, TAP_H]))
 		var is_cal := bool(d.get("calendar_cell", false)) or id.begins_with("cal:")
-		if not is_cal and rect.size.x < MIN_BTN_W - 0.5:
+		if not is_cal and raw.size.x < MIN_BTN_W - 0.5:
 			out.append(make_finding(
 				screen_id, "touch_target_small", id,
-				"standalone button width %.1f < %.1f" % [rect.size.x, MIN_BTN_W]))
+				"standalone button width %.1f < %.1f" % [raw.size.x, MIN_BTN_W]))
 	return out
 
 
