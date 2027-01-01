@@ -14,7 +14,8 @@ static func append_academy(out: Dictionary, club_id: String, club: Dictionary) -
 	var heading := "ACADEMY"
 	if not youth.is_empty():
 		heading = "ACADEMY  ·  %d YOUTH" % youth.size()
-	out["blocks"].append({"k": "section", "text": heading})
+	out["blocks"].append({"k": "section", "text": heading,
+		"action": {"text": "? EXAMPLES", "short": "?", "id": "dev_examples:open"}})
 	var grades: Array = []
 	for key in AcademyGradeEffects.AXES:
 		grades.append([str(key).to_upper(),

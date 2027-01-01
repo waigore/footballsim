@@ -221,6 +221,10 @@
     {
       "path": "scripts/debug/debug_badge.gd",
       "why": "the debug badge is the allowed bottom-right band occupant and insets from the safe area"
+    },
+    {
+      "path": "ui/components/dev_examples_layout.gd",
+      "why": "centred EXAMPLE CURVES modal dialog keeps equal top and bottom edges and owns no bottom-band surface"
     }
   ]
 }
