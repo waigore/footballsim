@@ -316,11 +316,11 @@ func test_the_picker_search_field_takes_focus_and_text() -> void:
 	LeagueFieldFocus.press(screen(), LeagueFieldFocus.NEWS_PICK)
 	assert_eq(str(screen().focus.kind), LeagueFieldFocus.NEWS_PICK,
 		"the picker filter did not take focus")
-	assert_true(LeagueDoors.text_key(screen(), 0, "P".unicode_at(0)),
+	assert_true(screen().text_key(0, "P".unicode_at(0)),
 		"the picker did not take a typed letter")
 	assert_eq(str(screen().state.news_filter.get("query", "")), "p",
 		"the typed letter did not reach the filter")
-	assert_true(LeagueDoors.key(screen(), KEY_BACKSPACE),
+	assert_true(screen().key(KEY_BACKSPACE),
 		"the picker did not take a backspace")
 	assert_eq(str(screen().state.news_filter.get("query", "")), "",
 		"the backspace did not reach the filter")
