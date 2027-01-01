@@ -107,7 +107,7 @@ func show_fixture(fx: Dictionary, after: Array, next_tight: bool = false,
 	_away.text = LeagueColumns.fit_name(str(fx.get("away_name", "")), bold, NAME_SIZE,
 		maxf(away_w - away_lead, 24.0))
 	LeafText.place_right(_away, Vector2(float(place["away_r"]), line_y), name_px)
-	var away_text_w: float = InterestNames.width(bold, _away.text, name_px)
+	var away_text_w: float = InterestNames.width(UiTypography.font(NAME_SIZE), _away.text, name_px)
 	EntityLabel.flag_at(self, 1, Vector2(float(place["away_r"]) - away_text_w - flag_h.x - 4.0,
 		line_y - float(name_px) * 0.8), flag_h.y, EntityLabel.club_flag(_away_club))
 	EntityLabel.settle_flags(self, 2 if EntityLabel.club_flag(_away_club) != null
@@ -147,7 +147,7 @@ func show_result(fx: Dictionary, events: Array, lead: float = 0.0,
 	_away_head.visible = true
 	LeafText.place(_home_head, Vector2(home_x, 15.0), name_px, home_w)
 	LeafText.place_right(_away_head, Vector2(float(places["away_r"]), 15.0), name_px)
-	var away_text_w: float = InterestNames.width(bold, _away_head.text, name_px)
+	var away_text_w: float = InterestNames.width(UiTypography.font(NAME_SIZE), _away_head.text, name_px)
 	EntityLabel.flag_at(self, 1, Vector2(float(places["away_r"]) - away_text_w - flag_h.x
 		- 4.0, 15.0 - float(name_px) * 0.8), flag_h.y, EntityLabel.club_flag(_away_club))
 	EntityLabel.settle_flags(self, 2 if EntityLabel.club_flag(_away_club) != null
@@ -257,9 +257,9 @@ func name_zones() -> Array:
 	var font := UiTheme.bold()
 	if _home_club != "" and _home.text != "":
 		var w: float = font.get_string_size(_home.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			NAME_SIZE).x
+			UiTypography.size(NAME_SIZE)).x
 		out.append({"club_id": _home_club, "rect": Rect2(_home.position.x, _home.position.y,
-			maxf(w, 12.0), float(NAME_SIZE) + 4.0)})
+			maxf(w, 12.0), float(UiTypography.size(NAME_SIZE)) + 4.0)})
 	if _away_club != "" and _away.text != "":
 		var px: int = _away.get_theme_font_size("font_size")
 		var w: float = font.get_string_size(_away.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x

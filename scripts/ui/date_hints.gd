@@ -41,16 +41,17 @@ func at(p: Vector2) -> Dictionary:
 	return {}
 
 
-static func width(font: Font, s: String, size: int) -> float:
-	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, ChromeDensity.read_size(size)).x
+static func width(font: Font, s: String, size: Variant) -> float:
+	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		UiTypography.resolve(size)).x
 
 
-static func strip(font: Font, s: String, pos: Vector2, size: int) -> Rect2:
-	var px := float(ChromeDensity.read_size(size))
+static func strip(font: Font, s: String, pos: Vector2, size: Variant) -> Rect2:
+	var px: float = float(UiTypography.resolve(size))
 	return Rect2(pos.x, pos.y - px, width(font, s, size), px + 4.0)
 
 
-static func strip_right(font: Font, s: String, right_x: float, y: float, size: int) -> Rect2:
+static func strip_right(font: Font, s: String, right_x: float, y: float, size: Variant) -> Rect2:
 	var out := strip(font, s, Vector2(right_x, y), size)
 	out.position.x -= out.size.x
 	return out

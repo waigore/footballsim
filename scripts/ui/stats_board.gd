@@ -1,10 +1,10 @@
 class_name StatsBoard
 extends Control
 
-const CHIP_SIZE := 10
-const FIELD_SIZE := 12
-const CAPTION_SIZE := 10
-const NOTE_SIZE := 11
+const CHIP_SIZE := &"label"
+const FIELD_SIZE := &"meta"
+const CAPTION_SIZE := &"caption"
+const NOTE_SIZE := &"caption"
 const CHIP_RADIUS := 6
 const DOOR_RADIUS := 7
 
@@ -107,7 +107,7 @@ func _door(index: int) -> Panel:
 	return WikiNodePool.borrow(_doors, self, "Door", index, func() -> Control:
 		var panel := Panel.new()
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var label := WikiText.label(panel, "Text", 15, true, UiTheme.color(&"ink"))
+		var label := WikiText.label(panel, "Text", &"lead", true, UiTheme.color(&"ink"))
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		return panel) as Panel

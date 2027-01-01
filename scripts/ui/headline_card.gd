@@ -145,7 +145,7 @@ func show_entry(entry: Dictionary, hub: bool, home_ink: Color, away_ink: Color,
 	_away.text = LeagueColumns.fit_name(str(fx.get("away_name", "")), bold, name_px, away_room)
 	_away.add_theme_color_override("font_color", away_ink)
 	LeafText.place_right(_away, Vector2(away_r, line2), name_px)
-	away_w = InterestNames.width(bold, _away.text, name_px)
+	away_w = InterestNames.width(UiTheme.medium(), _away.text, name_px)
 	EntityLabel.flag_at(self, 1, Vector2(away_r - away_w - flag_h.x - 4.0,
 		line2 - float(name_px) * 0.8), flag_h.y, _away_flag)
 	EntityLabel.settle_flags(self, 2 if _away_flag != null else (1 if _home_flag != null else 0))
