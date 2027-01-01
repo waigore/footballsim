@@ -237,6 +237,25 @@ func test_the_hub_filters_pickers_search_and_clear() -> void:
 	screen.queue_free()
 
 
+func test_the_picker_search_field_takes_focus_and_text() -> void:
+	var season = _fresh("hub_pick_focus")
+	var screen := _screen(season, TestLeagueNewsRig.MODE_NEWS_HUB)
+	screen.refresh()
+	assert_true(LeagueNewsDoors.press(screen, "news:pick:club"), "pick:club was refused")
+	assert_eq(LeagueFieldFocus.kind_of("news:pick:query"), LeagueFieldFocus.NEWS_PICK,
+		"the picker search field lost its focus kind")
+	LeagueFieldFocus.press(screen, LeagueFieldFocus.NEWS_PICK)
+	assert_eq(str(screen.focus.kind), LeagueFieldFocus.NEWS_PICK,
+		"the picker search field did not take focus")
+	assert_true(screen.text_key(0, "P".unicode_at(0)), "the picker did not take a typed letter")
+	assert_eq(str(screen.state.news_filter.get("query", "")), "p",
+		"the typed letter did not reach the filter")
+	assert_true(screen.key(KEY_BACKSPACE), "the picker did not take a backspace")
+	assert_eq(str(screen.state.news_filter.get("query", "")), "",
+		"the backspace did not clear the search")
+	screen.queue_free()
+
+
 func test_the_first_story_opens_the_article_and_the_badge_tracks_reading() -> void:
 	var season = _fresh("hub_open")
 	var club := _club_of(season)
