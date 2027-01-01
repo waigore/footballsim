@@ -29,14 +29,14 @@
 |------|-----|-------|
 | 1 | Native match hot loop | DR-20261123-02; DR-20261125-11 |
 | 2 | Jobs Tier C Alloy | `docs/jobs-constraints.md`; unfiled |
-| 3 | Cup page per-tie `WATCH` | `FOLLOWED` on ties is read-only |
-| 4 | Painted cup bracket tree | Round rail ships; connecting tree ahead |
-| 5 | C-LINEUP-09 50% bottom, whole-family-out | 10% cap + margin live; unfiled |
+| 3 | Development Tier C Alloy | C-DEV-08..11 unblocked: #2474/#3016/#3114/#3115 closed; unfiled |
+| 4 | Cup page per-tie `WATCH` | `FOLLOWED` on ties is read-only |
+| 5 | Painted cup bracket tree | Round rail ships; connecting tree ahead |
+| 6 | C-LINEUP-09 50% bottom, whole-family-out | 10% cap + margin live; unfiled |
 
 Footnotes: `C-MOVE-05..10` stay registry-deferred after #1149/#1152.
 France, Portugal, Belgium, Scotland keep house tiebreak and yellow table.
-Cup draw reveal is live (`LeagueCupDrawSheet`); wiki “Ahead” is stale —
-tree and per-tie `WATCH` remain.
+Cup draw reveal is live (`LeagueCupDrawSheet`); wiki “Ahead” is stale.
 
 ## Next pick
 
