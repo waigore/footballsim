@@ -5,8 +5,14 @@ extends RefCounted
 static func promotions(ctx: Dictionary) -> Array:
 	var found: Array = []
 	var player_id := str(ctx.get("player_id", ""))
-	if player_id == "":
-		return found
+	if player_id != "":
+		found.append_array(_promoted_player(player_id))
+	found.append_array(_ai_records(ctx))
+	return found
+
+
+static func _promoted_player(player_id: String) -> Array:
+	var found: Array = []
 	var player := PLDatabase.row(
 		"SELECT id, club_id, roster, squad, number FROM player WHERE id = ?;", [player_id])
 	if player.is_empty():
@@ -31,4 +37,72 @@ static func promotions(ctx: Dictionary) -> Array:
 	if registration.is_empty():
 		found.append(DevelopmentConstraints.breach(DevelopmentConstraints.ID_PROMOTION,
 			"%s holds no senior registration" % player_id))
+	return found
+
+
+static func _ai_records(ctx: Dictionary) -> Array:
+	var found: Array = []
+	var raw: Variant = ctx.get("records", [])
+	if not raw is Array or (raw as Array).is_empty():
+		return found
+	var monthly := str(ctx.get("trigger", "")) != "rollover"
+	var cap := int(ctx.get("cap", AcademyPromotion.AI_MONTH_CAP))
+	var totals := {}
+	var previous := {}
+	for row in (raw as Array):
+		if not row is Dictionary:
+			continue
+		var record: Dictionary = row
+		var club_id := str(record.get("club_id", ""))
+		var label := "%s at %s" % [str(record.get("player_id", "")), club_id]
+		if int(record.get("age", 0)) < AcademyPromotion.AI_AGE:
+			found.append(DevelopmentConstraints.breach(DevelopmentConstraints.ID_AI_PROMOTION,
+				"%s was promoted at age %d" % [label, int(record.get("age", 0))]))
+		else:
+			found.append_array(_eligibility(record, label))
+		found.append_array(_running(previous.get(club_id, {}), record, label))
+		previous[club_id] = record
+		totals[club_id] = int(totals.get(club_id, 0)) + 1
+		if monthly and cap >= 0 and int(totals[club_id]) > cap:
+			found.append(DevelopmentConstraints.breach(DevelopmentConstraints.ID_AI_PROMOTION,
+				"%s pushed %s past %d monthly call-ups" % [label, club_id, cap]))
+	return found
+
+
+static func _eligibility(record: Dictionary, label: String) -> Array:
+	var found: Array = []
+	if str(record.get("reason", "")) == "completeness":
+		var short: Dictionary = MarketCompleteness.shortfall(str(record.get("club_id", "")))
+		if int(short.get("players", 0)) <= 0 and int(short.get("keepers", 0)) <= 0:
+			found.append(DevelopmentConstraints.breach(DevelopmentConstraints.ID_AI_PROMOTION,
+				"%s claimed a matchday shortage the club did not have" % label))
+		return found
+	var group := str(record.get("group", ""))
+	var snapshot := {
+		"median": int(record.get("median", 0)),
+		"senior_count": int(record.get("senior_count_before", 0)),
+		"groups": {group: int(record.get("group_depth_before", 0))},
+	}
+	var verdict := AcademyPromotion.ai_qualifies(int(record.get("age", 0)),
+		int(record.get("ovr", 0)), group, snapshot)
+	if not bool(verdict.get("ok", false)):
+		found.append(DevelopmentConstraints.breach(DevelopmentConstraints.ID_AI_PROMOTION,
+			"%s did not qualify on merit or need" % label))
+	return found
+
+
+static func _running(prev: Dictionary, record: Dictionary, label: String) -> Array:
+	var found: Array = []
+	if prev.is_empty():
+		return found
+	var group := str(record.get("group", ""))
+	var senior_before := int(record.get("senior_count_before", 0))
+	var depth_before := int(record.get("group_depth_before", 0))
+	var senior_expect := int(prev.get("senior_count_before", 0)) + 1
+	var depth_expect := int(prev.get("group_depth_before", 0))
+	if str(prev.get("group", "")) == group:
+		depth_expect += 1
+	if senior_before != senior_expect or depth_before != depth_expect:
+		found.append(DevelopmentConstraints.breach(DevelopmentConstraints.ID_AI_PROMOTION,
+			"%s read stale running counts" % label))
 	return found

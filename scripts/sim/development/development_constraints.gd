@@ -15,6 +15,7 @@ const ID_PROMOTION := "C-DEV-06"
 const ID_INTAKE := "C-DEV-07"
 const ID_ARCHETYPES := "C-DEV-08"
 const ID_PROJECTION := "C-DEV-09"
+const ID_AI_PROMOTION := "C-DEV-11"
 
 const SUB_KEYS := [
 	"acceleration", "sprint_speed", "agility", "balance", "stamina", "strength", "jumping",
@@ -64,7 +65,8 @@ static func registry_counts() -> Dictionary:
 
 static func checked_ids() -> Array:
 	return [ID_DETERMINISM, ID_BOUNDS, ID_CARD, ID_SHAPE, ID_ISOLATION, ID_PROMOTION,
-		ID_INTAKE, ID_ARCHETYPES, ID_PROJECTION, DevelopmentIntakeScopes.ID_INTAKE_CALIBRATION]
+		ID_INTAKE, ID_ARCHETYPES, ID_PROJECTION, DevelopmentIntakeScopes.ID_INTAKE_CALIBRATION,
+		ID_AI_PROMOTION]
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:
