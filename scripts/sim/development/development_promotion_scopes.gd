@@ -48,20 +48,24 @@ static func _ai_records(ctx: Dictionary) -> Array:
 	var monthly := str(ctx.get("trigger", "")) != "rollover"
 	var cap := int(ctx.get("cap", AcademyPromotion.AI_MONTH_CAP))
 	var totals := {}
-	var previous := {}
+	var seniors := {}
+	var depths := {}
 	for row in (raw as Array):
 		if not row is Dictionary:
 			continue
 		var record: Dictionary = row
 		var club_id := str(record.get("club_id", ""))
+		var group := str(record.get("group", ""))
 		var label := "%s at %s" % [str(record.get("player_id", "")), club_id]
 		if int(record.get("age", 0)) < AcademyPromotion.AI_AGE:
 			found.append(DevelopmentConstraints.breach(DevelopmentConstraints.ID_AI_PROMOTION,
 				"%s was promoted at age %d" % [label, int(record.get("age", 0))]))
 		else:
 			found.append_array(_eligibility(record, label))
-		found.append_array(_running(previous.get(club_id, {}), record, label))
-		previous[club_id] = record
+		var depth_key := "%s|%s" % [club_id, group]
+		found.append_array(_running(seniors.get(club_id), depths.get(depth_key), record, label))
+		seniors[club_id] = int(record.get("senior_count_before", 0))
+		depths[depth_key] = int(record.get("group_depth_before", 0))
 		totals[club_id] = int(totals.get(club_id, 0)) + 1
 		if monthly and cap >= 0 and int(totals[club_id]) > cap:
 			found.append(DevelopmentConstraints.breach(DevelopmentConstraints.ID_AI_PROMOTION,
@@ -91,18 +95,16 @@ static func _eligibility(record: Dictionary, label: String) -> Array:
 	return found
 
 
-static func _running(prev: Dictionary, record: Dictionary, label: String) -> Array:
-	var found: Array = []
-	if prev.is_empty():
-		return found
-	var group := str(record.get("group", ""))
-	var senior_before := int(record.get("senior_count_before", 0))
-	var depth_before := int(record.get("group_depth_before", 0))
-	var senior_expect := int(prev.get("senior_count_before", 0)) + 1
-	var depth_expect := int(prev.get("group_depth_before", 0))
-	if str(prev.get("group", "")) == group:
-		depth_expect += 1
-	if senior_before != senior_expect or depth_before != depth_expect:
-		found.append(DevelopmentConstraints.breach(DevelopmentConstraints.ID_AI_PROMOTION,
-			"%s read stale running counts" % label))
-	return found
+static func _running(seen_senior: Variant, seen_depth: Variant, record: Dictionary,
+		label: String) -> Array:
+	var stale := false
+	if seen_senior != null \
+			and int(record.get("senior_count_before", 0)) != int(seen_senior) + 1:
+		stale = true
+	if seen_depth != null \
+			and int(record.get("group_depth_before", 0)) != int(seen_depth) + 1:
+		stale = true
+	if not stale:
+		return []
+	return [DevelopmentConstraints.breach(DevelopmentConstraints.ID_AI_PROMOTION,
+		"%s read stale running counts" % label)]
