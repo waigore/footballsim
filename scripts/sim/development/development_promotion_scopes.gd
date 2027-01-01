@@ -60,8 +60,9 @@ static func _ai_records(ctx: Dictionary) -> Array:
 				"%s was promoted at age %d" % [label, int(record.get("age", 0))]))
 		else:
 			found.append_array(_eligibility(record, label))
-		found.append_array(_running(previous.get(club_id, {}), record, label))
-		previous[club_id] = record
+		if not previous.has(club_id):
+			previous[club_id] = {"depths": {}}
+		found.append_array(_running(previous[club_id], record, label))
 		totals[club_id] = int(totals.get(club_id, 0)) + 1
 		if monthly and cap >= 0 and int(totals[club_id]) > cap:
 			found.append(DevelopmentConstraints.breach(DevelopmentConstraints.ID_AI_PROMOTION,
@@ -91,18 +92,20 @@ static func _eligibility(record: Dictionary, label: String) -> Array:
 	return found
 
 
-static func _running(prev: Dictionary, record: Dictionary, label: String) -> Array:
+static func _running(state: Dictionary, record: Dictionary, label: String) -> Array:
 	var found: Array = []
-	if prev.is_empty():
-		return found
 	var group := str(record.get("group", ""))
 	var senior_before := int(record.get("senior_count_before", 0))
 	var depth_before := int(record.get("group_depth_before", 0))
-	var senior_expect := int(prev.get("senior_count_before", 0)) + 1
-	var depth_expect := int(prev.get("group_depth_before", 0))
-	if str(prev.get("group", "")) == group:
-		depth_expect += 1
-	if senior_before != senior_expect or depth_before != depth_expect:
+	var depths: Dictionary = state.get("depths", {})
+	var stale := state.has("senior_count") \
+		and senior_before != int(state.get("senior_count", 0))
+	if depths.has(group) and depth_before != int(depths.get(group, 0)):
+		stale = true
+	if stale:
 		found.append(DevelopmentConstraints.breach(DevelopmentConstraints.ID_AI_PROMOTION,
 			"%s read stale running counts" % label))
+	state["senior_count"] = senior_before + 1
+	depths[group] = depth_before + 1
+	state["depths"] = depths
 	return found
