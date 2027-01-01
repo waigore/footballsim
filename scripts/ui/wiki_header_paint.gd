@@ -173,17 +173,22 @@ static func _title_block(screen: WikiScreen, view: WikiChromeView, x: float, rig
 	var tex: Texture2D = screen.page_data.get("flag", null) as Texture2D
 	var lead := 0.0
 	if tex != null:
-		var box := EntityLabel.flag_box(26.0)
-		view.flag(Rect2(x, title_y - box.y, box.x, box.y), tex)
-		lead = box.x + 8.0
+		var box: Vector2 = EntityLabel.heading_flag_size(float(title_px))
+		var flag_y: float = EntityLabel.heading_flag_y(title_y, screen.f_bold,
+			float(title_px), box.y)
+		view.flag(Rect2(x, flag_y, box.x, box.y), tex)
+		lead = box.x + EntityLabel.heading_flag_gap(float(title_px))
+	var cap_top: float = EntityLabel.heading_flag_y(title_y, screen.f_bold,
+		float(title_px), screen.f_bold.get_ascent(title_px))
+	var cap_h: float = title_y - cap_top
 	var title_offset := 12.0
 	if themed:
-		view.fill(Rect2(x + lead, title_y - 30.0, 5.0, 34.0), palette.get("bar", UiTokens.C_GOLD))
-		view.fill(Rect2(x + lead + 5.0, title_y - 30.0, 5.0, 34.0),
+		view.fill(Rect2(x + lead, cap_top, 5.0, cap_h), palette.get("bar", UiTokens.C_GOLD))
+		view.fill(Rect2(x + lead + 5.0, cap_top, 5.0, cap_h),
 			palette.get("secondary", UiTokens.C_PANEL_LIGHT))
 		title_offset = 16.0
 	else:
-		view.fill(Rect2(x + lead, title_y - 28.0, 3, 28), ink)
+		view.fill(Rect2(x + lead, cap_top, 3, cap_h), ink)
 	var title := str(screen.page_data.get("title", ""))
 	view.label(Vector2(x + lead + title_offset, title_y), title, title_role, true, WikiChrome.TEXT)
 	if str(screen.current().get("page", "")) == WikiModel.TEAM:

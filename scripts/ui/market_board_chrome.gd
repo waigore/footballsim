@@ -31,8 +31,13 @@ static func text_at(label: Label, rect: Rect2, kind: String, item: Dictionary,
 		WikiText.right(label, text, rect.position.x + rect.size.x, rect.position.y + base)
 		return
 	var flag: Texture2D = item.get("flag", null) as Texture2D
-	var lead: float = EntityLabel.flag_at(label.get_parent(), 0,
-		Vector2(rect.position.x, rect.position.y + base - px * 1.15), px, flag)
+	var lead := 0.0
+	if kind == "title":
+		lead = EntityLabel.heading_flag_at(label.get_parent(), 0,
+			rect.position.x, rect.position.y + base, font, px, flag)
+	else:
+		lead = EntityLabel.flag_at(label.get_parent(), 0,
+			Vector2(rect.position.x, rect.position.y + base - px * 1.15), px, flag)
 	EntityLabel.settle_flags(label.get_parent(), 1 if flag != null else 0)
 	if wrapped:
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP

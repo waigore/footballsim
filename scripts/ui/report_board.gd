@@ -51,6 +51,8 @@ var view := {}
 var _home: Label = null
 var _score: Label = null
 var _away: Label = null
+var _home_code: Label = null
+var _away_code: Label = null
 var _date: Label = null
 var _story: ReportStory = null
 var _summary: Label = null
@@ -74,6 +76,10 @@ func _init() -> void:
 		UiTheme.color(&"text"))
 	_away = WikiText.label(self, "Away", HEAD_SIZE, true,
 		UiTheme.color(&"text"))
+	_home_code = WikiText.label(self, "HomeCode", &"label", true,
+		UiTheme.color(&"dim"))
+	_away_code = WikiText.label(self, "AwayCode", &"label", true,
+		UiTheme.color(&"dim"))
 	_date = WikiText.label(self, "Date", DATE_SIZE, false,
 		UiTheme.color(&"dim"))
 	for i in range(2):
@@ -173,7 +179,7 @@ func settle(items: Array, vp: Vector2) -> void:
 
 
 func _hide_header() -> void:
-	ReportHeader.hide(_home, _score, _away, _date)
+	ReportHeader.hide(_home, _score, _away, _date, [_home_code, _away_code])
 
 
 func _show_summary(rect: Rect2, item: Dictionary) -> void:
@@ -185,7 +191,8 @@ func _show_summary(rect: Rect2, item: Dictionary) -> void:
 
 
 func _settle_header() -> void:
-	ReportHeader.show(self, _home, _score, _away, _date, _captions, view, names, hints)
+	ReportHeader.show(self, _home, _score, _away, _date, [_home_code, _away_code],
+		_captions, view, names, hints)
 
 
 func _interest() -> Dictionary:
