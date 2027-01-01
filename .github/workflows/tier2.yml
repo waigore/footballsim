@@ -29,9 +29,7 @@ jobs:
       last_sha: ${{ steps.gate.outputs.last_sha }}
       formal: ${{ steps.gate.outputs.formal }}
       match_ai: ${{ steps.gate.outputs.match_ai }}
-      e2e_toi: ${{ steps.gate.outputs.e2e_toi }}
-      e2e_custom_clubs: ${{ steps.gate.outputs.e2e_custom_clubs }}
-      e2e_custom_competitions: ${{ steps.gate.outputs.e2e_custom_competitions }}
+      e2e: ${{ steps.gate.outputs.e2e }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -52,9 +50,10 @@ jobs:
         run: |
           set -euo pipefail
           set_all_true() {
-            for k in formal match_ai e2e_toi e2e_custom_clubs e2e_custom_competitions; do
+            for k in formal match_ai; do
               echo "${k}=true" >> "$GITHUB_OUTPUT"
             done
+            echo "e2e=$(python tools/ci/select_e2e.py --tier tier2 --all --format matrix)" >> "$GITHUB_OUTPUT"
           }
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "workflow_dispatch: always run all domains."
@@ -75,9 +74,10 @@ jobs:
             echo "main ${{ github.sha }} already has a successful tier-2 run; skip."
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "last_sha=${last}" >> "$GITHUB_OUTPUT"
-            for k in formal match_ai e2e_toi e2e_custom_clubs e2e_custom_competitions; do
+            for k in formal match_ai; do
               echo "${k}=false" >> "$GITHUB_OUTPUT"
             done
+            echo "e2e=[]" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "Last successful tier-2 SHA ${last} != ${{ github.sha }}; run."
@@ -94,16 +94,7 @@ jobs:
           else
             echo "match_ai=false" >> "$GITHUB_OUTPUT"
           fi
-          for pair in "e2e_toi:toi-august" "e2e_custom_clubs:custom-clubs" "e2e_custom_competitions:custom-competitions"; do
-            out="${pair%%:*}"
-            ename="${pair##*:}"
-            hit="$(python tools/ci/select_e2e.py --tier tier2 --base "$last" --name "$ename")"
-            if [ -n "$hit" ]; then
-              echo "${out}=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "${out}=false" >> "$GITHUB_OUTPUT"
-            fi
-          done
+          echo "e2e=$(python tools/ci/select_e2e.py --tier tier2 --base "$last" --format matrix)" >> "$GITHUB_OUTPUT"
 
   tests-full:
     needs: check-changed
@@ -864,15 +855,20 @@ jobs:
             .gd-tools/query_ratchet_trace.*.json
           if-no-files-found: ignore
 
-  # Tier-2 only (#1687): follow Manchester United and Real Madrid through the
-  # end of August on the real Interest News / CONTINUE door path with fast
-  # settle for watched fixtures. Never the PR merge gate.
-  toi-august-e2e:
+  # Tier-2 only (#1687/#2271/#2420/#2239): one manifest-driven matrix job
+  # (tools/e2e/e2e_manifest.toml via select_e2e.py) running each changed leg
+  # within its budget window under the shared zero-error runtime gate (#3168).
+  # Never the PR merge gate.
+  e2e-tier2:
     needs: check-changed
-    if: ${{ needs.check-changed.outputs.run == 'true' && needs.check-changed.outputs.e2e_toi == 'true' }}
-    name: toi-august-e2e
+    if: ${{ needs.check-changed.outputs.run == 'true' && needs.check-changed.outputs.e2e != '[]' }}
+    name: e2e (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.check-changed.outputs.e2e) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -880,11 +876,11 @@ jobs:
       - name: Detect project ready
         id: project
         run: |
-          if [ -f project.godot ] && [ -f tools/e2e/toi_august.gd ]; then
+          if [ -f project.godot ] && [ -f "${{ matrix.script }}" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "No project.godot or toi_august.gd — toi-august-e2e no-op."
+            echo "No project.godot or ${{ matrix.script }} — ${{ matrix.name }} no-op."
           fi
 
       - name: Setup Godot
@@ -899,159 +895,37 @@ jobs:
         if: steps.project.outputs.ready == 'true'
         run: godot --headless --path . --import --quit
 
-      - name: Run ToI August e2e
+      - name: Run E2E leg
         if: steps.project.outputs.ready == 'true'
-        run: godot --headless --path . --script res://tools/e2e/toi_august.gd
-
-      - name: Skip complete
-        if: steps.project.outputs.ready != 'true'
-        run: echo 'toi-august-e2e skipped (no project).'
-
-  # Tier-2 only (#2271): custom club placement end to end on the real
-  # LeagueScreen door path — place over ENG-ARS1, simulate league + cup, reload,
-  # edit the JSON (drift notice, save unchanged), delete it (named block).
-  custom-clubs-e2e:
-    needs: check-changed
-    if: ${{ needs.check-changed.outputs.run == 'true' && needs.check-changed.outputs.e2e_custom_clubs == 'true' }}
-    name: custom-clubs-e2e
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Detect project ready
-        id: project
-        run: |
-          if [ -f project.godot ] && [ -f tools/e2e/custom_clubs_e2e.gd ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "No project.godot or custom_clubs_e2e.gd — custom-clubs-e2e no-op."
-          fi
-
-      - name: Setup Godot
-        if: steps.project.outputs.ready == 'true'
-        uses: chickensoft-games/setup-godot@v2
-        with:
-          version: 4.8.0
-          use-dotnet: false
-          include-templates: false
-
-      - name: Import project
-        if: steps.project.outputs.ready == 'true'
-        run: godot --headless --path . --import --quit
-
-      - name: Run custom clubs e2e
-        if: steps.project.outputs.ready == 'true'
-        run: godot --headless --path . --script res://tools/e2e/custom_clubs_e2e.gd
-
-      - name: Skip complete
-        if: steps.project.outputs.ready != 'true'
-        run: echo 'custom-clubs-e2e skipped (no project).'
-
-  # Tier-2 only (#2420): custom competitions selected in New League end to end
-  # on the real LeagueScreen door path — attached Sunday Premier + standalone
-  # dual-league, rollover clamp, views, reload, drift, delete block.
-  custom-competitions-e2e:
-    needs: check-changed
-    if: ${{ needs.check-changed.outputs.run == 'true' && needs.check-changed.outputs.e2e_custom_competitions == 'true' }}
-    name: custom-competitions-e2e
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Detect project ready
-        id: project
-        run: |
-          if [ -f project.godot ] && [ -f tools/e2e/custom_competitions_e2e.gd ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "No project.godot or custom_competitions_e2e.gd — custom-competitions-e2e no-op."
-          fi
-
-      - name: Setup Godot
-        if: steps.project.outputs.ready == 'true'
-        uses: chickensoft-games/setup-godot@v2
-        with:
-          version: 4.8.0
-          use-dotnet: false
-          include-templates: false
-
-      - name: Import project
-        if: steps.project.outputs.ready == 'true'
-        run: godot --headless --path . --import --quit
-
-      - name: Run custom competitions e2e
-        if: steps.project.outputs.ready == 'true'
-        run: godot --headless --path . --script res://tools/e2e/custom_competitions_e2e.gd
-
-      - name: Skip complete
-        if: steps.project.outputs.ready != 'true'
-        run: echo 'custom-competitions-e2e skipped (no project).'
-
-  # Tier-2 only (#2239): headless UI playtesting robot across desktop,
-  # phone landscape, and phone portrait viewports with fail-closed catalogue
-  # coverage reconciliation. Never the PR merge gate.
-  ui-playtest-e2e:
-    needs: check-changed
-    if: ${{ needs.check-changed.outputs.run == 'true' }}
-    name: ui-playtest-e2e
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Detect project ready
-        id: project
-        run: |
-          if [ -f project.godot ] && [ -f tools/e2e/ui_playtest.gd ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "No project.godot or ui_playtest.gd — ui-playtest-e2e no-op."
-          fi
-
-      - name: Setup Godot
-        if: steps.project.outputs.ready == 'true'
-        uses: chickensoft-games/setup-godot@v2
-        with:
-          version: 4.8.0
-          use-dotnet: false
-          include-templates: false
-
-      - name: Import project
-        if: steps.project.outputs.ready == 'true'
-        run: godot --headless --path . --import --quit
-
-      - name: Run UI playtest robot
-        if: steps.project.outputs.ready == 'true'
+        timeout-minutes: ${{ matrix.budget_minutes }}
         run: |
           set -euo pipefail
           mkdir -p .gd-tools
-          godot --headless --path . --script res://tools/e2e/ui_playtest.gd \
-            -- --fail-file=.gd-tools/ui-playtest-failures.json
+          fail_file=".gd-tools/e2e-${{ matrix.name }}-failures.json"
+          if [ "${{ matrix.name }}" = "ui-playtest" ]; then
+            fail_file=".gd-tools/ui-playtest-failures.json"
+          fi
+          godot --headless --path . --script "res://${{ matrix.script }}" \
+            -- --fail-file="$fail_file"
 
-      - name: Upload UI playtest failure report
+      - name: Upload E2E failure report
         if: failure() && !cancelled()
         uses: actions/upload-artifact@v7
         with:
-          name: ui-playtest-failures
-          path: .gd-tools/ui-playtest-failures.json
+          name: e2e-${{ matrix.name }}-failures
+          path: |
+            .gd-tools/e2e-${{ matrix.name }}-failures.json
+            .gd-tools/ui-playtest-failures.json
           if-no-files-found: ignore
 
       - name: Skip complete
         if: steps.project.outputs.ready != 'true'
-        run: echo 'ui-playtest-e2e skipped (no project).'
+        run: echo '${{ matrix.name }} skipped (no project).'
 
   # Sticky issue for fix-tests / UX agents (at most one open ci-tier2).
   sticky:
     name: sticky ci-tier2 issue
-    needs: [check-changed, tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-clock-fuzz, alloy, sql-loops, query-ceilings, query-ratchet, toi-august-e2e, custom-clubs-e2e, custom-competitions-e2e, ui-playtest-e2e]
+    needs: [check-changed, tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-clock-fuzz, alloy, sql-loops, query-ceilings, query-ratchet, e2e-tier2]
     if: ${{ failure() && !cancelled() && needs.check-changed.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1079,20 +953,13 @@ jobs:
           name: ux-vlm-failures
           path: .gd-tools
 
-      - name: Download UI playtest failures
-        continue-on-error: true
-        uses: actions/download-artifact@v8
-        with:
-          name: ui-playtest-failures
-          path: .gd-tools
-
       - name: Open or refresh sticky ci-tier2 issue
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SHA: ${{ github.sha }}
           FAILED_JOBS: >-
-            {"tests-full":"${{ needs.tests-full.result }}","coverage-gate":"${{ needs.coverage-gate.result }}","census":"${{ needs.census.result }}","movement-final":"${{ needs.movement-final.result }}","ux-vlm-catalogue":"${{ needs.ux-vlm-catalogue.result }}","fuzz":"${{ needs.fuzz.result }}","match-clock-fuzz":"${{ needs.match-clock-fuzz.result }}","alloy":"${{ needs.alloy.result }}","sql-loops":"${{ needs.sql-loops.result }}","query-ceilings":"${{ needs.query-ceilings.result }}","query-ratchet":"${{ needs.query-ratchet.result }}","toi-august-e2e":"${{ needs.toi-august-e2e.result }}","custom-clubs-e2e":"${{ needs.custom-clubs-e2e.result }}","custom-competitions-e2e":"${{ needs.custom-competitions-e2e.result }}","ui-playtest-e2e":"${{ needs.ui-playtest-e2e.result }}"}
+            {"tests-full":"${{ needs.tests-full.result }}","coverage-gate":"${{ needs.coverage-gate.result }}","census":"${{ needs.census.result }}","movement-final":"${{ needs.movement-final.result }}","ux-vlm-catalogue":"${{ needs.ux-vlm-catalogue.result }}","fuzz":"${{ needs.fuzz.result }}","match-clock-fuzz":"${{ needs.match-clock-fuzz.result }}","alloy":"${{ needs.alloy.result }}","sql-loops":"${{ needs.sql-loops.result }}","query-ceilings":"${{ needs.query-ceilings.result }}","query-ratchet":"${{ needs.query-ratchet.result }}","e2e-tier2":"${{ needs.e2e-tier2.result }}"}
         run: |
           python tools/ci/report_trunk_failure.py \
             --tier tier2 \

@@ -31,7 +31,9 @@ Failures in push-main, Tier 2, or Tier 3 report to the shared sticky `ci-tier2` 
 
 ## E2E manifest & layout audits
 
-All `SceneTree` runners under `tools/e2e/` register in [`e2e_manifest.toml`](../tools/e2e/e2e_manifest.toml) (enforced by [`lint_e2e_manifest.py`](../tools/lint/lint_e2e_manifest.py)). [`select_e2e.py`](../tools/ci/select_e2e.py) path-scopes PR legs and change-gated Tier-2 legs.
+All `SceneTree` runners under `tools/e2e/` register in [`e2e_manifest.toml`](../tools/e2e/e2e_manifest.toml) (enforced by [`lint_e2e_manifest.py`](../tools/lint/lint_e2e_manifest.py)). [`select_e2e.py`](../tools/ci/select_e2e.py) path-scopes PR legs and drives the Tier-2 matrix and nightly Tier-3 legs from the manifest.
+
+Every leg attaches [`e2e_runtime_gate.gd`](../tools/e2e/e2e_runtime_gate.gd) (fails on unexpected engine errors; intentional ones go through `allow_next` / `expect_error`) and isolates its saves/custom content through [`e2e_scratch.gd`](../tools/e2e/e2e_scratch.gd) (private per-PID dirs, cleaned up on exit). Pass `-- --fail-file=<path>` for the JSON failure payload.
 
 PR `ux-vlm` runs deterministic geometry audits (`--audit-only --audit-diff-local`, desktop + phone portrait) and scoped headless [`ui_playtest.gd`](../tools/e2e/ui_playtest.gd) (`--screens=`, `--diff-local`). Live VLM grading runs in Tier 2 and Tier 3.
 
