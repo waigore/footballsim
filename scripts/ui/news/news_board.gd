@@ -7,7 +7,7 @@ const DECK_ROLE := &"meta"
 const PARAGRAPH_ROLE := &"meta"
 const FACT_STACK := 520.0
 
-var note_size := UiTypography.size(&"caption")
+var note_size := &"caption"
 var touch := false
 var screen: Object = null
 
@@ -138,28 +138,28 @@ func _news_row_at(row: SheetRow, rect: Rect2, kind: String, item: Dictionary) ->
 			var date_label := str(data.get("date_label", ""))
 			var right := "NEW · %s" % date_label if date_label != "" else ("NEW" if fresh else "")
 			row.show_row(rect, str(data.get("headline", "")), right, {
-				"body": true, "left_size": 11, "left_bold": true,
-				"left_ink": UiTheme.color(&"text"), "right_size": 9, "right_bold": fresh,
+				"body": true, "left_size": &"label", "left_bold": true,
+				"left_ink": UiTheme.color(&"text"), "right_size": &"caption", "right_bold": fresh,
 				"right_ink": UiTheme.color(&"gold") if fresh else UiTheme.color(&"dim")})
 		"news_fact":
 			var label := str(data.get("label", ""))
 			var value := str(data.get("value", ""))
 			if rect.size.x < FACT_STACK:
-				row.show_row(rect, label, "", {"body": true, "left_size": 10,
+				row.show_row(rect, label, "", {"body": true, "left_size": &"caption",
 					"left_bold": true, "left_ink": UiTheme.color(&"gold"), "sub_left": value,
-					"sub_size": 12, "sub_bold": true, "sub_left_ink": UiTheme.color(&"text"),
+					"sub_size": &"meta", "sub_bold": true, "sub_left_ink": UiTheme.color(&"text"),
 					"sub_wrap": true})
 			else:
-				row.show_row(rect, label, value, {"body": true, "left_size": 10,
-					"left_bold": true, "left_ink": UiTheme.color(&"gold"), "right_size": 12,
+				row.show_row(rect, label, value, {"body": true, "left_size": &"caption",
+					"left_bold": true, "left_ink": UiTheme.color(&"gold"), "right_size": &"meta",
 					"right_bold": true, "right_ink": UiTheme.color(&"text")})
 		"news_stage":
 			var current := bool(data.get("current", false))
 			row.show_row(rect, str(data.get("date_label", "")), "", {
-				"body": true, "left_size": 10, "left_bold": current,
+				"body": true, "left_size": &"caption", "left_bold": current,
 				"left_ink": UiTheme.color(&"gold") if current else UiTheme.color(&"dim"),
 				"pickable": current, "selected": current,
-				"sub_left": str(data.get("text", "")), "sub_size": 11, "sub_bold": false,
+				"sub_left": str(data.get("text", "")), "sub_size": &"label", "sub_bold": false,
 				"sub_left_ink": UiTheme.color(&"text"), "sub_wrap": true})
 
 

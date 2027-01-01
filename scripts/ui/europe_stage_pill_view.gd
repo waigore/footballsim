@@ -6,11 +6,13 @@ static func paint_chip(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	var on := bool(item.get("selected", false))
 	_paint(panel, rect, item,
 		UiTheme.color(&"gold").darkened(0.1) if on else UiTheme.color(&"panel"),
-		&"gold" if on else &"border", &"ink" if on else &"soft", null)
+		&"gold" if on else &"border", &"ink" if on else &"soft",
+		EuropeChromeParts.CHIP_SIZE)
 
 
 static func paint_door(panel: Panel, rect: Rect2, item: Dictionary) -> void:
-	_paint(panel, rect, item, UiTheme.color(&"gold"), &"gold", &"ink", null)
+	_paint(panel, rect, item, UiTheme.color(&"gold"), &"gold", &"ink",
+		EuropeChromeParts.CHIP_SIZE)
 
 
 static func paint_tab(panel: Panel, rect: Rect2, item: Dictionary) -> void:

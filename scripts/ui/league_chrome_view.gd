@@ -54,6 +54,9 @@ func text(baseline: Vector2, s: String, size: int, colour: Color, font: Font) ->
 	var node := _labels.take(_l) as Label
 	_l += 1
 	node.text = s
+	var role := UiTypography.role_at(UiTypography.legacy_size(size))
+	if role != &"":
+		node.set_meta(&"typography_role", role)
 	node.add_theme_font_override("font", font if font != null else UiTheme.medium())
 	node.add_theme_font_size_override("font_size", ChromeDensity.read_size(size))
 	node.add_theme_color_override("font_color", colour)
