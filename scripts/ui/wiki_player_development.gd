@@ -25,7 +25,8 @@ static func blocks(player_id: String, club_id: String, view: String,
 	var projected_peak := ovr
 	for point in projection:
 		projected_peak = maxi(projected_peak, int((point as Dictionary).get("ovr", ovr)))
-	var out: Array = [{"k": "section", "text": "DEVELOPMENT"}]
+	var out: Array = [{"k": "section", "text": "DEVELOPMENT",
+		"action": {"text": "? EXAMPLES", "short": "?", "id": "dev_examples:open"}}]
 	var items: Array = [
 		["CURRENT", str(ovr), true],
 		["PROJ. PEAK", str(projected_peak), true],
@@ -56,8 +57,6 @@ static func blocks(player_id: String, club_id: String, view: String,
 			"accent": accent, "on": false,
 		}]})
 		out.append({"k": "note", "text": "PROMOTION CALLS HIM INTO THE SENIOR SQUAD."})
-	if view == "OVERVIEW":
-		out.append_array(_examples(accent))
 	return out
 
 
@@ -83,21 +82,6 @@ static func _curve(row: Dictionary, ovr: int, potential: int, peak: float,
 	}]
 	if club_id == "":
 		out.append({"k": "note", "text": "NO CLUB ENVIRONMENT — PROJECTION ASSUMES NO GROWTH"})
-	return out
-
-
-static func _examples(accent: String) -> Array:
-	var items := DevelopmentArchetypes.curves()
-	var out: Array = [{"k": "section", "text": "EXAMPLE CURVES"},
-		{"k": "note", "text": "HOW FOUR TYPICAL PLAYERS DEVELOP UNDER THE SAME MODEL"}]
-	for raw in items:
-		var item: Dictionary = (raw as Dictionary).duplicate(true)
-		item["k"] = "curve"
-		item["mini"] = true
-		item["title"] = str(item.get("title", ""))
-		item["accent"] = accent
-		item["label"] = ""
-		out.append(item)
 	return out
 
 

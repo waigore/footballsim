@@ -32,6 +32,8 @@ static var ROUTES := {
 	"dev_view:": func(screen: Object, rest: String) -> bool:
 		screen.sync.set_dev_view(rest)
 		return true,
+	"dev_examples:": func(screen: Object, rest: String) -> bool:
+		return dev_examples(screen, rest),
 	"promote:": func(screen: Object, rest: String) -> bool:
 		ask_promote(screen, rest)
 		return true,
@@ -80,6 +82,8 @@ static func press(screen: Object, id: String) -> bool:
 
 
 static func _intercept(screen: Object, id: String) -> bool:
+	if WikiScreenFlows.is_open(screen, WikiScreenFlows.DEV_EXAMPLES):
+		return not id.begins_with("dev_examples:")
 	if WikiScreenFlows.is_open(screen, WikiScreenFlows.RADAR_PICKER):
 		return not id.begins_with("radar_pick:")
 	if WikiScreenFlows.is_open(screen, WikiScreenFlows.PROMOTE):
@@ -110,6 +114,18 @@ static func news(screen: Object) -> bool:
 		return false
 	screen.news_requested.emit(kind, entity_id)
 	return true
+
+
+static func dev_examples(screen: Object, rest: String) -> bool:
+	var sheet = screen.get("dev_examples")
+	if sheet == null:
+		return false
+	if rest == "open":
+		return sheet.open(screen)
+	if rest == "close" or rest == "outside":
+		sheet.close()
+		return true
+	return false
 
 
 static func open_picker(screen: Object, rest: String) -> bool:

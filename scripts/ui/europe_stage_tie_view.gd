@@ -9,8 +9,10 @@ static func paint(panel: Panel, rect: Rect2, item: Dictionary, view: Dictionary,
 	WikiText.style_panel(panel, UiTheme.color(&"panel"), 6, UiTheme.color(&"border"), 1)
 	var tie: Dictionary = item["tie"]
 	var touch := bool(view.get("touch", false))
-	var line := 18.0 if touch else 16.0
-	var step := 20.0 if touch else 16.0
+	var line := LeagueEuropeStage.tie_line(touch)
+	var step := LeagueEuropeStage.tie_step(touch)
+	var name_font: Font = UiTypography.font(EuropeChromeParts.TIE_NAME_SIZE)
+	var name_px: float = float(UiTypography.size(EuropeChromeParts.TIE_NAME_SIZE))
 	for i in range(2):
 		var side := "home" if i == 0 else "away"
 		var club := str(tie.get(side, ""))
@@ -21,15 +23,15 @@ static func paint(panel: Panel, rect: Rect2, item: Dictionary, view: Dictionary,
 			UiTheme.color(&"gold") if winner else UiTheme.color(&"text"))
 		var flag_box := EntityLabel.icon_size(rect.size.y)
 		var gap: float = EntityLabel.flag_at(panel, i, Vector2(8.0,
-			line - float(EuropeChromeParts.TIE_NAME_SIZE) * 1.1), flag_box.y,
+			line - name_px * 1.1), flag_box.y,
 			EntityLabel.club_flag(club))
 		var room := maxf(rect.size.x - 80.0 - gap, 40.0)
-		WikiText.fill(label, LeagueColumns.fit_name(club_name, UiTheme.bold(),
+		WikiText.fill(label, LeagueColumns.fit_name(club_name, name_font,
 			EuropeChromeParts.TIE_NAME_SIZE, room), Vector2(8.0 + gap, line), room)
 		line += step
 		if names != null and club != "":
-			names.add(Rect2(rect.position.x + 8.0 + gap, rect.position.y + line - step - 11.0,
-				room, 13.0), club)
+			names.add(Rect2(rect.position.x + 8.0 + gap,
+				rect.position.y + line - step - name_px, room, name_px + 2.0), club)
 		EntityLabel.settle_flags(panel, i + 1 if gap > 0.0 else i)
 	var bottom := rect.size.y - 8.0
 	var tail := panel.get_node("Tail") as Label

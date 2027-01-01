@@ -2,7 +2,7 @@ class_name HeadlinePool
 extends RefCounted
 
 
-const HEAD_PX := 10
+const HEAD_PX := &"label"
 
 
 static func settle(item: Dictionary, used: Dictionary, parent: Control,
