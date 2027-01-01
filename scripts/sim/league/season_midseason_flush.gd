@@ -237,10 +237,24 @@ func flush_prizes(limit: int = 0) -> int:
 		else:
 			prizes.clear()
 			return 0
+	if prizes.is_empty():
+		_invalidate_finance()
+		return 0
 	var keys: Array = []
+	var fast_comps: Array = save.fast_competition_ids() if save != null else []
+	var has_finance := PLDatabase.table_exists("club_finance")
+	var financed := {}
+	if not fast_comps.is_empty() and has_finance:
+		for row in PLDatabase.rows("SELECT club_id FROM club_finance;"):
+			financed[str(row["club_id"])] = true
 	for key in prizes.keys():
 		if existing_prizes.has(key):
 			prizes.erase(key)
+			continue
+		var prize_club := str((prizes[key] as Dictionary).get("club", ""))
+		if _fast_only_prize(fast_comps, financed, has_finance, prize_club):
+			prizes.erase(key)
+			existing_prizes[key] = true
 			continue
 		keys.append(key)
 		if limit > 0 and keys.size() >= limit:
@@ -271,6 +285,15 @@ func flush_prizes(limit: int = 0) -> int:
 	if prizes.is_empty():
 		_invalidate_finance()
 	return rows.size()
+
+
+func _fast_only_prize(fast_comps: Array, financed: Dictionary, has_finance: bool,
+		club: String) -> bool:
+	if fast_comps.is_empty() or not has_finance or club == "":
+		return false
+	var competition_id := PLRepository.competition_of(club)
+	return competition_id != "" and fast_comps.has(competition_id) \
+		and not financed.has(club)
 
 
 func _invalidate_finance() -> void:

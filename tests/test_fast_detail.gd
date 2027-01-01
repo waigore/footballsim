@@ -58,6 +58,9 @@ func test_a_v28_save_migrates_to_v30_with_full_defaults() -> void:
 	assert_eq(str(info["detail_pl"]), "full", "migrated rows did not default to full")
 	assert_eq(str(info["detail_ch"]), "full", "a migrated fast row did not default to full")
 	assert_eq(str(info["pending_pl"]), "", "migrated rows did not default pending empty")
+	assert_false(reopened.save.is_world(), "a migrated v28 save was read as a world save")
+	assert_eq(str(reopened.save.meta.get(CompetitionDetail.DETAIL_MODEL, "")), "legacy",
+		"the migration did not mark the save as legacy detail")
 
 
 func test_a_fast_matchday_settles_summary_only_without_events_or_form() -> void:

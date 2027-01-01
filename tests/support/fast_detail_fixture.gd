@@ -6,12 +6,16 @@ const SEED := 4421
 const BASE := "_base.sqlite"
 const WORLD := "_world_base.sqlite"
 const WORLD_SEED := 4428
+const TRUE_WORLD := "_true_world.sqlite"
 
 var save_dir := ""
 var cache_dir := ""
 var world_dir := ""
 var world_cache := ""
 var world_ready := false
+var true_world_dir := ""
+var true_world_cache := ""
+var true_world_ready := false
 var opened: Array = []
 var ok := false
 
@@ -21,6 +25,8 @@ func setup() -> void:
 	cache_dir = TestScratch.dir("cache_fast_detail_2884")
 	world_dir = TestScratch.dir("saves_fast_world_2884")
 	world_cache = TestScratch.dir("cache_fast_world_2884")
+	true_world_dir = TestScratch.dir("saves_world_cups_2886")
+	true_world_cache = TestScratch.dir("cache_world_cups_2886")
 	SeasonAdvanceConstraints.assert_on_breach = false
 	ConstraintOracles.assert_on_breach = false
 	PLDatabase.cache_dir = cache_dir
@@ -62,6 +68,80 @@ func _clean() -> void:
 	TestScratch.clear(cache_dir)
 	TestScratch.clear(world_dir)
 	TestScratch.clear(world_cache)
+	TestScratch.clear(true_world_dir)
+	TestScratch.clear(true_world_cache)
+
+
+func _build_true_world() -> void:
+	true_world_ready = false
+	var constraints_on := SeasonAdvanceConstraints.assert_on_breach
+	var oracles_on := ConstraintOracles.assert_on_breach
+	SeasonAdvanceConstraints.assert_on_breach = true
+	ConstraintOracles.assert_on_breach = true
+	TestScratch.clear(true_world_dir)
+	TestScratch.clear(true_world_cache)
+	TestScratch.save_dir = true_world_dir
+	PLDatabase.cache_dir = true_world_cache
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+	var job := LeagueSeasonBoot.begin_create("World Cups", "generated", "", WORLD_SEED,
+		["CH"], true, [], true, false, "europe", [], false, [], true)
+	var made: Variant = job.run_to_end()
+	if job.failed or made == null:
+		SeasonAdvanceConstraints.assert_on_breach = constraints_on
+		ConstraintOracles.assert_on_breach = oracles_on
+		TestScratch.save_dir = save_dir
+		PLDatabase.cache_dir = cache_dir
+		PLDatabase.reset()
+		PLDatabase.invalidate_caches()
+		return
+	var world = made
+	FriendliesWindows.clear_friendlies("")
+	PLDatabase.execute("DELETE FROM player_condition;")
+	PLDatabase.execute("DELETE FROM player_form;")
+	PLRepository.shared().invalidate()
+	TestSeasonMint.snapshot(world, true_world_dir, TRUE_WORLD)
+	world.close()
+	true_world_ready = true
+	SeasonAdvanceConstraints.assert_on_breach = constraints_on
+	ConstraintOracles.assert_on_breach = oracles_on
+	TestScratch.save_dir = save_dir
+	PLDatabase.cache_dir = cache_dir
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
+func true_world(name: String):
+	if not true_world_ready:
+		_build_true_world()
+	if not true_world_ready:
+		return null
+	TestScratch.save_dir = true_world_dir
+	PLDatabase.cache_dir = true_world_cache
+	var season = TestSeasonMint.restore(true_world_dir, name, TRUE_WORLD)
+	if season != null:
+		opened.append(season)
+	return season
+
+
+func cup_detail(save, competition_id: String) -> String:
+	return LeagueCup.detail_of(save, competition_id)
+
+
+func continental_detail(save, competition_id: String) -> String:
+	return LeagueContinental.detail_of(save, competition_id)
+
+
+func cup_active_ids(save) -> Array:
+	return LeagueCup.active_ids(save)
+
+
+func activation_ids(save) -> Dictionary:
+	return _activation_of(save)
+
+
+func settle_fast_day(season, fixtures: Array) -> void:
+	LeagueSeasonSim.fast_day_settle_all(season, fixtures)
 
 
 func _build_world() -> void:
