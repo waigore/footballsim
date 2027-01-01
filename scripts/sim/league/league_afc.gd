@@ -20,15 +20,7 @@ const BADGE := {
 
 
 static func active_ids(save: LeagueSave) -> Array:
-	if save == null or str(save.meta.get("afc", "off")) != "on":
-		return []
-	if not LeagueContinental.has_full_region(save, "asia_oceania"):
-		return []
-	var out: Array = []
-	for cid in IDS:
-		if CompetitionRules.is_continental(str(cid)):
-			out.append(cid)
-	return out
+	return LeagueContinental.active_ids_for(save, IDS, "afc", "asia_oceania")
 
 
 static func runs(save: LeagueSave) -> bool:

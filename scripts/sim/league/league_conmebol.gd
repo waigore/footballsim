@@ -9,15 +9,7 @@ const KNOCKOUT := ["KOPO", "R16", "QF", "SF", "F"]
 
 
 static func active_ids(save: LeagueSave) -> Array:
-	if save == null or str(save.meta.get("conmebol", "off")) != "on":
-		return []
-	if not LeagueContinental.has_full_region(save, "south_america"):
-		return []
-	var out: Array = []
-	for cid in IDS:
-		if PLRepository.shared().competition_kind(cid) == "continental":
-			out.append(cid)
-	return out
+	return LeagueContinental.active_ids_for(save, IDS, "conmebol", "south_america")
 
 
 static func runs(save: LeagueSave) -> bool:

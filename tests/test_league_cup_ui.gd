@@ -153,7 +153,7 @@ func test_the_italian_cups_tick_follows_the_italian_floor() -> void:
 	press_floor("Italy", LeagueFloors.OFF)
 	assert_true(cups_disabled("Italy"), "Serie A left but its cups tick stayed live")
 
-func test_a_country_switched_off_creates_a_save_without_its_cups() -> void:
+func test_a_country_switched_off_creates_a_save_with_fast_cups() -> void:
 	open_wizard()
 	press_floor("Spain", "LL")
 	press_id("wcups:England")
@@ -167,8 +167,11 @@ func test_a_country_switched_off_creates_a_save_without_its_cups() -> void:
 	if screen().mode == "setup":
 		screen().click("setup:skip")
 	assert_eq(screen().mode, "hub", "the wizard did not open a season")
-	assert_eq(LeagueCup.active_ids(TestCupMint.active().save), ["CDR", "SCE"],
-		"the save created with England's cups off still runs them")
+	var save = TestCupMint.active().save
+	assert_eq(LeagueCup.active_ids(save).size(), PLRepository.shared().cups().size(),
+		"the save created with England's cups off dropped them")
+	assert_eq(save.detail_of("FAC"), "fast", "England's cup did not read Fast")
+	assert_eq(save.detail_of("CDR"), "full", "Spain's cup lost Full")
 
 func test_every_nations_cups_tick_shows_its_count_and_cup_list() -> void:
 	open_wizard()

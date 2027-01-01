@@ -21,15 +21,7 @@ static func rules(competition_id: String) -> Dictionary:
 
 
 static func active_ids(save: LeagueSave) -> Array:
-	if save == null or str(save.meta.get("uefa", "off")) != "on":
-		return []
-	if not LeagueContinental.has_full_region(save, "europe"):
-		return []
-	var out: Array = []
-	for cid in IDS:
-		if PLRepository.shared().competition_kind(cid) == "continental":
-			out.append(cid)
-	return out
+	return LeagueContinental.active_ids_for(save, IDS, "uefa", "europe")
 
 
 static func rounds(competition_id: String) -> Array:

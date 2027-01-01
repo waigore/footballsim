@@ -86,6 +86,7 @@ static func _sweep() -> void:
 	for name in DirAccess.get_directories_at("user://"):
 		_reap("user://" + name, now)
 	_stale_cache(now)
+	TestSharedCache.prune(now)
 
 
 static func _stale_cache(now: int) -> void:

@@ -12,14 +12,7 @@ const AFC_IDS := ["ACLE", "ACL2"]
 
 
 static func confederation_of(competition_id: String) -> String:
-	if EUROPE_IDS.has(competition_id):
-		return UEFA
-	if CONMEBOL_IDS.has(competition_id):
-		return CONMEBOL
-	if AFC_IDS.has(competition_id):
-		return AFC
-	var rules := LeagueCup.rules(competition_id)
-	return str(rules.get("confederation", ""))
+	return CompetitionRules.confederation(competition_id)
 
 
 static func is_continental(competition_id: String) -> bool:
@@ -62,15 +55,21 @@ static func active_ids_of(save: LeagueSave, confederation: String) -> Array:
 
 
 static func detail_of(save: LeagueSave, competition_id: String) -> String:
-	if save == null or competition_id == "":
-		return "full"
-	var confederation := confederation_of(competition_id)
-	var region := "europe"
-	if confederation == CONMEBOL:
-		region = "south_america"
-	elif confederation == AFC:
-		region = "asia_oceania"
-	return "full" if has_full_region(save, region) else "fast"
+	return CompetitionDetail.detail_of(save, competition_id)
+
+
+static func active_ids_for(save: LeagueSave, ids: Array, toggle: String, region_id: String) -> Array:
+	if save == null:
+		return []
+	if not save.is_world() and str(save.meta.get(toggle, "off")) != "on":
+		return []
+	if not save.is_world() and not has_full_region(save, region_id):
+		return []
+	var out: Array = []
+	for cid in ids:
+		if CompetitionRules.is_continental(str(cid)):
+			out.append(str(cid))
+	return out
 
 
 static func has_full_region(save: LeagueSave, region_id: String) -> bool:
