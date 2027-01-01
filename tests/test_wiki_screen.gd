@@ -3754,3 +3754,56 @@ func test_the_dialog_scrolls_only_its_stacked_body_and_keeps_the_page() -> void:
 	assert_eq(wiki.body.rows().size(), rows_before, "closing the dialog rebuilt the page rows")
 	_widen()
 	wiki.open(WikiModel.LEAGUE, "")
+
+
+func test_player_value_block_notes_youth_potential_premium() -> void:
+	var season = _picker_fresh("Wiki Value Note")
+	assert_not_null(season, "the seeded season was not created: %s" % LeagueSaveErrors.last)
+	if season == null:
+		return
+	var row := PLDatabase.row(
+		"SELECT id, ovr FROM player WHERE age > 0 AND age <= 23 AND ovr >= 70 "
+		+ "ORDER BY ovr DESC, id LIMIT 1;")
+	var probe_id := str(row.get("id", ""))
+	var ovr := int(row.get("ovr", 0))
+	assert_true(probe_id != "", "the fixture has no young probe player")
+	if probe_id == "":
+		season.close()
+		return
+	PLDatabase.execute("INSERT OR REPLACE INTO player_development (player_id, potential, "
+		+ "peak_age, curve_seed, base_ovr) VALUES (?, ?, 27.0, 1, ?);",
+		[probe_id, mini(ovr + 20, 99), ovr])
+	var probe := WikiModel.repo().player(probe_id)
+	var contract := MarketContracts.of_player(probe_id)
+	var day := str(LeagueSave.current.current_date())
+	var pot := DevelopmentView.potential(probe_id, ovr)
+	var breakdown := MarketValuation.breakdown(probe, contract, day, pot)
+	var note := MarketRationaleCopy.player_value_note(breakdown)
+	var deals := WikiPlayerDeals.value_blocks(probe, probe_id)
+	var found := {}
+	for raw in deals:
+		if str((raw as Dictionary).get("k", "")) == "note":
+			found = raw
+	var built := WikiBodyLayout.build(deals, 400.0, false, false)
+	var row_note := {}
+	for raw in built["rows"]:
+		if str((raw as Dictionary).get("k", "")) == "note":
+			row_note = raw
+	var plain_id := str(PLDatabase.row(
+		"SELECT p.id FROM player p LEFT JOIN player_development d ON d.player_id = p.id "
+		+ "WHERE p.id <> ? AND (d.potential IS NULL OR p.age > 23 OR d.potential - p.ovr < 3) "
+		+ "LIMIT 1;", [probe_id]).get("id", ""))
+	var plain_notes := 0
+	if plain_id != "":
+		for raw in WikiPlayerDeals.value_blocks(WikiModel.repo().player(plain_id), plain_id):
+			if str((raw as Dictionary).get("k", "")) == "note":
+				plain_notes += 1
+	season.close()
+	assert_true(bool(breakdown.get("has_potential_premium", false)),
+		"the probe did not get a youth potential premium")
+	assert_true(note != "", "a youth premium probe produced no note")
+	assert_eq(str(found.get("text", "")), note,
+		"the player VALUE section lost its youth premium note")
+	assert_false(row_note.is_empty(), "the player VALUE note did not lay out")
+	assert_true(plain_id != "", "the fixture has no non-premium player")
+	assert_eq(plain_notes, 0, "a player without a youth premium got the value note")

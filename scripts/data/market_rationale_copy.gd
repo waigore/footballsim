@@ -12,6 +12,15 @@ const WEIGHT_SOURCES := {
 const GROUP_LABELS := {
 	"GK": "goalkeepers", "DEF": "defenders", "MID": "midfielders", "ATT": "attackers",
 }
+const PRICING_FACTORS := ["homegrown_prospect", "prized_prospect", "key_star",
+	"wealthy_seller", "domestic_rival"]
+const PRICING_LABELS := {
+	"homegrown_prospect": "Prized homegrown prospect",
+	"prized_prospect": "Prized young prospect",
+	"key_star": "Key first-XI player",
+	"wealthy_seller": "Wealthy seller — no pressure to sell",
+	"domestic_rival": "Direct domestic rival premium",
+}
 
 
 static func parse(raw: Variant) -> Dictionary:
@@ -82,6 +91,91 @@ static func group_label(group: String) -> String:
 	return str(GROUP_LABELS.get(group, "players"))
 
 
+static func pricing_factor_label(code: String) -> String:
+	return str(PRICING_LABELS.get(code, ""))
+
+
+static func pricing_reasons(raw: Variant, include_rival: bool = true) -> PackedStringArray:
+	var out := PackedStringArray()
+	var snap := parse(raw)
+	if snap.is_empty():
+		return out
+	var block: Variant = snap.get("pricing", null)
+	if not (block is Dictionary):
+		return out
+	var factors: Variant = (block as Dictionary).get("factors", [])
+	if not (factors is Array):
+		return out
+	var found := {}
+	for item in factors:
+		if not (item is String):
+			continue
+		var code := str(item)
+		if PRICING_FACTORS.has(code) and (include_rival or code != "domestic_rival"):
+			found[code] = true
+	if found.has("homegrown_prospect"):
+		found.erase("prized_prospect")
+	for code in PRICING_FACTORS:
+		if found.has(code):
+			out.append(pricing_factor_label(str(code)))
+	return out
+
+
+static func pricing_reason_line(raw: Variant, include_rival: bool = true) -> String:
+	return " · ".join(pricing_reasons(raw, include_rival))
+
+
+static func war_seller_reasons(bid_raws: Array) -> String:
+	var found := {}
+	for raw in bid_raws:
+		for raw_label in pricing_reasons(raw, false):
+			for code in PRICING_FACTORS:
+				if pricing_factor_label(str(code)) == str(raw_label):
+					found[code] = true
+					break
+	if found.has("homegrown_prospect"):
+		found.erase("prized_prospect")
+	var out := PackedStringArray()
+	for code in PRICING_FACTORS:
+		if found.has(code):
+			out.append(pricing_factor_label(str(code)))
+	return " · ".join(out)
+
+
+static func potential_premium_clause(raw: Variant) -> String:
+	var snap := parse(raw)
+	if snap.is_empty():
+		return ""
+	var block: Variant = snap.get("pricing", null)
+	var player: Variant = snap.get("player", null)
+	if not (block is Dictionary) or not (player is Dictionary):
+		return ""
+	var pricing: Dictionary = block
+	var person: Dictionary = player
+	var mult: Variant = pricing.get("potential_mult", 1.0)
+	var base: Variant = pricing.get("base_value", 0)
+	var value: Variant = person.get("value", 0)
+	var mult_f := float(mult) if (mult is int or mult is float) else 1.0
+	var base_i := int(base) if (base is int or base is float) else 0
+	var value_i := int(value) if (value is int or value is float) else 0
+	if mult_f > 1.0 and base_i > 0 and base_i < value_i:
+		return "(includes youth potential; base %s)" % MarketCurrency.format(base_i)
+	return ""
+
+
+static func player_value_note(breakdown: Dictionary) -> String:
+	if not bool(breakdown.get("has_potential_premium", false)):
+		return ""
+	var base: Variant = breakdown.get("base_value", 0)
+	var value: Variant = breakdown.get("value", 0)
+	var base_i := int(base) if (base is int or base is float) else 0
+	var value_i := int(value) if (value is int or value is float) else 0
+	if base_i <= 0 or value_i <= base_i:
+		return ""
+	return "Includes high-potential youth premium (base value %s) · wage ask reflects current rating." \
+		% MarketCurrency.format(base_i)
+
+
 static func _snap(raw: Variant) -> Dictionary:
 	if raw is Dictionary:
 		return raw
@@ -125,8 +219,9 @@ static func _compact_snap(snap: Dictionary) -> String:
 				int(group.get("depth", 0)), int(group.get("required", 0)),
 				group_label(str(group.get("group", ""))), int(group.get("best_ovr", 0))]
 		"quality_upgrade":
+			var label := group_label(str(group.get("group", "")))
 			return "Quality upgrade · %s best %d vs league median %d" % [
-				_capitalize(group_label(str(group.get("group", "")))),
+				label.substr(0, 1).to_upper() + label.substr(1),
 				int(group.get("best_ovr", 0)), int(group.get("league_median", 0))]
 		"first_option":
 			return "First-option match · Affiliated parent club right"
@@ -206,18 +301,26 @@ static func _trigger_lines(snap: Dictionary) -> Array:
 
 static func _player_lines(snap: Dictionary) -> Array:
 	var player: Dictionary = snap.get("player", {})
+	var value_line := "Val %s" % MarketCurrency.format(int(player.get("value", 0)))
+	var clause := potential_premium_clause(snap)
+	if clause != "":
+		value_line += " " + clause
 	var parts := PackedStringArray([
 		"%s (%s)" % [str(player.get("pos", "")), str(player.get("group", ""))],
 		"Age %d" % int(player.get("age", 0)),
 		"OVR %d" % int(player.get("ovr", 0)),
 		"POT %d" % int(player.get("pot", 0)),
-		"Val %s" % MarketCurrency.format(int(player.get("value", 0))),
+		value_line,
 	])
 	if int(player.get("ask", 0)) > 0:
 		parts.append("Seller Ask %s" % MarketCurrency.format(int(player.get("ask", 0))))
 	if bool(player.get("listed", false)):
 		parts.append("Listed by seller")
-	return [" · ".join(parts)]
+	var lines: Array = [" · ".join(parts)]
+	var reasons := pricing_reason_line(snap, true)
+	if reasons != "":
+		lines.append("Seller asking-price reasons: %s" % reasons)
+	return lines
 
 
 static func _group_lines(group: Dictionary) -> Array:
@@ -276,9 +379,3 @@ static func _num(value: float) -> String:
 	if text.ends_with("."):
 		text = text.substr(0, text.length() - 1)
 	return text
-
-
-static func _capitalize(text: String) -> String:
-	if text == "":
-		return ""
-	return text.substr(0, 1).to_upper() + text.substr(1)
