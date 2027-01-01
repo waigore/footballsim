@@ -2,7 +2,7 @@ class_name LeagueEuropeBody
 extends Control
 
 
-const NOTE_SIZE := 12
+const NOTE_SIZE := &"meta"
 
 var _cards: Array = []
 var _captions: Array = []
@@ -46,7 +46,7 @@ func settle(items: Array, vp: Vector2) -> void:
 				used["note"] += 1
 				note.text = str(item.get("label", ""))
 				note.position = rect.position
-				note.size = Vector2(rect.size.x, float(NOTE_SIZE) * 1.4)
+				note.size = Vector2(rect.size.x, float(UiTypography.size(NOTE_SIZE)) * 1.4)
 				note.visible = true
 	BoardPool.hide_tail(_cards, used["card"])
 	BoardPool.hide_tail(_captions, used["caption"])
@@ -78,11 +78,4 @@ func _chip(index: int) -> AccentChip:
 
 func _note(index: int) -> Label:
 	return WikiNodePool.borrow(_notes, self, "Note", index, func() -> Control:
-		var note := Label.new()
-		note.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		note.clip_text = true
-		note.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		note.add_theme_font_override("font", UiTheme.medium())
-		note.add_theme_font_size_override("font_size", ChromeDensity.read_size(NOTE_SIZE))
-		note.add_theme_color_override("font_color", UiTheme.color(&"soft"))
-		return note) as Label
+		return WikiText.new_label(NOTE_SIZE, false, UiTheme.color(&"soft"))) as Label

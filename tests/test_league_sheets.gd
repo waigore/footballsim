@@ -758,8 +758,9 @@ func test_scaled_text_refreshes_wizard_fonts_and_fits_names() -> void:
 	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
 	sheet.wizard_layout(Vector2(1600, 900), _wizard_view())
 	var dense: int = ChromeDensity.read_size(LeagueWizardNationsMetrics.HEAD_SIZE)
-	var nation := sheet.wizard_board.controls("nation")[0] as Label
-	assert_eq(nation.get_theme_font_size("font_size"), dense,
+	var nation := sheet.wizard_board.controls("nation")[0] as NationLabel
+	assert_true(nation != null, "a nation name is not a NationLabel")
+	assert_eq((nation.get_node("Text") as Label).get_theme_font_size("font_size"), dense,
 		"a scaled nation name kept its old font size")
 	var floor := sheet.wizard_board.controls("floor")[0] as FloorSelect
 	assert_eq((floor.get_node("Row/Value") as Label).get_theme_font_size("font_size"), dense,
@@ -776,11 +777,15 @@ func test_scaled_text_refreshes_wizard_fonts_and_fits_names() -> void:
 		_wizard_view())
 	var fitted := _body_item(narrow, "wname:Netherlands")
 	assert_false(fitted.is_empty(), "the narrow wizard lost a nation row")
+	assert_true(bool(fitted.get("compact", false)),
+		"a nation row narrower than the breakpoint did not compact")
 	var shown := str(fitted["label"])
-	assert_true(shown.ends_with("…"), "a nation name wider than its cell kept no ellipsis")
+	var row: Rect2 = fitted["rect"]
+	var text_room := row.size.x - EntityLabel.icon_size(row.size.y).x - NationLabel.FLAG_GAP
+	assert_eq(shown, "NED", "a compact nation row lost its code")
 	assert_lte(UiChrome.text_width(UiTheme.bold(), shown,
-		LeagueWizardNationsMetrics.HEAD_SIZE), (fitted["rect"] as Rect2).size.x + 0.01,
-		"a fitted nation name still runs wider than its cell")
+		LeagueWizardNationsMetrics.HEAD_SIZE), text_room + 0.01,
+		"a fitted nation name still runs wider than its text room")
 
 
 
@@ -1691,6 +1696,11 @@ func test_the_calendar_names_what_its_day_counters_count() -> void:
 			assert_lte(rect.end.x, LeagueCalendarView.month_door_rects(vp, touch)[0].position.x - 12.0,
 				"the legend runs into the month doors at %s" % vp)
 			assert_lte(rect.end.x, vp.x - 24.0, "the legend runs off the sheet at %s" % vp)
+			var cut := LeagueCalendarView.body_top({"touch": touch})
+			assert_gt(cut, rect.end.y, "the calendar body still starts inside the legend at %s" % vp)
+			for door in LeagueCalendarView.month_door_rects(vp, touch):
+				assert_lte((door as Rect2).end.y, cut,
+					"a month door drops into the scrolling calendar body at %s" % vp)
 
 
 func test_a_mixed_uefa_month_explains_its_day_marks() -> void:

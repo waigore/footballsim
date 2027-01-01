@@ -1,8 +1,7 @@
 class_name CupList
 extends Control
 
-const NOTE_SIZE := 12
-const CHIP_SIZE := 9
+const NOTE_SIZE := &"meta"
 
 
 var _note: Label = null
@@ -32,15 +31,17 @@ func settle(items: Array) -> void:
 				_note.text = str(item.get("label", ""))
 				var note_y: float = rect.position.y + 14.0 - WikiText.ascent(_note, NOTE_SIZE)
 				_note.position = Vector2(rect.position.x, note_y)
-				_note.size = Vector2(maxf(rect.size.x, 0.0), float(NOTE_SIZE) * 1.4)
+				_note.size = Vector2(maxf(rect.size.x, 0.0),
+					float(UiTypography.size(NOTE_SIZE)) * 1.4)
 			"caption":
 				var caption := _caption(captions)
 				captions += 1
 				caption.visible = true
 				caption.text = str(item.get("label", ""))
 				caption.position = Vector2(rect.position.x,
-					rect.position.y + 12.0 - WikiText.ascent(caption, 10))
-				caption.size = Vector2(maxf(rect.size.x, 0.0), 16.0)
+					rect.position.y + 12.0 - WikiText.ascent(caption, &"caption"))
+				caption.size = Vector2(maxf(rect.size.x, 0.0),
+					float(UiTypography.size(&"caption")) * 1.4)
 			"cup_card":
 				var card := _card(cards)
 				cards += 1
@@ -64,7 +65,8 @@ func settle(items: Array) -> void:
 
 func _caption(index: int) -> Label:
 	return WikiNodePool.borrow(_captions, self, "Caption", index, func() -> Control:
-		return WikiText.new_label(10, true, UiTheme.color(&"gold"))) as Label
+		return WikiText.new_label(UiTypography.size(&"caption"), true,
+			UiTheme.color(&"gold"))) as Label
 
 
 func _card(index: int) -> CupCard:

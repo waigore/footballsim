@@ -3,7 +3,7 @@ extends Panel
 
 const PAD := 10.0
 const GAP := 8.0
-const TAG_SIZE := 10
+const TAG_SIZE := &"caption"
 const CUE_W := 78.0
 const CHIP_RESERVE := 92.0
 const CHIP_H := 26.0
@@ -63,14 +63,14 @@ func show_entry(entry: Dictionary, hub: bool, home_ink: Color, away_ink: Color,
 	_home_flag = EntityLabel.club_flag(_home_club)
 	_away_flag = EntityLabel.club_flag(_away_club)
 	var bold := UiTheme.bold()
-	var med := UiTheme.medium()
+	var tag_font: Font = UiTypography.font(TAG_SIZE)
 	_tag.show_tag(str(entry.get("tag", "")))
 	_tag.position = Vector2(PAD, PAD)
 	var right_reserve: float = CHIP_RESERVE if hub else CUE_W
 	var comp_text := "· " + str(entry.get("competition_short", "")).to_upper()
 	var comp_x := PAD + _tag.size.x + 6.0
 	var comp_room: float = maxf(size.x - comp_x - PAD - right_reserve, 20.0)
-	comp_text = ChromeRhythm.fit(comp_text, bold, TAG_SIZE, comp_room)
+	comp_text = ChromeRhythm.fit(comp_text, tag_font, TAG_SIZE, comp_room)
 	_comp.text = comp_text
 	LeafText.place(_comp, Vector2(comp_x, PAD + _tag.size.y * 0.5 + 4.0), TAG_SIZE, comp_room)
 	_cue.visible = not hub
@@ -104,7 +104,7 @@ func show_entry(entry: Dictionary, hub: bool, home_ink: Color, away_ink: Color,
 	LeafText.place(_home, Vector2(home_x, line2), name_px, home_room)
 	_between.visible = str(fx.get("status", "")) != "played"
 	_between.text = "v"
-	var between_w: float = InterestNames.width(med, "v", TAG_SIZE)
+	var between_w: float = InterestNames.width(tag_font, "v", TAG_SIZE)
 	LeafText.place(_between, Vector2(mid - between_w * 0.5, line2), TAG_SIZE, between_w + 2.0)
 	_score.visible = not _between.visible
 	_score.text = score_text
@@ -121,9 +121,9 @@ func show_entry(entry: Dictionary, hub: bool, home_ink: Color, away_ink: Color,
 		line2 - float(name_px) * 0.8), flag_h.y, _away_flag)
 	EntityLabel.settle_flags(self, 2 if _away_flag != null else (1 if _home_flag != null else 0))
 	var line2_bottom := ChromeRhythm.bottom(bold, name_px, line2)
-	var line3 := line2_bottom + GAP + ChromeRhythm.ascent(med, TAG_SIZE)
+	var line3 := line2_bottom + GAP + ChromeRhythm.ascent(tag_font, TAG_SIZE)
 	var hook_room: float = maxf(size.x - PAD * 2.0, 0.0)
-	_hook.text = ChromeRhythm.fit(str(entry.get("hook", "")), med, TAG_SIZE, hook_room)
+	_hook.text = ChromeRhythm.fit(str(entry.get("hook", "")), tag_font, TAG_SIZE, hook_room)
 	LeafText.place(_hook, Vector2(PAD, line3), TAG_SIZE, hook_room)
 
 
