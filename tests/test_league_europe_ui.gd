@@ -35,6 +35,10 @@ func after_all() -> void:
 	PLDatabase.invalidate_caches()
 
 
+func _tap_h(base: float, touch: bool) -> float:
+	return maxf(base, 44.0) if touch else base
+
+
 func _clean() -> void:
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
@@ -805,7 +809,7 @@ func test_the_stage_rounds_entrants_and_tables_follow_the_grid() -> void:
 				if str(item.get("kind", "")) == "eu_entrant":
 					entrants.append(item)
 			assert_eq(entrants.size(), 5, "the entrants tab lost a club at %s" % vp)
-			var row_h: float = UiChrome.tap_h(LeagueEuropeStage.row_height(false), touch)
+			var row_h: float = _tap_h(LeagueEuropeStage.row_height(false), touch)
 			for i in range(entrants.size()):
 				var rect: Rect2 = (entrants[i] as Dictionary)["rect"]
 				assert_almost_eq(rect.size.x, cell_w, 0.01,

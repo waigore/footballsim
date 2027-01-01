@@ -32,6 +32,10 @@ class StubCupsScreen extends Node:
 		refreshes += 1
 
 
+func _tap_h(base: float, touch: bool) -> float:
+	return maxf(base, 44.0) if touch else base
+
+
 func before_all() -> void:
 	add_child(sheet.strip)
 	add_child(round_sheet.strip)
@@ -355,7 +359,7 @@ func test_the_cup_hub_cards_and_reveal_chips_flow_on_the_grid() -> void:
 			assert_eq(cards.size(), 9, "the cup hub lost a card at %s" % vp)
 			var cup_rects: Array = cards.slice(0, 5)
 			var pre_rects: Array = cards.slice(5)
-			var card_h: float = UiChrome.tap_h(CupCard.card_height(LeagueCupsSheet.CARD_H), touch)
+			var card_h: float = _tap_h(CupCard.card_height(LeagueCupsSheet.CARD_H), touch)
 			for i in range(cup_rects.size()):
 				var rect: Rect2 = (cup_rects[i] as Dictionary)["rect"]
 				assert_almost_eq(rect.position.x,
@@ -480,7 +484,7 @@ func test_the_round_ties_and_cup_draw_pairs_flow_on_the_grid() -> void:
 				if str((raw as Dictionary).get("kind", "")) == "pair":
 					pair_rects.append((raw as Dictionary)["rect"])
 			assert_eq(pair_rects.size(), 5, "the draw lost a pair at %s" % vp)
-			var row_h: float = UiChrome.tap_h(
+			var row_h: float = _tap_h(
 				CupDrawBoard.pair_height(LeagueCupDrawSheet.ROW_H), touch)
 			for i in range(pair_rects.size()):
 				var rect: Rect2 = pair_rects[i]
