@@ -55,6 +55,8 @@ jobs:
               - 'tools/ci/suite_durations.json'
               - 'tools/ci/update_suite_durations.py'
               - 'tools/ci/run_test_shard.py'
+              - 'tools/ci/run_batched_tests.py'
+              - 'tools/ci/check_gd_compile.gd'
               - 'tools/ci/dep_graph.py'
               - 'tools/ci/merge_coverage_shards.py'
             e2e:

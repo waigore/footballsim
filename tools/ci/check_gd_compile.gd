@@ -24,10 +24,10 @@ class _CompileErrorTrap extends Logger:
 
 
 func _init() -> void:
-	call_deferred("_run")
+	call_deferred("_check_compile")
 
 
-func _collect_all(dir_path: String, out: Array[String]) -> void:
+func _collect_gd_files(dir_path: String, out: Array[String]) -> void:
 	var dir := DirAccess.open(dir_path)
 	if dir == null:
 		return
@@ -37,14 +37,14 @@ func _collect_all(dir_path: String, out: Array[String]) -> void:
 		if not entry.begins_with("."):
 			var full := dir_path.path_join(entry)
 			if dir.current_is_dir():
-				_collect_all(full, out)
+				_collect_gd_files(full, out)
 			elif entry.ends_with(".gd"):
 				out.append(full)
 		entry = dir.get_next()
 	dir.list_dir_end()
 
 
-func _normalize(raw: String) -> String:
+func _to_res_path(raw: String) -> String:
 	var p := raw.strip_edges().replace("\\", "/")
 	if p.begins_with("res://"):
 		return p
@@ -53,7 +53,7 @@ func _normalize(raw: String) -> String:
 	return "res://" + p
 
 
-func _run() -> void:
+func _check_compile() -> void:
 	var args := OS.get_cmdline_user_args()
 	var targets: Array[String] = []
 	var scan_all := false
@@ -62,12 +62,12 @@ func _run() -> void:
 		if arg == "--all":
 			scan_all = true
 		elif arg.ends_with(".gd"):
-			targets.append(_normalize(arg))
+			targets.append(_to_res_path(arg))
 
 	if scan_all:
 		targets.clear()
 		for root_dir in ["res://scripts", "res://scenes", "res://ui", "res://tests"]:
-			_collect_all(root_dir, targets)
+			_collect_gd_files(root_dir, targets)
 		targets.sort()
 
 	if targets.is_empty():
