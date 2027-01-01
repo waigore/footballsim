@@ -135,7 +135,7 @@ paths = [
   "scripts/ui/search_*.gd",
   "scripts/ui/league_*.gd",
   "scripts/ui/wiki_*.gd",
-  "scripts/ui/hud_*.gd",
+  "scripts/ui/hud*.gd",
   "scripts/ui/pre_match*.gd",
   "scripts/ui/fixture_sheet.gd",
   "scripts/ui/team_select*.gd",

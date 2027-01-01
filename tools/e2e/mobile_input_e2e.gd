@@ -296,25 +296,35 @@ func _touch_tap(p_design: Vector2) -> void:
 	_emulated_mouse_px(pos, false)
 
 
-func _mouse_down(p_design: Vector2) -> void:
+func _touch_press(p_design: Vector2) -> void:
+	var pos := _to_screen(p_design)
+	_touch_px(0, pos, true)
 	_mouse_motion(p_design, Vector2.ZERO, 0)
 	_mouse_button(p_design, true)
 
 
-func _mouse_up(p_design: Vector2) -> void:
+func _touch_release(p_design: Vector2) -> void:
+	var pos := _to_screen(p_design)
+	_touch_px(0, pos, false)
 	_mouse_button(p_design, false)
 
 
-func _mouse_drag(from: Vector2, delta: Vector2, steps: int = 6) -> void:
+func _touch_drag(from: Vector2, delta: Vector2, steps: int = 6) -> void:
+	var sc: float = driver.active_scale()
+	var cur := from
+	var cur_px := _to_screen(from)
+	_touch_px(0, cur_px, true)
 	_mouse_motion(from, Vector2.ZERO, 0)
 	_mouse_button(from, true)
-	var cur := from
 	var step := delta / float(maxi(steps, 1))
 	for i in range(steps):
-		_mouse_motion(cur + step, step, MOUSE_BUTTON_MASK_LEFT)
 		cur += step
+		cur_px += step * sc
+		_drag_px(0, cur_px, step * sc)
+		_mouse_motion(cur, step, MOUSE_BUTTON_MASK_LEFT)
 		await _tick(1)
-	_mouse_up(cur)
+	_touch_px(0, _to_screen(cur), false)
+	_mouse_button(cur, false)
 	await _tick(1)
 
 
@@ -485,53 +495,53 @@ func _menu_open_elapsed(hold, start_ms: int) -> int:
 
 func _hold_menu_check(hold, p: Vector2, kind: String, id: String, tag: String) -> bool:
 	var start := _now_ms()
-	_mouse_down(p)
+	_touch_press(p)
 	await _tick(1)
 	if not _ok(not hold.is_open(), "%s: interest card opened immediately on press" % tag):
-		_mouse_up(p)
+		_touch_release(p)
 		return false
 	var waited: int = await _menu_open_elapsed(hold, start)
 	if not _ok(waited >= 0, "%s: interest card did not open within %dms" % [tag, HOLD_MAX_MS]):
-		_mouse_up(p)
+		_touch_release(p)
 		return false
 	if not _ok(waited >= 430, "%s: interest card opened too early at %dms (threshold ~450ms)" % [tag, waited]):
-		_mouse_up(p)
+		_touch_release(p)
 		return false
 	await _tick(1)
 	var menu = hold.menu
 	if not _ok(menu.is_open(), "%s: menu not open after hold" % tag):
-		_mouse_up(p)
+		_touch_release(p)
 		return false
 	if not _ok(menu.touch, "%s: menu.touch is false" % tag):
-		_mouse_up(p)
+		_touch_release(p)
 		return false
 	if not _ok(menu.kind == kind and menu.club_id == id, "%s: target %s/%s != %s/%s" % [tag, menu.kind, menu.club_id, kind, id]):
-		_mouse_up(p)
+		_touch_release(p)
 		return false
 	var vp: Vector2 = hold.vp
 	var cr: Rect2 = menu.close_rect(vp)
 	if not _ok(cr.size.x >= 44.0 and cr.size.y >= 44.0, "%s: close target %s < 44x44" % [tag, str(cr.size)]):
-		_mouse_up(p)
+		_touch_release(p)
 		return false
 	if kind == InterestNames.CLUB:
 		if not _ok(menu.eyebrow() == "TEAMS OF INTEREST", "%s: eyebrow %s != TEAMS OF INTEREST" % [tag, menu.eyebrow()]):
-			_mouse_up(p)
+			_touch_release(p)
 			return false
 		var followed: bool = season.record.interest.is_interested(id)
 		var want_label := ("STOP FOLLOWING " if followed else "FOLLOW ")
 		if not _ok(menu.door_label().begins_with(want_label), "%s: door label %s not %s" % [tag, menu.door_label(), want_label]):
-			_mouse_up(p)
+			_touch_release(p)
 			return false
 	else:
 		if not _ok(menu.eyebrow() == "PLAYERS OF INTEREST", "%s: eyebrow %s != PLAYERS OF INTEREST" % [tag, menu.eyebrow()]):
-			_mouse_up(p)
+			_touch_release(p)
 			return false
 		var starred: bool = season.record.player_interest.is_starred(id)
 		var want_player_label := ("UNSTAR PLAYER" if starred else "STAR PLAYER")
 		if not _ok(menu.door_label() == want_player_label, "%s: door label %s != %s" % [tag, menu.door_label(), want_player_label]):
-			_mouse_up(p)
+			_touch_release(p)
 			return false
-	_mouse_up(p)
+	_touch_release(p)
 	await _tick(2)
 	if not _ok(menu.is_open(), "%s: release dismissed the interest card" % tag):
 		return false
@@ -851,7 +861,7 @@ func _phase_a_holds() -> bool:
 	if drag_pick.is_empty():
 		drag_pick = table_clubs[0]
 	var before_scroll: float = screen.body.scroll
-	await _mouse_drag(drag_pick["p"], Vector2(0, -130.0), 7)
+	await _touch_drag(drag_pick["p"], Vector2(0, -130.0), 7)
 	await _tick(2)
 	var after_scroll: float = screen.body.scroll
 	if not _ok(after_scroll > before_scroll, "table vertical touch-drag did not scroll (scroll %f -> %f)" % [before_scroll, after_scroll]):
@@ -984,7 +994,7 @@ func _phase_a_holds() -> bool:
 	if not _ok(not ld.is_empty(), "landscape hub has no zone for drag"):
 		return false
 	var ls_before: float = screen.body.scroll
-	await _mouse_drag(ld["p"], Vector2(0, -120.0), 7)
+	await _touch_drag(ld["p"], Vector2(0, -120.0), 7)
 	await _tick(2)
 	var ls_after: float = screen.body.scroll
 	if not _ok(not screen.interest.is_open(), "landscape drag opened interest card"):
@@ -1613,6 +1623,7 @@ func _phase_c_match_gestures() -> bool:
 	for i in range(3):
 		var rel := Vector2(0.0, -30.0) * sc
 		dcur += rel
+		_drag_px(0, dcur, rel)
 		var mvev := InputEventMouseMotion.new()
 		mvev.position = dcur
 		mvev.global_position = dcur
@@ -1621,8 +1632,8 @@ func _phase_c_match_gestures() -> bool:
 		mvev.device = DEVICE_EMU
 		scene._input(mvev)
 		await _tick(1)
-	_emulated_mouse_px(dcur, false)
 	_touch_px(0, dcur, false)
+	_emulated_mouse_px(dcur, false)
 	await _tick(2)
 	var after_dscroll: float = scene.hud.dugout.scroll
 	if after_dscroll <= before_dscroll:
