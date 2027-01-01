@@ -22,10 +22,15 @@ static var ROUTES := {
 		screen.refresh()
 		return true,
 	"statsquery": func(screen: Object, _rest: String) -> bool:
+		LeagueStatsTabs.reset_page(screen.state.stats_filter)
 		screen.refresh()
 		return true,
 	"statstab:": func(screen: Object, rest: String) -> bool:
 		return LeagueStatsActions._tab(screen, rest),
+	"statskind:": func(screen: Object, rest: String) -> bool:
+		return LeagueStatsActions._kind(screen, rest),
+	"statscard:": func(screen: Object, rest: String) -> bool:
+		return LeagueStatsActions._card(screen, rest),
 	"statsfamily:": func(screen: Object, rest: String) -> bool:
 		return LeagueStatsActions._family(screen, rest),
 	"statsmetric:": func(screen: Object, rest: String) -> bool:
@@ -62,12 +67,71 @@ static func _shift_month(screen: Object, delta: int) -> void:
 
 
 static func _tab(screen: Object, tab: String) -> bool:
-	if tab != "clubs" and tab != "players" and tab != "matchdays":
+	var filters: Dictionary = screen.state.stats_filter
+	if not LeagueStatsTabs.switch_to(filters, tab):
+		return false
+	screen.refresh()
+	return true
+
+
+static func _kind(screen: Object, kind: String) -> bool:
+	if kind != "clubs" and kind != "players":
 		return false
 	var filters: Dictionary = screen.state.stats_filter
-	filters["tab"] = tab
-	filters["focus"] = {}
+	if LeagueStatsTabs.active(filters) != LeagueStatsTabs.EXPLORER:
+		return false
+	filters["explore_kind"] = kind
+	var metric_kind := StatMetrics.PLAYER if kind == "players" else StatMetrics.CLUB
+	var family_key := "player_family" if kind == "players" else "club_family"
+	var metric_key := "player_metric" if kind == "players" else "club_metric"
+	var families: Array = StatMetrics.PLAYER_FAMILIES if kind == "players" \
+		else StatMetrics.CLUB_FAMILIES
+	var family := str(filters.get(family_key, families[0]))
+	if not families.has(family):
+		family = str(families[0])
+	var entries: Array = _entries(metric_kind, family)
+	var metric := str(filters.get(metric_key, ""))
+	if not _has_metric(entries, metric):
+		metric = str((entries[0] as Dictionary).get("id", "")) if not entries.is_empty() else ""
+	_apply_metric(screen, metric_kind, family, metric)
+	return true
+
+
+static func _card(screen: Object, rest: String) -> bool:
+	var parts := rest.split(":")
+	if parts.size() != 2 or str(parts[0]) != "view_all":
+		return false
+	return _view_all(screen, str(parts[1]))
+
+
+static func _view_all(screen: Object, card_id: String) -> bool:
+	var dest := LeagueStatsOverviewLayout.destination(card_id)
+	if dest.is_empty():
+		return false
+	var filters: Dictionary = screen.state.stats_filter
+	var scope := str(filters.get("scope", StatMetrics.LEAGUE))
+	var scope_id := str(filters.get("scope_id", ""))
+	var tab := str(dest.get("tab", ""))
+	if not LeagueStatsTabs.switch_to(filters, tab):
+		return false
+	var resolved := scope if SCOPE_ORDER.has(scope) else StatMetrics.LEAGUE
+	filters["scope"] = resolved
+	filters["scope_id"] = "" if resolved == StatMetrics.WORLD else scope_id
+	var family := str(dest.get("family", ""))
+	var metric := str(dest.get("metric", ""))
+	if family != "" and metric != "":
+		if tab == LeagueStatsTabs.CLUBS:
+			filters["club_family"] = family
+			filters["club_metric"] = metric
+		elif tab == LeagueStatsTabs.PLAYERS:
+			filters["player_family"] = family
+			filters["player_metric"] = metric
+	filters["position"] = ""
 	filters["query"] = ""
+	filters["sort_desc"] = true
+	filters["focus"] = {}
+	filters["focus_scroll"] = false
+	filters["page"] = 1
 	screen.refresh()
 	return true
 
@@ -113,6 +177,7 @@ static func _apply_metric(screen: Object, kind: String, family: String,
 	filters["scope"] = scope
 	filters["scope_id"] = _first_scope_id(scope)
 	filters["focus"] = {}
+	LeagueStatsTabs.reset_page(filters)
 	screen.refresh()
 
 
@@ -123,6 +188,7 @@ static func _scope(screen: Object, scope: String) -> bool:
 	filters["scope"] = scope
 	filters["scope_id"] = _first_scope_id(scope)
 	filters["focus"] = {}
+	LeagueStatsTabs.reset_page(filters)
 	screen.refresh()
 	return true
 
@@ -133,7 +199,7 @@ static func _cycle(screen: Object, delta: int) -> bool:
 	if not SCOPE_ORDER.has(scope) or scope == StatMetrics.WORLD:
 		return false
 	var ids: Array = StatCohortIndex.shared().scope_ids(scope)
-	if ids.is_empty():
+	if ids.size() < 2:
 		return false
 	var at: int = ids.find(str(filters.get("scope_id", "")))
 	if at < 0:
@@ -142,6 +208,7 @@ static func _cycle(screen: Object, delta: int) -> bool:
 		at = (at + delta + ids.size()) % ids.size()
 	filters["scope_id"] = str(ids[at])
 	filters["focus"] = {}
+	LeagueStatsTabs.reset_page(filters)
 	screen.refresh()
 	return true
 
@@ -153,6 +220,7 @@ static func _position(screen: Object, group: String) -> bool:
 	var filters: Dictionary = screen.state.stats_filter
 	filters["position"] = pos
 	filters["focus"] = {}
+	LeagueStatsTabs.reset_page(filters)
 	screen.refresh()
 	return true
 
@@ -161,6 +229,7 @@ static func _sort(screen: Object) -> bool:
 	var filters: Dictionary = screen.state.stats_filter
 	filters["sort_desc"] = not bool(filters.get("sort_desc", true))
 	filters["focus"] = {}
+	LeagueStatsTabs.reset_page(filters)
 	screen.refresh()
 	return true
 
@@ -200,12 +269,24 @@ static func _jump(screen: Object, rest: String) -> bool:
 
 
 static func _kind_of(filters: Dictionary) -> String:
-	var tab := str(filters.get("tab", "clubs"))
-	if tab == "clubs":
+	var tab := LeagueStatsTabs.canonical(str(filters.get("tab", "")))
+	if tab == LeagueStatsTabs.CLUBS:
 		return StatMetrics.CLUB
-	if tab == "players":
+	if tab == LeagueStatsTabs.PLAYERS:
 		return StatMetrics.PLAYER
+	if tab == LeagueStatsTabs.EXPLORER:
+		return StatMetrics.PLAYER if str(filters.get("explore_kind", "clubs")) == "players" \
+			else StatMetrics.CLUB
 	return ""
+
+
+static func _has_metric(entries: Array, metric: String) -> bool:
+	if metric == "":
+		return false
+	for raw in entries:
+		if str((raw as Dictionary).get("id", "")) == metric:
+			return true
+	return false
 
 
 static func _entries(kind: String, family: String) -> Array:

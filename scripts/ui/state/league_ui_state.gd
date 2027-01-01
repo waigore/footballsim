@@ -14,7 +14,7 @@ var europe := {"comp": "", "tab": "", "round": ""}
 var europe_draw := {"competition": "", "round": "", "revealed": 0, "done": false, "t": 0.0}
 var stats_filter := {
 	"league": "", "month": "", "team": "", "stat": "goals",
-	"tab": "clubs",
+	"tab": "overview", "tabs": {}, "page": 1, "explore_kind": "clubs",
 	"club_family": "coefficients", "club_metric": "club.uefa_five_year",
 	"player_family": "overall", "player_metric": "player.overall",
 	"scope": "", "scope_id": "", "position": "", "query": "",
