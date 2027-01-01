@@ -49,6 +49,7 @@ func settle(items: Array) -> void:
 				if bool(item.get("fast", false)):
 					text += "  [FAST]"
 				head.text = text + ("  ›" if clickable else "")
+				_style_head(head)
 			"row":
 				if bool(item.get("compact", false)):
 					var card := _card(used["card"])
@@ -174,9 +175,14 @@ func _head(index: int) -> Label:
 		head.clip_text = true
 		head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		head.add_theme_font_override("font", UiTheme.bold())
-		head.add_theme_font_size_override("font_size", 10)
 		head.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 		return head) as Label
+
+
+func _style_head(head: Label) -> void:
+	head.add_theme_font_override("font", UiTheme.bold())
+	head.add_theme_font_size_override("font_size", UiTypography.size(LeaguePlanSheet.HEAD_SIZE))
+	head.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 
 
 func _attach_row_tag(row: PlanRow, fx: Dictionary, base_h: float) -> void:
@@ -186,16 +192,16 @@ func _attach_row_tag(row: PlanRow, fx: Dictionary, base_h: float) -> void:
 	var auto_pill := _pill(row, "AutoTag", auto)
 	if pill == null and auto_pill == null:
 		return
-	var bold := UiTheme.bold()
-	var name_px := LeagueReportCompact.name_px()
-	var baseline := 15.0
-	if str(fx.get("status", "")) != "played":
-		var line_h: float = base_h if base_h > 0.0 else row.size.y
-		baseline = ChromeRhythm.row_baseline(line_h, bold, LeagueReportCompact.NAME_SIZE) \
-			if line_h > 0.0 else 0.0
+	var name_font := UiTypography.font(PlanRow.NAME_SIZE)
+	var name_px := UiTypography.size(PlanRow.NAME_SIZE)
+	var line_h: float = base_h if base_h > 0.0 else row.size.y
+	if str(fx.get("status", "")) == "played":
+		line_h = minf(line_h, LeagueBlock.BASE)
+	var baseline: float = ChromeRhythm.row_baseline(line_h, name_font, PlanRow.NAME_SIZE) \
+		if line_h > 0.0 else 0.0
 	var places := row.bands()
 	var x := float(places["home_x"])
-	var y := baseline + ChromeRhythm.descent(bold, name_px) + 8.0
+	var y := baseline + ChromeRhythm.descent(name_font, name_px) + 8.0
 	if pill != null:
 		pill.position = Vector2(x, y)
 		x += StoryPill.width_for(tag) + 6.0

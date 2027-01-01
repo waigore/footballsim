@@ -60,15 +60,16 @@ static func metrics(hub: bool, touch: bool) -> Dictionary:
 	var bold := UiTheme.bold()
 	var tag_px: int = UiTypography.resolve(TAG_SIZE)
 	var tag_h: float = StoryPill.height_for()
-	var line2_top: float = PAD + tag_h + GAP
+	var line1_h := tag_h
 	if hub:
-		line2_top = maxf(line2_top, PAD + UiChrome.tap_h(CHIP_H, touch) + 4.0)
+		line1_h = maxf(tag_h, UiChrome.tap_h(CHIP_H, touch))
+	var line2_top: float = PAD + line1_h + GAP
 	var name_px: int = LeagueReportCompact.name_px()
-	var line2_bottom: float = line2_top \
-		+ maxf(ChromeRhythm.box_h(bold, name_px), float(name_px) * 1.4)
+	var line2_bottom: float = line2_top + ChromeRhythm.box_h(bold, name_px)
 	var line3_top: float = line2_bottom + GAP
 	var hook_px: int = tag_px
-	var hook_h: float = maxf(ChromeRhythm.box_h(tag_font, TAG_SIZE), float(hook_px) * 1.4)
+	var hook_h: float = maxf(ChromeRhythm.box_h(tag_font, TAG_SIZE),
+		float(hook_px) * 1.4)
 	return {
 		"tag_px": tag_px,
 		"tag_h": tag_h,

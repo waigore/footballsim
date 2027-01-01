@@ -207,6 +207,29 @@ func test_global_search_empty_note_and_rule_use_panel_local_coordinates() -> voi
 			"the divider lost its panel inset at %s" % profile["name"])
 
 
+func test_compact_rows_keep_symmetric_baseline_inset_at_every_density() -> void:
+	for profile in PROFILES:
+		_sync(profile)
+		for role in [&"caption", &"meta", &"body", &"label", &"section"]:
+			var font := UiTypography.font(role)
+			var box := ChromeRhythm.box_h(font, role)
+			for row_h in [box * 0.25, box * 0.5, box]:
+				var base: float = ChromeRhythm.row_baseline(float(row_h), font, role)
+				var above: float = base - ChromeRhythm.ascent(font, role)
+				var below: float = float(row_h) - (base + ChromeRhythm.descent(font, role))
+				assert_almost_eq(above, below, 0.01,
+					"a compact row baseline pinned ink to one edge at %s" % profile["name"])
+			var fitted: float = box + ChromeRhythm.INSET_Y * 2.0
+			var fitted_base: float = ChromeRhythm.row_baseline(fitted, font, role)
+			var fitted_above: float = fitted_base - ChromeRhythm.ascent(font, role)
+			var fitted_below: float = fitted - (fitted_base \
+				+ ChromeRhythm.descent(font, role))
+			assert_almost_eq(fitted_above, ChromeRhythm.INSET_Y, 0.01,
+				"a fitted row lost its top inset at %s" % profile["name"])
+			assert_almost_eq(fitted_below, ChromeRhythm.INSET_Y, 0.01,
+				"a fitted row lost its bottom inset at %s" % profile["name"])
+
+
 func test_market_field_and_outcome_body_use_the_shared_rhythm() -> void:
 	for profile in PROFILES:
 		_sync(profile)
