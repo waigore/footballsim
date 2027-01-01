@@ -37,6 +37,12 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 		var row: Dictionary = step
 		lane.row(items, {"id": "", "kind": "step", "row": row}, row_h, 2.0)
 	lane.skip(8.0)
+	var related: Array = view.get("news", []) as Array
+	if not related.is_empty():
+		lane.caption(items, "RELATED NEWS", 18.0)
+		_related_news(items, lane, related, row_h)
+		lane.skip(8.0)
+
 	if not bool(view.get("can_act", false)):
 		lane.note(items, _closed_line(view), 20.0, 6.0)
 
@@ -45,18 +51,21 @@ func _open_body(items: Array, vp: Vector2, view: Dictionary, lane: SheetLane,
 		touch: bool) -> void:
 	var split := ResponsiveGrid.layout(vp, ResponsiveGrid.MIN_COL_W, 2, ResponsiveGrid.GUTTER)
 	var wide := int(split["cols"]) >= 2
-	var seller_h: float = MarketBoardLayout.card_height(SELLER_H, touch)
 	var seller_id := str(view.get("seller_id", ""))
 	var lane_x := 24.0
 	var seller_w := lane.width()
 	if wide:
 		seller_w = minf(SELLER_W, float(split["cell_w"]))
 		lane_x = 24.0 + seller_w + float(split["gutter"])
+	var seller_reasons := str(view.get("seller_reasons", ""))
+	var seller_extra: float = MarketBoardLayout.card_extra(seller_reasons, seller_w, false)
+	var seller_h: float = MarketBoardLayout.card_height(SELLER_H, touch, seller_extra)
 	var seller := lane.at(24.0, seller_w, seller_h)
 	items.append({"id": "club:" + seller_id if seller_id != "" else "",
 		"kind": "seller", "name": str(view.get("seller_name", "")),
 		"flag": EntityLabel.flag(str(view.get("seller_country", ""))),
-		"value": _ask(view), "note": "SELLER · ASK", "rect": seller})
+		"value": _ask(view), "note": "SELLER · ASK", "rationale": seller_reasons,
+		"rect": seller})
 	if seller_id != "":
 		names.add(InterestNames.lead(seller, UiTheme.bold(), str(view.get("seller_name", "")),
 			13), seller_id)
@@ -227,3 +236,11 @@ func _state_line(view: Dictionary) -> String:
 
 func _closed_line(view: Dictionary) -> String:
 	return "THIS NEGOTIATION IS CLOSED · OPENED %s" % str(view.get("opens_on", ""))
+
+
+func _related_news(items: Array, lane: SheetLane, related: Array, row_h: float) -> void:
+	for article in related:
+		var item: Dictionary = article
+		lane.row(items, {"id": "news:open:%d" % int(item.get("id", 0)), "kind": "step",
+			"row": {"date": FixtureCalendar.day_label(str(item.get("date", ""))),
+				"label": str(NewsCopy.compose(item).get("headline", ""))}}, row_h, 2.0)

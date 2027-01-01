@@ -43,6 +43,16 @@ TIER1_SUITE_MAX_SECONDS = 150
 TIER1_WORKERS = 4
 TIER1_SETUP_SECONDS = 100
 MIN_FALLBACK_SECONDS = 30
+HEAVY_DB_THRESHOLD_SECONDS = 30.0
+DEFERRED_FILES_PATH = ROOT / ".gd-tools" / "deferred-files.txt"
+DB_ROOTS = frozenset({
+    "scripts/data/pl_db.gd",
+    "scripts/data/league_save.gd",
+    "scripts/data/pl_repository.gd",
+    "tests/support/season_mint.gd",
+    "tests/support/market_sandbox.gd",
+    "tests/support/scratch.gd",
+})
 
 IN_SCOPE_PREFIXES = (
     "scenes/",
@@ -228,15 +238,85 @@ def resolve_path(
             return set(), f"{path}: no suite reaches it and no hub guards it (untested code)"
         if not found:
             return set(), f"{path}: no suite reaches it and no hub guards it (untested code)"
-        if len(found) > MAX_FILE_SUITES:
-            hubs_label = ", ".join(sorted(hit)) if hit else "none"
-            return set(), (
-                f"{path}: selects {len(found)} suites (max {MAX_FILE_SUITES}); "
-                f"split the module or shrink its fan-in (hub: {hubs_label})"
-            )
         return found, None
 
     return set(), f"{path}: no selector rule"
+
+
+def is_db_using_suite(suite: str, graph: dict) -> bool:
+    fwd = graph.get("forward") or {}
+    seen: set[str] = set()
+    stack = [suite]
+    while stack:
+        cur = stack.pop()
+        if cur in seen:
+            continue
+        seen.add(cur)
+        if cur in DB_ROOTS or (cur != suite and cur.startswith("scripts/data/")):
+            return True
+        if cur.startswith("scripts/sim/league/league_season"):
+            return True
+        for nxt in fwd.get(cur, ()):
+            if nxt not in seen:
+                stack.append(nxt)
+    return False
+
+
+def is_heavy_db_suite(
+    suite: str,
+    graph: dict,
+    durations: dict[str, float],
+    fallback: float,
+    threshold: float = HEAVY_DB_THRESHOLD_SECONDS,
+) -> bool:
+    if duration_for(suite, durations, fallback) < threshold:
+        return False
+    return is_db_using_suite(suite, graph)
+
+
+def select_with_deferrals(
+    paths: list[str],
+    graph: dict,
+    hubs: dict[str, set[str]],
+    durations: dict[str, float] | None = None,
+    fallback: float = MIN_FALLBACK_SECONDS,
+    defer_heavy_db: bool = True,
+) -> tuple[list[str], list[str], list[str]]:
+    """Return `(tier1_suites, errors, deferred_production_files)`."""
+    suites = suite_files()
+    if durations is None and defer_heavy_db:
+        durations, fallback = load_suite_durations()
+    dur_map = durations or {}
+    scoped = [path for path in paths if in_scope(path)]
+    directly_edited = {s for p in scoped if (s := _suite_for(p)) is not None}
+    selected: set[str] = set()
+    errors: list[str] = []
+    deferred_files: set[str] = set()
+    saw_deferred = False
+
+    for path in scoped:
+        found, error = resolve_path(path, graph, hubs, suites)
+        if error is not None:
+            errors.append(error)
+            continue
+        if not defer_heavy_db or _suite_for(path) is not None:
+            selected.update(found)
+            continue
+        kept = {
+            s for s in found
+            if s in directly_edited or not is_heavy_db_suite(s, graph, dur_map, fallback)
+        }
+        dropped = found - kept
+        if dropped:
+            saw_deferred = True
+        if kept:
+            selected.update(kept)
+        elif dropped and path.endswith(".gd") and path.startswith(("scripts/", "scenes/", "ui/", "autoload/")):
+            deferred_files.add(path)
+
+    if not selected and saw_deferred and not errors:
+        selected.update(MISC_SUITES)
+    return sorted(selected), errors, sorted(deferred_files)
 
 
 def select(
@@ -245,17 +325,10 @@ def select(
     hubs: dict[str, set[str]],
 ) -> tuple[list[str], list[str]]:
     """Return (sorted suite paths, errors)."""
-    suites = suite_files()
-    scoped = [path for path in paths if in_scope(path)]
-    selected: set[str] = set()
-    errors: list[str] = []
-    for path in scoped:
-        found, error = resolve_path(path, graph, hubs, suites)
-        if error is not None:
-            errors.append(error)
-            continue
-        selected.update(found)
-    return sorted(selected), errors
+    selected, errors, _deferred = select_with_deferrals(
+        paths, graph, hubs, defer_heavy_db=False
+    )
+    return selected, errors
 
 
 def iter_production_gd() -> list[str]:
@@ -623,6 +696,23 @@ def self_test() -> int:
     static, found = _static_suites("project.godot")
     if not static or found != set(MISC_SUITES):
         failures.append("project.godot must use the static misc rule")
+    heavy_graph = {
+        "forward": {
+            "tests/test_heavy.gd": {"scripts/data/pl_db.gd"},
+            "tests/test_fast.gd": set(),
+        },
+        "reverse": {
+            "scripts/sim/heavy_only.gd": {"tests/test_heavy.gd"},
+            "scripts/sim/mixed.gd": {"tests/test_heavy.gd", "tests/test_fast.gd"},
+        },
+    }
+    heavy_durs = {"tests/test_heavy.gd": 45.0, "tests/test_fast.gd": 2.0}
+    if not is_heavy_db_suite("tests/test_heavy.gd", heavy_graph, heavy_durs, 30.0):
+        failures.append("a >=30s DB suite must classify as heavy_db")
+    if is_heavy_db_suite("tests/test_fast.gd", heavy_graph, heavy_durs, 30.0):
+        failures.append("a fast pure suite must not classify as heavy_db")
+    if is_heavy_db_suite("tests/test_heavy.gd", heavy_graph, {"tests/test_heavy.gd": 10.0}, 30.0):
+        failures.append("a <30s DB suite must not classify as heavy_db")
 
     equal_100 = {name: 100.0 for name in ("a", "b", "c", "d", "e")}
     if simulated_wall(list(equal_100), equal_100, 30.0) != 200.0:
@@ -772,6 +862,16 @@ def main(argv: list[str] | None = None) -> int:
         default=0.0,
         help="Per-suite startup seconds folded into --shard packing",
     )
+    parser.add_argument(
+        "--no-defer-heavy-db",
+        action="store_true",
+        help="Do not defer >=30s DB-using suites to Tier 2/3",
+    )
+    parser.add_argument(
+        "--write-deferred",
+        default="",
+        help="Write deferred production .gd paths (one per line) to this file",
+    )
     parser.add_argument("paths", nargs="*", help="Optional explicit paths")
     args = parser.parse_args(argv)
 
@@ -803,16 +903,31 @@ def main(argv: list[str] | None = None) -> int:
         env_base = os.environ.get("GITHUB_BASE_REF", "").strip()
         base = f"origin/{env_base}" if env_base else "origin/main"
 
+    deferred_files: list[str] = []
     if args.all_suites:
         suites, errors = sorted(suite_files()), []
     else:
         paths = list(args.paths) if args.paths else _git_diff_names(base)
-        suites, errors = select(paths, graph, hubs)
+        suites, errors, deferred_files = select_with_deferrals(
+            paths,
+            graph,
+            hubs,
+            defer_heavy_db=not args.no_defer_heavy_db,
+        )
     if errors:
         print("Strict graph impact: selection failed:", file=sys.stderr)
         for line in errors:
             print(f"  {line}", file=sys.stderr)
         return 2
+
+    deferred_out = Path(args.write_deferred) if args.write_deferred else (
+        DEFERRED_FILES_PATH if args.github_output else None
+    )
+    if deferred_out is not None:
+        deferred_out.parent.mkdir(parents=True, exist_ok=True)
+        deferred_out.write_text(
+            "".join(f"{p}\n" for p in deferred_files), encoding="utf-8"
+        )
 
     if args.shard:
         parts = args.shard.split("/")

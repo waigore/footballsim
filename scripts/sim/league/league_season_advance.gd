@@ -69,7 +69,7 @@ static func _prepare(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 		season.last_advance = ctx["result"]
 		return {"ok": true, "result": ctx["result"]}
 	if bool(ctx.get("auto", false)):
-		if not LeagueInterestEvent.unviewed(season.save, date).is_empty():
+		if NewsQuery.has_unread(season.save, date):
 			ctx["result"] = {"ok": true, "date": date, "played": [], "pending": [],
 				"complete": false, "stop": "news"}
 			season.last_advance = ctx["result"]
@@ -235,7 +235,7 @@ static func _news_after_day(ctx: Dictionary, date: String, played: Array) -> Dic
 	if not bool(ctx.get("auto", false)) and not bool(ctx.get("force_auto", false)):
 		return {}
 	var season: LeagueSeason = ctx["season"]
-	if LeagueInterestEvent.unviewed(season.save, date).is_empty():
+	if not NewsQuery.has_unread(season.save, date):
 		return {}
 	ctx["result"] = {"ok": true, "date": date, "played": played, "pending": [],
 		"complete": false, "stop": "news"}

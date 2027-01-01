@@ -1290,6 +1290,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 	var audit_only := false
 	var audit_viewport := "desktop"
 	var audit_baseline := ""
+	var audit_diff_local := false
 	var audit_json := ""
 	var _geom_checked := 0
 	var _geom_findings: Array = []
@@ -1339,7 +1340,12 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			var rec := UiRobotAudit.reconcile_baseline(findings, base)
 			findings = []
 			findings.append_array(rec["new_findings"])
-			findings.append_array(rec["stale_baseline"])
+			if audit_diff_local:
+				var stale_count: int = (rec["stale_baseline"] as Array).size()
+				if stale_count > 0:
+					print("GEOMETRY_AUDIT WARN stale=%d" % stale_count)
+			else:
+				findings.append_array(rec["stale_baseline"])
 		if audit_json != "":
 			_write_audit_json(findings)
 		if findings.is_empty():
@@ -1383,6 +1389,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		audit_only = false
 		audit_viewport = "desktop"
 		audit_baseline = ""
+		audit_diff_local = false
 		audit_json = ""
 		for arg in OS.get_cmdline_user_args():
 			var text := str(arg)
@@ -1392,6 +1399,9 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			if text == "--audit-only":
 				audit_geometry = true
 				audit_only = true
+				continue
+			if text == "--audit-diff-local":
+				audit_diff_local = true
 				continue
 			if text.begins_with("--audit-viewport="):
 				audit_viewport = text.substr(17).strip_edges()

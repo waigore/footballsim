@@ -33,6 +33,11 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 			_verbs(view), 4)
 		lane.y = y + ChromeRhythm.CLEAR
 	_compliance(items, lane, view, touch)
+	var related: Array = view.get("news", []) as Array
+	if not related.is_empty():
+		lane.caption(items, "RELATED NEWS", 18.0)
+		_related_news(items, lane, related, row_h)
+		lane.skip(8.0)
 	var state := str(view.get("state", ""))
 	var window_open := bool((view.get("window", {}) as Dictionary).get("open", false))
 	if not can_show_strip(view) and state != MarketDealRecords.SIGNED and not window_open:
@@ -61,7 +66,10 @@ func _briefing(items: Array, lane: SheetLane, view: Dictionary) -> void:
 	lane.note(items, line, 22.0, 8.0)
 	var why := str(view.get("briefing_rationale", ""))
 	if why != "":
-		lane.note(items, why, 22.0, 8.0)
+		lane.wrapped_note(items, why, 22.0, 8.0)
+	var pricing := str(view.get("briefing_pricing", ""))
+	if pricing != "":
+		lane.wrapped_note(items, pricing, 22.0, 8.0)
 
 
 func _route_package(items: Array, lane: SheetLane, view: Dictionary, vp: Vector2,
@@ -309,3 +317,11 @@ class ViewCopy:
 		if given != "":
 			return given
 		return ""
+
+
+func _related_news(items: Array, lane: SheetLane, related: Array, row_h: float) -> void:
+	for article in related:
+		var item: Dictionary = article
+		lane.row(items, {"id": "news:open:%d" % int(item.get("id", 0)), "kind": "step",
+			"row": {"date": FixtureCalendar.day_label(str(item.get("date", ""))),
+				"label": str(NewsCopy.compose(item).get("headline", ""))}}, row_h, 2.0)

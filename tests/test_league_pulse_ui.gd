@@ -183,14 +183,18 @@ func _items_of(items: Array, kind: String) -> Array:
 	return out
 
 
-func test_the_league_drawer_places_pulse_second_with_its_icon() -> void:
+func test_the_league_drawer_places_pulse_third_with_its_icon() -> void:
 	var rows := LeaguePanel.rows(true)
-	assert_gte(rows.size(), 2, "the drawer lost its rows")
+	assert_gte(rows.size(), 3, "the drawer lost its rows")
 	assert_eq(str(rows[0].get("id", "")), "nav:fixtures", "the fixtures row moved")
-	assert_eq(str(rows[1].get("id", "")), "nav:pulse", "pulse is not drawer row #2")
-	assert_eq(str(rows[1].get("label", "")), "PULSE", "the pulse row label drifted")
-	assert_eq(str(rows[1].get("icon", "")), "pulse", "the pulse row lost its icon")
-	assert_eq(str(rows[1].get("pose", "")), "pulse", "the pulse row lost its pose")
+	assert_eq(str(rows[1].get("id", "")), "nav:news", "news is not drawer row #2")
+	assert_eq(str(rows[1].get("label", "")), "NEWS", "the news row label drifted")
+	assert_eq(str(rows[1].get("icon", "")), "news", "the news row lost its icon")
+	assert_eq(str(rows[1].get("pose", "")), "news_hub", "the news row lost its pose")
+	assert_eq(str(rows[2].get("id", "")), "nav:pulse", "pulse is not drawer row #3")
+	assert_eq(str(rows[2].get("label", "")), "PULSE", "the pulse row label drifted")
+	assert_eq(str(rows[2].get("icon", "")), "pulse", "the pulse row lost its icon")
+	assert_eq(str(rows[2].get("pose", "")), "pulse", "the pulse row lost its pose")
 	assert_true(ResourceLoader.exists("res://assets/icons/league/pulse.png"),
 		"the authored pulse drawer icon is missing")
 	var panel := LeaguePanel.new()
