@@ -9,6 +9,8 @@ const FIELD_MIN := 190.0
 const FIELD_H := 30.0
 const FIELD_DROP := 14.0
 const TITLE_MIN := 96.0
+const TITLE_KEEP := 110.0
+const TITLE_GAP := 12.0
 const BAND_TOP := 6.0
 const PAD := 6.0
 const GAP := 2.0
@@ -63,7 +65,12 @@ static func field_rect(vp: Vector2, touch: bool, right: float, expanded: bool,
 	if room < FIELD_MIN + TITLE_MIN:
 		return Rect2()
 	var width: float = minf(FIELD_W, room - TITLE_MIN)
-	return Rect2(left + (room - width) * 0.5, FIELD_DROP, width, FIELD_H)
+	var x: float = left + (room - width) * 0.5
+	var keep: float = LeagueExtra.title_x(vp, false, nav) + TITLE_KEEP + TITLE_GAP \
+		+ LeagueExtra.CAPTION_MIN + TITLE_GAP
+	if x < keep:
+		x = minf(keep, until - width)
+	return Rect2(x, FIELD_DROP, width, FIELD_H)
 
 
 static func field_over_band(vp: Vector2) -> Rect2:
