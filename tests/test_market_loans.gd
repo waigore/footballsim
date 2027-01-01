@@ -207,6 +207,22 @@ func test_a_closed_window_refuses_the_loan() -> void:
 	assert_eq(_player_club(player), parent, "a refused loan moved the player")
 
 
+func test_a_failed_registration_discards_the_loan() -> void:
+	var season := _fresh("Loan Registration Fail")
+	var parent := _club_in("PL", 0)
+	var loanee := _club_in("PL", 1)
+	var player := _player_at(parent)
+	var proposed := MarketLoans.propose(season.save, parent, loanee, player, _terms(player), DATE)
+	var loan_id := str(proposed.get("loan", ""))
+	MarketRegistrationGate.force_write_failure = true
+	var refused := MarketLoans.seal(loan_id, DATE)
+	MarketRegistrationGate.force_write_failure = false
+	assert_eq(str(refused.get("reason", "")), "registration", "a failed write sealed the loan")
+	assert_eq(str(refused.get("state", "")), "failed", "a failed registration kept the loan state")
+	assert_true(MarketLoanRecords.load(loan_id).is_empty(), "the failed loan row survived")
+	assert_eq(_player_club(player), parent, "a failed loan moved the player")
+
+
 func test_an_appearance_trigger_converts_through_the_permanent_path() -> void:
 	var season := _fresh("Loan Trigger")
 	var parent := _club_in("PL", 0)
