@@ -1027,3 +1027,37 @@ func test_a_long_name_truncates_only_when_the_lane_is_too_narrow() -> void:
 	assert_gte(fact.position.x, entity_end + 4.0,
 		"the narrow row left no gap before the em-dash")
 
+
+func _no_fact_long_item() -> Dictionary:
+	return {"kind": "player", "category": "GOLDEN BOOT", "entity_id": "p-long",
+		"club_id": "ENG-MUN1", "name": "Alexandros Papadopoulos-Constantinou",
+		"fact": ""}
+
+
+func test_a_row_without_a_fact_gives_the_entity_the_whole_remaining_lane() -> void:
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		var item := _no_fact_long_item()
+		_narr_open_sub(SMALL, true, [item])
+		var sub := screen.screen._sub
+		var strip: Rect2 = screen.screen._geo["subplots"]
+		var lane_end: float = strip.end.x - 12.0
+		var cat := sub._cats[0] as Label
+		var entity := sub._entities[0] as Label
+		var fact := sub._facts[0] as Label
+		var lab_px: int = UiTypography.size(&"label")
+		var bold: Font = entity.get_theme_font("font")
+		var name := str(item["name"])
+		var x: float = cat.position.x + _label_width(cat) + PreMatchSubplots.CAT_GAP
+		var remaining: float = lane_end - x
+		var natural: float = bold.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, lab_px).x
+		assert_gt(natural,
+			maxf(remaining * PreMatchSubplots.ENTITY_SHARE, PreMatchSubplots.ENTITY_FLOOR),
+			"the no-fact fixture name did not exceed the half-lane cap at %s" % density)
+		assert_eq(entity.text, LeagueColumns.fit_name(name, bold, lab_px, remaining),
+			"a no-fact row did not fit its entity to the whole remaining lane at %s" % density)
+		assert_lte(entity.position.x + _label_width(entity), lane_end + 0.01,
+			"a no-fact entity ran past the lane at %s" % density)
+		assert_false(fact.visible, "a no-fact row drew a fact at %s" % density)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
