@@ -200,6 +200,8 @@ jobs:
           python tools/lint/lint_test_purity.py --self-test
           python tools/ci/run_test_shard.py --self-test
           python tools/ci/run_batched_tests.py --self-test
+          python tools/ci/report_trunk_failure.py --self-test
+          python tools/ci/ratchet_baselines.py --self-test
           python tools/ci/update_suite_durations.py --self-test
           python tools/lint/lint_tools_hygiene.py --self-test
           python tools/lint/lint_e2e_manifest.py --self-test
@@ -812,69 +814,27 @@ jobs:
       contents: read
       issues: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
       - name: Open or refresh sticky ci-tier2 issue
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SHA: ${{ github.sha }}
-          CHANGES: ${{ needs.changes.result }}
-          STATIC: ${{ needs.static-lints.result }}
-          SHARD: ${{ needs.tests-shard.result }}
-          TESTS: ${{ needs.tests.result }}
-          E2E: ${{ needs.e2e-smoke.result }}
+          FAILED_JOBS: >-
+            {"changes":"${{ needs.changes.result }}","static-lints":"${{ needs.static-lints.result }}","tests-shard":"${{ needs.tests-shard.result }}","tests":"${{ needs.tests.result }}","e2e-smoke":"${{ needs.e2e-smoke.result }}"}
         run: |
-          set -euo pipefail
-          gh label create ci-tier2 \
-            --description "Sticky issue for failed CI tier-2 full suite; fix-tests agent" \
-            --color B60205 2>/dev/null || true
-          gh label create todo --color 0E8A16 --description "Queued for work" 2>/dev/null || true
-
-          failed=""
-          add_fail() {
-            local name="$1" result="$2"
-            if [ "$result" = "failure" ] || [ "$result" = "timed_out" ] || [ "$result" = "cancelled" ]; then
-              failed="${failed}- \`${name}\`: ${result}"$'\n'
-            fi
-          }
-          add_fail changes "$CHANGES"
-          add_fail static-lints "$STATIC"
-          add_fail tests-shard "$SHARD"
-          add_fail tests "$TESTS"
-          add_fail e2e-smoke "$E2E"
-
-          body="$(cat <<EOF
-          Operational CI ticket, not a product report. Labels: \`ci-tier2\` + \`todo\`. Skip elucidation.
-
-          **Owner:** fix-tests-agent. Reproduce the failed jobs, restore the trunk gate, open a fix PR, then close this issue as completed after the fix lands.
-
-          Trunk CI (push to main) failed on main.
-
-          **Run:** ${RUN_URL}
-          **SHA:** \`${SHA}\`
-
-          **Failed jobs:**
-          ${failed}
-          EOF
-          )"
-          body=$(printf '%s\n' "$body" | sed 's/^          //')
-
-          mapfile -t open < <(gh issue list --label ci-tier2 --state open --limit 20 --json number --jq '.[].number')
-          if [ "${#open[@]}" -gt 0 ]; then
-            issue="${open[0]}"
-            gh issue comment "$issue" --body "$body"
-            gh issue edit "$issue" --add-label ci-tier2 --add-label todo
-            if [ "${#open[@]}" -gt 1 ]; then
-              for dup in "${open[@]:1}"; do
-                gh issue close "$dup" --reason "not planned" \
-                  --comment "Duplicate sticky ci-tier2; tracking in #${issue}."
-              done
-            fi
-            echo "Refreshed sticky issue #${issue}"
-          else
-            url=$(gh issue create \
-              --title "CI tier 2: gate failed on main" \
-              --label ci-tier2 \
-              --label todo \
-              --body "$body")
-            echo "Opened sticky issue: ${url}"
-          fi
+          python tools/ci/report_trunk_failure.py \
+            --tier push-main \
+            --run-url "$RUN_URL" \
+            --sha "$SHA" \
+            --failed-jobs "$FAILED_JOBS" \
+            --artifacts-dir .gd-tools

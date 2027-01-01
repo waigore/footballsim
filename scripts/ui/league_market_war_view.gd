@@ -51,7 +51,6 @@ static func war(screen: Object) -> Dictionary:
 	var deal_id: String = str(war.get("winner_deal_id", "")) if state == MarketWars.SETTLED else ""
 	var kind := MarketWarView.outcome_kind(state)
 	var shown_name := LeagueMarketView.player_name(player)
-	var seller_reasons := _seller_reasons(rows)
 	return {
 		"empty": false, "war_id": war_id, "war": war, "date": LeagueMarketView.date(screen),
 		"state": state, "layout": MarketWarView.layout_for(state), "bids": rows,
@@ -79,7 +78,7 @@ static func war(screen: Object) -> Dictionary:
 		"seller_id": seller, "seller_name": LeagueMarketView.club_name(seller),
 		"seller_country": EntityLabel.club_country(seller),
 		"ask": ask, "sole_bidder": state == MarketWars.OPEN and live == 1,
-		"seller_reasons": seller_reasons,
+		"seller_reasons": _seller_reasons(rows),
 		"closes_on": str(war.get("closes_on", "")), "opens_on": str(war.get("opens_on", "")),
 		"can_act": state == MarketWars.OPEN,
 		"touch": bool(screen.touch),
