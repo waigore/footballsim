@@ -309,6 +309,20 @@ func test_a_tv_twin_line_is_reported() -> void:
 	assert_true(_ids(after).has("C-PRIZE-02"), "a competition TV twin was not reported")
 
 
+func test_a_finished_but_unsettled_league_is_green_on_the_month_scan() -> void:
+	var season = _fresh("prize_unsettled")
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 2, "
+		+ "away_goals = 1 WHERE competition_id = 'PL' AND status <> 'played';")
+	season.record.standings.recompute()
+	var month := MarketConstraints.scan("month")
+	assert_true(bool(month.get("ok", false)),
+		"an unsettled finished league breached the month scan: %s"
+		% JSON.stringify(month.get("breaches", [])))
+	var world := MarketConstraints.scan("world")
+	assert_true(_ids(world).has("C-PRIZE-01"),
+		"the world scan skipped the unsettled league's unpaid places")
+
+
 func test_prize_shape_and_scope_guards() -> void:
 	var season = _fresh("prize_shape")
 	assert_eq(ConstraintPrize.check({"scope": "deal"}), [], "deal scope still scanned prizes")
@@ -399,29 +413,6 @@ func test_a_gap_place_and_split_settle_day_are_reported() -> void:
 		+ "AND counterparty = 'PL:1';", [MarketFinance.KIND_PRIZE])
 	var after := MarketConstraints.scan("world")
 	assert_true(_ids(after).has("C-PRIZE-01"), "a gapped or split league settle was not reported")
-
-
-func test_place_prizes_wait_for_the_season_to_settle() -> void:
-	var season = _fresh("prize_unsettled")
-	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 2, "
-		+ "away_goals = 1 WHERE competition_id = 'PL' AND status <> 'played';")
-	season.record.standings.recompute()
-	var before := MarketConstraints.scan("world")
-	assert_true(bool(before.get("ok", false)),
-		"an unsettled season still reported %s" % JSON.stringify(before.get("breaches")))
-	season.save.put_meta("linked_end", "{}")
-	var linked := MarketConstraints.scan("world")
-	assert_true(_ids(linked).has("C-PRIZE-01"),
-		"a settled season with no place prizes was not reported")
-	season.save.put_meta("linked_end", "")
-	var club := _club(0)
-	PLDatabase.execute("INSERT OR REPLACE INTO season_archive (season_index, competition_id, "
-		+ "club_id, club_name, position, played, won, drawn, lost, gf, ga, points, group_id) "
-		+ "VALUES (?, 'PL', ?, 'Archived', 1, 0, 0, 0, 0, 0, 0, 0, '');",
-		[season.save.season_index(), club])
-	var archived := MarketConstraints.scan("world")
-	assert_true(_ids(archived).has("C-PRIZE-01"),
-		"an archived season with no place prizes was not reported")
 
 
 func test_an_empty_league_table_is_skipped() -> void:

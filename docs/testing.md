@@ -35,6 +35,13 @@ All `SceneTree` runners under `tools/e2e/` register in [`e2e_manifest.toml`](../
 
 PR `ux-vlm` runs deterministic geometry audits (`--audit-only --audit-diff-local`, desktop + phone portrait) and scoped headless [`ui_playtest.gd`](../tools/e2e/ui_playtest.gd) (`--screens=`, `--diff-local`). Live VLM grading runs in Tier 2 and Tier 3.
 
+## Clipping prevention
+
+- [`lint_layout_scaling.py`](../tools/lint/lint_layout_scaling.py) in `static-lints` blocks raw font/pixel scaling that bypasses shared scaling helpers.
+- Tier-1 [`test_ui_component_clipping.gd`](../tests/test_ui_component_clipping.gd) stress-tests shared UI components for clipping.
+- Populated audit sub-poses (for example `league-hub-headlines`) replay under their parent screen; an empty populated pose fails closed as `pose_unpopulated`.
+- Geometry and playtest failures print structured bounds, a one-line local replay command, and JSON. Render-backed failures save annotated crops under `.gd-tools/layout-audit-crops/` (max 30 per run), uploaded in `ux-vlm-shots` / `ux-vlm-failures`.
+
 ## Local
 
 ```bash

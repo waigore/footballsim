@@ -147,9 +147,16 @@ func _assert_visual_layout(visual: NewsHeroVisual, ctx: String) -> void:
 		"%s: accent rule is not on the bottom edge" % ctx)
 	var date := visual.find_child("DateLabel", true, false) as Label
 	var cat := visual.find_child("CategoryPill", true, false) as Control
+	if date != null and date.visible:
+		assert_true(date.get_theme_color("font_color").is_equal_approx(UiTheme.color(&"text")),
+			"%s: date ink is too faint" % ctx)
 	if date != null and cat != null and date.visible and cat.visible:
 		assert_gte(date.position.x, cat.position.x + cat.size.x - 0.5,
 			"%s: date overlaps the category pill" % ctx)
+	var info := visual.find_child("InfoLabel", true, false) as Label
+	if info != null and info.visible:
+		assert_true(info.get_theme_color("font_color").is_equal_approx(UiTheme.color(&"text")),
+			"%s: info ink is too faint" % ctx)
 
 
 func _assert_card_layout(card: NewsHeroCard, ctx: String) -> void:
