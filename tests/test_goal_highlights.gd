@@ -25,7 +25,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeasonReport.create("Clip Season", "generated", "fixture_days", SEED)
+	season = TestWorldCache.open("Clip Season", "generated", "fixture_days", SEED)
 	home_xi = LineupPick.pick(TeamData.get_team("ENG-MUN1"))
 	away_xi = LineupPick.pick(TeamData.get_team("ENG-MCI1"))
 

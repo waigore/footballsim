@@ -5,10 +5,12 @@ const SEED := 2321
 const JAPAN := ["J1L", "J2L"]
 const PLANT := "elig_jleague_bench_cap"
 const NATIONS := ["Japan", "Thailand", "Qatar", "Vietnam", "Brazil", "Australia", "England"]
+const PRISTINE := "_japan_market_pristine.sqlite"
 
 var SAVE_DIR := TestScratch.dir("saves_test_japan_market")
 var CACHE_DIR := TestScratch.dir("cache_test_japan_market")
 var opened: Array = []
+var pristine_ready := false
 
 
 func before_all() -> void:
@@ -18,9 +20,15 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
+	var built := TestWorldCache.open("_jpn_market", "generated", "", SEED, JAPAN)
+	assert_not_null(built, "the Japanese pristine was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE)
+	built.close()
+	pristine_ready = true
 
 
 func after_all() -> void:
+	pristine_ready = false
 	MarketConstraints.assert_on_breach = true
 	for item in opened:
 		item.close()
@@ -93,7 +101,7 @@ func test_seeded_matchday_sheets_never_pass_the_cap() -> void:
 
 
 func test_a_japanese_season_plays_clean_and_a_plant_is_caught() -> void:
-	var season = LeagueSeasonBoot.create("_jpn_market", "generated", "", SEED, JAPAN)
+	var season := TestSeasonMint.restore(SAVE_DIR, "_jpn_market", PRISTINE)
 	assert_not_null(season, "the Japanese save was not created")
 	opened.append(season)
 	var guard := 0
@@ -175,7 +183,7 @@ func _kv(out: Dictionary) -> Array:
 
 
 func test_the_encyclopedia_marks_partner_nations_and_the_matchday_cap() -> void:
-	var season = LeagueSeasonBoot.create("_jpn_registration", "generated", "", SEED, JAPAN)
+	var season := TestSeasonMint.restore(SAVE_DIR, "_jpn_registration", PRISTINE)
 	assert_not_null(season, "the Japanese registration save was not created")
 	opened.append(season)
 	var club := str(PLDatabase.row("SELECT id FROM club WHERE competition_id = 'J2L' "
