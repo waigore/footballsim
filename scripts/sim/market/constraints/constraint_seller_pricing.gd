@@ -159,6 +159,23 @@ static func _clause_met(row: Dictionary, snap: Dictionary) -> bool:
 	return historical > 0 and fee >= historical
 
 
+static func _contracts(picks: Array) -> Dictionary:
+	var out := {}
+	if not PLDatabase.table_exists("player_contract"):
+		return out
+	var ids: Array = []
+	for raw in picks:
+		ids.append(str((raw as Dictionary).get("id", "")))
+	for raw in PLDatabase.select_in(
+			"SELECT player_id, end_date FROM player_contract WHERE status = 'active' AND",
+			"player_id", ids, " ORDER BY player_id, start_date DESC;"):
+		var row: Dictionary = raw
+		var pid := str(row.get("player_id", ""))
+		if pid != "" and not out.has(pid):
+			out[pid] = {"end_date": str(row.get("end_date", ""))}
+	return out
+
+
 static func _live() -> Array:
 	var out: Array = []
 	var picks := _sample_players()
@@ -167,7 +184,7 @@ static func _live() -> Array:
 	var date := ""
 	if LeagueSave.current != null:
 		date = LeagueSave.current.current_date()
-	var contracts := StatCohortPlayerReads.contracts()
+	var contracts := _contracts(picks)
 	var rivals := _rival_map()
 	var checked_pairs := {}
 	for raw in picks:

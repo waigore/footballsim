@@ -353,6 +353,35 @@ func test_valuation_scope_guards() -> void:
 	assert_true(season != null, "the valuation season was not restored")
 
 
+func test_seller_pricing_scope_guards() -> void:
+	var season = _fresh("seller_pricing_shape")
+	assert_eq(ConstraintSellerPricing.check({"scope": "month"}), [],
+		"month scope still scanned seller pricing")
+	assert_true(ConstraintSellerPricing.ids().has("C-SELL-01"), "C-SELL-01 is not registered")
+	var clean := ConstraintSellerPricing.check({"scope": "world"})
+	assert_eq(clean, [], "the seller pricing sample reported %s" % JSON.stringify(clean))
+	var raw := '{"v":1,"track":"squad_depth","player":{"pos":"CM","group":"MID","age":20,' \
+		+ '"ovr":60,"pot":60,"value":10000000,"ask":0,"listed":false},"buyer_group":' \
+		+ '{"group":"MID","league_median":60,"depth":5,"required":6,"best_ovr":60,' \
+		+ '"severity":0.25,"incumbents":[]},"finance":{"budget_before":0,"fee":5000000,' \
+		+ '"budget_share_pct":0,"wage_room_before":-1,"weekly_wage":0},"pricing":' \
+		+ '{"base_value":9000000,"potential_mult":1.0,"ask_mult":1.2,' \
+		+ '"refusal_floor":12000000,"factors":["key_star"]}}'
+	var below := ConstraintSellerPricing.check({"bundle": {"deal": {"id": "probe-deal",
+		"kind": "permanent", "god": "", "fee": 5000000, "player_id": "probe-player",
+		"from_club_id": "probe-seller", "opened_on": DATE, "rationale": raw,
+		"deal_terms": "{}"}}})
+	assert_true(not below.is_empty(), "a bid below the refusal floor was not reported")
+	assert_eq(str(below[0].get("id", "")), "C-SELL-01", "the probe named another id")
+	var listed_raw := raw.replace('"listed":false', '"listed":true')
+	var listed := ConstraintSellerPricing.check({"bundle": {"deal": {"id": "probe-listed",
+		"kind": "permanent", "god": "", "fee": 12000000, "player_id": "probe-player",
+		"from_club_id": "probe-seller", "opened_on": DATE, "rationale": listed_raw,
+		"deal_terms": "{}"}}})
+	assert_true(not listed.is_empty(), "a listed player's refusal floor was not reported")
+	assert_true(season != null, "the seller pricing season was not restored")
+
+
 func test_a_gap_place_and_split_settle_day_are_reported() -> void:
 	var season = _fresh("prize_gap")
 	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 2, "
