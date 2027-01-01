@@ -1887,7 +1887,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			TestAfcMint.until(season, LeagueAfc.ELITE, LeagueAfc.LEAGUE_STAGE)
 			TestAfcMint.play_open(season, LeagueAfc.LEAGUE_STAGE)
 			LeagueAfcActions.open(league.screen)
-			LeagueAfcActions.open_stage(league.screen, LeagueAfc.ELITE)
+			LeagueContinentalDoors.open_stage_region(league.screen, LeagueAfc.ELITE, "afc:")
 			await _frames(3)
 			var reason = league.screen.get_meta("reason_layer", null)
 			if reason != null:

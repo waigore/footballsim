@@ -1,6 +1,14 @@
 class_name WikiRadarPicker
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"close": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"field": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"outside": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"pick:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 const PAD := WikiPickerChrome.PAD
 const GAP := WikiPickerChrome.GAP

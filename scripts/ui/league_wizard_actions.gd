@@ -1,6 +1,24 @@
 class_name LeagueWizardActions
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"mode:": {"category": "god", "scope": "world", "sim_entry": ["LeagueSeasonBoot.begin_create"], "god_coupled": false},
+	"start:": {"category": "god", "scope": "world", "sim_entry": ["LeagueSeasonBoot.begin_create"], "god_coupled": false},
+	"wafc": {"category": "god", "scope": "world", "sim_entry": ["LeagueSeasonBoot.begin_create"], "god_coupled": false},
+	"wconmebol": {"category": "god", "scope": "world", "sim_entry": ["LeagueSeasonBoot.begin_create"], "god_coupled": false},
+	"wcups:": {"category": "god", "scope": "world", "sim_entry": ["LeagueSeasonBoot.begin_create"], "god_coupled": false},
+	"wcustom:": {"category": "god", "scope": "world", "sim_entry": ["LeagueSeasonBoot.begin_create"], "god_coupled": false},
+	"wcustom_replace:": {"category": "god", "scope": "world", "sim_entry": ["LeagueSeasonBoot.begin_create"], "god_coupled": false},
+	"wfloor:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"wfold:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"wlist:close": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"wpick:": {"category": "god", "scope": "world", "sim_entry": ["LeagueSeasonBoot.begin_create"], "god_coupled": false},
+	"wplace": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"wregion:": {"category": "god", "scope": "world", "sim_entry": ["LeagueSeasonBoot.begin_create"], "god_coupled": false},
+	"wuefa": {"category": "god", "scope": "world", "sim_entry": ["LeagueSeasonBoot.begin_create"], "god_coupled": false},
+}
+
+
 
 const CONTINENTALS := {"uefa": "europe", "conmebol": "south_america", "afc": "asia_oceania"}
 const CALENDAR_CYCLES := [SeasonHemisphere.SOUTH_AMERICA, SeasonHemisphere.KOREA,

@@ -1,6 +1,12 @@
 class_name WikiPromote
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"promote_no": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"promote_yes": {"category": "manager", "scope": "player_club", "sim_entry": ["AcademyPromotion.promote"], "god_coupled": true},
+}
+
+
 
 var player_id := ""
 

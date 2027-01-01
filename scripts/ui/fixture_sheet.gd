@@ -1,6 +1,11 @@
 class_name FixtureSheet
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"confirm": {"category": "all", "scope": "world", "sim_entry": ["MatchEngine._init"], "god_coupled": false},
+}
+
+
 
 var game: Node = null
 

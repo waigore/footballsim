@@ -1,6 +1,18 @@
 class_name CustomCompetitionSlots
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"add_existing": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"add_saved": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"claim": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"drop": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"export": {"category": "god", "scope": "world", "sim_entry": ["CustomClubStore.write"], "god_coupled": false},
+	"generate": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"reset_fin": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"slot": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 static func act(draft: CustomCompetitionDraft, verb: String, value: String) -> bool:
 	match verb:

@@ -1,6 +1,20 @@
 class_name LeagueRulesDoors
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"europe:rank:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"rules:back": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"rules:competition:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"rules:cup:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"rules:focus:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"rules:open": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"rules:playoff": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"rules:qualification": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"rules:rank:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"rules:reset": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 const DEFAULT := {"target": "", "club_id": "", "rank": 0, "cups": {}, "playoff": ""}
 

@@ -1,6 +1,24 @@
 class_name LeagueStatsActions
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"statjump:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"statscycle:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"statsfamily:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"statsleague:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"statsmetric:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"statsmonth:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"statspage:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"statspos:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"statsquery": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"statsscope:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"statssort:value": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"statsstat:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"statstab:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"statsteam": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 const POSITION_GROUPS := ["", "GK", "CB", "FB", "PIVOT", "WING", "CAM", "ST"]
 const SCOPE_ORDER := [StatMetrics.LEAGUE, StatMetrics.COUNTRY,
