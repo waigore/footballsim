@@ -478,6 +478,26 @@ func test_sheet_columns_are_grouped_by_horizontal_lane() -> void:
 	root.queue_free()
 
 
+func test_sheet_column_rule_separates_trailing_action_split() -> void:
+	var root := Control.new()
+	root.size = Vector2(1600.0, 400.0)
+	var board := Control.new()
+	board.name = "MarketBoard"
+	root.add_child(board)
+	var full_row := SheetRow.new()
+	full_row.name = "Row0"
+	board.add_child(full_row)
+	full_row.show_row(Rect2(24.0, 24.0, 509.0, 46.0), "FULL", "NOW", {})
+	var split_row := SheetRow.new()
+	split_row.name = "Row1"
+	board.add_child(split_row)
+	split_row.show_row(Rect2(24.0, 76.0, 463.0, 46.0), "SPLIT", "NOW", {})
+	add_child(root)
+	assert_eq(UiRobotAudit.check_column_alignment("league-transfers", root).size(), 0,
+		"rows with a trailing action split were compared as one column")
+	root.queue_free()
+
+
 func test_sheet_column_rule_separates_row_layout_profiles() -> void:
 	var root := Control.new()
 	root.size = Vector2(800.0, 300.0)

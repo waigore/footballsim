@@ -193,6 +193,8 @@ static func _lane_entry(lanes: Array, row: Control) -> Dictionary:
 	for raw in lanes:
 		var lane := raw as Dictionary
 		var anchor: Rect2 = lane["rect"]
+		if absf(rect.size.x - anchor.size.x) > ALIGN_EPS:
+			continue
 		var span := minf(rect.end.x, anchor.end.x) - maxf(rect.position.x, anchor.position.x)
 		var room := maxf(rect.size.x, anchor.size.x)
 		if room > 0.5 and span >= room * 0.5:
