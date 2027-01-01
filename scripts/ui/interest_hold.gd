@@ -49,10 +49,11 @@ func press_at(point: Vector2) -> bool:
 		if zone is Dictionary and not (zone as Dictionary).is_empty():
 			_hint_press = true
 	var target := _target(point)
-	if target.is_empty():
+	var entity_id := str(target.get("id", "")) if not target.is_empty() else ""
+	if entity_id == "":
 		press.press(point, "")
-	else:
-		press.press(point, "%s:%s" % [str(target["kind"]), str(target["id"])])
+		return false
+	press.press(point, "%s:%s" % [str(target.get("kind", InterestNames.CLUB)), entity_id])
 	return press.watching
 
 
@@ -162,10 +163,14 @@ func _target(point: Vector2) -> Dictionary:
 	if entity_at.is_valid():
 		var found: Variant = entity_at.call(point)
 		if found is Dictionary and not (found as Dictionary).is_empty():
-			return {"kind": str(found.get("kind", InterestNames.CLUB)),
-				"id": str(found.get("id", ""))}
+			var entity_id := str((found as Dictionary).get("id", ""))
+			if entity_id != "":
+				return {"kind": str((found as Dictionary).get("kind", InterestNames.CLUB)),
+					"id": entity_id}
 	if club_at.is_valid():
-		return {"kind": InterestNames.CLUB, "id": str(club_at.call(point))}
+		var club_id := str(club_at.call(point))
+		if club_id != "":
+			return {"kind": InterestNames.CLUB, "id": club_id}
 	return {}
 
 
