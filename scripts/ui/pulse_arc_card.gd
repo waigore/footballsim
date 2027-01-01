@@ -7,10 +7,10 @@ const INSET := 14.0
 const EDGE := 12.0
 const TOP := 8.0
 const BADGE_H := 16.0
-const CLUB_PX := 9
-const HEAD_PX := 12
-const SUB_PX := 10
-const BEAT_PX := 10
+const CLUB_PX := &"caption"
+const HEAD_PX := &"body"
+const SUB_PX := &"caption"
+const BEAT_PX := &"caption"
 const CLUB_LINE_H := 13.0
 const HEAD_LINE_H := 16.0
 const SUB_LINE_H := 14.0
@@ -44,17 +44,14 @@ static func _flag_lead() -> float:
 	return EntityLabel.flag_box(FLAG_SIZE).x + 6.0
 
 
-static func _text_width(text: String, px: int) -> float:
-	var font: Font = UiTheme.bold()
-	if font == null:
-		return float(text.length()) * float(px) * 0.6
-	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+static func _text_width(text: String, px: Variant) -> float:
+	return ChromeRhythm.width(UiTypography.font(StringName(px)), text, px)
 
 
-static func _lines(text: String, width: float, px: int) -> int:
+static func _lines(text: String, width: float, px: Variant) -> int:
 	if text == "":
 		return 1
-	var chars := maxi(int(width / (float(px) * 0.56)), 8)
+	var chars := maxi(int(width / (float(UiTypography.resolve(px)) * 0.56)), 8)
 	return maxi(int(ceil(float(text.length()) / float(chars))), 1)
 
 
@@ -114,15 +111,15 @@ func _init() -> void:
 	_sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sep.color = UiTheme.color(&"border")
 	add_child(_sep)
-	_badge = _label("Badge", 9, true)
-	_date = _label("Date", 9, true)
+	_badge = _label("Badge", &"label", true)
+	_date = _label("Date", &"caption", true)
 	_club = _label("Club", CLUB_PX, true)
 	_headline = _label("Headline", HEAD_PX, true)
 	_subline = _label("Subline", SUB_PX, false)
 	_earlier = _label("Earlier", BEAT_PX, false)
 
 
-func _label(node_name: String, px: int, bold: bool) -> Label:
+func _label(node_name: String, px: Variant, bold: bool) -> Label:
 	var label := LeafText.label(node_name, px, HORIZONTAL_ALIGNMENT_LEFT, bold)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -151,8 +148,10 @@ func show_arc(arc: Dictionary, width: float, touch: bool) -> void:
 	_stripe.size = Vector2(STRIPE_W, maxf(height - 16.0, 0.0))
 	var cursor := TOP
 	_badge.text = str(arc.get("badge", ""))
-	_place(_badge, INSET, cursor, avail, BADGE_H, 9, true, UiTheme.color(StringName(tone)))
-	_place_date(width, cursor, bool(arc.get("star", false)), str(arc.get("date_label", "")))
+	var date_x: float = _place_date(width, cursor, bool(arc.get("star", false)),
+		str(arc.get("date_label", "")))
+	_place(_badge, INSET, cursor, maxf(date_x - INSET - 8.0, 40.0), BADGE_H, &"label", true,
+		UiTheme.color(StringName(tone)))
 	cursor += BADGE_H + 2.0
 	var flag_tex: Texture2D = EntityLabel.club_flag(str(arc.get("club_id", "")))
 	EntityLabel.flag_at(self, 0, Vector2(INSET, cursor + 1.0), FLAG_SIZE, flag_tex)
@@ -201,22 +200,23 @@ func show_arc(arc: Dictionary, width: float, touch: bool) -> void:
 	_sep.size = Vector2(avail, 1.0)
 
 
-func _place(label: Label, x: float, y: float, width: float, height: float, px: int,
-		bold: bool, ink: Color) -> void:
+func _place(label: Label, x: float, y: float, width: float, height: float, px: Variant,
+		_bold: bool, ink: Color) -> void:
 	label.position = Vector2(x, y)
 	label.size = Vector2(width, height)
-	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
-	label.add_theme_font_size_override("font_size", px)
+	UiTypography.apply(label, StringName(px))
 	label.add_theme_color_override("font_color", ink)
 
 
-func _place_date(width: float, y: float, starred: bool, stamp: String) -> void:
+func _place_date(width: float, y: float, starred: bool, stamp: String) -> float:
 	_date.text = ("★ · %s" % stamp) if starred else stamp
 	_date.add_theme_color_override("font_color",
 		UiTheme.color(&"gold") if starred else UiTheme.color(&"dim"))
-	var text_w := _text_width(_date.text, 9)
-	_place(_date, maxf(width - EDGE - text_w, INSET), y, text_w + 1.0, BADGE_H, 9, true,
+	var text_w := _text_width(_date.text, &"caption")
+	var x: float = maxf(width - EDGE - text_w, INSET)
+	_place(_date, x, y, text_w + 1.0, BADGE_H, &"caption", true,
 		UiTheme.color(&"gold") if starred else UiTheme.color(&"dim"))
+	return x
 
 
 static func primary_door(arc: Dictionary) -> String:
@@ -240,7 +240,7 @@ static func door_items(arc: Dictionary, rect: Rect2, touch: bool) -> Array:
 	var secondary_label := "TABLE" if family == "club" else "CLUB"
 	var secondary_id := "table" if family == "club" \
 		else "club:" + str(arc.get("club_id", ""))
-	var sec_w := clampf(_text_width(secondary_label, 9) + 24.0, 56.0, avail * 0.35)
+	var sec_w := clampf(_text_width(secondary_label, &"caption") + 24.0, 56.0, avail * 0.35)
 	out.append({"id": secondary_id, "kind": "pulse_button", "label": secondary_label,
 		"selected": false, "touch": touch, "rect": Rect2(x, y, sec_w, btn_h)})
 	var next: Dictionary = arc.get("next_fixture", {})

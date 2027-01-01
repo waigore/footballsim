@@ -1,13 +1,28 @@
 class_name CupTieCard
 extends Panel
 
-const NAME_SIZE := 12
-const SCORE_SIZE := 13
-const DETAIL_SIZE := 9
+const NAME_SIZE := &"lead"
+const SCORE_SIZE := &"lead"
+const DETAIL_SIZE := &"caption"
 const EDGE := 10.0
 const NAME_X := 10.0
 const LINE_1 := 17.0
 const LINE_2 := 32.0
+
+
+static func line_baselines() -> Vector2:
+	var font: Font = UiTypography.font(NAME_SIZE)
+	var first: float = maxf(LINE_1, ChromeRhythm.ascent(font, NAME_SIZE) + 3.0)
+	return Vector2(first, maxf(LINE_2,
+		ChromeRhythm.stack_y(first, font, NAME_SIZE, NAME_SIZE, 6.0)))
+
+
+static func tie_height(design: float) -> float:
+	var font: Font = UiTypography.font(NAME_SIZE)
+	var detail_font: Font = UiTypography.font(DETAIL_SIZE)
+	var used: float = line_baselines().y + ChromeRhythm.descent(font, NAME_SIZE) + 6.0 \
+		+ ChromeRhythm.ascent(detail_font, DETAIL_SIZE) + 2.0
+	return maxf(design, used)
 
 
 var home_club := ""
@@ -61,16 +76,18 @@ func show_tie(tie: Dictionary) -> void:
 		else UiTheme.color(&"text")
 	var flag := EntityLabel.icon_size(size.y)
 	var home_gap: float = EntityLabel.flag_at(self, 0, Vector2(NAME_X,
-		LINE_1 - float(NAME_SIZE) * 0.8), flag.y, EntityLabel.club_flag(home_club))
+		LINE_1 - float(UiTypography.size(NAME_SIZE)) * 0.8), flag.y,
+		EntityLabel.club_flag(home_club))
 	var away_gap: float = EntityLabel.flag_at(self, 1, Vector2(NAME_X,
-		LINE_2 - float(NAME_SIZE) * 0.8), flag.y, EntityLabel.club_flag(away_club))
+		LINE_2 - float(UiTypography.size(NAME_SIZE)) * 0.8), flag.y,
+		EntityLabel.club_flag(away_club))
 	EntityLabel.settle_flags(self, 2 if EntityLabel.club_flag(away_club) != null
 		else (1 if EntityLabel.club_flag(home_club) != null else 0))
 	var room: float = maxf(size.x - (LeagueCupSheet.SCORE_W if played else 0.0) - 34.0
 		- maxf(home_gap, away_gap) - 5.0, 40.0)
-	var bold := UiTheme.bold()
-	_home.text = LeagueColumns.fit_name(str(tie.get("home_name", "")), bold, NAME_SIZE, room)
-	_away.text = LeagueColumns.fit_name(str(tie.get("away_name", "")), bold, NAME_SIZE, room)
+	var name_font: Font = UiTypography.font(NAME_SIZE)
+	_home.text = LeagueColumns.fit_name(str(tie.get("home_name", "")), name_font, NAME_SIZE, room)
+	_away.text = LeagueColumns.fit_name(str(tie.get("away_name", "")), name_font, NAME_SIZE, room)
 	_home.add_theme_color_override("font_color", home_ink)
 	_away.add_theme_color_override("font_color", away_ink)
 	var followed := not played and bool(tie.get("followed", false))
@@ -104,16 +121,18 @@ func show_tie(tie: Dictionary) -> void:
 
 func name_zones() -> Array:
 	var out: Array = []
-	var bold := UiTheme.bold()
+	var font: Font = UiTypography.font(NAME_SIZE)
+	var bases: Vector2 = line_baselines()
 	var lead := EntityLabel.icon_size(size.y).x + 5.0 if home_club != "" else 0.0
-	for pair in [[home_club, _home, LINE_1], [away_club, _away, LINE_2]]:
+	var px: float = float(UiTypography.size(NAME_SIZE))
+	for pair in [[home_club, _home, bases.x], [away_club, _away, bases.y]]:
 		var club := str(pair[0])
 		if club == "":
 			continue
 		var label := pair[1] as Label
-		var w: float = InterestNames.width(bold, label.text, NAME_SIZE)
-		out.append({"club_id": club, "rect": Rect2(NAME_X + lead, float(pair[2]) - NAME_SIZE,
-			maxf(w, 12.0), float(NAME_SIZE) + 4.0)})
+		var w: float = InterestNames.width(font, label.text, NAME_SIZE)
+		out.append({"club_id": club, "rect": Rect2(NAME_X + lead, float(pair[2]) - px,
+			maxf(w, 12.0), px + 4.0)})
 	return out
 
 
@@ -131,19 +150,20 @@ func _style(played: bool) -> void:
 
 func settle() -> void:
 	var score_w: float = LeagueCupSheet.SCORE_W if not _to_play.visible else 0.0
+	var bases: Vector2 = line_baselines()
 	var room: float = maxf(size.x - score_w - 34.0, 40.0)
 	var lead := 0.0
 	if home_club != "":
 		lead = EntityLabel.icon_size(size.y).x + 5.0
-	LeafText.place(_home, Vector2(NAME_X + lead, LINE_1), NAME_SIZE, maxf(room - lead, 20.0))
-	LeafText.place(_away, Vector2(NAME_X + lead, LINE_2), NAME_SIZE, maxf(room - lead, 20.0))
+	LeafText.place(_home, Vector2(NAME_X + lead, bases.x), NAME_SIZE, maxf(room - lead, 20.0))
+	LeafText.place(_away, Vector2(NAME_X + lead, bases.y), NAME_SIZE, maxf(room - lead, 20.0))
 	if _report != null:
 		LeafText.place(_report, Vector2(NAME_X, size.y - 2.0), DETAIL_SIZE,
 			maxf(size.x - NAME_X * 2.0, 20.0))
 	LeafText.place_right(_to_play, Vector2(size.x - EDGE, size.y * 0.5 + 4.0), DETAIL_SIZE)
-	LeafText.place_right(_home_score, Vector2(size.x - EDGE, LINE_1), SCORE_SIZE)
-	LeafText.place_right(_away_score, Vector2(size.x - EDGE, LINE_2), SCORE_SIZE)
+	LeafText.place_right(_home_score, Vector2(size.x - EDGE, bases.x), SCORE_SIZE)
+	LeafText.place_right(_away_score, Vector2(size.x - EDGE, bases.y), SCORE_SIZE)
 	if _detail.text != "":
-		LeafText.place_right(_detail, Vector2(size.x - score_w - 8.0, LINE_2), DETAIL_SIZE)
+		LeafText.place_right(_detail, Vector2(size.x - score_w - 8.0, bases.y), DETAIL_SIZE)
 	if _agg.visible:
-		LeafText.place_right(_agg, Vector2(size.x - score_w - 8.0, LINE_1), DETAIL_SIZE)
+		LeafText.place_right(_agg, Vector2(size.x - score_w - 8.0, bases.x), DETAIL_SIZE)

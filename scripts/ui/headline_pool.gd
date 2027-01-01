@@ -2,7 +2,7 @@ class_name HeadlinePool
 extends RefCounted
 
 
-const HEAD_PX := 10
+const HEAD_PX := &"label"
 
 
 static func settle(item: Dictionary, used: Dictionary, parent: Control,
@@ -47,8 +47,7 @@ static func name_zones(cards: Array) -> Array:
 
 
 static func _style_head(head: Label) -> void:
-	head.add_theme_font_override("font", UiTheme.bold())
-	head.add_theme_font_size_override("font_size", UiTypography.resolve(HEAD_PX))
+	UiTypography.apply(head, HEAD_PX)
 
 
 static func _head(parent: Control, pool: Array, index: int, prefix: String) -> Label:
