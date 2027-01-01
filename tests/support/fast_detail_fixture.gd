@@ -93,10 +93,9 @@ func _build_true_world() -> void:
 	PLDatabase.cache_dir = true_world_cache
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var job := LeagueSeasonBoot.begin_create("World Cups", "generated", "", WORLD_SEED,
+	var made: Variant = TestWorldCache.open("World Cups", "generated", "", WORLD_SEED,
 		["CH"], true, [], true, false, "europe", [], false, [], true)
-	var made: Variant = job.run_to_end()
-	if job.failed or made == null:
+	if made == null:
 		SeasonAdvanceConstraints.assert_on_breach = constraints_on
 		ConstraintOracles.assert_on_breach = oracles_on
 		TestScratch.save_dir = save_dir
