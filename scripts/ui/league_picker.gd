@@ -175,10 +175,7 @@ static func title_case(raw: String) -> String:
 static func flag_for(country: String) -> Texture2D:
 	if country == "":
 		return null
-	var flag: Texture2D = EntityLabel.flag(country)
-	if flag == null:
-		flag = EntityLabel.flag(MarketNationalities.code_of(country))
-	return flag
+	return EntityLabel.country_flag(country)
 
 
 static func rows(groups: Array, selected: String, mark_id: String) -> Dictionary:
