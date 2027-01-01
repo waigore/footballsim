@@ -138,6 +138,17 @@ func test_an_open_staged_tie_keeps_the_round_unflushed() -> void:
 		"", "an unfinished staged round wrote a winner for the idle tie")
 
 
+func test_cached_lineups_keep_player_rows_for_strength() -> void:
+	var cache := _cache()
+	var xi: Array = cache.xi(home)
+	assert_false(xi.is_empty(), "the cached club has no lineup")
+	assert_true(xi[0] is Dictionary, "the cached lineup entry is not a player row")
+	var strength: Dictionary = PoissonModel.team_strength({}, xi)
+	assert_true(float(strength["attack"]) > 0.0, "the cached lineup computed no attack")
+	assert_eq(float(PoissonModel.team_strength({})["defence"]), 0.0,
+		"an empty team invented a defence")
+
+
 func test_a_league_without_a_split_returns_before_flushing() -> void:
 	var state := _state()
 	SeasonMidseasonLeagueStage._league_split(state, "BSA")
