@@ -60,6 +60,13 @@ static func flag(country: String) -> Texture2D:
 	return tex
 
 
+static func country_flag(country: String) -> Texture2D:
+	var tex: Texture2D = flag(country)
+	if tex == null:
+		tex = flag(MarketNationalities.code_of(country))
+	return tex
+
+
 static func club_country(club_id: String) -> String:
 	if club_id == "":
 		return ""

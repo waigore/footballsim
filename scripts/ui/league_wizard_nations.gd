@@ -44,7 +44,8 @@ static func layout(view: Dictionary, x: float, y: float, room: float, touch: boo
 	var tick_w := LeagueWizardNationsMetrics.region_tick_need()
 	var raw_closed: Variant = view.get("regions_closed", [])
 	var closed: Array = raw_closed if raw_closed is Array else []
-	var name_w := minf(LeagueWizardNationsMetrics.name_column(groups),
+	var compact_mode := NationLabel.compact(room)
+	var name_w := minf(LeagueWizardNationsMetrics.name_column(groups, compact_mode, touch),
 		minf(room * 0.4, cell_w * 0.4))
 	for group in groups:
 		var region_id := str(group.get("id", ""))
@@ -67,7 +68,7 @@ static func layout(view: Dictionary, x: float, y: float, room: float, touch: boo
 				y += pitch
 			items.append_array(_row(view, nation, floors,
 				ResponsiveGrid.cell_x(line, cols, cell_w, ResponsiveGrid.GUTTER, x),
-				y, name_w, cell_w, toggle_h))
+				y, name_w, cell_w, toggle_h, compact_mode))
 			line += 1
 		if line > 0:
 			y += toggle_h
@@ -165,11 +166,16 @@ static func header(view: Dictionary, group: Dictionary, floors: Dictionary, x: f
 
 
 static func _row(view: Dictionary, nation: String, floors: Dictionary, x: float, y: float,
-		name_w: float, cell_w: float, toggle_h: float) -> Array:
+		name_w: float, cell_w: float, toggle_h: float, compact_mode: bool) -> Array:
 	var items: Array = []
-	var shown := LeagueColumns.fit_name(nation.to_upper(), UiTheme.bold(),
-		LeagueWizardNationsMetrics.HEAD_SIZE, name_w)
+	var flag := NationLabel.flag_for(nation)
+	var lead := 0.0
+	if flag != null:
+		lead = EntityLabel.icon_size(toggle_h).x + NationLabel.FLAG_GAP
+	var shown := LeagueColumns.fit_name(NationLabel.text_for(nation, compact_mode),
+		UiTheme.bold(), LeagueWizardNationsMetrics.HEAD_SIZE, maxf(name_w - lead, 0.0))
 	items.append({"id": "wname:" + nation, "kind": "nation", "label": shown,
+		"country": nation, "compact": compact_mode, "flag": flag,
 		"rect": Rect2(x, y, name_w, toggle_h)})
 	var control_x := x + name_w + LeagueWizardNationsMetrics.NAME_GAP
 	var room_w := maxf(cell_w - name_w - LeagueWizardNationsMetrics.NAME_GAP, 0.0)
