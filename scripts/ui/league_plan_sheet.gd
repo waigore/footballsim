@@ -4,10 +4,17 @@ extends RefCounted
 
 const HEAD_H := 18.0
 
+const HEAD_SIZE := &"caption"
+
+
 var cache := {}
 
 
 var names := InterestNames.new()
+
+
+static func head_height() -> float:
+	return maxf(HEAD_H, ceilf(ChromeRhythm.box_h(UiTheme.bold(), HEAD_SIZE)))
 
 
 static func _place(vp: Vector2, touch: bool, left: float, right: float) -> Dictionary:
@@ -54,7 +61,7 @@ static func layout(plan: Array, interest: Dictionary, left: float, right: float,
 				tallest = 0.0
 			last_comp = comp
 			var door := str(fx.get("comp_door", doors.get(comp, "")))
-			var head_h := HEAD_H
+			var head_h := head_height()
 			if door != "" and touch:
 				head_h = maxf(head_h, UiChrome.TAP_H)
 			items.append({"id": door, "kind": "league_head", "clickable": door != "",

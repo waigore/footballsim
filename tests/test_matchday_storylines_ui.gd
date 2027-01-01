@@ -168,11 +168,11 @@ func test_a_tagged_row_grows_below_the_midline_and_keeps_its_chip() -> void:
 	var pill := row.get_node_or_null("StoryTag") as StoryPill
 	assert_not_null(pill, "a tagged PlanRow created no pill")
 	assert_true(pill.visible, "a tagged PlanRow hid its pill")
-	var bold := UiTheme.bold()
-	var name_px := LeagueReportCompact.name_px()
+	var name_font := UiTypography.font(PlanRow.NAME_SIZE)
 	var line_h: float = LeagueChrome.plan_row_h(false)
-	var baseline: float = ChromeRhythm.row_baseline(line_h, bold, LeagueReportCompact.NAME_SIZE)
-	assert_gte(pill.position.y, baseline + ChromeRhythm.descent(bold, name_px) + 8.0 - 0.1,
+	var baseline: float = ChromeRhythm.row_baseline(line_h, name_font, PlanRow.NAME_SIZE)
+	assert_gte(pill.position.y,
+		baseline + ChromeRhythm.descent(name_font, PlanRow.NAME_SIZE) + 8.0 - 0.1,
 		"the row pill crowds line one")
 
 
@@ -293,7 +293,8 @@ func test_a_touch_headline_card_clears_its_watch_chip() -> void:
 	entry["competition_short"] = "PL"
 	card.show_entry(entry, true, UiTheme.color(&"text"), UiTheme.color(&"text"), true)
 	assert_eq(card._comp.text, "· PL", "the competition short code stayed blank")
-	var chip_bottom: float = HeadlineCard.PAD + UiChrome.tap_h(HeadlineCard.CHIP_H, true) + 4.0
+	var chip_bottom: float = HeadlineCard.PAD + UiChrome.tap_h(HeadlineCard.CHIP_H, true) \
+		+ HeadlineCard.GAP
 	assert_gte(card._away.position.y, chip_bottom - 0.1,
 		"the away name sits under the touch watch chip")
 	card.queue_free()
@@ -342,6 +343,32 @@ func test_headline_cards_contain_their_stack_at_every_density() -> void:
 			card.show_entry(entry, hub, UiTheme.color(&"text"),
 				UiTheme.color(&"text"), touch)
 			var m := HeadlineCard.metrics(hub, touch)
+			var tag_px := int(m["tag_px"])
+			var name_px := LeagueReportCompact.name_px()
+			assert_almost_eq(HeadlineStrip.card_height(hub, touch),
+				maxf(floor_h, float(m["height"])), 0.01,
+				"the card height left its measured stack at %s x%.1f hub=%s" \
+					% [vp, density, hub])
+			assert_almost_eq(rect.size.y, HeadlineStrip.card_height(hub, touch), 0.01,
+				"the strip did not use the measured card height at %s x%.1f hub=%s" \
+					% [vp, density, hub])
+			for label in [card._comp, card._cue, card._between, card._hook]:
+				assert_eq((label as Label).get_theme_font_size("font_size"), tag_px,
+					"a secondary label kept an unscaled size at %s x%.1f hub=%s" \
+						% [vp, density, hub])
+			assert_eq(card._tag._text.get_theme_font_size("font_size"), tag_px,
+				"the tag pill kept an unscaled size at %s x%.1f hub=%s" % [vp, density, hub])
+			for label in [card._home, card._away, card._score]:
+				assert_eq((label as Label).get_theme_font_size("font_size"), name_px,
+					"a club label kept an unscaled size at %s x%.1f hub=%s" \
+						% [vp, density, hub])
+			var line1_bottom: float = HeadlineCard.PAD + float(m["tag_h"])
+			if hub:
+				line1_bottom = maxf(line1_bottom,
+					HeadlineCard.PAD + UiChrome.tap_h(HeadlineCard.CHIP_H, touch))
+			assert_almost_eq(float(m["line2_top"]), line1_bottom + HeadlineCard.GAP, 0.01,
+				"line two did not clear the first line by the card gap at %s x%.1f hub=%s" \
+					% [vp, density, hub])
 			var hook_end: float = card._hook.position.y + card._hook.size.y
 			assert_lte(hook_end, card.size.y - HeadlineCard.PAD + 0.5,
 				"the hook left the card at %s x%.1f hub=%s" % [vp, density, hub])
@@ -354,7 +381,7 @@ func test_headline_cards_contain_their_stack_at_every_density() -> void:
 				"the short code left the pill baseline at %s x%.1f" % [vp, density])
 			if hub:
 				var chip_bottom: float = HeadlineCard.PAD \
-					+ UiChrome.tap_h(HeadlineCard.CHIP_H, touch) + 4.0
+					+ UiChrome.tap_h(HeadlineCard.CHIP_H, touch) + HeadlineCard.GAP
 				assert_gte(card._away.position.y, chip_bottom - 0.5,
 					"the matchup sits under the watch chip at %s x%.1f" % [vp, density])
 			else:

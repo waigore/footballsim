@@ -5,8 +5,15 @@ extends RefCounted
 const CHIP_H := 24.0
 const CAPTION_H := 22.0
 const HEAD_H := 20.0
+const HEAD_RECT_H := 18.0
 const TIE_H := 62.0
 const TIE_TOUCH_H := 68.0
+
+
+static func head_height() -> float:
+	return maxf(HEAD_RECT_H, ceilf(ChromeRhythm.box_h(
+		UiTypography.font(EuropeChromeParts.TABLE_NAME_SIZE),
+		EuropeChromeParts.TABLE_NAME_SIZE)))
 
 
 static func layout(vp: Vector2, view: Dictionary, top: float) -> Array:
@@ -72,9 +79,12 @@ static func _block(out: Array, block: Dictionary, y: float, w: float, step: floa
 	y += CAPTION_H
 	if rows.is_empty():
 		return y
+	var head_h: float = head_height()
+	var head_gap: float = HEAD_H - HEAD_RECT_H
 	out.append({"id": "", "kind": "eu_head", "sticky": true,
-		"table_end": y + HEAD_H + float(rows.size()) * step, "rect": Rect2(24.0, y, w, 18.0)})
-	y += HEAD_H
+		"table_end": y + head_h + head_gap + float(rows.size()) * step,
+		"rect": Rect2(24.0, y, w, head_h)})
+	y += head_h + head_gap
 	for row in rows:
 		out.append({"id": EntityLabel.club_door(str((row as Dictionary).get("club_id", ""))),
 			"kind": "eu_row", "row": row, "zone": str((row as Dictionary).get("band", "")),

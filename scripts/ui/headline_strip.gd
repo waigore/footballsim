@@ -17,7 +17,7 @@ const CHIP_H := 26.0
 
 
 static func card_height(hub: bool, touch: bool) -> float:
-	return maxf(CARD_TOUCH_H if touch else CARD_H, ceilf(HeadlineCard.min_height(hub, touch)))
+	return maxf(CARD_TOUCH_H if touch else CARD_H, HeadlineCard.min_height(hub, touch))
 
 
 static func head_height() -> float:
