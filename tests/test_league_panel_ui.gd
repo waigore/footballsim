@@ -345,7 +345,7 @@ func test_stats_lists_reports_and_the_podium_when_available() -> void:
 	new_season()
 	press_nav("nav:stats")
 	assert_eq(screen().mode, "stats", "the panel did not open Stats")
-	press_id("statstab:matchdays")
+	press_id("statstab:records")
 	var note := false
 	for item in screen().buttons:
 		if str(item["kind"]) == "note":

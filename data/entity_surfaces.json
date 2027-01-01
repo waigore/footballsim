@@ -77,6 +77,16 @@
       "players": true
     },
     {
+      "path": "scripts/ui/league_stats_overview_layout.gd",
+      "clubs": true,
+      "players": true
+    },
+    {
+      "path": "scripts/ui/stats_overview_cards.gd",
+      "clubs": true,
+      "players": true
+    },
+    {
       "path": "scripts/ui/stats_board_rows.gd",
       "clubs": true,
       "players": true

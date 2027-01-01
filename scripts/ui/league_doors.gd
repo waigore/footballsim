@@ -79,12 +79,20 @@ static func _typed(screen, code: int, ch: String = "") -> bool:
 		return _type_query(screen, "job_query", code, ch)
 
 	if screen.mode == LeagueScreen.MODE_STATS:
-		var tab := str(screen.state.stats_filter.get("tab", "matchdays"))
-		var key := "query" if tab == "clubs" or tab == "players" else "team"
+		var tab := LeagueStatsTabs.active(screen.state.stats_filter)
+		var key := ""
+		if tab == LeagueStatsTabs.PLAYERS or tab == LeagueStatsTabs.CLUBS \
+				or tab == LeagueStatsTabs.EXPLORER:
+			key = "query"
+		elif tab == LeagueStatsTabs.MATCHDAYS:
+			key = "team"
+		if key == "":
+			return false
 		var typed_stats: Array = LeagueTextField.type_name(
 			str(screen.state.stats_filter.get(key, "")), code)
 		if bool(typed_stats[0]):
 			screen.state.stats_filter[key] = str(typed_stats[1])
+			LeagueStatsTabs.reset_page(screen.state.stats_filter)
 			screen.refresh()
 			return true
 	if screen.mode == LeagueScreen.MODE_NEWS_HUB and LeagueNewsDoors.picker_open(screen):
