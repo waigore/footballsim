@@ -1,9 +1,9 @@
 class_name ResultEventList
 extends Control
 
-const NOTE_SIZE := 11
+const NOTE_SIZE := &"caption"
 const LINE_TOP := 3.0
-const COMMENT_SIZE := 10
+const COMMENT_SIZE := &"caption"
 const COMMENT_TOP := 32.0
 const COMMENT_INSET := 14.0
 
@@ -25,7 +25,7 @@ func _init() -> void:
 	_note.clip_text = true
 	_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_note.add_theme_font_override("font", UiTheme.medium())
-	_note.add_theme_font_size_override("font_size", NOTE_SIZE)
+	_note.add_theme_font_size_override("font_size", UiTypography.size(NOTE_SIZE))
 	_note.add_theme_color_override("font_color", UiTheme.color(&"soft"))
 	add_child(_note)
 	_note.visible = false
@@ -71,7 +71,7 @@ func settle(items: Array, fixture: Dictionary = {}, rooms: Array = []) -> void:
 				noted = true
 				_note.text = str(item.get("label", ""))
 				_note.position = Vector2(rect.position.x, rect.position.y + 14.0 - WikiText.ascent(_note, NOTE_SIZE))
-				_note.size = Vector2(maxf(rect.size.x, 0.0), float(NOTE_SIZE) * 1.4)
+				_note.size = Vector2(maxf(rect.size.x, 0.0), float(UiTypography.size(NOTE_SIZE)) * 1.4)
 	_note.visible = noted
 	BoardPool.hide_tail(_cards, cards)
 	BoardPool.hide_tail(_lines, lines)

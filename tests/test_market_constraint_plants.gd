@@ -128,6 +128,11 @@ func test_clause_plants() -> void:
 	_probe("clause_met_stale")
 
 
+func test_valuation_plants() -> void:
+	_probe("valuation_potential_ignored")
+	_probe("valuation_wage_from_potential")
+
+
 func test_registration_and_eligibility_plants() -> void:
 	_probe("reg_club_stale")
 	_probe("elig_ineligible")
@@ -183,3 +188,9 @@ func test_listing_plants() -> void:
 	_probe("listing_unlisted_with_room")
 	_probe("listing_release_too_deep")
 	_probe("listing_signed_reason")
+
+
+func test_seller_pricing_plants() -> void:
+	_probe("seller_refusal_breached")
+	_probe("seller_protected_discounted")
+	_probe("rationale_bad_pricing")

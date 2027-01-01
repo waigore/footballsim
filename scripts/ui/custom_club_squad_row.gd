@@ -2,7 +2,7 @@ class_name CustomClubSquadRow
 extends Button
 
 const CONTENT_PAD := 8.0
-const FONT_PX := 12
+const FONT_PX := &"meta"
 
 var chosen := false
 var hover := false
@@ -29,7 +29,7 @@ func setup(cells: Array, is_chosen: bool) -> void:
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		label.clip_text = true
-		label.add_theme_font_size_override("font_size", FONT_PX)
+		UiTypography.apply(label, FONT_PX)
 		label.add_theme_color_override("font_color",
 			UiTheme.color(&"gold" if chosen else &"text"))
 		add_child(label)

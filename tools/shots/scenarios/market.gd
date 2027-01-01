@@ -909,8 +909,9 @@ class market_value_shots extends "res://tools/shots/scenario.gd":
 			+ "(SELECT id FROM club WHERE competition_id = 'PL') ORDER BY ovr DESC LIMIT 1;").get(
 			"id", ""))
 		var data := PLRepository.shared().player(player)
+		var pot := DevelopmentView.potential(player, int(data.get("ovr", 0)))
 		var worth := MarketValuation.value(data, MarketContracts.of_player(player),
-			season.save.current_date())
+			season.save.current_date(), pot)
 		print("EXIT player=", player, " value=", MarketCurrency.format(worth))
 		scene.menus.close()
 		await _frames(3)

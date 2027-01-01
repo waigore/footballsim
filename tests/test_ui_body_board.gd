@@ -5,6 +5,21 @@ const DATE := "2026-08-20"
 const DESKTOP := Vector2(1600, 900)
 const PHONE := Vector2(913, 411)
 
+var BODY_CACHE := TestScratch.dir("cache_test_ui_body_board")
+
+
+func before_all() -> void:
+	PLDatabase.cache_dir = BODY_CACHE
+	TestScratch.clear(BODY_CACHE)
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
+func after_all() -> void:
+	PLDatabase.reset()
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	TestScratch.clear(BODY_CACHE)
+
 
 func _war_view() -> Dictionary:
 	return {
@@ -367,6 +382,66 @@ func test_a_sheet_row_places_its_two_leaves() -> void:
 	assert_true((row.get_node("Right") as Label).visible, "the right leaf was hidden")
 	row.show_row(Rect2(24.0, 40.0, 400.0, 34.0), "Buyer A", "", {"body": false})
 	assert_false((row.get_node("Right") as Label).visible, "an empty right leaf stayed visible")
+	row.queue_free()
+
+
+func test_a_frameless_sheet_row_uses_the_empty_stylebox() -> void:
+	var row := SheetRow.new()
+	add_child(row)
+	row.show_row(Rect2(24.0, 40.0, 400.0, 34.0), "Buyer A", "7.0M", {"body": true})
+	assert_true(row.get_theme_stylebox("panel") is StyleBoxFlat,
+		"a body row lost its framed plate")
+	assert_gte((row.get_node("Left") as Label).position.x, 8.0,
+		"a framed row pressed its text against the border")
+	row.show_row(Rect2(24.0, 40.0, 400.0, 34.0), "2026-07-03  OPENED", "Liverpool",
+		{"body": false})
+	assert_true(row.get_theme_stylebox("panel") is StyleBoxEmpty,
+		"a frameless row kept a visible panel")
+	assert_almost_eq((row.get_node("Left") as Label).position.x, 0.0, 0.01,
+		"a frameless row gained an inner inset")
+	row.show_row(Rect2(24.0, 40.0, 400.0, 34.0), "Buyer A", "7.0M",
+		{"body": true, "left_ink": UiTheme.color(&"gold")})
+	assert_true(row.get_theme_stylebox("panel") is StyleBoxFlat,
+		"a reused row lost its framed plate")
+	row.show_row(Rect2(24.0, 40.0, 400.0, 34.0), "Pinned", "", {"body": false,
+		"left_ink": UiTheme.color(&"gold")})
+	assert_true(row.get_theme_stylebox("panel") is StyleBoxEmpty,
+		"a pinned frameless row kept a visible panel")
+	assert_eq((row.get_node("Left") as Label).get_theme_color("font_color"),
+		UiTheme.color(&"gold"), "a pinned frameless row lost its gold ink")
+	assert_true(SheetRow.empty_panel_style() is StyleBoxEmpty,
+		"the themed empty panel style stopped being empty")
+	UiTheme.use_path_for_tests("res://ui/themes/absent.tres")
+	assert_true(SheetRow.empty_panel_style() is StyleBoxEmpty,
+		"the frameless row fallback lost its empty stylebox")
+	UiTheme.reset_for_tests()
+	row.queue_free()
+
+
+func test_market_rows_use_frameless_panels_and_framed_insets() -> void:
+	var row := SheetRow.new()
+	add_child(row)
+	var cases := [
+		{"kind": "step", "item": {"row": {"date": DATE, "kind": "open", "detail": ""}}},
+		{"kind": "term", "item": {"label": "CLUB", "value": "Liverpool"}},
+		{"kind": "check", "item": {"row": {"name": "club", "ok": true, "code": "ok",
+			"detail": "fine", "warning": false}}},
+		{"kind": "check", "item": {"row": {"name": "permit", "ok": true, "code": "permit",
+			"detail": "warning", "warning": true}}},
+	]
+	for entry in cases:
+		MarketBoardRows.paint(row, Rect2(24.0, 40.0, 400.0, 34.0), str(entry["kind"]),
+			entry["item"])
+		assert_true(row.get_theme_stylebox("panel") is StyleBoxEmpty,
+			"a %s row kept a visible panel" % str(entry["kind"]))
+		assert_almost_eq((row.get_node("Left") as Label).position.x, 0.0, 0.01,
+			"a %s row gained an inner inset" % str(entry["kind"]))
+	MarketBoardRows.paint(row, Rect2(24.0, 40.0, 400.0, 34.0), "check",
+		{"row": {"name": "club", "ok": false, "code": "not_at_club", "detail": ""}})
+	assert_true(row.get_theme_stylebox("panel") is StyleBoxFlat,
+		"a failing check lost its framed callout")
+	assert_gte((row.get_node("Left") as Label).position.x, 8.0,
+		"a failing check callout pressed its text against the border")
 	row.queue_free()
 
 

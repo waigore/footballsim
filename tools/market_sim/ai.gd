@@ -88,15 +88,17 @@ static func deals(season: LeagueSeason) -> Array:
 	var out: Array = []
 	for row in PLDatabase.rows(
 			"SELECT * FROM deal ORDER BY opened_on, id;"):
-		var player := PLRepository.shared().player(str(row.get("player_id", "")))
-		var contract := MarketDealRecords.active_contract(str(row.get("player_id", "")))
+		var player_id := str(row.get("player_id", ""))
+		var player := PLRepository.shared().player(player_id)
+		var contract := MarketDealRecords.active_contract(player_id)
+		var pot := DevelopmentView.potential(player_id, int(player.get("ovr", 0)))
 		out.append({
 			"id": str(row.get("id", "")), "date": str(row.get("opened_on", "")),
 			"state": str(row.get("state", "")), "reason": str(row.get("reason", "")),
 			"from": str(row.get("from_club_id", "")), "to": str(row.get("to_club_id", "")),
-			"player": str(row.get("player_id", "")), "fee": int(row.get("fee", 0)),
+			"player": player_id, "fee": int(row.get("fee", 0)),
 			"wage": int(row.get("wage", 0)), "years": int(row.get("years", 0)),
-			"value": MarketValuation.value(player, contract, season.save.current_date()),
+			"value": MarketValuation.value(player, contract, season.save.current_date(), pot),
 		})
 	return out
 

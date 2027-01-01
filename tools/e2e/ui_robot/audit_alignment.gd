@@ -155,18 +155,52 @@ static func _row_column_findings(screen_id: String, root_control: Control,
 		var band := row.get_parent()
 		if band == null:
 			continue
-		var key := band.get_instance_id()
+		var key := "%d|%s" % [band.get_instance_id(), _row_profile(row)]
 		if not by_band.has(key):
-			by_band[key] = {"group": band, "rows": []}
+			by_band[key] = {"group": band, "lanes": []}
 			order.append(key)
-		(by_band[key]["rows"] as Array).append(row)
+		var entry: Dictionary = by_band[key]
+		var lane := _lane_entry(entry["lanes"] as Array, row)
+		(lane["rows"] as Array).append(row)
 	var out: Array = []
 	for key in order:
 		var entry: Dictionary = by_band[key]
-		var rows: Array = entry["rows"]
-		if rows.size() < 2:
+		for raw_lane in entry["lanes"]:
+			var rows: Array = (raw_lane as Dictionary)["rows"]
+			if rows.size() < 2:
+				continue
+			out.append_array(_column_findings(screen_id, entry["group"], rows))
+	return out
+
+
+static func _row_profile(row: Control) -> String:
+	var icon := row.get_node_or_null("Icon") as Control
+	var mark := row.get_node_or_null("Mark") as Control
+	var body := row.get("body")
+	var lead := row.get("lead_inset")
+	var trailing := row.get("trailing_inset")
+	return "%s|%s|%s|%s|%s" % [
+		str(body),
+		str(icon != null and icon.visible and icon.is_visible_in_tree()),
+		str(mark != null and mark.visible and mark.is_visible_in_tree()),
+		str(lead),
+		str(trailing),
+	]
+
+
+static func _lane_entry(lanes: Array, row: Control) -> Dictionary:
+	var rect := row.get_global_rect()
+	for raw in lanes:
+		var lane := raw as Dictionary
+		var anchor: Rect2 = lane["rect"]
+		if absf(rect.size.x - anchor.size.x) > ALIGN_EPS:
 			continue
-		out.append_array(_column_findings(screen_id, entry["group"], rows))
+		var span := minf(rect.end.x, anchor.end.x) - maxf(rect.position.x, anchor.position.x)
+		var room := maxf(rect.size.x, anchor.size.x)
+		if room > 0.5 and span >= room * 0.5:
+			return lane
+	var out := {"rect": rect, "rows": []}
+	lanes.append(out)
 	return out
 
 

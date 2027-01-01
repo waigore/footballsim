@@ -32,6 +32,8 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var list_w: float = width if touch else width - rail - 18.0
 	var shown: int = fixtures.size() if done else mini(revealed, fixtures.size())
 	var h: float = ROW_TOUCH_H if touch else ROW_H
+	h = maxf(h, ChromeRhythm.box_h(UiTypography.font(EuropeDrawBoard.ROW_SIZE),
+		EuropeDrawBoard.ROW_SIZE) + 4.0)
 	for i in range(shown):
 		var row_rect := Rect2(x, y + float(i) * h, list_w, h - 1.0)
 		items.append({"id": "", "kind": "draw_row", "fixture": fixtures[i],
@@ -101,8 +103,9 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	if done:
 		UiChrome.text_r(c, vp.x - 24.0 - right, HEADER + 24.0,
 			"DRAW SETTLED  ·  " + FixtureCalendar.day_label(str(view.get("date", ""))),
-			10, UiChrome.C_DIM, fonts["bold"])
+			&"caption", UiChrome.C_DIM, fonts["bold"])
 	elif not fixtures.is_empty():
 		var shown := mini(revealed, fixtures.size())
 		UiChrome.text_r(c, vp.x - 24.0 - right, HEADER + 24.0,
-			"REVEALING %d / %d" % [shown, fixtures.size()], 9, UiChrome.C_GOLD, fonts["bold"])
+			"REVEALING %d / %d" % [shown, fixtures.size()], &"caption", UiChrome.C_GOLD,
+			fonts["bold"])

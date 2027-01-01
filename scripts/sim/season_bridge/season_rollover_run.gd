@@ -84,12 +84,27 @@ func _advance_calendar() -> void:
 	label = played_label
 	start = from_date
 	if not _scoped():
+		var shift_label := SeasonCalendar.next_label(season.save.season_label())
 		SeasonCalendar.shift(season, 1)
+		_shift_continental(shift_label)
 		label = SeasonHemisphere.next_label(season, played_label)
 		start = _start_date()
 	else:
 		label = SeasonHemisphere.next_rollover_label(hemisphere, played_label)
 	trace.append("calendar")
+
+
+func _shift_continental(shift_label: String) -> void:
+	var cups: Array = []
+	for cid in LeagueConmebol.active_ids(season.save):
+		if not cups.has(str(cid)):
+			cups.append(str(cid))
+	for cid in LeagueAfc.active_ids(season.save):
+		if not cups.has(str(cid)):
+			cups.append(str(cid))
+	for cid in cups:
+		SeasonCalendar.shift_competition(str(cid), 1, shift_label)
+	PLRepository.shared().invalidate()
 
 
 func _review_squads() -> void:
@@ -126,7 +141,9 @@ func _rebuild_competitions() -> void:
 		entries = int(LeagueEuropeEntries.regenerate(season, played_index, winners)
 			.get("written", 0))
 	trace.append("europe_entries")
-	LeagueConmebolEntries.regenerate(season, played_index)
+	var conmebol_overrides := {"winners": winners}
+	if not _scoped() or hemisphere == SeasonHemisphere.SOUTH_AMERICA:
+		LeagueConmebolEntries.regenerate(season, played_index, conmebol_overrides)
 	LeagueAfcDraw.close(season, hemisphere, label, winners)
 	trace.append("conmebol_entries")
 	var pools: Variant = SeasonRolloverCups.rebuild_pools(
@@ -186,6 +203,8 @@ func _seal() -> void:
 		"trace": trace,
 		"detail_switch": outcome.get("detail_switch", {}),
 		"uefa_access": UefaAccessConstraints.context(season.save, played_index),
+		"replenish": RolloverReplenishScopes.context(season.save, competitions, index,
+			start, _scoped()),
 	})
 
 

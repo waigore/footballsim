@@ -30,6 +30,7 @@ support_paths:
 - scripts/ui/ui_chrome.gd
 - scripts/ui/ui_tokens.gd
 - scripts/ui/ui_typography.gd
+- scripts/ui/entity_label.gd
 - scripts/ui/chrome_rhythm.gd
 - scripts/ui/interest_news_geometry.gd
 - scripts/ui/responsive_grid.gd
@@ -58,6 +59,11 @@ support_paths:
 - scripts/ui/news/news_backdrop_catalog.gd
 - scripts/ui/news/news_pixel_draw.gd
 - scripts/ui/news/news_procedural_tex.gd
+- scripts/ui/news/news_tex_facts.gd
+- scripts/ui/news/news_tex_match.gd
+- scripts/ui/news/news_tex_motif.gd
+- scripts/ui/news/news_tex_palette.gd
+- scripts/ui/news/news_tex_route.gd
 - scripts/ui/news/news_visual_cache.gd
 - scripts/ui/news/news_hero_copy.gd
 - scripts/ui/news/news_hero_plate.gd
@@ -680,7 +686,6 @@ screens:
   - scripts/ui/league_deal_sheet.gd
   - scripts/ui/league_war_sheet.gd
   - scripts/ui/league_war_bids.gd
-  - scripts/ui/entity_label.gd
   - scripts/ui/market_menu.gd
   - scripts/ui/league_market_notice.gd
   - scripts/ui/league_market_scroll.gd

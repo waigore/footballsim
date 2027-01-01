@@ -78,7 +78,7 @@ static func show(view: WikiChromeView, r: Rect2, text: String, starred_on: bool,
 	if starred_on:
 		view.panel(r, Color(gold, 0.16), 8, Color(gold, 0.55), 1)
 	else:
-		view.button(r, "", 13, hovered, false)
+		view.button(r, "", &"label", hovered, false)
 	var tint: Color = gold if starred_on else (
 		WikiChrome.GOLD if compact else WikiChrome.DIM)
 	var box: float = minf(ICON_PX + 5.0, maxf(r.size.y - 8.0, 0.0))
@@ -88,7 +88,7 @@ static func show(view: WikiChromeView, r: Rect2, text: String, starred_on: bool,
 		view.icon(Rect2(at, Vector2(box, box)), star_texture(), tint)
 		return
 	view.icon(Rect2(at, Vector2(box, box)), star_texture(), tint)
-	view.text_center(r.get_center().x + 12.0, r.position.y + r.size.y * 0.66, text, 13, true,
+	view.text_center(r.get_center().x + 12.0, r.position.y + r.size.y * 0.66, text, &"label", true,
 		WikiChrome.GOLD if starred_on else WikiChrome.TEXT)
 
 

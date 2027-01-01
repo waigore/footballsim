@@ -42,7 +42,7 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 		outcome)
 	var switched: Dictionary = outcome.get("detail_switch", {})
 	_seal(season, hemisphere, played_index, index, played_label, label, others_before,
-		from_date, trace, switched)
+		from_date, trace, switched, comps)
 	_reload(season)
 	return _result(season, hemisphere, index, label, outcome)
 
@@ -66,6 +66,8 @@ static func _apply_steps(season: LeagueSeason, hemisphere: String, comps: Array,
 	var trace: Array = []
 	outcome["settled"] = SeasonSettle.apply_hemisphere(season, comps)
 	trace.append("settle")
+	var winners := SeasonRolloverCups.winners()
+	var runners := SeasonRolloverCups.runners()
 	if hemisphere == SeasonHemisphere.EUROPE:
 		outcome["links"] = ClubLinkSeason.rollover(season.save, index, from_date)
 	outcome["archived"] = SeasonArchive.archive_cycle(season, comps, played_index)
@@ -91,13 +93,15 @@ static func _apply_steps(season: LeagueSeason, hemisphere: String, comps: Array,
 		from_date)
 	outcome["detail_switch"] = switched
 	trace.append("detail_switch")
-	outcome["pools"] = _cup_pools_reset(season, hemisphere)
+	outcome["pools"] = _cup_pools_reset(season, hemisphere, label)
 	trace.append("cup_pools_reset")
-	outcome["continental"] = _continental_entries(season, hemisphere)
+	outcome["continental"] = _continental_entries(season, hemisphere, played_index, label,
+		winners)
 	trace.append("continental_entries")
-	outcome["cup_pools"] = _cup_pools(season, hemisphere)
+	outcome["cup_pools"] = _cup_pools(season, hemisphere, played_index, winners, runners)
 	trace.append("cup_pools")
 	outcome["fixtures"] = _install_fixtures(season, comps, index)
+	_start_states(season)
 	_upgrade_friendlies(season, hemisphere, switched)
 	trace.append("fixtures")
 	return trace
@@ -160,16 +164,35 @@ static func _bump(season: LeagueSeason, hemisphere: String, index: int, label: S
 	season.save.put_meta(SeasonHemisphere.KEY_LABEL % hemisphere, label)
 
 
-static func _cup_pools_reset(season: LeagueSeason, hemisphere: String) -> int:
+static func _cup_pools_reset(season: LeagueSeason, hemisphere: String, label: String) -> int:
+	SeasonRolloverCups.prepare(season, hemisphere, label)
 	return SeasonHemisphere.cups(season, hemisphere).size()
 
 
-static func _continental_entries(_season: LeagueSeason, _hemisphere: String) -> int:
-	return 0
+static func _continental_entries(season: LeagueSeason, hemisphere: String,
+		played_index: int, label: String, winners: Dictionary) -> Variant:
+	var entries: Variant = 0
+	if hemisphere == SeasonHemisphere.EUROPE:
+		entries = LeagueEuropeEntries.regenerate(season, played_index, winners)
+	elif hemisphere == SeasonHemisphere.SOUTH_AMERICA:
+		entries = LeagueConmebolEntries.regenerate(season, played_index,
+			{"winners": winners})
+	LeagueAfcDraw.close(season, hemisphere, label, winners)
+	return entries
 
 
-static func _cup_pools(_season: LeagueSeason, _hemisphere: String) -> int:
-	return 0
+static func _cup_pools(season: LeagueSeason, hemisphere: String, played_index: int,
+		winners: Dictionary, runners: Dictionary) -> Variant:
+	return SeasonRolloverCups.rebuild_pools(season, hemisphere, played_index, winners,
+		runners)
+
+
+static func _start_states(season: LeagueSeason) -> void:
+	LeagueCupState.start(season)
+	LeagueUefaState.start(season)
+	LeagueConmebolState.start(season)
+	LeagueAfcState.start(season)
+	LeagueAfcDraw.tick(season)
 
 
 static func _upgrade_friendlies(season: LeagueSeason, hemisphere: String,
@@ -207,7 +230,7 @@ static func _install_fixtures(season: LeagueSeason, comps: Array, index: int) ->
 
 static func _seal(season: LeagueSeason, hemisphere: String, played_index: int, index: int,
 		played_label: String, label: String, others_before: Dictionary, before_date: String,
-		trace: Array, detail_switch: Dictionary = {}) -> void:
+		trace: Array, detail_switch: Dictionary = {}, competitions: Array = []) -> void:
 	season.save.put_meta(SeasonHemisphere.trace_key(hemisphere), JSON.stringify(trace))
 	season.save.put_meta(ConstraintOracles.TRACE_KEY, JSON.stringify(trace))
 	RolloverConstraints.scan("rollover", {
@@ -219,6 +242,8 @@ static func _seal(season: LeagueSeason, hemisphere: String, played_index: int, i
 		"others_after": _other_cycles(season, hemisphere),
 		"trace": trace, "fast": true,
 		"detail_switch": detail_switch,
+		"replenish": RolloverReplenishScopes.context(season.save, competitions, index,
+			before_date, true),
 	})
 
 

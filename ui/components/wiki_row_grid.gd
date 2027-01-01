@@ -37,7 +37,7 @@ static func paint(parent: Control, row: Dictionary, palette: Dictionary) -> void
 				WikiText.block(parent, "Stripe%d_%d" % [i, j], Color(1, 1, 1, 0.022),
 					Vector2(x + 1.0, y), Vector2(maxf(card_w - 2.0, 1.0), row_h))
 			var meta: Dictionary = cell[3] if cell.size() > 3 and cell[3] is Dictionary else {}
-			var items := WikiRowPaint.value_items(meta, str(cell[1]), 13)
+			var items := WikiRowPaint.value_items(meta, str(cell[1]), &"body")
 			var right_w := WikiRowPaint.items_width(items)
 			var label_room: float = maxf(inner_w - right_w - 8.0, 1.0)
 			var full_title := str(cell[2]).to_upper() if cell.size() > 2 else ""

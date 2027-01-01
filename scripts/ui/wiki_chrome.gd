@@ -10,10 +10,6 @@ const DIM := UiChrome.C_SOFT
 const GOLD := UiChrome.C_GOLD
 
 
-static func text_size(size_px: int) -> int:
-	return UiTypography.legacy_size(size_px)
-
-
 static func _px(role: Variant) -> int:
 	if role is StringName or role is String:
 		return UiTypography.size(StringName(role))

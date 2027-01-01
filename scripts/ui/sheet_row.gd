@@ -4,6 +4,8 @@ extends Panel
 
 var body := true
 var edge_width := 1
+var lead_inset := 0.0
+var trailing_inset := 0.0
 
 var _left: Label = null
 var _right: Label = null
@@ -31,6 +33,11 @@ static func _apply_style(label: Label, px: Variant, bold: bool, ink: Color) -> v
 	label.add_theme_color_override("font_color", ink)
 
 
+static func empty_panel_style() -> StyleBox:
+	var box := UiTheme.style(&"Panel", &"empty")
+	return box if box != null else StyleBoxEmpty.new()
+
+
 func show_row(rect: Rect2, left: String, right: String, style: Dictionary) -> void:
 	position = rect.position
 	size = rect.size
@@ -39,13 +46,13 @@ func show_row(rect: Rect2, left: String, right: String, style: Dictionary) -> vo
 	if body:
 		_paint_body(style)
 	else:
-		remove_theme_stylebox_override("panel")
+		add_theme_stylebox_override("panel", empty_panel_style())
 	var left_bold := bool(style.get("left_bold", true))
 	var left_size: Variant = style.get("left_size", &"label")
 	_apply_style(_left, left_size, left_bold,
 		style.get("left_ink", UiTheme.color(&"text")))
 	var left_font: Font = _left.get_theme_font("font")
-	var left_inset := float(style.get("left_inset", ChromeRhythm.INSET_X if body else 0.0))
+	lead_inset = float(style.get("left_inset", ChromeRhythm.INSET_X if body else 0.0))
 	var sub_left_text := str(style.get("sub_left", ""))
 	var sub_right_text := str(style.get("sub_right", ""))
 	var has_sub := sub_left_text != "" or sub_right_text != ""
@@ -67,14 +74,14 @@ func show_row(rect: Rect2, left: String, right: String, style: Dictionary) -> vo
 		sub_base = top + main_box + ChromeRhythm.CLEAR + ChromeRhythm.ascent(sub_font, sub_size)
 	else:
 		base = ChromeRhythm.row_baseline(rect.size.y, left_font, left_size)
-	var mark_lead := _mark_at(rect, style, left_inset)
-	var lead := _lead_in(style, rect, left_inset + mark_lead)
+	var mark_lead := _mark_at(rect, style, lead_inset)
+	var lead := _lead_in(style, rect, lead_inset + mark_lead)
 	var right_bold := bool(style.get("right_bold", false))
 	var right_size: Variant = style.get("right_size", &"caption")
 	_apply_style(_right, right_size, right_bold,
 		style.get("right_ink", UiTheme.color(&"dim")))
-	var right_x: float = rect.size.x - float(style.get("right_inset",
-		ChromeRhythm.INSET_X if body else 0.0))
+	trailing_inset = float(style.get("right_inset", ChromeRhythm.INSET_X if body else 0.0))
+	var right_x: float = rect.size.x - trailing_inset
 	WikiText.right(_right, right, right_x, base)
 	_right.visible = right != ""
 	var right_w := 0.0

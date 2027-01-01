@@ -48,6 +48,33 @@ sig Comp {
   after_pending: one Pending
 }
 
+abstract sig ClubKind {}
+one sig StubClub, FastClub extends ClubKind {}
+
+abstract sig Flag {}
+one sig Yes, No extends Flag {}
+
+sig Club {
+  kind: one ClubKind,
+  senior: one Int,
+  gk: one Int,
+  minted: one Int
+}
+
+sig Mint {
+  at: one Club,
+  unique_id: one Flag,
+  age: one Int,
+  dob_synced: one Flag,
+  height: one Int,
+  role: one Flag,
+  number: one Int,
+  number_unique: one Flag,
+  sub_range: one Flag,
+  card: one Flag,
+  contract: one Flag
+}
+
 fact bump {
   all b: Bump |
     b.to.index = plus[b.from.index, 1] and
@@ -90,6 +117,28 @@ fact detail_switch_law {
   some c: Comp | c.after_detail = FullDetail
 }
 
+fact replenish_law {
+  all c: Club |
+    c.senior >= 0 and c.gk >= 0 and c.minted >= 0 and
+    (c.kind = FastClub implies c.senior >= 18 and c.gk >= 2) and
+    (c.kind = StubClub implies c.minted = 0)
+  all m: Mint |
+    m.at.kind = FastClub and
+    m.unique_id = Yes and
+    m.age >= 18 and m.age <= 25 and
+    m.dob_synced = Yes and
+    m.height >= 160 and m.height <= 210 and
+    m.role = Yes and
+    m.number >= 1 and m.number <= 99 and
+    m.number_unique = Yes and
+    m.sub_range = Yes and
+    m.card = Yes and
+    m.contract = Yes
+  some c: Club | c.kind = FastClub
+  some c: Club | c.kind = StubClub
+  some Mint
+}
+
 // C-ROLL-01
 assert C_ROLL_01 {
   all b: Bump |
@@ -113,6 +162,25 @@ assert C_ROLL_02 {
   all r: Run, s, t: Step | ord/lt[s, t] implies r.trace[s] < r.trace[t]
 }
 
+// C-ROLL-03
+assert C_ROLL_03 {
+  all c: Club |
+    (c.kind = FastClub implies c.senior >= 18 and c.gk >= 2) and
+    (c.kind = StubClub implies c.minted = 0)
+  all m: Mint |
+    m.at.kind = FastClub and
+    m.unique_id = Yes and
+    m.age >= 18 and m.age <= 25 and
+    m.dob_synced = Yes and
+    m.height >= 160 and m.height <= 210 and
+    m.role = Yes and
+    m.number >= 1 and m.number <= 99 and
+    m.number_unique = Yes and
+    m.sub_range = Yes and
+    m.card = Yes and
+    m.contract = Yes
+}
+
 // C-ROLL-04
 assert C_ROLL_04 {
   all c: Comp |
@@ -123,7 +191,8 @@ assert C_ROLL_04 {
   some c: Comp | c.after_detail = FullDetail
 }
 
-check C_ROLL_01 for 2 Seed, 1 Bump, 4 Step, 1 Run, 3 Comp, 2 Cycle
-check C_ROLL_02 for 0 Seed, 0 Bump, 4 Step, 1 Run, 3 Comp, 0 Cycle
-check C_ROLL_04 for 0 Seed, 0 Bump, 0 Step, 0 Run, 3 Comp, 0 Cycle
-run sanity { } for 2 Seed, 1 Bump, 4 Step, 1 Run, 3 Comp, 2 Cycle
+check C_ROLL_01 for 2 Seed, 1 Bump, 4 Step, 1 Run, 3 Comp, 2 Cycle, 2 Club, 2 Mint, 9 Int
+check C_ROLL_02 for 0 Seed, 0 Bump, 4 Step, 1 Run, 3 Comp, 0 Cycle, 2 Club, 2 Mint, 9 Int
+check C_ROLL_03 for 0 Seed, 0 Bump, 0 Step, 0 Run, 0 Comp, 0 Cycle, 2 Club, 3 Mint, 9 Int
+check C_ROLL_04 for 0 Seed, 0 Bump, 0 Step, 0 Run, 3 Comp, 0 Cycle, 2 Club, 2 Mint, 9 Int
+run sanity { } for 2 Seed, 1 Bump, 4 Step, 1 Run, 3 Comp, 2 Cycle, 2 Club, 2 Mint, 9 Int

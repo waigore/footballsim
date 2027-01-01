@@ -94,7 +94,7 @@ func test_the_chip_and_tab_follow_their_selected_state() -> void:
 	var tab_label := chip.get_node("Text") as Label
 	assert_eq(tab_label.text, "TABLE", "the tab lost its label")
 	assert_eq(tab_label.get_theme_font_size("font_size"),
-		ChromeDensity.read_size(EuropeChromeParts.TAB_OFF_SIZE),
+		UiTypography.resolve(EuropeChromeParts.TAB_OFF_SIZE),
 		"a resting tab kept the chosen size")
 	chip.queue_free()
 

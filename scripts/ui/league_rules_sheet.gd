@@ -129,12 +129,14 @@ func settle(_items: Array, _vp: Vector2) -> void:
 
 
 func _caption(label: String, x: float, width: float, y: float) -> Dictionary:
-	return {"id": "", "kind": "caption", "label": label, "rect": Rect2(x, y, width, 16.0)}
+	return {"id": "", "kind": "caption", "label": label,
+		"rect": Rect2(x, y, width, RulesBoard.caption_height())}
 
 
 func _note(items: Array, label: String, x: float, width: float, y: float) -> float:
-	items.append({"id": "", "kind": "note", "label": label, "rect": Rect2(x, y, width, 16.0)})
-	return y + 15.0
+	items.append({"id": "", "kind": "note", "label": label,
+		"rect": Rect2(x, y, width, RulesBoard.note_height())})
+	return y + RulesBoard.note_height()
 
 
 func _wrap_notes(items: Array, label: String, x: float, width: float, y: float) -> float:
@@ -147,7 +149,7 @@ func _wrap_notes(items: Array, label: String, x: float, width: float, y: float) 
 func _rules_block(items: Array, described: Dictionary, x: float, width: float,
 		y: float) -> float:
 	items.append(_caption("RULES & BERTHS", x, width, y))
-	y += CAPTION_H
+	y += RulesBoard.caption_pitch(CAPTION_H)
 	var points: Dictionary = described.get("points", {})
 	y = _wrap_notes(items, "WIN %d · DRAW %d · %s" % [int(points.get("win", 3)),
 		int(points.get("draw", 1)), _structure(described)], x, width, y)
@@ -171,7 +173,7 @@ static func chain_lines(chain: Array, width: float) -> Array:
 			continue
 		var joined := line + " › " + step
 		if font != null and font.get_string_size(joined + " ›", HORIZONTAL_ALIGNMENT_LEFT, -1,
-				RulesBoard.NOTE_SIZE).x > width - 4.0:
+				UiTypography.size(RulesBoard.NOTE_SIZE)).x > width - 4.0:
 			out.append(line + " ›")
 			line = step
 		else:
@@ -194,7 +196,7 @@ func _continental_block(items: Array, described: Dictionary, x: float, width: fl
 	var continental: Dictionary = described.get("continental", {})
 	items.append(_caption("CONTINENTAL SLOTS · SEASON +%d"
 		% int(continental.get("effective", 1)), x, width, y))
-	y += CAPTION_H
+	y += RulesBoard.caption_pitch(CAPTION_H)
 	for slot in continental.get("slots", []):
 		y = _wrap_notes(items, str(slot), x, width, y)
 	for note in continental.get("notes", []):
@@ -206,7 +208,7 @@ func _conmebol_block(items: Array, described: Dictionary, x: float, width: float
 		y: float) -> float:
 	var conmebol: Dictionary = described.get("conmebol", {})
 	items.append(_caption("CONMEBOL", x, width, y))
-	y += CAPTION_H
+	y += RulesBoard.caption_pitch(CAPTION_H)
 	for note in conmebol.get("notes", []):
 		y = _wrap_notes(items, str(note), x, width, y)
 	return y
@@ -215,7 +217,7 @@ func _conmebol_block(items: Array, described: Dictionary, x: float, width: float
 func _entrants_block(items: Array, described: Dictionary, x: float, width: float,
 		y: float) -> float:
 	items.append(_caption("CARRIED OVER ENTRANTS", x, width, y))
-	y += CAPTION_H
+	y += RulesBoard.caption_pitch(CAPTION_H)
 	for row in described.get("entrants", []):
 		var entry: Dictionary = row
 		y = _wrap_notes(items, "%s · %s · %s" % [str(entry.get("name", "")),
@@ -235,7 +237,7 @@ func _what_if(items: Array, view_data: Dictionary, width: float, y: float,
 	elif focus != "":
 		label = "AS IT STANDS · FOCUS %s" % LeagueUefa.club_name(focus)
 	items.append(_caption(label, 24.0, width, y))
-	y += CAPTION_H
+	y += RulesBoard.caption_pitch(CAPTION_H)
 	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
 	var rows: Array = (view_data.get("projected", {}) as Dictionary).get("rows", [])
 	var span := rank_limits(rows, focus)
@@ -328,11 +330,12 @@ func _outcomes(items: Array, projected: Dictionary, width: float, y: float,
 		view_data: Dictionary, touch: bool) -> float:
 	var rows: Array = projected.get("rows", [])
 	items.append(_caption("PROJECTED OUTCOMES", 24.0, width, y))
-	y += CAPTION_H - 2.0
+	y += RulesBoard.caption_pitch(CAPTION_H) - 2.0
+	var head_h: float = RulesBoard.head_pitch(HEAD_H)
 	items.append({"id": "", "kind": "rules_head", "sticky": true,
-		"rect": Rect2(24.0, y, width, HEAD_H)})
-	y += HEAD_H + 2.0
-	var row_h: float = ROW_TOUCH_H if touch else ROW_H
+		"rect": Rect2(24.0, y, width, head_h)})
+	y += head_h + 2.0
+	var row_h: float = RulesBoard.row_pitch(ROW_TOUCH_H if touch else ROW_H)
 	var focus := str(view_data.get("focus", ""))
 	for row in rows:
 		var entry: Dictionary = row
@@ -365,7 +368,8 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view_data: Dicti
 	var touch := bool(view_data.get("touch", false))
 	var narrow := touch or vp.x < 980.0
 	var caption := subtitle if narrow else subtitle + " · RULES"
-	var right := UiChrome.text_width(fonts["bold"], caption, 10) + 24.0
-	LeagueExtra.header(c, vp, fonts, "RULES" if narrow else title, caption, right, true, touch)
+	var right := UiChrome.text_width(fonts["bold"], caption, RulesBoard.NOTE_SIZE) + 24.0
+	LeagueExtra.header(c, vp, fonts, "RULES" if narrow else title, caption, right, true, touch,
+		false)
 
 # gd-tools: no cover end

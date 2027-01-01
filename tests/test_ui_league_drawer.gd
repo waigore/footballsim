@@ -75,6 +75,53 @@ func test_a_phone_tab_carries_its_nav_label_and_rules() -> void:
 	assert_false(view._tab.visible, "the tab stayed over an open phone drawer")
 
 
+func test_a_desktop_tab_is_a_header_nav_pill() -> void:
+	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(1024, 600), Vector2(913, 411)]:
+		_closed(vp)
+		var rect: Rect2 = panel.tab_rect(vp)
+		assert_lte(rect.end.y, LeagueChrome.HEADER,
+			"the desktop nav pill left the header band at %s" % vp)
+		assert_true(view._tab_label.visible, "the desktop nav pill lost its label at %s" % vp)
+		assert_eq(view._tab_label.text, "NAV", "the desktop nav pill label changed at %s" % vp)
+		assert_eq(str(view._tab_label.get_meta(&"typography_role", "")), "label",
+			"the desktop NAV label left the label typography role at %s" % vp)
+		assert_almost_eq(view._tab_label.position.y, 0.0, 0.01,
+			"the desktop NAV label lifted off its pill at %s" % vp)
+		assert_almost_eq(view._tab_label.size.y, rect.size.y, 0.01,
+			"the desktop NAV label does not run the pill height at %s" % vp)
+		assert_gte(rect.end.x - (view._tab_label.position.x + view._tab_label.size.x), 8.0,
+			"the desktop NAV label lost its right inset at %s" % vp)
+		assert_gte(view._tab_label.size.x, 30.0,
+			"the desktop NAV label lane is too narrow to fit at %s" % vp)
+		var first: ColorRect = view._tab_rules[0]
+		assert_eq(first.size, Vector2(14.0, 2.0),
+			"a desktop nav pill bar changed shape at %s" % vp)
+		assert_almost_eq(first.position.x, 10.0, 0.01,
+			"the desktop nav pill bars left their inset at %s" % vp)
+		for i in range(1, view._tab_rules.size()):
+			var prev: ColorRect = view._tab_rules[i - 1]
+			var rule: ColorRect = view._tab_rules[i]
+			assert_true(rule.visible, "a desktop nav pill bar was hidden at %s" % vp)
+			assert_eq(rule.size, first.size, "a desktop nav pill bar changed shape at %s" % vp)
+			assert_almost_eq(rule.position.y - prev.position.y, 5.0, 0.01,
+				"the desktop nav pill bars lost their pitch at %s" % vp)
+		var last: ColorRect = view._tab_rules[view._tab_rules.size() - 1]
+		assert_almost_eq(first.position.y, rect.size.y - (last.position.y + last.size.y), 0.01,
+			"the desktop nav pill bars are not vertically centred at %s" % vp)
+		assert_almost_eq(view._tab_label.position.x,
+			first.position.x + first.size.x + 6.0, 0.01,
+			"the desktop NAV label left its gap to the bars at %s" % vp)
+		var box := view._tab.get_theme_stylebox("panel") as StyleBoxFlat
+		assert_not_null(box, "the desktop nav pill has no plate at %s" % vp)
+		if box != null:
+			assert_eq(box.get_corner_radius(CORNER_TOP_LEFT), 7,
+				"the desktop nav pill lost BACK's corner radius at %s" % vp)
+			assert_almost_eq(box.border_color.a, 0.55, 0.01,
+				"the desktop nav pill lost its gold edge at %s" % vp)
+			assert_eq(box.bg_color, UiTheme.color(&"panel_light"),
+				"the desktop nav pill left the light panel fill at %s" % vp)
+
+
 func test_the_open_drawer_settles_over_its_rect() -> void:
 	for vp in VIEWPORTS:
 		_open(vp)

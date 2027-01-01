@@ -105,6 +105,34 @@
         "reason": "Tier C Alloy for projection float and card identities is deferred, matching C-DEV-03 and C-DEV-08; the parity and free-agent checks stay on Tiers A and B",
         "unblocked_by": 3016
       }
+    },
+    {
+      "id": "C-DEV-10",
+      "text": "Every active non-stub Full club with academy intake players has a seeded club_academy row with facilities and coaching in 1..5; every generated academy intake player's stored card overall matches its derived sub-stats across all 11 roles with zero synthesis overshoot and its starting overall sits inside the club's grade- and reputation-calibrated starting band (40..80); every intake player's potential sits in base_ovr..99 and matches the deterministic skewed potential curve for the club's seeded academy grades, save seed, player id and nationality; and across deterministic multi-club seeded cohorts the 90+ and 95+ potential shares stay inside the rarity envelope while South American youth show a modest positive uplift over equal-reputation neutral cohorts without an 80+ hard floor.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "intake",
+      "owner": "development",
+      "deferred": {
+        "reason": "Tier C Alloy for intake numeric calibration and cohort rarity is deferred, matching C-DEV-03, C-DEV-08 and C-DEV-09; the oracle and seeded cohorts stay on Tiers A and B",
+        "unblocked_by": 3114
+      }
+    },
+    {
+      "id": "C-DEV-11",
+      "text": "Every AI academy promotion is at least 17 and satisfies age-tiered merit (age 17 at or above the club's senior median; age 18+ within 2 of it), a genuine senior shortage (fewer than 16 seniors or a position group below GK 2 / DEF 5 / MID 4 / ATT 3) within 6 of the senior median with live running counts updated after each call-up, or a matchday completeness emergency (fewer than 11 available seniors or fewer than 1 available goalkeeper), respects the 2-per-club monthly cap on normal ticks, and leaves manual god promotion from 16 and age-21 rollover graduation intact.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "promote",
+      "owner": "development",
+      "deferred": {
+        "reason": "Tier C Alloy for numeric merit and depth thresholds and running-count caps is deferred, matching C-DEV-03, C-DEV-08, C-DEV-09 and C-DEV-10; the oracle and seeded plants stay on Tiers A and B",
+        "unblocked_by": 3115
+      }
     }
   ]
 }
