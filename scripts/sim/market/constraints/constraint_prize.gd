@@ -62,12 +62,15 @@ static func _place_shape() -> Array:
 		var fixtures := int(fixture_counts.get(cid, 0))
 		if fixtures <= 0 or pending > 0:
 			continue
+		var rows := placed.get(cid, []) as Array
+		if rows.is_empty() and not _settled(cid, season_index):
+			continue
 		var clubs := int(table_counts.get(cid, 0))
 		if clubs <= 0:
 			continue
 		var places := {}
 		var dates := {}
-		for row in (placed.get(cid, []) as Array):
+		for row in rows:
 			var parts := str(row.get("counterparty", "")).split(":", true, 1)
 			if parts.size() != 2 or not parts[1].is_valid_int():
 				continue
@@ -86,6 +89,17 @@ static func _place_shape() -> Array:
 			out.append(ConstraintCommon.breach("C-PRIZE-01",
 				"%s settled its places on %d days" % [cid, dates.size()]))
 	return out
+
+
+static func _settled(cid: String, season_index: int) -> bool:
+	var archived := PLDatabase.row(
+		"SELECT 1 AS n FROM season_archive WHERE competition_id = ? AND season_index = ? "
+		+ "LIMIT 1;", [cid, season_index])
+	if not archived.is_empty():
+		return true
+	if LeagueSave.current == null:
+		return false
+	return str(LeagueSave.current.meta.get("linked_end", "")) != ""
 
 
 static func _count_map(sql: String) -> Dictionary:
