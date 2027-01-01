@@ -13,6 +13,7 @@ orchestrator:
   repo_root: .
   pull_before_run: true
   default_branch: main
+  max_continuations: 10
 
 # Agents listed under schedules are schedule-only (no cooldown loop). Cron uses
 # orchestrator.timezone. Overrunning a tick skips missed fires (no catch-up).
@@ -88,7 +89,7 @@ providers:
       - -m
       - deepseek/deepseek-v4.1-flash
       - --max-turns
-      - "120"
+      - "1000"
       - --config
       - auto-compact=160k
       - --config
@@ -107,7 +108,7 @@ providers:
       - --effort
       - low
       - --max-turns
-      - "80"
+      - "1000"
       - --config
       - auto-compact=128k
       - --config
@@ -124,7 +125,7 @@ providers:
       - -m
       - deepseek/deepseek-v4.1-flash
       - --max-turns
-      - "60"
+      - "1000"
       - --config
       - auto-compact=128k
       - --config
