@@ -80,7 +80,7 @@
     "scripts/ui/picker_view_layout.gd": {"raw_size": 1, "bypass": 0, "unknown_role": 0, "scene_size": 0},
     "scripts/ui/pinned_strip.gd": {"raw_size": 7, "bypass": 7, "unknown_role": 0, "scene_size": 0},
     "scripts/ui/plan_row_strip.gd": {"raw_size": 6, "bypass": 3, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/pre_match_side.gd": {"raw_size": 23, "bypass": 0, "unknown_role": 0, "scene_size": 0},
+    "scripts/ui/pre_match_side.gd": {"raw_size": 17, "bypass": 0, "unknown_role": 0, "scene_size": 0},
     "scripts/ui/pre_match_subplots.gd": {"raw_size": 8, "bypass": 0, "unknown_role": 0, "scene_size": 0},
     "scripts/ui/pre_match_view.gd": {"raw_size": 8, "bypass": 0, "unknown_role": 0, "scene_size": 0},
     "scripts/ui/pulse_arc_card.gd": {"raw_size": 2, "bypass": 0, "unknown_role": 0, "scene_size": 0},
