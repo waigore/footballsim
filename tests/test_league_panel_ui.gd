@@ -182,7 +182,8 @@ func test_the_drawer_door_sits_in_the_header_band_over_no_row() -> void:
 		assert_eq(screen().mode, str(pair[1]), "the drawer did not open %s" % pair[1])
 		assert_true(bool(screen().touch), "the pose did not come up as a touch sheet for %s" % pair[1])
 		var door: Rect2 = panel().tab_rect(vp())
-		assert_eq(door, LeagueExtra.nav_rect(vp()), "the drawer door left the header at %s" % pair[1])
+		assert_eq(door, LeagueExtra.nav_rect(vp(), true),
+			"the drawer door left the header at %s" % pair[1])
 		assert_lte(door.end.y, LeagueChrome.HEADER, "the drawer door left the header band on %s" % pair[1])
 		assert_gte(screen().body.position.y, LeagueChrome.HEADER,
 			"the body climbed under the header on %s" % pair[1])
@@ -197,6 +198,42 @@ func test_the_drawer_door_sits_in_the_header_band_over_no_row() -> void:
 				"%s's row %s sits under the drawer door" % [pair[1], str(item.get("id", ""))])
 	game.touch = saved_touch
 	screen().refresh()
+
+
+func test_the_desktop_drawer_door_sits_in_the_header_band_over_no_row() -> void:
+	new_season()
+	for pair in [["nav:fixtures", "hub"], ["nav:table", "table"], ["nav:calendar", "calendar"],
+			["nav:interest", "interest"], ["nav:stats", "stats"], ["nav:system", "system"]]:
+		press_nav(str(pair[0]))
+		assert_eq(screen().mode, str(pair[1]), "the drawer did not open %s" % pair[1])
+		assert_false(bool(screen().touch), "the pose came up as a touch sheet for %s" % pair[1])
+		var door: Rect2 = panel().tab_rect(vp())
+		assert_eq(door, LeagueExtra.nav_rect(vp()),
+			"the desktop drawer door left the header at %s" % pair[1])
+		assert_lte(door.end.y, LeagueChrome.HEADER,
+			"the desktop drawer door left the header band on %s" % pair[1])
+		assert_gte(screen().body.position.y, door.end.y,
+			"the body climbed under the desktop drawer door on %s" % pair[1])
+		assert_eq(screen().button_at(door.get_center()), "panel",
+			"the desktop drawer door's press went elsewhere on %s" % pair[1])
+		var bold: Font = UiChrome.fonts()["bold"]
+		var band := LeagueExtra.header_band(vp(), bold, "TITLE", "", 152.0)
+		assert_gte((band["title_rect"] as Rect2).position.x, door.end.x + LeagueExtra.NAV_LANE,
+			"the desktop title lane sits on the drawer door on %s" % pair[1])
+		if screen().has_search():
+			var field: Rect2 = screen().search.field_rect()
+			if field != Rect2():
+				assert_false(field.intersects(door),
+					"the desktop search field sits on the drawer door on %s" % pair[1])
+				assert_gte(field.position.x, door.end.x,
+					"the desktop search field left its lane on %s" % pair[1])
+		for item in screen().buttons:
+			if bool(item.get("pinned", false)):
+				continue
+			var row := Rect2((item["rect"] as Rect2).position + screen().body.position,
+				(item["rect"] as Rect2).size)
+			assert_false(row.intersects(door),
+				"%s's row %s sits under the desktop drawer door" % [pair[1], str(item.get("id", ""))])
 
 
 func test_the_panel_slides_open_navigates_and_closes() -> void:

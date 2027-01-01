@@ -323,6 +323,6 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	var right: float = LeagueExtra.primary_rect(vp, PRIMARY_W, touch).size.x \
 		+ skip_rect(vp, touch).size.x + 22.0
 	LeagueExtra.header(c, vp, fonts, "PLACE CUSTOM CLUBS",
-		sub_label(int(view.get("count", 0))), right, true, touch)
+		sub_label(int(view.get("count", 0))), right, true, touch, false)
 
 # gd-tools: no cover end
