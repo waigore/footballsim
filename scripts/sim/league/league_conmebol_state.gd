@@ -120,7 +120,7 @@ static func simulate_table(season: LeagueSeason, fixture: Dictionary, home_xi: A
 		away_xi: Array) -> Dictionary:
 	if season == null or not LeagueConmebol.is_table_fixture(fixture):
 		return {}
-	return LeagueContinental.table_score(season, fixture, home_xi, away_xi)
+	return LeagueCupTie.table_score(season, fixture, home_xi, away_xi)
 
 
 static func record_auto(season: LeagueSeason, fixture: Dictionary,
