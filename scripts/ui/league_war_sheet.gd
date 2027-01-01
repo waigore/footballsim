@@ -37,6 +37,7 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 		var row: Dictionary = step
 		lane.row(items, {"id": "", "kind": "step", "row": row}, row_h, 2.0)
 	lane.skip(8.0)
+	LeagueMarketNewsRows.append(items, lane, view, row_h)
 	if not bool(view.get("can_act", false)):
 		lane.note(items, _closed_line(view), 20.0, 6.0)
 

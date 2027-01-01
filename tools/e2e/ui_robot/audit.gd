@@ -36,6 +36,8 @@ const LEAGUE_MODE_MAP := {
 	"deal": "league-transfers",
 	"war": "league-transfers",
 	"news": "league-news",
+	"news_hub": "league-news-hub",
+	"news_article": "league-news-article",
 	"networks": "league-networks",
 	"jobs": "league-jobs",
 	"job": "league-jobs",

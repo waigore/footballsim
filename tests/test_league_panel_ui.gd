@@ -525,6 +525,80 @@ func test_a_new_season_clears_a_stale_stat_hub_return() -> void:
 	assert_true(screen().state.stats_return.is_empty(),
 		"a new season kept a stale Stat Hub return")
 
+
+func test_the_wiki_news_door_opens_the_hub_and_returns_to_the_page() -> void:
+	new_season()
+	press_nav("nav:table")
+	assert_eq(screen().mode, "table", "the table did not open before the news page")
+	var wiki = game.wiki_host
+	wiki.open_page_over_league("team", "ENG-ARS1")
+	await get_tree().process_frame
+	assert_true(bool(wiki.screen.news_available), "the NEWS door was not enabled over the league")
+	var saved: Dictionary = wiki.screen.current().duplicate(true)
+	wiki.screen.news_available = false
+	wiki.screen.click("news")
+	await get_tree().process_frame
+	assert_eq(screen().mode, "table", "a disabled NEWS door left the wiki")
+	assert_false(game.menus.league_active(), "a disabled NEWS door hid the wiki")
+	wiki.screen.news_available = true
+	wiki.screen.click("news")
+	await get_tree().process_frame
+	assert_eq(screen().mode, "news_hub", "the NEWS door did not open the hub")
+	assert_eq(str(screen().state.news_filter["club_id"]), "ENG-ARS1",
+		"the club page did not filter by club")
+	assert_false(screen().state.news_return.is_empty(), "the wiki return stash was not set")
+	assert_true(game.menus.league_active(), "the league layer did not come back")
+	assert_false(wiki.layer.visible, "the wiki layer stayed over the news hub")
+	assert_eq(str(wiki.screen.current().get("page", "")), str(saved["page"]),
+		"the jump moved the wiki page")
+	press_id("back")
+	await get_tree().process_frame
+	assert_true(wiki.layer.visible, "BACK did not reveal the wiki")
+	assert_true(wiki.is_open(), "BACK closed the encyclopedia")
+	assert_eq(screen().mode, "table", "BACK lost the stashed league sheet")
+	assert_true(screen().state.news_return.is_empty(), "BACK kept the wiki return stash")
+	assert_false(game.menus.league_active(), "the league layer stayed over the wiki")
+	wiki.screen.open("league", "")
+	await get_tree().process_frame
+	wiki.screen.click("news")
+	await get_tree().process_frame
+	assert_eq(screen().mode, "news_hub", "the league page NEWS door did not open the hub")
+	assert_true(str(screen().state.news_filter["competition_id"]) != "",
+		"the league page did not filter by competition")
+	press_id("back")
+	await get_tree().process_frame
+	assert_true(wiki.layer.visible, "BACK from the league news hub did not reveal the wiki")
+	wiki.screen.open("manager", "ENG-ARS1")
+	await get_tree().process_frame
+	wiki.screen.click("news")
+	await get_tree().process_frame
+	assert_false(game.menus.league_active(), "a manager page NEWS door opened the hub")
+	wiki.screen.emit_signal("news_requested", "player", "P-NEWS")
+	await get_tree().process_frame
+	assert_eq(screen().mode, "news_hub", "a player deep link did not open the hub")
+	assert_eq(str(screen().state.news_filter["player_id"]), "P-NEWS",
+		"the player deep link lost its filter")
+	assert_false(wiki.layer.visible, "the wiki stayed over the player news hub")
+	game.menus.league.open_news_from_wiki("", "")
+	assert_eq(screen().mode, "news_hub", "an empty deep link moved the surface")
+	LeagueNewsDoors.open_article(screen(), "424242")
+	assert_eq(screen().mode, "news_article", "the reader did not open from the hub")
+	press_id("back")
+	await get_tree().process_frame
+	assert_eq(screen().mode, "news_hub", "BACK from the reader did not return to the hub")
+	assert_false(wiki.layer.visible, "BACK from the reader revealed the wiki too early")
+	press_id("back")
+	await get_tree().process_frame
+	assert_true(wiki.layer.visible, "BACK from the hub did not reveal the wiki")
+	assert_true(wiki.is_open(), "BACK from the hub closed the encyclopedia")
+	assert_eq(screen().mode, "table", "BACK from the hub lost the stashed league sheet")
+	wiki.screen.close()
+	await get_tree().process_frame
+	assert_eq(screen().mode, "table", "closing the wiki left the league surface")
+	game.menus.league.open_news_from_wiki("club", "ENG-ARS1")
+	assert_eq(screen().mode, "table", "a closed wiki deep link opened the hub")
+	press_id("back")
+
 func _clean() -> void:
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)

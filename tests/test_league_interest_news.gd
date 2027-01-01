@@ -512,7 +512,8 @@ func test_the_dashboard_doors_and_leaving_refresh() -> void:
 		"a non-news screen took a filter")
 	assert_true(LeagueInterestDoors.press(screen, "interest:news"),
 		"the TOI NEWS door answered nothing")
-	assert_eq(screen.mode, LeagueScreen.MODE_INTEREST_NEWS, "the TOI NEWS door landed elsewhere")
+	assert_eq(screen.mode, LeagueScreen.MODE_NEWS_HUB, "the TOI NEWS door landed elsewhere")
+	assert_eq(str(screen.state.news_filter["lens"]), "following", "the TOI NEWS door did not filter to following")
 	screen.queue_free()
 
 

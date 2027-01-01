@@ -80,6 +80,36 @@ func _clean_payload(season: Variant, dedupe: String, club: String = "C-A",
 		"season_index": season.save.season_index()}
 
 
+func test_gate_checks_match_followed_masks_and_world_rows() -> void:
+	var season = _fresh("gate-match")
+	var save = season.save
+	var date := str(save.current_date())
+	var world := NewsStore.ingest(_clean_payload(season, "gate|world", "C-Z", "", "signed"))
+	assert_gt(world, 0, "the world article was refused")
+	assert_true(NewsGateChecks.gate().is_empty(), "gate flagged an unfollowed world row")
+	PLDatabase.execute("INSERT OR IGNORE INTO league_interest (club_id) VALUES ('C-A');")
+	PLDatabase.execute("INSERT OR IGNORE INTO player_interest (player_id) VALUES ('P-A');")
+	var followed := NewsStore.ingest(_clean_payload(season, "gate|club", "C-A", "", "signed"))
+	var player := NewsStore.ingest(_clean_payload(season, "gate|player", "C-X", "P-A", "injury"))
+	assert_gt(followed, 0, "the followed club article was refused")
+	assert_gt(player, 0, "the followed player article was refused")
+	var expected: Dictionary = NewsGateChecks.expected_followed(save, date)
+	assert_true(expected.has(followed), "the followed club article was not expected")
+	assert_true(expected.has(player), "the followed player article was not expected")
+	assert_false(expected.has(world), "an unfollowed world article entered the gate")
+	LeagueInterestAlerts.set_mask(save, "C-A", 0)
+	assert_false(NewsGateChecks.expected_followed(save, date).has(followed),
+		"a masked club article stayed expected")
+	LeagueInterestAlerts.set_mask(save, "C-A", LeagueInterestAlerts.DEFAULT_MASK)
+	assert_true(bool(NewsConstraints.scan("gate").get("ok", false)),
+		"the gate oracle failed on followed rows")
+	assert_true(NewsGateChecks.gate().is_empty(), "the gate check flagged followed rows")
+	assert_true(NewsGateChecks.read().is_empty(), "the read check flagged followed rows")
+	NewsQuery.mark_viewed(save, followed)
+	NewsQuery.mark_viewed(save, player)
+	assert_true(NewsGateChecks.read().is_empty(), "the read check flagged a clean read state")
+
+
 func test_the_registry_and_mirror_list_the_seven_predicates() -> void:
 	var text := FileAccess.get_file_as_string("res://data/news_constraints.json")
 	var doc: Variant = JSON.parse_string(text)
@@ -90,20 +120,22 @@ func test_the_registry_and_mirror_list_the_seven_predicates() -> void:
 		var raw_id := str(entry.get("id", ""))
 		ids.append(raw_id)
 		assert_eq(str(entry.get("scope", "")),
-			"store" if ["C-NHUB-01", "C-NHUB-02", "C-NHUB-03", "C-NHUB-04"].has(raw_id) else "copy",
+			"store" if ["C-NHUB-01", "C-NHUB-02", "C-NHUB-03", "C-NHUB-04"].has(raw_id) \
+				else ("copy" if ["C-NHUB-05", "C-NHUB-06", "C-NHUB-07"].has(raw_id) else "gate"),
 			"a predicate scope drifted")
 		assert_eq(str(entry.get("owner", "")), "news", "a predicate owner drifted")
 		assert_eq(entry.get("tiers", []), ["A", "B"], "a predicate lost its tiers")
 	assert_eq(ids, ["C-NHUB-01", "C-NHUB-02", "C-NHUB-03", "C-NHUB-04", "C-NHUB-05",
-		"C-NHUB-06", "C-NHUB-07"], "the predicate ids drifted")
+		"C-NHUB-06", "C-NHUB-07", "C-NHUB-08", "C-NHUB-09"], "the predicate ids drifted")
 	var page := FileAccess.get_file_as_string("res://data/news_constraints.md")
 	for raw_id in ids:
 		assert_string_contains(page, str(raw_id), "%s missing from the mirror" % str(raw_id))
-	assert_eq(NewsConstraints.SCOPES, ["store", "copy"], "the oracle scopes drifted")
+	assert_eq(NewsConstraints.SCOPES, ["store", "copy", "gate"], "the oracle scopes drifted")
 	assert_true(NewsConstraints.DEFERRED.is_empty(), "the oracle defers an id")
 	_fresh("registry")
 	var report := NewsConstraints.scan("store")
 	assert_true(bool(report.get("ok", false)), "the clean store failed")
+	assert_true(bool(NewsConstraints.scan("gate").get("ok", false)), "the clean gate failed")
 	assert_false(bool(NewsConstraints.scan("missing").get("ok", true)),
 		"an unknown scope passed")
 

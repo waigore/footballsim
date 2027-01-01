@@ -42,6 +42,9 @@ static func snapshot(screen) -> Dictionary:
 		"hub_filter": (screen.state.hub_filter as Dictionary).duplicate(true),
 		"hub_filter_date": str(screen.state.hub_filter_date),
 		"hub_scroll": float(screen.state.hub_scroll),
+		"news_filter": (screen.state.news_filter as Dictionary).duplicate(true),
+		"news_article_id": int(screen.state.news_article_id),
+		"news_return": (screen.state.news_return as Dictionary).duplicate(true),
 		"query": str(screen.state.interest_query),
 		"sys": (screen.state.sys as Dictionary).duplicate(true),
 		"cup": str(screen.state.cup_focus),
@@ -75,6 +78,9 @@ static func restore(screen, entry: Dictionary) -> void:
 	screen.state.hub_filter = (entry.get("hub_filter", screen.state.hub_filter) as Dictionary).duplicate(true)
 	screen.state.hub_filter_date = str(entry.get("hub_filter_date", screen.state.hub_filter_date))
 	screen.state.hub_scroll = float(entry.get("hub_scroll", screen.state.hub_scroll))
+	screen.state.news_filter = (entry.get("news_filter", screen.state.news_filter) as Dictionary).duplicate(true)
+	screen.state.news_article_id = int(entry.get("news_article_id", screen.state.news_article_id))
+	screen.state.news_return = (entry.get("news_return", screen.state.news_return) as Dictionary).duplicate(true)
 	screen.state.interest_query = str(entry.get("query", ""))
 	screen.state.job_query = str(entry.get("job_query", screen.state.job_query))
 	screen.state.sys = (entry.get("sys", {}) as Dictionary).duplicate(true)

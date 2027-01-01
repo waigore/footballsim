@@ -76,7 +76,19 @@ static func deal(screen: Object) -> Dictionary:
 	}
 	view["can_act"] = LeagueDealSheet.can_show_strip(view)
 	view["briefing"] = MarketDealCopy.briefing(view)
+	view["news"] = _related_news(screen, deal_id, str(deal.get("war_id", "")))
 	return view
+
+
+static func _related_news(screen: Object, deal_id: String, war_id: String) -> Array:
+	var save = null
+	if screen.season != null:
+		save = screen.season.save
+	if save == null:
+		save = LeagueSave.current
+	if not (save is LeagueSave):
+		return []
+	return NewsQuery.for_deal(save, deal_id, war_id)
 
 
 static func _permit_preview(deal: Dictionary) -> Dictionary:

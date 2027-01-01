@@ -6,6 +6,8 @@ static var ROUTES := {
 	"back": func(screen: Object, _rest: String) -> bool:
 		screen.back()
 		return true,
+	"news": func(screen: Object, _rest: String) -> bool:
+		return news(screen),
 	"close": func(screen: Object, _rest: String) -> bool:
 		screen.close()
 		return true,
@@ -87,6 +89,27 @@ static func _intercept(screen: Object, id: String) -> bool:
 		answer_clear(screen, id)
 		return true
 	return screen.interest.click(id)
+
+
+static func news(screen: Object) -> bool:
+	if screen == null or not bool(screen.news_available):
+		return false
+	var top: Dictionary = screen.current()
+	var page := str(top.get("page", ""))
+	var entity_id := str(top.get("id", ""))
+	var kind := ""
+	if page == WikiModel.TEAM:
+		kind = "club"
+	elif page == WikiModel.PLAYER:
+		kind = "player"
+	elif page == WikiModel.LEAGUE or page == WikiModel.CUP:
+		kind = "competition"
+		if entity_id == "":
+			entity_id = PLCompetitions.default_id()
+	if kind == "" or entity_id == "":
+		return false
+	screen.news_requested.emit(kind, entity_id)
+	return true
 
 
 static func open_picker(screen: Object, rest: String) -> bool:

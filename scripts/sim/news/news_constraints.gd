@@ -3,7 +3,7 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["store", "copy"]
+const SCOPES := ["store", "copy", "gate"]
 const DOMAIN := "news"
 
 const ID_STORE := "C-NHUB-01"
@@ -13,6 +13,8 @@ const ID_FOLLOWED := "C-NHUB-04"
 const ID_COPY := "C-NHUB-05"
 const ID_TEXT := "C-NHUB-06"
 const ID_SAGA := "C-NHUB-07"
+const ID_GATE := "C-NHUB-08"
+const ID_READ := "C-NHUB-09"
 const BOTH_SIDES := ["signed", "forced", "war_resolved", "loan", "loan_converted",
 	"failed", "blocked", "war_blocked", "war_collapsed", "link_affiliation_formed",
 	"link_affiliation_ended", "link_pact_formed", "link_pact_ended"]
@@ -28,6 +30,10 @@ static func scan(scope: String, _ctx: Dictionary = {}) -> Dictionary:
 	var found: Array = []
 	if scope == "copy":
 		found.append_array(_copy())
+		return finish(DOMAIN, scope, found, assert_on_breach)
+	if scope == "gate":
+		found.append_array(NewsGateChecks.gate())
+		found.append_array(NewsGateChecks.read())
 		return finish(DOMAIN, scope, found, assert_on_breach)
 	found.append_array(_store())
 	found.append_array(_immutable())
@@ -138,35 +144,8 @@ static func _followed() -> Array:
 	var save := LeagueSave.current
 	if save == null or not save.ensure_open():
 		return found
-	var date := save.current_date()
-	var masks := {}
-	for raw in PLDatabase.rows(
-			"SELECT li.club_id AS club_id, COALESCE(al.transfers_mask, 63) AS transfers_mask "
-			+ "FROM league_interest li LEFT JOIN league_interest_alerts al "
-			+ "ON al.club_id = li.club_id;"):
-		var club: Dictionary = raw
-		masks[str(club.get("club_id", ""))] = int(club.get("transfers_mask", 63))
-	var players := {}
-	for raw in PLDatabase.rows("SELECT player_id FROM player_interest;"):
-		players[str((raw as Dictionary).get("player_id", ""))] = true
-	var expected := {}
-	for raw in PLDatabase.rows(
-			"SELECT a.id AS id, a.kind AS kind, e.entity_kind AS entity_kind, "
-			+ "e.entity_id AS entity_id FROM news_article a "
-			+ "JOIN news_article_entity e ON e.article_id = a.id "
-			+ "WHERE a.viewed = 0 AND a.date <= ?;", [date]):
-		var row: Dictionary = raw
-		var kind := str(row.get("kind", ""))
-		var linked := str(row.get("entity_kind", ""))
-		var entity_id := str(row.get("entity_id", ""))
-		var keep := false
-		if linked == "club" and masks.has(entity_id):
-			keep = LeagueInterestAlerts.allows_kind(int(masks[entity_id]), kind)
-		elif linked == "player" and players.has(entity_id):
-			keep = true
-		if keep:
-			expected[int(row.get("id", 0))] = true
-	var actual := NewsQuery.unread_followed_count(save, date)
+	var actual := NewsQuery.unread_followed_count(save, save.current_date())
+	var expected := NewsGateChecks.expected_followed(save, save.current_date())
 	if actual != expected.size():
 		found.append(breach(ID_FOLLOWED, "unread followed count %d differs from %d" % [
 			actual, expected.size()]))

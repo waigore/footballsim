@@ -61,6 +61,11 @@
       "router": "LeagueDoorRegistry"
     },
     {
+      "path": "scripts/ui/league_news_doors.gd",
+      "class_name": "LeagueNewsDoors",
+      "router": "LeagueDoorRegistry"
+    },
+    {
       "path": "scripts/ui/league_panel_doors.gd",
       "class_name": "LeaguePanelDoors",
       "router": "LeagueDoorRegistry"

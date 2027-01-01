@@ -13,8 +13,12 @@ signal player_interest_toggled(player_id: String)
 
 signal stat_hub_requested(metric: String, scope: String, position: String)
 
+
+signal news_requested(kind: String, id: String)
+
 var ui_scale := 1.0
 var stat_hub_available := false
+var news_available := false
 var search := SearchFocus.new()
 var touch := false:
 	set(value):

@@ -67,8 +67,14 @@ static func paint(screen: WikiScreen) -> void:
 		WikiInterest.show(view, follow["rect"], str(follow["text"]),
 			bool(follow["followed"]), (follow["rect"] as Rect2).has_point(screen.mouse), is_phone)
 		_door(screen, str(follow["id"]), follow["rect"])
+	var news_rect := _news_rect(screen, vp, back_rect, close_rect, follow, is_phone)
+	if news_rect.has_area():
+		view.button(news_rect, "NEWS", door_px, news_rect.has_point(screen.mouse), false)
+		_door(screen, "news", news_rect)
 	var reading_right: float = (follow["rect"] as Rect2).position.x - 12.0 if not follow.is_empty() \
 		else close_rect.position.x - 12.0
+	if news_rect.has_area():
+		reading_right = minf(reading_right, news_rect.position.x - 12.0)
 	if not is_phone:
 		var column_right: float = vp.x - ResponsiveGrid.MARGIN
 		_title_block(screen, view, 24.0, column_right, m, palette)
@@ -91,6 +97,22 @@ static func paint(screen: WikiScreen) -> void:
 	view.end()
 	if screen.search_layer != null:
 		screen.search.settle()
+
+
+static func _news_rect(screen: WikiScreen, vp: Vector2, back_rect: Rect2, close_rect: Rect2,
+		follow: Dictionary, compact: bool) -> Rect2:
+	if not bool(screen.news_available):
+		return Rect2()
+	var page := str(screen.current().get("page", ""))
+	if page != WikiModel.TEAM and page != WikiModel.PLAYER \
+			and page != WikiModel.LEAGUE and page != WikiModel.CUP:
+		return Rect2()
+	var w: float = 44.0 if compact else 72.0
+	var anchor: Rect2 = follow["rect"] if not follow.is_empty() else close_rect
+	var r := Rect2(anchor.position.x - w - 8.0, back_rect.position.y, w, back_rect.size.y)
+	if r.position.x < back_rect.end.x + 8.0 or r.end.x > vp.x:
+		return Rect2()
+	return r
 
 
 static func _cover_band(view: WikiChromeView, vp: Vector2, band: Rect2,

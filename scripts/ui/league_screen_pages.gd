@@ -28,6 +28,9 @@ func reset_hub_state() -> void:
 	screen.state.roundup = []
 	screen.state.report_back = screen.MODE_HUB
 	screen.state.stats_return = {}
+	LeagueNewsFilters.reset(screen.state)
+	screen.state.news_article_id = 0
+	screen.state.news_return = {}
 	LeagueReportActions.reset(screen)
 	screen.nav.clear()
 
@@ -42,6 +45,7 @@ func land_hub() -> void:
 		date = str(screen.season.save.current_date())
 	LeagueHubFilters.sync(screen.state, date)
 	screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
+	LeagueNewsBadge.apply(screen)
 	screen.refresh()
 
 
@@ -50,6 +54,7 @@ func open_season(target: LeagueSeason, show_podium: bool = false) -> void:
 	reset_hub_state()
 	screen.state.stats_return = {}
 	LeagueHubFilters.reset(screen.state)
+	LeagueNewsBadge.sync(screen)
 
 
 	screen.season_opened.emit(target)

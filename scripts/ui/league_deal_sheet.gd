@@ -33,6 +33,7 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 			_verbs(view), 4)
 		lane.y = y + ChromeRhythm.CLEAR
 	_compliance(items, lane, view, touch)
+	LeagueMarketNewsRows.append(items, lane, view, row_h)
 	var state := str(view.get("state", ""))
 	var window_open := bool((view.get("window", {}) as Dictionary).get("open", false))
 	if not can_show_strip(view) and state != MarketDealRecords.SIGNED and not window_open:

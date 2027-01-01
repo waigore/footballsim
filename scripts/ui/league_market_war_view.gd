@@ -73,6 +73,7 @@ static func war(screen: Object) -> Dictionary:
 			if state == MarketWars.SETTLED else "",
 		"deal_id": deal_id, "can_open_deal": deal_id != "",
 		"timeline": MarketWarView.timeline(events),
+		"news": _related_news(screen, war_id),
 		"player_id": player, "player_name": shown_name,
 		"seller_id": seller, "seller_name": LeagueMarketView.club_name(seller),
 		"seller_country": EntityLabel.club_country(seller),
@@ -84,6 +85,17 @@ static func war(screen: Object) -> Dictionary:
 		"more": bool(screen.state.war_more),
 		"notice": LeagueMarketNotice.current(screen, LeagueMarketView.date(screen)),
 	}
+
+
+static func _related_news(screen: Object, war_id: String) -> Array:
+	var save = null
+	if screen.season != null:
+		save = screen.season.save
+	if save == null:
+		save = LeagueSave.current
+	if not (save is LeagueSave):
+		return []
+	return NewsQuery.for_war(save, war_id)
 
 
 static func _winning_bid(rows: Array, war: Dictionary) -> Dictionary:

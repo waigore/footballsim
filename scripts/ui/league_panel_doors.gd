@@ -4,6 +4,7 @@ extends RefCounted
 
 static var ROUTES := {
 	"panel": func(screen: Object, _rest: String) -> bool:
+		LeagueNewsBadge.sync(screen)
 		screen.panel.open()
 		screen.overlay.queue_redraw()
 		return true,
@@ -95,6 +96,9 @@ static func nav(screen, pose: String) -> void:
 		LeagueDoors.go(screen, LeagueScreen.MODE_STATS)
 	elif pose == "transfers":
 		LeagueDoors.go(screen, LeagueScreen.MODE_TRANSFERS)
+	elif pose == "news":
+		LeagueNewsDoors.open_hub(screen, {})
+		return
 	elif pose == "jobs":
 		LeagueDoors.go(screen, LeagueScreen.MODE_JOBS)
 	screen.refresh()

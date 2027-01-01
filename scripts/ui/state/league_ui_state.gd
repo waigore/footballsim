@@ -55,6 +55,11 @@ var war_rationale := ""
 var loan_pick := ""
 var market_notice := ""
 var market_notice_day := ""
+var news_filter := {"lens": "world", "category": "", "competition_id": "", "club_id": "",
+	"player_id": "", "pick": "", "query": ""}
+var news_article_id := 0
+var news_unread := 0
+var news_return := {}
 
 
 func clear_market() -> void:

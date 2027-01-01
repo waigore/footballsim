@@ -976,8 +976,10 @@ func test_finish_auto_routes_the_stop_kinds() -> void:
 	screen.mode = LeagueScreen.MODE_HUB
 	screen.refresh()
 	LeagueSeasonDoors.finish_auto(screen, _result_job({"stop": "news"}))
-	assert_eq(screen.mode, LeagueScreen.MODE_INTEREST_NEWS,
+	assert_eq(screen.mode, LeagueScreen.MODE_NEWS_HUB,
 		"the news stop landed elsewhere")
+	assert_eq(str(screen.state.news_filter["lens"]), "following",
+		"the news stop lost the following filter")
 	LeagueSeasonDoors.finish_auto(screen, _result_job({"stop": "stopped",
 		"end": str(season.save.current_date())}))
 	assert_true(str(screen.state.advance_notice).begins_with("STOPPED AT"),

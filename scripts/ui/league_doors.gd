@@ -78,6 +78,16 @@ static func _typed(screen, code: int, ch: String = "") -> bool:
 	if screen.mode == screen.MODE_JOB_PICK:
 		return _type_query(screen, "job_query", code, ch)
 
+	if screen.mode == LeagueScreen.MODE_NEWS_HUB \
+			and str(screen.state.news_filter.get("pick", "")) != "":
+		var query := str(screen.state.news_filter.get("query", ""))
+		var typed: Array = LeagueTextField.type_name(query, code)
+		if not bool(typed[0]):
+			return false
+		screen.state.news_filter["query"] = str(typed[1]).to_lower()
+		screen.refresh()
+		return true
+
 	if screen.mode == LeagueScreen.MODE_STATS:
 		var tab := str(screen.state.stats_filter.get("tab", "matchdays"))
 		var key := "query" if tab == "clubs" or tab == "players" else "team"
@@ -225,6 +235,16 @@ static func back(screen) -> void:
 			and not screen.state.stats_return.is_empty():
 		LeagueStatsActions.leave_to_wiki(screen)
 		return
+	if screen.mode == LeagueScreen.MODE_NEWS_HUB \
+			and str(screen.state.news_filter.get("pick", "")) != "":
+		screen.state.news_filter["pick"] = ""
+		screen.state.news_filter["query"] = ""
+		screen.refresh()
+		return
+	if (screen.mode == LeagueScreen.MODE_NEWS_HUB or screen.mode == LeagueScreen.MODE_NEWS_ARTICLE) \
+			and screen.nav.is_empty() and not (screen.state.news_return as Dictionary).is_empty():
+		LeagueNewsDoors.leave_to_wiki(screen)
+		return
 	if screen.nav.is_empty():
 		return
 	var entry: Dictionary = screen.nav.pop()
@@ -242,6 +262,12 @@ static func can_back(screen) -> bool:
 		return true
 	if screen.mode == LeagueScreen.MODE_STATS and screen.nav.is_empty() \
 			and not screen.state.stats_return.is_empty():
+		return true
+	if screen.mode == LeagueScreen.MODE_NEWS_HUB \
+			and str(screen.state.news_filter.get("pick", "")) != "":
+		return true
+	if (screen.mode == LeagueScreen.MODE_NEWS_HUB or screen.mode == LeagueScreen.MODE_NEWS_ARTICLE) \
+			and screen.nav.is_empty() and not (screen.state.news_return as Dictionary).is_empty():
 		return true
 	return not screen.nav.is_empty()
 

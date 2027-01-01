@@ -15,5 +15,6 @@ assets/ui/league/stats.png
 assets/ui/league/system.png
 assets/ui/league/cups.png
 assets/ui/league/transfers.png
+assets/ui/league/news.png
 assets/icons/league/jobs.png
 assets/icons/league/pulse.png

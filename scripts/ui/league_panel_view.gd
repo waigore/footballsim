@@ -193,11 +193,19 @@ func _show_drawer(vp: Vector2, panel: LeaguePanel, active_pose: String) -> void:
 		icon.texture = _icon(str(item["icon"]))
 		icon.modulate = UiTheme.color(&"gold") if on else UiTheme.color(&"soft")
 		var label: Label = row["label"]
+		var badge: Label = row["badge"]
+		var badge_text: String = LeagueNewsBadge.text(panel.news_unread) \
+			if str(item["id"]) == "nav:news" else ""
 		label.position = Vector2(50.0, 0.0)
-		label.size = Vector2(maxf(r.size.x - 58.0, 0.0), r.size.y)
+		label.size = Vector2(maxf(r.size.x - (58.0 if badge_text == "" else 98.0), 0.0),
+			r.size.y)
 		label.text = str(item["label"])
 		label.add_theme_color_override("font_color",
 			UiTheme.color(&"text") if on else UiTheme.color(&"soft"))
+		badge.visible = badge_text != ""
+		badge.position = Vector2(maxf(r.size.x - 46.0, 0.0), 0.0)
+		badge.size = Vector2(34.0, r.size.y)
+		badge.text = badge_text
 	for i in range(list.size(), _rows.size()):
 		(_rows[i]["panel"] as Control).visible = false
 
@@ -226,8 +234,19 @@ func _row(index: int) -> Dictionary:
 		label.add_theme_font_override("font", UiTheme.bold())
 		label.add_theme_font_size_override("font_size", 12)
 		panel_node.add_child(label)
+		var badge := Label.new()
+		badge.name = "Badge"
+		badge.visible = false
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		badge.clip_text = true
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UiTypography.apply(badge, &"label")
+		badge.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+		panel_node.add_child(badge)
 		add_child(panel_node)
-		_rows.append({"panel": panel_node, "accent": accent, "icon": icon, "label": label})
+		_rows.append({"panel": panel_node, "accent": accent, "icon": icon, "label": label,
+			"badge": badge})
 	return _rows[index]
 
 

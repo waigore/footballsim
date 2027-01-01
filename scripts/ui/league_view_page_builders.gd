@@ -88,3 +88,13 @@ static func cup_draw(screen: Object) -> Dictionary:
 	drawn["shown"] = int((screen.state.draw_state as Dictionary).get("shown", 0))
 	drawn["touch"] = bool(screen.touch)
 	return drawn
+
+
+static func news_hub(screen: Object) -> Dictionary:
+	var ctx := LeagueViewBuilders.context(screen)
+	return LeagueNewsHubView.build(screen, screen.state, ctx["season"])
+
+
+static func news_article(screen: Object) -> Dictionary:
+	var ctx := LeagueViewBuilders.context(screen)
+	return LeagueNewsArticleView.build(screen, screen.state, ctx["season"])

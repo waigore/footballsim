@@ -230,8 +230,56 @@ func open_stat_hub_from_wiki(metric: String, scope: String, position: String) ->
 	screen.refresh()
 
 
+func open_news_from_wiki(kind: String, entity_id: String) -> void:
+	if screen == null or layer == null:
+		return
+	var wiki = menu_port.wiki()
+	if wiki == null or wiki.screen == null or not bool(wiki.from_league):
+		return
+	if kind == "" or entity_id == "":
+		return
+	if screen.state.news_return.is_empty():
+		screen.state.news_return = {"mode": screen.mode,
+			"nav": screen.nav.entries.duplicate(true)}
+	screen.nav.clear()
+	screen.mode = LeagueScreen.MODE_NEWS_HUB
+	LeagueNewsFilters.reset(screen.state)
+	var filter: Dictionary = screen.state.news_filter
+	if kind == "club":
+		filter["club_id"] = entity_id
+	elif kind == "player":
+		filter["player_id"] = entity_id
+	elif kind == "competition":
+		filter["competition_id"] = entity_id
+	screen.state.news_filter = filter
+	screen.state.news_article_id = 0
+	if wiki.layer != null:
+		wiki.layer.visible = false
+	layer.visible = true
+	var scale := port.chrome_scale()
+	layer.transform = Transform2D.IDENTITY.scaled(Vector2(scale, scale))
+	screen.ui_scale = scale
+	screen.touch = port.touch()
+	screen.visible = true
+	screen.refresh()
+
+
 func _on_wiki_return_requested() -> void:
-	if screen == null or screen.state.stats_return.is_empty():
+	if screen == null:
+		return
+	if not screen.state.news_return.is_empty():
+		var news: Dictionary = screen.state.news_return
+		screen.state.news_return = {}
+		screen.mode = str(news.get("mode", screen.MODE_HUB))
+		screen.nav.entries = (news.get("nav", []) as Array).duplicate(true)
+		var wiki_news = menu_port.wiki()
+		if wiki_news != null and wiki_news.is_open() and bool(wiki_news.from_league):
+			layer.visible = false
+			wiki_news.reveal_from_stat_hub()
+			return
+		screen.refresh()
+		return
+	if screen.state.stats_return.is_empty():
 		return
 	var back: Dictionary = screen.state.stats_return
 	screen.state.stats_return = {}

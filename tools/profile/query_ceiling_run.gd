@@ -145,6 +145,13 @@ func _prepare_league(mode: String) -> void:
 		screen.job_id = _job_id()
 	elif mode == LeagueScreen.MODE_JOB_PICK:
 		screen.job_pick_club = _job_club()
+	elif mode == LeagueScreen.MODE_NEWS_HUB:
+		LeagueNewsFilters.reset(screen.state)
+		screen.state.news_article_id = 0
+	elif mode == LeagueScreen.MODE_NEWS_ARTICLE:
+		var row: Dictionary = PLDatabase.row(
+			"SELECT id FROM news_article ORDER BY id DESC LIMIT 1;")
+		screen.state.news_article_id = int(str(row.get("id", "0")))
 
 
 func _sweep_wiki() -> void:
