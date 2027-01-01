@@ -10,7 +10,7 @@ const GREEK_LEAGUES := ["GSL", "GSL2"]
 
 static func ids(save: LeagueSave) -> Array:
 	var out := LeagueCup.active_ids(save)
-	if not LeagueCup.cups_enabled(save):
+	if not LeagueCup.cups_enabled(save) and not (save != null and save.is_world()):
 		return out
 	_attach(out, save, "Scotland", SCOTTISH_LEAGUES, SCOTTISH)
 	_attach(out, save, "Greece", GREEK_LEAGUES, GREEK)
@@ -22,7 +22,14 @@ static func ids(save: LeagueSave) -> Array:
 
 static func sourced(save: LeagueSave) -> Array:
 	var out: Array = []
-	if not LeagueCup.cups_enabled(save):
+	var world := save != null and save.is_world()
+	if not LeagueCup.cups_enabled(save) and not world:
+		return out
+	if world:
+		for row in PLRepository.shared().cups():
+			var sourced_id := str(row.get("id", ""))
+			if CupEntrantSources.owns(sourced_id):
+				out.append(sourced_id)
 		return out
 	var full := save.full_actives()
 	for row in PLRepository.shared().cups():
