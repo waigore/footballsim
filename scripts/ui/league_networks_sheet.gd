@@ -91,16 +91,16 @@ func _links(items: Array, lane: SheetLane, vp: Vector2, view: Dictionary,
 
 
 static func _needs_wrap(link: Dictionary, cell_w: float) -> bool:
-	var medium := UiTheme.medium()
-	var kind_w := ChromeRhythm.width(medium, str(link.get("kind_label", "")), 9)
-	var terms_w := ChromeRhythm.width(medium, str(link.get("terms", "")), 9)
+	var sub_font: Font = UiTypography.font(&"caption")
+	var kind_w := ChromeRhythm.width(sub_font, str(link.get("kind_label", "")), &"caption")
+	var terms_w := ChromeRhythm.width(sub_font, str(link.get("terms", "")), &"caption")
 	var room := cell_w - ChromeRhythm.INSET_X * 2.0 - ChromeRhythm.CLEAR * 2.0
 	return kind_w + terms_w > room
 
 
 static func _link_height(narrow: bool, touch: bool) -> float:
-	var main_box: float = ChromeRhythm.box_h(UiTheme.bold(), 12)
-	var sub_box: float = ChromeRhythm.box_h(UiTheme.medium(), 9)
+	var main_box: float = ChromeRhythm.box_h(UiTypography.font(&"meta"), &"meta")
+	var sub_box: float = ChromeRhythm.box_h(UiTypography.font(&"caption"), &"caption")
 	var lines: float = 2.0 if narrow else 1.0
 	var span: float = main_box + ChromeRhythm.CLEAR + sub_box * lines
 	var floor_h: float = LINK_H_NARROW if narrow else LINK_H
@@ -110,13 +110,13 @@ static func _link_height(narrow: bool, touch: bool) -> float:
 func _club_hits(items: Array, box: Rect2, link: Dictionary, touch: bool) -> void:
 	var parent_id := str(link.get("parent_id", ""))
 	var feeder_id := str(link.get("feeder_id", ""))
-	var bold := UiTheme.bold()
+	var label_font: Font = UiTypography.font(&"meta")
 	var parent_text := str(link.get("parent_name", "")).to_upper()
 	var feeder_text := str(link.get("feeder_name", "")).to_upper()
 	var arrow := " → "
 	var x0 := box.position.x + ChromeRhythm.INSET_X
-	var parent_w := ChromeRhythm.width(bold, parent_text, 12)
-	var arrow_w := ChromeRhythm.width(bold, arrow, 12)
+	var parent_w := ChromeRhythm.width(label_font, parent_text, &"meta")
+	var arrow_w := ChromeRhythm.width(label_font, arrow, &"meta")
 	var feeder_x := x0 + parent_w + arrow_w
 	var right_edge := box.position.x + box.size.x - ChromeRhythm.INSET_X
 	var hit_h := 44.0 if touch else maxf(box.size.y - 8.0, 1.0)
@@ -129,7 +129,7 @@ func _club_hits(items: Array, box: Rect2, link: Dictionary, touch: bool) -> void
 			"rect": Rect2(x0, y, width, hit_h)})
 	if feeder_id != "":
 		var start_x := minf(feeder_x, maxf(right_edge - 1.0, x0))
-		var width := minf(maxf(ChromeRhythm.width(bold, feeder_text, 12), MIN_HIT_W),
+		var width := minf(maxf(ChromeRhythm.width(label_font, feeder_text, &"meta"), MIN_HIT_W),
 			maxf(right_edge - start_x, 1.0))
 		items.append({"id": "club:" + feeder_id, "kind": "",
 			"rect": Rect2(start_x, y, width, hit_h)})
