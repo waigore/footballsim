@@ -47,7 +47,7 @@ static func teardown() -> void:
 
 static func _create(name: String, comps: Array, cups: bool = false, countries: Array = [],
 		placements: Array = [], selections: Array = [], seed: int = SEED):
-	return LeagueSeasonBoot.create(name, "generated", "", seed, comps, cups, countries,
+	return TestWorldCache.open(name, "generated", "", seed, comps, cups, countries,
 		false, false, "", placements, false, selections)
 
 
@@ -93,7 +93,7 @@ static func attached_case() -> Dictionary:
 static func standalone_case() -> Dictionary:
 	var out := {"created": false, "error": ""}
 	var doc: Dictionary = example.duplicate(true)
-	doc["id"] = CustomClubSchema.new_uuid()
+	doc["id"] = CustomCompetitionDefaults.uuid_from("custom-competition-fixture|standalone")
 	doc["identity"]["name"] = "Border Sunday"
 	doc["identity"]["short"] = "Border Sunday"
 	doc["identity"]["code"] = "BSD"
@@ -134,7 +134,7 @@ static func standalone_case() -> Dictionary:
 static func zones_case() -> Dictionary:
 	var out := {"created": false, "error": ""}
 	var doc: Dictionary = example.duplicate(true)
-	doc["id"] = CustomClubSchema.new_uuid()
+	doc["id"] = CustomCompetitionDefaults.uuid_from("custom-competition-fixture|zones")
 	doc["identity"]["name"] = "Border Regional"
 	doc["identity"]["short"] = "Border Regional"
 	doc["identity"]["code"] = "BRG"
@@ -168,11 +168,11 @@ static func zones_case() -> Dictionary:
 
 static func cups_case() -> Dictionary:
 	var out := {"created": false, "error": ""}
-	var cup := CustomCompetitionDefaults.blank("cup", 700, "England")
-	cup["id"] = CustomClubSchema.new_uuid()
+	var cup := CustomCompetitionDefaults.blank("cup", 700, "England",
+		CustomCompetitionDefaults.uuid_from("custom-competition-fixture|cup"))
 	var cup_id := _write_doc(cup)
-	var sup := CustomCompetitionDefaults.blank("supercup", 701, "England")
-	sup["id"] = CustomClubSchema.new_uuid()
+	var sup := CustomCompetitionDefaults.blank("supercup", 701, "England",
+		CustomCompetitionDefaults.uuid_from("custom-competition-fixture|supercup"))
 	var sup_id := _write_doc(sup)
 	if cup_id == "" or sup_id == "":
 		out["error"] = "the cup files did not write"
@@ -215,7 +215,7 @@ static func replacement_case() -> Dictionary:
 	var out := {"created": false, "error": ""}
 	var rep := CustomCompetitionTemplates.from_competition("SB",
 		{"mode": "replace_tier", "replaces": "SB"}, 900)
-	rep["id"] = CustomClubSchema.new_uuid()
+	rep["id"] = CustomCompetitionDefaults.uuid_from("custom-competition-fixture|replacement")
 	rep["identity"]["name"] = "Serie B Custom"
 	rep["identity"]["short"] = "Serie B Custom"
 	rep["identity"]["code"] = "SBC"
@@ -317,7 +317,7 @@ static func rollover_case() -> Dictionary:
 static func invalid_cases() -> Dictionary:
 	var out := {}
 	var twin := example.duplicate(true)
-	twin["id"] = CustomClubSchema.new_uuid()
+	twin["id"] = CustomCompetitionDefaults.uuid_from("custom-competition-fixture|twin")
 	twin["identity"]["name"] = "Border Twin"
 	twin["identity"]["code"] = "BDT"
 	twin["participants"][0] = {"kind": "inline_club",
@@ -329,7 +329,7 @@ static func invalid_cases() -> Dictionary:
 	out["twin_failed"] = job.failed
 	out["twin_error"] = str(job.error)
 	var claimant: Dictionary = example.duplicate(true)
-	claimant["id"] = CustomClubSchema.new_uuid()
+	claimant["id"] = CustomCompetitionDefaults.uuid_from("custom-competition-fixture|claimant")
 	claimant["identity"]["name"] = "Claim League"
 	claimant["identity"]["code"] = "CLM"
 	claimant["participants"][0] = {"kind": "inline_club",

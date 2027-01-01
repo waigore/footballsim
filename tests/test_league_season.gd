@@ -965,12 +965,10 @@ func test_a_new_world_save_runs_all_64_leagues_full_first() -> void:
 	TestScratch.save_dir = SAVE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var job := LeagueSeasonBoot.begin_create("World Save", "generated", "", SEED,
+	var world: Variant = TestWorldCache.open("World Save", "generated", "", SEED,
 		["CH"], false, [], true, false, "europe", [], false, [], true)
-	var made: Variant = job.run_to_end()
-	assert_false(job.failed, "the world creation failed: %s" % job.error)
-	var world = made
-	assert_not_null(world, "the world creation returned no season")
+	assert_not_null(world,
+		"the world creation returned no season: %s" % LeagueSave.last_error)
 	if world == null:
 		return
 	var save = world.save
@@ -1028,13 +1026,11 @@ func test_a_world_save_refuses_zero_full_leagues() -> void:
 func test_a_world_save_marks_installed_custom_leagues_full() -> void:
 	TestCustomCompetitionFixture.setup()
 	var example_id := str(TestCustomCompetitionFixture.example["id"])
-	var job := LeagueSeasonBoot.begin_create("World Custom", "generated", "",
+	var world: Variant = TestWorldCache.open("World Custom", "generated", "",
 		TestCustomCompetitionFixture.SEED, ["PL"], false, [], true, false, "europe",
 		[], false, [example_id], true)
-	var made: Variant = job.run_to_end()
-	assert_false(job.failed, "the custom world creation failed: %s" % job.error)
-	var world = made
-	assert_not_null(world, "the custom world creation returned no season")
+	assert_not_null(world,
+		"the custom world creation returned no season: %s" % LeagueSave.last_error)
 	if world != null:
 		var save = world.save
 		var custom_id := TestCustomCompetitionFixture.custom_id
