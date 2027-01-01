@@ -813,15 +813,16 @@ jobs:
           godot --headless --path . --script res://tools/e2e/ui_playtest.gd \
             -- --viewport=phone_portrait --screens="${AFFECTED}" --diff-local
 
-      - name: Upload UX audit artifacts
-        if: always() && needs.changes.outputs.ui == 'true'
+      - name: Upload UX layout audit failures
+        if: failure() && !cancelled() && needs.changes.outputs.ui == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: ux-vlm-shots
+          name: ux-vlm-layout-failures
           path: |
-            shots/ux_vlm/
-            .gd-tools/layout-audit*.json
+            .gd-tools/layout-audit.json
+            .gd-tools/layout-audit-phone_portrait.json
             .gd-tools/layout-audit-crops/
+            .gd-tools/ui-playtest-failures.json
           if-no-files-found: ignore
 
   push-main-alert:
