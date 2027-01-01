@@ -110,11 +110,17 @@ static func geometry(vp: Vector2, touch: bool, offers_skip := true,
 
 static func head_lead(vp: Vector2, touch: bool, top: float) -> float:
 	var doors_end: float = maxf(kick_rect(vp, touch).end.y, LeagueExtra.back_rect(touch).end.y)
-	return maxf(26.0, doors_end + 1.0 + club_door_h(touch) - top)
+	var clear: float = maxf(doors_end, HEADER - 8.0) + 1.0
+	return maxf(26.0, clear + club_door_h(touch) - top)
 
 
 static func club_door_h(touch: bool) -> float:
-	return UiChrome.tap_h(26.0, touch)
+	var px: int = UiTypography.pair(&"section", &"label").x
+	var box: Vector2 = EntityLabel.heading_flag_size(float(px))
+	var font: Font = UiTypography.font(&"section")
+	var text_h: float = font.get_height(px) if font != null else float(px) * 1.4
+	var band: float = maxf(26.0, maxf(box.y, text_h) + 2.0)
+	return UiChrome.tap_h(band, touch)
 
 
 static func wrap_text(text: String, width: float, max_lines: int, px: int) -> Array:

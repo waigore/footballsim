@@ -877,18 +877,90 @@ func test_the_named_youth_constants_drive_youth_potential() -> void:
 	assert_eq(DevelopmentSeed.YOUTH_GAP_JITTER, 4.0, "YOUTH_GAP_JITTER")
 	assert_eq(DevelopmentSeed.WONDERKID_ODDS, 25, "WONDERKID_ODDS")
 	assert_eq(DevelopmentSeed.WONDERKID_BONUS, 6, "WONDERKID_BONUS")
+	assert_eq(DevelopmentSeed.YOUTH_CORE_BASE, 7.0, "YOUTH_CORE_BASE")
+	assert_eq(DevelopmentSeed.YOUTH_CORE_SPAN, 6.0, "YOUTH_CORE_SPAN")
+	assert_eq(DevelopmentSeed.YOUTH_CORE_JITTER, 4.0, "YOUTH_CORE_JITTER")
+	assert_eq(DevelopmentSeed.YOUTH_COMPRESS_ABOVE, 62.0, "YOUTH_COMPRESS_ABOVE")
+	assert_eq(DevelopmentSeed.YOUTH_COMPRESS_RATE, 0.35, "YOUTH_COMPRESS_RATE")
 	for seed_value in range(40):
 		var player_id := "P-%03d" % seed_value
-		var room := clampf(float(3 + 3 - 2) / 8.0, 0.0, 1.0)
-		var base := DevelopmentSeed.YOUTH_GAP_BASE + room * DevelopmentSeed.YOUTH_GAP_SPAN
-		var gap := int(round(base
-			+ MarketSeed.unit(seed_value, "youth_potential|" + player_id, 117)
-			* DevelopmentSeed.YOUTH_GAP_JITTER))
-		if MarketSeed.mix(seed_value, "wonderkid|" + player_id, 119) \
-				% DevelopmentSeed.WONDERKID_ODDS == 0:
-			gap += DevelopmentSeed.WONDERKID_BONUS
-		assert_eq(DevelopmentSeed.youth_potential(50, 3, 3, seed_value, player_id),
-			clampi(50 + gap, 50, FCRatings.MAX), "youth potential at seed %d drifted" % seed_value)
+		for grades in [[1, 1], [3, 3], [5, 5]]:
+			var facilities := int(grades[0])
+			var coaching := int(grades[1])
+			var grade := clampf(float(facilities + coaching - 2) / 8.0, 0.0, 1.0)
+			var core := (float(MarketSeed.mix(seed_value, player_id, 141) % 10000)
+				+ float(MarketSeed.mix(seed_value, player_id + "|b", 143) % 10000)) / 20000.0
+			var ovr := 48 + (seed_value % 25)
+			for nationality in ["", "Brazil"]:
+				var tilt := DevelopmentSeed.youth_nation_tilt(nationality)
+				var core_pot := float(ovr) + maxf(3.0, 7.0 + 6.0 * grade + 4.0 * core
+					- maxf(0.0, (float(ovr) - 62.0) * 0.35))
+				var weight := (0.30 + 0.70 * grade) * float(tilt["tail"])
+				var roll := float(MarketSeed.mix(seed_value, player_id + "|rr", 145) % 10000) / 10000.0
+				var unit := float(MarketSeed.mix(seed_value, player_id + "|sss", 147) % 10000) / 10000.0
+				if roll < 0.006 * weight:
+					core_pot = maxf(core_pot + 12.0, 84.0 + 11.0 * grade + 4.5 * unit)
+				elif roll < 0.036 * weight:
+					core_pot = maxf(core_pot + 8.0, 79.0 + 10.0 * grade + 5.0 * unit)
+				elif roll < 0.146 * weight:
+					core_pot += 5.0 + 4.0 * unit
+				var expected := clampi(roundi(core_pot + float(tilt["points"])), ovr, FCRatings.MAX)
+				assert_eq(DevelopmentSeed.youth_potential(ovr, facilities, coaching, seed_value,
+					player_id, nationality), expected,
+					"youth potential at seed %d %d+%d %s drifted" % [seed_value, facilities, coaching, nationality])
+
+
+func test_the_youth_potential_outlook_matches_the_grade_ladder() -> void:
+	var low := DevelopmentSeed.youth_potential_outlook(1, 1)
+	assert_almost_eq(float(low["base"]), 7.0, 0.000001, "1+1 base")
+	assert_eq(int(low["low"]), 7, "1+1 low")
+	assert_eq(int(low["high"]), 11, "1+1 high")
+	assert_almost_eq(float(low["elite_pct"]), 1.08, 0.0001, "1+1 elite share")
+	var mid := DevelopmentSeed.youth_potential_outlook(3, 3)
+	assert_almost_eq(float(mid["base"]), 10.0, 0.000001, "3+3 base")
+	assert_eq(int(mid["low"]), 10, "3+3 low")
+	assert_eq(int(mid["high"]), 14, "3+3 high")
+	assert_almost_eq(float(mid["elite_pct"]), 2.34, 0.0001, "3+3 elite share")
+	var top := DevelopmentSeed.youth_potential_outlook(5, 5)
+	assert_almost_eq(float(top["base"]), 13.0, 0.000001, "5+5 base")
+	assert_eq(int(top["low"]), 13, "5+5 low")
+	assert_eq(int(top["high"]), 17, "5+5 high")
+	assert_almost_eq(float(top["elite_pct"]), 3.6, 0.0001, "5+5 elite share")
+
+
+func test_youth_potential_tails_and_nation_tilt_are_reachable() -> void:
+	var reached_95 := false
+	var reached_99 := false
+	var below_80 := false
+	var neutral_total := 0
+	var brazil_total := 0
+	var samples := 0
+	for seed_value in range(1, 61):
+		for i in range(24):
+			var player_id := "T%d-%03d" % [seed_value, i]
+			var pot := DevelopmentSeed.youth_potential(66, 5, 5, seed_value, player_id)
+			if pot >= 95:
+				reached_95 = true
+			if pot >= 99:
+				reached_99 = true
+			neutral_total += DevelopmentSeed.youth_potential(60, 4, 4, seed_value, player_id)
+			brazil_total += DevelopmentSeed.youth_potential(60, 4, 4, seed_value, player_id, "Brazil")
+			if DevelopmentSeed.youth_potential(48, 1, 1, seed_value, player_id, "Brazil") < 80:
+				below_80 = true
+			samples += 1
+	assert_true(reached_95, "the generational 95+ tail never surfaced")
+	assert_true(reached_99, "the 99 ceiling never surfaced")
+	assert_true(below_80, "Brazilian youth hit an 80+ hard floor")
+	assert_gt(brazil_total, neutral_total, "Brazil did not lift above neutral")
+	assert_lte(brazil_total - neutral_total, samples * 6, "Brazil lifted far too steeply")
+	assert_eq(float((DevelopmentSeed.youth_nation_tilt("Brazil") as Dictionary)["points"]), 3.0,
+		"Brazil tilt points")
+	assert_eq(float((DevelopmentSeed.youth_nation_tilt("Paraguay") as Dictionary)["points"]), 1.0,
+		"Paraguay tilt points")
+	assert_eq(float((DevelopmentSeed.youth_nation_tilt("England") as Dictionary)["points"]), 0.0,
+		"neutral tilt points")
+	assert_eq(float((DevelopmentSeed.youth_nation_tilt("Brazil") as Dictionary)["tail"]), 1.35,
+		"Brazil tail multiplier")
 
 
 func test_mentor_eligibility_excludes_self_and_uses_the_seven_groups() -> void:

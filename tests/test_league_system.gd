@@ -323,6 +323,14 @@ func _nation(nations: Array, country: String) -> Dictionary:
 	return {}
 
 
+func _nation_title(items: Array, country: String) -> Dictionary:
+	for raw in items:
+		var item: Dictionary = raw
+		if str(item.get("kind", "")) == "nation" and str(item.get("country", "")) == country:
+			return item
+	return {}
+
+
 func _row_item(items: Array, id: String) -> Dictionary:
 	for raw in items:
 		if str((raw as Dictionary).get("id", "")) == id:
@@ -443,6 +451,31 @@ func test_detail_region_fold_and_floor_keyboard() -> void:
 	assert_true(scr.key(KEY_ESCAPE), "Esc was not claimed by the open floor list")
 	assert_eq(str(scr.current_view()["floor_open"]), "",
 		"Esc did not close the floor list")
+	scr.click("back")
+	LeagueBusy.run_to_end(scr)
+	assert_eq(scr.mode, LeagueModes.MODE_HUB, "BACK did not return to the hub")
+	_leave()
+
+
+func test_detail_nation_cards_carry_flags_and_drop_to_codes_when_narrow() -> void:
+	_detail_season("detail_nation_label")
+	var scr: Control = screen()
+	assert_true(LeagueDetailDoors.open(scr), "the detail screen did not open")
+	var view: Dictionary = scr.current_view()
+	var items: Array = scr.sheets.detail.layout(scr.design_vp(), view)
+	var england := _nation_title(items, "England")
+	assert_false(england.is_empty(), "the detail card lost its nation title")
+	assert_eq(str(england.get("label", "")), "ENGLAND", "a wide detail card lost its full name")
+	assert_false(bool(england.get("compact", true)), "a wide detail card dropped to its code")
+	assert_not_null(england.get("flag"), "a wide detail card lost its flag")
+	var floor_item := _row_item(items, "detail:floor:England")
+	assert_false(floor_item.has("flag"), "the detail floor select kept its own flag")
+	var compact_items: Array = scr.sheets.detail.layout(Vector2(411, 914), view)
+	var compact := _nation_title(compact_items, "England")
+	assert_eq(str(compact.get("label", "")), "ENG", "a narrow detail card lost its code")
+	assert_true(bool(compact.get("compact", false)),
+		"a narrow detail card was not marked compact")
+	assert_not_null(compact.get("flag"), "a narrow detail card lost its flag")
 	scr.click("back")
 	LeagueBusy.run_to_end(scr)
 	assert_eq(scr.mode, LeagueModes.MODE_HUB, "BACK did not return to the hub")

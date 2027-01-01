@@ -417,6 +417,55 @@ func test_a_sealed_view_keeps_permit_and_cup_tied_warnings() -> void:
 	assert_true(seen.has("club"), "Details did not reveal the passes")
 
 
+func test_market_sheet_rows_are_frameless_except_plate_callouts() -> void:
+	var view := {
+		"empty": false, "deal_id": "deal:style:1", "deal": {}, "player_id": "P-1",
+		"player_name": "Ada", "from_name": "Arsenal", "to_name": "Chelsea",
+		"from_id": "ENG-ARS1", "to_id": "ENG-CHE1", "from_country": "ENG",
+		"to_country": "ENG", "fee_text": "£5.0M", "wage_text": "£20K/WK",
+		"agent_text": "£0", "bonus_text": "£0", "sell_on_text": "0%", "years": 3,
+		"date": DATE, "state": "signed", "reason": "", "clears_on": "", "details": true,
+		"trail": true, "touch": false, "can_act": false, "window": {"open": true},
+		"timeline": [{"date": DATE, "state": "signed", "reason": ""}],
+		"checks": [
+			{"name": "club", "ok": true, "code": "ok", "detail": "sealed", "warning": false},
+			{"name": "permit", "ok": true, "code": "permit", "warning": true,
+				"detail": "SIGNS UNREGISTERED · PERMIT 50 / 72"},
+			{"name": "cash", "ok": false, "code": "not_at_club", "detail": ""},
+		],
+	}
+	for fixture in [[Vector2(1600, 900), false], [Vector2(1280, 720), false],
+			[Vector2(913, 411), true], [Vector2(411, 914), true]]:
+		var vp: Vector2 = fixture[0]
+		view["touch"] = bool(fixture[1])
+		var sheet := LeagueDealSheet.new()
+		var items: Array = sheet.layout(vp, view)
+		sheet.settle(items, vp)
+		var seen := {}
+		for child in sheet.body_board().get_children():
+			if not (child is SheetRow) or not (child as Control).visible:
+				continue
+			var row := child as SheetRow
+			var left := (row.get_node("Left") as Label).text
+			var box := row.get_theme_stylebox("panel")
+			if left == "CASH":
+				assert_true(box is StyleBoxFlat, "the failing check lost its framed callout")
+				assert_gte((row.get_node("Left") as Label).position.x, 8.0,
+					"the failing check callout pressed its text against the border")
+				seen["cash"] = true
+			elif left == "CLUB" or left == "PERMIT" or left.begins_with(DATE):
+				assert_true(box is StyleBoxEmpty,
+					"the %s row kept a visible panel at %s" % [left, vp])
+				assert_almost_eq((row.get_node("Left") as Label).position.x, 0.0, 0.01,
+					"the %s row gained an inner inset at %s" % [left, vp])
+				seen[left.substr(0, 4)] = true
+		assert_true(seen.has("cash"), "the deal body lost its failing check row at %s" % vp)
+		assert_true(seen.has("CLUB"), "the deal body lost its passing check row at %s" % vp)
+		assert_true(seen.has("PERM"), "the deal body lost its warning check row at %s" % vp)
+		assert_true(seen.has("2026"), "the deal body lost its timeline row at %s" % vp)
+		sheet.body_board().queue_free()
+
+
 func test_the_deal_briefing_splits_wide_and_stacks_on_a_phone() -> void:
 	var view := {
 		"empty": false, "deal_id": "deal:brief:1", "deal": {}, "player_id": "P-1",
@@ -1440,18 +1489,21 @@ func test_the_war_sheet_paints_the_live_bids_header_at_the_bid_column_edge() -> 
 func test_market_board_text_at_right_alignment_is_opt_in() -> void:
 	var board := MarketBoard.new()
 	add_child(board)
-	var band_h: float = ChromeRhythm.pitch(18.0, UiTheme.bold(), 10)
+	var caption_role := &"caption"
+	var caption_font: Font = UiTypography.font(caption_role)
+	var band_h: float = ChromeRhythm.pitch(18.0, caption_font, caption_role)
 	var rect := Rect2(40.0, 10.0, 300.0, band_h)
-	var left_label := WikiText.new_label(10, true, UiTheme.color(&"dim"))
+	var left_label := WikiText.new_label(caption_role, true, UiTheme.color(&"dim"))
 	board.add_child(left_label)
-	MarketBoardChrome.text_at(left_label, rect, "caption", {"label": "LIVE BIDS · 2 LIVE"}, 10)
-	var width: float = ChromeRhythm.width(UiTheme.bold(), "LIVE BIDS · 2 LIVE", 10)
+	MarketBoardChrome.text_at(left_label, rect, "caption",
+		{"label": "LIVE BIDS · 2 LIVE"}, caption_role)
+	var width: float = ChromeRhythm.width(caption_font, "LIVE BIDS · 2 LIVE", caption_role)
 	assert_almost_eq(left_label.position.x, rect.position.x, 0.01,
 		"the default caption moved off its left edge")
-	var right_label := WikiText.new_label(10, true, UiTheme.color(&"dim"))
+	var right_label := WikiText.new_label(caption_role, true, UiTheme.color(&"dim"))
 	board.add_child(right_label)
 	MarketBoardChrome.text_at(right_label, rect, "caption",
-		{"label": "LIVE BIDS · 2 LIVE", "align": "right"}, 10)
+		{"label": "LIVE BIDS · 2 LIVE", "align": "right"}, caption_role)
 	assert_almost_eq(right_label.position.x, rect.end.x - width, 0.01,
 		"a right-aligned caption is not flush with its band right edge")
 	assert_almost_eq(right_label.position.x + right_label.size.x, rect.end.x, 0.01,

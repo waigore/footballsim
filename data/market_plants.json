@@ -1169,6 +1169,16 @@
         "INSERT OR REPLACE INTO market_war (id, season_index, player_id, from_club_id, kind, window_id, country, opens_on, closes_on, state, winner_bid_id, winner_deal_id, ask, god) SELECT 'war:plant', 0, player_id, from_club_id, kind, '', '', '', '', 'settled', 'bid:plant', id, 0, '' FROM deal WHERE id = ?;",
         "INSERT OR REPLACE INTO market_bid (id, war_id, buyer_id, state, rationale) SELECT 'bid:plant', 'war:plant', to_club_id, 'won', '{}' FROM deal WHERE id = ?;"
       ]
+    },
+    {
+      "name": "rationale_bad_clause",
+      "expected": [
+        "C-RAT-01"
+      ],
+      "scope": "deal",
+      "sql": [
+        "UPDATE deal SET rationale = '{\"v\":1,\"track\":\"squad_depth\",\"player\":{\"pos\":\"CM\",\"group\":\"MID\",\"age\":20,\"ovr\":60,\"pot\":60,\"value\":0,\"ask\":0,\"listed\":false},\"buyer_group\":{\"group\":\"MID\",\"league_median\":60,\"depth\":5,\"required\":6,\"best_ovr\":60,\"severity\":0.25,\"incumbents\":[]},\"finance\":{\"budget_before\":0,\"fee\":5000000,\"budget_share_pct\":0,\"wage_room_before\":-1,\"weekly_wage\":0},\"release_clause\":{\"amount\":5500000,\"met\":true,\"capped\":false}}' WHERE id = ?;"
+      ]
     }
   ]
 }

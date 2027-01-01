@@ -10,6 +10,43 @@ const TIE_TOUCH_H := 68.0
 const ROW_H := 18.0
 const ROW_TOUCH_H := 26.0
 
+
+static func chip_height() -> float:
+	return maxf(CHIP_H, ChromeRhythm.box_h(UiTypography.font(EuropeChromeParts.TAB_ON_SIZE),
+		EuropeChromeParts.TAB_ON_SIZE) + 8.0)
+
+
+static func tab_height() -> float:
+	return maxf(TAB_H, ChromeRhythm.box_h(UiTypography.font(EuropeChromeParts.TAB_ON_SIZE),
+		EuropeChromeParts.TAB_ON_SIZE) + 8.0)
+
+
+static func row_height(touch: bool) -> float:
+	var base_h: float = ROW_TOUCH_H if touch else ROW_H
+	return maxf(base_h, ChromeRhythm.box_h(UiTypography.font(EuropeChromeParts.TABLE_NAME_SIZE),
+		EuropeChromeParts.TABLE_NAME_SIZE) + 4.0)
+
+
+static func tie_line(touch: bool) -> float:
+	var font: Font = UiTypography.font(EuropeChromeParts.TIE_NAME_SIZE)
+	return maxf(18.0 if touch else 16.0,
+		ChromeRhythm.ascent(font, EuropeChromeParts.TIE_NAME_SIZE) + 5.0)
+
+
+static func tie_step(touch: bool) -> float:
+	var font: Font = UiTypography.font(EuropeChromeParts.TIE_NAME_SIZE)
+	return maxf(20.0 if touch else 16.0,
+		ChromeRhythm.box_h(font, EuropeChromeParts.TIE_NAME_SIZE) + 2.0)
+
+
+static func tie_height(touch: bool) -> float:
+	var name_font: Font = UiTypography.font(EuropeChromeParts.TIE_NAME_SIZE)
+	var tail_font: Font = UiTypography.font(EuropeChromeParts.TIE_TAIL_SIZE)
+	var second: float = tie_line(touch) + tie_step(touch)
+	var used: float = 8.0 + ChromeRhythm.ascent(tail_font, EuropeChromeParts.TIE_TAIL_SIZE) \
+		+ second + ChromeRhythm.descent(name_font, EuropeChromeParts.TIE_NAME_SIZE) + 6.0
+	return UiChrome.tap_h(maxf(TIE_TOUCH_H if touch else TIE_H, used), touch)
+
 var cache := {}
 var hints := DateHints.new()
 var names := InterestNames.new()
@@ -24,18 +61,18 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	if bool(view.get("fast_notice", false)):
 		items.append({"id": "", "kind": "note",
 			"label": LeagueColumns.fit_name(LeagueTableChrome.fast_notice(vp),
-				UiTheme.medium(), 10, width),
+				UiTypography.font(&"caption"), &"caption", width),
 			"rect": Rect2(24.0, y, width, 18.0)})
 		y += 24.0
 	items.append_array(_comps(vp, view, y, touch))
-	y += UiChrome.tap_h(CHIP_H, touch) + 6.0
+	y += UiChrome.tap_h(chip_height(), touch) + 6.0
 	items.append_array(_tabs(vp, view, y, touch))
-	y += UiChrome.tap_h(TAB_H, touch) + 8.0
+	y += UiChrome.tap_h(tab_height(), touch) + 8.0
 	var draw_round := str(view.get("draw_round", ""))
 	var comp := str(view.get("comp", ""))
 	var chip_y := y
 	var chipped := false
-	var chip_px: float = UiChrome.tap_h(CHIP_H, touch)
+	var chip_px: float = UiChrome.tap_h(chip_height(), touch)
 	if comp != "":
 		items.append({"id": "rules:competition:" + comp, "kind": "chip",
 			"label": "QUALIFICATION", "rect": Rect2(24.0, chip_y, minf(168.0, width * 0.46),
@@ -79,7 +116,7 @@ func _comps(vp: Vector2, view: Dictionary, y: float, touch: bool) -> Array:
 		var comp: Dictionary = comps[i]
 		out.append({"id": "europe:comp:" + str(comp.get("id", "")), "kind": "chip",
 			"label": str(comp.get("short", "")), "selected": str(comp.get("id", "")) == str(view.get("comp", "")),
-			"rect": Rect2(24.0 + float(i) * (w + gap), y, w, UiChrome.tap_h(CHIP_H, touch))})
+			"rect": Rect2(24.0 + float(i) * (w + gap), y, w, UiChrome.tap_h(chip_height(), touch))})
 	return out
 
 
@@ -93,7 +130,7 @@ func _tabs(vp: Vector2, view: Dictionary, y: float, touch: bool) -> Array:
 		var tab: Dictionary = tabs[i]
 		out.append({"id": "europe:tab:" + str(tab.get("id", "")), "kind": "tab",
 			"label": str(tab.get("label", "")), "selected": str(tab.get("id", "")) == str(view.get("tab", "")),
-			"rect": Rect2(24.0 + float(i) * (w + gap), y, w, UiChrome.tap_h(TAB_H, touch))})
+			"rect": Rect2(24.0 + float(i) * (w + gap), y, w, UiChrome.tap_h(tab_height(), touch))})
 	return out
 
 
@@ -124,8 +161,8 @@ func _rounds(vp: Vector2, view: Dictionary, rounds: Array, empty_label: String, 
 				"label": LeagueEurope.badge(str(row.get("id", ""))),
 				"selected": str(row.get("id", "")) == selected,
 				"rect": Rect2(24.0 + float(i) * (w + gap), y, w,
-					UiChrome.tap_h(TAB_H, touch))})
-		y += UiChrome.tap_h(TAB_H, touch) + 8.0
+					UiChrome.tap_h(tab_height(), touch))})
+		y += UiChrome.tap_h(tab_height(), touch) + 8.0
 		for row in rounds:
 			if str(row.get("id", "")) == selected:
 				show = [row]
@@ -167,7 +204,7 @@ func _rankings(vp: Vector2, view: Dictionary, y: float, touch: bool) -> Array:
 			"label": "RANK · ASSOCIATION · FIVE-SEASON · THIS SEASON · PLACES N+1 · N+2",
 			"rect": Rect2(24.0, y, width, 18.0)})
 		y += 22.0
-		var row_h: float = ROW_TOUCH_H if touch else ROW_H
+		var row_h: float = row_height(touch)
 		for i in range(rows.size()):
 			var row: Dictionary = rows[i]
 			out.append({"id": "europe:rank:" + str(row.get("association", "")),
@@ -196,7 +233,7 @@ func _entrants(vp: Vector2, view: Dictionary, y: float, touch: bool) -> Array:
 	var cols := int(grid["cols"])
 	var xs: Array = grid["xs"]
 	var cell_w := float(grid["cell_w"])
-	var row_h: float = UiChrome.tap_h(ROW_H, touch)
+	var row_h: float = UiChrome.tap_h(row_height(false), touch)
 	var round := ""
 	var col := 0
 	var row_top := y
@@ -243,7 +280,7 @@ func _column(x: float, y: float, w: float, round: Dictionary, touch: bool) -> Ar
 	out.append({"id": "", "kind": "eu_col", "round": round,
 		"rect": Rect2(x, y, w, 20.0)})
 	var top := y + 24.0
-	var h: float = TIE_TOUCH_H if touch else TIE_H
+	var h: float = tie_height(touch)
 	for tie in round.get("ties", []):
 		var id := ""
 		if bool((tie as Dictionary).get("played", false)):
@@ -259,27 +296,33 @@ func _column(x: float, y: float, w: float, round: Dictionary, touch: bool) -> Ar
 			badge = LeagueEuropeTies.arrival_label(tie.get("arrival", {}))
 			target = str((tie.get("arrival", {}) as Dictionary).get("competition", ""))
 		if badge != "" and target != "":
-			var bw: float = UiChrome.text_width(UiChrome.fonts()["bold"], badge, 8)
+			var bw: float = UiChrome.text_width(UiTypography.font(&"caption"), badge, &"caption")
+			var badge_h: float = maxf(12.0, float(UiTypography.size(&"caption")) + 2.0)
 			out.append({"id": "europe:comp:" + target, "kind": "eu_badge",
-				"rect": Rect2(x + w - 8.0 - bw, top + h - 16.0, bw, 12.0)})
+				"rect": Rect2(x + w - 8.0 - bw, top + h - maxf(16.0, badge_h + 4.0), bw,
+				badge_h)})
 		top += h + 6.0
 	return out
 
 
 func _names(rect: Rect2, tie: Dictionary, touch: bool) -> Array:
 	var out: Array = []
-	var line: float = rect.position.y + (18.0 if touch else 16.0)
-	var step: float = 20.0 if touch else 16.0
+	var line: float = rect.position.y + tie_line(touch)
+	var step: float = tie_step(touch)
 	for side in ["home", "away"]:
 		var club := str(tie.get(side, ""))
 		if club == "":
 			continue
 		var name := str(tie.get(side + "_name", club))
 		var room: float = maxf(rect.size.x - 80.0, 40.0)
-		var sized: String = LeagueColumns.fit_name(name, UiChrome.fonts()["bold"], 11, room)
-		var w: float = UiChrome.text_width(UiChrome.fonts()["bold"], sized, 11)
+		var name_font: Font = UiTypography.font(EuropeChromeParts.TIE_NAME_SIZE)
+		var name_px: float = float(UiTypography.size(EuropeChromeParts.TIE_NAME_SIZE))
+		var sized: String = LeagueColumns.fit_name(name, name_font,
+			EuropeChromeParts.TIE_NAME_SIZE, room)
+		var w: float = UiChrome.text_width(name_font, sized, EuropeChromeParts.TIE_NAME_SIZE)
 		out.append({"id": EntityLabel.club_door(club), "kind": "eu_name", "club": club,
-			"rect": Rect2(rect.position.x + 8.0, line - 11.0, minf(w + 20.0, room), 13.0)})
+			"rect": Rect2(rect.position.x + 8.0, line - name_px * 1.1, minf(w + 20.0, room),
+				name_px + 2.0)})
 		line += step
 	return out
 
