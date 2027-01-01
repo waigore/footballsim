@@ -9,7 +9,7 @@
 | **2 (trunk)** | Every **4h** if `main` moved | Batched full suite + **90%**, live `ux-vlm-catalogue`, `ui-playtest-e2e`, query gates, change-gated Alloy/census/E2Es | shard **≤20 min**; UX **≤15 min** |
 | **3 (nightly)** | Daily **18:00 UTC** (+ manual) | Unconditional Alloy (22), census, `movement-final`, full E2E matrix, live VLM, telemetry, `auto-ratchet` PR | Async |
 
-Trunk failures (push-main, Tier 2, Tier 3) report to shared `ci-tier2` + `todo` via [`report_trunk_failure.py`](../tools/ci/report_trunk_failure.py).
+Failures in push-main, Tier 2, or Tier 3 report to the shared sticky `ci-tier2` + `todo` issue via [`report_trunk_failure.py`](../tools/ci/report_trunk_failure.py).
 
 ## Impact selection & batching
 
@@ -18,7 +18,7 @@ Trunk failures (push-main, Tier 2, Tier 3) report to shared `ci-tier2` + `todo` 
 - Suite edits run alone.
 - Foundation hubs ([`arch_test_hubs.toml`](../tools/arch/arch_test_hubs.toml)) pin ≤15 suites; 0-suite orphans fail closed.
 - DB suites ≥30 s defer to Tier 2/3 unless directly edited; deferred files list in `.gd-tools/deferred-files.txt`.
-- [`run_batched_tests.py`](../tools/ci/run_batched_tests.py) builds a diff-only coverage plan (`origin/main...HEAD`), batches pure suites (`parallel=4`, batch=16), and isolates stateful/DB suites (`parallel=2`). Full-repo coverage is Tier 2.
+- [`run_batched_tests.py`](../tools/ci/run_batched_tests.py) builds a diff-only coverage plan (`origin/main...HEAD`), batches pure suites (`parallel=4`, batch=16), and isolates stateful/DB suites (`parallel=2`). Full-repo coverage runs in Tier 2 only.
 
 ## Test purity rules
 
@@ -31,18 +31,18 @@ Trunk failures (push-main, Tier 2, Tier 3) report to shared `ci-tier2` + `todo` 
 
 ## E2E manifest & layout audits
 
-All `SceneTree` runners under `tools/e2e/` register in [`e2e_manifest.toml`](../tools/e2e/e2e_manifest.toml) (enforced by [`lint_e2e_manifest.py`](../tools/lint/lint_e2e_manifest.py)). [`select_e2e.py`](../tools/ci/select_e2e.py) path-scopes PR legs and drives the Tier-2 matrix and nightly Tier-3 legs.
+All `SceneTree` runners under `tools/e2e/` register in [`e2e_manifest.toml`](../tools/e2e/e2e_manifest.toml) (enforced by [`lint_e2e_manifest.py`](../tools/lint/lint_e2e_manifest.py)). [`select_e2e.py`](../tools/ci/select_e2e.py) path-scopes PR legs and drives Tier-2 matrix and nightly Tier-3 legs.
 
-Every leg attaches [`e2e_runtime_gate.gd`](../tools/e2e/e2e_runtime_gate.gd) (fails on unexpected engine errors; intentional ones go through `allow_next` / `expect_error`) and isolates its saves/custom content through [`e2e_scratch.gd`](../tools/e2e/e2e_scratch.gd) (private per-PID dirs, cleaned up on exit). Pass `-- --fail-file=<path>` for the JSON failure payload.
+Every leg attaches [`e2e_runtime_gate.gd`](../tools/e2e/e2e_runtime_gate.gd) (fails on unexpected engine errors; intentional ones use `allow_next` / `expect_error`) and [`e2e_scratch.gd`](../tools/e2e/e2e_scratch.gd) (per-PID saves/custom content, cleaned on exit). Pass `-- --fail-file=<path>` for the JSON failure payload.
 
-PR `ux-vlm` runs deterministic geometry audits (`--audit-only --audit-diff-local`, desktop + phone portrait) and scoped headless [`ui_playtest.gd`](../tools/e2e/ui_playtest.gd) (`--screens=`, `--diff-local`); live VLM grading runs in Tier 2/3.
+PR `ux-vlm` runs deterministic geometry audits (`--audit-only --audit-diff-local`, desktop + phone portrait) and scoped headless [`ui_playtest.gd`](../tools/e2e/ui_playtest.gd) (`--screens=`, `--diff-local`). Live VLM grading runs in Tier 2/3.
 
 ## UI clipping stress
 
-[`lint_layout_scaling.py`](../tools/lint/lint_layout_scaling.py) in `static-lints` blocks raw font/pixel scaling that bypasses shared scaling helpers and rejects fixed-height UI containers that combine scaled text or raw fixed heights without a rhythm/scaling helper; legacy files roll out through shrink-only [`layout_scaling_allowlist.json`](../data/layout_scaling_allowlist.json) (diff-local on PRs, fail-closed on trunk, with self-tests). Tier-1 [`test_ui_component_clipping.gd`](../tests/test_ui_component_clipping.gd) mounts the covered card, row, pill, dialog and HUD widgets headlessly without a season boot and audits clipping, border crowding, box overflow and font metrics across `1.0×`–`2.0×` scales, desktop/touch modes and `411`/`913`/`1280`/`1600` widths; known defects stay in linked shrink-only exceptions checked for staleness.
+[`lint_layout_scaling.py`](../tools/lint/lint_layout_scaling.py) in `static-lints` blocks raw font/pixel scaling bypassing shared helpers and rejects fixed-height UI containers combining scaled text or raw heights without a rhythm/scaling helper; legacy files use shrink-only [`layout_scaling_allowlist.json`](../data/layout_scaling_allowlist.json) (diff-local on PRs, fail-closed on trunk, self-tested). Tier-1 [`test_ui_component_clipping.gd`](../tests/test_ui_component_clipping.gd) mounts covered card, row, pill, dialog and HUD widgets headlessly, stress-tests shared UI components, and audits clipping, border crowding, box overflow and font metrics across `1.0×`–`2.0×` scales, desktop/touch modes and `411`/`913`/`1280`/`1600` widths; known defects use linked shrink-only exceptions checked for staleness.
 
-- Populated audit sub-poses (e.g. `league-hub-headlines`) replay under their parent screen; an empty pose fails closed as `pose_unpopulated`.
-- Geometry and playtest failures print structured bounds, a one-line replay command, and JSON. Render-backed failures save annotated crops under `.gd-tools/layout-audit-crops/` (max 30 per run), uploaded in `ux-vlm-shots` / `ux-vlm-failures`.
+- Populated audit sub-poses (for example `league-hub-headlines`) replay under their parent screen; an empty populated pose fails closed as `pose_unpopulated`.
+- Geometry and playtest failures print structured bounds, a one-line local replay command, and JSON. Render-backed failures save annotated crops under `.gd-tools/layout-audit-crops/` (max 30 per run), uploaded in `ux-vlm-shots` / `ux-vlm-failures`.
 
 ## Local
 
