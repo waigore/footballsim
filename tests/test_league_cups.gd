@@ -448,6 +448,71 @@ func test_the_continental_facade_reads_the_cup_round_spine() -> void:
 			"%s continental completion left the cup spine" % competition_id)
 
 
+func test_the_continental_stage_state_owner_covers_every_confederation() -> void:
+	for cid in ["UCL", "LIB", "ACLE"]:
+		var competition_id := str(cid)
+		if CompetitionRules.rounds(competition_id).is_empty():
+			continue
+		var table_stage := _continental_table_stage(competition_id)
+		for round in CompetitionRules.rounds(competition_id):
+			var round_id := str((round as Dictionary).get("id", ""))
+			assert_eq(_continental_has_stage(competition_id, round_id),
+				LeagueContinental.has_stage(competition_id, round_id, table_stage),
+				"%s %s stage presence left the shared owner" % [competition_id, round_id])
+			assert_eq(_continental_stage_complete(competition_id, round_id),
+				LeagueContinental.stage_complete(competition_id, round_id, table_stage),
+				"%s %s completion left the shared owner" % [competition_id, round_id])
+		assert_eq(LeagueContinental.first_round(competition_id),
+			_continental_first_round(competition_id),
+			"%s first round left the shared owner" % competition_id)
+		if LeagueContinental.confederation_of(competition_id) != LeagueContinental.UEFA:
+			assert_eq(_continental_stage_of(competition_id),
+				LeagueContinental.stage_of(competition_id, table_stage),
+				"%s stage_of left the shared owner" % competition_id)
+
+
+func _continental_table_stage(competition_id: String) -> String:
+	match LeagueContinental.confederation_of(competition_id):
+		LeagueContinental.CONMEBOL:
+			return LeagueConmebol.table_stage(competition_id)
+		LeagueContinental.AFC:
+			return LeagueAfc.table_stage(competition_id)
+	return LeagueUefa.LEAGUE_STAGE
+
+
+func _continental_has_stage(competition_id: String, round_id: String) -> bool:
+	match LeagueContinental.confederation_of(competition_id):
+		LeagueContinental.CONMEBOL:
+			return LeagueConmebol.has_stage(competition_id, round_id)
+		LeagueContinental.AFC:
+			return LeagueAfc.has_stage(competition_id, round_id)
+	return LeagueUefa.has_stage(competition_id, round_id)
+
+
+func _continental_stage_complete(competition_id: String, round_id: String) -> bool:
+	match LeagueContinental.confederation_of(competition_id):
+		LeagueContinental.CONMEBOL:
+			return LeagueConmebol.stage_complete(competition_id, round_id)
+		LeagueContinental.AFC:
+			return LeagueAfc.stage_complete(competition_id, round_id)
+	return LeagueUefa.stage_complete(competition_id, round_id)
+
+
+func _continental_stage_of(competition_id: String) -> String:
+	if LeagueContinental.confederation_of(competition_id) == LeagueContinental.AFC:
+		return LeagueAfc.stage_of(competition_id)
+	return LeagueConmebol.stage_of(competition_id)
+
+
+func _continental_first_round(competition_id: String) -> String:
+	match LeagueContinental.confederation_of(competition_id):
+		LeagueContinental.CONMEBOL:
+			return LeagueConmebol.first_round(competition_id)
+		LeagueContinental.AFC:
+			return LeagueAfc.first_round(competition_id)
+	return LeagueUefa.first_round(competition_id)
+
+
 func test_every_competition_rule_reader_agrees_with_its_owner() -> void:
 	for row in PLDatabase.rows("SELECT id FROM competition ORDER BY rowid;"):
 		var cid := str((row as Dictionary).get("id", ""))
