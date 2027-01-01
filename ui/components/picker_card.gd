@@ -111,23 +111,13 @@ func settle() -> void:
 	var region_top := TOP_PAD
 	var region_bottom: float = footer_top - ChromeRhythm.CLEAR
 	var region_h: float = maxf(region_bottom - region_top, 0.0)
-	var show_code: bool = str(plan["muted"]) != ""
-	var show_nick: bool = _nick.text != ""
-	var show_meta: bool = _meta.text != ""
-	var needed := _stack_h([true, show_code, show_nick, show_meta], name_h, code_h,
-		nick_h, meta_h)
-	while needed > region_h and show_nick:
-		show_nick = false
-		needed = _stack_h([true, show_code, show_nick, show_meta], name_h, code_h,
-			nick_h, meta_h)
-	while needed > region_h and show_meta:
-		show_meta = false
-		needed = _stack_h([true, show_code, show_nick, show_meta], name_h, code_h,
-			nick_h, meta_h)
-	while needed > region_h and show_code:
-		show_code = false
-		needed = _stack_h([true, show_code, show_nick, show_meta], name_h, code_h,
-			nick_h, meta_h)
+	var fitted := _fit_rows([true, str(plan["muted"]) != "", _nick.text != "",
+		_meta.text != ""], region_h, [name_h, code_h, nick_h, meta_h])
+	var shown: Array = fitted["flags"]
+	var show_code: bool = bool(shown[1])
+	var show_nick: bool = bool(shown[2])
+	var show_meta: bool = bool(shown[3])
+	var needed: float = float(fitted["needed"])
 	_abbr.visible = show_code
 	_nick.visible = show_nick
 	_meta.visible = show_meta
@@ -190,6 +180,16 @@ func _muted_code() -> String:
 	if _code == "" or _code == _club_name:
 		return ""
 	return _code
+
+
+func _fit_rows(flags: Array, region_h: float, heights: Array) -> Dictionary:
+	var shown: Array = flags.duplicate()
+	var needed := _stack_h(shown, heights[0], heights[1], heights[2], heights[3])
+	for idx in [2, 3, 1]:
+		if needed > region_h and bool(shown[idx]):
+			shown[idx] = false
+			needed = _stack_h(shown, heights[0], heights[1], heights[2], heights[3])
+	return {"flags": shown, "needed": needed}
 
 
 func _stack_h(flags: Array, name_h: float, code_h: float, nick_h: float,
