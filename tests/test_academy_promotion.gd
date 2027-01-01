@@ -135,6 +135,21 @@ func _club_records(result: Dictionary, club_id: String) -> Array:
 	return found
 
 
+func _ai_record(player_id: String, group: String, depth: int, senior: int) -> Dictionary:
+	return {
+		"player_id": player_id, "club_id": "C-1", "age": 19, "ovr": 72, "pos": "CM",
+		"group": group, "median": 70, "senior_count_before": senior,
+		"group_depth_before": depth, "reason": "merit",
+	}
+
+
+func _breach_ids(report: Dictionary) -> Array:
+	var ids: Array = []
+	for row in report.get("breaches", []):
+		ids.append(str((row as Dictionary).get("id", "")))
+	return ids
+
+
 func test_the_roster_column_reads_the_whole_tree() -> void:
 	var season := _fresh("Academy Schema")
 	assert_true(PlayerRoster.available(), "the save lost the roster column")
@@ -322,6 +337,52 @@ func test_the_month_tick_promotes_merit_and_caps_at_two() -> void:
 		"trigger": "monthly",
 		"cap": AcademyPromotion.AI_MONTH_CAP,
 	}).get("ok", false)), "the real monthly promotion records tripped the oracle")
+
+
+func test_a_mixed_group_multi_promotion_passes_the_oracle() -> void:
+	var season := _fresh("Academy Mixed Groups")
+	var club := _club()
+	_home(club, {"GK": 2, "DEF": 5, "MID": 5, "ATT": 4}, 70)
+	var ids := _academy_ids(club)
+	assert_gte(ids.size(), 2, "the probe club needs two academy players")
+	_tune(str(ids[0]), 18, 70, "CB")
+	_tune(str(ids[1]), 18, 70, "ST")
+	var promoted := AcademyPromotion.run_ai_month(season.save, DATE)
+	assert_true(bool(promoted.get("ok", false)), "the AI month refused")
+	var records := _club_records(promoted, club)
+	assert_eq(records.size(), 2, "the mixed-group club did not promote both prospects")
+	var groups := {}
+	for record in records:
+		groups[str((record as Dictionary).get("group", ""))] = true
+	assert_true(groups.has("DEF") and groups.has("ATT"),
+		"the probe did not promote across two position groups: %s" % str(groups))
+	assert_true(bool(DevelopmentConstraints.scan("promote", {
+		"records": promoted.get("records", []),
+		"trigger": "monthly",
+		"cap": AcademyPromotion.AI_MONTH_CAP,
+	}).get("ok", false)), "mixed-group promotion records tripped the oracle")
+
+
+func test_the_promote_scan_tracks_running_counts_per_club_and_group() -> void:
+	var records: Array = [
+		_ai_record("P-def-1", "DEF", 5, 16),
+		_ai_record("P-att-1", "ATT", 4, 17),
+		_ai_record("P-def-2", "DEF", 6, 18),
+	]
+	var clean := DevelopmentConstraints.scan("promote", {
+		"records": records, "trigger": "rollover", "cap": -1,
+	})
+	assert_true(bool(clean.get("ok", false)),
+		"a mixed-group rollover batch tripped the oracle: %s"
+		% JSON.stringify(clean.get("breaches", [])))
+	(records[2] as Dictionary)["group_depth_before"] = 5
+	var stale := DevelopmentConstraints.scan("promote", {
+		"records": records, "trigger": "rollover", "cap": -1,
+	})
+	assert_false(bool(stale.get("ok", false)),
+		"a repeated group depth was not reported stale")
+	assert_true(_breach_ids(stale).has("C-DEV-11"),
+		"the stale batch did not report C-DEV-11: %s" % str(_breach_ids(stale)))
 
 
 func test_seventeen_needs_the_senior_median() -> void:
@@ -548,9 +609,9 @@ func test_the_promote_scan_checks_each_group_depth_on_its_own() -> void:
 		"trigger": "monthly",
 		"cap": 3,
 		"records": [
-			_ai_record("P-clean-1", "DEF", 18, 5),
-			_ai_record("P-clean-2", "ATT", 19, 3),
-			_ai_record("P-clean-3", "DEF", 20, 6),
+			_ai_record("P-clean-1", "DEF", 5, 18),
+			_ai_record("P-clean-2", "ATT", 3, 19),
+			_ai_record("P-clean-3", "DEF", 6, 20),
 		],
 	})
 	assert_true(bool(clean.get("ok", false)),
@@ -559,26 +620,10 @@ func test_the_promote_scan_checks_each_group_depth_on_its_own() -> void:
 		"trigger": "monthly",
 		"cap": 3,
 		"records": [
-			_ai_record("P-stale-1", "DEF", 18, 5),
-			_ai_record("P-stale-2", "ATT", 19, 3),
-			_ai_record("P-stale-3", "DEF", 20, 5),
+			_ai_record("P-stale-1", "DEF", 5, 18),
+			_ai_record("P-stale-2", "ATT", 3, 19),
+			_ai_record("P-stale-3", "DEF", 5, 20),
 		],
 	})
 	assert_true(_breach_ids(stale).has("C-DEV-11"),
 		"a stale non-adjacent group depth was not reported: %s" % JSON.stringify(stale))
-
-
-func _ai_record(player_id: String, group: String, senior_before: int,
-		depth_before: int) -> Dictionary:
-	return {
-		"player_id": player_id, "club_id": "C-1", "age": 19, "ovr": 72, "pos": "ST",
-		"group": group, "median": 70, "senior_count_before": senior_before,
-		"group_depth_before": depth_before, "reason": "merit",
-	}
-
-
-func _breach_ids(report: Dictionary) -> Array:
-	var out: Array = []
-	for row in report.get("breaches", []):
-		out.append(str((row as Dictionary).get("id", "")))
-	return out
