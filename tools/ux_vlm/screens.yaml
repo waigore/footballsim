@@ -46,6 +46,7 @@ support_paths:
 - scripts/ui/league_busy.gd
 - scripts/ui/league_text_field.gd
 - scripts/ui/league_door_registry.gd
+- scripts/ui/action_authority.gd
 - scripts/ui/league_head_hover.gd
 - scripts/ui/state/shell_ui_state.gd
 - scripts/ui/state/host_port.gd
@@ -528,6 +529,7 @@ screens:
   - scripts/ui/stats_board_rows.gd
   - scripts/ui/league_stats_view.gd
   - scripts/ui/league_stats_actions.gd
+  - scripts/ui/league_stats_pager.gd
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
   - scripts/ui/attr_view.gd

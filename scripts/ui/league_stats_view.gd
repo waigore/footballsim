@@ -5,6 +5,7 @@ extends RefCounted
 const POSITION_GROUPS := ["", "GK", "CB", "FB", "PIVOT", "WING", "CAM", "ST"]
 const SCOPE_ORDER := [StatMetrics.LEAGUE, StatMetrics.COUNTRY,
 	StatMetrics.CONTINENT, StatMetrics.WORLD]
+const PAGE_SIZE := 50
 
 
 static func build(screen: Object, state: Dictionary) -> Dictionary:
@@ -20,9 +21,11 @@ static func build(screen: Object, state: Dictionary) -> Dictionary:
 		"leaders": _leaders(season, filters), "touch": bool(screen.touch), "hub": tab,
 		"tab": tab}
 	if tab == "clubs":
-		_fill_hub(view, filters, StatMetrics.CLUB)
+		_fill_hub(view, filters, LeagueUiState.stats_tab_of(filters, tab), StatMetrics.CLUB)
+		LeagueUiState.stats_project(filters)
 	elif tab == "players":
-		_fill_hub(view, filters, StatMetrics.PLAYER)
+		_fill_hub(view, filters, LeagueUiState.stats_tab_of(filters, tab), StatMetrics.PLAYER)
+		LeagueUiState.stats_project(filters)
 	return view
 
 
@@ -33,42 +36,41 @@ static func _tab(filters: Dictionary) -> String:
 	return "clubs"
 
 
-static func _fill_hub(view: Dictionary, filters: Dictionary, kind: String) -> void:
+static func _fill_hub(view: Dictionary, filters: Dictionary, state: Dictionary,
+		kind: String) -> void:
 	var is_club := kind == StatMetrics.CLUB
-	var family_key := "club_family" if is_club else "player_family"
-	var metric_key := "club_metric" if is_club else "player_metric"
 	var families: Array = StatMetrics.CLUB_FAMILIES if is_club else StatMetrics.PLAYER_FAMILIES
-	var family := str(filters.get(family_key, families[0]))
+	var family := str(state.get("family", families[0]))
 	if not families.has(family):
 		family = str(families[0])
-	filters[family_key] = family
+	state["family"] = family
 	var entries: Array = _entries(kind, family)
-	var metric := str(filters.get(metric_key, ""))
+	var metric := str(state.get("metric", ""))
 	if not _has_entry(entries, metric):
 		metric = str((entries[0] as Dictionary).get("id", "")) if not entries.is_empty() else ""
-	filters[metric_key] = metric
-	var scope := _scope_for(str(filters.get("scope", "")), metric, is_club)
-	filters["scope"] = scope
+	state["metric"] = metric
+	var scope := _scope_for(str(state.get("scope", "")), metric, is_club)
+	state["scope"] = scope
 	var index := StatCohortIndex.shared()
 	var available_scope := index.available()
 	var ids: Array = []
 	if available_scope and scope != StatMetrics.WORLD:
 		ids = index.scope_ids(scope)
-	var scope_id := str(filters.get("scope_id", ""))
+	var scope_id := str(state.get("scope_id", ""))
 	if scope == StatMetrics.WORLD or ids.is_empty():
 		scope_id = ""
 	elif scope_id == "" or not ids.has(scope_id):
 		scope_id = str(ids[0])
-	filters["scope_id"] = scope_id
+	state["scope_id"] = scope_id
 	var position := ""
 	if not is_club:
-		position = str(filters.get("position", ""))
+		position = str(state.get("position", ""))
 		if not POSITION_GROUPS.has(position):
 			position = ""
-		filters["position"] = position
+		state["position"] = position
 	var query := str(filters.get("query", ""))
-	var sort_desc := bool(filters.get("sort_desc", true))
-	filters["sort_desc"] = sort_desc
+	var sort_desc := bool(state.get("sort_desc", true))
+	state["sort_desc"] = sort_desc
 	var focus: Dictionary = {}
 	var raw_focus: Variant = filters.get("focus")
 	if raw_focus is Dictionary:
@@ -97,7 +99,7 @@ static func _fill_hub(view: Dictionary, filters: Dictionary, kind: String) -> vo
 	view["hub_metric_label"] = _metric_label(entries, metric)
 	view["scroll_focus"] = bool(filters.get("focus_scroll", false))
 	view.merge(_table(metric, kind, scope, scope_id, position, query, sort_desc,
-		focus, available_scope), true)
+		focus, available_scope, int(state.get("page", 0)), state), true)
 
 
 static func _entries(kind: String, family: String) -> Array:
@@ -180,11 +182,14 @@ static func _position_items(position: String) -> Array:
 
 static func _table(metric: String, kind: String, scope: String, scope_id: String,
 		position: String, query: String, sort_desc: bool, focus: Dictionary,
-		available_scope: bool) -> Dictionary:
+		available_scope: bool, page: int, state: Dictionary) -> Dictionary:
 	var is_club := kind == StatMetrics.CLUB
 	var rows: Array = []
 	var empty_note := ""
 	var compare_note := ""
+	var total := 0
+	var current_page := 0
+	var total_pages := 0
 	var available := false
 	if metric != "" and available_scope:
 		var index := StatCohortIndex.shared()
@@ -192,7 +197,18 @@ static func _table(metric: String, kind: String, scope: String, scope_id: String
 		available = not base.is_empty()
 		if available:
 			var dist := index.distribution(metric, scope, scope_id, position)
-			rows = index.leaderboard(metric, scope, scope_id, position, query, sort_desc)
+			var result := index.leaderboard_page(metric, scope, scope_id, position,
+				query, sort_desc, page, PAGE_SIZE, focus)
+			var focus_index := int(result.get("focus_index", -1))
+			var focus_page := int(result.get("focus_page", 0))
+			if focus_index >= 0 and focus_page != int(result.get("page", 0)):
+				result = index.leaderboard_page(metric, scope, scope_id, position,
+					query, sort_desc, focus_page, PAGE_SIZE, focus)
+			rows = result.get("rows", []) as Array
+			total = int(result.get("total", 0))
+			current_page = int(result.get("page", 0))
+			total_pages = int(result.get("total_pages", 0))
+			state["page"] = current_page
 			if rows.is_empty():
 				empty_note = "NO CLUBS MATCH THESE FILTERS." if is_club else "NO PLAYERS MATCH THESE FILTERS."
 			else:
@@ -201,8 +217,12 @@ static func _table(metric: String, kind: String, scope: String, scope_id: String
 					compare_note = "NOT ENOUGH CLUBS TO COMPARE." if is_club else "NOT ENOUGH PLAYERS TO COMPARE."
 		else:
 			empty_note = "NOT AVAILABLE IN THIS SAVE."
+			state["page"] = 0
+	else:
+		state["page"] = 0
 	return {"hub_rows": rows, "hub_available": available, "hub_empty_note": empty_note,
-		"hub_compare_note": compare_note, "hub_focus": focus}
+		"hub_compare_note": compare_note, "hub_focus": focus,
+		"hub_total": total, "hub_page": current_page, "hub_total_pages": total_pages}
 
 
 static func _decorate(rows: Array, metric: String, kind: String, focus: Dictionary) -> void:

@@ -1696,12 +1696,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			scene.prematch.close()
 		await _maybe("new-league", _new_league)
 		await _maybe("league-placement", _league_placement)
-		var comps: Array = ["PL"]
-		var want_conmebol := _needed("league-conmebol")
-		if want_conmebol:
-			comps = ["PL", "BSA"]
 		var season := LeagueSeason.create("Catalogue Season", "generated", "fixture_days", SEED,
-			comps, false, [], true, want_conmebol)
+			["PL", "BSA"], false, [], true, true)
 		if season == null:
 			print("SKIP season sheets (no season)")
 			return
@@ -1883,13 +1879,19 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _maybe("league-afc", func() -> void:
 			LeaguePanelDoors.nav(league.screen, "afc")
 			await _frames(3)
+			var reason = league.screen.get_meta("reason_layer", null)
+			if reason != null:
+				reason._process(0.3)
 			await _catalogue_shot("league-afc"))
 		await _maybe("league-afc-stage", func() -> void:
 			TestAfcMint.until(season, LeagueAfc.ELITE, LeagueAfc.LEAGUE_STAGE)
 			TestAfcMint.play_open(season, LeagueAfc.LEAGUE_STAGE)
 			LeagueAfcActions.open(league.screen)
-			LeagueAfcActions.open_stage(league.screen, LeagueAfc.ELITE)
+			LeagueContinentalDoors.open_stage_region(league.screen, LeagueAfc.ELITE, "afc:")
 			await _frames(3)
+			var reason = league.screen.get_meta("reason_layer", null)
+			if reason != null:
+				reason._process(0.3)
 			await _catalogue_shot("league-afc-stage"))
 		league.close()
 		await _frames(2)

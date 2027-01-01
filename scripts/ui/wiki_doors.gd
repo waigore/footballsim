@@ -1,6 +1,36 @@
 class_name WikiDoors
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"attrs:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"back": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"bar:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"close": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"crumb:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"dev_examples:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"dev_view:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"ffp_clear:": {"category": "god", "scope": "world", "sim_entry": ["MarketFFPSanctions.clear_pending"], "god_coupled": false},
+	"interest:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"jump:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"marquee:": {"category": "manager", "scope": "club", "sim_entry": ["MarketSalaryCap.pin"], "god_coupled": false},
+	"news": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"page:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"promote:": {"category": "manager", "scope": "player_club", "sim_entry": ["AcademyPromotion.promote"], "god_coupled": true},
+	"pstar:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"radar:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"radar_pick:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"release:": {"category": "manager", "scope": "player_club", "sim_entry": ["MarketRepairRelease.release"], "god_coupled": false},
+	"relist:": {"category": "manager", "scope": "player_club", "sim_entry": ["MarketRepair.relist"], "god_coupled": false},
+	"squadcols:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"squadpick:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"stathub:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"statscope:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"tab:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"unlist:": {"category": "manager", "scope": "player_club", "sim_entry": ["MarketRepair.shed"], "god_coupled": false},
+	"wikisort:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 static var ROUTES := {
 	"news": func(screen: Object, _rest: String) -> bool:

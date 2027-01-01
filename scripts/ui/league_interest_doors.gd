@@ -1,6 +1,34 @@
 class_name LeagueInterestDoors
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"inews:club:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"inews:filter:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"interest:alert:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"interest:alertreset:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"interest:alerts:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"interest:auto": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"interest:news": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"interest:watchall:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"setup:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"setup:add:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"setup:alert:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"setup:alertreset:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"setup:alerts:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"setup:auto": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"setup:back": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"setup:league:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"setup:picker": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"setup:picker:close": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"setup:remove:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"setup:search": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"setup:skip": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"setup:start": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"setup:tab:pick": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"setup:tab:selected": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 static func press(screen: Object, id: String) -> bool:
 	if id.begins_with("setup:"):

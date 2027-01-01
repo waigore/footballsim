@@ -1,6 +1,13 @@
 class_name InterestHold
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"imenu:close": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"imenu:dismiss": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"imenu:toggle": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 var press := InterestPress.new()
 var menu := InterestMenu.new()

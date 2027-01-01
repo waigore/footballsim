@@ -2,6 +2,8 @@ class_name LeagueStatsSheet
 extends RefCounted
 
 
+const Pager := preload("res://scripts/ui/league_stats_pager.gd")
+
 const HEADER := LeagueExtra.HEADER
 const ROW_H := LeagueExtra.ROW_H
 const GAP := LeagueExtra.GAP
@@ -195,6 +197,10 @@ func _table(items: Array, vp: Vector2, view: Dictionary, top: float, touch: bool
 		if bool(row.get("focus", false)):
 			focus_rect = box
 		y += row_h + ROW_GAP
+	if int(view.get("hub_total_pages", 0)) > 1:
+		y += 10.0
+		items.append_array(Pager.items(view, width, y, touch))
+		y += UiChrome.tap_h(Pager.CHIP_H, touch) + 12.0
 	if not rows.is_empty() and compare_note != "":
 		y = _note(items, y, width, compare_note)
 	elif rows.is_empty() and empty_note != "":
