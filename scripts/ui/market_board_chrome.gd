@@ -3,7 +3,7 @@ extends RefCounted
 
 
 static func text_at(label: Label, rect: Rect2, kind: String, item: Dictionary,
-		note_size: Variant = &"caption") -> void:
+		note_size: Variant = &"caption", flag_index: int = 0) -> void:
 	var role: StringName = &"caption"
 	if note_size is StringName or note_size is String:
 		role = StringName(note_size)
@@ -28,17 +28,17 @@ static func text_at(label: Label, rect: Rect2, kind: String, item: Dictionary,
 	var base: float = maxf(16.0 if kind == "title" else 14.0, ChromeRhythm.ascent(font, role))
 	var text := str(item.get("label", ""))
 	if str(item.get("align", "")) == "right":
+		EntityLabel.flag_at(label.get_parent(), flag_index, Vector2.ZERO, px, null)
 		WikiText.right(label, text, rect.position.x + rect.size.x, rect.position.y + base)
 		return
 	var flag: Texture2D = item.get("flag", null) as Texture2D
 	var lead := 0.0
 	if kind == "title":
-		lead = EntityLabel.heading_flag_at(label.get_parent(), 0,
+		lead = EntityLabel.heading_flag_at(label.get_parent(), flag_index,
 			rect.position.x, rect.position.y + base, font, px, flag)
 	else:
-		lead = EntityLabel.flag_at(label.get_parent(), 0,
+		lead = EntityLabel.flag_at(label.get_parent(), flag_index,
 			Vector2(rect.position.x, rect.position.y + base - px * 1.15), px, flag)
-	EntityLabel.settle_flags(label.get_parent(), 1 if flag != null else 0)
 	if wrapped:
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		label.position = Vector2(rect.position.x + lead, rect.position.y)

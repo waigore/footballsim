@@ -30,8 +30,10 @@ func settle(items: Array, vp: Vector2) -> void:
 		var kind := str(item.get("kind", ""))
 		match kind:
 			"caption", "note", "title":
-				MarketBoardChrome.text_at(_label(used["label"]), rect, kind, item, note_size)
-				used["label"] += 1
+				var label_index: int = int(used["label"])
+				MarketBoardChrome.text_at(_label(label_index), rect, kind, item, note_size,
+					label_index)
+				used["label"] = label_index + 1
 			"button":
 				MarketBoardChrome.door_at(_door(used["door"]), rect, item)
 				used["door"] += 1
@@ -62,6 +64,7 @@ func settle(items: Array, vp: Vector2) -> void:
 	BoardPool.hide_tail(_outcomes, used["outcome"])
 	BoardPool.hide_tail(_packages, used["package"])
 	BoardPool.hide_tail(_rationales, used["rationale"])
+	EntityLabel.settle_flags(self, int(used["label"]))
 
 
 func _hide_dicts(pool: Array, used: int, key: String) -> void:
