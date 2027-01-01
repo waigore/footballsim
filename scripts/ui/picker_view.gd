@@ -34,11 +34,11 @@ func _init(host: Control) -> void:
 
 
 func _build() -> void:
-	_word = LeafText.label("Word", 12, HORIZONTAL_ALIGNMENT_LEFT, false)
+	_word = LeafText.label("Word", &"meta", HORIZONTAL_ALIGNMENT_LEFT, false)
 	_word.text = UiChrome.PRODUCT
 	_word.add_theme_color_override("font_color", UiTheme.color(&"text"))
 	add_child(_word)
-	_word_tail = LeafText.label("WordTail", 12, HORIZONTAL_ALIGNMENT_LEFT, false)
+	_word_tail = LeafText.label("WordTail", &"meta", HORIZONTAL_ALIGNMENT_LEFT, false)
 	_word_tail.text = UiChrome.PRODUCT_TAIL
 	_word_tail.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_word_tail)
@@ -46,19 +46,19 @@ func _build() -> void:
 	_rule.color = UiTheme.color(&"gold")
 	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rule)
-	_title = LeafText.label("Title", 38, HORIZONTAL_ALIGNMENT_CENTER, false)
+	_title = LeafText.label("Title", &"hero", HORIZONTAL_ALIGNMENT_CENTER, false)
 	add_child(_title)
-	_lane = LeafText.label("Lane", 10, HORIZONTAL_ALIGNMENT_CENTER, false)
+	_lane = LeafText.label("Lane", &"caption", HORIZONTAL_ALIGNMENT_CENTER, false)
 	_lane.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_lane)
-	_between = LeafText.label("Between", 22, HORIZONTAL_ALIGNMENT_CENTER, false)
+	_between = LeafText.label("Between", &"title", HORIZONTAL_ALIGNMENT_CENTER, false)
 	_between.text = "v"
 	_between.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_between)
-	_venue = LeafText.label("Venue", 10, HORIZONTAL_ALIGNMENT_CENTER, false)
+	_venue = LeafText.label("Venue", &"caption", HORIZONTAL_ALIGNMENT_CENTER, false)
 	_venue.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_venue)
-	_empty = LeafText.label("Empty", 20, HORIZONTAL_ALIGNMENT_CENTER, false)
+	_empty = LeafText.label("Empty", &"section", HORIZONTAL_ALIGNMENT_CENTER, false)
 	_empty.text = "NO SQUAD DATA"
 	_empty.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_empty)

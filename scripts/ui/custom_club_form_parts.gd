@@ -3,7 +3,7 @@ extends RefCounted
 
 
 static func slider_value(holder: Control, row: Dictionary) -> void:
-	var value := caption(holder, "Value", str(row["value"]), &"text", 13)
+	var value := caption(holder, "Value", str(row["value"]), &"text", &"body")
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	value.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	value.clip_text = false
@@ -13,23 +13,23 @@ static func slider_value(holder: Control, row: Dictionary) -> void:
 static func slider_ends(holder: Control, row: Dictionary) -> void:
 	if str(row.get("low_text", "")) == "" and str(row.get("high_text", "")) == "":
 		return
-	var low := caption(holder, "LowEnd", str(row.get("low_text", "")), &"dim", 12)
+	var low := caption(holder, "LowEnd", str(row.get("low_text", "")), &"dim", &"meta")
 	low.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	low.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
-	var high := caption(holder, "HighEnd", str(row.get("high_text", "")), &"dim", 12)
+	var high := caption(holder, "HighEnd", str(row.get("high_text", "")), &"dim", &"meta")
 	high.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	high.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 
 
 static func caption(holder: Control, node_name: String, text: String, tone: StringName,
-		px: int) -> Label:
+		role: StringName) -> Label:
 	var label := Label.new()
 	label.name = node_name
 	label.text = text
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	label.add_theme_font_size_override("font_size", px)
+	UiTypography.apply(label, role)
 	label.add_theme_color_override("font_color", UiTheme.color(tone))
 	if tone == &"gold":
 		label.add_theme_font_override("font", UiTheme.bold())
@@ -71,7 +71,7 @@ static func field(holder: Control, doors: Dictionary, row: Dictionary, id: Strin
 	if not focused and raw == "" and str(row.get("placeholder", "")) != "":
 		shown = str(row["placeholder"])
 		tone = &"dim"
-	var value := caption(panel, "Value", shown, tone, 14)
+	var value := caption(panel, "Value", shown, tone, &"lead")
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if id != "":
 		doors[id] = panel

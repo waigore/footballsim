@@ -120,7 +120,11 @@ static func _pick_from(wanted: Array, day: String, club_id: String, budget: int)
 		if seller == "" or seller == club_id:
 			continue
 		var contract := MarketDealRecords.active_contract(str(player_id))
-		var worth := MarketValuation.value(player, contract, day)
+		var pot := MarketShortlist.potential_of(str(player_id))
+		if pot <= 0:
+			pot = DevelopmentView.potential(str(player_id), int(player.get("ovr", 0)))
+		var breakdown := MarketValuation.breakdown(player, contract, day, pot)
+		var worth := int(breakdown.get("value", 0))
 		if worth <= 0 or worth > int(float(budget) * 1.2):
 			continue
 		if not MarketAustralia.admissible(room, str(player_id), player,
@@ -129,6 +133,7 @@ static func _pick_from(wanted: Array, day: String, club_id: String, budget: int)
 		return {
 			"player": player, "player_id": str(player_id), "seller": seller,
 			"contract": contract, "value": worth,
+			"base_value": int(breakdown.get("base_value", worth)), "potential": pot,
 			"willing": marks.has(str(player_id)),
 		}
 	return {}
@@ -150,31 +155,29 @@ static func _deal(save: LeagueSave, day: String, club_id: String, pick: Dictiona
 	var player_id := str(pick["player_id"])
 	var seller := str(pick["seller"])
 	var worth := int(pick["value"])
+	var base_value := int(pick.get("base_value", worth))
 	var contract: Dictionary = pick["contract"]
-	var group := MarketNeeds.group_of(str(player.get("pos", "")))
-	var seller_depth := MarketNeeds.group_depth(seller, group)
-	var required := int(MarketNeeds.required().get(group, 0))
-	var rank := MarketNeeds.rank_of(seller, group, int(player.get("ovr", 0)))
-	var ask_mult := MarketNeeds.seller_mult(seller_depth, required, rank)
-	var bid_mult := 0.94 + 0.16 * _unit(seed_value, day, player_id, 2)
+	var pot := int(pick.get("potential", 0))
+	if pot <= 0:
+		pot = MarketSellerPricing.resolve_potential(player, -1)
 	var willing := bool(pick.get("willing", false))
-	if willing:
-		ask_mult = minf(ask_mult, bid_mult)
-	if ask_mult > bid_mult + 0.12:
-		return {}
+	var pricing := MarketSellerPricing.evaluate(player, seller, club_id, worth, willing, pot)
+	var factors: Array = pricing.get("factors", [])
+	var refusal_floor := int(pricing.get("refusal_floor", 0))
+	var bid_mult := 0.94 + 0.16 * _unit(seed_value, day, player_id, 2)
 	var ceiling := MarketNeeds.need_ceiling(severity_value)
 	var fee := int(round(float(worth) * minf(bid_mult, ceiling)))
-	var fee_cap := int(float(budget) * 0.85)
-	fee = mini(fee, fee_cap)
+	fee = mini(fee, int(float(budget) * 0.85))
 	var clause := MarketAttribution.release_clause(player_id)
-	var clause_capped := false
-	if clause > 0 and not _rival_at_clause(player_id, club_id, clause) and fee > clause:
-		fee = clause
-		clause_capped = true
-	if fee < MarketRules.count("deal", "fee_min", 0):
+	var gated := _agreed_fee(fee, clause,
+		clause > 0 and _rival_at_clause(player_id, club_id, clause), willing, pricing, budget,
+		severity_value, track, club_id, seller)
+	if gated.is_empty():
 		return {}
+	var clause_capped := bool(gated.get("capped", false))
+	fee = int(gated.get("fee", fee))
 	var current_wage := int(contract.get("wage", 0))
-	var wage := MarketValuation.weekly_wage(worth, current_wage)
+	var wage := MarketValuation.weekly_wage(base_value, current_wage)
 	var room := MarketDealRules.wage_headroom(club_id, player_id)
 	if room >= 0:
 		var step := maxi(MarketRules.count("wage", "round_to", 10), 1)
@@ -194,8 +197,16 @@ static func _deal(save: LeagueSave, day: String, club_id: String, pick: Dictiona
 	}
 	if not _consents(day, club_id, player, current_wage, wage, seed_value):
 		return {}
+	var breakdown := MarketValuation.breakdown(player, contract, day, pot)
 	terms["rationale"] = MarketRationale.build(track, club_id, player_id, day, fee, wage,
-		{"release_clause": clause, "clause_capped": clause_capped})
+		{"release_clause": clause, "clause_capped": clause_capped,
+			"ask": int(pricing.get("ask", 0)),
+			"pricing": {
+				"base_value": int(breakdown.get("base_value", base_value)),
+				"potential_mult": float(breakdown.get("potential_mult", 1.0)),
+				"ask_mult": float(pricing.get("ask_mult", 0.0)), "refusal_floor": refusal_floor,
+				"factors": factors,
+			}})
 	terms["ai"] = true
 	if MarketWarMatrix.meaningful(terms, club_id, player_id):
 		var war := MarketWars.open(save, club_id, player_id, terms, day)
@@ -230,6 +241,47 @@ static func _rival_at_clause(player_id: String, club_id: String, clause: int) ->
 		if int(bid.get("fee", 0)) >= clause:
 			return true
 	return false
+
+
+static func _agreed_fee(fee: int, clause: int, rival_at_clause: bool, willing: bool,
+		pricing: Dictionary, budget: int, severity_value: float, track: String,
+		club_id: String, seller: String) -> Dictionary:
+	var factors: Array = pricing.get("factors", [])
+	var refusal_floor := int(pricing.get("refusal_floor", 0))
+	var capped := false
+	if clause > 0 and fee >= clause:
+		if not rival_at_clause and fee > clause:
+			fee = clause
+			capped = true
+	elif not willing and fee < refusal_floor:
+		if factors.is_empty():
+			return {}
+		if not _overpay_allowed(pricing, budget, severity_value, track, club_id, seller):
+			return {}
+		fee = refusal_floor
+		if clause > 0 and not rival_at_clause and fee > clause:
+			fee = clause
+			capped = true
+	if fee < MarketRules.count("deal", "fee_min", 0):
+		return {}
+	return {"fee": fee, "capped": capped}
+
+
+static func _overpay_allowed(pricing: Dictionary, budget: int, severity_value: float,
+		track: String, club_id: String, seller: String) -> bool:
+	if float(pricing.get("refusal_mult", 0.0)) \
+			> MarketRules.number("seller_pricing", "overpay_cap", 1.60):
+		return false
+	var floor_fee := int(pricing.get("refusal_floor", 0))
+	if float(floor_fee) > float(budget) \
+			* MarketRules.number("seller_pricing", "overpay_budget_share", 0.70):
+		return false
+	if severity_value >= MarketRules.number("seller_pricing", "overpay_min_severity", 0.65):
+		return true
+	if track != MarketRationale.PROSPECT:
+		return false
+	var gap := MarketFinance.reputation(club_id) - MarketFinance.reputation(seller)
+	return gap >= MarketRules.count("seller_pricing", "overpay_prospect_rep_gap", 10)
 
 
 static func _forget(seller: String, buyer: String) -> void:

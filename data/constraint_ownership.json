@@ -1726,6 +1726,11 @@
       ]
     },
     {
+      "id": "C-ROLL-03",
+      "owner": "rollover",
+      "cited_by": []
+    },
+    {
       "id": "C-FAST-01",
       "owner": "market",
       "cited_by": []
@@ -2462,6 +2467,16 @@
       "cited_by": []
     },
     {
+      "id": "C-NHUB-08",
+      "owner": "news",
+      "cited_by": []
+    },
+    {
+      "id": "C-NHUB-09",
+      "owner": "news",
+      "cited_by": []
+    },
+    {
       "id": "C-FRIEND-13",
       "owner": "friendlies",
       "cited_by": []
@@ -2469,6 +2484,16 @@
     {
       "id": "C-FRIEND-12",
       "owner": "friendlies",
+      "cited_by": []
+    },
+    {
+      "id": "C-VAL-01",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-SELL-01",
+      "owner": "market",
       "cited_by": []
     }
   ]

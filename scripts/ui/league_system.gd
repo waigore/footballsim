@@ -91,14 +91,16 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	LeagueExtra.header(c, vp, fonts, "SYSTEM", " · ".join(PackedStringArray(parts)), 0.0, true,
 		bool(view.get("touch", false)))
 	if date != "":
-		hints.add(DateHints.strip_right(bold, label, vp.x - 24.0, 34.0, 10), date)
+		hints.add(DateHints.strip_right(bold, label, vp.x - 24.0, 34.0,
+			UiTypography.size(&"caption")), date)
 
 
 	var status := str(view.get("status", ""))
 	var error := str(view.get("error", ""))
 	if error != "":
-		UiChrome.text(c, Vector2(24.0, HEADER + 14.0), error, 11, UiChrome.C_DANGER, fonts["med"])
+		UiChrome.text(c, Vector2(24.0, HEADER + 14.0), error, &"label", UiChrome.C_DANGER,
+			fonts["med"])
 	elif status != "":
-		UiChrome.text(c, Vector2(24.0, HEADER + 14.0), status, 11, UiChrome.C_LIVE, bold)
+		UiChrome.text(c, Vector2(24.0, HEADER + 14.0), status, &"label", UiChrome.C_LIVE, bold)
 
 # gd-tools: no cover end

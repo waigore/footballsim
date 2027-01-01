@@ -203,6 +203,8 @@ func _seal() -> void:
 		"trace": trace,
 		"detail_switch": outcome.get("detail_switch", {}),
 		"uefa_access": UefaAccessConstraints.context(season.save, played_index),
+		"replenish": RolloverReplenishScopes.context(season.save, competitions, index,
+			start, _scoped()),
 	})
 
 

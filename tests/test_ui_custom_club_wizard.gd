@@ -2231,7 +2231,7 @@ func test_the_editor_form_leaves_one_exact_gap_below_its_last_row() -> void:
 
 
 func _academy_rows() -> Dictionary:
-	var out := {"steppers": {}, "effects": {}, "notes": []}
+	var out := {"steppers": {}, "effects": {}, "notes": [], "heads": []}
 	for raw in shell.wizard.form.rows:
 		var row: Dictionary = raw
 		var kind := str(row.get("kind", ""))
@@ -2241,6 +2241,8 @@ func _academy_rows() -> Dictionary:
 			out["effects"][str(row.get("label", ""))] = str(row.get("value", ""))
 		elif kind == "note":
 			(out["notes"] as Array).append(str(row.get("label", "")))
+		elif kind == "head":
+			(out["heads"] as Array).append(str(row.get("label", "")))
 	return out
 
 
@@ -2261,13 +2263,15 @@ func test_academy_step_explains_grades_and_updates_each_effect_live() -> void:
 	assert_eq(str(effects.get("Growth speed", "")), "Average", "growth at 3+3")
 	assert_eq(str(effects.get("Decline after peak", "")), "Average", "decline at 3+3")
 	assert_eq(str(effects.get("New youth potential", "")),
-		"+15 to +19 above starting rating (cap 99); 1 in 25 gets +6 more", "potential at 3+3")
+		"Usually +10 to +14 above start (~2.3% chance of a rare elite prospect, cap 99)",
+		"potential at 3+3")
 	assert_eq(str(effects.get("Mentor boost", "")),
 		"Mentored players improve 12% faster", "mentor boost at 3")
 	assert_eq(str(effects.get("Players with a mentor now", "")),
 		"6 of 12 developing players (est.)", "the wizard mentor count drifted")
 	assert_has(rows["notes"], AcademyGradeEffects.mentor_note(true), "missing mentor note")
-	assert_has(rows["notes"], AcademyGradeEffects.WHAT_CHANGES, "missing what-changes note")
+	assert_has(rows["notes"], AcademyGradeEffects.what_changes(), "missing what-changes note")
+	assert_has(rows["heads"], "HOW THESE GRADES WORK", "missing grades-work heading")
 	_tap("inc:academy/facilities")
 	assert_eq(int(draft.read("academy/facilities")), 4, "the raw Facilities grade did not step")
 	rows = _academy_rows()
@@ -2279,7 +2283,7 @@ func test_academy_step_explains_grades_and_updates_each_effect_live() -> void:
 	assert_eq(str(effects.get("Decline after peak", "")), "3.75% slower than average",
 		"decline did not update on press")
 	assert_eq(str(effects.get("New youth potential", "")),
-		"+17 to +21 above starting rating (cap 99); 1 in 25 gets +6 more",
+		"Usually +11 to +15 above start (~2.7% chance of a rare elite prospect, cap 99)",
 		"potential did not update on press")
 	_tap("inc:academy/mentoring")
 	rows = _academy_rows()
@@ -2317,7 +2321,7 @@ func test_academy_info_rows_wrap_on_a_narrow_phone() -> void:
 		"the info value still trims with ellipsis")
 	assert_false(value.clip_text, "the info value clips")
 	assert_eq(value.text,
-		"+15 to +19 above starting rating (cap 99); 1 in 25 gets +6 more",
+		"Usually +10 to +14 above start (~2.3% chance of a rare elite prospect, cap 99)",
 		"the info value lost text")
 	assert_gte(value.size.y, tall - CustomClubForm.CAPTION_H - 0.5,
 		"the info label is shorter than its wrapped row")

@@ -3,6 +3,8 @@ extends RefCounted
 
 
 static var ROUTES := {
+	"news": func(screen: Object, _rest: String) -> bool:
+		return news(screen),
 	"back": func(screen: Object, _rest: String) -> bool:
 		screen.back()
 		return true,
@@ -69,6 +71,27 @@ static var ROUTES := {
 	"wikisort:": func(screen: Object, rest: String) -> bool:
 		return screen.sync.set_table_sort(rest),
 }
+
+
+static func news(screen: Object) -> bool:
+	if not bool(screen.get("news_available")):
+		return false
+	var top: Dictionary = screen.current()
+	var page := str(top.get("page", ""))
+	var id := str(top.get("id", ""))
+	var kind := ""
+	if page == WikiModel.TEAM:
+		kind = "club"
+	elif page == WikiModel.PLAYER:
+		kind = "player"
+	elif page == WikiModel.LEAGUE or page == WikiModel.CUP:
+		kind = "competition"
+		if page == WikiModel.LEAGUE and id == "":
+			id = PLCompetitions.default_id()
+	if kind == "" or id == "":
+		return false
+	screen.news_requested.emit(kind, id)
+	return true
 
 
 static func press(screen: Object, id: String) -> bool:

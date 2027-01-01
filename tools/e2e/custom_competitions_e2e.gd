@@ -264,6 +264,8 @@ func _simulate_and_rollover(sunday: Dictionary, city: Dictionary) -> void:
 	var sunday_id := CustomCompetitionInstall.internal_id(str(sunday["id"]))
 	var city_id := CustomCompetitionInstall.internal_id(str(city["id"]))
 	var steps := 0
+	season.save.put_meta(MarketTick.AI_KEY, "off")
+	season.save.put_meta(JobTick.ENABLED_KEY, "off")
 	while steps < MAX_ADVANCES:
 		if float(Time.get_ticks_msec() - started) / 1000.0 > WALL_BUDGET_SEC:
 			_fail("wall budget %.0fs exceeded" % WALL_BUDGET_SEC)
@@ -275,6 +277,8 @@ func _simulate_and_rollover(sunday: Dictionary, city: Dictionary) -> void:
 		if bool(step.get("complete", false)) or season.save.status() == "complete":
 			break
 		steps += 1
+	season.save.put_meta(MarketTick.AI_KEY, "on")
+	season.save.put_meta(JobTick.ENABLED_KEY, "on")
 	_log("simulated %d steps to %s" % [steps, season.save.current_date()])
 	_expect(season.save.status() == "complete", "the season did not complete")
 	_expect(int(season.save.rules_for("NL").get("relegation_places", 0)) == 2,

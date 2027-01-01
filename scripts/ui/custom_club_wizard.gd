@@ -42,7 +42,7 @@ func _init() -> void:
 	_save = _door(save_text, "Save")
 	_prev = _door("‹  PREV STEP", "Prev")
 	_next = _door("NEXT STEP  ›", "Next")
-	_title = _label(self, "Title", 20)
+	_title = _label(self, "Title", &"section")
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_rail_box = Control.new()
 	_rail_box.clip_contents = true
@@ -87,13 +87,13 @@ func _door(text: String, node_name: String) -> CompactDoorButton:
 	var door := CompactDoorButton.new()
 	door.name = node_name
 	door.setup(text)
-	door.add_theme_font_size_override("font_size", 13)
+	UiTypography.apply(door, &"body")
 	add_child(door)
 	return door
 
 
-func _label(parent: Node, node_name: String, px: int) -> Label:
-	return CustomClubPreviewPane.label_in(parent, node_name, px)
+func _label(parent: Node, node_name: String, role: StringName) -> Label:
+	return CustomClubPreviewPane.label_in(parent, node_name, role)
 
 
 func _build_pane() -> void:

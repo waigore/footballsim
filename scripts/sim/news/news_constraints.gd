@@ -3,7 +3,7 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["store", "copy"]
+const SCOPES := ["store", "copy", "gate"]
 const DOMAIN := "news"
 
 const ID_STORE := "C-NHUB-01"
@@ -13,14 +13,15 @@ const ID_FOLLOWED := "C-NHUB-04"
 const ID_COPY := "C-NHUB-05"
 const ID_TEXT := "C-NHUB-06"
 const ID_SAGA := "C-NHUB-07"
+const ID_GATE_STOP := "C-NHUB-08"
+const ID_GATE_VIEW := "C-NHUB-09"
 const BOTH_SIDES := ["signed", "forced", "war_resolved", "loan", "loan_converted",
 	"failed", "blocked", "war_blocked", "war_collapsed", "link_affiliation_formed",
 	"link_affiliation_ended", "link_pact_formed", "link_pact_ended"]
 
 static var assert_on_breach := false
 
-
-static func scan(scope: String, _ctx: Dictionary = {}) -> Dictionary:
+static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 	if not SCOPES.has(scope):
 		return {"ok": false, "reason": "unknown_scope", "scope": scope}
 	if not NewsStore.available():
@@ -28,6 +29,9 @@ static func scan(scope: String, _ctx: Dictionary = {}) -> Dictionary:
 	var found: Array = []
 	if scope == "copy":
 		found.append_array(_copy())
+		return finish(DOMAIN, scope, found, assert_on_breach)
+	if scope == "gate":
+		found.append_array(_gate(ctx))
 		return finish(DOMAIN, scope, found, assert_on_breach)
 	found.append_array(_store())
 	found.append_array(_immutable())
@@ -351,4 +355,46 @@ static func _copy_saga(row: Dictionary, stages: Array, id: int) -> Array:
 	if current_count != 1:
 		found.append(breach(ID_SAGA, "article %d timeline marks %d current stages" % [
 			id, current_count]))
+	return found
+
+
+static func _gate(ctx: Dictionary) -> Array:
+	var found: Array = []
+	var save := LeagueSave.current
+	if save == null or not save.ensure_open():
+		return found
+	var day := str(save.current_date())
+	var before: Dictionary = ctx.get("before", {})
+	var after: Dictionary = ctx.get("after", {})
+	var changed := 0
+	for raw in PLDatabase.rows("SELECT * FROM news_article ORDER BY id;"):
+		var id := int(raw.get("id", 0))
+		if int(raw.get("viewed", 0)) != 0 and int(raw.get("viewed", 0)) != 1:
+			found.append(breach(ID_GATE_VIEW, "article %d has a bad viewed flag" % id))
+		if before.has(id) and after.has(id) and before[id] != after[id]:
+			changed += 1
+			var a: Dictionary = before[id]
+			for key in a.keys():
+				if str(key) == "viewed" and (int(a[key]) == 1 \
+						or int((after[id] as Dictionary).get(key, 0)) != 1):
+					found.append(breach(ID_GATE_VIEW, "article %d viewed went the wrong way" % id))
+				elif str(key) != "viewed" and a[key] != (after[id] as Dictionary).get(key, null):
+					found.append(breach(ID_GATE_VIEW, "article %d changed %s" % [id, str(key)]))
+	if before.size() != after.size() or changed > 1:
+		found.append(breach(ID_GATE_VIEW, "one open changed %d rows" % changed))
+	var followed := NewsQuery.unread_followed_count(save, day)
+	var expected := followed > 0 or not LeagueInterestEvent.unviewed(save, day).is_empty()
+	if NewsQuery.has_unread(save, day) != expected:
+		found.append(breach(ID_GATE_STOP, "has_unread drifted from its sources"))
+	if ctx.has("stop") and (str(ctx.get("stop", "")) == "news") != expected:
+		found.append(breach(ID_GATE_STOP, "the news stop drifted from has_unread"))
+	if bool(ctx.get("auto", false)) and str(ctx.get("stop", "")) == "news" and str(ctx.get("lens", "")) != "following":
+		found.append(breach(ID_GATE_STOP, "auto advance did not land on Following"))
+	if bool(ctx.get("continue_cleared", false)) and NewsQuery.has_unread(save, day):
+		found.append(breach(ID_GATE_STOP, "CONTINUE did not clear the unread sources"))
+	if ctx.has("badge") and int(ctx.get("badge", -1)) != followed:
+		found.append(breach(ID_GATE_VIEW, "the drawer badge drifted from unread"))
+	var label := "99+" if followed > 99 else ("" if followed == 0 else str(followed))
+	if ctx.has("badge_label") and str(ctx.get("badge_label", "")) != label:
+		found.append(breach(ID_GATE_VIEW, "the drawer badge label drifted"))
 	return found

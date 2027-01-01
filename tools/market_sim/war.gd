@@ -69,8 +69,9 @@ static func _step(out: Dictionary) -> Dictionary:
 static func _terms(player_id: String, fee: int, day: String) -> Dictionary:
 	var contract := MarketDealRecords.active_contract(player_id)
 	var current := int(contract.get("wage", 0))
-	var worth := MarketValuation.value(PLRepository.shared().player(player_id), contract, day)
-	var wage := maxi(current, MarketValuation.weekly_wage(worth, current))
+	var player := PLRepository.shared().player(player_id)
+	var base := MarketValuation.base_value(player, contract, day)
+	var wage := maxi(current, MarketValuation.weekly_wage(base, current))
 	return {"kind": MarketDeals.PERMANENT, "fee": fee, "wage": wage, "years": 3,
 		"agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0,
 		"clause_met": 1 if MarketAttribution.clause_met(player_id, fee) else 0}

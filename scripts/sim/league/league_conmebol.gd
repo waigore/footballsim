@@ -33,8 +33,7 @@ static func round_ids(competition_id: String) -> Array:
 
 
 static func first_round(competition_id: String) -> String:
-	var ids := round_ids(competition_id)
-	return str(ids[0]) if not ids.is_empty() else ""
+	return LeagueContinental.first_round(competition_id)
 
 
 static func table_stage(competition_id: String) -> String:
@@ -68,52 +67,16 @@ static func drops(competition_id: String, round_id: String) -> Array:
 
 
 static func has_stage(competition_id: String, round_id: String) -> bool:
-	var key := "stage|" + competition_id + "|" + round_id
-	var cached: Variant = LeagueTieQuietCache.lookup(key)
-	if cached != null:
-		return bool(cached)
-	if LeagueCup.has_round(competition_id, round_id):
-		LeagueTieQuietCache.put(key, true)
-		return true
-	if round_id != GROUP_STAGE:
-		LeagueTieQuietCache.put(key, false)
-		return false
-	var found := not PLDatabase.row(
-		"SELECT 1 AS n FROM league_fixture WHERE competition_id = ? AND stage = ? LIMIT 1;",
-		[competition_id, GROUP_STAGE]).is_empty()
-	LeagueTieQuietCache.put(key, found)
-	return found
+	return LeagueContinental.has_stage(competition_id, round_id, table_stage(competition_id))
 
 
 static func stage_complete(competition_id: String, round_id: String) -> bool:
-	if round_id == GROUP_STAGE:
-		var key := "stage_done|" + competition_id + "|" + round_id
-		var cached: Variant = LeagueTieQuietCache.lookup(key)
-		if cached != null:
-			return bool(cached)
-		var row := PLDatabase.row(
-			"SELECT COUNT(*) AS total, "
-			+ "SUM(CASE WHEN status <> 'played' THEN 1 ELSE 0 END) AS open "
-			+ "FROM league_fixture WHERE competition_id = ? AND stage = ?;",
-			[competition_id, GROUP_STAGE])
-		var total := int(row.get("total", 0))
-		var open := int(row.get("open", 0)) if row.get("open", null) != null else 0
-		var complete := total > 0 and open == 0
-		LeagueTieQuietCache.put(key, complete)
-		return complete
-	return LeagueCup.round_complete(competition_id, round_id)
+	return LeagueContinental.stage_complete(competition_id, round_id,
+		table_stage(competition_id))
 
 
 static func stage_of(competition_id: String) -> String:
-	var last := ""
-	for rid in round_ids(competition_id):
-		var round_id := str(rid)
-		if not has_stage(competition_id, round_id):
-			continue
-		if not stage_complete(competition_id, round_id):
-			return round_id
-		last = round_id
-	return last
+	return LeagueContinental.stage_of(competition_id, table_stage(competition_id))
 
 
 static func badge(round_id: String) -> String:
@@ -134,12 +97,7 @@ static func alive(competition_id: String) -> int:
 	if stage == "":
 		return 0
 	if stage == table_stage(competition_id):
-		var row := PLDatabase.row(
-			"SELECT COUNT(*) AS n FROM (SELECT home_club_id AS c FROM league_fixture "
-			+ "WHERE competition_id = ? AND stage = ? UNION SELECT away_club_id "
-			+ "FROM league_fixture WHERE competition_id = ? AND stage = ?);",
-			[competition_id, stage, competition_id, stage])
-		return int(row.get("n", 0))
+		return LeagueContinental.table_stage_alive(competition_id, stage)
 	return LeagueContinental.alive_from_ties(competition_id, stage)
 
 

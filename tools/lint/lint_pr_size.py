@@ -104,7 +104,9 @@ def measure(base_ref: str) -> dict:
         files.add(path)
         churn += add_n + del_n
     impact_paths = impact._git_diff_names(base_ref)
-    suites, unmapped = impact.select(impact_paths, graph, hubs)
+    suites, unmapped, _deferred = impact.select_with_deferrals(
+        impact_paths, graph, hubs, defer_heavy_db=True
+    )
     return {
         "files": len(files),
         "churn": churn,

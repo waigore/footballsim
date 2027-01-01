@@ -14,8 +14,7 @@ func _init() -> void:
 	focus_mode = Control.FOCUS_NONE
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
-	add_theme_font_override("font", UiTheme.bold())
-	add_theme_font_size_override("font_size", 10)
+	UiTypography.apply(self, &"label")
 	_paint()
 
 

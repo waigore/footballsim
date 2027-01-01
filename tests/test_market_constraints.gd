@@ -188,10 +188,10 @@ func test_a_plant_applied_to_a_dirty_save_reports_dirty_save() -> void:
 
 func test_registry_matches_the_oracle() -> void:
 	var counts := MarketConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 90, "the registry should hold 90 predicates")
-	assert_eq(int(counts["checked"]), 90, "every predicate carries a live oracle tier")
+	assert_eq(int(counts["total"]), 92, "the registry should hold 92 predicates")
+	assert_eq(int(counts["checked"]), 92, "every predicate carries a live oracle tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is model-ahead")
-	assert_eq(MarketConstraints.checked_ids().size(), 90, "every live predicate needs a family")
+	assert_eq(MarketConstraints.checked_ids().size(), 92, "every live predicate needs a family")
 	var missing: Array = []
 	for raw_id in MarketConstraints.checked_ids():
 		if MarketConstraints.DEFERRED.has(raw_id):
@@ -334,6 +334,52 @@ func test_prize_shape_and_scope_guards() -> void:
 			named = true
 			break
 	assert_true(named, "a malformed prize line named no club")
+
+
+func test_valuation_scope_guards() -> void:
+	var season = _fresh("valuation_shape")
+	assert_eq(ConstraintValuation.check({"scope": "deal"}), [], "deal scope still scanned valuation")
+	assert_true(ConstraintValuation.ids().has("C-VAL-01"), "C-VAL-01 is not registered")
+	var clean := ConstraintValuation.check({"scope": "world"})
+	assert_eq(clean, [], "the valuation sample reported %s" % JSON.stringify(clean))
+	var ignored := ConstraintValuation.check({"scope": "world", "valuation_probe": {
+		"age": 18, "ovr": 81, "potential": 99, "base_value": 1000, "value": 1000,
+		"potential_mult": 1.0}})
+	assert_true(not ignored.is_empty(), "an ignored potential gap was not reported")
+	assert_eq(str(ignored[0].get("id", "")), "C-VAL-01", "the probe named another id")
+	var inflated := ConstraintValuation.check({"scope": "world", "valuation_wage_probe": {
+		"base_value": 10000000, "value": 16500000, "weekly_wage": 36300, "current_wage": 0}})
+	assert_true(not inflated.is_empty(), "a potential-inflated wage was not reported")
+	assert_true(season != null, "the valuation season was not restored")
+
+
+func test_seller_pricing_scope_guards() -> void:
+	var season = _fresh("seller_pricing_shape")
+	assert_eq(ConstraintSellerPricing.check({"scope": "month"}), [],
+		"month scope still scanned seller pricing")
+	assert_true(ConstraintSellerPricing.ids().has("C-SELL-01"), "C-SELL-01 is not registered")
+	var clean := ConstraintSellerPricing.check({"scope": "world"})
+	assert_eq(clean, [], "the seller pricing sample reported %s" % JSON.stringify(clean))
+	var raw := '{"v":1,"track":"squad_depth","player":{"pos":"CM","group":"MID","age":20,' \
+		+ '"ovr":60,"pot":60,"value":10000000,"ask":0,"listed":false},"buyer_group":' \
+		+ '{"group":"MID","league_median":60,"depth":5,"required":6,"best_ovr":60,' \
+		+ '"severity":0.25,"incumbents":[]},"finance":{"budget_before":0,"fee":5000000,' \
+		+ '"budget_share_pct":0,"wage_room_before":-1,"weekly_wage":0},"pricing":' \
+		+ '{"base_value":9000000,"potential_mult":1.0,"ask_mult":1.2,' \
+		+ '"refusal_floor":12000000,"factors":["key_star"]}}'
+	var below := ConstraintSellerPricing.check({"bundle": {"deal": {"id": "probe-deal",
+		"kind": "permanent", "god": "", "fee": 5000000, "player_id": "probe-player",
+		"from_club_id": "probe-seller", "opened_on": DATE, "rationale": raw,
+		"deal_terms": "{}"}}})
+	assert_true(not below.is_empty(), "a bid below the refusal floor was not reported")
+	assert_eq(str(below[0].get("id", "")), "C-SELL-01", "the probe named another id")
+	var listed_raw := raw.replace('"listed":false', '"listed":true')
+	var listed := ConstraintSellerPricing.check({"bundle": {"deal": {"id": "probe-listed",
+		"kind": "permanent", "god": "", "fee": 12000000, "player_id": "probe-player",
+		"from_club_id": "probe-seller", "opened_on": DATE, "rationale": listed_raw,
+		"deal_terms": "{}"}}})
+	assert_true(not listed.is_empty(), "a listed player's refusal floor was not reported")
+	assert_true(season != null, "the seller pricing season was not restored")
 
 
 func test_a_gap_place_and_split_settle_day_are_reported() -> void:

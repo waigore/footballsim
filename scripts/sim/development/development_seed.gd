@@ -12,11 +12,6 @@ const KEEPER_LOW := 25.0
 const KEEPER_HIGH := 35.0
 const SALT_PEAK := 101
 const SALT_CURVE := 103
-const YOUTH_GAP_BASE := 8.0
-const YOUTH_GAP_SPAN := 14.0
-const YOUTH_GAP_JITTER := 4.0
-const WONDERKID_ODDS := 25
-const WONDERKID_BONUS := 6
 const YOUTH_CORE_BASE := 7.0
 const YOUTH_CORE_SPAN := 6.0
 const YOUTH_CORE_JITTER := 4.0
@@ -73,13 +68,6 @@ static func potential(ovr: int, peak_age: float, age: float, seed: int,
 	var room := maxf(0.0, peak_age - age)
 	var u := 0.3 + 0.7 * MarketSeed.unit(seed, "potential|" + player_id, 105)
 	return clampi(ovr + int(round(room * 1.1 * u)), ovr, FCRatings.MAX)
-
-
-static func youth_gap_range(facilities: int, coaching: int) -> Dictionary:
-	var room := clampf(float(facilities + coaching - 2) / 8.0, 0.0, 1.0)
-	var base := YOUTH_GAP_BASE + room * YOUTH_GAP_SPAN
-	var low := int(round(base))
-	return {"base": base, "low": low, "high": low + int(YOUTH_GAP_JITTER)}
 
 
 static func mean_peak_age(role: String) -> float:

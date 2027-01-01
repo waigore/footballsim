@@ -14,9 +14,14 @@ const COMPACT_SIZES := [
 ]
 
 var PREFS := TestScratch.file("test_hud_toggle_issue158.cfg")
+var HUD_CACHE := TestScratch.dir("cache_test_hud_toggle")
 var game = null
 
 func before_all() -> void:
+	PLDatabase.cache_dir = HUD_CACHE
+	TestScratch.clear(HUD_CACHE)
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
 	if FileAccess.file_exists(PREFS):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
 	game = Node2D.new()
@@ -38,6 +43,9 @@ func after_all() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
 	if is_instance_valid(game):
 		game.queue_free()
+	PLDatabase.reset()
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	TestScratch.clear(HUD_CACHE)
 
 func after_each() -> void:
 

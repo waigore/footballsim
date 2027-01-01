@@ -18,11 +18,11 @@ static func fill(holder: Control, form: Control, doors: Dictionary, sliders: Dic
 	var kind := str(row.get("kind", ""))
 	var path := str(row.get("path", ""))
 	if kind == "head":
-		CustomClubFormParts.caption(holder, "Head", str(row["label"]), &"gold", 15)
+		CustomClubFormParts.caption(holder, "Head", str(row["label"]), &"gold", &"lead")
 		return
 	if kind == "note":
 		var line := CustomClubFormParts.caption(holder, "Note", "",
-			TONES.get(row.get("tone"), &"dim"), 12)
+			TONES.get(row.get("tone"), &"dim"), &"meta")
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 		line.clip_text = false
@@ -32,7 +32,7 @@ static func fill(holder: Control, form: Control, doors: Dictionary, sliders: Dic
 	if fill_special(holder, form, row):
 		return
 	if LABELLED.has(kind) or kind == "segments":
-		CustomClubFormParts.caption(holder, "Label", str(row.get("label", "")), &"soft", 13)
+		CustomClubFormParts.caption(holder, "Label", str(row.get("label", "")), &"soft", &"body")
 	if kind == "text":
 		CustomClubFormParts.field(holder, doors, row, "edit:" + path)
 	elif kind == "cycle" or kind == "stepper":
@@ -58,7 +58,7 @@ static func fill(holder: Control, form: Control, doors: Dictionary, sliders: Dic
 		holder.add_child(switch)
 		doors[str(row["id"])] = switch
 	elif kind == "info":
-		var info_line := CustomClubFormParts.caption(holder, "Value", "", &"text", 13)
+		var info_line := CustomClubFormParts.caption(holder, "Value", "", &"text", &"body")
 		info_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info_line.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 		info_line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
@@ -83,7 +83,7 @@ static func fill(holder: Control, form: Control, doors: Dictionary, sliders: Dic
 		door.name = "Action"
 		door.setup(str(row["label"]), DoorButton.DANGER if bool(row.get("danger", false)) \
 			else DoorButton.PLAIN)
-		door.add_theme_font_size_override("font_size", 13)
+		UiTypography.apply(door, &"body")
 		if bool(row.get("disabled", false)):
 			door.disabled = true
 			door.modulate.a = 0.45
@@ -94,13 +94,13 @@ static func fill(holder: Control, form: Control, doors: Dictionary, sliders: Dic
 static func fill_special(holder: Control, form: Control, row: Dictionary) -> bool:
 	var kind := str(row.get("kind", ""))
 	if kind == "date":
-		CustomClubFormParts.caption(holder, "Label", str(row.get("label", "")), &"soft", 13)
+		CustomClubFormParts.caption(holder, "Label", str(row.get("label", "")), &"soft", &"body")
 		var picker := CustomClubDatePicker.new()
 		holder.add_child(picker)
 		picker.configure(form, row)
 		return true
 	if kind == "nation":
-		CustomClubFormParts.caption(holder, "Label", str(row.get("label", "")), &"soft", 13)
+		CustomClubFormParts.caption(holder, "Label", str(row.get("label", "")), &"soft", &"body")
 		var trigger := FloorSelect.new()
 		trigger.name = "Field"
 		var code := str(row.get("flag", ""))
@@ -111,7 +111,7 @@ static func fill_special(holder: Control, form: Control, row: Dictionary) -> boo
 		form.doors["nation:" + str(row.get("path", ""))] = trigger
 		return true
 	if kind == "colour":
-		CustomClubFormParts.caption(holder, "Label", str(row.get("label", "")), &"soft", 13)
+		CustomClubFormParts.caption(holder, "Label", str(row.get("label", "")), &"soft", &"body")
 		var colour_picker := ColourPickerPanel.new()
 		holder.add_child(colour_picker)
 		colour_picker.configure(form, row)
@@ -120,7 +120,7 @@ static func fill_special(holder: Control, form: Control, row: Dictionary) -> boo
 		_kit_row(holder, form, row)
 		return true
 	if kind == "summary":
-		CustomClubFormParts.caption(holder, "Value", str(row.get("value", "")), &"text", 13)
+		CustomClubFormParts.caption(holder, "Value", str(row.get("value", "")), &"text", &"body")
 		return true
 	if kind == "actions_row":
 		var options: Array = row.get("options", [])
@@ -130,7 +130,7 @@ static func fill_special(holder: Control, form: Control, row: Dictionary) -> boo
 			door.name = "Act%d" % i
 			door.setup(str(spec["label"]), DoorButton.DANGER if bool(spec.get("danger", false)) \
 				else DoorButton.PLAIN)
-			door.add_theme_font_size_override("font_size", 13)
+			UiTypography.apply(door, &"body")
 			holder.add_child(door)
 			form.doors[str(spec["id"])] = door
 		return true
@@ -168,12 +168,12 @@ static func fill_special(holder: Control, form: Control, row: Dictionary) -> boo
 static func _inspector_bar(holder: Control, form: Control, row: Dictionary) -> void:
 	holder.set_meta("mobile", bool(row.get("mobile", false)))
 	var title := CustomClubFormParts.caption(holder, "Title", str(row.get("title", "")),
-		&"gold", 14)
+		&"gold", &"lead")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var close := DoorButton.new()
 	close.name = "Close"
 	close.setup(str(row.get("label", "CLOSE")), DoorButton.PLAIN)
-	close.add_theme_font_size_override("font_size", 12)
+	UiTypography.apply(close, &"meta")
 	close.clip_text = true
 	holder.add_child(close)
 	form.doors[str(row["id"])] = close
@@ -183,7 +183,7 @@ static func _column_door(col: Dictionary, i: int) -> DoorButton:
 	var door := DoorButton.new()
 	door.name = "Col%d" % i
 	door.setup(str(col["label"]), DoorButton.PLAIN)
-	door.add_theme_font_size_override("font_size", 12)
+	UiTypography.apply(door, &"meta")
 	door.clip_text = true
 	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var box := door.get_theme_stylebox(state)
@@ -220,9 +220,9 @@ static func _kit_row(holder: Control, form: Control, row: Dictionary) -> void:
 		chip.color = Color.from_string(str(pair[1]), UiTheme.color(&"dim"))
 		panel.add_child(chip)
 	var label := CustomClubFormParts.caption(panel, "KitLabel", str(row.get("label", "")),
-		&"text", 13)
+		&"text", &"body")
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var arrow := CustomClubFormParts.caption(panel, "Arrow", "▾" if expanded else "▸",
-		&"dim", 13)
+		&"dim", &"body")
 	arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	form.doors["away:toggle:%d" % int(row.get("index", 0))] = panel

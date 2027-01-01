@@ -62,6 +62,85 @@
       "overrides": {"detail_pending_left": 1}
     },
     {
+      "name": "fast_club_hollow",
+      "expected": ["C-ROLL-03"],
+      "scope": "rollover",
+      "overrides": {"replenish_senior": 17},
+      "alloy": {"broken": "fast_club_hollow"}
+    },
+    {
+      "name": "fast_club_keeperless",
+      "expected": ["C-ROLL-03"],
+      "scope": "rollover",
+      "overrides": {"replenish_gk": 1}
+    },
+    {
+      "name": "mint_joins_stub_club",
+      "expected": ["C-ROLL-03"],
+      "scope": "rollover",
+      "overrides": {"replenish_stub": 1}
+    },
+    {
+      "name": "mint_duplicate_id",
+      "expected": ["C-ROLL-03"],
+      "scope": "rollover",
+      "overrides": {"replenish_unique_id": false}
+    },
+    {
+      "name": "mint_aged_out",
+      "expected": ["C-ROLL-03"],
+      "scope": "rollover",
+      "overrides": {"replenish_age": 26}
+    },
+    {
+      "name": "mint_dob_out_of_step",
+      "expected": ["C-ROLL-03"],
+      "scope": "rollover",
+      "overrides": {"replenish_dob_ok": false}
+    },
+    {
+      "name": "mint_short",
+      "expected": ["C-ROLL-03"],
+      "scope": "rollover",
+      "overrides": {"replenish_height": 150}
+    },
+    {
+      "name": "mint_off_role",
+      "expected": ["C-ROLL-03"],
+      "scope": "rollover",
+      "overrides": {"replenish_role": "LIB"}
+    },
+    {
+      "name": "mint_no_shirt",
+      "expected": ["C-ROLL-03"],
+      "scope": "rollover",
+      "overrides": {"replenish_number": 0}
+    },
+    {
+      "name": "mint_shared_shirt",
+      "expected": ["C-ROLL-03"],
+      "scope": "rollover",
+      "overrides": {"replenish_number_unique": false}
+    },
+    {
+      "name": "mint_sub_out_of_range",
+      "expected": ["C-ROLL-03"],
+      "scope": "rollover",
+      "overrides": {"replenish_subs_ok": false}
+    },
+    {
+      "name": "mint_card_drift",
+      "expected": ["C-ROLL-03"],
+      "scope": "rollover",
+      "overrides": {"replenish_ovr_ok": false}
+    },
+    {
+      "name": "mint_contractless",
+      "expected": ["C-ROLL-03"],
+      "scope": "rollover",
+      "overrides": {"replenish_contract": false}
+    },
+    {
       "name": "control_noop",
       "expected": ["C-ROLL-01"],
       "scope": "rollover",

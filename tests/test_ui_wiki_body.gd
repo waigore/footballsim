@@ -553,7 +553,7 @@ func test_the_pooled_place_sits_the_baseline_on_the_font() -> void:
 
 
 func test_a_long_note_wraps_without_truncation() -> void:
-	var text := AcademyGradeEffects.WHAT_CHANGES
+	var text := AcademyGradeEffects.what_changes()
 	var wide := WikiBodyLayout.build([{"k": "note", "text": text}], 1200.0, false)
 	var narrow := WikiBodyLayout.build([{"k": "note", "text": text}], 260.0, true)
 	var wide_h: float = ((wide["rows"][0] as Dictionary)["rect"] as Rect2).size.y
@@ -586,7 +586,7 @@ func test_wrapped_grade_and_effect_blocks_build_full_labels() -> void:
 		{"k": "facts", "items": [
 			{"label": "GROWTH SPEED", "value": "7.5% faster than average"},
 			{"label": "NEW YOUTH POTENTIAL",
-				"value": "+17 to +21 above starting rating (cap 99); 1 in 25 gets +6 more"},
+				"value": "Usually +11 to +15 above start (~2.7% chance of a rare elite prospect, cap 99)"},
 		]},
 	]
 	var desktop := WikiBodyLayout.build(blocks, 1552.0, false)
@@ -634,7 +634,7 @@ func test_wrapped_grade_and_effect_blocks_build_full_labels() -> void:
 	fact_row.show_row(youth_fact, false)
 	var value := fact_row.get_node("Value") as Label
 	assert_eq(value.text,
-		"+17 to +21 above starting rating (cap 99); 1 in 25 gets +6 more",
+		"Usually +11 to +15 above start (~2.7% chance of a rare elite prospect, cap 99)",
 		"the effect value was cut")
 	assert_eq(value.autowrap_mode, TextServer.AUTOWRAP_WORD_SMART, "the effect value does not wrap")
 	assert_false(value.clip_text, "the effect value clips")
@@ -653,7 +653,7 @@ func test_wrapped_grade_and_effect_blocks_build_full_labels() -> void:
 	var compact_value := compact_fact_row.get_node("Value") as Label
 	assert_eq(compact_label.text, "NEW YOUTH POTENTIAL", "the compact effect label drifted")
 	assert_eq(compact_value.text,
-		"+17 to +21 above starting rating (cap 99); 1 in 25 gets +6 more",
+		"Usually +11 to +15 above start (~2.7% chance of a rare elite prospect, cap 99)",
 		"the compact effect value was cut")
 	assert_gte(compact_value.position.y, compact_label.size.y - 0.5,
 		"the compact effect value overlaps its label")

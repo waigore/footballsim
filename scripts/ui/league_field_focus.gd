@@ -7,6 +7,7 @@ const SYSTEM := "system"
 const INTEREST := "interest"
 const PLAYER_INTEREST := "player_interest"
 const JOB_FILTER := "job_filter"
+const NEWS_PICK := "news_pick"
 const SEARCH := "search"
 
 
@@ -24,6 +25,8 @@ static func kind_of(id: String) -> String:
 		return PLAYER_INTEREST
 	if id == "jobpick:filter":
 		return JOB_FILTER
+	if id == "news:pick:query":
+		return NEWS_PICK
 	return ""
 
 
@@ -41,6 +44,9 @@ static func field_text(screen, want: String) -> String:
 		return str(screen.state.sys.get("name", ""))
 	if want == JOB_FILTER:
 		return str(screen.state.job_query)
+	if want == NEWS_PICK:
+		var filter: Dictionary = screen.state.news_filter
+		return str(filter.get("query", ""))
 	if want == PLAYER_INTEREST:
 		return str(screen.state.player_interest_query)
 	return str(screen.state.interest_query)
@@ -86,6 +92,8 @@ static func field_rect(screen, want: String) -> Rect2:
 			"player_interest:search")
 	if want == JOB_FILTER and str(screen.mode) == LeagueScreen.MODE_JOB_PICK:
 		return _find(screen.sheets.job_pick.layout(vp, screen.current_view()), "jobpick:filter")
+	if want == NEWS_PICK and str(screen.mode) == LeagueScreen.MODE_NEWS_HUB:
+		return _find(screen.sheets.news_hub.layout(vp, screen.current_view()), "news:pick:query")
 	return Rect2()
 
 static func _find(items: Array, id: String) -> Rect2:

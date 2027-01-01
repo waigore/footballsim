@@ -100,6 +100,10 @@ static func run(options: Dictionary) -> Dictionary:
 		ai_probe = _ai_rationale(season)
 		if bool(ai_probe.get("covered", false)):
 			covered["ai_rationale"] = true
+		if bool(ai_probe.get("valuation", false)):
+			covered["valuation"] = true
+		if bool(ai_probe.get("seller_pricing", false)):
+			covered["seller_pricing"] = true
 		if not bool(ai_probe.get("ok", false)):
 			ai_failure = "the AI rationale probe failed: %s" % ", ".join(PackedStringArray(
 				ai_probe.get("problems", [])))
@@ -184,7 +188,8 @@ static func _replay(seed_value: int, clubs: int, days: int, deals: int,
 static func _coverage_missing(covered: Dictionary, days: int) -> bool:
 	var required := ["window_edge", "clearance_pass", "clearance_fail", "force", "block",
 		"obligation", "wage_budget", "wage_override", "arrears_refuse",
-		"arrears_completeness", "cup_settle", "uefa_win", "clause"]
+		"arrears_completeness", "cup_settle", "uefa_win", "clause", "valuation",
+		"seller_pricing"]
 	if days >= 30:
 		required.append("month_tick")
 	required.append("ai_rationale")
@@ -222,21 +227,34 @@ static func _ai_rationale(season: LeagueSeason) -> Dictionary:
 	var new_loans := _new_rows("player_loan", before_loans)
 	var problems: Array = []
 	var clause_rows := 0
+	var pricing_rows := 0
 	for row in new_bids:
 		_check_row(row, "bid", problems)
 		if _has_clause(row):
 			clause_rows += 1
+		if _has_pricing(row):
+			pricing_rows += 1
 	for row in new_deals:
 		_check_row(row, "deal", problems)
 		if _has_clause(row):
 			clause_rows += 1
+		if _has_pricing(row):
+			pricing_rows += 1
 	for row in new_loans:
 		_check_row(row, "loan", problems)
 	if clause_rows == 0:
 		problems.append("no AI bid or deal recorded a release clause block")
+	if pricing_rows == 0:
+		problems.append("no AI bid or deal recorded a seller pricing block")
+	var valuation_ok := true
+	var seller_ok := true
 	for item in MarketConstraints.scan("world").get("breaches", []):
 		var raw_id := str((item as Dictionary).get("id", ""))
-		if raw_id.begins_with("C-RAT"):
+		if raw_id.begins_with("C-RAT") or raw_id == "C-VAL-01" or raw_id == "C-SELL-01":
+			if raw_id == "C-VAL-01":
+				valuation_ok = false
+			if raw_id == "C-SELL-01":
+				seller_ok = false
 			problems.append("%s: %s" % [raw_id, str((item as Dictionary).get("detail", ""))])
 	if new_bids.is_empty() or new_deals.is_empty() or new_loans.is_empty():
 		problems.append("the AI created %d bids, %d deals and %d loans" % [new_bids.size(),
@@ -244,8 +262,10 @@ static func _ai_rationale(season: LeagueSeason) -> Dictionary:
 	return {"ok": problems.is_empty(),
 		"covered": problems.is_empty() and not new_bids.is_empty() and not new_deals.is_empty()
 			and not new_loans.is_empty(),
+		"valuation": valuation_ok and problems.is_empty(),
+		"seller_pricing": seller_ok and problems.is_empty() and pricing_rows > 0,
 		"bids": new_bids.size(), "deals": new_deals.size(), "loans": new_loans.size(),
-		"clause_rows": clause_rows, "problems": problems}
+		"clause_rows": clause_rows, "pricing_rows": pricing_rows, "problems": problems}
 
 
 static func _settle_wars(day: String) -> void:
@@ -301,6 +321,11 @@ static func _new_rows(table: String, before: Dictionary) -> Array:
 static func _has_clause(row: Dictionary) -> bool:
 	var parsed: Variant = JSON.parse_string(str(row.get("rationale", "{}")))
 	return parsed is Dictionary and (parsed as Dictionary).has("release_clause")
+
+
+static func _has_pricing(row: Dictionary) -> bool:
+	var parsed: Variant = JSON.parse_string(str(row.get("rationale", "{}")))
+	return parsed is Dictionary and (parsed as Dictionary).has("pricing")
 
 
 static func _check_row(row: Dictionary, label: String, problems: Array) -> void:
