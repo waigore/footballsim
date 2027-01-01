@@ -753,6 +753,15 @@ screens:
   kind: browse
   scripts:
   - scripts/ui/league_news_sheet.gd
+  - scripts/ui/league_news_hub_sheet.gd
+  - scripts/ui/league_news_hub_view.gd
+  - scripts/ui/league_news_article_sheet.gd
+  - scripts/ui/league_news_article_view.gd
+  - scripts/ui/league_news_filters.gd
+  - scripts/ui/league_news_doors.gd
+  - scripts/ui/league_news_badge.gd
+  - scripts/ui/news/news_board.gd
+  - scripts/ui/news/news_board_rows.gd
   - scripts/ui/league_board_sheet.gd
   - scripts/ui/league_market_pager.gd
   - scripts/ui/chrome_density.gd
