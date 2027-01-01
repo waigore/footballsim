@@ -18,7 +18,7 @@ static func detail_of(save: Variant, competition_id: String) -> String:
 		return DETAIL_FULL
 	if save.detail_by.has(key):
 		return DETAIL_FAST if str(save.detail_by[key]) == DETAIL_FAST else DETAIL_FULL
-	if not is_world(save):
+	if _legacy(save):
 		return DETAIL_FULL
 	if CompetitionRules.is_cup(key):
 		return _cup_detail(save, key)
@@ -27,12 +27,17 @@ static func detail_of(save: Variant, competition_id: String) -> String:
 	return DETAIL_FULL
 
 
+static func _legacy(save: Variant) -> bool:
+	var meta: Dictionary = save.meta
+	return str(meta.get(DETAIL_MODEL, "")) == "legacy"
+
+
 static func is_world(save: Variant) -> bool:
 	if save == null:
 		return false
-	var meta: Dictionary = save.meta
-	if str(meta.get(DETAIL_MODEL, "")) == "legacy":
+	if _legacy(save):
 		return false
+	var meta: Dictionary = save.meta
 	var mark := str(meta.get(WORLD_MARK, ""))
 	if mark == "on":
 		return true
@@ -52,16 +57,18 @@ static func is_world(save: Variant) -> bool:
 static func _cup_detail(save: Variant, competition_id: String) -> String:
 	if CustomCompetitionSchema.custom_id(competition_id) != "":
 		return DETAIL_FULL
+	var world := is_world(save)
 	var meta: Dictionary = save.meta
-	if str(meta.get("cups", "off")) != "on":
+	if world and str(meta.get("cups", "off")) != "on":
 		return DETAIL_FAST
 	var row := PLRepository.shared().competition(competition_id)
 	var country := str(row.get("country", ""))
 	if country == "":
-		return DETAIL_FAST
-	var off := str(meta.get("cups_off", ""))
-	if ("," + off + ",").find("," + country + ",") >= 0:
-		return DETAIL_FAST
+		return DETAIL_FAST if world else DETAIL_FULL
+	if world:
+		var off := str(meta.get("cups_off", ""))
+		if ("," + off + ",").find("," + country + ",") >= 0:
+			return DETAIL_FAST
 	var full := _full_set(save)
 	for league_id in LeagueTiers.chain(country):
 		if full.has(str(league_id)):
@@ -71,12 +78,15 @@ static func _cup_detail(save: Variant, competition_id: String) -> String:
 
 static func _continental_detail(save: Variant, competition_id: String) -> String:
 	var confederation := CompetitionRules.confederation(competition_id)
-	var toggle := str(TOGGLE.get(confederation, ""))
 	var region := _region_of(confederation)
-	if toggle == "" or region == "":
+	if region == "":
 		return DETAIL_FULL
-	if str(save.meta.get(toggle, "off")) != "on":
-		return DETAIL_FAST
+	if is_world(save):
+		var toggle := str(TOGGLE.get(confederation, ""))
+		if toggle == "":
+			return DETAIL_FULL
+		if str(save.meta.get(toggle, "off")) != "on":
+			return DETAIL_FAST
 	return DETAIL_FULL if _has_full_region(save, region) else DETAIL_FAST
 
 
