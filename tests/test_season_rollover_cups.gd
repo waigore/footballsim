@@ -120,13 +120,13 @@ func test_rebuild_pools_scopes_europe_and_south_america() -> void:
 	var runner := str(places[5])
 	_pin_cup_final("FAC", winner, runner)
 	SeasonArchive.write(season, 0)
-	var europe: Variant = SeasonRolloverCups.rebuild_pools(season, SeasonHemisphere.EUROPE,
+	var europe: Variant = SeasonRolloverCups.rebuild_pools(season, "europe",
 		0, {"FAC": winner}, {"FAC": runner})
 	assert_true(europe is int, "the Europe pool rebuild did not report a count")
 	var south: Variant = SeasonRolloverCups.rebuild_pools(season,
-		SeasonHemisphere.SOUTH_AMERICA, 0, {"FAC": winner}, {"FAC": runner})
+		"south_america", 0, {"FAC": winner}, {"FAC": runner})
 	assert_true(south is int, "the South America pool rebuild did not report a count")
-	for cycle in [SeasonHemisphere.AUSTRALIA, SeasonHemisphere.KOREA, SeasonHemisphere.NORWAY]:
+	for cycle in ["australia", "korea", "norway"]:
 		var other: Variant = SeasonRolloverCups.rebuild_pools(season, str(cycle), 0,
 			{"FAC": winner}, {"FAC": runner})
 		assert_true(other is int, "the %s pool rebuild did not report a count" % str(cycle))
@@ -150,7 +150,7 @@ func test_the_rule_shifter_tolerates_missing_and_malformed_rules() -> void:
 	rules["season_end"] = "2025-02-29"
 	PLDatabase.execute("UPDATE competition SET rules = ? WHERE id = ?;",
 		[JSON.stringify(rules), "FAC"])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	SeasonRolloverCups._shift_rules("FAC", "2027-28")
 	var updated := PLDatabase.row("SELECT season_label, rules FROM competition WHERE id = 'FAC';")
 	assert_eq(str(updated.get("season_label", "")), "2027-28",
@@ -164,6 +164,6 @@ func test_the_rule_shifter_tolerates_missing_and_malformed_rules() -> void:
 
 func test_the_hemisphere_rollover_delegates_cup_restarts() -> void:
 	var season = _finished("Hemisphere Restart", true)
-	var restarted := SeasonHemisphereRollover.restart_cups(season, SeasonHemisphere.EUROPE,
+	var restarted := SeasonHemisphereRollover.restart_cups(season, "europe",
 		"2027-28")
 	assert_gte(restarted, 1, "the hemisphere cup restart touched no cups")

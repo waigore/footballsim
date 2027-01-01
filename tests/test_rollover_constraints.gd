@@ -932,8 +932,9 @@ func test_the_legacy_rollover_shifts_continental_rules() -> void:
 		"played_label": "2026-27", "from_date": "2026-08-01",
 	})
 	run._shift_continental("2027-28")
-	PLRepository.shared().invalidate()
-	var shifted := str(PLRepository.shared().competition("ACLE").get("season_label", ""))
+	PLDatabase.invalidate_caches()
+	var shifted := str(PLDatabase.row(
+		"SELECT season_label FROM competition WHERE id = 'ACLE';").get("season_label", ""))
 	assert_eq(shifted, "2027-28", "the legacy rollover did not shift the AFC label")
 
 
