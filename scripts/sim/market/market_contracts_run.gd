@@ -72,8 +72,6 @@ static func step(state: Dictionary, budget_usec: int = STEP_BUDGET_USEC) -> bool
 		return false
 	PLDatabase.transaction("COMMIT;")
 	MarketFinance.invalidate()
-	MarketConstraints.after_creation(int(state.get("low", 0)), MarketClauses.top_rowid(),
-		int(state.get("seed", 0)))
 	state["result"] = {"ok": true, "skipped": false, "contracts": int(state["contracts"]),
 		"clubs": int(state["clubs"]), "start": str(state["start"])}
 	state["done"] = true
