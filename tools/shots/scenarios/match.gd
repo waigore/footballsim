@@ -1694,12 +1694,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			scene.prematch.close()
 		await _maybe("new-league", _new_league)
 		await _maybe("league-placement", _league_placement)
-		var comps: Array = ["PL"]
-		var want_conmebol := _needed("league-conmebol")
-		if want_conmebol:
-			comps = ["PL", "BSA"]
 		var season := LeagueSeason.create("Catalogue Season", "generated", "fixture_days", SEED,
-			comps, false, [], true, want_conmebol)
+			["PL", "BSA"], false, [], true, true)
 		if season == null:
 			print("SKIP season sheets (no season)")
 			return
