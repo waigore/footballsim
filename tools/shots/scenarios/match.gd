@@ -1292,6 +1292,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 	var audit_baseline := ""
 	var audit_diff_local := false
 	var audit_json := ""
+	var _restore_prefs := ""
 	var audit_crops_dir := ".gd-tools/layout-audit-crops"
 	var _crops: UiRobotAuditCrop = null
 	var _baseline_keys: Dictionary = {}
@@ -1999,9 +2000,9 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 				_scroll_wiki_section("TEMPERAMENT")
 				await _frames(3)
 			"encyclopedia-player-simplified":
-				await _subpose_player("SIMPLIFIED")
+				_restore_prefs = await _subpose_player("SIMPLIFIED")
 			"encyclopedia-player-full":
-				await _subpose_player("FULL")
+				_restore_prefs = await _subpose_player("FULL")
 			"encyclopedia-drawer":
 				scene.wiki_host.open_page(WikiModel.TEAM, AUDIT_CLUB)
 				await _frames(4)
@@ -2012,15 +2013,18 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			_:
 				return
 		await _audit_screen_geometry(sub_id, parent_id)
+		if _restore_prefs != "":
+			Prefs.save_attrs(_restore_prefs)
+			_restore_prefs = ""
 
-	func _subpose_player(mode: String) -> void:
+	func _subpose_player(mode: String) -> String:
 		var previous := Prefs.load_attrs()
 		Prefs.save_attrs(mode)
 		scene.wiki_host.open_page(WikiModel.PLAYER, TestSquad.id_of(AUDIT_CLUB, AUDIT_PLAYER))
 		await _frames(4)
 		_scroll_wiki_section("ATTRIBUTES")
 		await _frames(3)
-		Prefs.save_attrs(previous)
+		return previous
 
 	func _scroll_wiki_section(section: String) -> void:
 		var screen = scene.wiki_host.screen
