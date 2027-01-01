@@ -99,3 +99,33 @@ paths = [
   "tools/e2e/e2e_runtime_gate.gd",
   "tools/e2e/e2e_scratch.gd",
 ]
+
+[[e2e]]
+name = "mobile-input"
+script = "tools/e2e/mobile_input_e2e.gd"
+tier = "tier2"
+budget_seconds = 900
+paths = [
+  "scenes/main.tscn",
+  "scripts/main.gd",
+  "scripts/back_press.gd",
+  "scripts/overlay_frame.gd",
+  "scripts/view/match_*.gd",
+  "scripts/ui/sheet_pointer.gd",
+  "scripts/ui/interest_*.gd",
+  "scripts/ui/search_*.gd",
+  "scripts/ui/league_*.gd",
+  "scripts/ui/wiki_*.gd",
+  "scripts/ui/hud_*.gd",
+  "scripts/ui/pre_match*.gd",
+  "scripts/ui/fixture_sheet.gd",
+  "scripts/ui/team_select*.gd",
+  "scripts/ui/picker_*.gd",
+  "scripts/ui/menu_*.gd",
+  "scripts/ui/app_shell*.gd",
+  "scripts/data/entity_search.gd",
+  "tools/e2e/mobile_input_e2e.gd",
+  "tools/e2e/ui_robot/driver.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
+]
