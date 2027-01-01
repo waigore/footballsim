@@ -94,7 +94,7 @@ static func club_doors(zones: Array) -> Array:
 		var club := str((zone as Dictionary).get("club_id", ""))
 		if club == "":
 			continue
-		out.append({"id": club_door(club), "kind": "",
+		out.append({"id": club_door(club), "kind": "", "nested": true,
 			"rect": zone.get("rect", Rect2())})
 	return out
 

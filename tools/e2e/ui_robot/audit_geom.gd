@@ -91,4 +91,26 @@ static func label_ink_rect(lbl: Label) -> Dictionary:
 			y0 = r.position.y + (r.size.y - font_h) * 0.5
 		return {"ok": true, "rect": Rect2(Vector2(x0, y0), Vector2(tw, font_h)),
 			"font_h": font_h, "font_w": font_w}
+	if font != null:
+		var line_h := maxf(font.get_height(fsize), 1.0)
+		var measured := font.get_multiline_string_size(lbl.text, HORIZONTAL_ALIGNMENT_LEFT,
+			maxf(r.size.x, 1.0), fsize)
+		var font_w := measured.x
+		var lines := maxf(1.0, roundf(measured.y / line_h))
+		var spacing := maxf(float(lbl.get_theme_constant(&"line_spacing")), 0.0)
+		var font_h := maxf(measured.y + maxf(lines - 1.0, 0.0) * spacing, line_h)
+		var tw := minf(r.size.x, font_w) if (lbl.clip_text \
+			or lbl.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING) else font_w
+		var x0 := r.position.x
+		if lbl.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+			x0 = r.end.x - tw
+		elif lbl.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER:
+			x0 = r.position.x + (r.size.x - tw) * 0.5
+		var y0 := r.position.y
+		if lbl.vertical_alignment == VERTICAL_ALIGNMENT_BOTTOM:
+			y0 = r.end.y - font_h
+		elif lbl.vertical_alignment == VERTICAL_ALIGNMENT_CENTER:
+			y0 = r.position.y + (r.size.y - font_h) * 0.5
+		return {"ok": true, "rect": Rect2(Vector2(x0, y0), Vector2(tw, font_h)),
+			"font_h": font_h, "font_w": font_w}
 	return {"ok": true, "rect": r, "font_h": r.size.y, "font_w": r.size.x}

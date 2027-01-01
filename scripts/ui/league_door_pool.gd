@@ -66,6 +66,7 @@ func entries(origin: Vector2) -> Array:
 
 static func _entry(node: Control, rect: Rect2) -> Dictionary:
 	var entry: Dictionary = (node.get_meta(&"door") as Dictionary).duplicate()
+	entry["raw_rect"] = entry.get("rect", rect)
 	entry["rect"] = rect
 	return entry
 
