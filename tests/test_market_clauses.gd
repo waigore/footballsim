@@ -341,6 +341,8 @@ func test_the_clause_rule_price_is_deterministic_and_bounded() -> void:
 	var clause := MarketClauses.price(player, club, start, end, SEED, 80)
 	assert_eq(clause, MarketClauses.price(player, club, start, end, SEED, 80),
 		"the rule price is not reproducible")
+	assert_eq(MarketClauses.price(player, club, start, end, SEED), clause,
+		"an omitted potential did not fall back to the overall")
 	assert_gt(clause, 0, "a mandatory association got no clause")
 	assert_eq(clause % MarketClauses.step_for(clause), 0,
 		"the clause is not rounded to a configured step")
@@ -416,6 +418,8 @@ func test_the_clause_rule_prospect_bonus_boundaries_and_potential_order() -> voi
 		"the player overall did not fall back")
 	assert_eq(MarketClauses.resolve_potential(70, 0, "not-json"), 70,
 		"bad extras JSON did not fall back to the overall")
+	assert_eq(MarketClauses.resolve_potential(70, 0, '{"potential": '), 70,
+		"malformed brace extras JSON did not fall back to the overall")
 
 
 func test_a_prohibited_overlap_beats_a_misconfigured_mandatory_list() -> void:
@@ -584,6 +588,8 @@ func test_loading_never_writes_the_marker_and_new_writes_exempt_legacy_rows() ->
 	var low := MarketClauses.top_rowid()
 	season.save.reload()
 	assert_eq(MarketClauses.marker(), -1, "loading wrote the clause rule marker")
+	assert_eq(ConstraintClause._stored({}).size(), 0,
+		"an unarmed save reported stored clause breaches")
 	assert_eq(int(PLDatabase.row(
 		"SELECT release_clause FROM player_contract WHERE rowid = ?;", [legacy_ord]
 		).get("release_clause", 0)), 12345, "loading changed a legacy clause")
@@ -604,3 +610,19 @@ func test_loading_never_writes_the_marker_and_new_writes_exempt_legacy_rows() ->
 	for item in ConstraintClause._stored({}):
 		assert_ne(str((item as Dictionary).get("id", "")), "C-CLAUSE-03",
 			"the legacy exemption reported %s" % str(item))
+
+
+func test_the_marker_helpers_guard_a_missing_save() -> void:
+	var season = _fresh("Rule Markers")
+	assert_not_null(season, "the marker season did not restore")
+	assert_false(MarketClauses.set_marker(null, 5), "a null save accepted a clause marker")
+	var prior := LeagueSave.current
+	LeagueSave.current = null
+	assert_eq(MarketClauses.seed_value(), MarketClauses.db_seed(),
+		"the seed did not fall back to the database")
+	assert_true(MarketClauses._put_marker("clause_probe", 7, null),
+		"the database fallback marker was not written")
+	LeagueSave.current = prior
+	assert_eq(int(PLDatabase.row(
+		"SELECT value FROM save_meta WHERE key = 'clause_probe';").get("value", 0)), 7,
+		"the database fallback marker stored the wrong value")

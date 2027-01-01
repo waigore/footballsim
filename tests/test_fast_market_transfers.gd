@@ -615,3 +615,25 @@ func test_fast_squad_replenish_records_the_helper_price() -> void:
 		assert_eq(int(row.get("release_clause", -1)), _rule_expected_clause(row, seed),
 			"the fast squad mint stored clause drifted for %s"
 			% str(row.get("player_id", "")))
+
+
+func test_the_write_fallback_loads_player_facts_and_rows() -> void:
+	var season = fx.restore("facts_fallback")
+	assert_not_null(season, "the fallback save did not restore")
+	var pid := ""
+	var buyer := ""
+	for raw in fx.rows(
+			"SELECT p.id, p.club_id FROM player p JOIN club c ON c.id = p.club_id "
+			+ "WHERE c.competition_id = 'CH' AND c.stub = 0 AND p.roster = 'senior' "
+			+ "ORDER BY p.id LIMIT 1;"):
+		pid = str((raw as Dictionary).get("id", ""))
+		buyer = str((raw as Dictionary).get("club_id", ""))
+	assert_true(pid != "" and buyer != "", "the fallback fixture has no CH player")
+	var facts: Dictionary = FastMarketWrite._player_facts([{"player_id": pid}])
+	assert_true(facts.has(pid), "the fallback facts missed %s" % pid)
+	var clubs := {buyer: {"competition_id": "CH", "capacity": 20000}}
+	var move := {"player_id": pid, "to_club": buyer, "from_club": "", "start_date": DAY}
+	var built: Dictionary = FastMarketWrite._rows(season.save, {"club_squad": {}}, [move],
+		clubs, "ENG", "2026-27-summer", 6460, DAY)
+	assert_eq((built["contracts"] as Array).size(), 1,
+		"the fallback rows did not budget the move")
