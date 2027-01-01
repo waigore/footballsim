@@ -67,8 +67,8 @@ static func _apply(out: Dictionary, club_id: String, gf: int, ga: int,
 	var entry := _entry(out, club_id)
 	var win := gf > ga
 	var draw := gf == ga
-	var result := "W" if win else ("D" if draw else "L")
-	var pts := rules.x if win else (rules.y if draw else 0)
+	var result: String = "W" if win else ("D" if draw else "L")
+	var pts: int = rules.x if win else (rules.y if draw else 0)
 	entry["win_streak"] = int(entry["win_streak"]) + 1 if win else 0
 	entry["longest_win"] = maxi(int(entry["longest_win"]), int(entry["win_streak"]))
 	entry["unbeaten_streak"] = int(entry["unbeaten_streak"]) + 1 if gf >= ga else 0
@@ -83,7 +83,7 @@ static func _apply(out: Dictionary, club_id: String, gf: int, ga: int,
 		int(entry["clean_sheet_streak"]))
 	var form: Array = entry["form"]
 	form.append([result, pts])
-	var points := int(entry["form_points"]) + pts
+	var points: int = int(entry["form_points"]) + pts
 	while form.size() > 5:
 		var old: Array = form.pop_front()
 		points -= int(old[1])
