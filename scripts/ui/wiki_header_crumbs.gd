@@ -2,7 +2,7 @@ class_name WikiHeaderCrumbs
 extends RefCounted
 
 
-const SIZE := 11
+const SIZE := &"label"
 const GAP := 6.0
 const FLOOR_W := 46.0
 const PAD := 22.0
@@ -13,7 +13,7 @@ static func pill_height(design_h: float, touch: bool) -> float:
 		ChromeRhythm.pitch(design_h, UiTheme.bold(), SIZE))
 
 
-static func row_base(design_h: float, size: int) -> float:
+static func row_base(design_h: float, size: Variant) -> float:
 	return ChromeRhythm.row_baseline(design_h, UiTheme.bold(), size)
 
 

@@ -2,14 +2,16 @@ class_name WikiWrap
 extends RefCounted
 
 
-static func lines(font: Font, text: String, size: int, width: float) -> int:
+static func lines(font: Font, text: String, size: Variant, width: float) -> int:
 	if text == "":
 		return 1
 	if width <= 0.0:
 		return text.length()
+	var px := UiTypography.size(StringName(size)) \
+		if (size is StringName or size is String) else int(size)
 	var total := 0
 	for paragraph in text.split("\n"):
-		total += _paragraph_lines(font, str(paragraph), size, width)
+		total += _paragraph_lines(font, str(paragraph), px, width)
 	return maxi(total, 1)
 
 
