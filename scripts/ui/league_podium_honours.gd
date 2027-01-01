@@ -22,14 +22,16 @@ func _init(body: LeaguePodiumBody) -> void:
 	_body = body
 
 
-func build(stack: VBoxContainer, cups: Array, continental: Array, width: float) -> void:
-	_cups(stack, cups, width)
-	_continental(stack, continental, width)
+func build(stack: VBoxContainer, cups: Array, continental: Array, width: float,
+		touch: bool = false) -> void:
+	_cups(stack, cups, width, touch)
+	_continental(stack, continental, width, touch)
 
 
-static func cell_height() -> float:
-	return maxf(CELL_MIN_H, ChromeRhythm.stack_pitch(CELL_DESIGN_H, CELL_INSET,
+static func cell_height(touch: bool = false) -> float:
+	var base := maxf(CELL_MIN_H, ChromeRhythm.stack_pitch(CELL_DESIGN_H, CELL_INSET,
 		UiTypography.font(NAME_SIZE), NAME_SIZE, LINE_SIZE, CELL_AIR))
+	return maxf(base, 44.0) if touch else base
 
 
 static func _baselines(height: float) -> Array:
@@ -89,7 +91,7 @@ static func _grid(width: float) -> Dictionary:
 	return {"cols": cols, "cell_w": cell_w}
 
 
-func _cups(stack: VBoxContainer, cups: Array, width: float) -> void:
+func _cups(stack: VBoxContainer, cups: Array, width: float, touch: bool = false) -> void:
 	if cups.is_empty():
 		return
 	stack.add_child(LeaguePodiumBody.slot(8.0))
@@ -98,7 +100,7 @@ func _cups(stack: VBoxContainer, cups: Array, width: float) -> void:
 	var grid := _grid(width)
 	var cols := int(grid["cols"])
 	var cell_w := float(grid["cell_w"])
-	var height := cell_height()
+	var height := cell_height(touch)
 	for start in range(0, cups.size(), cols):
 		if start > 0:
 			stack.add_child(LeaguePodiumBody.slot(ROW_GAP))
@@ -160,7 +162,8 @@ func _cups_cell(cell: Control, row: Dictionary, cell_w: float) -> void:
 	EntityLabel.settle_flags(cell, 2)
 
 
-func _continental(stack: VBoxContainer, honours: Array, width: float) -> void:
+func _continental(stack: VBoxContainer, honours: Array, width: float,
+		touch: bool = false) -> void:
 	if honours.is_empty():
 		return
 	stack.add_child(LeaguePodiumBody.slot(10.0))
@@ -170,7 +173,7 @@ func _continental(stack: VBoxContainer, honours: Array, width: float) -> void:
 	var grid := _grid(width)
 	var cols := int(grid["cols"])
 	var cell_w := float(grid["cell_w"])
-	var height := cell_height()
+	var height := cell_height(touch)
 	for start in range(0, honours.size(), cols):
 		if start > 0:
 			stack.add_child(LeaguePodiumBody.slot(ROW_GAP))

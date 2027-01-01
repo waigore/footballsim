@@ -18,7 +18,7 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 	var club := str(view.get("club_name", club_id))
 	lane.row(items, {"id": EntityLabel.club_door(club_id), "kind": "title",
 		"label": "APPOINT · %s" % club.to_upper(),
-		"flag": EntityLabel.club_flag(club_id)}, 24.0, 8.0)
+		"flag": EntityLabel.club_flag(club_id)}, UiChrome.tap_h(24.0, touch), 8.0)
 	lane.row(items, {"id": "jobpick:filter", "kind": "field",
 		"value": str(view.get("query", "")),
 		"hint": "FILTER EMPLOYED MANAGERS (TYPE A NAME OR CLUB)"},

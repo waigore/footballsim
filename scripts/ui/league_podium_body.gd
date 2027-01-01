@@ -19,6 +19,8 @@ var _player_tracked: Array = []
 
 var _width := 0.0
 
+var _touch := false
+
 
 func _init() -> void:
 	name = "PodiumBody"
@@ -28,13 +30,14 @@ func _init() -> void:
 
 
 func build(summary: Dictionary, sections: Array, cups: Array, continental: Array,
-		width: float) -> float:
+		width: float, touch: bool = false) -> float:
 	_clear()
 	club_zones = []
 	player_zones = []
 	_tracked = []
 	_player_tracked = []
 	_width = width
+	_touch = touch
 	if summary.is_empty() and continental.is_empty():
 		return 0.0
 	var stack := VBoxContainer.new()
@@ -47,7 +50,7 @@ func build(summary: Dictionary, sections: Array, cups: Array, continental: Array
 	for section in sections:
 		page.build(stack, section, summary)
 	_tie(stack, summary)
-	LeaguePodiumHonours.new(self).build(stack, cups, continental, width)
+	LeaguePodiumHonours.new(self).build(stack, cups, continental, width, _touch)
 	var height := 0.0
 	for child in stack.get_children():
 		height += (child as Control).custom_minimum_size.y
@@ -158,9 +161,17 @@ func club_flag(club_id: String, height: float = 11.0) -> TextureRect:
 	return icon
 
 
+func tap_h(height: float) -> float:
+	return UiChrome.tap_h(height, _touch)
+
+
+func touch_slot(height: float) -> Control:
+	return slot(tap_h(height))
+
+
 func club_line(text: String, club_id: String, px: Variant, ink: Color, bold: bool,
 		height: float, heading: bool = false) -> Control:
-	var out := slot(height)
+	var out := slot(tap_h(height))
 	var line := HBoxContainer.new()
 	var px_num: float = float(UiTypography.size(px)) if px is StringName \
 		else float(UiTypography.resolve(px))
@@ -198,7 +209,7 @@ func fit_line(text: String, px: Variant, bold: bool = false) -> String:
 
 func zone_row(stack: VBoxContainer, row: Dictionary, band: String, ink: Color,
 		position: int = 0) -> void:
-	var row_out := slot(ROW_H)
+	var row_out := slot(tap_h(ROW_H))
 	stack.add_child(row_out)
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 8)

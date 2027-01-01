@@ -9,12 +9,15 @@ var visited: Dictionary = {}
 var findings: Array = []
 var wall_deadline_msec := 0
 var density_2x_done: Dictionary = {}
+var only_screens: Dictionary = {}
 
 
-func _init(driver_in: UiRobotDriver, script_map: Dictionary, deadline_msec: int) -> void:
+func _init(driver_in: UiRobotDriver, script_map: Dictionary, deadline_msec: int,
+		only_screens_in: Dictionary = {}) -> void:
 	driver = driver_in
 	script_to_ids = script_map
 	wall_deadline_msec = deadline_msec
+	only_screens = only_screens_in
 
 
 func run_full_route() -> bool:

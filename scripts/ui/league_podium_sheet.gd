@@ -19,7 +19,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
 	var height := _build(summary, continental, ResponsiveGrid.usable_width(vp),
-		view.get("player_interests", []))
+		view.get("player_interests", []), touch)
 	if names != null:
 		names.clear()
 		for zone in body.player_zones:
@@ -40,18 +40,23 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	if bool(view.get("bar_shown", true)):
 		floor_y = StatusBarLayout.bar_rect(vp, safe, UiTheme.medium()).position.y \
 			- ChromeRhythm.CLEAR
-	var bar_top := floor_y - (BAR_H - 14.0)
+	var bar_h := bar_height(touch)
+	var bar_top := floor_y - bar_h
 	items.append({"id": "table", "kind": "button", "label": "TABLE", "primary": false, "pinned": true,
-		"rect": Rect2(24.0, bar_top, 104.0, BAR_H - 14.0)})
+		"rect": Rect2(24.0, bar_top, 104.0, bar_h)})
 	items.append({"id": "menu", "kind": "button", "label": "MAIN MENU", "primary": false, "pinned": true,
-		"rect": Rect2(24.0 + 116.0, bar_top, 148.0, BAR_H - 14.0)})
+		"rect": Rect2(24.0 + 116.0, bar_top, 148.0, bar_h)})
 	var new_x := 24.0 + 116.0 + 148.0 + 12.0
 	if vp.x - 24.0 - 160.0 > new_x:
 		new_x = vp.x - 24.0 - 160.0
 	items.append({"id": "season:new", "kind": "button", "label": "NEW SEASON", "primary": true,
 		"pinned": true,
-		"rect": Rect2(new_x, bar_top, 160.0, BAR_H - 14.0)})
+		"rect": Rect2(new_x, bar_top, 160.0, bar_h)})
 	return items
+
+
+static func bar_height(touch: bool = false) -> float:
+	return UiChrome.tap_h(BAR_H - 14.0, touch)
 
 
 func frame_height(view: Dictionary, vp: Vector2 = Vector2(1280.0, 900.0)) -> float:
@@ -59,25 +64,25 @@ func frame_height(view: Dictionary, vp: Vector2 = Vector2(1280.0, 900.0)) -> flo
 	var continental: Array = view.get("continental", [])
 	var scratch := LeaguePodiumBody.new()
 	var height := _build_on(scratch, summary, continental, ResponsiveGrid.usable_width(vp),
-		view.get("player_interests", []))
+		view.get("player_interests", []), bool(view.get("touch", false)))
 	scratch.free()
 	return height
 
 
 func _build(summary: Dictionary, continental: Array, width: float,
-		stars: Array = []) -> float:
-	return _build_on(body, summary, continental, width, stars)
+		stars: Array = [], touch: bool = false) -> float:
+	return _build_on(body, summary, continental, width, stars, touch)
 
 
 func _build_on(target: LeaguePodiumBody, summary: Dictionary, continental: Array,
-		width: float, stars: Array = []) -> float:
+		width: float, stars: Array = [], touch: bool = false) -> float:
 	var rows: Array = []
 	for section in sections(summary):
 		var copy: Dictionary = (section as Dictionary).duplicate()
 		copy["player_interests"] = stars
 		rows.append(copy)
 	return target.build(summary, rows, LeaguePodiumModel.cups_lines(summary),
-		continental, width)
+		continental, width, touch)
 
 
 static func sections(summary: Dictionary) -> Array:

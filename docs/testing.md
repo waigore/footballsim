@@ -35,7 +35,7 @@ All `SceneTree` runners under `tools/e2e/` (including `god_actions_e2e.gd`, the 
 
 Every leg attaches [`e2e_runtime_gate.gd`](../tools/e2e/e2e_runtime_gate.gd) (fails on unexpected engine errors; intentional ones use `allow_next` / `expect_error`) and [`e2e_scratch.gd`](../tools/e2e/e2e_scratch.gd) (per-PID saves/custom content, cleaned on exit). Pass `-- --fail-file=<path>` for the JSON failure payload.
 
-PR `ux-vlm` runs deterministic geometry audits (`--audit-only --audit-diff-local`, desktop + phone portrait) and scoped headless [`ui_playtest.gd`](../tools/e2e/ui_playtest.gd) (`--screens=`, `--diff-local`). Live VLM grading runs in Tier 2/3.
+PR `ux-vlm` runs deterministic geometry audits (`--audit-only --audit-diff-local`, desktop + phone portrait) and scoped headless [`ui_playtest.gd`](../tools/e2e/ui_playtest.gd) (`--screens=`, `--diff-local`; off-main routes scoped). Live VLM grading runs in Tier 2/3.
 
 ## UI clipping stress
 

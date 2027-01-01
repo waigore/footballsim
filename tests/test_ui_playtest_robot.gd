@@ -842,6 +842,36 @@ func test_scroll_sweep_audits_a_fitting_surface_once() -> void:
 	root.queue_free()
 
 
+func test_off_main_route_targets_cover_contract_and_scope_by_screens() -> void:
+	var off_screens := ["league-podium", "league-conmebol", "league-afc", "league-afc-stage",
+		"league-jobs-pick", "league-interest-news"]
+	var cat := UiRobotAudit.load_screens_yaml()
+	var off := UiRobotAudit.load_coverage_yaml()
+	assert_eq(off.size(), 0, "coverage.yaml still exempts off-main-path screens")
+	for sid in off_screens:
+		assert_true((cat["ids"] as Array).has(sid), "catalogue lost %s" % str(sid))
+		var cf := UiRobotAudit.reconcile_coverage([str(sid)], {}, off)
+		assert_eq(cf.size(), 1, "a skipped off-main sub-route was not caught for %s" % str(sid))
+		assert_eq(str(cf[0]["rule"]), "coverage_unmapped")
+	assert_eq(str(UiRobotAudit.LEAGUE_MODE_MAP.get("afc", "")), "league-afc")
+	assert_eq(str(UiRobotAudit.LEAGUE_MODE_MAP.get("afc_stage", "")), "league-afc-stage")
+	assert_eq(str(UiRobotAudit.LEAGUE_MODE_MAP.get("news_hub", "")), "league-news")
+	assert_eq(str(UiRobotAudit.LEAGUE_MODE_MAP.get("news_article", "")), "league-news")
+	var all_routes := UiRobotRouteOffMain.routes_for({})
+	assert_eq(all_routes, ["jobs", "interest", "conmebol", "afc", "podium"])
+	assert_eq(UiRobotRouteOffMain.routes_for({"league-jobs-pick": true}), ["jobs"])
+	assert_eq(UiRobotRouteOffMain.routes_for({"league-interest-news": true}), ["interest"])
+	assert_eq(UiRobotRouteOffMain.routes_for({"league-news": true}), ["interest"])
+	assert_eq(UiRobotRouteOffMain.routes_for({"league-conmebol": true}), ["conmebol"])
+	assert_eq(UiRobotRouteOffMain.routes_for({"league-afc-stage": true}), ["afc"])
+	assert_eq(UiRobotRouteOffMain.routes_for({"league-podium": true}), ["podium"])
+	var covered := {}
+	for key in UiRobotRouteOffMain.ROUTE_TARGETS:
+		for sid in UiRobotRouteOffMain.ROUTE_TARGETS[key]:
+			covered[str(sid)] = true
+	for sid in off_screens:
+		assert_true(covered.has(str(sid)), "no off-main sub-route targets %s" % str(sid))
+
 func _color_is(actual: Color, want: Color) -> bool:
 	return absf(actual.r - want.r) < 0.02 and absf(actual.g - want.g) < 0.02 \
 		and absf(actual.b - want.b) < 0.02
