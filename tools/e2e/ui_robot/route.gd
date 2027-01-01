@@ -38,9 +38,8 @@ func _wall_ok() -> bool:
 func _record(list: Array) -> void:
 	for f in list:
 		var row: Dictionary = f.duplicate()
-		row["viewport"] = driver.viewport_name
-		row["seed"] = driver.seed_value
-		row["density"] = driver.density_tag
+		UiRobotAuditReport.stamp_playtest(row, driver.viewport_name, driver.density_tag,
+			driver.seed_value)
 		findings.append(row)
 
 
@@ -92,7 +91,7 @@ func _audit_layout_rules(sid: String, root_ctrl: Control) -> void:
 		return
 	density_2x_done[sid] = true
 	var base_scale := driver.active_scale()
-	await _density_pass(sid, base_scale, 2.0, "2x")
+	await _density_pass(sid, base_scale, 2.0, "2x_retina")
 	await _restore_density(base_scale, 1.0)
 
 

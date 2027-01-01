@@ -87,16 +87,26 @@ def _collect_ui_playtest_block(artifacts_dir: Path) -> str:
     if not isinstance(data, list) or not data:
         return ""
     lines = ["", "**UI playtest robot failures** (`ui-playtest-e2e`):", ""]
+    saw_replay = False
     for fail in data[:20]:
         if not isinstance(fail, dict):
             continue
-        lines.append(
+        density = str(fail.get("density", "") or "")
+        entry = (
             f"- `{fail.get('viewport', '?')}` (seed `{fail.get('seed', '?')}`) "
             f"`{fail.get('screen_id', '?')}` `{fail.get('rule', '?')}` "
             f"`{fail.get('locator', '?')}`"
         )
-    lines.append("")
-    lines.append("Replay locally: `godot --headless --path . --script res://tools/e2e/ui_playtest.gd`")
+        if density:
+            entry += f" density `{density}`"
+        lines.append(entry)
+        replay = fail.get("replay_cmd")
+        if isinstance(replay, str) and replay.strip():
+            lines.append(f"  - replay: `{replay.strip()}`")
+            saw_replay = True
+    if not saw_replay:
+        lines.append("")
+        lines.append("Replay locally: `godot --headless --path . --script res://tools/e2e/ui_playtest.gd`")
     return "\n".join(lines)
 
 
@@ -223,7 +233,15 @@ def self_test() -> int:
             encoding="utf-8",
         )
         (art / "ui-playtest-failures.json").write_text(
-            json.dumps([{"viewport": "desktop", "seed": 1400, "screen_id": "hub", "rule": "overlap", "locator": "btn"}]),
+            json.dumps([{
+                "viewport": "desktop",
+                "seed": 1400,
+                "density": "2x_retina",
+                "screen_id": "hub",
+                "rule": "overlap",
+                "locator": "btn",
+                "replay_cmd": "godot --headless --path . --script res://tools/e2e/ui_playtest.gd -- --viewport=desktop --seed=1400",
+            }]),
             encoding="utf-8",
         )
         jobs = parse_failed_jobs('{"alloy":"failure","census":"success","ui":"timed_out"}')
@@ -239,6 +257,8 @@ def self_test() -> int:
             "C-MKT-01",
             "noNegativeCash",
             "overlap",
+            "2x_retina",
+            "--viewport=desktop --seed=1400",
             "deadbeef",
         ):
             if token not in body:

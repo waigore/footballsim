@@ -283,6 +283,53 @@
       }
     },
     {
+      "name": "ai_promotion_stale_group_depth",
+      "expected": ["C-DEV-11"],
+      "scope": "promote",
+      "overrides": {
+        "trigger": "monthly",
+        "cap": 3,
+        "records": [
+          {
+            "player_id": "P-group-1",
+            "club_id": "C-1",
+            "age": 19,
+            "ovr": 72,
+            "pos": "CB",
+            "group": "DEF",
+            "median": 70,
+            "senior_count_before": 18,
+            "group_depth_before": 5,
+            "reason": "merit"
+          },
+          {
+            "player_id": "P-group-2",
+            "club_id": "C-1",
+            "age": 19,
+            "ovr": 72,
+            "pos": "ST",
+            "group": "ATT",
+            "median": 70,
+            "senior_count_before": 19,
+            "group_depth_before": 3,
+            "reason": "merit"
+          },
+          {
+            "player_id": "P-group-3",
+            "club_id": "C-1",
+            "age": 19,
+            "ovr": 72,
+            "pos": "CB",
+            "group": "DEF",
+            "median": 70,
+            "senior_count_before": 20,
+            "group_depth_before": 5,
+            "reason": "merit"
+          }
+        ]
+      }
+    },
+    {
       "name": "ai_promotion_over_cap",
       "expected": ["C-DEV-11"],
       "scope": "promote",

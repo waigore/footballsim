@@ -82,7 +82,8 @@ const COMPETITION_TABLES := [
 	+ "season_index INTEGER NOT NULL DEFAULT 0, "
 	+ "apps INTEGER NOT NULL DEFAULT 0, goals INTEGER NOT NULL DEFAULT 0, "
 	+ "assists INTEGER NOT NULL DEFAULT 0, yellow INTEGER NOT NULL DEFAULT 0, "
-	+ "red INTEGER NOT NULL DEFAULT 0, summary_goals INTEGER NOT NULL DEFAULT 0, "
+	+ "red INTEGER NOT NULL DEFAULT 0, clean_sheets INTEGER NOT NULL DEFAULT 0, "
+	+ "summary_goals INTEGER NOT NULL DEFAULT 0, "
 	+ "PRIMARY KEY (player_id, competition_id, club_id));",
 	"CREATE TABLE IF NOT EXISTS league_absence (player_id TEXT NOT NULL, "
 	+ "competition_id TEXT NOT NULL DEFAULT '', club_id TEXT NOT NULL, kind TEXT NOT NULL, "
@@ -118,7 +119,7 @@ const COMPETITION_TABLES := [
 	+ "competition_id TEXT NOT NULL DEFAULT '', club_id TEXT NOT NULL, "
 	+ "apps INTEGER NOT NULL DEFAULT 0, goals INTEGER NOT NULL DEFAULT 0, "
 	+ "assists INTEGER NOT NULL DEFAULT 0, yellow INTEGER NOT NULL DEFAULT 0, "
-	+ "red INTEGER NOT NULL DEFAULT 0, "
+	+ "red INTEGER NOT NULL DEFAULT 0, clean_sheets INTEGER NOT NULL DEFAULT 0, "
 	+ "PRIMARY KEY (season_index, player_id, competition_id, club_id));",
 	"CREATE TABLE IF NOT EXISTS player_history (id INTEGER PRIMARY KEY AUTOINCREMENT, "
 	+ "player_id TEXT NOT NULL, season_index INTEGER NOT NULL, "

@@ -37,7 +37,10 @@ PR `ux-vlm` runs deterministic geometry audits (`--audit-only --audit-diff-local
 
 ## UI clipping stress
 
-[`lint_layout_scaling.py`](../tools/lint/lint_layout_scaling.py) rejects fixed-height UI containers that combine scaled text or raw fixed heights without a rhythm/scaling helper; legacy files roll out through shrink-only [`layout_scaling_allowlist.json`](../data/layout_scaling_allowlist.json) (diff-local on PRs, fail-closed on trunk, with self-tests). [`test_ui_component_clipping.gd`](../tests/test_ui_component_clipping.gd) mounts the covered card, row, pill, dialog and HUD widgets headlessly without a season boot and audits clipping, border crowding, box overflow and font metrics across `1.0×`–`2.0×` scales, desktop/touch modes and `411`/`913`/`1280`/`1600` widths; known defects stay in linked shrink-only exceptions checked for staleness.
+[`lint_layout_scaling.py`](../tools/lint/lint_layout_scaling.py) in `static-lints` blocks raw font/pixel scaling that bypasses shared scaling helpers and rejects fixed-height UI containers that combine scaled text or raw fixed heights without a rhythm/scaling helper; legacy files roll out through shrink-only [`layout_scaling_allowlist.json`](../data/layout_scaling_allowlist.json) (diff-local on PRs, fail-closed on trunk, with self-tests). Tier-1 [`test_ui_component_clipping.gd`](../tests/test_ui_component_clipping.gd) mounts the covered card, row, pill, dialog and HUD widgets headlessly without a season boot, stress-tests shared UI components, and audits clipping, border crowding, box overflow and font metrics across `1.0×`–`2.0×` scales, desktop/touch modes and `411`/`913`/`1280`/`1600` widths; known defects stay in linked shrink-only exceptions checked for staleness.
+
+- Populated audit sub-poses (for example `league-hub-headlines`) replay under their parent screen; an empty populated pose fails closed as `pose_unpopulated`.
+- Geometry and playtest failures print structured bounds, a one-line local replay command, and JSON. Render-backed failures save annotated crops under `.gd-tools/layout-audit-crops/` (max 30 per run), uploaded in `ux-vlm-shots` / `ux-vlm-failures`.
 
 ## Local
 

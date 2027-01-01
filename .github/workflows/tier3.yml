@@ -211,6 +211,7 @@ jobs:
           path: |
             .gd-tools/ux_vlm_failures.json
             .gd-tools/layout-audit.json
+            .gd-tools/layout-audit-crops/
             shots/ux_vlm/
           if-no-files-found: ignore
 

@@ -74,6 +74,25 @@ func test_every_market_table_carries_a_season_index() -> void:
 		"a player line is still keyed by the player alone")
 
 
+func test_archive_preserves_player_clean_sheets() -> void:
+	var season = _finished("Clean Sheet Archive")
+	assert_not_null(season, "the archive save was not created")
+	var player_id := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = 'ENG-MUN1' ORDER BY id LIMIT 1;").get("id", ""))
+	assert_true(player_id != "", "the archive club has no player")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_player_stat (player_id, competition_id, club_id, "
+		+ "season_index, apps, goals, assists, yellow, red, clean_sheets) "
+		+ "VALUES (?, 'PL', 'ENG-MUN1', ?, 4, 0, 0, 0, 0, 2);",
+		[player_id, season.save.season_index()])
+	SeasonArchive.write(season, season.save.season_index())
+	var row := PLDatabase.row(
+		"SELECT apps, clean_sheets FROM player_season_archive WHERE player_id = ? AND "
+		+ "competition_id = 'PL' AND club_id = 'ENG-MUN1';", [player_id])
+	assert_eq(int(row.get("clean_sheets", -1)), 2, "the archive lost the clean sheets")
+	assert_eq(int(row.get("apps", -1)), 4, "the archive lost the appearances")
+
+
 func test_building_the_summary_mutates_no_row() -> void:
 	var season = _finished("Read Purity")
 	var before := FileAccess.get_md5(season.save.path)
