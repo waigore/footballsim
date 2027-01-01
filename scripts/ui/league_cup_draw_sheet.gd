@@ -90,7 +90,7 @@ func draw_layout(vp: Vector2, view: Dictionary) -> Array:
 	var shown := int(view.get("shown", 0))
 	var items: Array = []
 	var w := vp.x - 48.0
-	var row_h: float = UiChrome.tap_h(ROW_H, touch)
+	var row_h: float = UiChrome.tap_h(CupDrawBoard.pair_height(ROW_H), touch)
 	var grid := ResponsiveGrid.layout(vp)
 	var cols := int(grid["cols"])
 	var xs: Array = grid["xs"]
@@ -143,8 +143,9 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 		caption(view), right, true, bool(view.get("touch", false)))
 	UiChrome.panel(c, cache, Rect2(vp.x - 24.0 - SKIP_W, 12.0, SKIP_W, 32.0),
 		UiChrome.C_PANEL_LIGHT, 7, UiChrome.C_GOLD, 1)
-	UiChrome.text_c(c, vp.x - 24.0 - SKIP_W * 0.5, 32.0, "SKIP", 12, UiChrome.C_GOLD, bold)
-	UiChrome.text(c, Vector2(24.0, HEADER - 24.0), regional_note(view), 9, UiChrome.C_DIM, bold)
+	UiChrome.text_c(c, vp.x - 24.0 - SKIP_W * 0.5, 32.0, "SKIP", &"meta", UiChrome.C_GOLD, bold)
+	UiChrome.text(c, Vector2(24.0, HEADER - 24.0), regional_note(view), &"caption",
+		UiChrome.C_DIM, bold)
 	if str(view.get("date", "")) != "" and str(band.get("caption", "")) != "":
 		var rect: Rect2 = band["caption_rect"]
 		hints_out.add(Rect2(rect.position.x, 24.0, 110.0, 14.0), str(view["date"]))

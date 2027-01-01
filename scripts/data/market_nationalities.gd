@@ -9,6 +9,7 @@ const STATELESS := "Stateless"
 const ALIASES := {
 	"french guiana": "guyana",
 	"comoros islands": "comoros",
+	"turkey": "türkiye",
 }
 
 static var _doc: Dictionary = {}

@@ -30,7 +30,8 @@ static func has_filters(view: Dictionary) -> bool:
 
 
 static func chips_top(touch: bool) -> float:
-	return HEADER + (4.0 + UiChrome.TAP_H + 6.0 if touch else 38.0)
+	var base: float = HEADER + (4.0 + UiChrome.TAP_H + 6.0 if touch else 38.0)
+	return maxf(base, body_top({}) + 8.0)
 
 
 static func chip_h(touch: bool) -> float:
@@ -56,6 +57,7 @@ static func chip_rects(vp: Vector2, view: Dictionary) -> Array:
 
 static func grid_top(touch: bool, filters: bool = false) -> float:
 	var out: float = HEADER + 4.0 + UiChrome.TAP_H + 20.0 if touch else HEADER + 50.0
+	out = maxf(out, body_top({}) + WEEKDAY_BAND)
 	if filters:
 		out = maxf(out, chips_top(touch) + chip_h(touch) + WEEKDAY_BAND)
 	return out
@@ -86,10 +88,18 @@ static func primary_shift(vp: Vector2, view: Dictionary) -> float:
 static func month_door_rects(vp: Vector2, touch: bool, shift: float = 0.0) -> Array:
 	if touch:
 		var w: float = UiChrome.TAP_H
-		return [Rect2(vp.x - 24.0 - shift - w * 2.0 - 8.0, HEADER + 4.0, w, w),
-			Rect2(vp.x - 24.0 - shift - w, HEADER + 4.0, w, w)]
-	return [Rect2(vp.x - 24.0 - shift - 132.0, HEADER + 8.0, 28.0, 24.0),
-		Rect2(vp.x - 24.0 - shift - 28.0, HEADER + 8.0, 28.0, 24.0)]
+		return [Rect2(vp.x - 24.0 - shift - w * 2.0 - 8.0, 6.0, w, w),
+			Rect2(vp.x - 24.0 - shift - w, 6.0, w, w)]
+	return [Rect2(vp.x - 24.0 - shift - 132.0, 12.0, 28.0, 24.0),
+		Rect2(vp.x - 24.0 - shift - 28.0, 12.0, 28.0, 24.0)]
+
+
+static func body_top(view: Dictionary) -> float:
+	var month_px := UiTypography.size(&"body")
+	var legend_px := UiTypography.size(&"caption")
+	var ink_bottom := HEADER + 25.0 + maxf(UiTheme.bold().get_descent(month_px),
+		UiTheme.bold().get_descent(legend_px))
+	return ink_bottom + 6.0
 
 var hints := DateHints.new()
 
@@ -182,9 +192,10 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			if _has_many_comps(view) or stage != "" or Friendlies.is_friendly(comp):
 				var head := _day_head(comp, fx, touch, comp_doors, y, vp.x - 48.0)
 				items.append(head)
-				y += (head["rect"] as Rect2).size.y + 2.0
+				y += (head["rect"] as Rect2).size.y + 2.0 + _home_rise()
 				row_top = y
 		var h: float = maxf(UiChrome.tap_h(22.0, touch), LeagueBlock.height(fx, true))
+		h = maxf(h, ChromeRhythm.pitch(22.0, UiTheme.bold(), LeagueReportCompact.NAME_SIZE))
 		if col == 0:
 			row_top = y
 		items.append({"id": "match:" + str(fx["id"]), "kind": "fixture",
@@ -214,10 +225,15 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	return items
 
 
+static func _home_rise() -> float:
+	var px := LeagueReportCompact.name_px()
+	return maxf(UiTheme.bold().get_ascent(px) - 15.0, 0.0)
+
+
 static func _day_head(comp: String, fx: Dictionary, touch: bool, comp_doors: Dictionary,
 		y: float, width: float) -> Dictionary:
 	var door := str(comp_doors.get(comp, ""))
-	var head_h := 16.0
+	var head_h := ChromeRhythm.pitch(16.0, UiTheme.bold(), LeagueCalendarBoard.HEAD_SIZE)
 	if door != "" and touch:
 		head_h = maxf(head_h, UiChrome.TAP_H)
 	return {"id": door, "kind": "league_head", "competition": comp,

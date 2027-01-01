@@ -2,11 +2,19 @@ class_name CupDrawBoard
 extends Control
 
 const POT_H := 20.0
-const CHIP_SIZE := 9
-const POT_SIZE := 8
-const NAME_SIZE := 12
-const NOTE_SIZE := 11
-const SETTLED_SIZE := 10
+const CHIP_SIZE := &"label"
+const POT_SIZE := &"caption"
+const NAME_SIZE := &"body"
+const NOTE_SIZE := &"caption"
+const SETTLED_SIZE := &"caption"
+
+
+static func pair_height(design: float) -> float:
+	var name_font: Font = UiTypography.font(NAME_SIZE)
+	var pot_font: Font = UiTypography.font(POT_SIZE)
+	var used: float = ChromeRhythm.box_h(name_font, NAME_SIZE) + 4.0 \
+		+ ChromeRhythm.box_h(pot_font, POT_SIZE)
+	return maxf(design, used)
 const RISE := 5.0
 
 var _chips: Array = []
@@ -50,8 +58,7 @@ func settle(items: Array, vp: Vector2, settled := "") -> void:
 
 static func zones(rect: Rect2, pair: Dictionary, pot_w: float) -> Array:
 	var place := LeagueReportCompact.pair_bands(Rect2(Vector2.ZERO, rect.size), pot_w)
-	var bold := UiTheme.bold()
-	var px := ChromeDensity.read_size(NAME_SIZE)
+	var font: Font = UiTypography.font(NAME_SIZE)
 	var box := EntityLabel.icon_size(rect.size.y)
 	var out: Array = []
 	for side in ["home", "away"]:
@@ -61,8 +68,8 @@ static func zones(rect: Rect2, pair: Dictionary, pot_w: float) -> Array:
 		var name := str(pair.get(side + "_name", ""))
 		var lead: float = box.x + 5.0 if EntityLabel.club_flag(club) != null else 0.0
 		var room: float = float(place[side + "_w"])
-		var fitted := LeagueColumns.fit_name(name, bold, px, maxf(room - lead, 30.0))
-		var width: float = InterestNames.width(bold, fitted, px)
+		var fitted := LeagueColumns.fit_name(name, font, NAME_SIZE, maxf(room - lead, 30.0))
+		var width: float = InterestNames.width(font, fitted, NAME_SIZE)
 		var x: float = float(place["home_x"]) if side == "home" \
 			else float(place["away_r"]) - width - lead
 		out.append({"club_id": club,
@@ -72,7 +79,7 @@ static func zones(rect: Rect2, pair: Dictionary, pot_w: float) -> Array:
 
 
 static func _pot_column(items: Array) -> float:
-	var med := UiTheme.medium()
+	var font: Font = UiTypography.font(POT_SIZE)
 	var widest := 0.0
 	for item in items:
 		if str(item.get("kind", "")) != "pair":
@@ -81,7 +88,7 @@ static func _pot_column(items: Array) -> float:
 		var text := str(pair.get("pot", ""))
 		if text == "":
 			continue
-		widest = maxf(widest, WikiText.width(med, text, ChromeDensity.read_size(POT_SIZE)))
+		widest = maxf(widest, WikiText.width(font, text, POT_SIZE))
 	if widest <= 0.0:
 		return 0.0
 	return widest + 16.0
@@ -100,28 +107,26 @@ func _pot_at(root: Control, rect: Rect2, pots: Array) -> void:
 	root.size = rect.size
 	root.visible = true
 	var label := root.get_node("Label") as Label
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CHIP_SIZE))
+	UiTypography.apply(label, CHIP_SIZE)
+	var chip_font: Font = UiTypography.font(CHIP_SIZE)
 	if pots.is_empty():
 		label.visible = true
 		WikiText.fill(label, "POTS",
-			Vector2(0.0, ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), CHIP_SIZE)),
+			Vector2(0.0, ChromeRhythm.row_baseline(rect.size.y, chip_font, CHIP_SIZE)),
 			rect.size.x)
 		return
 	label.visible = false
 	var x := 0.0
-	var bold := UiTheme.bold()
 	for pot in pots:
 		var text := str(pot)
-		var w: float = bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			ChromeDensity.read_size(CHIP_SIZE)).x + 20.0
+		var w: float = ChromeRhythm.width(chip_font, text, CHIP_SIZE) + 20.0
 		var chip := _chip_box(root, w)
 		chip.position = Vector2(x, 0.0)
 		chip.size = Vector2(w, POT_H)
 		var chip_label := chip.get_node("Text") as Label
-		chip_label.add_theme_font_size_override("font_size",
-			ChromeDensity.read_size(CHIP_SIZE))
+		UiTypography.apply(chip_label, CHIP_SIZE)
 		WikiText.center(chip_label, text, w * 0.5,
-			ChromeRhythm.row_baseline(POT_H, bold, CHIP_SIZE))
+			ChromeRhythm.row_baseline(POT_H, chip_font, CHIP_SIZE))
 		x += w + 8.0
 
 
@@ -130,45 +135,43 @@ func _pair_at(row: SheetRow, rect: Rect2, pair: Dictionary, pot_w: float) -> voi
 	(row.get_node("Right") as Label).visible = false
 	var pot := str(pair.get("pot", ""))
 	var local := Rect2(Vector2.ZERO, rect.size)
-	var name_size := ChromeDensity.read_size(NAME_SIZE)
 	var place := LeagueReportCompact.pair_bands(local, pot_w)
+	var pot_font: Font = UiTypography.font(POT_SIZE)
 	var pot_label := row.get_node("Left") as Label
 	pot_label.visible = pot != ""
-	pot_label.add_theme_font_override("font", UiTheme.medium())
-	pot_label.add_theme_font_size_override("font_size", ChromeDensity.read_size(POT_SIZE))
+	UiTypography.apply(pot_label, POT_SIZE)
 	pot_label.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	WikiText.fill(pot_label, pot,
 		Vector2(float(place["pot_x"]),
-			ChromeRhythm.row_baseline(rect.size.y, UiTheme.medium(), POT_SIZE)),
+			ChromeRhythm.row_baseline(rect.size.y, pot_font, POT_SIZE)),
 		maxf(pot_w, 0.0))
 	_name_at(row, "Home", rect, float(place["home_x"]), float(place["home_w"]),
-		str(pair.get("home_name", "")), name_size, str(pair.get("home", "")), 0)
+		str(pair.get("home_name", "")), str(pair.get("home", "")), 0)
 	var versus := row.get_node("Versus") as Label
-	versus.add_theme_font_size_override("font_size", ChromeDensity.read_size(POT_SIZE))
+	UiTypography.apply(versus, POT_SIZE)
 	versus.visible = true
 	WikiText.center(versus, "v", float(place["score_x"]),
-		ChromeRhythm.row_baseline(rect.size.y, UiTheme.medium(), POT_SIZE))
+		ChromeRhythm.row_baseline(rect.size.y, pot_font, POT_SIZE))
 	_name_at(row, "Away", rect, float(place["away_r"]) - float(place["away_w"]),
-		float(place["away_w"]), str(pair.get("away_name", "")), name_size,
+		float(place["away_w"]), str(pair.get("away_name", "")),
 		str(pair.get("away", "")), 1)
 
 
 func _name_at(row: SheetRow, node_name: String, rect: Rect2, x: float, room: float,
-		name: String, px: int, club: String, flag_index: int) -> void:
+		name: String, club: String, flag_index: int) -> void:
 	var label := row.get_node(node_name) as Label
 	label.visible = true
-	label.add_theme_font_override("font", UiTheme.bold())
-	label.add_theme_font_size_override("font_size", px)
+	UiTypography.apply(label, NAME_SIZE)
 	label.add_theme_color_override("font_color", UiTheme.color(&"text"))
-	var base: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), NAME_SIZE)
+	var name_font: Font = UiTypography.font(NAME_SIZE)
+	var base: float = ChromeRhythm.row_baseline(rect.size.y, name_font, NAME_SIZE)
 	var box := EntityLabel.icon_size(rect.size.y)
 	var tex: Texture2D = EntityLabel.club_flag(club)
 	var lead: float = box.x + 5.0 if tex != null else 0.0
-	var fitted := LeagueColumns.fit_name(name, UiTheme.bold(), ChromeDensity.read_size(NAME_SIZE),
+	var fitted := LeagueColumns.fit_name(name, name_font, NAME_SIZE,
 		maxf(room - lead, 30.0))
 	if node_name == "Away":
-		var width: float = InterestNames.width(UiTheme.bold(), fitted,
-			ChromeDensity.read_size(NAME_SIZE))
+		var width: float = InterestNames.width(name_font, fitted, NAME_SIZE)
 		WikiText.right(label, fitted, x + room, base)
 		EntityLabel.flag_at(row, flag_index, Vector2(x + room - width - box.x - 4.0,
 			rect.size.y * 0.5 - box.y * 0.5), box.y, tex)
@@ -182,10 +185,11 @@ func _name_at(row: SheetRow, node_name: String, rect: Rect2, x: float, room: flo
 
 func _note_at(label: Label, rect: Rect2, text: String) -> void:
 	label.visible = true
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(NOTE_SIZE))
+	UiTypography.apply(label, NOTE_SIZE)
 	WikiText.fill(label, text,
 		Vector2(rect.position.x,
-			rect.position.y + ChromeRhythm.row_baseline(rect.size.y, UiTheme.medium(), NOTE_SIZE)),
+			rect.position.y + ChromeRhythm.row_baseline(rect.size.y,
+				UiTypography.font(NOTE_SIZE), NOTE_SIZE)),
 		rect.size.x)
 
 
