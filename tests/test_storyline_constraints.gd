@@ -310,6 +310,42 @@ func test_the_oracle_checks_strength_and_reputation_gap_facts() -> void:
 	assert_false(StorylineChecks._claim_breaches("GIANT-KILLING", stub,
 		wrong_side).is_empty(), "the oracle accepted a false underdog side")
 
+	var upset := {"home_club_id": "ENG-ARS1", "away_club_id": "ENG-BUX1",
+		"home_name": "Home", "away_name": "Away", "home_goals": 0, "away_goals": 1}
+	var upset_facts := {"winner_id": "ENG-BUX1", "winner_name": "Away",
+		"loser_id": "ENG-ARS1", "loser_name": "Home",
+		"underdog_id": "ENG-BUX1", "underdog_name": "Away", "underdog_side": "away",
+		"giant_id": "ENG-ARS1", "giant_name": "Home", "reason": "tier_gap",
+		"gap": 5, "gap_basis": "tier", "underdog_tier": 6, "giant_tier": 1,
+		"home_tier": 1, "away_tier": 6}
+	assert_true(StorylineChecks._claim_breaches("UPSET", upset, upset_facts).is_empty(),
+		"the oracle rejected truthful tier-gap upset facts")
+	var giant_win := {"home_club_id": "ENG-ARS1", "away_club_id": "ENG-BUX1",
+		"home_name": "Home", "away_name": "Away", "home_goals": 1, "away_goals": 0}
+	assert_false(StorylineChecks._real_gap(giant_win, "UPSET"),
+		"the oracle called a higher-division winner an upset")
+	var strength_upset := {"home_club_id": "ENG-ARS1", "away_club_id": "ALB-ALBR11",
+		"home_name": "Home", "away_name": "Away", "home_goals": 0, "away_goals": 1}
+	assert_true(StorylineChecks._real_gap(strength_upset, "UPSET"),
+		"the oracle missed a real squad-strength upset")
+	PLDatabase.execute("DELETE FROM player WHERE club_id = 'ALB-ALBR11';")
+	PLDatabase.execute("INSERT OR IGNORE INTO club_finance (club_id, reputation) "
+		+ "VALUES ('ENG-ARS1', 80);")
+	PLDatabase.execute("INSERT OR IGNORE INTO club_finance (club_id, reputation) "
+		+ "VALUES ('ALB-ALBR11', 40);")
+	PLDatabase.execute("UPDATE club_finance SET reputation = 80 WHERE club_id = 'ENG-ARS1';")
+	PLDatabase.execute("UPDATE club_finance SET reputation = 40 WHERE club_id = 'ALB-ALBR11';")
+	assert_true(StorylineChecks._real_gap(stub, "GIANT-KILLING"),
+		"the oracle missed the reputation fallback giant-killing")
+	assert_true(StorylineChecks._real_gap(strength_upset, "UPSET"),
+		"the oracle missed the reputation fallback upset")
+	var rep_facts := {"winner_id": "ALB-ALBR11", "winner_name": "Away",
+		"loser_id": "ENG-ARS1", "loser_name": "Home",
+		"underdog_id": "ALB-ALBR11", "underdog_name": "Away", "underdog_side": "away",
+		"giant_id": "ENG-ARS1", "giant_name": "Home", "reason": "strength_gap",
+		"gap": 40, "gap_basis": "reputation"}
+	assert_true(StorylineChecks._claim_breaches("UPSET", strength_upset, rep_facts).is_empty(),
+		"the oracle rejected truthful reputation upset facts")
 
 func _mismatch_ctx() -> Dictionary:
 	return {"clubs": {

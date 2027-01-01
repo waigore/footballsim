@@ -975,3 +975,35 @@ func test_giant_killing_and_upset_are_bidirectional_and_fact_backed() -> void:
 		"reputation upset basis")
 	assert_eq(StorylinePredicates.raw_post(rep_upset, [], ru_ctx), "UPSET",
 		"raw post dropped the reputation upset")
+
+
+func test_context_loads_squad_strength_and_continental_stature() -> void:
+	var fixtures := [
+		{"id": "ctx-ucl", "competition_id": "UCL", "stage": "GS", "date": "2026-08-01",
+			"home_club_id": "ENG-ARS1", "away_club_id": "ENG-CHE1"},
+		{"id": "ctx-lib", "competition_id": "LIB", "stage": "GS", "date": "2026-08-01",
+			"home_club_id": "BRA-PAL1", "away_club_id": "ENG-ARS1"},
+		{"id": "ctx-afc", "competition_id": "ACLE", "stage": "GS", "date": "2026-08-01",
+			"home_club_id": "KSA-HIL1", "away_club_id": "ENG-ARS1"},
+	]
+	var context := MatchStorylinesContext.load_context("2026-08-01", fixtures)
+	var clubs: Dictionary = context.get("clubs", {})
+	assert_true(float((clubs.get("ENG-ARS1", {}) as Dictionary).get("strength", 0.0)) > 0.0,
+		"context did not load top-11 squad strength")
+	assert_true(float((clubs.get("KSA-HIL1", {}) as Dictionary).get("strength", 0.0)) > 0.0,
+		"context did not load AFC club strength")
+	var uefa: Dictionary = context.get("uefa", {})
+	assert_true(uefa.has("ENG-ARS1"), "UEFA five-year table not loaded")
+	var conmebol: Dictionary = context.get("conmebol", {})
+	assert_true(conmebol.has("BRA-PAL1"), "CONMEBOL ranking not loaded")
+	assert_true(float(conmebol.get("BRA-PAL1", 0.0)) > 0.0, "CONMEBOL club not normalized")
+	assert_almost_eq(float(conmebol.get("ENG-ARS1", -1.0)), 0.0, 0.001, "unranked club not zero")
+	var afc: Dictionary = context.get("afc", {})
+	assert_true(afc.has("KSA-HIL1"), "AFC slot order not loaded")
+	assert_true(float(afc.get("KSA-HIL1", 0.0)) > 0.0, "AFC club slot not normalized")
+	assert_almost_eq(float(afc.get("ENG-ARS1", -1.0)), 0.0, 0.001, "unranked AFC club not zero")
+	var ucl_context := MatchStorylinesContext.load_context("2026-08-01",
+		[{"id": "ctx-only-ucl", "competition_id": "UCL", "stage": "GS",
+			"date": "2026-08-01", "home_club_id": "ENG-ARS1", "away_club_id": "ENG-CHE1"}])
+	assert_false((ucl_context.get("conmebol", {}) as Dictionary).has("ENG-ARS1"),
+		"CONMEBOL lookup ran for a non-CONMEBOL day")
