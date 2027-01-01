@@ -61,6 +61,9 @@ static func auto(record: LeagueRecord, fixture_id: String, home: String, away: S
 			lines[id]["red"] += 1
 			if bool(e.get("second_yellow", false)):
 				lines[id]["yellow"] += 1
+	var goals := [MatchEvents.scored(events, home), MatchEvents.scored(events, away)]
+	_auto_clean_sheets(lines, events, home_xi, away_xi, int(goals[0]), int(goals[1]),
+		competition_id)
 	var rows: Array = []
 	for side in [[home_xi, home], [away_xi, away]]:
 		for p in side[0]:
@@ -68,7 +71,6 @@ static func auto(record: LeagueRecord, fixture_id: String, home: String, away: S
 			rows.append({"player_id": id, "club_id": str(side[1]),
 				"competition_id": competition_id, "line": lines[id]})
 	record.report.add_player_lines(rows)
-	var goals := [MatchEvents.scored(events, home), MatchEvents.scored(events, away)]
 	PlayerForm.record_auto(fixture_id, date, record.save.season_index(), competition_id,
 		home, away, home_xi, away_xi, events, int(goals[0]), int(goals[1]))
 	SeasonCondition.apply_auto(home_xi)
@@ -80,6 +82,7 @@ static func auto(record: LeagueRecord, fixture_id: String, home: String, away: S
 static func watch(record: LeagueRecord, engine, events: Array, seed: int,
 		date: String, matchday: int, competition_id: String = "",
 		fixture_id: String = "") -> void:
+	var keepers := _watch_clean_sheet_keepers(engine, competition_id)
 	var by_club: Dictionary = {}
 	var players: Array = []
 	for p in engine.appeared:
@@ -93,6 +96,7 @@ static func watch(record: LeagueRecord, engine, events: Array, seed: int,
 			"yellow": int(p.yellow),
 			"red": bool(p.red),
 			"injured": bool(p.injured),
+			"clean_sheet": str(p.key) == str(keepers.get(club, "")),
 		})
 		players.append({
 			"player_id": str(p.key), "team": int(p.team), "stats": p.stats,
@@ -126,6 +130,7 @@ static func watch_facts(record: LeagueRecord, sides: Array, seed: int,
 				"line": {
 					"apps": 1, "goals": int(p.get("goals", 0)),
 					"assists": int(p.get("assists", 0)), "yellow": yellow, "red": red,
+					"clean_sheets": 1 if bool(p.get("clean_sheet", false)) else 0,
 				},
 			})
 			card_rows.append({"player_id": player_id, "yellow": yellow, "red": red})
@@ -161,3 +166,66 @@ static func _cards(xi: Array, lines: Dictionary) -> Array:
 		out.append({"player_id": str(p["id"]), "yellow": int(line.get("yellow", 0)),
 			"red": int(line.get("red", 0))})
 	return out
+
+
+static func _auto_clean_sheets(lines: Dictionary, events: Array, home_xi: Array,
+		away_xi: Array, home_goals: int, away_goals: int, competition_id: String) -> void:
+	if Friendlies.is_friendly(competition_id):
+		return
+	var conceded := [away_goals, home_goals]
+	var xis := [home_xi, away_xi]
+	for side in range(2):
+		if int(conceded[side]) != 0:
+			continue
+		var keeper := _starting_natural_keeper(xis[side])
+		if keeper == "" or not lines.has(keeper) or _sent_off(events, keeper):
+			continue
+		var line: Dictionary = lines[keeper]
+		line["clean_sheets"] = int(line.get("clean_sheets", 0)) + 1
+
+
+static func _starting_natural_keeper(xi: Array) -> String:
+	for raw in xi:
+		if not raw is Dictionary:
+			continue
+		var p: Dictionary = raw
+		if str(p.get("role", "")) == "GK":
+			return str(p.get("id", ""))
+	return ""
+
+
+static func _sent_off(events: Array, player_id: String) -> bool:
+	for raw in events:
+		if not raw is Dictionary:
+			continue
+		var e: Dictionary = raw
+		if str(e.get("kind", "")) == "red" and str(e.get("player_id", "")) == player_id:
+			return true
+	return false
+
+
+static func _watch_clean_sheet_keepers(engine: Variant, competition_id: String) -> Dictionary:
+	var out := {}
+	if engine == null or Friendlies.is_friendly(competition_id):
+		return out
+	if bool(engine.abandoned) or str(engine.abandon_reason) != "":
+		return out
+	for side in range(2):
+		if int(engine.score[1 - side]) != 0:
+			continue
+		var keeper := _finishing_natural_keeper(engine, side)
+		if keeper == "":
+			continue
+		out[str(engine.teams[side]["id"])] = keeper
+	return out
+
+
+static func _finishing_natural_keeper(engine: Variant, side: int) -> String:
+	for raw in engine.players:
+		var p: MatchPlayer = raw
+		if int(p.team) != side or str(p.role) != "GK":
+			continue
+		if not bool(p.is_gk) or bool(p.sent_off) or bool(p.red):
+			continue
+		return str(p.key)
+	return ""

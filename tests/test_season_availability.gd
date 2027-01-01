@@ -13,6 +13,10 @@ class WatchPlayer:
 class WatchEngine:
 	var appeared: Array = []
 	var teams: Array = []
+	var players: Array = []
+	var score: Array = [0, 0]
+	var abandoned := false
+	var abandon_reason := ""
 
 
 var SAVE_DIR := TestScratch.dir("saves_test_availability")
