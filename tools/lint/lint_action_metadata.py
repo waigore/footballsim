@@ -31,6 +31,7 @@ ALLOW_WILDCARDS = ("Prefs.save_", "LeagueSaveCatalog.", "LeagueInterest.set_",
                    "PrefsStore.save_")
 ALLOW_EXACT = {
     "LeagueSave.touch", "LeagueSave.write_copy", "LeagueSave.close", "LeagueSave.ensure_open",
+    "LeagueSave.put_meta",
     "LeagueSeason.open", "LeagueSeason.set_watch", "LeagueSeason.set_interest",
     "LeagueSeason.set_player_interest",
     "LeagueInterestAlerts.set_mask", "LeagueInterestAlerts.reset", "LeagueInterestAlerts.flip",
@@ -76,6 +77,8 @@ MUTATING_SYMBOLS = {
 
 _CONTROL = {"if", "elif", "while", "for", "match", "return", "func", "var", "const", "not",
             "and", "or", "in", "is", "as", "assert", "await", "yield", "when", "else"}
+
+VERB_NAMES = ("verb", "action", "id")
 
 
 def strip_comments(src: str) -> str:
@@ -258,6 +261,8 @@ class DictParser:
                 if self.text[self.i] != ":":
                     raise ValueError("expected : at %d" % self.i)
                 self.i += 1
+                if key in out:
+                    raise ValueError("duplicate key %r" % key)
                 out[key] = self._value()
                 self._ws()
                 if self.text[self.i] == ",":
@@ -509,6 +514,51 @@ class FileInfo:
                 out.add(json.loads(m.group(1)))
         return out
 
+    def local_calls(self, text: str) -> set[str]:
+        code = blank_strings(text)
+        out: set[str] = set()
+        for m in re.finditer(r"(?<![.\w])([A-Za-z_]\w*)\s*\(", code):
+            name = m.group(1)
+            if name in _CONTROL:
+                continue
+            if name in self.funcs:
+                out.add(name)
+        return out
+
+    def verb_tokens(self, body: str) -> set[str]:
+        out: set[str] = set()
+        lines = body.splitlines()
+        alt = "|".join(VERB_NAMES)
+        for idx, line in enumerate(lines):
+            stripped = line.strip()
+            if not re.match(r"^match\s+(?:%s)\s*:" % alt, stripped):
+                continue
+            indent = len(line) - len(line.lstrip("\t"))
+            arm_indent: int | None = None
+            for j in range(idx + 1, len(lines)):
+                nxt = lines[j]
+                if not nxt.strip():
+                    continue
+                n_indent = len(nxt) - len(nxt.lstrip("\t"))
+                if n_indent <= indent:
+                    break
+                if arm_indent is None:
+                    arm_indent = n_indent
+                if n_indent != arm_indent:
+                    continue
+                arm = re.match(r"^((?:\"(?:[^\"\\]|\\.)*\"\s*,\s*)*\"(?:[^\"\\]|\\.)*\")\s*:",
+                               nxt.strip())
+                if not arm:
+                    continue
+                for lit in re.findall(r'"(?:[^"\\]|\\.)*"', arm.group(1)):
+                    value = json.loads(lit)
+                    if value:
+                        out.add(value)
+        for m in re.finditer(r'(?<![.\w])(?:%s)\s*(?:==|!=)\s*"([^"]+)"' % alt, body):
+            if m.group(1):
+                out.add(m.group(1))
+        return out
+
 
 class Checker:
     def __init__(self, files: dict[str, FileInfo], doors: list[dict], surfaces: dict) -> None:
@@ -575,11 +625,12 @@ class Checker:
     def calls_in(self, text: str, local: FileInfo) -> set[str]:
         code = blank_deferred_lambdas(blank_strings(text))
         calls: set[str] = set()
+        sinks = {s.split(".", 1)[0] for s in MUTATING_SYMBOLS | self.extra_mutating}
         for m in re.finditer(r"\b([A-Za-z_]\w*)\.([A-Za-z_]\w*)\s*\(", code):
             cls, meth = m.group(1), m.group(2)
             if cls == "LeagueBusy" and meth == "next":
                 continue
-            if cls in self.by_class:
+            if cls in self.by_class or cls in sinks:
                 if meth == "new":
                     calls.add("%s._init" % cls)
                 else:
@@ -591,6 +642,24 @@ class Checker:
             if local.class_name:
                 calls.add("%s.%s" % (local.class_name, name))
         return calls
+
+    def handled_verbs(self, info: FileInfo, value_expr: str) -> set[str]:
+        verbs: set[str] = set()
+        seen: set[str] = set()
+        stack = list(info.local_calls(value_expr))
+        while stack:
+            name = stack.pop()
+            if name in seen:
+                continue
+            seen.add(name)
+            body = info.funcs.get(name)
+            if not body:
+                continue
+            verbs |= info.verb_tokens(body)
+            for callee in info.local_calls(body):
+                if callee not in seen:
+                    stack.append(callee)
+        return verbs
 
     def trace(self, roots: set[str]) -> set[str]:
         bad: set[str] = set()
@@ -734,7 +803,11 @@ class Checker:
             info = self.by_path.get(path)
             if info is None:
                 continue
-            table = info.action_table()
+            try:
+                table = info.action_table()
+            except ValueError as err:
+                problems.append("%s: unparseable ACTION_AUTHORITY (%s)" % (path, err))
+                continue
             if table is None:
                 problems.append("%s: missing const ACTION_AUTHORITY" % path)
                 continue
@@ -750,11 +823,13 @@ class Checker:
                             self.extra_mutating.add(sym)
                             if not self.sim_entry_exists(sym):
                                 problems.append("%s: %s sim_entry %s does not exist" % (path, key, sym))
+            resolver = lambda e, info=info: self.resolve_expr(e, info)
             try:
-                routes = info.routes_keys(lambda e: self.resolve_expr(e, info))
+                route_entries = info.routes_entries(resolver)
             except ValueError as err:
                 problems.append(str(err))
-                routes = set()
+                route_entries = {}
+            routes = set(route_entries)
             if meta["kind"] == "surface":
                 expected = set(meta["manifest"].get("keys", [])) | routes
                 problems.extend(self._coverage_faults(path, table, expected, set()))
@@ -767,9 +842,9 @@ class Checker:
                                 problems.append("%s: read_only %s reaches %s"
                                                 % (path, key, ", ".join(sorted(bad))))
             else:
-                required = routes | info.press_keys(
-                    lambda e: self.resolve_expr(e, info),
-                    lambda e: self.resolve_expr(e, info))
+                required, faults = self._door_required(path, info, table, route_entries)
+                problems.extend(faults)
+                required |= info.press_keys(resolver, resolver)
                 required |= set(self.extra_keys.get(path, []))
                 problems.extend(self._coverage_faults(path, table, required, set()))
                 for key, row in table.items():
@@ -786,7 +861,11 @@ class Checker:
                 continue
             if not path.startswith(("scripts/ui/", "scripts/view/")):
                 continue
-            table = info.action_table()
+            try:
+                table = info.action_table()
+            except ValueError as err:
+                problems.append("%s: unparseable ACTION_AUTHORITY (%s)" % (path, err))
+                continue
             if table is not None:
                 if not isinstance(table, dict):
                     problems.append("%s: ACTION_AUTHORITY must be a Dictionary" % path)
@@ -816,19 +895,58 @@ class Checker:
                     problems.append("%s: untracked top-level %s handler" % (path, fname))
         return problems
 
+    def _door_required(self, path: str, info: FileInfo, table: dict,
+                       route_entries: dict[str, str]) -> tuple[set[str], list[str]]:
+        required: set[str] = set()
+        faults: list[str] = []
+        table_keys = {str(k) for k in table}
+        route_keys = set(route_entries)
+        for key, value in sorted(route_entries.items()):
+            verbs = self.handled_verbs(info, value)
+            compound = [k for k in table_keys
+                        if k != key and k.startswith(key) and k not in route_keys]
+            if key.endswith(":") and (verbs or compound):
+                if key in table_keys:
+                    required.add(key)
+                tails: set[str] = set()
+                for verb in verbs:
+                    if verb.startswith(key):
+                        tail = verb[len(key):]
+                    elif ":" in verb:
+                        continue
+                    else:
+                        tail = verb
+                    if tail.endswith(":"):
+                        tail = tail[:-1]
+                    if tail:
+                        tails.add(tail)
+                if not tails:
+                    faults.append("%s: multiplexed route %s handles no verbs" % (path, key))
+                for tail in sorted(tails):
+                    options = [key + tail, key + tail + ":"]
+                    present = [opt for opt in options if opt in table_keys]
+                    if not present:
+                        faults.append("%s: missing ACTION_AUTHORITY entry for %s%s"
+                                      % (path, key, tail))
+                    elif len(present) > 1:
+                        faults.append("%s: ambiguous ACTION_AUTHORITY entries for %s%s"
+                                      % (path, key, tail))
+                    else:
+                        required.add(present[0])
+            else:
+                required.add(key)
+        return required, faults
+
     @staticmethod
     def _coverage_faults(path: str, table: dict, required: set[str],
                          extra: set[str]) -> list[str]:
         problems: list[str] = []
-        keys = [str(k) for k in table]
-        for req in sorted(required):
-            covered = any(k == req or req.startswith(k) or k.startswith(req) for k in keys)
-            if not covered:
+        keys = {str(k) for k in table}
+        for req in sorted(required | extra):
+            if req not in keys:
                 problems.append("%s: missing ACTION_AUTHORITY entry for %s" % (path, req))
         for key in sorted(keys):
-            claimed = any(e == key or key.startswith(e) or e.startswith(key)
-                          for e in (required | extra))
-            if not claimed:
+            if key not in (required | extra):
                 problems.append("%s: stale ACTION_AUTHORITY entry %s" % (path, key))
         return problems
 
@@ -839,6 +957,9 @@ def validate_schema(table: dict) -> list[str]:
         if not isinstance(row, dict):
             faults.append("%s: entry must be a Dictionary" % key)
             continue
+        for field in sorted(row):
+            if field not in ("category", "scope", "sim_entry", "god_coupled"):
+                faults.append("%s: unknown key %r" % (key, field))
         category = row.get("category")
         scope = row.get("scope")
         entries = row.get("sim_entry")
@@ -940,6 +1061,14 @@ def self_test() -> list[str]:
         files = {p: FileInfo(p, t) for p, t in texts.items()}
         return Checker(files, doors + (extra_doors or []), surfaces).check()
 
+    def door_only(path: str, text: str, extra: dict[str, str] | None = None):
+        texts = {path: text}
+        if extra:
+            texts.update(extra)
+        files = {p: FileInfo(p, t) for p, t in texts.items()}
+        return Checker(files, [{"path": path}],
+                       {"surfaces": [], "forwarders": []}).check()
+
     clean = check()
     if clean:
         problems.append("self-test: clean fixture reported: %s" % clean)
@@ -986,6 +1115,115 @@ def self_test() -> list[str]:
         [{"path": "scripts/ui/door_two.gd"}])
     if prefix:
         problems.append("self-test: prefix expansion rejected: %s" % prefix)
+
+    base_sim = {
+        "scripts/sim/market/market_deals.gd": base["scripts/sim/market/market_deals.gd"],
+        "scripts/sim/base_actor.gd": (
+            'class_name BaseActor\nextends RefCounted\n\n'
+            'static func adopt(_id: String) -> void:\n\tpass\n'),
+        "scripts/sim/sub_actor.gd": (
+            'class_name SubActor\nextends "res://scripts/sim/base_actor.gd"\n'),
+    }
+    allow_door = (
+        'class_name AllowDoor\nextends RefCounted\n\n'
+        'const ACTION_AUTHORITY := {\n'
+        '\t"log": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},\n'
+        '\t"all:go": {"category": "all", "scope": "world", "sim_entry": ["MarketDeals.force"], "god_coupled": false},\n'
+        '\t"god:force:": {"category": "god", "scope": "world", "sim_entry": ["SubActor.adopt"], "god_coupled": false},\n'
+        '\t"god:block:": {"category": "manager", "scope": "club", "sim_entry": ["MarketDeals.force"], "god_coupled": true},\n'
+        '}\n\n'
+        'static var ROUTES := {\n'
+        '\t"log": func(_s: Object, _r: String) -> bool:\n'
+        '\t\tPrefs.save_settings()\n'
+        '\t\tLeagueSave.put_meta("k", "v")\n'
+        '\t\tLeagueInterest.set_watched("w")\n'
+        '\t\treturn true,\n'
+        '\t"all:go": func(_s: Object, _r: String) -> bool: return true,\n'
+        '\t"god:": func(s: Object, rest: String) -> bool:\n'
+        '\t\treturn handle(s, rest),\n'
+        '}\n\n'
+        'static func handle(_s: Object, rest: String) -> bool:\n'
+        '\tvar verb := rest.split(":")[0]\n'
+        '\tmatch verb:\n'
+        '\t\t"force":\n\t\t\treturn use()\n'
+        '\t\t"block":\n\t\t\treturn use()\n'
+        '\treturn false\n\n'
+        'static func use() -> bool:\n\treturn true\n'
+    )
+    allow = door_only("scripts/ui/allow_door.gd", allow_door, base_sim)
+    if allow:
+        problems.append("self-test: compound/allowlist/inherited fixture reported: %s" % allow)
+
+    inherited_missing = door_only(
+        "scripts/ui/allow_door.gd",
+        allow_door.replace('"SubActor.adopt"', '"SubActor.missing"'), base_sim)
+    if not any("does not exist" in p for p in inherited_missing):
+        problems.append("self-test: inherited sim_entry method not checked")
+
+    verbs_removed = door_only(
+        "scripts/ui/allow_door.gd",
+        allow_door.replace('\t\t"force":\n\t\t\treturn use()\n', ""), base_sim)
+    if not any("stale ACTION_AUTHORITY entry god:force:" in p for p in verbs_removed):
+        problems.append("self-test: removed multiplexed verb not caught: %s" % verbs_removed)
+
+    compound_missing = door_only(
+        "scripts/ui/allow_door.gd",
+        allow_door.replace(
+            '\t"god:force:": {"category": "god", "scope": "world", "sim_entry": ["SubActor.adopt"], "god_coupled": false},\n',
+            ""), base_sim)
+    if not any("missing ACTION_AUTHORITY entry for god:force" in p for p in compound_missing):
+        problems.append("self-test: missing compound verb key not caught: %s" % compound_missing)
+
+    no_table = door_only("scripts/ui/no_table.gd", 'class_name NoTable\nextends RefCounted\n')
+    if not any("missing const ACTION_AUTHORITY" in p for p in no_table):
+        problems.append("self-test: missing table not caught")
+
+    unknown = door_only("scripts/ui/bad_key.gd", (
+        'class_name BadKey\nextends RefCounted\n\n'
+        'const ACTION_AUTHORITY := {\n'
+        '\t"tap": {"category": "read_only", "scope": "none", "sim_entry": [], "bogus": true},\n'
+        '}\n\nstatic func press(_s: Object, id: String) -> bool:\n'
+        '\tif id == "tap":\n\t\treturn true\n\treturn false\n'))
+    if not any("unknown key" in p for p in unknown):
+        problems.append("self-test: unknown key not caught: %s" % unknown)
+
+    dup = door_only("scripts/ui/dup_key.gd", (
+        'class_name DupKey\nextends RefCounted\n\n'
+        'const ACTION_AUTHORITY := {\n'
+        '\t"tap": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},\n'
+        '\t"tap": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},\n'
+        '}\n'))
+    if not any("duplicate key" in p for p in dup):
+        problems.append("self-test: duplicate key not caught: %s" % dup)
+
+    ghost_class = check({"scripts/ui/badclass.gd": (
+        'class_name BadClass\nextends RefCounted\n\n'
+        'const ACTION_AUTHORITY := {\n'
+        '\t"go": {"category": "god", "scope": "world", "sim_entry": ["GhostClass.go"], "god_coupled": false},\n'
+        '}\n')})
+    if not any("does not exist" in p for p in ghost_class):
+        problems.append("self-test: missing sim_entry class not caught")
+
+    helper_mut = check({"scripts/ui/door_one.gd": (
+        base["scripts/ui/door_one.gd"].replace(
+            "func(_s: Object, rest: String) -> bool: return true,",
+            "func(_s: Object, rest: String) -> bool:\n\t\treturn danger(rest),") +
+        '\n\nstatic func danger(_r: String) -> bool:\n\tMarketDeals.force("x")\n\treturn true\n')})
+    if not any("read_only log: reaches MarketDeals.force" in p for p in helper_mut):
+        problems.append("self-test: transitive helper mutation not caught: %s" % helper_mut)
+
+    db_mut = check({"scripts/ui/door_one.gd": base["scripts/ui/door_one.gd"].replace(
+        "func(_s: Object, rest: String) -> bool: return true,",
+        "func(_s: Object, rest: String) -> bool:\n\t\tPLDatabase.execute(\"DELETE FROM x\")\n\t\treturn true,")})
+    if not any("PLDatabase.execute" in p for p in db_mut):
+        problems.append("self-test: PLDatabase.execute not caught: %s" % db_mut)
+
+    rogue_routes = check({"scripts/ui/rogue_routes.gd": (
+        'class_name RogueRoutes\nextends RefCounted\n\n'
+        'static var ROUTES := {"go": func(_s: Object, _r: String) -> bool: return true}\n')})
+    if not any("untracked ROUTES table" in p for p in rogue_routes):
+        problems.append("self-test: untracked ROUTES not caught")
+
     return problems
 
 
