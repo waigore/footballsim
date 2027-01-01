@@ -35,12 +35,19 @@ All `SceneTree` runners under `tools/e2e/` register in [`e2e_manifest.toml`](../
 
 PR `ux-vlm` runs deterministic geometry audits (`--audit-only --audit-diff-local`, desktop + phone portrait) and scoped headless [`ui_playtest.gd`](../tools/e2e/ui_playtest.gd) (`--screens=`, `--diff-local`). Live VLM grading runs in Tier 2 and Tier 3.
 
+## UI clipping stress
+
+[`lint_layout_scaling.py`](../tools/lint/lint_layout_scaling.py) rejects fixed-height UI containers that combine scaled text or raw fixed heights without a rhythm/scaling helper; legacy files roll out through shrink-only [`layout_scaling_allowlist.json`](../data/layout_scaling_allowlist.json) (diff-local on PRs, fail-closed on trunk, with self-tests). [`test_ui_component_clipping.gd`](../tests/test_ui_component_clipping.gd) mounts the covered card, row, pill, dialog and HUD widgets headlessly without a season boot and audits clipping, border crowding, box overflow and font metrics across `1.0×`–`2.0×` scales, desktop/touch modes and `411`/`913`/`1280`/`1600` widths; known defects stay in linked shrink-only exceptions checked for staleness.
+
 ## Local
 
 ```bash
 godot --headless --path . --script res://tools/ci/check_gd_compile.gd -- scripts/sim/attrs/attributes.gd
 python tools/ci/select_impacted_tests.py --check-complete
 python tools/lint/lint_test_purity.py --base origin/main
+python tools/lint/lint_layout_scaling.py --self-test
+python tools/lint/lint_layout_scaling.py --base origin/main
+gd-tools test tests/test_ui_component_clipping.gd
 python tools/lint/lint_e2e_manifest.py
 python tools/ci/run_batched_tests.py --base origin/main --coverage-mode diff --patch-fail-under 80 \
   --suites $(python tools/ci/select_impacted_tests.py --base origin/main)
