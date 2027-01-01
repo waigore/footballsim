@@ -65,7 +65,7 @@ static func years_left(contract: Dictionary, date: String) -> int:
 	return int(ceil(float(days) / 365.25))
 
 
-static func value(player: Dictionary, contract: Dictionary, date: String = "") -> int:
+static func base_value(player: Dictionary, contract: Dictionary, date: String = "") -> int:
 	var ovr := int(player.get("ovr", 0))
 	var base := band_value(ovr)
 	if base <= 0:
@@ -76,6 +76,66 @@ static func value(player: Dictionary, contract: Dictionary, date: String = "") -
 	mult *= position_mult(pos)
 	mult *= form_mult(player.get("season", {}), pos)
 	return int(round(float(base) * mult))
+
+
+static func resolve_potential(player: Dictionary, potential: int = -1) -> int:
+	if potential > 0:
+		return potential
+	var explicit := int(player.get("potential", 0))
+	if explicit > 0:
+		return explicit
+	return int(player.get("pot", 0))
+
+
+static func potential_mult(age: int, ovr: int, potential: int) -> float:
+	var block: Dictionary = MarketRules.section("valuation").get("potential", {})
+	if block.is_empty():
+		return 1.0
+	var max_age := int(block.get("max_age", 23))
+	var min_gap := int(block.get("min_gap", 3))
+	var per_point := float(block.get("per_point", 0.04))
+	var cap := maxf(float(block.get("cap", 1.65)), 1.0)
+	if age <= 0 or age > max_age or ovr <= 0 or potential <= ovr:
+		return 1.0
+	if potential - ovr < min_gap:
+		return 1.0
+	var weight := 1.0
+	var matched := false
+	for raw in block.get("age_weights", []):
+		if raw is Dictionary and age <= int((raw as Dictionary).get("max", max_age)):
+			weight = float((raw as Dictionary).get("weight", 1.0))
+			matched = true
+			break
+	if not matched or weight <= 0.0:
+		return 1.0
+	return clampf(1.0 + float(potential - ovr) * per_point * weight, 1.0, cap)
+
+
+static func value(player: Dictionary, contract: Dictionary, date: String = "",
+		potential: int = -1) -> int:
+	var base := base_value(player, contract, date)
+	if base <= 0:
+		return 0
+	var mult := potential_mult(int(player.get("age", 0)), int(player.get("ovr", 0)),
+		resolve_potential(player, potential))
+	return int(round(float(base) * mult))
+
+
+static func breakdown(player: Dictionary, contract: Dictionary, date: String = "",
+		potential: int = -1) -> Dictionary:
+	var base := base_value(player, contract, date)
+	var ovr := int(player.get("ovr", 0))
+	var pot := resolve_potential(player, potential)
+	var mult := potential_mult(int(player.get("age", 0)), ovr, pot) if base > 0 else 1.0
+	var worth := int(round(float(base) * mult)) if base > 0 else 0
+	return {
+		"base_value": base,
+		"value": worth,
+		"potential_mult": mult,
+		"potential_gap": maxi(pot - ovr, 0),
+		"has_potential_premium": base > 0 and mult > 1.0 and worth > base,
+		"potential": pot,
+	}
 
 
 static func weekly_wage(value_amount: int, current_wage: int) -> int:

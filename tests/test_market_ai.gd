@@ -97,6 +97,68 @@ func test_the_weekly_wage_floors_and_rounds() -> void:
 	assert_eq(floored % 10, 0, "the wage is not on its step")
 
 
+func test_potential_splits_market_value_from_base_value_and_wage() -> void:
+	var contract := {"end_date": "2029-08-19"}
+	var date := "2026-08-20"
+	var prospect := {"ovr": 81, "age": 18, "pos": "ST", "season": {}}
+	var base := MarketValuation.base_value(prospect, contract, date)
+	assert_eq(base, 60858000, "the prospect base value moved with potential")
+	assert_eq(MarketValuation.value(prospect, contract, date, 99), 100415700,
+		"the potential-adjusted value is wrong")
+	var split := MarketValuation.breakdown(prospect, contract, date, 99)
+	assert_eq(int(split.get("base_value", 0)), base, "the breakdown base differs")
+	assert_eq(int(split.get("value", 0)), 100415700, "the breakdown value differs")
+	assert_almost_eq(float(split.get("potential_mult", 0.0)), 1.65, 0.0001,
+		"the breakdown multiplier differs")
+	assert_eq(int(split.get("potential_gap", 0)), 18, "the breakdown gap differs")
+	assert_true(bool(split.get("has_potential_premium", false)), "the premium flag is missing")
+	assert_eq(int(split.get("potential", 0)), 99, "the breakdown potential differs")
+	assert_eq(MarketValuation.weekly_wage(base, 0), 133890, "the wage is not base-anchored")
+	assert_lt(MarketValuation.weekly_wage(base, 0),
+		MarketValuation.weekly_wage(int(split.get("value", 0)), 0),
+		"the wage followed the potential-adjusted value")
+	var age_bands := [[19, 1.0], [20, 0.75], [21, 0.75], [22, 0.45], [23, 0.45]]
+	for pair in age_bands:
+		var expected := clampf(1.0 + 10.0 * 0.04 * float(pair[1]), 1.0, 1.65)
+		assert_almost_eq(MarketValuation.potential_mult(int(pair[0]), 70, 80), expected, 0.0001,
+			"age %d reads the wrong potential weight" % int(pair[0]))
+	assert_almost_eq(MarketValuation.potential_mult(18, 81, 99), 1.65, 0.0001,
+		"the potential multiplier did not cap")
+	assert_eq(MarketValuation.potential_mult(24, 70, 90), 1.0, "an older player sells on potential")
+	assert_eq(MarketValuation.potential_mult(18, 81, 83), 1.0, "a two-point gap earns a premium")
+	assert_almost_eq(MarketValuation.potential_mult(18, 81, 84), 1.12, 0.0001,
+		"a three-point gap earns no premium")
+	var legacy := {"ovr": 81, "age": 18, "pos": "ST", "season": {}}
+	assert_eq(MarketValuation.value(legacy, contract, date),
+		MarketValuation.base_value(legacy, contract, date), "a legacy dict gained a premium")
+	var carried := {"ovr": 81, "age": 18, "pos": "ST", "season": {}, "potential": 99}
+	assert_eq(MarketValuation.value(carried, contract, date), 100415700,
+		"the player dictionary potential was ignored")
+	assert_true(bool(MarketValuation.breakdown(legacy, contract, date).get(
+		"has_potential_premium", true)) == false, "a legacy player shows a premium")
+	assert_eq(MarketValuation.base_value({"ovr": 0, "age": 18, "pos": "ST"}, contract, date),
+		MarketValuation.value({"ovr": 0, "age": 18, "pos": "ST"}, contract, date, 99),
+		"a valueless player gained a premium")
+
+
+func test_ai_picks_carry_base_value_and_potential() -> void:
+	var season = _fresh("AI Pick Split")
+	var seller := _seller_club()
+	var buyer := _buyer_club(0, seller)
+	MarketSandbox.fund_wage_room()
+	var player_id := _clause_player(seller, 0)
+	var player := PLRepositoryPlayers.shared().player(player_id)
+	var contract := MarketContracts.active_of_player(player_id)
+	var pot := DevelopmentView.potential(player_id, int(player.get("ovr", 0)))
+	var pick := MarketAi._pick_from([player_id], DATE, buyer, 1_000_000_000)
+	assert_eq(str(pick.get("player_id", "")), player_id, "the pick did not resolve the player")
+	assert_eq(int(pick.get("value", 0)),
+		MarketValuation.value(player, contract, DATE, pot), "the pick value ignores potential")
+	assert_eq(int(pick.get("base_value", 0)),
+		MarketValuation.base_value(player, contract, DATE), "the pick base value is wrong")
+	assert_eq(int(pick.get("potential", 0)), pot, "the pick lost its potential")
+
+
 func test_the_ui_value_equals_the_ai_valuation() -> void:
 	var season = _fresh("AI Parity")
 	var player_id := str(PLDatabase.row(
@@ -106,7 +168,8 @@ func test_the_ui_value_equals_the_ai_valuation() -> void:
 	assert_true(player_id != "", "no player to value")
 	var player := PLRepositoryPlayers.shared().player(player_id)
 	var contract := MarketContracts.active_of_player(player_id)
-	var ai_value := MarketValuation.value(player, contract, season.save.current_date())
+	var pot := DevelopmentView.potential(player_id, int(player.get("ovr", 0)))
+	var ai_value := MarketValuation.value(player, contract, season.save.current_date(), pot)
 	var page := WikiModel.page(WikiModel.PLAYER, player_id)
 	var shown := ""
 	for block in page.get("blocks", []):
