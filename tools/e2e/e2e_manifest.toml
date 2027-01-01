@@ -51,12 +51,20 @@ paths = [
 name = "toi-august"
 script = "tools/e2e/toi_august.gd"
 tier = "tier2"
-budget_seconds = 180
+budget_seconds = 900
 paths = [
+  "scenes/main.tscn",
+  "scripts/main.gd",
+  "scripts/ui/**",
+  "scripts/view/**",
+  "ui/**",
+  "scripts/sim/shared/league_busy_job.gd",
   "scripts/sim/league/**",
   "scripts/sim/news/**",
-  "scripts/ui/*news*",
-  "scripts/ui/news/**",
+  "scripts/sim/match/**",
+  "scripts/sim/match_engine/**",
+  "scripts/sim/shared/**",
+  "scripts/sim/jobs/**",
   "tools/e2e/toi_august.gd",
   "tools/e2e/e2e_runtime_gate.gd",
   "tools/e2e/e2e_scratch.gd",

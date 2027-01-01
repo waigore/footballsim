@@ -219,6 +219,7 @@ jobs:
           python tools/lint/lint_scroll_pad.py --self-test
           python tools/lint/lint_bottom_band.py --self-test
           python tools/lint/lint_typography.py --self-test
+          python tools/lint/lint_action_metadata.py --self-test
           python tools/lint/lint_layout_scaling.py --self-test
           python tools/constraints/run_constraints_lint.py --self-test
           python tools/ci/issue_close_guard.py --self-test
@@ -257,6 +258,7 @@ jobs:
           run_bg sticky-heads python tools/lint/lint_sticky_heads.py
           run_bg scroll-pad python tools/lint/lint_scroll_pad.py
           run_bg bottom-band python tools/lint/lint_bottom_band.py
+          run_bg action-metadata python tools/lint/lint_action_metadata.py
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             git fetch --no-tags origin "${{ github.base_ref }}"
             run_bg constraints python tools/constraints/run_constraints_lint.py --base "origin/${{ github.base_ref }}"

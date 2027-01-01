@@ -1,6 +1,20 @@
 class_name LeagueSeasonDoors
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"cal:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"day:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"fixture:": {"category": "all", "scope": "world", "sim_entry": ["LeagueSeasonWatch.start"], "god_coupled": false},
+	"hubinterest": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"hubleague:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"hubscope:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"month:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"statsday:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"suggest": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"toggle:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 static var ROUTES := {
 	LeagueHubFilters.ALL_CHIP: func(screen: Object, rest: String) -> bool:

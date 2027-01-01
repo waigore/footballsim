@@ -1,6 +1,15 @@
 class_name LeagueTableView
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"tbl:filter:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"tbl:group:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"tbl:league:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"tbl:mode:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"tbl:sort:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 const COMPACT := LeagueTableLayout.COMPACT
 const FULL := LeagueTableLayout.FULL

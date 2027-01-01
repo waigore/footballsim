@@ -20,7 +20,7 @@ Score with [`rubric.md`](rubric.md). **Rules SoT:** [wiki](https://github.com/wa
 - **REQ-P1-04** — Meaningful motion; never hide rules or block input (P4).
 - **REQ-P1-05** — Phone, tablet, desktop; no hover-only critical UX; resolution-independent.
 - **REQ-P1-06** — Optional music; mute/volume; don’t obscure feedback.
-- **REQ-P1-07** — Readable UI: contrast, type, density; every screen (chrome, encyclopedia, search, HUD, overlays) uses one closed role set from the Theme with density floor.
+- **REQ-P1-07** — Readable UI: contrast, type, density; every screen (chrome, encyclopedia, search, HUD, overlays) uses one closed role set from Theme with density floor.
 - **REQ-P1-08** — Distinct icon per entity type; shared style; no placeholder/emoji/default.
 
 ## P2 Rules fidelity
@@ -35,10 +35,10 @@ Score with [`rubric.md`](rubric.md). **Rules SoT:** [wiki](https://github.com/wa
 
 - **REQ-P3-01** (**S**) — One domain/module; ≤400 lines/≤25 methods (allowlist ≤5); extend, honor.
 - **REQ-P3-02** (**I**) — Narrow APIs/signals; autoloads declared + consumer-scoped.
-- **REQ-P3-03** (**D**) — Sim/data RefCounted-only; no load of ui/view/scenes; views subscribe to state, never pull from a screen node.
+- **REQ-P3-03** (**D**) — Sim/data RefCounted-only; no load of ui/view/scenes; views subscribe to state, never pull from screen node.
 - **REQ-P3-04** — Changed `scripts/sim/**` (or rules) ships `tests/`.
 - **REQ-P3-05** — Platform diffs only in `scripts/platform/**`.
-- **REQ-P3-06** — Controls-first non-match chrome from `ui/components/` widgets; one Theme `.tres` is the palette SoT; canvas only in HUD and pitch under a fixed CI budget.
+- **REQ-P3-06** — Controls-first non-match chrome from `ui/components/` widgets; one Theme `.tres` is the palette SoT; canvas only in HUD and pitch under CI budget.
 
 ## P4 Performance & latency
 
@@ -50,7 +50,7 @@ Score with [`rubric.md`](rubric.md). **Rules SoT:** [wiki](https://github.com/wa
 
 ## P5 Usability & agency
 
-- **REQ-P5-01** — God-like interventions on main surfaces; clear critical entry.
+- **REQ-P5-01** — God-like interventions; clear critical entry.
 - **REQ-P5-02** — Choice first; chores batched/deferred.
 - **REQ-P5-03** — World actions discoverable, not buried.
 - **REQ-P5-04** — Chores: batch, default, or confirm-once (not one-by-one).
@@ -61,4 +61,4 @@ Score with [`rubric.md`](rubric.md). **Rules SoT:** [wiki](https://github.com/wa
 
 ## Non-goals
 
-Club-manager career; licensed data beyond the twenty-eight shipped pyramids ([DR-20261222-05](https://github.com/waigore/footballsim/wiki/dr-20261222-05)); four CONMEBOL nations stay stubs — stubs are identity+band, Spanish 3–4, Portuguese tier 3 and Greek Gamma Ethniki synthesised/cup-only ([DR-20261128-15](https://github.com/waigore/footballsim/wiki/dr-20261128-15)); photoreal/3D; desktop-only.
+Club-manager career; god actions swapping to a club-manager action model; licensed data beyond the twenty-eight shipped pyramids ([DR-20261222-05](https://github.com/waigore/footballsim/wiki/dr-20261222-05)); four CONMEBOL nations stay stubs — identity+band, Spanish 3–4, Portuguese tier 3 and Greek Gamma Ethniki synthesised/cup-only ([DR-20261128-15](https://github.com/waigore/footballsim/wiki/dr-20261128-15)); photoreal/3D; desktop-only.

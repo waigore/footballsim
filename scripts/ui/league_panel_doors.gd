@@ -1,6 +1,22 @@
 class_name LeaguePanelDoors
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"interest:add:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"interest:remove:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"nav:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"panel": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"panel:close": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"pint:add:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"pint:page:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"pint:remove:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"stats:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"stats:podium": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"stats:reports": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"tbl:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 static var ROUTES := {
 	"panel": func(screen: Object, _rest: String) -> bool:

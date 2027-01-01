@@ -1,6 +1,11 @@
 class_name LeagueGoalDoors
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"goal:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 static func press(screen: Object, id: String) -> bool:
 	if not id.begins_with("goal:"):

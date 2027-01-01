@@ -1,6 +1,17 @@
 class_name LeagueSaveDoors
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"delete:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"delete:all": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"drift:dismiss": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"open:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"pbrief:continue": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"pbrief:open": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"season:new": {"category": "all", "scope": "world", "sim_entry": ["SeasonRollover.apply"], "god_coupled": false},
+}
+
+
 
 static var ROUTES := {
 	"season:new": Callable(LeagueSaveDoors, "start_season"),

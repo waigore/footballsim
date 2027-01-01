@@ -1,6 +1,19 @@
 class_name LeagueJobDoors
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"jappoint:": {"category": "god", "scope": "world", "sim_entry": ["JobDoors.appoint"], "god_coupled": false},
+	"jblock:": {"category": "god", "scope": "world", "sim_entry": ["JobDoors.block"], "god_coupled": false},
+	"job:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"jobman:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"jobnews:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"jpick:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"jpromote:": {"category": "god", "scope": "world", "sim_entry": ["JobDoors.promote"], "god_coupled": false},
+	"jsack:": {"category": "god", "scope": "world", "sim_entry": ["JobDoors.sack"], "god_coupled": false},
+	"junblock:": {"category": "god", "scope": "world", "sim_entry": ["JobDoors.block"], "god_coupled": false},
+}
+
+
 
 static var ROUTES := {
 	"jobnews:": func(screen: Object, rest: String) -> bool:

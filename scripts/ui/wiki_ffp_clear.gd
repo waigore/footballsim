@@ -1,6 +1,12 @@
 class_name WikiFfpClear
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"ffp_clear_no": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"ffp_clear_yes": {"category": "god", "scope": "world", "sim_entry": ["MarketFFPSanctions.clear_pending"], "god_coupled": false},
+}
+
+
 
 var club_id := ""
 var season := -1

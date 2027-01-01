@@ -491,7 +491,7 @@ func test_the_live_view_and_actions_open_the_hub() -> void:
 	assert_true(LeagueConmebolActions.press(fake, "conmebol:tab:groups"),
 		"a tab press should be handled")
 	assert_false(LeagueConmebolActions.press(fake, "other"), "an unknown id should not be handled")
-	LeagueConmebolActions.open_stage(fake, "")
+	LeagueContinentalDoors.open_stage_region(fake, "", "conmebol:")
 	assert_eq(str(fake.state.europe.get("comp", "")), "LIB",
 		"an empty stage open should leave the competition alone")
 	var blank := Fake.new()
