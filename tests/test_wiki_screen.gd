@@ -3101,7 +3101,7 @@ func _tap_metric(metric: String) -> bool:
 
 func test_the_catalog_covers_every_metric_with_copy_and_routing() -> void:
 	var ids := StatMetrics.all_ids()
-	assert_eq(ids.size(), 91, "the metric catalogue lost a metric")
+	assert_eq(ids.size(), 103, "the metric catalogue lost a metric")
 	var units := ["money", "count", "coefficient", "grade", "attribute", "axis", "rating", "rank"]
 	var formats := ["money", "int", "decimal2", "decimal1", "grade", "percent", "axis", "rank"]
 	for raw in ids:
@@ -3120,9 +3120,9 @@ func test_the_catalog_covers_every_metric_with_copy_and_routing() -> void:
 		assert_eq(str(found.get("hub_tab", "")),
 			"clubs" if kind == StatMetrics.CLUB else "players",
 			"%s hub tab drifted" % metric)
-	assert_eq(StatMetricCatalog.all_for(StatMetrics.CLUB).size(), 31,
+	assert_eq(StatMetricCatalog.all_for(StatMetrics.CLUB).size(), 38,
 		"the club catalogue lost an entry")
-	assert_eq(StatMetricCatalog.all_for(StatMetrics.PLAYER).size(), 60,
+	assert_eq(StatMetricCatalog.all_for(StatMetrics.PLAYER).size(), 65,
 		"the player catalogue lost an entry")
 
 

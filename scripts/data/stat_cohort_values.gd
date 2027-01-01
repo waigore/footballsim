@@ -168,6 +168,8 @@ func _club_values(metric_id: String, eff: String, scope_id: String) -> Dictionar
 			if academy.has(cid):
 				out[cid] = float((academy[cid] as Dictionary).get(field, 0.0))
 		return out
+	if StatCohortExtraValues.handles_club(metric_id):
+		return StatCohortExtraValues.club_values(self, metric_id, eff, scope_id, allowed)
 	_club_special_values(metric_id, allowed, clubs, out)
 	return out
 
@@ -268,6 +270,8 @@ func _player_values(metric_id: String, eff: String, scope_id: String) -> Diction
 		return _season_values(metric_id, players)
 	if metric_id.begins_with("player.career_"):
 		return _career_values(metric_id, players)
+	if StatCohortExtraValues.handles_player(metric_id):
+		return StatCohortExtraValues.player_values(self, metric_id, eff, scope_id, players)
 	return out
 
 
@@ -276,6 +280,9 @@ func _season_values(metric_id: String, players: Dictionary) -> Dictionary:
 	var save := LeagueSave.current
 	if save != null and (metric_id == "player.season_starts"
 			or metric_id == "player.season_minutes"):
+		return out
+	if metric_id == "player.season_clean_sheets" \
+			and not StatCohortPlayerReads.clean_sheets_available("season"):
 		return out
 	var stats := _base_dict("season_stats", func() -> Dictionary:
 		return StatCohortPlayerReads.season_stats())
@@ -296,12 +303,21 @@ func _season_values(metric_id: String, players: Dictionary) -> Dictionary:
 			out[pid] = float(line.get("assists", 0.0))
 		elif metric_id == "player.season_cards":
 			out[pid] = float(line.get("yellow", 0.0)) + float(line.get("red", 0.0))
+		elif metric_id == "player.season_goal_contributions":
+			out[pid] = float(line.get("goals", 0.0)) + float(line.get("assists", 0.0))
+		elif metric_id == "player.season_clean_sheets":
+			if not _is_keeper(players[raw_id]):
+				continue
+			out[pid] = float(line.get("clean_sheets", 0.0))
 	return out
 
 
 func _career_values(metric_id: String, players: Dictionary) -> Dictionary:
 	var out := {}
 	if LeagueSave.current == null and metric_id == "player.career_cards":
+		return out
+	if metric_id == "player.career_clean_sheets" \
+			and not StatCohortPlayerReads.clean_sheets_available("career"):
 		return out
 	var stats := _base_dict("career_stats", func() -> Dictionary:
 		return StatCohortPlayerReads.career_stats())
@@ -318,7 +334,17 @@ func _career_values(metric_id: String, players: Dictionary) -> Dictionary:
 			out[pid] = float(line.get("assists", 0.0))
 		elif metric_id == "player.career_cards":
 			out[pid] = float(line.get("yellow", 0.0)) + float(line.get("red", 0.0))
+		elif metric_id == "player.career_goal_contributions":
+			out[pid] = float(line.get("goals", 0.0)) + float(line.get("assists", 0.0))
+		elif metric_id == "player.career_clean_sheets":
+			if not _is_keeper(players[raw_id]):
+				continue
+			out[pid] = float(line.get("clean_sheets", 0.0))
 	return out
+
+
+func _is_keeper(row: Dictionary) -> bool:
+	return str(row.get("role", "")) == "GK" or str(row.get("pos", "")) == "GK"
 
 
 func _restrict(source: Dictionary, allowed: Dictionary) -> Dictionary:
