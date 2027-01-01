@@ -2,102 +2,59 @@ class_name LeagueUefaState
 extends RefCounted
 
 
+class _Pipeline extends ContinentalStagePipeline:
+	func all_ids() -> Array:
+		return LeagueUefa.IDS
+
+	func active_ids(save: LeagueSave) -> Array:
+		return LeagueUefa.active_ids(save)
+
+	func round_ids(competition_id: String) -> Array:
+		return LeagueUefa.round_ids(competition_id)
+
+	func round_rule(competition_id: String, round_id: String) -> Dictionary:
+		return LeagueUefa.round_rule(competition_id, round_id)
+
+	func has_stage(competition_id: String, round_id: String) -> bool:
+		return LeagueUefa.has_stage(competition_id, round_id)
+
+	func stage_complete(competition_id: String, round_id: String) -> bool:
+		return LeagueUefa.stage_complete(competition_id, round_id)
+
+	func drops(competition_id: String, round_id: String) -> Array:
+		return LeagueUefa.drops(competition_id, round_id)
+
+	func entrants(competition_id: String, round_id: String) -> Array:
+		return LeagueUefa.entrants(competition_id, round_id)
+
+	func ready(competition_id: String, round_id: String) -> bool:
+		if round_id == LeagueUefa.LEAGUE_STAGE:
+			return LeagueUefaState.ready_for_league_phase(competition_id)
+		return super.ready(competition_id, round_id)
+
+	func draw_round(season: LeagueSeason, competition_id: String, round_id: String) -> bool:
+		if round_id == LeagueUefa.LEAGUE_STAGE:
+			return LeagueUefaState.draw_league_phase(season, competition_id)
+		return super.draw_round(season, competition_id, round_id)
+
+	func draw_stage(season: LeagueSeason, competition_id: String, round_id: String,
+			pool: Array) -> bool:
+		return LeagueUefaState.draw_stage(season, competition_id, round_id, pool)
+
+
+static var _pipeline: _Pipeline = _Pipeline.new()
+
+
 static func start(season: LeagueSeason) -> void:
-	if season == null or season.save == null:
-		return
-	for competition_id in LeagueUefa.active_ids(season.save):
-		resume(season, str(competition_id))
+	_pipeline.start(season)
 
 
 static func resume(season: LeagueSeason, competition_id: String) -> void:
-	_open_first_round(season, competition_id)
-	pump(season)
-
-
-static func _open_first_round(season: LeagueSeason, competition_id: String) -> void:
-	var first := LeagueUefa.first_round(competition_id)
-	if first == "" or LeagueUefa.has_stage(competition_id, first):
-		return
-	draw_stage(season, competition_id, first,
-		LeagueUefa.entrants(competition_id, first))
+	_pipeline.resume(season, competition_id)
 
 
 static func pump(season: LeagueSeason) -> int:
-	"""Draw every round whose feeders and drop sources are complete.
-
-	A qualifying round can depend on two things at once: the feeder rounds inside
-	its own competition, and the rounds in other competitions whose losers drop
-	into it. A competition advanced one round at a time cannot satisfy that, so
-	the pump re-checks every undrawn round until nothing more can open.
-	"""
-	if season == null or season.save == null:
-		return 0
-	var drawn := 0
-	var moved := true
-	while moved:
-		moved = false
-		for cid in LeagueUefa.IDS:
-			var competition_id := str(cid)
-			for round_id in LeagueUefa.round_ids(competition_id):
-				var rid := str(round_id)
-				if rid == LeagueUefa.LEAGUE_STAGE:
-					if LeagueUefa.has_stage(competition_id, rid):
-						continue
-					if not ready_for_league_phase(competition_id):
-						continue
-					if draw_league_phase(season, competition_id):
-						drawn += 1
-						moved = true
-					continue
-				if LeagueUefa.has_stage(competition_id, rid):
-					continue
-				if not _ready(competition_id, rid):
-					continue
-				var pool := _pool_for(competition_id, rid)
-				if pool.size() < 2:
-					continue
-				if draw_stage(season, competition_id, rid, pool):
-					drawn += 1
-					moved = true
-	return drawn
-
-
-static func _ready(competition_id: String, round_id: String) -> bool:
-	var rule := LeagueUefa.round_rule(competition_id, round_id)
-	var ids := LeagueUefa.round_ids(competition_id)
-	var at := ids.find(round_id)
-	if at > 0:
-		var previous := str(ids[at - 1])
-		if LeagueUefa.has_stage(competition_id, previous) \
-				and not LeagueUefa.stage_complete(competition_id, previous):
-			return false
-	for feeder in (rule.get("feeds", []) as Array):
-		var feeder_id := str(feeder)
-		if not LeagueUefa.has_stage(competition_id, feeder_id):
-			return false
-		if not LeagueUefa.stage_complete(competition_id, feeder_id):
-			return false
-	for source in _drop_sources(competition_id, round_id):
-		if not LeagueUefa.stage_complete(str(source["competition"]), str(source["round"])):
-			return false
-	return true
-
-
-static func _drop_sources(competition_id: String, round_id: String) -> Array:
-	var out: Array = []
-	for source_cid in LeagueUefa.IDS:
-		var source_id := str(source_cid)
-		for source_round in LeagueUefa.round_ids(source_id):
-			var rid := str(source_round)
-			for drop in LeagueUefa.drops(source_id, rid):
-				var row: Dictionary = drop
-				if str(row.get("to", "")) != competition_id:
-					continue
-				if str(row.get("round", "")) != round_id:
-					continue
-				if not out.has({"competition": source_id, "round": rid}):
-					out.append({"competition": source_id, "round": rid})
-	return out
+	return _pipeline.pump(season)
 
 
 static func advance(season: LeagueSeason, competition_id: String, round_id: String) -> void:
@@ -125,8 +82,8 @@ static func _feeder_rounds(competition_id: String) -> Array:
 
 
 static func _pool_for(competition_id: String, round_id: String) -> Array:
-	var rule := LeagueUefa.round_rule(competition_id, round_id)
-	return LeagueContinentalDrops.pool(competition_id, round_id, rule,
+	return LeagueContinentalDrops.pool(competition_id, round_id,
+		LeagueUefa.round_rule(competition_id, round_id),
 		LeagueUefa.entrants(competition_id, round_id))
 
 
