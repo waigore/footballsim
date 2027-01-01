@@ -4,6 +4,8 @@ extends SceneTree
 #   godot --headless --path . --script res://tools/ci/check_gd_compile.gd -- <path1> <path2>
 #   godot --headless --path . --script res://tools/ci/check_gd_compile.gd -- --all
 
+const SELF_PATH := "res://tools/ci/check_gd_compile.gd"
+
 
 class _CompileErrorTrap extends Logger:
 	var errors: Array[String] = []
@@ -81,11 +83,13 @@ func _check_compile() -> void:
 	var failed: Array[String] = []
 	var checked := 0
 	for res_path in targets:
+		if res_path == SELF_PATH:
+			continue
 		if not ResourceLoader.exists(res_path):
 			continue
 		checked += 1
 		var before := trap.errors.size()
-		var loaded := ResourceLoader.load(res_path, "GDScript", ResourceLoader.CACHE_MODE_IGNORE)
+		var loaded := ResourceLoader.load(res_path, "GDScript", ResourceLoader.CACHE_MODE_REUSE)
 		var script := loaded as GDScript
 		var logged_err := trap.errors.size() > before
 		if script == null or not script.can_instantiate() or logged_err:

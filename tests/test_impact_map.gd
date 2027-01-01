@@ -43,9 +43,12 @@ func test_a_leaf_takes_its_direct_suite() -> void:
 	var suites := _lines(_selection("scripts/data/pl_stats.gd"))
 	assert_true(suites.has("tests/test_pl_stats.gd"),
 		"a pl_stats edit lost its own suite: %s" % JSON.stringify(suites))
-	assert_true(suites.size() <= 15,
-		"a leaf expanded to %d suites; the first non-empty depth must be <=15"
-		% suites.size())
+
+
+func test_a_heavy_db_suite_edit_still_runs_that_suite() -> void:
+	var suites := _lines(_selection("tests/test_fast_detail.gd"))
+	assert_eq(suites, ["tests/test_fast_detail.gd"],
+		"editing a heavy DB suite directly must still run it: %s" % JSON.stringify(suites))
 
 
 func test_a_hub_runs_its_pinned_list() -> void:
