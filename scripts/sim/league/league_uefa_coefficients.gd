@@ -49,7 +49,7 @@ static func settle_all(save: LeagueSave, played_season: int) -> Dictionary:
 		"access": {}}
 	if save == null or not save.ensure_open():
 		return out
-	if str(save.meta.get("uefa", "off")) != "on":
+	if LeagueUefa.active_ids(save).is_empty():
 		return out
 	LeagueUefaAccess.bootstrap(save, played_season + 1)
 	for cid in LeagueUefa.IDS:

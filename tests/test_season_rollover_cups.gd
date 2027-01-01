@@ -167,3 +167,44 @@ func test_the_hemisphere_rollover_delegates_cup_restarts() -> void:
 	var restarted := SeasonHemisphereRollover.restart_cups(season, "europe",
 		"2027-28")
 	assert_gte(restarted, 1, "the hemisphere cup restart touched no cups")
+
+
+func _plant_event(competition_id: String) -> String:
+	var fixture_id := str(PLDatabase.row(
+		"SELECT id FROM league_fixture WHERE competition_id = ? ORDER BY id LIMIT 1;",
+		[competition_id]).get("id", ""))
+	assert_ne(fixture_id, "", "the seed has no %s fixture to plant an event on"
+		% competition_id)
+	PLDatabase.execute(
+		"INSERT INTO match_event (fixture_id, minute, kind) VALUES (?, 12, ?);",
+		[fixture_id, CupTied.APPEARANCE])
+	return fixture_id
+
+
+func _event_count(fixture_id: String) -> int:
+	return int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM match_event WHERE fixture_id = ?;",
+		[fixture_id]).get("n", 0))
+
+
+func test_restarting_cups_clears_their_match_events_only() -> void:
+	var season = _finished("Cup Event Clear", true)
+	var cup_fixture := _plant_event("FAC")
+	var league_fixture := _plant_event("PL")
+	SeasonArchive.clear_match_events([])
+	SeasonRolloverCups.restart_cups(season, "europe", "2027-28")
+	assert_eq(_event_count(cup_fixture), 0,
+		"restarting the cup left its stale appearance events behind")
+	assert_eq(_event_count(league_fixture), 1,
+		"restarting the cup cleared a league fixture's events")
+
+
+func test_clearing_hemisphere_fixtures_drops_their_match_events() -> void:
+	var season = _finished("Hemisphere Fixture Clear", true)
+	var cup_fixture := _plant_event("FAC")
+	var league_fixture := _plant_event("PL")
+	SeasonHemisphereRollover.clear_fixtures(["PL"])
+	assert_eq(_event_count(league_fixture), 0,
+		"clearing the league fixtures left their match events behind")
+	assert_eq(_event_count(cup_fixture), 1,
+		"clearing the league fixtures cleared a cup's events")

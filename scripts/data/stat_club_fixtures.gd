@@ -13,6 +13,17 @@ static func league_competitions(clubs: Dictionary) -> Array:
 	return out
 
 
+static func raw(competitions: Array) -> Array:
+	if competitions.is_empty() or not PLDatabase.table_exists("league_fixture"):
+		return []
+	return PLDatabase.select_in(
+		"SELECT id, competition_id, matchday, kickoff, kickoff_time, home_club_id, "
+		+ "away_club_id, home_goals, away_goals, result_kind FROM league_fixture "
+		+ "WHERE status = 'played' AND",
+		"competition_id", competitions,
+		" ORDER BY kickoff, kickoff_time, id;")
+
+
 static func scan(competitions: Array) -> Dictionary:
 	var out := {}
 	if competitions.is_empty() or not PLDatabase.table_exists("league_fixture"):

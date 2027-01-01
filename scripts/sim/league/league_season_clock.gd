@@ -85,10 +85,9 @@ func roll_clock() -> void:
 
 
 func _next_date(date: String) -> String:
-	var d := FixtureCalendar.add_days(date, 1)
-	if d > str(rules.get("season_end", d)) and record.fixtures.unplayed() == 0:
+	if SeasonCycleState.cycle_over(self):
 		return ""
-	return d
+	return FixtureCalendar.add_days(date, 1)
 
 
 func matchday_of(date: String) -> int:

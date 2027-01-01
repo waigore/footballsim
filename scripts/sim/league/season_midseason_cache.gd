@@ -144,7 +144,8 @@ func _build_club(club_id: String) -> void:
 	var short_f := Vector2(pow(PoissonModel.SHORT_OWN, miss),
 		pow(PoissonModel.SHORT_OPP, miss))
 	var lineup: Array = []
-	lineup.resize(count)
+	for raw in raws:
+		lineup.append(_lineup_entry(raw as Array))
 	var eff := PoissonModel.effective(metrics["strength"])
 	var comp: String = str(info[5]) if info.size() > 5 else ""
 	if comp == "":
@@ -244,6 +245,23 @@ func _squad_metrics(raws: Array, outfield: int) -> Dictionary:
 		"gk_id": gk_id,
 		"strength": {"attack": attack_num / maxf(attack_w, 0.01), "midfield": midfield,
 			"defence": def_num / maxf(def_w, 0.01)}}
+
+
+func _lineup_entry(arr: Array) -> Dictionary:
+	return {
+		"id": str(arr[0]), "role": str(arr[2]), "pos": str(arr[3]),
+		"sho": float(arr[4]) if arr[4] != null else 50.0,
+		"pas": float(arr[5]) if arr[5] != null else 50.0,
+		"dri": float(arr[6]) if arr[6] != null else 50.0,
+		"def": float(arr[7]) if arr[7] != null else 50.0,
+		"phy": float(arr[8]) if arr[8] != null else 50.0,
+		"ovr": float(arr[9]) if arr[9] != null else 50.0,
+		"gk": {
+			"div": float(arr[10]) if arr[10] != null else 30.0,
+			"han": float(arr[11]) if arr[11] != null else 30.0,
+			"ref": float(arr[12]) if arr[12] != null else 30.0,
+		},
+	}
 
 
 func ensure_club(club_id: String) -> bool:

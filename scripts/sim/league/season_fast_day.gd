@@ -36,7 +36,7 @@ static func begin(season: LeagueSeason, fixtures: Array) -> Dictionary:
 		"fast_cache": cache, "kinds": kinds, "seed_scores": {},
 		"season_seed": int(season.rng.seed),
 		"cond": FixtureConditions.multiplier("clear"), "ties": {},
-		"stage_done": {}, "settled_comps": {}, "reports": [],
+		"stage_done": {}, "settled_stages": {}, "settled_comps": {}, "reports": [],
 	}
 
 
@@ -99,9 +99,6 @@ static func _settle_fixture(state: Dictionary, fx: Dictionary) -> void:
 
 static func _settle_stage(state: Dictionary, fx: Dictionary, cid: String, kind: String,
 		stage: String) -> void:
-	if kind != "league":
-		SeasonMidseasonPlay.simulate_plain(state, fx)
-		return
 	var fixture_id := str(fx.get("id", ""))
 	var ties := _ties_for(state, cid)
 	var tie_index := LeagueTieStore.tie_index_of(fixture_id)
@@ -109,8 +106,16 @@ static func _settle_stage(state: Dictionary, fx: Dictionary, cid: String, kind: 
 	var tie: Dictionary = ties.get(key, {})
 	if tie.is_empty():
 		SeasonMidseasonPlay.simulate_plain(state, fx)
+	else:
+		ties[key] = SeasonMidseasonPlay.simulate_tie(state, fx, tie)
+	if kind != "league":
+		if kind == "cup" or kind == "supercup" or kind == "continental":
+			(state["settled_stages"] as Dictionary)["%s\u001f%s" % [cid, stage]] = {
+				"cid": cid, "fx": fx.duplicate(true),
+			}
 		return
-	ties[key] = SeasonMidseasonPlay.simulate_tie(state, fx, tie)
+	if tie.is_empty():
+		return
 	for raw in ties.keys():
 		if not str(raw).begins_with(stage + "\u001f"):
 			continue
@@ -142,17 +147,30 @@ static func _finish(state: Dictionary) -> void:
 	flush.flush_ties("", "", 0)
 	flush.flush_tables("", 0)
 	flush.flush_stats(0, "")
+	flush.flush_prizes(0)
 	PLDatabase.transaction("COMMIT;")
 	for raw in (state["stage_done"] as Dictionary).values():
 		var done: Dictionary = raw
 		LeagueFinalsSeries.after_played(season, done["fx"])
+	var was_quiet := NewsIngest.quiet
+	NewsIngest.quiet = true
+	for raw in (state["settled_stages"] as Dictionary).values():
+		var settled: Dictionary = raw
+		var settled_fx: Dictionary = settled.get("fx", {})
+		if LeagueCup.is_cup_fixture(settled_fx):
+			LeagueCupState.after_played(season, settled_fx)
+		elif LeagueContinental.is_continental(str(settled.get("cid", ""))):
+			LeagueUefaState.after_played(season, settled_fx)
+	NewsIngest.quiet = was_quiet
 	for raw in (state["settled_comps"] as Dictionary).keys():
 		var cid := str(raw)
 		if _needs_split(season, cid):
 			LeagueSplits.maybe_apply_for(season, cid)
 	for raw in (state["reports"] as Array):
 		var report: Dictionary = raw
-		NewsIngest.from_fast_match(season, report.get("fixture", {}))
+		var reported: Dictionary = report.get("fixture", {})
+		if CompetitionRules.kind(str(reported.get("competition_id", ""))) == "league":
+			NewsIngest.from_fast_match(season, reported)
 	PLRepository.shared().invalidate()
 	flush.clear()
 	state["cache"] = null
@@ -161,6 +179,7 @@ static func _finish(state: Dictionary) -> void:
 	state["fixtures"] = []
 	state["ties"] = {}
 	state["stage_done"] = {}
+	state["settled_stages"] = {}
 	state["pending"] = false
 
 

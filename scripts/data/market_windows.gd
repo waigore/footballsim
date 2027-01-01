@@ -22,10 +22,14 @@ const FALLBACK := {
 }
 
 static var _data: Dictionary = {}
+static var _codes: Array = []
+static var _code_by_name: Dictionary = {}
 
 
 static func reset() -> void:
 	_data = {}
+	_codes = []
+	_code_by_name = {}
 
 
 static func data() -> Dictionary:
@@ -47,11 +51,11 @@ static func associations() -> Dictionary:
 
 
 static func codes() -> Array:
-	var out: Array = []
-	for country in associations().keys():
-		out.append(str(country))
-	out.sort()
-	return out
+	if _codes.is_empty():
+		for country in associations().keys():
+			_codes.append(str(country))
+		_codes.sort()
+	return _codes
 
 
 static func known(country: String) -> bool:
@@ -71,11 +75,19 @@ static func name(country: String) -> String:
 static func country_of_club(club: Dictionary) -> String:
 	var from_competition := LeagueTiers.country_of(str(club.get("competition_id", "")))
 	if from_competition != "":
-		for code in codes():
-			if name(code) == from_competition:
-				return code
+		var matched := code_of_name(from_competition)
+		if matched != "":
+			return matched
 	var country := str(club.get("country", ""))
 	return country if known(country) else ""
+
+
+static func code_of_name(association_name: String) -> String:
+	if _code_by_name.is_empty():
+		var table := associations()
+		for country in table.keys():
+			_code_by_name[name(str(country))] = str(country)
+	return str(_code_by_name.get(association_name, ""))
 
 
 static func season_label(date: String) -> String:

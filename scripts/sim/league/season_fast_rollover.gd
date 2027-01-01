@@ -139,14 +139,18 @@ static func _coefficients(season: LeagueSeason, hemisphere: String,
 
 static func _clear_live(season: LeagueSeason, hemisphere: String, comps: Array) -> int:
 	var other := SeasonHemisphere.cups(season, hemisphere)
+	var cleared_ids: Array = []
 	var binds: Array = []
 	for cid in comps:
+		cleared_ids.append(str(cid))
 		binds.append([str(cid)])
 	for cid in other:
 		if not comps.has(str(cid)):
+			cleared_ids.append(str(cid))
 			binds.append([str(cid)])
 	if not binds.is_empty():
 		PLDatabase.transaction("BEGIN TRANSACTION;")
+		SeasonArchive.clear_match_events(cleared_ids)
 		for table in ["league_fixture", "league_table", "league_player_stat", "cup_tie",
 				"cup_round"]:
 			PLDatabase.update_many("DELETE FROM %s WHERE competition_id = ?;" % table, binds)
