@@ -611,7 +611,6 @@ func _frozen_rationale(out: Dictionary, buyer: String) -> String:
 
 
 func _sellable_pick(buyer: String) -> Dictionary:
-	var need := MarketNeeds.required()
 	var best := {}
 	var best_mult := 999.0
 	for raw in PLDatabase.rows(
@@ -621,17 +620,21 @@ func _sellable_pick(buyer: String) -> Dictionary:
 		if seller == buyer:
 			continue
 		for row in PLDatabase.rows(
-				"SELECT id, pos, ovr FROM player WHERE club_id = ?" + PlayerRoster.senior()
-				+ " ORDER BY ovr DESC, id;", [seller]):
-			var group := MarketNeeds.group_of(str((row as Dictionary).get("pos", "")))
-			var required := int(need.get(group, 0))
-			var depth := MarketNeeds.group_depth(seller, group)
-			var rank := MarketNeeds.rank_of(seller, group, int((row as Dictionary).get("ovr", 0)))
-			var mult := MarketNeeds.seller_mult(depth, required, rank)
+				"SELECT id FROM player WHERE club_id = ?" + PlayerRoster.senior()
+				+ " AND age > 21 ORDER BY ovr DESC, id;", [seller]):
+			var player_id := str((row as Dictionary).get("id", ""))
+			var player := _player_row(player_id)
+			var contract := MarketContracts.active_of_player(player_id)
+			var pot := maxi(DevelopmentView.potential(player_id,
+				int(player.get("ovr", 0))), 90)
+			var worth := MarketValuation.value(player, contract, DATE, pot)
+			var pricing := MarketSellerPricing.evaluate(player, seller, buyer, worth, false, pot)
+			if not (pricing.get("factors", []) as Array).is_empty():
+				continue
+			var mult := float(pricing.get("refusal_mult", 2.0))
 			if mult < best_mult:
 				best_mult = mult
-				best = {"seller": seller,
-					"player": str((row as Dictionary).get("id", ""))}
+				best = {"seller": seller, "player": player_id}
 	return best
 
 

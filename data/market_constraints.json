@@ -780,7 +780,7 @@
     },
     {
       "id": "C-RAT-01",
-      "text": "Every non-empty rationale stored on a bid, deal, or loan is a valid v1 snapshot: a known track, player, buyer position-group (at most four incumbents and severity in 0.0..1.0) and financial blocks within bounds, a prospect block iff the track is prospect, a loan block matching dev_loan or option_exercise, and an optional release_clause block that, when present, is an object with a whole-number amount > 0, boolean met and capped flags, met == (finance.fee >= amount), and capped true only when met is true and finance.fee == amount.",
+      "text": "Every non-empty rationale stored on a bid, deal, or loan is a valid v1 snapshot: a known track, player, buyer position-group (at most four incumbents and severity in 0.0..1.0) and financial blocks within bounds, a prospect block iff the track is prospect, a loan block matching dev_loan or option_exercise, and an optional release_clause block that, when present, is an object with a whole-number amount > 0, boolean met and capped flags, met == (finance.fee >= amount), and capped true only when met is true and finance.fee == amount, and an optional `pricing` block that, when present, is an object with whole-number `base_value` in `0..player.value`, numeric `potential_mult` in `1.0..valuation.potential.cap`, numeric `ask_mult` in `0.0..seller_pricing.max_ask_mult`, whole-number `refusal_floor >= 0`, and `factors` as a list of unique strings from the five canonical codes in canonical order with `homegrown_prospect` and `prized_prospect` mutually exclusive, where a listed player carries no factors and a zero refusal floor (snapshots omitting `pricing` remain valid).",
       "tiers": [
         "A",
         "B"
@@ -813,6 +813,15 @@
         "B"
       ],
       "scope": "valuation"
+    },
+    {
+      "id": "C-SELL-01",
+      "text": "Seller pricing holds for every permanent AI transfer: a listed player bypasses refusal with no factors, a zero refusal floor and `ask_mult <= 1.0`; an unlisted player never carries both `homegrown_prospect` and `prized_prospect`, lists unique canonical factors, is never discounted below worth when `homegrown_prospect`, `prized_prospect`, `key_star` or `wealthy_seller` applies, keeps a homegrown or domestic-rival refusal floor at or above `seller_pricing.protected_refusal_floor` times player value, and records no fee below the refusal floor unless a release clause was met; live evaluations honour listed bypass, protected pricing, symmetric domestic-rival detection and refusal-floor bounds.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "seller_pricing"
     }
   ]
 }

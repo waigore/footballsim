@@ -63,11 +63,12 @@ static func seller_score(war: Dictionary, bid: Dictionary) -> float:
 		0.0, 2.0)
 	var rep_term := _clamp(float(MarketFinance.reputation(buyer)) / 100.0, 0.0, 1.0)
 	var domestic := 1.0 if _domestic(seller, buyer) else 0.0
-	var derby := 1.0 if _derby(seller, buyer) else 0.0
+	var rival := 1.0 if MarketSellerPricing.is_domestic_rival(seller, buyer) else 0.0
+	var rival_penalty := float(weight.get("domestic_rival_penalty", weight.get("derby", -0.10)))
 	return float(weight.get("fee", 0.60)) * fee_term \
 		+ float(weight.get("reputation", 0.15)) * rep_term \
 		+ float(weight.get("domestic", 0.15)) * domestic \
-		+ float(weight.get("derby", -0.10)) * derby
+		+ rival_penalty * rival
 
 
 static func rank(war: Dictionary, bids: Array, holder_known: Variant = null) -> Array:

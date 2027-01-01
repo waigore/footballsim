@@ -43,6 +43,7 @@ static func problems(raw: String) -> Array:
 	out.append_array(_finance_problems(snap.get("finance", null)))
 	out.append_array(_track_problems(snap, track))
 	out.append_array(_clause_problems(snap))
+	out.append_array(_pricing_problems(snap))
 	return out
 
 
@@ -202,6 +203,67 @@ static func _clause_problems(snap: Dictionary) -> Array:
 			if capped is bool and bool(capped) \
 					and (fee_int != amount_int or not (met is bool and bool(met))):
 				out.append("the release clause capped flag disagrees with the fee")
+	return out
+
+
+static func _pricing_problems(snap: Dictionary) -> Array:
+	if not snap.has("pricing"):
+		return []
+	var value: Variant = snap.get("pricing", null)
+	if not value is Dictionary:
+		return ["the pricing block is not an object"]
+	var block: Dictionary = value
+	var out: Array = []
+	var player: Variant = snap.get("player", null)
+	var player_value := -1
+	if player is Dictionary:
+		var raw_value: Variant = (player as Dictionary).get("value", null)
+		if _is_int(raw_value):
+			player_value = int(raw_value)
+	var base: Variant = block.get("base_value", null)
+	if not _is_int(base) or float(base) < 0.0:
+		out.append("the pricing base value is not a non-negative whole number")
+	elif player_value >= 0 and int(base) > player_value:
+		out.append("the pricing base value exceeds the player value")
+	var potential: Dictionary = MarketRules.section("valuation").get("potential", {})
+	var cap := float(potential.get("cap", 1.65))
+	var mult: Variant = block.get("potential_mult", null)
+	if not _is_number(mult) or float(mult) < 1.0 or float(mult) > cap + 0.0001:
+		out.append("the pricing potential multiplier is off its range")
+	var max_ask := float(MarketSellerPricing.rules().get("max_ask_mult", 2.0))
+	var ask_mult: Variant = block.get("ask_mult", null)
+	if not _is_number(ask_mult) or float(ask_mult) < 0.0 or float(ask_mult) > max_ask + 0.0001:
+		out.append("the pricing ask multiplier is off its range")
+	var floor_value: Variant = block.get("refusal_floor", null)
+	if not _is_int(floor_value) or float(floor_value) < 0.0:
+		out.append("the pricing refusal floor is not a non-negative whole number")
+	var factors: Variant = block.get("factors", null)
+	if not factors is Array:
+		out.append("the pricing factors are not a list")
+		return out
+	var seen := {}
+	var last := -1
+	for raw in factors:
+		if not raw is String or not MarketSellerPricing.FACTORS.has(str(raw)):
+			out.append("a pricing factor is unknown")
+			continue
+		var code := str(raw)
+		if seen.has(code):
+			out.append("a pricing factor is repeated")
+			continue
+		seen[code] = true
+		var place := MarketSellerPricing.FACTORS.find(code)
+		if place < last:
+			out.append("the pricing factors are out of canonical order")
+		last = place
+	if seen.has("homegrown_prospect") and seen.has("prized_prospect"):
+		out.append("the pricing factors combine both prospect codes")
+	if player is Dictionary and (player as Dictionary).get("listed", null) is bool \
+			and bool((player as Dictionary)["listed"]):
+		if not seen.is_empty():
+			out.append("a listed player carries pricing factors")
+		if _is_int(floor_value) and int(floor_value) != 0:
+			out.append("a listed player carries a refusal floor")
 	return out
 
 

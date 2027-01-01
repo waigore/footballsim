@@ -188,3 +188,9 @@ func test_listing_plants() -> void:
 	_probe("listing_unlisted_with_room")
 	_probe("listing_release_too_deep")
 	_probe("listing_signed_reason")
+
+
+func test_seller_pricing_plants() -> void:
+	_probe("seller_refusal_breached")
+	_probe("seller_protected_discounted")
+	_probe("rationale_bad_pricing")
