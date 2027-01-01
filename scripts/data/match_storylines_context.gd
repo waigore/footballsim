@@ -25,6 +25,7 @@ static func load_context(max_date: String, fixtures: Array) -> Dictionary:
 		var comp := str((raw as Dictionary).get("competition_id", ""))
 		if comp != "" and not comps.has(comp):
 			comps.append(comp)
+	var fixture_comps := comps.duplicate()
 	var clubs := {}
 	if not club_ids.is_empty():
 		for row in PLDatabase.select_in(
@@ -68,8 +69,32 @@ static func load_context(max_date: String, fixtures: Array) -> Dictionary:
 		reps[club] = int(signed_in.get(club, 0))
 	var pressure := _pressures(club_ids, clubs, tables, reps_by_comp, signed_in)
 	var forms := _forms_for(club_ids, max_date)
+	var stature := _stature(club_ids, fixture_comps, rules_by)
+	var strength: Dictionary = stature.get("strength", {})
+	for club in club_ids:
+		if clubs.has(club):
+			(clubs[club] as Dictionary)["strength"] = float(strength.get(club, 0.0))
 	return {"clubs": clubs, "rules_by": rules_by, "tables": tables, "reps": reps,
-		"pressure": pressure, "forms": forms}
+		"pressure": pressure, "forms": forms, "uefa": stature.get("uefa", {}),
+		"conmebol": stature.get("conmebol", {}), "afc": stature.get("afc", {})}
+
+
+static func _stature(club_ids: Array, comps: Array, rules_by: Dictionary) -> Dictionary:
+	var continental := false
+	var confederations: Array = []
+	for comp in comps:
+		var cid := str(comp)
+		var rules: Dictionary = rules_by.get(cid, {})
+		var kind := str(rules.get("kind", ""))
+		if kind == "":
+			kind = CompetitionRules.kind(cid)
+		if kind != "continental":
+			continue
+		continental = true
+		var conf := CompetitionRules.confederation(cid)
+		if conf != "" and not confederations.has(conf):
+			confederations.append(conf)
+	return MatchStorylinesStature.load(club_ids, continental, confederations)
 
 
 static func _tables(comps: Array) -> Dictionary:

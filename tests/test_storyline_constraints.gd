@@ -255,6 +255,8 @@ func test_an_unknown_scope_fails_closed() -> void:
 
 
 func test_the_oracle_checks_tier_claims_against_real_club_rows() -> void:
+	PLDatabase.execute("UPDATE player SET ovr = 80 WHERE club_id IN "
+		+ "('ALB-ALBR11', 'ENG-ARS1', 'ENG-BUX1');")
 	assert_true(StorylineChecks._claim_breaches("KNOCKOUT", {}).is_empty(),
 		"a non-upset tag asked for a tier claim")
 	var stub := {"home_club_id": "ALB-ALBR11", "away_club_id": "ENG-ARS1",
@@ -275,3 +277,35 @@ func test_the_oracle_checks_tier_claims_against_real_club_rows() -> void:
 		"home_goals": 1, "away_goals": 0}
 	assert_false(StorylineChecks._real_gap(missing, "UPSET"),
 		"the oracle trusted a missing club row")
+
+
+func test_the_oracle_checks_strength_and_reputation_gap_facts() -> void:
+	PLDatabase.execute("UPDATE player SET ovr = 80 WHERE club_id IN "
+		+ "('ALB-ALBR11', 'ENG-ARS1', 'ENG-BUX1');")
+	PLDatabase.execute("UPDATE player SET ovr = 60 WHERE club_id = 'ALB-ALBR11';")
+	var stub := {"home_club_id": "ALB-ALBR11", "away_club_id": "ENG-ARS1",
+		"home_name": "Home", "away_name": "Away", "home_goals": 1, "away_goals": 0}
+	var strength_claim := {"underdog_id": "ALB-ALBR11", "underdog_name": "Home",
+		"underdog_side": "home", "giant_id": "ENG-ARS1", "giant_name": "Away",
+		"reason": "strength_gap", "gap_basis": "ovr", "gap": 20.0}
+	assert_true(StorylineChecks._claim_breaches("GIANT-KILLING", stub,
+		strength_claim).is_empty(), "the oracle rejected truthful strength-gap facts")
+	var tier_claim := strength_claim.duplicate(true)
+	tier_claim["reason"] = "tier_gap"
+	tier_claim["gap_basis"] = "tier"
+	tier_claim["underdog_tier"] = 2
+	tier_claim["giant_tier"] = 1
+	assert_false(StorylineChecks._claim_breaches("GIANT-KILLING", stub,
+		tier_claim).is_empty(), "the oracle accepted a fabricated tier gap")
+	var wrong_gap := strength_claim.duplicate(true)
+	wrong_gap["gap"] = 19.5
+	assert_false(StorylineChecks._claim_breaches("GIANT-KILLING", stub,
+		wrong_gap).is_empty(), "the oracle accepted a wrong strength gap")
+	var wrong_name := strength_claim.duplicate(true)
+	wrong_name["underdog_name"] = "Someone Else"
+	assert_false(StorylineChecks._claim_breaches("GIANT-KILLING", stub,
+		wrong_name).is_empty(), "the oracle accepted a false underdog name")
+	var wrong_side := strength_claim.duplicate(true)
+	wrong_side["underdog_side"] = "away"
+	assert_false(StorylineChecks._claim_breaches("GIANT-KILLING", stub,
+		wrong_side).is_empty(), "the oracle accepted a false underdog side")
