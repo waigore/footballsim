@@ -161,7 +161,7 @@ func _build_club(club_id: String) -> void:
 	clubs[club_id] = team
 	attrs[club_id] = [ids, gws, aws, gw_cum, aw_cum, float(metrics["gw_total"]),
 		float(metrics["aw_total"]), defs, eff, comp, count, lineup, outfield, short_f,
-		Vector2.ZERO]
+		Vector2.ZERO, str(metrics["gk_id"])]
 	stubs[club_id] = int(info[7]) if info.size() > 7 and info[7] != null else 0
 	if install_repo:
 		if not _repo_ready:
@@ -183,6 +183,7 @@ func _squad_metrics(raws: Array, outfield: int) -> Dictionary:
 	var defs := PackedByteArray()
 	var gws := PackedFloat64Array()
 	var aws := PackedFloat64Array()
+	var gk_id := ""
 	var attack_num := 0.0
 	var attack_w := 0.0
 	var mid_sum := 0.0
@@ -205,6 +206,8 @@ func _squad_metrics(raws: Array, outfield: int) -> Dictionary:
 			gw = float(MatchEvents.GOAL_SHARE.get(role, 0.01)) * (0.55 + sho / 100.0)
 			aw = float(MatchEvents.ASSIST_SHARE.get(role, 0.01)) * (0.55 + pas / 100.0)
 		ids.append(str(arr[0]))
+		if role == "GK" and gk_id == "":
+			gk_id = str(arr[0])
 		defs.append(1 if pos == "GK" or TeamData.DEFENDER_JOBS.has(pos) else 0)
 		gws.append(gw)
 		aws.append(aw)
@@ -238,6 +241,7 @@ func _squad_metrics(raws: Array, outfield: int) -> Dictionary:
 		aw_cum.append(aw_total)
 	return {"ids": ids, "defs": defs, "gw": gws, "aw": aws,
 		"gw_cum": gw_cum, "aw_cum": aw_cum, "gw_total": gw_total, "aw_total": aw_total,
+		"gk_id": gk_id,
 		"strength": {"attack": attack_num / maxf(attack_w, 0.01), "midfield": midfield,
 			"defence": def_num / maxf(def_w, 0.01)}}
 

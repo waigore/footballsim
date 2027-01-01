@@ -1292,12 +1292,27 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 	var audit_baseline := ""
 	var audit_diff_local := false
 	var audit_json := ""
+	var audit_crops_dir := ".gd-tools/layout-audit-crops"
+	var _crops: UiRobotAuditCrop = null
+	var _baseline_keys: Dictionary = {}
+	var _catalogue_ids: Dictionary = {}
 	var _geom_checked := 0
 	var _geom_findings: Array = []
 
 	func _initialize() -> void:
 		_parse_want()
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
+		if audit_geometry:
+			_crops = UiRobotAuditCrop.new()
+			_crops.configure(audit_crops_dir)
+			_crops.clear_stale()
+			if audit_baseline != "":
+				for base_row in UiRobotAudit.load_known_findings(audit_baseline):
+					if base_row is Dictionary:
+						_baseline_keys[UiRobotAudit.finding_key(base_row as Dictionary)] = true
+			_catalogue_ids.clear()
+			for sid in UiRobotAudit.load_screens_yaml()["ids"]:
+				_catalogue_ids[str(sid)] = true
 		boot()
 		await _frames(3)
 		await _apply_audit_viewport()
@@ -1346,6 +1361,12 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 					print("GEOMETRY_AUDIT WARN stale=%d" % stale_count)
 			else:
 				findings.append_array(rec["stale_baseline"])
+		for f in findings:
+			if str(f.get("replay_cmd", "")) == "":
+				var sid := str(f.get("screen_id", ""))
+				UiRobotAuditReport.stamp_catalogue(f, str(f.get("viewport", "")),
+					str(f.get("viewport_size", "")), str(f.get("density", "")),
+					_replay_target(sid), audit_baseline)
 		if audit_json != "":
 			_write_audit_json(findings)
 		if findings.is_empty():
@@ -1353,10 +1374,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			return
 		printerr("GEOMETRY_AUDIT FAIL count=%d screens=%d" % [findings.size(), _geom_checked])
 		for f in findings:
-			printerr("  [%s] %s (%s) %s: %s" % [
-				str(f.get("density", "")), str(f.get("screen_id", "")),
-				str(f.get("rule", "")), str(f.get("locator", "")),
-				str(f.get("detail", ""))])
+			for line in UiRobotAuditReport.console_lines(f):
+				printerr(line)
 		quit(1)
 
 	func _write_audit_json(findings: Array) -> void:
@@ -1391,6 +1410,10 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		audit_baseline = ""
 		audit_diff_local = false
 		audit_json = ""
+		audit_crops_dir = ".gd-tools/layout-audit-crops"
+		_crops = null
+		_baseline_keys.clear()
+		_catalogue_ids.clear()
 		for arg in OS.get_cmdline_user_args():
 			var text := str(arg)
 			if text == "--audit-geometry":
@@ -1411,6 +1434,9 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 				continue
 			if text.begins_with("--audit-json="):
 				audit_json = text.substr(13).strip_edges()
+				continue
+			if text.begins_with("--audit-crops-dir="):
+				audit_crops_dir = text.substr(18).strip_edges()
 				continue
 			if not text.begins_with("--screens="):
 				continue
@@ -2047,10 +2073,64 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		if ctrl != null and ctrl.has_method("refresh"):
 			ctrl.refresh()
 
-	func _append_geom_findings(list: Array, density_tag: String) -> void:
+	func _replay_target(parent_target: String) -> String:
+		if parent_target == "":
+			return ""
+		if _catalogue_ids.is_empty() or _catalogue_ids.has(parent_target):
+			return parent_target
+		return ""
+
+	func _is_gating_spatial(f: Dictionary) -> bool:
+		if GEOMETRY_AUDIT_EXEMPTIONS.has(str(f.get("rule", ""))):
+			return false
+		if _baseline_keys.has(UiRobotAudit.finding_key(f)):
+			return false
+		return UiRobotAuditReport.has_bounds(f)
+
+	func _viewport_image() -> Image:
+		if scene == null or DisplayServer.get_name() == "headless":
+			return null
+		var vp: Viewport = scene.get_viewport()
+		if vp == null:
+			return null
+		RenderingServer.force_draw(false)
+		var tex: ViewportTexture = vp.get_texture()
+		if tex == null:
+			return null
+		var img: Image = tex.get_image()
+		if img == null or img.is_empty():
+			return null
+		return img
+
+	func _capture_pass_crops(findings: Array, density_tag: String, design_vp: Vector2) -> void:
+		if _crops == null or findings.is_empty():
+			return
+		var gating: Array = []
+		for raw in findings:
+			if not (raw is Dictionary):
+				continue
+			var f: Dictionary = raw
+			if _is_gating_spatial(f):
+				gating.append(f)
+		if gating.is_empty():
+			return
+		if _crops.saved_count >= UiRobotAuditCrop.MAX_CROPS_PER_RUN:
+			_crops.note_cap()
+			return
+		var img := _viewport_image()
+		if img == null:
+			return
+		_crops.apply_findings(img, density_tag, gating, design_vp)
+
+	func _append_geom_findings(list: Array, density_tag: String, parent_target: String) -> void:
+		var viewport_size := "%dx%d" % [int(root.size.x), int(root.size.y)]
+		var replay_target := _replay_target(parent_target)
 		for f in list:
-			var row: Dictionary = f.duplicate()
-			row["density"] = density_tag
+			if not (f is Dictionary):
+				continue
+			var row: Dictionary = (f as Dictionary).duplicate()
+			UiRobotAuditReport.stamp_catalogue(row, audit_viewport, viewport_size, density_tag,
+				replay_target, audit_baseline)
 			_geom_findings.append(row)
 
 	func _geometry_rule_findings(screen_id: String, ctrl: Control) -> Array:
@@ -2086,6 +2166,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			type_id = parent_id
 		var match_screen := screen_id == "match-hud" or screen_id == "match-hud-hidden"
 		var surface: StringName = &"hud" if match_screen else &"chrome"
+		var parent_target := parent_id if parent_id != "" else screen_id
+		var design_vp := _design_vp_for(match_screen)
 		var prev_audit := UiTypography.audit_enabled()
 		UiTypography.set_audit(true)
 		UiTypography.clear_records()
@@ -2094,14 +2176,22 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		var tag := "1x" if audit_viewport == "desktop" else audit_viewport
 		if ctrl != null:
 			_geom_checked += 1
-		_append_geom_findings(UiRobotAudit.check_typography(type_id, ctrl, surface), tag)
-		_append_geom_findings(UiRobotAudit.check_typography_records(type_id,
-			Rect2(Vector2.ZERO, _design_vp_for(match_screen)), surface), tag)
+		var pass_findings: Array = []
+		pass_findings.append_array(UiRobotAudit.check_typography(type_id, ctrl, surface))
+		pass_findings.append_array(UiRobotAudit.check_typography_records(type_id,
+			Rect2(Vector2.ZERO, design_vp), surface))
 		if ctrl != null and not match_screen:
-			_append_geom_findings(_geometry_rule_findings(screen_id, ctrl), tag)
+			pass_findings.append_array(_geometry_rule_findings(screen_id, ctrl))
+			_capture_pass_crops(pass_findings, tag, design_vp)
+			_append_geom_findings(pass_findings, tag, parent_target)
+			var capture_stop := func(stop_findings: Array) -> void:
+				_capture_pass_crops(stop_findings, tag, design_vp)
 			var swept := await UiRobotAuditScroll.sweep(screen_id, ctrl,
-				func() -> Array: return _sweep_rule_findings(screen_id, ctrl))
-			_append_geom_findings(swept, tag)
+				func() -> Array: return _sweep_rule_findings(screen_id, ctrl), capture_stop)
+			_append_geom_findings(swept, tag, parent_target)
+		else:
+			_capture_pass_crops(pass_findings, tag, design_vp)
+			_append_geom_findings(pass_findings, tag, parent_target)
 		if audit_viewport != "desktop":
 			UiTypography.set_audit(prev_audit)
 			return
@@ -2111,15 +2201,23 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		UiTypography.clear_records()
 		RenderingServer.force_draw(false)
 		ctrl = _active_ui_root()
-		_append_geom_findings(UiRobotAudit.check_typography(type_id, ctrl, surface),
-			"2x_retina")
-		_append_geom_findings(UiRobotAudit.check_typography_records(type_id,
-			Rect2(Vector2.ZERO, _design_vp_for(match_screen)), surface), "2x_retina")
+		design_vp = _design_vp_for(match_screen)
+		var retina_findings: Array = []
+		retina_findings.append_array(UiRobotAudit.check_typography(type_id, ctrl, surface))
+		retina_findings.append_array(UiRobotAudit.check_typography_records(type_id,
+			Rect2(Vector2.ZERO, design_vp), surface))
 		if ctrl != null and not match_screen:
-			_append_geom_findings(_geometry_rule_findings(screen_id, ctrl), "2x_retina")
+			retina_findings.append_array(_geometry_rule_findings(screen_id, ctrl))
+			_capture_pass_crops(retina_findings, "2x_retina", design_vp)
+			_append_geom_findings(retina_findings, "2x_retina", parent_target)
+			var capture_retina := func(stop_findings: Array) -> void:
+				_capture_pass_crops(stop_findings, "2x_retina", design_vp)
 			var swept_retina := await UiRobotAuditScroll.sweep(screen_id, ctrl,
-				func() -> Array: return _sweep_rule_findings(screen_id, ctrl))
-			_append_geom_findings(swept_retina, "2x_retina")
+				func() -> Array: return _sweep_rule_findings(screen_id, ctrl), capture_retina)
+			_append_geom_findings(swept_retina, "2x_retina", parent_target)
+		else:
+			_capture_pass_crops(retina_findings, "2x_retina", design_vp)
+			_append_geom_findings(retina_findings, "2x_retina", parent_target)
 		scene._sync_overlay_scale()
 		_refresh_active_ui()
 		await _frames(1)

@@ -62,6 +62,10 @@ func current_season():
 
 func starred() -> Dictionary:
 	var out := {}
+	if view.has("starred_players"):
+		for player_id in view.get("starred_players", []):
+			out[str(player_id)] = true
+		return out
 	var season = current_season()
 	if season == null or season.record == null or season.record.player_interest == null:
 		return out
@@ -72,6 +76,10 @@ func starred() -> Dictionary:
 
 func followed_clubs() -> Dictionary:
 	var out := {}
+	if view.has("followed_clubs"):
+		for club_id in view.get("followed_clubs", []):
+			out[str(club_id)] = true
+		return out
 	var season = current_season()
 	if season == null or season.record == null:
 		return out

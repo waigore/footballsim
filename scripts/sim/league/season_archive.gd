@@ -36,12 +36,13 @@ static func write(season: LeagueSeason, season_index: int) -> Dictionary:
 			+ "LEFT JOIN player p ON p.id = s.player_id;"):
 		var ok := PLDatabase.execute(
 			"INSERT OR REPLACE INTO player_season_archive (season_index, player_id, "
-			+ "player_name, competition_id, club_id, apps, goals, assists, yellow, red) "
-			+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
+			+ "player_name, competition_id, club_id, apps, goals, assists, yellow, red, "
+			+ "clean_sheets) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
 			[season_index, str(row.get("player_id", "")), str(row.get("player_name", "")),
 			 str(row.get("competition_id", "")), str(row.get("club_id", "")),
 			 int(row.get("apps", 0)), int(row.get("goals", 0)), int(row.get("assists", 0)),
-			 int(row.get("yellow", 0)), int(row.get("red", 0))])
+			 int(row.get("yellow", 0)), int(row.get("red", 0)),
+			 int(row.get("clean_sheets", 0))])
 		players += 1 if ok else 0
 	return {"clubs": clubs, "players": players}
 
@@ -71,7 +72,7 @@ static func archive_players(season: LeagueSeason, comps: Array, played_index: in
 		return 0
 	var rows := PLDatabase.select_in(
 		"SELECT s.player_id, COALESCE(p.name, '') AS player_name, s.competition_id, "
-		+ "s.club_id, s.apps, s.goals, s.assists, s.yellow, s.red "
+		+ "s.club_id, s.apps, s.goals, s.assists, s.yellow, s.red, s.clean_sheets "
 		+ "FROM league_player_stat s LEFT JOIN player p ON p.id = s.player_id WHERE",
 		"s.competition_id", comps)
 	var binds: Array = []
@@ -80,13 +81,25 @@ static func archive_players(season: LeagueSeason, comps: Array, played_index: in
 		binds.append([played_index, str(row.get("player_id", "")),
 			str(row.get("player_name", "")), str(row.get("competition_id", "")),
 			str(row.get("club_id", "")), int(row.get("apps", 0)), int(row.get("goals", 0)),
-			int(row.get("assists", 0)), int(row.get("yellow", 0)), int(row.get("red", 0))])
+			int(row.get("assists", 0)), int(row.get("yellow", 0)), int(row.get("red", 0)),
+			int(row.get("clean_sheets", 0))])
 	if binds.is_empty():
 		return 0
 	PLDatabase.insert_many("player_season_archive", ["season_index", "player_id",
 		"player_name", "competition_id", "club_id", "apps", "goals", "assists",
-		"yellow", "red"], binds, "REPLACE")
+		"yellow", "red", "clean_sheets"], binds, "REPLACE")
 	return binds.size()
+
+
+static func clear_match_events(competition_ids: Array) -> void:
+	if competition_ids.is_empty():
+		return
+	var binds: Array = []
+	for cid in competition_ids:
+		binds.append([str(cid)])
+	PLDatabase.update_many(
+		"DELETE FROM match_event WHERE fixture_id IN (SELECT id FROM league_fixture "
+		+ "WHERE competition_id = ?);", binds)
 
 
 static func clear_live(season: LeagueSeason) -> bool:

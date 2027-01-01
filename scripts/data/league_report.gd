@@ -131,22 +131,23 @@ func add_player_lines(rows: Array) -> void:
 		var competition_id := str(row.get("competition_id", ""))
 		if competition_id == "":
 			competition_id = str(comp_of[club_id])
-		values.append("(?, ?, ?, ?, ?, ?, ?, ?, ?)")
+		values.append("(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
 		bindings.append_array([
 			player_id, competition_id, club_id, season_index, int(line.get("apps", 1)),
 			int(line.get("goals", 0)), int(line.get("assists", 0)),
 			int(line.get("yellow", 0)), int(line.get("red", 0)),
+			int(line.get("clean_sheets", 0)),
 		])
 	if values.is_empty():
 		return
 	PLDatabase.execute(
 		"INSERT INTO league_player_stat (player_id, competition_id, club_id, season_index, apps, "
-		+ "goals, assists, yellow, red) VALUES " + ", ".join(values)
+		+ "goals, assists, yellow, red, clean_sheets) VALUES " + ", ".join(values)
 		+ " ON CONFLICT(player_id, competition_id, club_id) DO UPDATE SET "
 		+ "season_index = excluded.season_index, "
 		+ "apps = apps + excluded.apps, goals = goals + excluded.goals, "
 		+ "assists = assists + excluded.assists, yellow = yellow + excluded.yellow, "
-		+ "red = red + excluded.red;",
+		+ "red = red + excluded.red, clean_sheets = clean_sheets + excluded.clean_sheets;",
 		bindings,
 	)
 

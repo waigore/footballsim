@@ -87,17 +87,47 @@ def _collect_ui_playtest_block(artifacts_dir: Path) -> str:
     if not isinstance(data, list) or not data:
         return ""
     lines = ["", "**UI playtest robot failures** (`ui-playtest-e2e`):", ""]
+    saw_replay = False
     for fail in data[:20]:
         if not isinstance(fail, dict):
             continue
-        lines.append(
+        density = str(fail.get("density", "") or "")
+        entry = (
             f"- `{fail.get('viewport', '?')}` (seed `{fail.get('seed', '?')}`) "
             f"`{fail.get('screen_id', '?')}` `{fail.get('rule', '?')}` "
             f"`{fail.get('locator', '?')}`"
         )
-    lines.append("")
-    lines.append("Replay locally: `godot --headless --path . --script res://tools/e2e/ui_playtest.gd`")
+        if density:
+            entry += f" density `{density}`"
+        lines.append(entry)
+        replay = fail.get("replay_cmd")
+        if isinstance(replay, str) and replay.strip():
+            lines.append(f"  - replay: `{replay.strip()}`")
+            saw_replay = True
+    if not saw_replay:
+        lines.append("")
+        lines.append("Replay locally: `godot --headless --path . --script res://tools/e2e/ui_playtest.gd`")
     return "\n".join(lines)
+
+
+def _collect_e2e_gate_block(artifacts_dir: Path) -> str:
+    lines: list[str] = []
+    for path in sorted(artifacts_dir.rglob("e2e-*-failures.json")):
+        data = _read_json(path)
+        if not isinstance(data, dict) or data.get("gate") != "e2e_runtime_gate":
+            continue
+        errors = data.get("errors") or []
+        leg = str(data.get("leg") or path.stem)
+        script = str(data.get("script") or "?")
+        replay = str(data.get("replay") or f"godot --headless --path . --script {script}")
+        first = errors[0] if errors and isinstance(errors[0], dict) else {}
+        detail = f"{first.get('file', '?')}:{first.get('line', '?')}: {str(first.get('message', '?')).strip()}"
+        extra = f" (+{len(errors) - 1} more)" if len(errors) > 1 else ""
+        lines.append(f"- `{leg}`: `{detail}`{extra}")
+        lines.append(f"  Replay locally: `{replay}`")
+    if not lines:
+        return ""
+    return "\n**E2E runtime gate** (unexpected engine errors):\n\n" + "\n".join(lines)
 
 
 def build_body(
@@ -125,6 +155,7 @@ def build_body(
         _collect_ux_block(artifacts_dir),
         _collect_fuzz_block(artifacts_dir),
         _collect_alloy_block(artifacts_dir),
+        _collect_e2e_gate_block(artifacts_dir),
         _collect_ui_playtest_block(artifacts_dir),
     ):
         if section:
@@ -223,7 +254,30 @@ def self_test() -> int:
             encoding="utf-8",
         )
         (art / "ui-playtest-failures.json").write_text(
-            json.dumps([{"viewport": "desktop", "seed": 1400, "screen_id": "hub", "rule": "overlap", "locator": "btn"}]),
+            json.dumps([{
+                "viewport": "desktop",
+                "seed": 1400,
+                "density": "2x_retina",
+                "screen_id": "hub",
+                "rule": "overlap",
+                "locator": "btn",
+                "replay_cmd": "godot --headless --path . --script res://tools/e2e/ui_playtest.gd -- --viewport=desktop --seed=1400",
+            }]),
+            encoding="utf-8",
+        )
+        (art / "e2e-toi-august-failures.json").write_text(
+            json.dumps(
+                {
+                    "gate": "e2e_runtime_gate",
+                    "leg": "toi-august",
+                    "script": "res://tools/e2e/toi_august.gd",
+                    "replay": "godot --headless --path . --script res://tools/e2e/toi_august.gd",
+                    "error_count": 2,
+                    "errors": [
+                        {"file": "res://scripts/sim/news/x.gd", "line": 88, "message": "Invalid index 9"}
+                    ],
+                }
+            ),
             encoding="utf-8",
         )
         jobs = parse_failed_jobs('{"alloy":"failure","census":"success","ui":"timed_out"}')
@@ -239,6 +293,11 @@ def self_test() -> int:
             "C-MKT-01",
             "noNegativeCash",
             "overlap",
+            "2x_retina",
+            "--viewport=desktop --seed=1400",
+            "E2E runtime gate",
+            "toi-august",
+            "Invalid index 9",
             "deadbeef",
         ):
             if token not in body:
