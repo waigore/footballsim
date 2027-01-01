@@ -140,10 +140,10 @@ func panel_rect(vp: Vector2) -> Rect2:
 
 
 func tab_rect(vp: Vector2) -> Rect2:
+	var door: Rect2 = LeagueExtra.nav_rect(vp, touch)
+	if door.size.x > 0.0:
+		return door
 	if touch:
-		var door: Rect2 = LeagueExtra.nav_rect(vp)
-		if door.size.x > 0.0:
-			return door
 		return Rect2(TAB_INSET, vp.y * 0.5 - TAP_DOOR * 0.5, TAP_DOOR, TAP_DOOR)
 	return Rect2(TAB_MARGIN, vp.y * 0.5 - TAB_H * 0.5, TAB_W, TAB_H)
 

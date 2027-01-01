@@ -28,10 +28,17 @@ func right_lane() -> float:
 	return float(screen.search_right())
 
 
+func nav_lane() -> bool:
+	if screen == null or not screen.has_method("search_nav"):
+		return false
+	return bool(screen.search_nav())
+
+
 func field_rect() -> Rect2:
 	if screen == null or state == null:
 		return Rect2()
-	return SearchBand.field_rect(screen.design_vp(), touch, right_lane(), state.expanded)
+	return SearchBand.field_rect(screen.design_vp(), touch, right_lane(), state.expanded, 0.0,
+		nav_lane())
 
 
 func door_rect() -> Rect2:

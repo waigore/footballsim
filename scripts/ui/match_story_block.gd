@@ -4,7 +4,7 @@ extends RefCounted
 
 const GAP := 10.0
 const PAD := 10.0
-const TEXT_SIZE := 11
+const TEXT_SIZE := &"caption"
 const TAG_GAP := 6.0
 
 
@@ -32,7 +32,7 @@ static func content_height(vp: Vector2, story: Dictionary) -> float:
 
 static func wrap_lines(text: String, width: float) -> Array:
 	var font := UiTheme.medium()
-	var px := ChromeDensity.read_size(TEXT_SIZE)
+	var px: int = UiTypography.size(TEXT_SIZE)
 	var out: Array = []
 	for paragraph in text.split("\n"):
 		var line := ""

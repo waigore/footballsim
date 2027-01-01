@@ -3,13 +3,13 @@ extends RefCounted
 
 const HEADER := LeagueChrome.HEADER
 
-const HEAD_SIZE := 22
-const DATE_SIZE := 10
-const CAPTION_SIZE := 10
-const HEAD_LABEL_SIZE := 10
-const NEWS_SIZE := 10
-const PLAY_SIZE := 10
-const RESULT_SIZE := 12
+const HEAD_SIZE := &"section"
+const DATE_SIZE := &"caption"
+const CAPTION_SIZE := &"caption"
+const HEAD_LABEL_SIZE := &"section"
+const NEWS_SIZE := &"caption"
+const PLAY_SIZE := &"label"
+const RESULT_SIZE := &"body"
 const PLAY_FLOOR_W := 44.0
 const PLAY_H := 26.0
 const ROW_H := 20.0

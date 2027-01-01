@@ -104,29 +104,35 @@ func panel(rect: Rect2, colour: Color, radius: int = 0, border: Color = Color(0,
 	return node
 
 
-func label(baseline: Vector2, text: String, size: int, bold: bool, colour: Color) -> void:
+static func _paint_size(size: Variant) -> Variant:
+	if size is StringName or size is String:
+		return size
+	return UiTypography.resolve(size)
+
+
+func label(baseline: Vector2, text: String, size: Variant, bold: bool, colour: Color) -> void:
 	var node := _labels.take(_l) as Label
 	_l += 1
 	node.text = text
-	WikiText.style(node, ChromeDensity.read_size(size), bold, colour)
+	WikiText.style(node, _paint_size(size), bold, colour)
 	WikiText.place(node, baseline)
 	node.visible = true
 
 
-func text_right(right_x: float, baseline_y: float, text: String, size: int, bold: bool,
+func text_right(right_x: float, baseline_y: float, text: String, size: Variant, bold: bool,
 		colour: Color) -> void:
 	var node := _labels.take(_l) as Label
 	_l += 1
-	WikiText.style(node, ChromeDensity.read_size(size), bold, colour)
+	WikiText.style(node, _paint_size(size), bold, colour)
 	WikiText.right(node, text, right_x, baseline_y)
 	node.visible = true
 
 
-func text_center(cx: float, baseline_y: float, text: String, size: int, bold: bool,
+func text_center(cx: float, baseline_y: float, text: String, size: Variant, bold: bool,
 		colour: Color) -> void:
 	var node := _labels.take(_l) as Label
 	_l += 1
-	WikiText.style(node, ChromeDensity.read_size(size), bold, colour)
+	WikiText.style(node, _paint_size(size), bold, colour)
 	WikiText.center(node, text, cx, baseline_y)
 	node.visible = true
 
@@ -144,7 +150,7 @@ func line(a: Vector2, b: Vector2, colour: Color, width: float) -> void:
 	node.visible = true
 
 
-func button(rect: Rect2, text: String, size: int, hover: bool, primary: bool) -> void:
+func button(rect: Rect2, text: String, size: Variant, hover: bool, primary: bool) -> void:
 	var base: Color = UiTheme.color(&"gold") if primary else UiTheme.color(&"panel_light")
 	var node := _panels.take(_p) as Panel
 	_p += 1
@@ -154,7 +160,8 @@ func button(rect: Rect2, text: String, size: int, hover: bool, primary: bool) ->
 	node.visible = true
 	var ink: Color = UiTheme.color(&"ink") if primary else (
 		UiTheme.color(&"text") if hover else UiTheme.color(&"dim"))
-	text_center(rect.get_center().x, rect.position.y + rect.size.y * 0.5 + float(size) * 0.36,
+	text_center(rect.get_center().x,
+		rect.position.y + rect.size.y * 0.5 + float(UiTypography.resolve(size)) * 0.36,
 		text, size, true, ink)
 
 

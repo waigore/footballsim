@@ -716,7 +716,7 @@ func test_calendar_day_numbers_and_day_headings_use_the_shared_rhythm() -> void:
 		var day := board._cells[0]["day"] as Label
 		assert_almost_eq(_label_baseline(day),
 			ChromeRhythm.row_baseline(cell_panel.size.y * 0.5, UiTheme.medium(),
-				LeagueCalendarBoard.ROW_SIZE), 0.01,
+				LeagueCalendarBoard.DAY_SIZE), 0.01,
 			"the calendar day number left its top band midpoint at %s" % profile["name"])
 		var marked_cell: Dictionary = board._cells[14]
 		var marks: Array = marked_cell["marks"]
@@ -733,7 +733,7 @@ func test_calendar_day_numbers_and_day_headings_use_the_shared_rhythm() -> void:
 			"the calendar laid out no league heading at %s" % profile["name"])
 		var head := board._heads[0] as Label
 		assert_eq(head.get_theme_font_size("font_size"),
-			UiTypography.resolve(LeagueCalendarBoard.HEAD_SIZE),
+			UiTypography.size(LeagueCalendarBoard.HEAD_SIZE),
 			"the calendar heading ignored display density at %s" % profile["name"])
 		assert_almost_eq(_baseline(head, UiTheme.bold(), LeagueCalendarBoard.HEAD_SIZE),
 			head_rect.position.y + ChromeRhythm.row_baseline(head_rect.size.y,
