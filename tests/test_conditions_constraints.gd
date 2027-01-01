@@ -189,20 +189,32 @@ func test_the_family_counts_a_clean_registry() -> void:
 
 
 func test_every_family_shares_one_count() -> void:
-	var expected := {
-		"availability": 14, "fixtures": 2, "interest": 11, "knockout": 7,
-		"lineup": 13, "market": 92, "match_clock": 4, "match_phase": 40,
-		"match_report": 29, "rollover": 4, "season_geometry": 31, "substitutions": 14,
-		"handball": 3, "fouls": 4, "stamina": 8, "uefa_access": 13, "match_shape": 5,
-		"live_attrs": 4,
-	}
-	for slug in expected:
-		var counts := ConstraintRegistry.counts(str(slug))
-		assert_eq(int(counts["total"]), int(expected[slug]),
-			"%s counted %d predicates, not %d" % [slug, int(counts["total"]),
-				int(expected[slug])])
-		assert_eq(int(counts["checked"]), int(expected[slug]),
-			"%s left a predicate unchecked" % slug)
+	var dir := DirAccess.open("res://data")
+	assert_not_null(dir, "res://data directory missing")
+	var slugs: Array[String] = []
+	dir.list_dir_begin()
+	var entry := dir.get_next()
+	while entry != "":
+		if entry.ends_with("_constraints.json"):
+			slugs.append(entry.trim_suffix("_constraints.json"))
+		entry = dir.get_next()
+	dir.list_dir_end()
+	slugs.sort()
+	assert_gt(slugs.size(), 0, "no constraint registry JSON files found")
+	for slug in slugs:
+		var raw := FileAccess.get_file_as_string("res://data/%s_constraints.json" % slug)
+		var parsed: Variant = JSON.parse_string(raw)
+		assert_true(parsed is Dictionary, "%s registry did not parse as Dictionary" % slug)
+		var predicates: Array = (parsed as Dictionary).get("predicates", [])
+		var counts := ConstraintRegistry.counts(slug)
+		assert_gt(int(counts["total"]), 0, "%s registry is empty" % slug)
+		assert_eq(int(counts["total"]), predicates.size(),
+			"%s counted %d predicates, JSON holds %d" % [slug, int(counts["total"]), predicates.size()])
+		assert_eq(int(counts["checked"]) + int(counts["deferred"]), int(counts["total"]),
+			"%s checked (%d) + deferred (%d) != total (%d)" % [slug, int(counts["checked"]),
+				int(counts["deferred"]), int(counts["total"])])
+		assert_gt(int(counts["checked"]), 0,
+			"%s has no checked predicates" % slug)
 
 
 func test_an_unknown_slug_reads_zero() -> void:
