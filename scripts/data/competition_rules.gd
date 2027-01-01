@@ -40,6 +40,12 @@ static func is_cup_fixture(fixture: Dictionary) -> bool:
 		and str(fixture.get("stage", "")) != ""
 
 
+static func is_knockout_tie(competition_id: String, stage: String) -> bool:
+	if stage == "" or stage == LEAGUE_STAGE or stage == "GS" or stage == "LS":
+		return false
+	return is_cup(competition_id) or kind(competition_id) == "continental"
+
+
 static func is_continental(competition_id: String) -> bool:
 	return kind(competition_id) == "continental"
 

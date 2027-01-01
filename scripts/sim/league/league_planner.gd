@@ -21,17 +21,7 @@ static func arm(season: LeagueSeason) -> Dictionary:
 		if str(entry.get("phase", "")) != "pre":
 			continue
 		picked.append(entry)
-	picked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var ra := int(a.get("rank", 99))
-		var rb := int(b.get("rank", 99))
-		if ra != rb:
-			return ra < rb
-		var wa := float(a.get("weight", 0.0))
-		var wb := float(b.get("weight", 0.0))
-		if not is_equal_approx(wa, wb):
-			return wa > wb
-		return str((a.get("fixture", {}) as Dictionary).get("id", "")) \
-			< str((b.get("fixture", {}) as Dictionary).get("id", "")))
+	picked.sort_custom(MatchStorylines.compare_entries)
 	var ids: Array = []
 	for entry in picked.slice(0, PICK_CAP):
 		var fx: Dictionary = entry.get("fixture", {})
