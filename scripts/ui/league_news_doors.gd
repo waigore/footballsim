@@ -1,6 +1,20 @@
 class_name LeagueNewsDoors
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"news:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"news:cat:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"news:clear": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"news:clear:player": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"news:lens:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"news:open:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"news:pick:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"news:pick:all": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"news:pick:close": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"news:pick:item:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 static var ROUTES := {
 	"news:lens:": func(screen: Object, rest: String) -> bool: return _lens(screen, rest),

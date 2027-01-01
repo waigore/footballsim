@@ -13,7 +13,7 @@ static func check(ctx: Dictionary) -> Array:
 	out.append_array(_named())
 	if str(ctx.get("scope", "")) == "world":
 		out.append_array(_place_shape())
-	out.append_array(_cup_rounds())
+		out.append_array(_cup_rounds())
 	out.append_array(_doubled())
 	out.append_array(_no_twin())
 	return out

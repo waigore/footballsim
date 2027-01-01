@@ -1,10 +1,12 @@
 extends GdToolsTest
 
 
+const PRISTINE := "_rules_ui_1490.sqlite"
+
 var SAVE_DIR := TestScratch.dir("saves_rules_ui_1490")
 var CACHE_DIR := TestScratch.dir("cache_rules_ui_1490")
-
-var _the_season: LeagueSeasonClock = null
+var opened: Array = []
+var pristine_ready := false
 
 
 func before_all() -> void:
@@ -14,12 +16,19 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
+	var built := TestWorldCache.open("_rules_1490", "generated", "fixture_days", 9107,
+		["PL"], true, [], true)
+	assert_not_null(built, "_rules_1490 was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE)
+	built.close()
+	pristine_ready = true
 
 
 func after_all() -> void:
-	if _the_season != null:
-		_the_season.close()
-		_the_season = null
+	pristine_ready = false
+	for item in opened:
+		item.close()
+	opened.clear()
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -29,10 +38,11 @@ func after_all() -> void:
 
 
 func _season() -> LeagueSeasonClock:
-	if _the_season == null:
-		_the_season = LeagueSeasonClock.create("_rules_1490", "generated", "fixture_days", 9107,
-			["PL"], true, [], true)
-	return _the_season
+	assert_true(pristine_ready, "_rules_1490 was never snapped")
+	var season := TestSeasonMint.restore(SAVE_DIR, "_rules_1490", PRISTINE)
+	assert_not_null(season, "_rules_1490 was not restored")
+	opened.append(season)
+	return season
 
 
 class StubTable extends RefCounted:

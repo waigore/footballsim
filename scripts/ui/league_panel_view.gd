@@ -11,6 +11,9 @@ const NAV_BAR_LEFT := 10.0
 const NAV_BAR_STACK := 12.0
 const NAV_LABEL_GAP := 6.0
 const NAV_LABEL_RIGHT := 8.0
+const TAB_INSET := 3.0
+const TOUCH_RULE_PITCH := 4.0
+const TOUCH_RULE_GAP := 2.0
 const EFFECT_ICON := "res://assets/ui/league/%s.png"
 const EXTRA_ICON := "res://assets/icons/league/%s.png"
 
@@ -125,16 +128,20 @@ func _show_tab(vp: Vector2, panel: LeaguePanel) -> void:
 	_tab.add_theme_stylebox_override(&"panel", BoardPool.plate(UiTheme.color(&"panel_light"),
 		7, _with_alpha(UiTheme.color(&"gold"), 0.55), 1))
 	if panel.touch:
-		var rules_y: float = rect.size.y * 0.26
+		var label_h: float = _tab_label_h()
+		var stack_h: float = float(_tab_rules.size() - 1) * TOUCH_RULE_PITCH + 2.0
+		var content_h: float = stack_h + TOUCH_RULE_GAP + label_h
+		var inner_h: float = rect.size.y - TAB_INSET * 2.0
+		var top: float = TAB_INSET + maxf((inner_h - content_h) * 0.5, 0.0)
 		for i in range(_tab_rules.size()):
 			var rule: ColorRect = _tab_rules[i]
 			rule.position = Vector2((rect.size.x - ICON) * 0.5,
-				rules_y + float(i) * 6.0)
+				top + float(i) * TOUCH_RULE_PITCH)
 			rule.size = Vector2(ICON, 2.0)
 			rule.visible = true
 		_tab_label.visible = true
-		_tab_label.position = Vector2(0.0, rect.size.y - 17.0)
-		_tab_label.size = Vector2(rect.size.x, 12.0)
+		_tab_label.position = Vector2(0.0, top + stack_h + TOUCH_RULE_GAP)
+		_tab_label.size = Vector2(rect.size.x, label_h)
 		return
 	var bar_y: float = (rect.size.y - NAV_BAR_STACK) * 0.5
 	for i in range(_tab_rules.size()):
@@ -146,6 +153,14 @@ func _show_tab(vp: Vector2, panel: LeaguePanel) -> void:
 	_tab_label.visible = true
 	_tab_label.position = Vector2(label_left, 0.0)
 	_tab_label.size = Vector2(maxf(rect.size.x - label_left - NAV_LABEL_RIGHT, 0.0), rect.size.y)
+
+
+func _tab_label_h() -> float:
+	var font: Font = _tab_label.get_theme_font(&"font")
+	var px: int = _tab_label.get_theme_font_size(&"font_size")
+	if font == null or px <= 0:
+		return 0.0
+	return WikiText.ascent(_tab_label, px) + font.get_descent(px)
 
 
 func _show_drawer(vp: Vector2, panel: LeaguePanel, active_pose: String) -> void:

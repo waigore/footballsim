@@ -885,21 +885,92 @@ func test_the_picker_side_labels_clear_the_chips_and_the_cards() -> void:
 					"the %s side label ran into its card at %s" % [label.text, vp])
 
 
-func test_the_picker_card_drops_lines_as_it_shrinks() -> void:
+func test_the_picker_card_leads_with_the_full_club_name_and_falls_back() -> void:
 	var card := PickerCard.new()
 	add_child(card)
 	var team := {"id": "ENG-MUN1", "abbr": "MUN", "name": "Manchester United",
 		"nickname": "The Red Devils", "formation": "4-2-3-1", "manager": "R. Amorim",
 		"color": UiTheme.color(&"gold")}
-	for spec in [[250.0, true, true], [140.0, false, true], [100.0, false, false]]:
-		card.size = Vector2(200.0, float(spec[0]))
+	card.size = Vector2(460.0, 250.0)
+	card.show_team(team, 0, false, "ENG-MUN1")
+	assert_eq(card._name.text, "MANCHESTER UNITED",
+		"the wide card did not lead with the full club name")
+	assert_true(card._abbr.visible and card._abbr.text == "MUN",
+		"the wide card lost its muted 3-letter code line")
+	assert_eq(card._abbr.get_meta(&"typography_role"), &"label",
+		"the muted code line left the closed label role")
+	var heading_px: int = card._name.get_theme_font_size("font_size")
+	var code_px: int = card._abbr.get_theme_font_size("font_size")
+	assert_true(code_px <= heading_px - 3,
+		"the muted code lost its 3-unit hierarchy at the heading role")
+	var closed := false
+	for role in [&"headline", &"title", &"section", &"subhead"]:
+		if UiTypography.pair(role, &"label").x == heading_px:
+			closed = true
+	assert_true(closed, "the card heading left the closed bold heading roles")
+	var flag := card.get_node_or_null("Flag0") as TextureRect
+	if flag != null:
+		var want_h: float = EntityLabel.heading_flag_size(float(heading_px)).y
+		assert_almost_eq(flag.size.y, want_h, 0.01,
+			"the card flag ignored the shared heading flag sizing")
+		var name_font: Font = card._name.get_theme_font("font")
+		var baseline: float = card._name.position.y + name_font.get_ascent(heading_px)
+		assert_almost_eq(flag.position.y + flag.size.y * 0.5,
+			baseline - name_font.get_ascent(heading_px) * 0.5, 0.01,
+			"the card flag left the heading cap box")
+		var text_w: float = name_font.get_string_size(card._name.text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, heading_px).x
+		var total: float = flag.size.x + 8.0 + text_w
+		assert_almost_eq(flag.position.x + total * 0.5, card.size.x * 0.5, 0.01,
+			"the card flag and heading left the card centre")
+	card.size = Vector2(120.0, 250.0)
+	card.show_team(team, 0, false, "ENG-MUN1")
+	assert_eq(card._name.text, "MUN",
+		"the narrow card did not promote the 3-letter code to the heading")
+	assert_false(card._abbr.visible, "the narrow card printed the 3-letter code twice")
+	assert_true(card._view.visible, "the narrow card lost its VIEW CLUB cue")
+	assert_lte(card._name.position.x, 15.0, "the narrow heading left the card lane")
+	card.queue_free()
+
+
+func test_the_picker_card_drops_lines_as_it_shrinks() -> void:
+	var card := PickerCard.new()
+	add_child(card)
+	var team := {"id": "ENG-MUN1", "abbr": "MUN", "name": "Manchester City",
+		"nickname": "The Citizens", "formation": "4-2-3-1", "manager": "P. Guardiola",
+		"color": UiTheme.color(&"gold")}
+	card.size = Vector2(460.0, 250.0)
+	card.show_team(team, 0, false, "ENG-MUN1")
+	assert_true(card._abbr.visible and card._nick.visible and card._meta.visible,
+		"the tall wide card dropped a line")
+	var saw_nick_drop := false
+	var saw_meta_drop := false
+	for step in range(25):
+		var h: float = 250.0 - float(step) * 6.0
+		card.size = Vector2(460.0, h)
 		card.show_team(team, 0, false, "ENG-MUN1")
-		assert_true(card._abbr.visible and card._name.visible and card._view.visible,
-			"a required card line dropped at h=%s" % spec[0])
-		assert_eq(card._nick.visible, bool(spec[1]),
-			"the nickname did not drop first at h=%s" % spec[0])
-		assert_eq(card._meta.visible, bool(spec[2]),
-			"formation and manager did not drop next at h=%s" % spec[0])
+		assert_true(card._name.visible and card._view.visible,
+			"the card lost a required line at h=%s" % h)
+		if not card._nick.visible and card._meta.visible:
+			saw_nick_drop = true
+		if not card._meta.visible:
+			saw_meta_drop = true
+		assert_false(not card._meta.visible and card._nick.visible,
+			"formation and manager dropped before the nickname at h=%s" % h)
+		for pair in [[card._name, "heading"], [card._abbr, "code"], [card._nick, "nick"],
+				[card._meta, "meta"], [card._view, "view"]]:
+			var label := pair[0] as Label
+			if not label.visible:
+				continue
+			var px: int = label.get_theme_font_size("font_size")
+			var font: Font = label.get_theme_font("font")
+			var top: float = label.position.y
+			var bottom: float = top + font.get_height(px)
+			assert_gte(bottom, top, "the %s line inverted at h=%s" % [str(pair[1]), h])
+		if not card._abbr.visible and not card._nick.visible and not card._meta.visible:
+			break
+	assert_true(saw_nick_drop, "the nickname never dropped as the card shrank")
+	assert_true(saw_meta_drop, "formation and manager never dropped as the card shrank")
 	card.queue_free()
 
 

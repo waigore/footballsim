@@ -4,8 +4,8 @@ extends RefCounted
 
 static func create(name: String, seed: int, competitions: Array = ["J1L"],
 		afc: bool = true) -> LeagueSeasonCore:
-	return LeagueSeasonBoot.create(name, "generated", "", seed, competitions, false, [], false,
-		false, "", [], afc)
+	return TestWorldCache.open(name, "generated", "", seed, competitions, false, [],
+		false, false, "", [], afc)
 
 
 static func goals(fixture_id: String, home: bool) -> int:

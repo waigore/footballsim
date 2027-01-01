@@ -25,7 +25,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeasonCore.create("_geometry_pristine", "generated", "fixture_days", SEED,
+	var built := TestWorldCache.open("_geometry_pristine", "generated", "fixture_days", SEED,
 		COMPS, false)
 	assert_not_null(built, "the geometry pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -33,7 +33,7 @@ func before_all() -> void:
 	pristine_ready = true
 	PLDatabase.cache_dir = FIX_CACHE_DIR
 	TestScratch.save_dir = FIX_SAVE_DIR
-	var fix := LeagueSeasonCore.create("_fix_pristine", "generated", "fixture_days", FIX_SEED,
+	var fix := TestWorldCache.open("_fix_pristine", "generated", "fixture_days", FIX_SEED,
 		["PL"], true, [], true)
 	assert_not_null(fix, "the fixtures pristine season was not created")
 	TestSeasonMint.snapshot(fix, FIX_SAVE_DIR)
@@ -118,7 +118,7 @@ func test_every_scope_is_green_on_a_clean_season() -> void:
 func test_the_greek_pair_and_cup_field_scan_clean_and_catch_drift() -> void:
 	TestScratch.save_dir = SAVE_DIR
 	PLDatabase.cache_dir = CACHE_DIR
-	var season := LeagueSeasonCore.create("_greece_geometry", "generated", "fixture_days", 1886,
+	var season := TestWorldCache.open("_greece_geometry", "generated", "fixture_days", 1886,
 		["GSL", "GSL2"], true, ["Greece"])
 	assert_not_null(season, "the Greek geometry season was not created")
 	opened.append(season)
@@ -461,7 +461,7 @@ func test_a_lopsided_move_is_caught() -> void:
 
 
 func test_the_spanish_cascade_swaps_equal_sizes() -> void:
-	var built := LeagueSeasonCore.create("_geometry_fuzz_spain", "generated", "fixture_days", SEED,
+	var built := TestWorldCache.open("_geometry_fuzz_spain", "generated", "fixture_days", SEED,
 		["LL", "LL2", "LL3", "LL4"], false)
 	assert_not_null(built, "the Spanish cascade fuzz season was not created")
 	opened.append(built)

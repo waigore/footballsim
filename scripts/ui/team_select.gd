@@ -1,5 +1,24 @@
 extends Control
 
+const ACTION_AUTHORITY := {
+	"away_next": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"away_prev": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"back": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"cancel": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"chips_next": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"chips_prev": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"confirm": {"category": "all", "scope": "world", "sim_entry": ["MatchEngine._init"], "god_coupled": false},
+	"home_next": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"home_prev": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"league": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"league:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"random": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"team_away": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"team_home": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"win:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 signal confirmed(home_id: String, away_id: String)
 signal cancelled()
@@ -245,6 +264,12 @@ func button_at(p: Vector2) -> String:
 	if view == null:
 		return ""
 	return view.hit(p)
+
+
+func refresh() -> void:
+	_last_vp = Vector2(-1, -1)
+	_dirty = true
+	_sync_view()
 
 
 func _process(d: float) -> void:

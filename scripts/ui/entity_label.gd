@@ -140,6 +140,25 @@ static func heading_flag_gap(heading_px: float) -> float:
 	return 8.0 if heading_px > 14.0 else 6.0
 
 
+static func heading_flag_advance(heading_px: float, tex: Texture2D) -> float:
+	if tex == null:
+		return 0.0
+	return heading_flag_size(heading_px).x + heading_flag_gap(heading_px)
+
+
+static func heading_role_options(roles: Array) -> Array:
+	var out: Array = []
+	var ceiling := 1 << 30
+	for raw in roles:
+		var role := StringName(raw)
+		var pair: Vector2i = UiTypography.pair(role, &"label")
+		if pair.x >= ceiling:
+			continue
+		ceiling = pair.x
+		out.append({"role": role, "px": pair.x, "code_px": pair.y})
+	return out
+
+
 static func heading_flag_y(baseline_y: float, font: Font, heading_px: float,
 		flag_h: float) -> float:
 	var cap_h: float = font.get_ascent(int(roundf(heading_px))) if font != null else heading_px
@@ -175,6 +194,9 @@ static func heading_flag_at(parent: Control, index: int, x: float, baseline_y: f
 static func flag_at(parent: Control, index: int, at: Vector2, h: float,
 		tex: Texture2D) -> float:
 	if tex == null:
+		var stale := parent.get_node_or_null(NodePath("Flag%d" % index)) as TextureRect
+		if stale != null:
+			stale.visible = false
 		return 0.0
 	var node := parent.get_node_or_null(NodePath("Flag%d" % index)) as TextureRect
 	if node == null:

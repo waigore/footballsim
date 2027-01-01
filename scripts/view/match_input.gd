@@ -1,6 +1,33 @@
 class_name MatchInput
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"attrs:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"attrs:sheet": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"camera": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"card:stats": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"dugout": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"dugout:close": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"dugout:down": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"dugout:up": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"hud": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"league": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"manager_card": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"menu": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"mode": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"pause": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"profile": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"restart": {"category": "all", "scope": "world", "sim_entry": ["MatchEngine._init"], "god_coupled": false},
+	"skip": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"speed": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"stats:down": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"stats:up": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"team_0": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"team_1": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"teams": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 var game = null
 
@@ -60,6 +87,8 @@ func _select(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		game.mouse = event.position
 		sheet.mouse = game.view.design(event.position, game.chrome_scale)
+		if held_by != null:
+			held_by.move(sheet.mouse)
 		if not game.touch:
 			Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if sheet.button_at(sheet.mouse) != "" else Input.CURSOR_ARROW)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -82,6 +111,8 @@ func _select(event: InputEvent) -> void:
 
 func _motion(event: InputEventMouseMotion) -> void:
 	game.mouse = event.position
+	if held_by != null:
+		held_by.move(game.view.design(event.position))
 	if gestures.drag_motion(event.position):
 		return
 	if dugout_drag.y >= 0.0:

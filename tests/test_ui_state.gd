@@ -35,7 +35,7 @@ func before_all() -> void:
 	game.set_script(load("res://scripts/main.gd"))
 	add_child(game)
 	await get_tree().process_frame
-	season = LeagueSeasonClock.create("UI State Evidence", "generated", "fixture_days", 2026)
+	season = TestWorldCache.open("UI State Evidence", "generated", "fixture_days", 2026)
 
 func after_all() -> void:
 	if is_instance_valid(game):

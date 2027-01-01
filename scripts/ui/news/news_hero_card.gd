@@ -33,7 +33,7 @@ var _deck: Label = null
 
 func _init() -> void:
 	theme = UiTheme.theme()
-	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	focus_mode = Control.FOCUS_ALL
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	clip_contents = true

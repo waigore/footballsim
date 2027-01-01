@@ -1,6 +1,20 @@
 class_name CustomCompetitionsFlow
 extends CustomClubsFlow
 
+const ACTION_AUTHORITY_OVERRIDE := {
+	"back": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"bad:": {"category": "god", "scope": "world", "sim_entry": ["CustomCompetitionStore.delete_file"], "god_coupled": false},
+	"banner:dismiss": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"cancel": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"confirm:club": {"category": "god", "scope": "world", "sim_entry": ["CustomCompetitionStore.delete"], "god_coupled": false},
+	"confirm:file": {"category": "god", "scope": "world", "sim_entry": ["CustomCompetitionStore.delete_file"], "god_coupled": false},
+	"del:": {"category": "god", "scope": "world", "sim_entry": ["CustomCompetitionStore.delete"], "god_coupled": false},
+	"dup:": {"category": "god", "scope": "world", "sim_entry": ["CustomCompetitionStore.duplicate_competition"], "god_coupled": false},
+	"edit:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"new": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 const COMPETITION_ACTION := "custom_competition"
 const EDIT_ACTIONS := ["edit", "dup", "del"]
 const BARE_ACTIONS := ["dup", "del"]

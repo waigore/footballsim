@@ -17,7 +17,7 @@ static func create(name: String, calendar_mode: String, advance_mode: String = "
 		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
 		season_start: String = "") -> LeagueSeasonReport:
-	return LeagueSeasonReport.create(name, calendar_mode, advance_mode, seed, competitions,
+	return TestWorldCache.open(name, calendar_mode, advance_mode, seed, competitions,
 		cups, cup_countries, uefa, conmebol, season_start)
 
 
@@ -38,7 +38,7 @@ static func open(name: String, seed_value: int = SEED, funded: bool = true) -> v
 	var stem := CACHE_STEM if funded else UNFUNDED_STEM
 	if seed_value != SEED or not _adopt(stem):
 		TestScratch.clear(_cache_dir)
-		var built := LeagueSeasonCore.create("_%s_pristine" % name, "generated", "fixture_days",
+		var built := TestWorldCache.open("_%s_pristine" % name, "generated", "fixture_days",
 			seed_value, ["PL"], false)
 		if built == null:
 			_ready = false

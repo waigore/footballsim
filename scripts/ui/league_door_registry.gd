@@ -1,6 +1,18 @@
 class_name LeagueDoorRegistry
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"calendar": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"club:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"manager:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"menu": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"player:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"podium": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"system": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"table": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 const ADDRESSES := {"club": "club", "player": "player", "manager": "manager"}
 

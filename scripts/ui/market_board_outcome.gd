@@ -61,13 +61,15 @@ static func _paint_route(panel: Panel, item: Dictionary, route: Rect2, sold: boo
 	var seller_gap: float = box.x + MarketBoardLayout.FLAG_GAP if seller_tex != null \
 		else 0.0
 	var name_x := route.position.x + seller_gap
-	var seller_room := maxf(route.size.x * 0.5 - seller_gap, 0.0)
+	var arrow_w: float = UiChrome.text_width(route_font, "→", MarketBoardLayout.ROUTE_SIZE)
+	var arrow_room: float = arrow_w * 0.5 + MarketBoardLayout.FLAG_GAP
+	var seller_room := maxf(route.size.x * 0.5 - seller_gap - arrow_room, 0.0)
 	WikiText.style(seller, MarketBoardLayout.ROUTE_SIZE, true, UiTheme.color(&"text"))
 	WikiText.fill(seller, ChromeRhythm.fit(str(item.get("seller_name", "")), route_font,
 		MarketBoardLayout.ROUTE_SIZE, seller_room), Vector2(name_x, route_baseline),
 		seller_room)
 	var buyer_gap: float = box.x + MarketBoardLayout.FLAG_GAP if buyer_tex != null else 0.0
-	var buyer_room := maxf(route.size.x * 0.5 - buyer_gap, 0.0)
+	var buyer_room := maxf(route.size.x * 0.5 - buyer_gap - arrow_room, 0.0)
 	var buyer_text := ChromeRhythm.fit(str(item.get("buyer_name", "")), route_font,
 		MarketBoardLayout.ROUTE_SIZE, buyer_room)
 	var buyer_w: float = UiChrome.text_width(route_font, buyer_text,

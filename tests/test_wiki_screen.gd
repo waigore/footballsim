@@ -3470,6 +3470,20 @@ func test_a_data_refresh_keeps_the_card_and_a_tab_change_clears_it() -> void:
 	wiki.open(WikiModel.LEAGUE, "")
 
 
+func test_the_public_refresh_rebuilds_the_open_page() -> void:
+	wiki.ui_scale = 1.0
+	wiki.touch = false
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	var title := str(wiki.page_data.get("title", ""))
+	wiki.page_data = {}
+	wiki.refresh()
+	await get_tree().process_frame
+	assert_eq(str(wiki.page_data.get("title", "")), title,
+		"the public refresh did not rebuild the open page")
+	wiki.open(WikiModel.LEAGUE, "")
+
+
 func test_ranking_sections_stay_hidden_without_an_active_continental_save() -> void:
 	assert_eq(WikiTabs.section_tab("team", "CONMEBOL RANKING", "SQUAD"), "OVERVIEW",
 		"CONMEBOL RANKING is not mapped to OVERVIEW")

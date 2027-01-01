@@ -31,7 +31,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("Doors Season", "generated", "", SEED)
+	var built := TestWorldCache.open("Doors Season", "generated", "", SEED)
 	assert_not_null(built, "the league surface pristine was not created")
 	slug = built.save.slug
 	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE)

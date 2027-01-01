@@ -201,24 +201,22 @@ func open_stat_hub_from_wiki(metric: String, scope: String, position: String) ->
 	var focus_page := str(top.get("page", ""))
 	if focus_page != "team" and focus_page != "player":
 		focus_page = "player" if kind == StatMetrics.PLAYER else "team"
-	if kind == StatMetrics.PLAYER:
-		filters["tab"] = "players"
-		filters["player_family"] = str(entry.get("hub_family", StatMetrics.family(metric)))
-		filters["player_metric"] = metric
-		filters["position"] = str(position)
-	else:
-		filters["tab"] = "clubs"
-		filters["club_family"] = str(entry.get("hub_family", StatMetrics.family(metric)))
-		filters["club_metric"] = metric
-		filters["position"] = ""
-	filters["scope"] = resolved
-	filters["scope_id"] = ""
+	var tab := "players" if kind == StatMetrics.PLAYER else "clubs"
+	var state := LeagueUiState.stats_tab_of(filters, tab)
+	state["family"] = str(entry.get("hub_family", StatMetrics.family(metric)))
+	state["metric"] = metric
+	state["position"] = "" if position == "all" or kind != StatMetrics.PLAYER else str(position)
+	state["scope"] = resolved
+	state["scope_id"] = ""
 	if resolved != StatMetrics.WORLD:
-		filters["scope_id"] = StatCohortIndex.shared().scope_id_of(metric, entity_id, resolved)
+		state["scope_id"] = StatCohortIndex.shared().scope_id_of(metric, entity_id, resolved)
+	state["sort_desc"] = true
+	state["page"] = 0
+	filters["tab"] = tab
 	filters["query"] = ""
-	filters["sort_desc"] = true
 	filters["focus"] = {"page": focus_page, "id": entity_id}
 	filters["focus_scroll"] = true
+	LeagueUiState.stats_project(filters)
 	if wiki.layer != null:
 		wiki.layer.visible = false
 	layer.visible = true

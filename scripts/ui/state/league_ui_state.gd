@@ -4,6 +4,10 @@ extends RefCounted
 
 signal changed(scope: String)
 
+const STATS_TAB_FIELDS := ["family", "metric", "scope", "scope_id", "position",
+	"sort_desc", "page"]
+const STATS_SUB_TABS := ["overview", "clubs", "players", "explorer"]
+
 var mode := "wizard"
 var wizard := {"name": "", "calendar_mode": "generated",
 	"competitions": ["PL"], "floors": {"England": "PL"}, "floor_open": "", "cups_off": [],
@@ -14,11 +18,20 @@ var europe := {"comp": "", "tab": "", "round": ""}
 var europe_draw := {"competition": "", "round": "", "revealed": 0, "done": false, "t": 0.0}
 var stats_filter := {
 	"league": "", "month": "", "team": "", "stat": "goals",
-	"tab": "clubs",
+	"tab": "overview", "page": 1, "explore_kind": "clubs",
 	"club_family": "coefficients", "club_metric": "club.uefa_five_year",
 	"player_family": "overall", "player_metric": "player.overall",
-	"scope": "", "scope_id": "", "position": "", "query": "",
-	"sort_desc": true, "focus": {},
+	"scope": "league", "scope_id": "", "position": "", "query": "",
+	"sort_desc": true, "focus": {}, "focus_scroll": false,
+	"overview": {"scope": "league", "scope_id": "", "page": 0},
+	"clubs": {"family": "coefficients", "metric": "club.uefa_five_year",
+		"scope": "league", "scope_id": "", "position": "", "sort_desc": true, "page": 0},
+	"players": {"family": "overall", "metric": "player.overall",
+		"scope": "league", "scope_id": "", "position": "", "sort_desc": true, "page": 0},
+	"explorer": {"scope": "", "scope_id": "", "position": "", "sort_desc": true,
+		"page": 0, "explore_kind": "clubs",
+		"club_family": "coefficients", "club_metric": "club.uefa_five_year",
+		"player_family": "overall", "player_metric": "player.overall"},
 }
 var stats_return := {}
 var report_filter := {"league": "", "interest": false}
@@ -122,3 +135,103 @@ func set_filter(scope: String, key: String, value: Variant) -> void:
 	else:
 		return
 	mark(scope)
+
+
+static func stats_tab_default(tab: String) -> Dictionary:
+	if tab == "overview":
+		return {"scope": StatMetrics.LEAGUE, "scope_id": "", "page": 0}
+	if tab == "explorer":
+		return {"scope": "", "scope_id": "", "position": "", "sort_desc": true,
+			"page": 0, "explore_kind": "clubs",
+			"club_family": "coefficients", "club_metric": "club.uefa_five_year",
+			"player_family": "overall", "player_metric": "player.overall"}
+	if tab == "players":
+		return {"family": "overall", "metric": "player.overall",
+			"scope": StatMetrics.LEAGUE, "scope_id": "", "position": "",
+			"sort_desc": true, "page": 0}
+	return {"family": "coefficients", "metric": "club.uefa_five_year",
+		"scope": StatMetrics.LEAGUE, "scope_id": "", "position": "",
+		"sort_desc": true, "page": 0}
+
+
+static func stats_tab_of(filters: Dictionary, tab: String) -> Dictionary:
+	if not STATS_SUB_TABS.has(tab):
+		return filters
+	var raw: Variant = filters.get(tab)
+	if raw is Dictionary:
+		var found := raw as Dictionary
+		var defaults := stats_tab_default(tab)
+		for key in defaults:
+			if not found.has(key):
+				found[key] = defaults[key]
+		return found
+	var fresh := stats_tab_default(tab)
+	if str(filters.get("tab", "")) == tab:
+		_seed_tab(filters, fresh, tab)
+	filters[tab] = fresh
+	return fresh
+
+
+static func _seed_tab(filters: Dictionary, fresh: Dictionary, tab: String) -> void:
+	if tab == "clubs" or tab == "players":
+		var prefix := "club_" if tab == "clubs" else "player_"
+		if filters.has(prefix + "family"):
+			fresh["family"] = str(filters[prefix + "family"])
+		if filters.has(prefix + "metric"):
+			fresh["metric"] = str(filters[prefix + "metric"])
+	elif tab == "explorer":
+		if filters.has("explore_kind"):
+			fresh["explore_kind"] = str(filters["explore_kind"])
+		for key in ["club_family", "club_metric", "player_family", "player_metric"]:
+			if filters.has(key):
+				fresh[key] = str(filters[key])
+	for key in ["scope", "scope_id", "position", "sort_desc"]:
+		if fresh.has(key) and filters.has(key):
+			fresh[key] = filters[key]
+	if filters.has("page"):
+		fresh["page"] = maxi(int(filters["page"]) - 1, 0)
+
+
+static func stats_project(filters: Dictionary) -> void:
+	var overview := stats_tab_of(filters, "overview")
+	var clubs := stats_tab_of(filters, "clubs")
+	var players := stats_tab_of(filters, "players")
+	var explorer := stats_tab_of(filters, "explorer")
+	filters["club_family"] = str(clubs.get("family", ""))
+	filters["club_metric"] = str(clubs.get("metric", ""))
+	filters["player_family"] = str(players.get("family", ""))
+	filters["player_metric"] = str(players.get("metric", ""))
+	var tab := LeagueStatsTabs.canonical(str(filters.get("tab", "")))
+	if tab == "":
+		tab = "overview"
+	filters["tab"] = tab
+	if tab == "clubs":
+		_project_tab(filters, clubs)
+	elif tab == "players":
+		_project_tab(filters, players)
+	elif tab == "overview":
+		filters["scope"] = str(overview.get("scope", StatMetrics.LEAGUE))
+		filters["scope_id"] = str(overview.get("scope_id", ""))
+		filters["page"] = int(overview.get("page", 0)) + 1
+	elif tab == "explorer":
+		_project_tab(filters, explorer)
+		var kind := str(explorer.get("explore_kind", "clubs"))
+		filters["explore_kind"] = kind
+		if kind == "players":
+			filters["player_family"] = str(explorer.get("player_family", ""))
+			filters["player_metric"] = str(explorer.get("player_metric", ""))
+		else:
+			filters["club_family"] = str(explorer.get("club_family", ""))
+			filters["club_metric"] = str(explorer.get("club_metric", ""))
+
+
+static func _project_tab(filters: Dictionary, state: Dictionary) -> void:
+	for key in STATS_TAB_FIELDS:
+		if key == "family" or key == "metric":
+			continue
+		if not state.has(key):
+			continue
+		if key == "page":
+			filters[key] = int(state[key]) + 1
+		else:
+			filters[key] = state[key]

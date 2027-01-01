@@ -831,3 +831,233 @@ func test_the_interest_marks_read_the_model_snapshot() -> void:
 	assert_eq(screen.starred(), {"ENG-MUN1-P1": true},
 		"the starred players snapshot was not honoured")
 
+
+func _label_width(label: Label) -> float:
+	var font: Font = label.get_theme_font("font")
+	if font == null:
+		return 0.0
+	return font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		label.get_theme_font_size("font_size")).x
+
+
+func _ink_top(label: Label) -> float:
+	return label.position.y
+
+
+func _ink_bottom(label: Label) -> float:
+	var font: Font = label.get_theme_font("font")
+	var px: int = label.get_theme_font_size("font_size")
+	return label.position.y + ChromeRhythm.box_h(font, px)
+
+
+func _long_subplot_item() -> Dictionary:
+	return {"kind": "player", "category": "GOLDEN BOOT", "entity_id": "p-long",
+		"club_id": "ENG-MUN1", "name": "Alexandros Papadopoulos",
+		"fact": "22 goals, 1 clear at the top of the scoring race"}
+
+
+func test_the_strip_resolves_typography_once_for_measure_fit_and_render() -> void:
+	for density in [1.0, 2.0, 2.5]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		_narr_open_sub(DESKTOP, false, [_narr_player_item(), _narr_club_item()])
+		var cap_px: int = UiTypography.size(&"caption")
+		var lab_px: int = UiTypography.size(&"label")
+		var sub := screen.screen._sub
+		assert_eq(sub._eyebrow.get_theme_font_size("font_size"), cap_px,
+			"the eyebrow left the resolved caption size at %s" % density)
+		for i in range(2):
+			assert_eq(sub._cats[i].get_theme_font_size("font_size"), cap_px,
+				"category %d left the resolved caption size at %s" % [i, density])
+			assert_eq(sub._entities[i].get_theme_font_size("font_size"), lab_px,
+				"entity %d left the resolved label size at %s" % [i, density])
+			assert_eq(sub._facts[i].get_theme_font_size("font_size"), lab_px,
+				"fact %d left the resolved label size at %s" % [i, density])
+		if density > 1.0:
+			assert_gt(float(cap_px), 10.0, "a dense caption kept the raw 10 size")
+			assert_gt(float(lab_px), 11.0, "a dense label kept the raw 11 size")
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func test_a_dense_display_shows_the_full_entity_and_fact_without_truncation() -> void:
+	for density in [2.0, 2.5]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		_narr_open_sub(DESKTOP, false, [_narr_player_item(), _narr_club_item()])
+		var sub := screen.screen._sub
+		var strip: Rect2 = screen.screen._geo["subplots"]
+		var lane_end: float = strip.end.x - 12.0
+		assert_eq(sub._entities[0].text, "Haaland",
+			"a dense display truncated the player name at %s" % density)
+		assert_eq(sub._facts[0].text, "— 22 goals, 1 clear at top",
+			"a dense display truncated the player fact at %s" % density)
+		assert_eq(sub._entities[1].text, "Arsenal",
+			"a dense display truncated the club name at %s" % density)
+		assert_eq(sub._facts[1].text, "— manager under pressure",
+			"a dense display truncated the club fact at %s" % density)
+		for i in range(2):
+			var entity := sub._entities[i] as Label
+			var fact := sub._facts[i] as Label
+			var entity_end: float = entity.position.x + _label_width(entity)
+			var fact_end: float = fact.position.x + _label_width(fact)
+			assert_lte(entity_end, lane_end + 0.01,
+				"row %d entity ran past the lane at %s" % [i, density])
+			assert_lte(fact_end, lane_end + 0.01,
+				"row %d fact ran past the lane at %s" % [i, density])
+			assert_gte(fact.position.x, entity_end + 4.0,
+				"row %d left no gap before the em-dash at %s" % [i, density])
+			assert_gte(_ink_top(entity), strip.position.y - 0.01,
+				"row %d entity escaped the strip top at %s" % [i, density])
+			assert_lte(_ink_bottom(entity), strip.end.y + 0.01,
+				"row %d entity escaped the strip bottom at %s" % [i, density])
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func test_the_strip_height_and_row_height_grow_with_display_density() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	var bold := UiTheme.bold()
+	var px1: int = UiTypography.size(&"label")
+	var h1: float = PreMatchSubplots.row_height()
+	assert_eq(h1, maxf(22.0, ceilf(bold.get_height(px1)) + 4.0),
+		"the 1x row height ignored the label line height")
+	assert_eq(PreMatchSubplots.height(DESKTOP, false, [_narr_player_item()]),
+		PreMatchSubplots.ONE_ROW, "a 1x single row lost its 30-unit floor")
+	assert_eq(PreMatchSubplots.height(DESKTOP, false,
+		[_narr_player_item(), _narr_club_item()]), PreMatchSubplots.TWO_ROWS,
+		"a 1x two-row strip lost its 54-unit floor")
+	assert_eq(PreMatchSubplots.height(PHONE, true, [_narr_player_item()]),
+		UiTokens.TAP_H, "a 1x touch row lost its 44-unit tap floor")
+	ChromeDensity.sync(ChromeDensity.BASE, null, 2.5)
+	var px2: int = UiTypography.size(&"label")
+	var h2: float = PreMatchSubplots.row_height()
+	assert_gt(h2, h1, "a dense display kept the 1x row height")
+	assert_eq(h2, maxf(22.0, ceilf(bold.get_height(px2)) + 4.0),
+		"the dense row height ignored the scaled label line height")
+	var one: float = PreMatchSubplots.height(DESKTOP, false, [_narr_player_item()])
+	var two: float = PreMatchSubplots.height(DESKTOP, false,
+		[_narr_player_item(), _narr_club_item()])
+	assert_gte(one, h2 + 2.0 * PreMatchSubplots.PAD_Y - 0.01,
+		"the dense single-row strip is shorter than its scaled row")
+	assert_gte(two, 2.0 * h2 + PreMatchSubplots.ROW_GAP
+		+ 2.0 * PreMatchSubplots.PAD_Y - 0.01,
+		"the dense two-row strip is shorter than its scaled rows")
+	_narr_open_sub(DESKTOP, false, [_narr_player_item(), _narr_club_item()])
+	var sub := screen.screen._sub
+	var strip: Rect2 = screen.screen._geo["subplots"]
+	for i in range(2):
+		var entity := sub._entities[i] as Label
+		var cat := sub._cats[i] as Label
+		for label in [entity, cat]:
+			assert_gte(_ink_top(label as Label), strip.position.y - 0.01,
+				"row %d ink escaped the strip top" % i)
+			assert_lte(_ink_bottom(label as Label), strip.end.y + 0.01,
+				"row %d ink escaped the strip bottom" % i)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func test_a_narrow_touch_strip_shows_the_short_eyebrow_and_keeps_the_full_name() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	_narr_open_sub(SMALL, true, [_narr_player_item()])
+	var geo: Dictionary = screen.screen._geo
+	var strip: Rect2 = geo["subplots"]
+	var sub := screen.screen._sub
+	assert_eq(sub._eyebrow.text, "WATCH", "a narrow phone kept the long eyebrow")
+	assert_eq(float(geo["subplot_h"]), UiTokens.TAP_H,
+		"a narrow touch strip lost its tap floor")
+	assert_eq(sub._entities[0].text, "Haaland",
+		"a narrow phone truncated a name that fits")
+	var cat := sub._cats[0] as Label
+	var eyebrow := sub._eyebrow as Label
+	var eyebrow_end: float = eyebrow.position.x + _label_width(eyebrow)
+	assert_gte(cat.position.x, eyebrow_end + 8.0,
+		"the narrowed eyebrow collided with the category")
+	assert_gte(_label_width(eyebrow), 0.0, "the eyebrow lost its text")
+	var entity := sub._entities[0] as Label
+	assert_lte(entity.position.x + _label_width(entity), strip.end.x - 12.0 + 0.01,
+		"a narrow phone let the name run past the panel")
+	assert_gte(_ink_top(entity), strip.position.y - 0.01,
+		"the touch row ink escaped the strip top")
+	assert_lte(_ink_bottom(entity), strip.end.y + 0.01,
+		"the touch row ink escaped the strip bottom")
+
+
+func test_a_dense_touch_strip_keeps_the_tap_floor_and_full_name() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
+	_narr_open_sub(SMALL, true, [_narr_player_item()])
+	var geo: Dictionary = screen.screen._geo
+	var strip: Rect2 = geo["subplots"]
+	var sub := screen.screen._sub
+	assert_gte(float(geo["subplot_h"]), UiTokens.TAP_H,
+		"a dense touch strip dropped below the tap floor")
+	assert_eq(sub._entities[0].text, "Haaland",
+		"a dense narrow phone truncated a name that fits")
+	var entity := sub._entities[0] as Label
+	assert_lte(entity.position.x + _label_width(entity), strip.end.x - 12.0 + 0.01,
+		"a dense narrow phone let the name run past the panel")
+	assert_gte(_ink_top(entity), strip.position.y - 0.01,
+		"the dense touch row ink escaped the strip top")
+	assert_lte(_ink_bottom(entity), strip.end.y + 0.01,
+		"the dense touch row ink escaped the strip bottom")
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func test_a_long_name_truncates_only_when_the_lane_is_too_narrow() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	_narr_open_sub(DESKTOP, false, [_long_subplot_item()])
+	var wide := screen.screen._sub
+	assert_eq(wide._entities[0].text, "Alexandros Papadopoulos",
+		"a wide desktop truncated a long name that fits")
+	assert_eq(wide._facts[0].text, "— 22 goals, 1 clear at the top of the scoring race",
+		"a wide desktop truncated a long fact that fits")
+	_narr_open_sub(SMALL, true, [_long_subplot_item()])
+	var narrow := screen.screen._sub
+	var strip: Rect2 = screen.screen._geo["subplots"]
+	var lane_end: float = strip.end.x - 12.0
+	var entity := narrow._entities[0] as Label
+	var fact := narrow._facts[0] as Label
+	assert_true(entity.text != "Alexandros Papadopoulos",
+		"a narrow lane kept a long name untruncated")
+	assert_true(entity.text.ends_with("…"), "the truncated name lost its ellipsis")
+	assert_true(entity.text.length() > 2,
+		"the narrow lane collapsed the name to a fragment")
+	assert_true(fact.visible and fact.text.begins_with("— "),
+		"the truncated row lost its fact")
+	var entity_end: float = entity.position.x + _label_width(entity)
+	assert_lte(entity_end, lane_end + 0.01, "the narrow entity ran past the lane")
+	assert_lte(fact.position.x + _label_width(fact), lane_end + 0.01,
+		"the narrow fact ran past the lane")
+	assert_gte(fact.position.x, entity_end + 4.0,
+		"the narrow row left no gap before the em-dash")
+
+
+func _no_fact_long_item() -> Dictionary:
+	return {"kind": "player", "category": "GOLDEN BOOT", "entity_id": "p-long",
+		"club_id": "ENG-MUN1", "name": "Alexandros Papadopoulos-Constantinou",
+		"fact": ""}
+
+
+func test_a_row_without_a_fact_gives_the_entity_the_whole_remaining_lane() -> void:
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		var item := _no_fact_long_item()
+		_narr_open_sub(SMALL, true, [item])
+		var sub := screen.screen._sub
+		var strip: Rect2 = screen.screen._geo["subplots"]
+		var lane_end: float = strip.end.x - 12.0
+		var cat := sub._cats[0] as Label
+		var entity := sub._entities[0] as Label
+		var fact := sub._facts[0] as Label
+		var lab_px: int = UiTypography.size(&"label")
+		var bold: Font = entity.get_theme_font("font")
+		var name := str(item["name"])
+		var x: float = cat.position.x + _label_width(cat) + PreMatchSubplots.CAT_GAP
+		var remaining: float = lane_end - x
+		var natural: float = bold.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, lab_px).x
+		assert_gt(natural,
+			maxf(remaining * PreMatchSubplots.ENTITY_SHARE, PreMatchSubplots.ENTITY_FLOOR),
+			"the no-fact fixture name did not exceed the half-lane cap at %s" % density)
+		assert_eq(entity.text, LeagueColumns.fit_name(name, bold, lab_px, remaining),
+			"a no-fact row did not fit its entity to the whole remaining lane at %s" % density)
+		assert_lte(entity.position.x + _label_width(entity), lane_end + 0.01,
+			"a no-fact entity ran past the lane at %s" % density)
+		assert_false(fact.visible, "a no-fact row drew a fact at %s" % density)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+

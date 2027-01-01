@@ -7,9 +7,9 @@ const CELL_DESIGN_H := 36.0
 const CELL_INSET := 4.0
 const CELL_AIR := 4.0
 const ROW_GAP := 6.0
-const NAME_SIZE := 11
-const LINE_SIZE := 10
-const BADGE_SIZE := 9
+const NAME_SIZE := &"body"
+const LINE_SIZE := &"caption"
+const BADGE_SIZE := &"caption"
 const FLAG_H := 11.0
 const FLAG_GAP := 4.0
 const ITEM_GAP := 6.0
@@ -29,12 +29,12 @@ func build(stack: VBoxContainer, cups: Array, continental: Array, width: float) 
 
 static func cell_height() -> float:
 	return maxf(CELL_MIN_H, ChromeRhythm.stack_pitch(CELL_DESIGN_H, CELL_INSET,
-		UiTheme.bold(), NAME_SIZE, LINE_SIZE, CELL_AIR))
+		UiTypography.font(NAME_SIZE), NAME_SIZE, LINE_SIZE, CELL_AIR))
 
 
 static func _baselines(height: float) -> Array:
-	return ChromeRhythm.stack_baselines(height, CELL_INSET, UiTheme.bold(), NAME_SIZE,
-		LINE_SIZE, CELL_AIR)
+	return ChromeRhythm.stack_baselines(height, CELL_INSET, UiTypography.font(NAME_SIZE),
+		NAME_SIZE, LINE_SIZE, CELL_AIR)
 
 
 static func _row_node(stack: VBoxContainer, width: float, height: float) -> Control:
@@ -54,10 +54,10 @@ static func _cell(row: Control, x: float, width: float, height: float) -> Contro
 	return cell
 
 
-static func _label(cell: Control, text: String, px: int, ink: Color, bold: bool,
+static func _label(cell: Control, text: String, px: Variant, ink: Color, bold: bool,
 		align: int, label_name: String) -> Label:
-	var label := LeaguePodiumBody._label(text, ChromeDensity.read_size(px), ink, bold,
-		align, VERTICAL_ALIGNMENT_CENTER, true)
+	var label := LeaguePodiumBody._label(text, px, ink, bold, align,
+		VERTICAL_ALIGNMENT_CENTER, true)
 	label.name = label_name
 	cell.add_child(label)
 	return label
@@ -76,7 +76,7 @@ static func _flag(cell: Control, index: int, x: float, baseline: float, club_id:
 	if tex == null:
 		return 0.0
 	var box := EntityLabel.flag_box(FLAG_H)
-	var line_h := float(ChromeDensity.read_size(NAME_SIZE))
+	var line_h := float(UiTypography.size(NAME_SIZE))
 	var y := baseline - line_h * 0.5 - box.y * 0.5
 	var w := EntityLabel.flag_at(cell, index, Vector2(x, y), FLAG_H, tex)
 	return w + FLAG_GAP if w > 0.0 else 0.0
@@ -93,7 +93,7 @@ func _cups(stack: VBoxContainer, cups: Array, width: float) -> void:
 	if cups.is_empty():
 		return
 	stack.add_child(LeaguePodiumBody.slot(8.0))
-	stack.add_child(_body.text_slot("DOMESTIC HONOURS", 10, UiChrome.C_DIM, true,
+	stack.add_child(_body.text_slot("DOMESTIC HONOURS", &"caption", UiChrome.C_DIM, true,
 		LeaguePodiumBody.ROW_H))
 	var grid := _grid(width)
 	var cols := int(grid["cols"])
@@ -164,7 +164,8 @@ func _continental(stack: VBoxContainer, honours: Array, width: float) -> void:
 	if honours.is_empty():
 		return
 	stack.add_child(LeaguePodiumBody.slot(10.0))
-	stack.add_child(_body.text_slot("CONTINENTAL HONOURS", 10, UiChrome.C_DIM, true, 20.0))
+	stack.add_child(_body.text_slot("CONTINENTAL HONOURS", &"caption", UiChrome.C_DIM, true,
+		20.0))
 	stack.add_child(LeaguePodiumBody.rule())
 	var grid := _grid(width)
 	var cols := int(grid["cols"])

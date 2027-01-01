@@ -439,6 +439,25 @@ func test_a_cup_round_left_unpaid_is_reported() -> void:
 	assert_true(_ids(after).has("C-PRIZE-01"), "an unpaid cup round was not reported")
 
 
+func test_a_finished_but_unsettled_cup_round_is_green_on_the_month_scan() -> void:
+	var season = _fresh("prize_cup_unsettled")
+	var home := _club(0)
+	var away := _club(1)
+	PLDatabase.execute("INSERT OR REPLACE INTO cup_round (competition_id, round_id, position, "
+		+ "status) VALUES ('FAC', 'R1', 1, 'complete');")
+	PLDatabase.execute("INSERT OR REPLACE INTO cup_round (competition_id, round_id, position, "
+		+ "status) VALUES ('FAC', 'F', 2, 'open');")
+	PLDatabase.execute("INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, "
+		+ "home_club_id, away_club_id) VALUES ('FAC', 'R1', 0, ?, ?);", [home, away])
+	var month := MarketConstraints.scan("month")
+	assert_true(bool(month.get("ok", false)),
+		"an unsettled completed cup round breached the month scan: %s"
+		% JSON.stringify(month.get("breaches", [])))
+	var world := MarketConstraints.scan("world")
+	assert_true(_ids(world).has("C-PRIZE-01"),
+		"the world scan skipped the unsettled cup round's unpaid clubs")
+
+
 func test_a_cup_final_with_no_champion_and_split_days_is_reported() -> void:
 	var season = _fresh("prize_cup_final")
 	var home := _club(0)
@@ -584,3 +603,18 @@ func test_breaches_are_capped_and_deduplicated() -> void:
 	assert_eq(MarketConstraints.breaches().size(), MarketConstraints.CAP,
 		"the breach log must cap at %d" % MarketConstraints.CAP)
 	MarketConstraints.clear()
+
+
+func test_the_world_obligation_scan_reads_a_positive_option_fee() -> void:
+	var season = _fresh("option fee oracle")
+	var deal := _sign(season, 10_000_001, 3)
+	assert_true(deal != "", "the option fee deal did not sign")
+	PLDatabase.execute("UPDATE deal SET kind = 'loan_option' WHERE id = ?;", [deal])
+	var clean := ConstraintLoan._obligation()
+	assert_eq(clean, [], "a positive option fee was misread as zero: %s"
+		% JSON.stringify(clean))
+	PLDatabase.execute("UPDATE deal SET fee = 0 WHERE id = ?;", [deal])
+	var caught := ConstraintLoan._obligation()
+	assert_true(_ids({"breaches": caught}).has("C-OBLIG-04"),
+		"a zero option fee was not caught")
+	assert_eq(season == null, false, "the season was not restored")

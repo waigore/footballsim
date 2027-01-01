@@ -86,6 +86,24 @@ paths = [
 ]
 
 [[e2e]]
+name = "god-actions"
+script = "tools/e2e/god_actions_e2e.gd"
+tier = "tier2"
+budget_seconds = 900
+paths = [
+  "scenes/**",
+  "scripts/main.gd",
+  "scripts/ui/**",
+  "scripts/data/**",
+  "scripts/sim/league/**",
+  "scripts/sim/market/**",
+  "scripts/sim/jobs/**",
+  "tools/e2e/god_actions_e2e.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
+]
+
+[[e2e]]
 name = "custom-competitions"
 script = "tools/e2e/custom_competitions_e2e.gd"
 tier = "tier2"

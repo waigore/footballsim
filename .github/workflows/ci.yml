@@ -219,6 +219,7 @@ jobs:
           python tools/lint/lint_scroll_pad.py --self-test
           python tools/lint/lint_bottom_band.py --self-test
           python tools/lint/lint_typography.py --self-test
+          python tools/lint/lint_action_metadata.py --self-test
           python tools/lint/lint_layout_scaling.py --self-test
           python tools/constraints/run_constraints_lint.py --self-test
           python tools/ci/issue_close_guard.py --self-test
@@ -257,6 +258,7 @@ jobs:
           run_bg sticky-heads python tools/lint/lint_sticky_heads.py
           run_bg scroll-pad python tools/lint/lint_scroll_pad.py
           run_bg bottom-band python tools/lint/lint_bottom_band.py
+          run_bg action-metadata python tools/lint/lint_action_metadata.py
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             git fetch --no-tags origin "${{ github.base_ref }}"
             run_bg constraints python tools/constraints/run_constraints_lint.py --base "origin/${{ github.base_ref }}"
@@ -811,15 +813,16 @@ jobs:
           godot --headless --path . --script res://tools/e2e/ui_playtest.gd \
             -- --viewport=phone_portrait --screens="${AFFECTED}" --diff-local
 
-      - name: Upload UX audit artifacts
-        if: always() && needs.changes.outputs.ui == 'true'
+      - name: Upload UX layout audit failures
+        if: failure() && !cancelled() && needs.changes.outputs.ui == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: ux-vlm-shots
+          name: ux-vlm-layout-failures
           path: |
-            shots/ux_vlm/
-            .gd-tools/layout-audit*.json
+            .gd-tools/layout-audit.json
+            .gd-tools/layout-audit-phone_portrait.json
             .gd-tools/layout-audit-crops/
+            .gd-tools/ui-playtest-failures.json
           if-no-files-found: ignore
 
   push-main-alert:

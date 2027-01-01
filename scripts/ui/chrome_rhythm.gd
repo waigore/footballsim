@@ -82,10 +82,12 @@ static func row_baseline(row_h: float, font: Font, size: Variant,
 		surface: StringName = &"chrome") -> float:
 	var asc := ascent(font, size, surface)
 	var desc := descent(font, size, surface)
-	var ceiling := row_h - desc
-	var low := minf(asc + INSET_Y, ceiling)
-	var high := maxf(ceiling - INSET_Y, low)
-	return clampf(row_h * 0.5 + (asc - desc) * 0.5, low, high)
+	var centered := row_h * 0.5 + (asc - desc) * 0.5
+	var low := asc + INSET_Y
+	var high := row_h - desc - INSET_Y
+	if high < low:
+		return centered
+	return clampf(centered, low, high)
 
 
 static func stack_baselines(row_h: float, inset: float, font: Font, top_size: Variant,

@@ -60,8 +60,8 @@ static func layout(vp: Vector2, story: Dictionary, top: float) -> Dictionary:
 		"lines": lines}, "height": height, "next_y": top + height}
 
 
-static func top_y(shift := 0.0) -> float:
-	return ReportChrome.date_y() + shift \
+static func top_y(shift := 0.0, head_role: StringName = ReportChrome.HEAD_SIZE) -> float:
+	return ReportChrome.date_y(head_role) + shift \
 		+ ChromeRhythm.descent(UiTheme.bold(), ReportChrome.DATE_SIZE) + GAP
 
 

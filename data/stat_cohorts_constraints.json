@@ -3,21 +3,21 @@
   "predicates": [
     {
       "id": "C-STAT-01",
-      "text": "Every percentile, reading, distribution or leaderboard call performs zero writes to SQLite, LeagueSave, SeasonArchive or save files: PLDatabase.write_stamp and db_epoch are unchanged, no PLDatabase.execute runs, and the database and save bytes are identical before and after.",
+      "text": "Every percentile, reading, distribution or leaderboard call performs zero writes to SQLite, LeagueSave, SeasonArchive or save files: PLDatabase.write_stamp and db_epoch are unchanged, no PLDatabase.execute runs, and the database and save bytes are identical before and after. The same zero-write rule covers every curated stat hub query and best XI call.",
       "tiers": ["A"],
       "scope": "reads",
       "owner": "stat-cohorts"
     },
     {
       "id": "C-STAT-02",
-      "text": "For every cohort and metric, percentile equals round(100 * (count_worse + 0.5 * count_equal) / N) with count_worse on the metric's worse side (-1 when N <= 1), ties share percentile and rank, rank = count_better + 1, ordering is monotonic in the metric direction, and leaderboard tie-break is name then id.",
+      "text": "For every cohort and metric, percentile equals round(100 * (count_worse + 0.5 * count_equal) / N) with count_worse on the metric's worse side (-1 when N <= 1), ties share percentile and rank, rank = count_better + 1, ordering is monotonic in the metric direction, and leaderboard tie-break is name then id; binary-search percentile and rank match the linear tie-safe reference bit-for-bit, and paginated leaderboard slices partition the full filtered leaderboard exactly with at most 50 rows per page and focus index/page reported.",
       "tiers": ["A", "B"],
       "scope": "percentiles",
       "owner": "stat-cohorts"
     },
     {
       "id": "C-STAT-03",
-      "text": "Every metric value equals its underlying simulation accessor: club_finance fields, MarketFinance.annual_wages, MarketFFPMeasure.headroom, DevelopmentView.grades / club_academy, LeagueUefaCoefficients club five-season, five-year and seeding value, conmebol_club_ranking / afc_club_order order, LeagueLedger.table / table_row season values, player columns and subs, MarketValuation.value / weekly_wage, MarketContracts active wage, PlayerForm.average, and league_player_stat / player_season_archive / season_stat / career_stat.",
+      "text": "Every metric value equals its underlying simulation accessor: club_finance fields, MarketFinance.annual_wages, MarketFFPMeasure.headroom, DevelopmentView.grades / club_academy, LeagueUefaCoefficients club five-season, five-year and seeding value, conmebol_club_ranking / afc_club_order order, LeagueLedger.table / table_row season values, player columns and subs, MarketValuation.value / weekly_wage, MarketContracts active wage, PlayerForm.average, and league_player_stat / player_season_archive / season_stat / career_stat. The same accessor rule covers club transfer spend, transfer income and net spend from club_ledger fee rows, wage versus position, club clean sheets and win/unbeaten streaks from league_fixture, player season and career goal contributions and keeper-only clean sheets from league_player_stat and player_season_archive, and visible overall change from player_development and player_development_history.",
       "tiers": ["A"],
       "scope": "values",
       "owner": "stat-cohorts"
@@ -31,7 +31,7 @@
     },
     {
       "id": "C-STAT-05",
-      "text": "Cache coherence and batch reads: repeated reads within one (db_epoch, write_stamp) return identical results with zero new SQL; changing either invalidates every cached cohort; each distribution is a bounded set of batch queries (no query per entity); World player cohorts are only built on request.",
+      "text": "Cache coherence and batch reads: repeated reads within one (db_epoch, write_stamp) return identical results with zero new SQL; changing either invalidates every cached cohort and cached sorted leaderboard rows; each distribution and leaderboard partition is built once per epoch and page turns or search filters issue zero new SQL; each distribution is a bounded set of batch queries (no query per entity); World player cohorts are only built on request. The same cache rules cover every curated stat hub query and overview snapshot: repeated calls and page turns run zero new SQL.",
       "tiers": ["A"],
       "scope": "cache",
       "owner": "stat-cohorts"
@@ -48,6 +48,20 @@
       "text": "Average exactness and safety: squad_average is the exact arithmetic mean over every senior and academy player with that club_id; league_average is the exact arithmetic mean over every senior and academy player at clubs with that competition_id whose rules.kind is league; keeper axes average only role = 'GK' players; free agents, unknown clubs/competitions and non-league competitions return {}; every average is in [0, 99].",
       "tiers": ["A", "B"],
       "scope": "average",
+      "owner": "stat-cohorts"
+    },
+    {
+      "id": "C-STAT-08",
+      "text": "Goalkeeper clean-sheet accounting: clean_sheets is a non-negative integer bounded by appearances and only goalkeepers can hold clean sheets; the sum of a club's goalkeeper clean sheets never exceeds its completed non-abandoned shutouts in that competition (at most one keeper credited per shutout, with red cards, substitutions, abandoned or forfeit matches and friendlies never crediting); season rollover archiving preserves stored totals verbatim; legacy saves without the column migrate with existing rows defaulting to 0.",
+      "tiers": ["A", "B"],
+      "scope": "clean_sheets",
+      "owner": "stat-cohorts"
+    },
+    {
+      "id": "C-STAT-09",
+      "text": "Curated stat hub boards and Best XI: U21 Wonderkids rank strictly by visible overall rating and never read or emit hidden potential or ceiling fields (potential-perturbation invariant); Best XI fills the fixed 4-3-3 slots with at most 11 distinct in-scope players under active-season and pre-season rules without exposing potential; net spend equals transfer spend minus transfer income; wage-versus-position equals domestic wage rank minus table position and is omitted at 0 played; win streak never exceeds unbeaten streak and unbeaten streak never exceeds matches played.",
+      "tiers": ["A", "B"],
+      "scope": "curated",
       "owner": "stat-cohorts"
     }
   ]

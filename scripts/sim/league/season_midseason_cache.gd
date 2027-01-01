@@ -143,9 +143,7 @@ func _build_club(club_id: String) -> void:
 	var miss := PoissonModel.short_missing(count)
 	var short_f := Vector2(pow(PoissonModel.SHORT_OWN, miss),
 		pow(PoissonModel.SHORT_OPP, miss))
-	var lineup: Array = []
-	for raw in raws:
-		lineup.append(_lineup_entry(raw as Array))
+	var lineup: Array = _lineup_entries(raws)
 	var eff := PoissonModel.effective(metrics["strength"])
 	var comp: String = str(info[5]) if info.size() > 5 else ""
 	if comp == "":
@@ -245,6 +243,15 @@ func _squad_metrics(raws: Array, outfield: int) -> Dictionary:
 		"gk_id": gk_id,
 		"strength": {"attack": attack_num / maxf(attack_w, 0.01), "midfield": midfield,
 			"defence": def_num / maxf(def_w, 0.01)}}
+
+
+func _lineup_entries(raws: Array) -> Array:
+	var out: Array = []
+	for i in range(raws.size()):
+		var entry := _lineup_entry(raws[i] as Array)
+		entry["number"] = i + 1
+		out.append(entry)
+	return out
 
 
 func _lineup_entry(arr: Array) -> Dictionary:

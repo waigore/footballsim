@@ -207,6 +207,29 @@ func test_global_search_empty_note_and_rule_use_panel_local_coordinates() -> voi
 			"the divider lost its panel inset at %s" % profile["name"])
 
 
+func test_compact_rows_keep_symmetric_baseline_inset_at_every_density() -> void:
+	for profile in PROFILES:
+		_sync(profile)
+		for role in [&"caption", &"meta", &"body", &"label", &"section"]:
+			var font := UiTypography.font(role)
+			var box := ChromeRhythm.box_h(font, role)
+			for row_h in [box * 0.25, box * 0.5, box]:
+				var base: float = ChromeRhythm.row_baseline(float(row_h), font, role)
+				var above: float = base - ChromeRhythm.ascent(font, role)
+				var below: float = float(row_h) - (base + ChromeRhythm.descent(font, role))
+				assert_almost_eq(above, below, 0.01,
+					"a compact row baseline pinned ink to one edge at %s" % profile["name"])
+			var fitted: float = box + ChromeRhythm.INSET_Y * 2.0
+			var fitted_base: float = ChromeRhythm.row_baseline(fitted, font, role)
+			var fitted_above: float = fitted_base - ChromeRhythm.ascent(font, role)
+			var fitted_below: float = fitted - (fitted_base \
+				+ ChromeRhythm.descent(font, role))
+			assert_almost_eq(fitted_above, ChromeRhythm.INSET_Y, 0.01,
+				"a fitted row lost its top inset at %s" % profile["name"])
+			assert_almost_eq(fitted_below, ChromeRhythm.INSET_Y, 0.01,
+				"a fitted row lost its bottom inset at %s" % profile["name"])
+
+
 func test_market_field_and_outcome_body_use_the_shared_rhythm() -> void:
 	for profile in PROFILES:
 		_sync(profile)
@@ -2223,3 +2246,65 @@ func test_market_grid_rows_keep_cells_and_touch_floors() -> void:
 						"a strip verb ran past the margin %s" % tag)
 					assert_gte(br.size.y, 44.0, "a strip verb is under 44 %s" % tag)
 	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func test_outcome_route_names_clear_the_centre_arrow() -> void:
+	for profile in PROFILES:
+		_sync(profile)
+		var touch := bool(profile["touch"])
+		var tag := str(profile["name"])
+		var pad := MarketBoardLayout.PAD_X
+		var card := Rect2(24.0, 80.0, 520.0,
+			MarketBoardLayout.outcome_height(true, touch, 44.0))
+		var route := Rect2(card.position.x + pad, card.position.y + 12.0,
+			card.size.x - pad * 2.0, MarketBoardLayout.outcome_route_h(touch))
+		var metrics := Rect2(card.position.x + pad, route.end.y + 2.0,
+			card.size.x - pad * 2.0, MarketBoardLayout.outcome_metrics_h(touch))
+		var panel := MarketBoardOutcome.make_outcome(focus, 0)
+		MarketBoardOutcome.outcome_at(panel, card, {"sold": true,
+			"seller_name": "A Very Long Selling Club Name ".repeat(4),
+			"buyer_name": "Another Very Long Buying Club Name ".repeat(4),
+			"seller_flag": EntityLabel.flag("ENG"), "buyer_flag": EntityLabel.flag("ESP"),
+			"metrics": "ASK £123.4M   FEE £123.4M", "delta": "−£0.6M (−3%)",
+			"route_rect": route, "metrics_rect": metrics})
+		var route_font: Font = UiTypography.font(MarketBoardLayout.ROUTE_SIZE)
+		var seller := panel.get_node("Seller") as Label
+		var buyer := panel.get_node("Buyer") as Label
+		var arrow := panel.get_node("Arrow") as Label
+		var seller_box := _glyph_box(seller, route_font, MarketBoardLayout.ROUTE_SIZE)
+		var buyer_box := _glyph_box(buyer, route_font, MarketBoardLayout.ROUTE_SIZE)
+		var arrow_box := _glyph_box(arrow, route_font, MarketBoardLayout.ROUTE_SIZE)
+		assert_lte(seller_box.end.x, arrow_box.position.x - MarketBoardLayout.FLAG_GAP + 0.01,
+			"the seller name crowded the centre arrow at %s" % tag)
+		assert_gte(buyer_box.position.x, arrow_box.end.x + MarketBoardLayout.FLAG_GAP - 0.01,
+			"the buyer name crowded the centre arrow at %s" % tag)
+
+
+func test_title_text_rows_place_flags_with_the_heading_helper() -> void:
+	_sync(PROFILES[0])
+	var flag := EntityLabel.flag("ENG")
+	assert_not_null(flag, "ENG lost its flag")
+	var role := &"subhead"
+	var px: float = float(UiTypography.size(role))
+	var holder := Control.new()
+	add_child(holder)
+	var label := WikiText.label(holder, "title", role, true, UiTheme.color(&"text"))
+	var rect := Rect2(14.0, 8.0, 360.0, 24.0)
+	MarketBoardChrome.text_at(label, rect, "title",
+		{"text": "Premier League title race", "flag": flag}, false)
+	var base: float = maxf(16.0, UiTypography.font(role).get_ascent(int(px)))
+	var moved := label.get_parent() as Control
+	var icon := moved.get_node_or_null("Flag0") as TextureRect
+	assert_not_null(icon, "the job sheet title row lost its club flag")
+	assert_almost_eq(icon.size.y, EntityLabel.heading_flag_size(px).y, 0.01,
+		"the title row flag ignored the heading helper sizing")
+	assert_almost_eq(icon.position.x + icon.size.x + 8.0, label.position.x, 0.01,
+		"the title row flag lost its 8-unit heading gap")
+	assert_almost_eq(icon.position.y + icon.size.y * 0.5,
+		rect.position.y + base - UiTypography.font(role).get_ascent(int(px)) * 0.5, 0.01,
+		"the title row flag left the heading cap box")
+	MarketBoardChrome.text_at(label, rect, "title", {"text": "No flag row"}, false)
+	var stale := moved.get_node_or_null("Flag0") as TextureRect
+	assert_true(stale == null or not stale.visible,
+		"a title row without a club kept a stale flag")
+	holder.queue_free()

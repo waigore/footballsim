@@ -1292,6 +1292,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 	var audit_baseline := ""
 	var audit_diff_local := false
 	var audit_json := ""
+	var _restore_prefs := ""
 	var audit_crops_dir := ".gd-tools/layout-audit-crops"
 	var _crops: UiRobotAuditCrop = null
 	var _baseline_keys: Dictionary = {}
@@ -1696,12 +1697,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			scene.prematch.close()
 		await _maybe("new-league", _new_league)
 		await _maybe("league-placement", _league_placement)
-		var comps: Array = ["PL"]
-		var want_conmebol := _needed("league-conmebol")
-		if want_conmebol:
-			comps = ["PL", "BSA"]
 		var season := LeagueSeason.create("Catalogue Season", "generated", "fixture_days", SEED,
-			comps, false, [], true, want_conmebol)
+			["PL", "BSA"], false, [], true, true)
 		if season == null:
 			print("SKIP season sheets (no season)")
 			return
@@ -1883,13 +1880,19 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _maybe("league-afc", func() -> void:
 			LeaguePanelDoors.nav(league.screen, "afc")
 			await _frames(3)
+			var reason = league.screen.get_meta("reason_layer", null)
+			if reason != null:
+				reason._process(0.3)
 			await _catalogue_shot("league-afc"))
 		await _maybe("league-afc-stage", func() -> void:
 			TestAfcMint.until(season, LeagueAfc.ELITE, LeagueAfc.LEAGUE_STAGE)
 			TestAfcMint.play_open(season, LeagueAfc.LEAGUE_STAGE)
 			LeagueAfcActions.open(league.screen)
-			LeagueAfcActions.open_stage(league.screen, LeagueAfc.ELITE)
+			LeagueContinentalDoors.open_stage_region(league.screen, LeagueAfc.ELITE, "afc:")
 			await _frames(3)
+			var reason = league.screen.get_meta("reason_layer", null)
+			if reason != null:
+				reason._process(0.3)
 			await _catalogue_shot("league-afc-stage"))
 		league.close()
 		await _frames(2)
@@ -1997,9 +2000,9 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 				_scroll_wiki_section("TEMPERAMENT")
 				await _frames(3)
 			"encyclopedia-player-simplified":
-				await _subpose_player("SIMPLIFIED")
+				_restore_prefs = await _subpose_player("SIMPLIFIED")
 			"encyclopedia-player-full":
-				await _subpose_player("FULL")
+				_restore_prefs = await _subpose_player("FULL")
 			"encyclopedia-drawer":
 				scene.wiki_host.open_page(WikiModel.TEAM, AUDIT_CLUB)
 				await _frames(4)
@@ -2010,15 +2013,18 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			_:
 				return
 		await _audit_screen_geometry(sub_id, parent_id)
+		if _restore_prefs != "":
+			Prefs.save_attrs(_restore_prefs)
+			_restore_prefs = ""
 
-	func _subpose_player(mode: String) -> void:
+	func _subpose_player(mode: String) -> String:
 		var previous := Prefs.load_attrs()
 		Prefs.save_attrs(mode)
 		scene.wiki_host.open_page(WikiModel.PLAYER, TestSquad.id_of(AUDIT_CLUB, AUDIT_PLAYER))
 		await _frames(4)
 		_scroll_wiki_section("ATTRIBUTES")
 		await _frames(3)
-		Prefs.save_attrs(previous)
+		return previous
 
 	func _scroll_wiki_section(section: String) -> void:
 		var screen = scene.wiki_host.screen

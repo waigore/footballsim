@@ -30,7 +30,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeasonCore.create("_lineup_pristine", "generated", "fixture_days", SEED,
+	var built := TestWorldCache.open("_lineup_pristine", "generated", "fixture_days", SEED,
 		[COMP], false)
 	assert_not_null(built, "the lineup pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -38,7 +38,7 @@ func before_all() -> void:
 	pristine_ready = true
 	PLDatabase.cache_dir = SUB_CACHE_DIR
 	TestScratch.save_dir = SUB_SAVE_DIR
-	var sub := LeagueSeasonCore.create("_sub_pristine", "generated", "fixture_days", SUB_SEED,
+	var sub := TestWorldCache.open("_sub_pristine", "generated", "fixture_days", SUB_SEED,
 		[COMP], false)
 	assert_not_null(sub, "the substitutions pristine season was not created")
 	TestSeasonMint.snapshot(sub, SUB_SAVE_DIR)
@@ -1354,7 +1354,7 @@ func _sub_probe(name: String) -> void:
 
 
 func test_the_matchday_bench_keeps_the_five_non_eu_sheet_cap() -> void:
-	var current := LeagueSeasonCore.create("_greek_bench_pristine", "generated", "fixture_days",
+	var current := TestWorldCache.open("_greek_bench_pristine", "generated", "fixture_days",
 		SEED, ["GSL", "GSL2"], false)
 	assert_not_null(current, "the Greek bench season was not created")
 	opened.append(current)

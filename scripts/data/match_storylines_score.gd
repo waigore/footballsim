@@ -5,7 +5,6 @@ extends RefCounted
 const PRESSURE_FLOOR := 0.60
 const LATE_MINUTE := 85
 const STREAK_MIN := 5
-const UPSET_REP_GAP := 100
 const TITLE_GAP := 3
 const TOP_PLACES := 4
 
@@ -48,28 +47,45 @@ static func tie_legs(fixture: Dictionary, ctx: Dictionary) -> Dictionary:
 
 
 static func pre(fixture: Dictionary, ctx: Dictionary) -> Dictionary:
+	var story_signal := _pre_signal(fixture, ctx)
+	if story_signal.is_empty():
+		return {}
+	return _weighted(story_signal, fixture, ctx, "pre")
+
+
+static func post(fixture: Dictionary, events: Array, ctx: Dictionary) -> Dictionary:
+	var story_signal := _post_signal(fixture, events, ctx)
+	if story_signal.is_empty():
+		return {}
+	return _weighted(story_signal, fixture, ctx, "post")
+
+
+static func _weighted(story_signal: Dictionary, fixture: Dictionary, ctx: Dictionary,
+		phase: String) -> Dictionary:
+	var out: Dictionary = story_signal.duplicate()
+	var score := MatchStorylinesRank.score(fixture, out, ctx, phase)
+	out["headline_score"] = score
+	out["weight"] = score
+	return out
+
+
+static func _pre_signal(fixture: Dictionary, ctx: Dictionary) -> Dictionary:
 	if str(fixture.get("status", "")) == "played" or not competitive(fixture):
 		return {}
 	var cid := str(fixture.get("competition_id", ""))
 	var stage := str(fixture.get("stage", ""))
 	var home := str(fixture.get("home_club_id", ""))
 	var away := str(fixture.get("away_club_id", ""))
-	var kind := CompetitionRules.kind(cid)
-	var knockout := (CompetitionRules.is_cup(cid) or kind == "continental") \
-		and stage != "" and stage != CompetitionRules.LEAGUE_STAGE
-	if knockout:
+	if CompetitionRules.is_knockout_tie(cid, stage):
 		var tie := tie_legs(fixture, ctx)
 		if stage == "F":
-			return {"tag": "FINAL", "weight": 100.0, "facts": tie}
+			return {"tag": "FINAL", "facts": tie}
 		if stage == "SF":
-			return {"tag": "SEMI-FINAL", "weight": 95.0, "facts": tie}
-		var clubs: Dictionary = (ctx.get("clubs", {}) as Dictionary)
-		var ht := int((clubs.get(home, {}) as Dictionary).get("tier", 0))
-		var at := int((clubs.get(away, {}) as Dictionary).get("tier", 0))
-		if ht > 0 and at > 0 and ht > at:
-			return {"tag": "GIANT-KILLING", "weight": 50.0 + float(ht - at) * 2.0,
-				"facts": {"home_tier": ht, "away_tier": at}}
-		return {"tag": "KNOCKOUT", "weight": 90.0, "facts": tie}
+			return {"tag": "SEMI-FINAL", "facts": tie}
+		var mismatch := MatchStorylinesMismatch.pre(fixture, ctx)
+		if not mismatch.is_empty():
+			return {"tag": "GIANT-KILLING", "facts": mismatch}
+		return {"tag": "KNOCKOUT", "facts": tie}
 	var rules: Dictionary = (ctx.get("rules_by", {}) as Dictionary).get(cid, {})
 	var table: Dictionary = (ctx.get("tables", {}) as Dictionary).get(cid, {})
 	var by_club: Dictionary = table.get("by_club", {})
@@ -83,6 +99,7 @@ static func pre(fixture: Dictionary, ctx: Dictionary) -> Dictionary:
 		var places := {
 			"home_place": "%d%s" % [hp, _suffix(hp)],
 			"away_place": "%d%s" % [ap, _suffix(ap)],
+			"home_pos": hp, "away_pos": ap,
 		}
 		if hp <= 2 and ap <= 2 and gap <= TITLE_GAP:
 			var facts := places.duplicate()
@@ -122,7 +139,7 @@ static func pre(fixture: Dictionary, ctx: Dictionary) -> Dictionary:
 	return {}
 
 
-static func post(fixture: Dictionary, events: Array, ctx: Dictionary) -> Dictionary:
+static func _post_signal(fixture: Dictionary, events: Array, ctx: Dictionary) -> Dictionary:
 	if not played_competitive(fixture):
 		return {}
 	var cid := str(fixture.get("competition_id", ""))
@@ -203,23 +220,14 @@ static func _post_drama(fixture: Dictionary, events: Array, ctx: Dictionary,
 	var hg := int(fixture.get("home_goals", 0))
 	var ag := int(fixture.get("away_goals", 0))
 	var winner := home if hg > ag else (away if ag > hg else "")
-	var loser := away if hg > ag else (home if ag > hg else "")
 	if int(fixture.get("pens_home", -1)) >= 0:
 		return {"tag": "SHOOTOUT", "weight": 100.0, "facts": base}
 	if int(fixture.get("extra_time", 0)) == 1:
 		return {"tag": "EXTRA TIME", "weight": 95.0, "facts": base}
-	var reps: Dictionary = ctx.get("reps", {})
-	var clubs: Dictionary = ctx.get("clubs", {})
 	if winner != "":
-		var wrep := int(reps.get(winner, 0))
-		var lrep := int(reps.get(loser, 0))
-		var wt := int((clubs.get(winner, {}) as Dictionary).get("tier", 0))
-		var lt := int((clubs.get(loser, {}) as Dictionary).get("tier", 0))
-		var tier_gap := wt > 0 and lt > 0 and wt > lt
-		if lrep - wrep >= UPSET_REP_GAP or tier_gap:
-			var facts := base.duplicate()
-			facts["gap"] = maxi(lrep - wrep, (wt - lt) * 50 if tier_gap else 0)
-			return {"tag": "UPSET", "weight": 80.0 + float(int(facts["gap"])), "facts": facts}
+		var upset := MatchStorylinesMismatch.post(fixture, ctx, base)
+		if not upset.is_empty():
+			return {"tag": "UPSET", "facts": upset}
 		var decisive := _decisive_goal(flow, winner, home)
 		if not decisive.is_empty() and int(decisive.get("minute", 0)) >= LATE_MINUTE:
 			var facts2 := base.duplicate()
