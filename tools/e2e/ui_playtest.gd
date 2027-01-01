@@ -155,6 +155,8 @@ func _run() -> void:
 		failures.append(UiRobotAudit.make_finding(
 			"wall-budget", "wall_budget", "total",
 			"elapsed %.1fs exceeded budget %.1fs" % [elapsed, wall_budget_sec]))
+	for f in failures:
+		UiRobotAuditReport.finish_playtest(f)
 
 	if scene != null and is_instance_valid(scene):
 		scene.queue_free()
@@ -164,10 +166,9 @@ func _run() -> void:
 		_write_failures(failures)
 		printerr("UI_ROBOT FAIL count=%d visited=%d/%d wall=%.1fs" % [
 			failures.size(), all_visited.size(), cat["ids"].size(), elapsed])
-		for f in failures.slice(0, 20):
-			printerr("  [%s] %s (%s) %s: %s" % [
-				str(f.get("viewport", "")), str(f.get("screen_id", "")),
-				str(f.get("rule", "")), str(f.get("locator", "")), str(f.get("detail", ""))])
+		for f in failures:
+			for line in UiRobotAuditReport.console_lines(f):
+				printerr(line)
 		quit(1)
 		return
 

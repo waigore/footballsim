@@ -575,3 +575,55 @@ func test_a_promoted_player_can_then_be_sold() -> void:
 	})
 	assert_true(bool(verdict.get("ok", false)), "a promoted player is still refused: %s"
 		% str(verdict.get("code", "")))
+
+
+func test_mixed_position_callups_keep_running_counts_fresh() -> void:
+	var season := _fresh("Academy Mixed Groups")
+	var club := _club()
+	_home(club, {"GK": 2, "DEF": 4, "MID": 4, "ATT": 3}, 70)
+	var ids := _academy_ids(club)
+	assert_gte(ids.size(), 2, "the probe club needs two academy players")
+	_tune(str(ids[0]), 19, 66, "CB")
+	_tune(str(ids[1]), 19, 66, "ST")
+	var promoted := AcademyPromotion.run_ai_month(season.save, DATE)
+	assert_true(bool(promoted.get("ok", false)), "the AI month refused")
+	var records := _club_records(promoted, club)
+	assert_eq(records.size(), 2,
+		"the mixed-position shortages promoted %d players" % records.size())
+	var first: Dictionary = records[0]
+	var second: Dictionary = records[1]
+	assert_true(str(first.get("group", "")) != str(second.get("group", "")),
+		"the probe promoted two players from the same position group")
+	assert_eq(int(second.get("senior_count_before", 0)),
+		int(first.get("senior_count_before", 0)) + 1,
+		"the second call-up did not read the incremented senior count")
+	assert_true(bool(DevelopmentConstraints.scan("promote", {
+		"records": promoted.get("records", []),
+		"trigger": "monthly",
+		"cap": AcademyPromotion.AI_MONTH_CAP,
+	}).get("ok", false)), "the mixed-position promotion records tripped the oracle")
+
+
+func test_the_promote_scan_checks_each_group_depth_on_its_own() -> void:
+	var clean := DevelopmentConstraints.scan("promote", {
+		"trigger": "monthly",
+		"cap": 3,
+		"records": [
+			_ai_record("P-clean-1", "DEF", 5, 18),
+			_ai_record("P-clean-2", "ATT", 3, 19),
+			_ai_record("P-clean-3", "DEF", 6, 20),
+		],
+	})
+	assert_true(bool(clean.get("ok", false)),
+		"mixed-position clean records tripped the oracle: %s" % JSON.stringify(clean))
+	var stale := DevelopmentConstraints.scan("promote", {
+		"trigger": "monthly",
+		"cap": 3,
+		"records": [
+			_ai_record("P-stale-1", "DEF", 5, 18),
+			_ai_record("P-stale-2", "ATT", 3, 19),
+			_ai_record("P-stale-3", "DEF", 5, 20),
+		],
+	})
+	assert_true(_breach_ids(stale).has("C-DEV-11"),
+		"a stale non-adjacent group depth was not reported: %s" % JSON.stringify(stale))
