@@ -73,7 +73,7 @@ static func team_strength(team: Dictionary, lineup: Array = []) -> Dictionary:
 	var mid_n := 0
 	var def_num := 0.0
 	var def_w := 0.0
-	var source: Array = lineup if not lineup.is_empty() else team["starters"]
+	var source: Array = lineup if not lineup.is_empty() else team.get("starters", [])
 	for pd in source:
 		var role := str(pd["role"])
 		var sho := float(pd["sho"])
