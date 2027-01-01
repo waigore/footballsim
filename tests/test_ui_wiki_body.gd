@@ -1572,14 +1572,14 @@ func test_section_header_action_fits_desktop_and_collapses_on_a_phone() -> void:
 	var phone: Array = WikiBodyLayout.build([_section_block("ACADEMY  ·  12 YOUTH")],
 		narrow_w, true, true)["rows"]
 	var narrow: Dictionary = phone[0]
-	assert_almost_eq((narrow["rect"] as Rect2).size.y, UiChrome.TAP_H, 0.01,
+	assert_almost_eq((narrow["rect"] as Rect2).size.y, 44.0, 0.01,
 		"a touch action header did not grow for a finger")
 	var small: Dictionary = narrow["action"]
 	assert_eq(str(small.get("text", "")), "?", "a narrow header kept the long trigger label")
 	var small_rect: Rect2 = small["rect"]
-	assert_gte(small_rect.size.x, UiChrome.TAP_H, "the phone trigger is under a finger")
-	assert_gte(small_rect.size.y, UiChrome.TAP_H, "the phone trigger is under a finger")
-	assert_true(small_rect.position.y >= 0.0 and small_rect.end.y <= UiChrome.TAP_H,
+	assert_gte(small_rect.size.x, 44.0, "the phone trigger is under a finger")
+	assert_gte(small_rect.size.y, 44.0, "the phone trigger is under a finger")
+	assert_true(small_rect.position.y >= 0.0 and small_rect.end.y <= 44.0,
 		"the phone trigger left its header band")
 	assert_lte(small_rect.end.x, narrow_w, "the phone trigger ran past the header")
 	assert_gt(float(narrow["label_room"]), 0.0, "the phone heading lost all its room")
