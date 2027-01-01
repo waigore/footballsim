@@ -2,9 +2,20 @@ class_name StatCohortPlayerReads
 extends RefCounted
 
 const PLAYER_SELECT := (
-	"SELECT id, club_id, name, pos, ovr, pac, sho, pas, dri, def, phy, "
+	"SELECT id, club_id, name, role, pos, ovr, pac, sho, pas, dri, def, phy, "
 	+ "gk_div, gk_han, gk_kic, gk_ref, gk_spd, age, subs FROM player WHERE"
 )
+
+
+static func clean_sheets_available(kind: String) -> bool:
+	if not PLDatabase.table_exists("league_player_stat"):
+		return false
+	if not LeagueSaveSchema.columns("league_player_stat").has("clean_sheets"):
+		return false
+	if kind == "career" and PLDatabase.table_exists("player_season_archive") \
+			and not LeagueSaveSchema.columns("player_season_archive").has("clean_sheets"):
+		return false
+	return true
 
 
 static func player_base(club_ids: Array, include_free: bool) -> Dictionary:
@@ -51,10 +62,14 @@ static func season_stats() -> Dictionary:
 	if LeagueSave.current != null:
 		if not PLDatabase.table_exists("league_player_stat"):
 			return out
+		var clean := "COALESCE(SUM(clean_sheets), 0) AS clean_sheets" \
+			if LeagueSaveSchema.columns("league_player_stat").has("clean_sheets") \
+			else "0 AS clean_sheets"
 		var sql := "SELECT player_id, COALESCE(SUM(apps), 0) AS apps, "
 		sql += "COALESCE(SUM(goals), 0) AS goals, COALESCE(SUM(assists), 0) AS assists, "
-		sql += "COALESCE(SUM(yellow), 0) AS yellow, COALESCE(SUM(red), 0) AS red "
-		sql += "FROM league_player_stat WHERE season_index = ? GROUP BY player_id;"
+		sql += "COALESCE(SUM(yellow), 0) AS yellow, COALESCE(SUM(red), 0) AS red, "
+		sql += clean
+		sql += " FROM league_player_stat WHERE season_index = ? GROUP BY player_id;"
 		for row in PLDatabase.rows(sql, [LeagueSave.current.season_index()]):
 			out[str(row.get("player_id", ""))] = _stat_line(row)
 		return out
@@ -76,12 +91,16 @@ static func career_stats() -> Dictionary:
 		var parts: Array = []
 		for table in ["league_player_stat", "player_season_archive"]:
 			if PLDatabase.table_exists(table):
-				parts.append("SELECT player_id, apps, goals, assists, yellow, red FROM %s" % table)
+				var clean := "clean_sheets" \
+					if LeagueSaveSchema.columns(table).has("clean_sheets") else "0 AS clean_sheets"
+				parts.append("SELECT player_id, apps, goals, assists, yellow, red, %s FROM %s"
+					% [clean, table])
 		if parts.is_empty():
 			return out
 		var sql := "SELECT player_id, COALESCE(SUM(apps), 0) AS apps, "
 		sql += "COALESCE(SUM(goals), 0) AS goals, COALESCE(SUM(assists), 0) AS assists, "
-		sql += "COALESCE(SUM(yellow), 0) AS yellow, COALESCE(SUM(red), 0) AS red FROM ("
+		sql += "COALESCE(SUM(yellow), 0) AS yellow, COALESCE(SUM(red), 0) AS red, "
+		sql += "COALESCE(SUM(clean_sheets), 0) AS clean_sheets FROM ("
 		sql += " UNION ALL ".join(PackedStringArray(parts)) + ") GROUP BY player_id;"
 		for row in PLDatabase.rows(sql):
 			out[str(row.get("player_id", ""))] = _stat_line(row)
@@ -136,4 +155,4 @@ static func _stat_line(row: Dictionary) -> Dictionary:
 		apps = row.get("matches", 0)
 	return {"apps": float(apps), "goals": float(row.get("goals", 0)),
 		"assists": float(row.get("assists", 0)), "yellow": float(row.get("yellow", 0)),
-		"red": float(row.get("red", 0))}
+		"red": float(row.get("red", 0)), "clean_sheets": float(row.get("clean_sheets", 0))}

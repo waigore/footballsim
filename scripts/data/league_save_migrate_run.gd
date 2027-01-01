@@ -72,6 +72,10 @@ static func _schema_a(state: Dictionary) -> void:
 	LeagueSaveSchema.add_column("league_fixture", "summary_only", "INTEGER NOT NULL DEFAULT 0")
 	LeagueSaveSchema.add_column("league_player_stat", "summary_goals",
 		"INTEGER NOT NULL DEFAULT 0")
+	LeagueSaveSchema.add_column("league_player_stat", "clean_sheets",
+		"INTEGER NOT NULL DEFAULT 0")
+	LeagueSaveSchema.add_column("player_season_archive", "clean_sheets",
+		"INTEGER NOT NULL DEFAULT 0")
 	var hint_rows := LeagueSaveSchema.hint()
 	var owner := str(hint_rows[0]) if not hint_rows.is_empty() else "PL"
 	state["owner"] = owner
