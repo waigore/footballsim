@@ -37,10 +37,10 @@ var converted_deal_id := ""
 
 func _initialize() -> void:
 	started_msec = Time.get_ticks_msec()
-	_run.call_deferred()
+	_run_god_actions.call_deferred()
 
 
-func _run() -> void:
+func _run_god_actions() -> void:
 	MarketConstraints.assert_on_breach = false
 	gate = E2ERuntimeGate.new()
 	gate.attach(LEG)
@@ -135,7 +135,7 @@ func _click(id: String) -> bool:
 	return true
 
 
-func _frames(n: int) -> void:
+func _god_frames(n: int) -> void:
 	for i in range(n):
 		await process_frame
 
@@ -143,7 +143,7 @@ func _frames(n: int) -> void:
 func _boot() -> void:
 	main = load(MAIN_SCENE).instantiate()
 	root.add_child(main)
-	await _frames(4)
+	await _god_frames(4)
 	_check(main.get("menus") != null, "main scene has no menus")
 	if failures.is_empty():
 		main.menus.shell.prefs_path = scratch.prefs_path
@@ -159,7 +159,7 @@ func _boot() -> void:
 	league = main.menus.league
 	wiki = main.wiki_host
 	league.show_season(season)
-	await _frames(2)
+	await _god_frames(2)
 	screen = league.screen
 	_check(screen != null, "league screen missing")
 	if screen != null:
@@ -681,7 +681,7 @@ func _phase1() -> void:
 	_check(_click("market:act:forcewar"), "forcewar reopen")
 	_check(screen.market_confirm.is_open(), "forcewar confirm reopened")
 	screen.market_confirm.answer(screen)
-	await _frames(1)
+	await _god_frames(1)
 	_check(str(PLDatabase.row("SELECT state FROM market_war WHERE id = ?;", [war1_id]).get("state", "")) == "settled",
 		"war1 settled after confirm")
 	_check(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;", [war1_player]).get("club_id", "")) == win_buyer,
@@ -702,7 +702,7 @@ func _phase1() -> void:
 	_check(_click("market:act:blockwar"), "blockwar opens confirm")
 	_check(screen.market_confirm.is_open(), "blockwar confirm open")
 	screen.market_confirm.answer(screen)
-	await _frames(1)
+	await _god_frames(1)
 	_check(str(PLDatabase.row("SELECT state FROM market_war WHERE id = ?;", [war2_id]).get("state", "")) == "blocked",
 		"war2 blocked")
 	_check(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;", [war2["player"]]).get("club_id", "")) == str(war2["club"]),
@@ -723,7 +723,7 @@ func _phase1() -> void:
 	_check(_click("market:act:block"), "block deal confirm open")
 	_check(screen.market_confirm.is_open(), "deal block confirm open")
 	screen.market_confirm.answer(screen)
-	await _frames(1)
+	await _god_frames(1)
 	_check(str(PLDatabase.row("SELECT state FROM deal WHERE id = ?;", [deal1_id]).get("state", "")) == "blocked",
 		"deal1 blocked")
 	_check(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;", [deal1["player"]]).get("club_id", "")) == str(deal1["club"]),
@@ -734,7 +734,7 @@ func _phase1() -> void:
 	_check(_click("market:act:rewrite"), "rewrite deal confirm open")
 	_check(screen.market_confirm.is_open(), "deal rewrite confirm open")
 	screen.market_confirm.answer(screen)
-	await _frames(1)
+	await _god_frames(1)
 	var rew_state := str(PLDatabase.row("SELECT state FROM deal WHERE id = ?;", [deal1_id]).get("state", ""))
 	_check(rew_state != "blocked" and rew_state in ["agreed", "proposed", "negotiating"],
 		"deal1 re-opened on rewrite (state=%s)" % rew_state)
@@ -748,7 +748,7 @@ func _phase1() -> void:
 	_check(_click("market:act:force"), "force deal confirm open")
 	_check(screen.market_confirm.is_open(), "deal force confirm open")
 	screen.market_confirm.answer(screen)
-	await _frames(1)
+	await _god_frames(1)
 	_check(str(PLDatabase.row("SELECT state FROM deal WHERE id = ?;", [deal1_id]).get("state", "")) == "signed",
 		"deal1 signed")
 	_check(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;", [deal1["player"]]).get("club_id", "")) == d_buyer,
@@ -766,7 +766,7 @@ func _phase1() -> void:
 	_check(_click("market:act:recall"), "recall opens confirm")
 	_check(screen.market_confirm.is_open(), "recall confirm open")
 	screen.market_confirm.answer(screen)
-	await _frames(1)
+	await _god_frames(1)
 	var loan1_row := PLDatabase.row("SELECT * FROM player_loan WHERE id = ?;", [loan1_id])
 	_check(str(loan1_row.get("status", "")) == "returned", "loan1 returned")
 	_check(str(loan1_row.get("return_reason", "")) == "god_recall", "loan1 return_reason god_recall")
@@ -782,7 +782,7 @@ func _phase1() -> void:
 	_check(_click("market:act:exercise"), "exercise opens confirm")
 	_check(screen.market_confirm.is_open(), "exercise confirm open")
 	screen.market_confirm.answer(screen)
-	await _frames(1)
+	await _god_frames(1)
 	var loan2_row := PLDatabase.row("SELECT * FROM player_loan WHERE id = ?;", [loan2_id])
 	_check(str(loan2_row.get("status", "")) == "converted", "loan2 converted")
 	_check(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;", [str(loan2["player"])]).get("club_id", "")) == loanee2,
@@ -855,7 +855,7 @@ func _phase2() -> void:
 	var career_row_before := PLDatabase.row("SELECT * FROM manager_career WHERE manager_id = ?;", [new_mgr])
 	_check(not career_row_before.is_empty(), "new manager career row exists")
 	_check(_click("jobman:" + new_mgr), "jobman opens manager page")
-	await _frames(1)
+	await _god_frames(1)
 	_check(wiki.is_open() or wiki.is_showing(), "manager overlay open")
 	var cur: Dictionary = wiki.screen.current()
 	_check(str(cur.get("page", "")) == WikiModel.MANAGER and str(cur.get("id", "")) == new_mgr,
@@ -864,7 +864,7 @@ func _phase2() -> void:
 	_check(_contains_ci(page_data, _club_name(club_a)), "manager page shows club_a as current club")
 	_check(_contains_ci(page_data, "career"), "manager page shows career section")
 	wiki.close()
-	await _frames(1)
+	await _god_frames(1)
 	_check(not wiki.is_open(), "manager overlay closed cleanly")
 
 	_check(_click("jsack:" + club_b), "jsack club_b")
@@ -930,7 +930,7 @@ func _phase3() -> void:
 	var pid := str(acad["player"])
 	var club_p := str(acad["club"])
 	league._on_entity_requested(WikiModel.PLAYER, pid)
-	await _frames(1)
+	await _god_frames(1)
 	_check(wiki.is_open() or wiki.is_showing(), "academy player overlay open")
 	var cur: Dictionary = wiki.screen.current()
 	_check(str(cur.get("page", "")) == WikiModel.PLAYER and str(cur.get("id", "")) == pid,
@@ -946,7 +946,7 @@ func _phase3() -> void:
 	wiki.screen.click("promote:" + pid)
 	_check(wiki.screen.promote.is_open(), "promote modal reopened")
 	wiki.screen.click("promote_yes")
-	await _frames(1)
+	await _god_frames(1)
 	_check(not wiki.screen.promote.is_open(), "promote modal closed on confirm")
 	_check(str(PLDatabase.row("SELECT roster FROM player WHERE id = ?;", [pid]).get("roster", "")) == "senior",
 		"player roster senior")
@@ -959,7 +959,7 @@ func _phase3() -> void:
 	_check(not _contains_exact(page_data, "ROSTER") and _contains_exact(page_data, "SQUAD"),
 		"refreshed player page reflects senior status")
 	wiki.close()
-	await _frames(1)
+	await _god_frames(1)
 	_check(not wiki.is_open(), "player overlay closed")
 
 	var club_c := str(roles["ffp_club"])
@@ -968,7 +968,7 @@ func _phase3() -> void:
 	_check(bool(booked), "ffp pending deduction booked")
 	_check(int(MarketFFPSanctions.pending_points(club_c)) == 6, "pending points 6 before clear")
 	league._on_entity_requested(WikiModel.TEAM, club_c)
-	await _frames(1)
+	await _god_frames(1)
 	cur = wiki.screen.current()
 	_check(str(cur.get("page", "")) == WikiModel.TEAM and str(cur.get("id", "")) == club_c,
 		"club page over league (%s)" % JSON.stringify(cur))
@@ -982,7 +982,7 @@ func _phase3() -> void:
 	wiki.screen.click("ffp_clear:" + club_c)
 	_check(wiki.screen.ffp_clear.is_open(), "ffp clear modal reopened")
 	wiki.screen.click("ffp_clear_yes")
-	await _frames(1)
+	await _god_frames(1)
 	_check(not wiki.screen.ffp_clear.is_open(), "ffp clear modal closed on confirm")
 	_check(int(MarketFFPSanctions.pending_points(club_c)) == 0, "pending 0 after clear")
 	var pen := PLDatabase.row(
@@ -992,7 +992,7 @@ func _phase3() -> void:
 	page_data = wiki.screen.page_data
 	_check(not _contains_exact(page_data, "ffp_clear:" + club_c), "ffp clear button hidden after clear")
 	wiki.close()
-	await _frames(1)
+	await _god_frames(1)
 	_check(not wiki.is_open(), "club overlay closed")
 	_check(screen.mode == LeagueScreen.MODE_HUB, "league hub active after wiki overlay")
 
@@ -1075,7 +1075,7 @@ func _phase4() -> void:
 func _quick_save() -> void:
 	var ok := _click("sys:quick")
 	_check(ok, "quick save door accepted")
-	await _frames(1)
+	await _god_frames(1)
 	var status := ""
 	if screen.state != null and screen.state.get("sys") != null:
 		status = str((screen.state.get("sys") as Dictionary).get("status", ""))
@@ -1107,10 +1107,10 @@ func _phase5() -> void:
 		if not ok:
 			break
 		if not LeagueBusy.busy(screen):
-			await _frames(1)
+			await _god_frames(1)
 		if LeagueBusy.busy(screen):
 			LeagueBusy.run_to_end(screen)
-			await _frames(1)
+			await _god_frames(1)
 		if _has_match_stamp(club_a, new_mgr):
 			advanced = true
 			break
@@ -1140,7 +1140,7 @@ func _phase5() -> void:
 	PLRepository.shared().invalidate()
 	_check(LeagueSeason.active == null, "active season detached before reload")
 	league.open_save(slug)
-	await _frames(2)
+	await _god_frames(2)
 	screen = league.screen
 	season = screen.season
 	_check(season != null, "season reloaded from disk")
@@ -1261,7 +1261,7 @@ func _verify_persisted() -> void:
 			"reloaded returned/converted loans not active in hub")
 
 	_check(_click("jobman:" + new_mgr), "reloaded manager overlay")
-	await _frames(1)
+	await _god_frames(1)
 	_check(wiki.is_open() or wiki.is_showing(), "reloaded manager overlay open")
 	var mcur: Dictionary = wiki.screen.current()
 	_check(str(mcur.get("page", "")) == WikiModel.MANAGER and str(mcur.get("id", "")) == new_mgr,
@@ -1270,21 +1270,21 @@ func _verify_persisted() -> void:
 	_check(_contains_ci(mdata, _club_name(club_a)), "reloaded manager page shows club_a")
 	_check(_contains_ci(mdata, "career"), "reloaded manager page career")
 	wiki.close()
-	await _frames(1)
+	await _god_frames(1)
 	_check(not wiki.is_open(), "reloaded manager overlay closes")
 
 	league._on_entity_requested(WikiModel.PLAYER, acad_pid)
-	await _frames(1)
+	await _god_frames(1)
 	_check(not _contains_exact(wiki.screen.page_data, "promote:" + acad_pid),
 		"reloaded player page hides promote")
 	wiki.close()
-	await _frames(1)
+	await _god_frames(1)
 	league._on_entity_requested(WikiModel.TEAM, ffp_club)
-	await _frames(1)
+	await _god_frames(1)
 	_check(not _contains_exact(wiki.screen.page_data, "ffp_clear:" + ffp_club),
 		"reloaded team page hides ffp clear")
 	wiki.close()
-	await _frames(1)
+	await _god_frames(1)
 
 	_check(_click("nav:interest"), "reloaded interest view")
 	_check(screen.mode == LeagueScreen.MODE_INTEREST, "reloaded interest mode")

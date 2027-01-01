@@ -584,3 +584,18 @@ func test_breaches_are_capped_and_deduplicated() -> void:
 	assert_eq(MarketConstraints.breaches().size(), MarketConstraints.CAP,
 		"the breach log must cap at %d" % MarketConstraints.CAP)
 	MarketConstraints.clear()
+
+
+func test_the_world_obligation_scan_reads_a_positive_option_fee() -> void:
+	var season = _fresh("option fee oracle")
+	var deal := _sign(season, 10_000_001, 3)
+	assert_true(deal != "", "the option fee deal did not sign")
+	PLDatabase.execute("UPDATE deal SET kind = 'loan_option' WHERE id = ?;", [deal])
+	var clean := ConstraintLoan._obligation()
+	assert_eq(clean, [], "a positive option fee was misread as zero: %s"
+		% JSON.stringify(clean))
+	PLDatabase.execute("UPDATE deal SET fee = 0 WHERE id = ?;", [deal])
+	var caught := ConstraintLoan._obligation()
+	assert_true(_ids({"breaches": caught}).has("C-OBLIG-04"),
+		"a zero option fee was not caught")
+	assert_eq(season == null, false, "the season was not restored")
