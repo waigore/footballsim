@@ -196,3 +196,16 @@ static func score_line(honour: Dictionary) -> String:
 	elif bool(honour.get("extra_time", false)):
 		line += " · AET"
 	return line
+
+
+static func table_score(season: LeagueSeason, fixture: Dictionary, home_xi: Array,
+		away_xi: Array) -> Dictionary:
+	var home := str(fixture.get("home_club_id", ""))
+	var away := str(fixture.get("away_club_id", ""))
+	var conditions := LeagueCupTie.conditions_for(season, fixture)
+	conditions = PoissonModel.with_short_handicap(conditions, home_xi.size(), away_xi.size())
+	var seed := LeagueSeasonSim.seed_for(season, str(fixture.get("id", "")))
+	var score := PoissonModel.new(seed, home, away, str(conditions.get("weather", "clear")),
+		conditions, {}, home_xi, away_xi).sample()
+	return {"score": score, "extra": Vector2i.ZERO, "pens": Vector2i(-1, -1),
+		"extra_time": false, "winner": ""}

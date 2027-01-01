@@ -2,30 +2,59 @@ class_name LeagueAfcState
 extends RefCounted
 
 
+class _Pipeline extends ContinentalStagePipeline:
+	func all_ids() -> Array:
+		return LeagueAfc.IDS
+
+	func active_ids(save: LeagueSave) -> Array:
+		return LeagueAfc.active_ids(save)
+
+	func pump_ids(season: LeagueSeason) -> Array:
+		return LeagueAfc.active_ids(season.save)
+
+	func round_ids(competition_id: String) -> Array:
+		return LeagueAfc.round_ids(competition_id)
+
+	func round_rule(competition_id: String, round_id: String) -> Dictionary:
+		return LeagueAfc.round_rule(competition_id, round_id)
+
+	func has_stage(competition_id: String, round_id: String) -> bool:
+		return LeagueAfc.has_stage(competition_id, round_id)
+
+	func stage_complete(competition_id: String, round_id: String) -> bool:
+		return LeagueAfc.stage_complete(competition_id, round_id)
+
+	func drops(competition_id: String, round_id: String) -> Array:
+		return LeagueAfc.drops(competition_id, round_id)
+
+	func entrants(competition_id: String, round_id: String) -> Array:
+		return LeagueAfc.entrants(competition_id, round_id)
+
+	func pump_allowed() -> bool:
+		return not LeagueAfcDraw.awaiting()
+
+	func ready(competition_id: String, round_id: String) -> bool:
+		return LeagueAfcState.ready(competition_id, round_id)
+
+	func draw_round(season: LeagueSeason, competition_id: String, round_id: String) -> bool:
+		return LeagueAfcState.draw_stage(season, competition_id, round_id)
+
+	func start(season: LeagueSeason) -> void:
+		if season == null or season.save == null or not LeagueAfc.runs(season.save):
+			return
+		CompetitionProjectionAfcLive.sync_bands(season.save)
+		pump(season)
+
+
+static var _pipeline: _Pipeline = _Pipeline.new()
+
+
 static func start(season: LeagueSeason) -> void:
-	if season == null or season.save == null or not LeagueAfc.runs(season.save):
-		return
-	CompetitionProjectionAfcLive.sync_bands(season.save)
-	pump(season)
+	_pipeline.start(season)
 
 
 static func pump(season: LeagueSeason) -> int:
-	if season == null or season.save == null or LeagueAfcDraw.awaiting():
-		return 0
-	var active := LeagueAfc.active_ids(season.save)
-	var drawn := 0
-	var moved := true
-	while moved:
-		moved = false
-		for cid in active:
-			for rid in LeagueAfc.round_ids(str(cid)):
-				var round_id := str(rid)
-				if LeagueAfc.has_stage(str(cid), round_id) or not ready(str(cid), round_id):
-					continue
-				if draw_stage(season, str(cid), round_id):
-					drawn += 1
-					moved = true
-	return drawn
+	return _pipeline.pump(season)
 
 
 static func ready(competition_id: String, round_id: String) -> bool:
@@ -39,20 +68,16 @@ static func ready(competition_id: String, round_id: String) -> bool:
 	for feeder in (LeagueAfc.round_rule(competition_id, round_id).get("feeds", []) as Array):
 		if not LeagueAfc.stage_complete(competition_id, str(feeder)):
 			return false
-	for source in drop_sources(competition_id, round_id):
-		if not LeagueAfc.stage_complete(str(source[0]), str(source[1])):
+	for source in _pipeline.drop_sources(competition_id, round_id):
+		if not LeagueAfc.stage_complete(str(source["competition"]), str(source["round"])):
 			return false
 	return true
 
 
 static func drop_sources(competition_id: String, round_id: String) -> Array:
 	var out: Array = []
-	for source_cid in LeagueAfc.IDS:
-		for source_round in LeagueAfc.round_ids(str(source_cid)):
-			for drop in LeagueAfc.drops(str(source_cid), str(source_round)):
-				if str((drop as Dictionary).get("to", "")) == competition_id \
-						and str((drop as Dictionary).get("round", "")) == round_id:
-					out.append([str(source_cid), str(source_round)])
+	for source in _pipeline.drop_sources(competition_id, round_id):
+		out.append([str(source["competition"]), str(source["round"])])
 	return out
 
 
@@ -118,15 +143,7 @@ static func simulate_table(season: LeagueSeason, fixture: Dictionary, home_xi: A
 		away_xi: Array) -> Dictionary:
 	if season == null or not LeagueAfc.is_table_fixture(fixture):
 		return {}
-	var home := str(fixture.get("home_club_id", ""))
-	var away := str(fixture.get("away_club_id", ""))
-	var conditions := LeagueCupTie.conditions_for(season, fixture)
-	conditions = PoissonModel.with_short_handicap(conditions, home_xi.size(), away_xi.size())
-	var seed := LeagueSeasonSim.seed_for(season, str(fixture.get("id", "")))
-	var score := PoissonModel.new(seed, home, away, str(conditions.get("weather", "clear")),
-		conditions, {}, home_xi, away_xi).sample()
-	return {"score": score, "extra": Vector2i.ZERO, "pens": Vector2i(-1, -1),
-		"extra_time": false, "winner": ""}
+	return LeagueContinental.table_score(season, fixture, home_xi, away_xi)
 
 
 static func record_auto(season: LeagueSeason, fixture: Dictionary, home_goals: int,
