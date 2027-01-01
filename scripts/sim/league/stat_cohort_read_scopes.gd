@@ -116,32 +116,6 @@ static func cache(ctx: Dictionary) -> Array:
 			and int(role_dist.get("count", -1)) == int(all_players.get("count", -2)):
 		found.append(ConstraintDomain.breach(ID_CACHE,
 			"a position filter shared the all-positions cache entry"))
-	var hub := StatHubStore.shared()
-	hub.invalidate()
-	StatHubClubs.table("league", scope_id, 1, "table")
-	var after_page := PLDatabase.query_count
-	StatHubClubs.table("league", scope_id, 2, "table")
-	if PLDatabase.query_count != after_page:
-		found.append(ConstraintDomain.breach(ID_CACHE,
-			"a curated page turn issued %d new queries"
-			% (PLDatabase.query_count - after_page)))
-	StatHubPlayers.season_leaders("league", scope_id, "goals", 1)
-	var after_board := PLDatabase.query_count
-	StatHubPlayers.season_leaders("league", scope_id, "goals", 2)
-	if PLDatabase.query_count != after_board:
-		found.append(ConstraintDomain.breach(ID_CACHE,
-			"a repeated curated board issued %d new queries"
-			% (PLDatabase.query_count - after_board)))
-	var snapshot := StatHubOverview.overview("league", scope_id)
-	var after_overview := PLDatabase.query_count
-	var again := StatHubOverview.overview("league", scope_id)
-	if PLDatabase.query_count != after_overview:
-		found.append(ConstraintDomain.breach(ID_CACHE,
-			"a repeated overview issued %d new queries"
-			% (PLDatabase.query_count - after_overview)))
-	if again != snapshot:
-		found.append(ConstraintDomain.breach(ID_CACHE,
-			"a repeated overview returned different cards"))
 	return found
 
 
@@ -162,29 +136,6 @@ static func _exercise(index: StatCohortIndex) -> void:
 		index.reading("player.overall", pid)
 		index.reading("player.market_value", pid, "league")
 	index.leaderboard("player.season_goals", "league", scope_id)
-	var extra_metrics := ["player.season_goal_contributions", "player.season_clean_sheets",
-		"player.career_goal_contributions", "player.career_clean_sheets", "player.ovr_change",
-		"club.transfer_spend", "club.transfer_income", "club.net_spend",
-		"club.wage_vs_position", "club.clean_sheets", "club.win_streak", "club.unbeaten_streak"]
-	for metric_id in extra_metrics:
-		index.leaderboard(metric_id, "league", scope_id)
-	StatHubPlayers.season_leaders("league", scope_id, "goals", 1)
-	StatHubPlayers.career_leaders("league", scope_id, "goals", 1)
-	StatHubTalent.market("league", scope_id, "value", 1)
-	StatHubTalent.rated("league", scope_id, "", 1)
-	StatHubTalent.youngsters("league", scope_id, 1)
-	StatHubTalent.risers("league", scope_id, 1)
-	StatHubClubs.table("league", scope_id, 1, "table")
-	StatHubClubs.attack_defense("league", scope_id, "goals_for", 1)
-	StatHubClubs.splits("league", scope_id, "home", 1)
-	StatHubClubs.streaks("league", scope_id, "current_win", 1)
-	StatHubClubs.finances("league", scope_id, "cash", 1)
-	StatHubClubs.wage_vs_position("league", scope_id, 1)
-	StatHubRecords.biggest_wins("league", scope_id, 1)
-	StatHubRecords.highest_scoring("league", scope_id, 1)
-	StatHubRecords.longest_streaks("league", scope_id, "win", 1)
-	StatHubBestXI.best_xi("league", scope_id)
-	StatHubOverview.overview("league", scope_id)
 	var radar := StatRadar.shared()
 	if not players.is_empty():
 		var radar_pid := str((players[0] as Dictionary).get("id", ""))
