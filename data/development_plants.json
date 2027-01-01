@@ -179,6 +179,180 @@
       "overrides": {"hard_floor": true}
     },
     {
+      "name": "ai_promotion_underage",
+      "expected": ["C-DEV-11"],
+      "scope": "promote",
+      "overrides": {
+        "trigger": "monthly",
+        "cap": 2,
+        "records": [
+          {
+            "player_id": "P-underage",
+            "club_id": "C-1",
+            "age": 16,
+            "ovr": 90,
+            "pos": "ST",
+            "group": "ATT",
+            "median": 70,
+            "senior_count_before": 18,
+            "group_depth_before": 5,
+            "reason": "merit"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ai_promotion_age17_below_median",
+      "expected": ["C-DEV-11"],
+      "scope": "promote",
+      "overrides": {
+        "trigger": "monthly",
+        "cap": 2,
+        "records": [
+          {
+            "player_id": "P-seventeen",
+            "club_id": "C-1",
+            "age": 17,
+            "ovr": 69,
+            "pos": "CM",
+            "group": "MID",
+            "median": 70,
+            "senior_count_before": 18,
+            "group_depth_before": 5,
+            "reason": "merit"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ai_promotion_false_shortage",
+      "expected": ["C-DEV-11"],
+      "scope": "promote",
+      "overrides": {
+        "trigger": "monthly",
+        "cap": 2,
+        "records": [
+          {
+            "player_id": "P-false-shortage",
+            "club_id": "C-1",
+            "age": 18,
+            "ovr": 66,
+            "pos": "CM",
+            "group": "MID",
+            "median": 70,
+            "senior_count_before": 18,
+            "group_depth_before": 5,
+            "reason": "need"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ai_promotion_past_shortage",
+      "expected": ["C-DEV-11"],
+      "scope": "promote",
+      "overrides": {
+        "trigger": "monthly",
+        "cap": 2,
+        "records": [
+          {
+            "player_id": "P-short-1",
+            "club_id": "C-1",
+            "age": 19,
+            "ovr": 66,
+            "pos": "CM",
+            "group": "MID",
+            "median": 70,
+            "senior_count_before": 15,
+            "group_depth_before": 4,
+            "reason": "need"
+          },
+          {
+            "player_id": "P-short-2",
+            "club_id": "C-1",
+            "age": 19,
+            "ovr": 66,
+            "pos": "CM",
+            "group": "MID",
+            "median": 70,
+            "senior_count_before": 15,
+            "group_depth_before": 4,
+            "reason": "need"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ai_promotion_over_cap",
+      "expected": ["C-DEV-11"],
+      "scope": "promote",
+      "overrides": {
+        "trigger": "monthly",
+        "cap": 2,
+        "records": [
+          {
+            "player_id": "P-cap-1",
+            "club_id": "C-1",
+            "age": 19,
+            "ovr": 72,
+            "pos": "CM",
+            "group": "MID",
+            "median": 70,
+            "senior_count_before": 18,
+            "group_depth_before": 5,
+            "reason": "merit"
+          },
+          {
+            "player_id": "P-cap-2",
+            "club_id": "C-1",
+            "age": 19,
+            "ovr": 72,
+            "pos": "CM",
+            "group": "MID",
+            "median": 70,
+            "senior_count_before": 19,
+            "group_depth_before": 6,
+            "reason": "merit"
+          },
+          {
+            "player_id": "P-cap-3",
+            "club_id": "C-1",
+            "age": 19,
+            "ovr": 72,
+            "pos": "CM",
+            "group": "MID",
+            "median": 70,
+            "senior_count_before": 20,
+            "group_depth_before": 7,
+            "reason": "merit"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ai_graduation_weak_twenty_one",
+      "expected": ["C-DEV-11"],
+      "scope": "promote",
+      "overrides": {
+        "trigger": "rollover",
+        "cap": -1,
+        "records": [
+          {
+            "player_id": "P-weak-21",
+            "club_id": "C-1",
+            "age": 21,
+            "ovr": 60,
+            "pos": "CM",
+            "group": "MID",
+            "median": 70,
+            "senior_count_before": 18,
+            "group_depth_before": 5,
+            "reason": "merit"
+          }
+        ]
+      }
+    },
+    {
       "name": "control_noop",
       "expected": ["C-DEV-01"],
       "scope": "tick",
