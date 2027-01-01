@@ -227,7 +227,7 @@ func test_the_scottish_rules_sheet_fits_desktop_and_phone() -> void:
 					notes += 1
 					var label := str(item.get("label", ""))
 					assert_lte(font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1,
-						RulesBoard.NOTE_SIZE).x, rect.size.x,
+						maxi(UiTheme.font_size(&"TypeCaption"), ChromeDensity.min_units())).x, rect.size.x,
 						"a %s note runs past its column at %s: %s" % [target, vp, label])
 			assert_gt(notes, 2, "the %s rules sheet lost its notes" % target)
 			sheet.board.free()

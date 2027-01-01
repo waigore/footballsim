@@ -2,14 +2,14 @@ class_name StatsBoardRows
 extends RefCounted
 
 
-const DAY_TITLE_SIZE := 12
-const DAY_LABEL_SIZE := 10
-const DAY_MARK_SIZE := 10
-const RANK_SIZE := 10
-const NAME_SIZE := 11
-const CLUB_SIZE := 10
-const VALUE_SIZE := 11
-const HUB_HEAD_SIZE := 10
+const DAY_TITLE_SIZE := &"meta"
+const DAY_LABEL_SIZE := &"caption"
+const DAY_MARK_SIZE := &"caption"
+const RANK_SIZE := &"caption"
+const NAME_SIZE := &"body"
+const CLUB_SIZE := &"caption"
+const VALUE_SIZE := &"lead"
+const HUB_HEAD_SIZE := &"label"
 const DAY_RADIUS := 6
 const LEADER_H := 23.0
 
@@ -179,7 +179,7 @@ static func hub_row_at(row_node: Dictionary, rect: Rect2, item: Dictionary) -> v
 	if player:
 		EntityLabel.settle_flags(root, 0)
 	else:
-		var flag_h := float(CLUB_SIZE)
+		var flag_h := float(UiTypography.size(CLUB_SIZE))
 		EntityLabel.flag_at(root, 0,
 			Vector2(float(bands["flag_x"]), rect.size.y * 0.5 - flag_h * 0.5), flag_h, flag)
 		EntityLabel.settle_flags(root, 1 if flag != null else 0)

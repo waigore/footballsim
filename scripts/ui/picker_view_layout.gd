@@ -54,9 +54,7 @@ func _place_header(vp: Vector2, head: Dictionary, touch: bool, line: String,
 	var show_title := bool(head["title"])
 	view._title.visible = show_title
 	if show_title:
-		var role: StringName = UiTypography.role_at(int(head["title_size"]))
-		if role == &"":
-			role = &"hero"
+		var role: StringName = StringName(head["title_size"])
 		var size: int = UiTypography.apply(view._title, role)
 		view._title.text = "SELECT FIXTURE"
 		var title_ascent: float = ChromeRhythm.ascent(bold, role)

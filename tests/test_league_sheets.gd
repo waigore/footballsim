@@ -1689,7 +1689,8 @@ func test_the_calendar_names_what_its_day_counters_count() -> void:
 				"the legend does not name the pair it explains: " + text)
 			assert_eq(text, LeagueCalendarView.LEGEND, "a roomy sheet shortened the legend at %s" % vp)
 			assert_almost_eq(rect.position.x, 24.0 + UiChrome.text_width(fonts["bold"],
-				LeagueMonth.label("2026-08"), 13) + 12.0, 0.01, "the legend does not sit by the month")
+				LeagueMonth.label("2026-08"), LeagueCalendarView.MONTH_SIZE) + 12.0, 0.01,
+				"the legend does not sit by the month")
 			assert_almost_eq(rect.end.y, LeagueCalendarView.HEADER + 25.0, 0.01,
 				"the legend left the month's line")
 			assert_lt(rect.end.y, LeagueCalendarView.grid_top(touch), "the legend crowds the day grid")
@@ -2662,8 +2663,9 @@ func test_a_header_that_cannot_hold_its_title_shortens_or_drops_it() -> void:
 		assert_gte(title.position.x, door.end.x, "the title starts on the drawer door at %s" % vp)
 		assert_lte(title.end.x, cont.position.x, "the title runs under CONTINUE at %s" % vp)
 		var drawn := str(band["title"])
-		assert_true(drawn == "" or drawn.begins_with("Today"),
-			"a narrow header drew neither its page name nor nothing at %s: '%s'" % [vp, drawn])
+		assert_true(drawn == "" or drawn == "…" or (drawn.ends_with("…")
+			and LeagueSheet.HUB_TITLE.begins_with(drawn.trim_suffix("…"))),
+			"a narrow header drew something other than its page name at %s: '%s'" % [vp, drawn])
 		if drawn.length() > 1:
 			assert_true(drawn == LeagueSheet.HUB_TITLE or drawn.ends_with("…"),
 				"a narrow header lost its name instead of being shortened at %s" % vp)
@@ -3085,8 +3087,8 @@ func test_a_phone_calendar_lays_day_cells_and_month_doors_for_a_finger() -> void
 	var vp := Vector2(913, 411)
 	var view := {"month": "2026-10", "day": "2026-10-17", "days": {}, "day_fixtures": [_fixture(1)]}
 	var desk: Array = book.calendar_layout(vp, view)
-	assert_almost_eq(_item_rect(desk, "day:2026-10-01").size.y, 28.0, 0.01,
-		"the desktop calendar cell left its dense pitch")
+	assert_almost_eq(_item_rect(desk, "day:2026-10-01").size.y, 32.0, 0.01,
+		"the compact calendar cell left its role pitch")
 	assert_almost_eq(_item_rect(desk, "month:1").size.y, 24.0, 0.01,
 		"the desktop month door left its dense pitch")
 
@@ -3990,8 +3992,8 @@ func test_a_desktop_table_keeps_its_dense_pitch() -> void:
 			pitches.append((item["rect"] as Rect2).position.y)
 	assert_almost_eq(float(pitches[1]) - float(pitches[0]), 22.0, 0.01,
 		"the desktop table pitch moved: it must stay the dense 22-unit reading")
-	assert_almost_eq(LeagueTableHead.height(false), 12.0, 0.01,
-		"the desktop header band grew past its one caption line")
+	assert_almost_eq(LeagueTableHead.height(false), LeagueTableHead.line_h(TableBoard.HEAD_SIZE),
+		0.01, "the desktop header band does not fit its column label line")
 
 	assert_almost_eq(LeagueTableView.row_height({}), 22.0, 0.01,
 		"a pose with no touch reading did not default to the desktop pitch")

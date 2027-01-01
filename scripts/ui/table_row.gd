@@ -1,12 +1,12 @@
 class_name TableRow
 extends Control
 
-const POS_SIZE := 10
-const NUM_SIZE := 9
-const POINTS_SIZE := 10
-const CLUB_COMPACT := 12
-const CLUB_WIDE := 11
-const EMPTY_SIZE := 9
+const POS_SIZE := &"body"
+const NUM_SIZE := &"body"
+const POINTS_SIZE := &"body"
+const CLUB_COMPACT := &"body"
+const CLUB_WIDE := &"body"
+const EMPTY_SIZE := &"caption"
 const BAND_W := 4.0
 
 var _zebra: ColorRect
@@ -43,7 +43,7 @@ func _init() -> void:
 	add_child(_empty)
 
 
-static func club_px(reading: String) -> int:
+static func club_px(reading: String) -> Variant:
 	return CLUB_COMPACT if reading == LeagueTableLayout.COMPACT else CLUB_WIDE
 
 
@@ -67,7 +67,7 @@ func show_row(item: Dictionary, reading: String) -> void:
 	var places: Dictionary = item["places"]
 	WikiText.fill(_pos, "%d" % int(row.get("position", 0)),
 		Vector2(float(places["pos_x"]) - origin.x, base), 40.0)
-	var club: int = club_px(reading)
+	var club: Variant = club_px(reading)
 	var bold := UiTheme.bold()
 	var club_x := float(places["club_x"]) - origin.x
 	var club_w := float(places["club_w"])
@@ -83,11 +83,11 @@ func show_row(item: Dictionary, reading: String) -> void:
 	if marker != "":
 		label = "%s · %s" % [label, marker]
 	var name: String = LeagueColumns.fit_name(label, bold, club, club_w)
-	_club.add_theme_font_size_override("font_size", ChromeDensity.read_size(club))
+	_club.add_theme_font_size_override("font_size", UiTypography.size(club))
 	WikiText.fill_color(_club, UiTheme.color(&"gold") if bool(item.get("interested", false))
 		else UiTheme.color(&"text"))
 	WikiText.fill(_club, name, Vector2(club_x, base), club_w)
-	var px := ChromeDensity.read_size(club)
+	var px: int = UiTypography.size(club)
 	_zone = Rect2(club_x, base - float(px),
 		maxf(InterestNames.width(bold, name, club), 12.0), float(px) + 4.0)
 	_place_nums(row, places, base, origin, reading)
@@ -110,9 +110,9 @@ func _place_nums(row: Dictionary, places: Dictionary, base: float, origin: Vecto
 		var points := key == "points"
 		var node := _num(used)
 		used += 1
-		var size_px := POINTS_SIZE if points else NUM_SIZE
+		var size_px: Variant = POINTS_SIZE if points else NUM_SIZE
 		node.add_theme_font_override("font", UiTheme.bold() if points else UiTheme.medium())
-		node.add_theme_font_size_override("font_size", ChromeDensity.read_size(size_px))
+		node.add_theme_font_size_override("font_size", UiTypography.size(size_px))
 		var ink := &"text" if points or reading == LeagueTableLayout.FULL else &"soft"
 		WikiText.fill_color(node, UiTheme.color(ink))
 		node.visible = true
@@ -181,7 +181,7 @@ func _pip(index: int) -> Dictionary:
 		label.clip_text = true
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.add_theme_font_override("font", UiTheme.bold())
-		label.add_theme_font_size_override("font_size", ChromeDensity.read_size(8))
+		label.add_theme_font_size_override("font_size", UiTypography.size(&"caption"))
 		label.add_theme_color_override("font_color", LeagueFormColumns.MARK_INK)
 		panel.add_child(label)
 		add_child(panel)

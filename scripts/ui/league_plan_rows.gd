@@ -2,7 +2,7 @@ class_name LeaguePlanRows
 extends RefCounted
 
 
-const KICK_SIZE := 10
+const KICK_SIZE := &"caption"
 
 const CHIP_W := 68.0
 

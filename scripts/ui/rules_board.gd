@@ -4,15 +4,15 @@ extends Control
 
 const ROW_RADIUS := 7
 const CHIP_RADIUS := 6
-const POS_SIZE := 10
-const CLUB_SIZE := 11
-const DEST_SIZE := 10
-const WHY_SIZE := 9
-const TAG_SIZE := 8
-const CHIP_SIZE := 10
-const CAPTION_SIZE := 10
-const NOTE_SIZE := 10
-const HEAD_SIZE := 11
+const POS_SIZE := &"caption"
+const CLUB_SIZE := &"label"
+const DEST_SIZE := &"label"
+const WHY_SIZE := &"caption"
+const TAG_SIZE := &"label"
+const CHIP_SIZE := &"label"
+const CAPTION_SIZE := &"section"
+const NOTE_SIZE := &"caption"
+const HEAD_SIZE := &"label"
 const BAND_W := 3.0
 const INSET := 12.0
 const MARK_X := 10.0
@@ -27,6 +27,7 @@ var _notes: Array = []
 var _flags := 0
 var _zones: Array = []
 var _head_y := 0.0
+var _sticky_hidden: Array = []
 
 
 func _init() -> void:
@@ -34,6 +35,57 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
+
+
+static func row_span() -> float:
+	var top_box: float = maxf(ChromeRhythm.box_h(UiTypography.font(CLUB_SIZE), CLUB_SIZE),
+		maxf(ChromeRhythm.box_h(UiTypography.font(POS_SIZE), POS_SIZE),
+			ChromeRhythm.box_h(UiTypography.font(DEST_SIZE), DEST_SIZE)))
+	var low_box: float = maxf(ChromeRhythm.box_h(UiTypography.font(TAG_SIZE), TAG_SIZE),
+		ChromeRhythm.box_h(UiTypography.font(WHY_SIZE), WHY_SIZE))
+	return top_box + ChromeRhythm.CLEAR + low_box
+
+
+static func row_pitch(design_h: float) -> float:
+	return maxf(design_h, row_span() + ChromeRhythm.INSET_Y + 2.0)
+
+
+static func row_bases(rect_h: float) -> Array:
+	var top_font: Font = UiTypography.font(CLUB_SIZE)
+	var low_font: Font = UiTypography.font(WHY_SIZE)
+	var top_box: float = maxf(ChromeRhythm.box_h(top_font, CLUB_SIZE),
+		maxf(ChromeRhythm.box_h(UiTypography.font(POS_SIZE), POS_SIZE),
+			ChromeRhythm.box_h(UiTypography.font(DEST_SIZE), DEST_SIZE)))
+	var low_asc: float = maxf(ChromeRhythm.ascent(UiTypography.font(TAG_SIZE), TAG_SIZE),
+		ChromeRhythm.ascent(low_font, WHY_SIZE))
+	var top: float = maxf((rect_h - row_span()) * 0.5, ChromeRhythm.INSET_Y)
+	return [top + ChromeRhythm.ascent(top_font, CLUB_SIZE),
+		top + top_box + ChromeRhythm.CLEAR + low_asc]
+
+
+static func caption_pitch(design_h: float) -> float:
+	return maxf(design_h, ChromeRhythm.box_h(UiTypography.font(CAPTION_SIZE), CAPTION_SIZE) \
+		+ ChromeRhythm.ROW_PAD + 6.0)
+
+
+static func caption_height() -> float:
+	return ChromeRhythm.box_h(UiTypography.font(CAPTION_SIZE), CAPTION_SIZE) \
+		+ ChromeRhythm.ROW_PAD
+
+
+static func note_height() -> float:
+	return ChromeRhythm.box_h(UiTypography.font(NOTE_SIZE), NOTE_SIZE) + 3.0
+
+
+static func head_pitch(design_h: float) -> float:
+	return maxf(design_h, ChromeRhythm.box_h(UiTypography.font(HEAD_SIZE), HEAD_SIZE) \
+		+ ChromeRhythm.CLEAR)
+
+
+static func head_base(rect_h: float) -> float:
+	var font: Font = UiTypography.font(HEAD_SIZE)
+	var box: float = ChromeRhythm.box_h(font, HEAD_SIZE)
+	return maxf((rect_h - box) * 0.5, ChromeRhythm.INSET_Y) + ChromeRhythm.ascent(font, HEAD_SIZE)
 
 
 func settle(items: Array) -> void:
@@ -65,12 +117,16 @@ func settle(items: Array) -> void:
 					true, &"dim")
 				captions += 1
 				WikiText.fill(caption, str(item.get("label", "")),
-					Vector2(rect.position.x, rect.position.y + 13.0), rect.size.x)
+					Vector2(rect.position.x, rect.position.y
+						+ ChromeRhythm.ascent(UiTypography.font(CAPTION_SIZE), CAPTION_SIZE) + 2.0),
+					rect.size.x)
 			"note", "empty":
 				var note := BoardPool.leaf(_notes, self, notes, "Note", NOTE_SIZE, false, &"soft")
 				notes += 1
 				WikiText.fill(note, str(item.get("label", "")),
-					Vector2(rect.position.x, rect.position.y + 13.0), rect.size.x)
+					Vector2(rect.position.x, rect.position.y
+						+ ChromeRhythm.ascent(UiTypography.font(NOTE_SIZE), NOTE_SIZE) + 2.0),
+					rect.size.x)
 	EntityLabel.settle_flags(self, _flags)
 	BoardPool.hide_tail(_chips, chips)
 	BoardPool.hide_tail(_captions, captions)
@@ -123,11 +179,64 @@ var _head_rect := Rect2()
 
 
 func sync_sticky(scroll: float, _hscroll: float) -> void:
+	for node in _sticky_hidden:
+		if is_instance_valid(node):
+			(node as CanvasItem).visible = true
+	_sticky_hidden.clear()
+	var head_ink: Array = []
 	for head in _heads:
 		var panel: Panel = head["panel"]
 		if not panel.visible:
 			continue
 		_place_head(head, Rect2(_head_rect.position + Vector2(0.0, scroll), _head_rect.size))
+		for key in ["pos", "club", "dest"]:
+			var label: Label = head[key]
+			if label.visible:
+				head_ink.append(_ink_rect(label))
+	if scroll <= 0.0 or head_ink.is_empty():
+		return
+	for row in _rows:
+		var panel2: Panel = row["panel"]
+		if not panel2.visible:
+			continue
+		for key in ["pos", "club", "dest", "why", "tag"]:
+			_hide_under(row[key] as Label, head_ink)
+	for pool in [_captions, _notes]:
+		for node in pool:
+			_hide_under(node as Label, head_ink)
+	for chip in _chips:
+		var chip_panel := chip as Panel
+		if chip_panel == null or not chip_panel.visible:
+			continue
+		for child in chip_panel.get_children():
+			if child is Label:
+				_hide_under(child as Label, head_ink)
+
+
+func _ink_rect(label: Label) -> Rect2:
+	var font: Font = label.get_theme_font("font")
+	var fs: int = label.get_theme_font_size("font_size")
+	var w: float = font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var h: float = font.get_height(fs)
+	var r: Rect2 = label.get_global_rect()
+	var x: float = r.position.x
+	if label.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER:
+		x += (r.size.x - w) * 0.5
+	elif label.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+		x += r.size.x - w
+	return Rect2(x, r.position.y, w, h)
+
+
+func _hide_under(label: Label, head_ink: Array) -> void:
+	if label == null or not label.visible:
+		return
+	var ink: Rect2 = _ink_rect(label)
+	for head_rect in head_ink:
+		var hit: Rect2 = ink.intersection(head_rect as Rect2)
+		if hit.size.x > 1.0 and hit.size.y > 1.0:
+			label.visible = false
+			_sticky_hidden.append(label)
+			return
 
 
 func _row(index: int, height: float) -> Dictionary:
@@ -175,8 +284,9 @@ func _row_at(row: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	BoardPool.mark_at(mark, Vector2(MARK_X + BoardPool.MARK_SIZE * 0.5, rect.size.y * 0.5),
 		focused)
 	var bold := UiTheme.bold()
-	var top_base: float = 20.0
-	var low_base: float = rect.size.y - 9.0
+	var bases := row_bases(rect.size.y)
+	var top_base: float = float(bases[0])
+	var low_base: float = float(bases[1])
 	WikiText.fill(row["pos"] as Label, "%d" % int(entry.get("position", 0)),
 		Vector2(POS_X, top_base), 26.0)
 	var flag: Texture2D = item.get("flag", null) as Texture2D
@@ -194,8 +304,10 @@ func _row_at(row: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	WikiText.fill_color(row["club"] as Label,
 		UiTheme.color(&"gold") if focused else UiTheme.color(&"text"))
 	_zones.append({"club_id": str(entry.get("club_id", "")),
-		"rect": Rect2(rect.position.x + club_x, rect.position.y + 8.0,
-			maxf(InterestNames.width(bold, shown, CLUB_SIZE), 12.0), 18.0)})
+		"rect": Rect2(rect.position.x + club_x,
+			rect.position.y + top_base - ChromeRhythm.ascent(bold, CLUB_SIZE),
+			maxf(InterestNames.width(bold, shown, CLUB_SIZE), 12.0),
+			ChromeRhythm.box_h(bold, CLUB_SIZE))})
 	WikiText.right(row["dest"] as Label, str(entry.get("destination", "")),
 		rect.size.x - INSET, top_base)
 	WikiText.fill_color(row["dest"] as Label, colour)
@@ -243,7 +355,7 @@ func _place_head(head: Dictionary, rect: Rect2) -> void:
 	_head_y = rect.position.y
 	panel.add_theme_stylebox_override("panel",
 		BoardPool.plate(UiTheme.color(&"panel"), 4, UiTheme.color(&"border")))
-	var base := rect.position.y + rect.size.y - 6.0
+	var base := rect.position.y + head_base(rect.size.y)
 	WikiText.fill(head["pos"] as Label, "#", Vector2(rect.position.x + POS_X, base), 26.0)
 	WikiText.fill(head["club"] as Label, "CLUB", Vector2(rect.position.x + CLUB_X, base), 160.0)
 	WikiText.right(head["dest"] as Label, "PROJECTED DESTINATION",

@@ -55,7 +55,7 @@ func text(baseline: Vector2, s: String, size: int, colour: Color, font: Font) ->
 	_l += 1
 	node.text = s
 	node.add_theme_font_override("font", font if font != null else UiTheme.medium())
-	node.add_theme_font_size_override("font_size", ChromeDensity.read_size(size))
+	node.add_theme_font_size_override("font_size", UiTypography.resolve(size))
 	node.add_theme_color_override("font_color", colour)
 	WikiText.place(node, baseline)
 	node.visible = true
@@ -65,7 +65,7 @@ func text_center(center_x: float, baseline_y: float, s: String, size: int, colou
 		font: Font) -> void:
 	var f: Font = font if font != null else UiTheme.medium()
 	var w: float = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1,
-		ChromeDensity.read_size(size)).x
+		UiTypography.resolve(size)).x
 	text(Vector2(center_x - w * 0.5, baseline_y), s, size, colour, f)
 
 
@@ -73,5 +73,5 @@ func text_right(right_x: float, baseline_y: float, s: String, size: int, colour:
 		font: Font) -> void:
 	var f: Font = font if font != null else UiTheme.medium()
 	var w: float = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1,
-		ChromeDensity.read_size(size)).x
+		UiTypography.resolve(size)).x
 	text(Vector2(right_x - w, baseline_y), s, size, colour, f)

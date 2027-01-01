@@ -15,7 +15,7 @@ const KICK_INSET := 8.0
 
 
 static func name_px() -> int:
-	return ChromeDensity.read_size(NAME_SIZE)
+	return UiTypography.size(NAME_SIZE)
 
 
 static func row_h(touch: bool = false) -> float:

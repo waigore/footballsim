@@ -14,8 +14,8 @@ const ARROW_UP := "▲"
 const ARROW_DOWN := "▼"
 
 
-static func line_h(px: int) -> float:
-	return UiTheme.bold().get_height(ChromeDensity.read_size(px))
+static func line_h(px: Variant) -> float:
+	return UiTheme.bold().get_height(UiTypography.resolve(px))
 
 
 static func groups_h() -> float:
@@ -97,7 +97,7 @@ static func cell(y: float, x: float, w: float, label: String, key: String,
 	var active: bool = key != "" and key == sort
 	var below := false
 	if active:
-		var px: int = TableBoard.TAP_HEAD_SIZE if touch else TableBoard.HEAD_SIZE
+		var px: Variant = TableBoard.TAP_HEAD_SIZE if touch else TableBoard.HEAD_SIZE
 		var font: Font = UiTheme.bold()
 		var text_w: float = ChromeRhythm.width(font, label, px)
 		var arrow_w: float = ChromeRhythm.width(font, arrow_glyph(dir), px)

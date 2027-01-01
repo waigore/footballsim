@@ -55,8 +55,8 @@ func _build() -> void:
 	_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_accent)
 
-	_league = _label("League", 12, UiTheme.color(&"gold"), true)
-	_navigation = _label("Navigation", 10, UiTheme.color(&"dim"), false)
+	_league = _label("League", &"meta", UiTheme.color(&"gold"), true)
+	_navigation = _label("Navigation", &"caption", UiTheme.color(&"dim"), false)
 	_rule = ColorRect.new()
 	_rule.name = "Rule"
 	_rule.color = UiTheme.color(&"border")
@@ -89,7 +89,7 @@ func _build() -> void:
 	visible = false
 
 
-func _label(node_name: String, px: int, ink: Color, bold: bool) -> Label:
+func _label(node_name: String, px: Variant, ink: Color, bold: bool) -> Label:
 	var label := WikiText.label(self, node_name, px, bold, ink)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return label
@@ -234,7 +234,7 @@ func _row(index: int) -> Dictionary:
 		label.clip_text = true
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.add_theme_font_override("font", UiTheme.bold())
-		label.add_theme_font_size_override("font_size", 12)
+		label.add_theme_font_size_override("font_size", UiTypography.size(&"meta"))
 		panel_node.add_child(label)
 		add_child(panel_node)
 		_rows.append({"panel": panel_node, "accent": accent, "icon": icon, "label": label})
