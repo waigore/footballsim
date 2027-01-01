@@ -6,7 +6,7 @@ const LINE_H := ResultEventLine.MARK_BOX
 const EDGE := 8.0
 const NAME_SIZE := LeagueReportCompact.NAME_SIZE
 const SCORE_SIZE := LeagueReportCompact.NAME_SIZE
-const COMMENT_SIZE := 10
+const COMMENT_SIZE := &"caption"
 const COMMENT_TOP := 26.0
 
 
@@ -15,6 +15,14 @@ var home_club := ""
 var away_club := ""
 var _lead := 0.0
 var _trail := 0.0
+
+static func head_base() -> float:
+	return ChromeRhythm.ascent(UiTheme.bold(), NAME_SIZE) + 2.0
+
+
+static func min_height() -> float:
+	return maxf(KYLE, float(UiTypography.size(NAME_SIZE)) * 1.4 + 8.0)
+
 
 var _kick: Label = null
 var _score: Label = null
@@ -38,13 +46,13 @@ func _init() -> void:
 
 
 func _build() -> void:
-	_kick = ResultLabels.label("Kick", 10, true, UiTheme.color(&"gold"))
+	_kick = ResultLabels.label("Kick", &"caption", true, UiTheme.color(&"gold"))
 	add_child(_kick)
 	_score = ResultLabels.label("Score", SCORE_SIZE, true, UiTheme.color(&"text"))
 	add_child(_score)
 	_home = ResultLabels.label("Home", NAME_SIZE, true, UiTheme.color(&"text"))
 	add_child(_home)
-	_between = ResultLabels.label("Between", 10, false, UiTheme.color(&"dim"))
+	_between = ResultLabels.label("Between", &"caption", false, UiTheme.color(&"dim"))
 	_between.text = "v"
 	add_child(_between)
 	_away = ResultLabels.label("Away", NAME_SIZE, true, UiTheme.color(&"text"))
@@ -59,6 +67,7 @@ func show_result(fixture: Dictionary, events: Array, rooms: Array = []) -> void:
 	home_club = str(fixture.get("home_club_id", ""))
 	away_club = str(fixture.get("away_club_id", ""))
 	var bold := UiTheme.bold()
+	var base: float = head_base()
 	_hide_heads()
 	_home.visible = false
 	_away.visible = false
@@ -69,8 +78,8 @@ func show_result(fixture: Dictionary, events: Array, rooms: Array = []) -> void:
 		_kick.text = "FT"
 	_kick.visible = true
 	_kick.add_theme_color_override("font_color", UiTheme.color(LeaguePlanRows.status_ink(fixture)))
-	ResultLabels.place(_kick, Vector2(EDGE, 15.0), 10,
-		InterestNames.width(bold, _kick.text, 10) + 2.0)
+	ResultLabels.place(_kick, Vector2(EDGE, base), &"caption",
+		InterestNames.width(bold, _kick.text, &"caption") + 2.0)
 	var name_px := LeagueReportCompact.name_px()
 	var place := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), _lead, _trail)
 	var home := _head(0)
@@ -80,29 +89,29 @@ func show_result(fixture: Dictionary, events: Array, rooms: Array = []) -> void:
 	var home_w := float(place["home_w"])
 	var home_flag: Texture2D = EntityLabel.club_flag(home_club)
 	var home_gap: float = EntityLabel.flag_at(self, 0, Vector2(home_x,
-		15.0 - float(name_px) * 0.8), flag_h.y, home_flag)
+		base - float(name_px) * 0.8), flag_h.y, home_flag)
 	if home_gap > 0.0:
 		home_gap += 4.0
 	home_x += home_gap
 	home_w = maxf(home_w - home_gap, 24.0)
 	home.text = ResultLabels.fitted(str(fixture.get("home_name", "")), bold, NAME_SIZE,
 		home_w)
-	ResultLabels.place(home, Vector2(home_x, 15.0), name_px, home_w)
+	ResultLabels.place(home, Vector2(home_x, base), name_px, home_w)
 	var away_flag: Texture2D = EntityLabel.club_flag(away_club)
 	var away_w := float(place["away_w"])
 	away_w = maxf(away_w - (flag_h.x + 4.0 if away_flag != null else 0.0), 24.0)
 	away.text = ResultLabels.fitted(str(fixture.get("away_name", "")), bold, NAME_SIZE,
 		away_w)
-	ResultLabels.place_right(away, Vector2(float(place["away_r"]), 15.0), name_px)
-	var away_text_w: float = InterestNames.width(bold, away.text, name_px)
+	ResultLabels.place_right(away, Vector2(float(place["away_r"]), base), name_px)
+	var away_text_w: float = InterestNames.width(UiTypography.font(NAME_SIZE), away.text, name_px)
 	EntityLabel.flag_at(self, 1, Vector2(float(place["away_r"]) - away_text_w - flag_h.x
-		- 4.0 if away_flag != null else 0.0, 15.0 - float(name_px) * 0.8), flag_h.y, away_flag)
+		- 4.0 if away_flag != null else 0.0, base - float(name_px) * 0.8), flag_h.y, away_flag)
 	EntityLabel.settle_flags(self, 2 if away_flag != null else (1 if home_flag != null else 0))
 	_score.visible = true
 	_score.text = "%d  –  %d" % [int(fixture.get("home_goals", 0)), int(fixture.get("away_goals", 0))]
 	var score_w: float = bold.get_string_size(_score.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 		name_px).x
-	ResultLabels.place(_score, Vector2(float(place["score_x"]) - score_w * 0.5, 16.0),
+	ResultLabels.place(_score, Vector2(float(place["score_x"]) - score_w * 0.5, base + 1.0),
 		name_px, score_w + 4.0)
 	_layout_events(events, rooms)
 	settle()
@@ -113,6 +122,7 @@ func show_fixture(fixture: Dictionary, _rooms: Array = []) -> void:
 	home_club = str(fixture.get("home_club_id", ""))
 	away_club = str(fixture.get("away_club_id", ""))
 	var med := UiTheme.medium()
+	var base: float = head_base()
 	_hide_heads()
 	_hide_events()
 	_commentary.visible = false
@@ -127,34 +137,35 @@ func show_fixture(fixture: Dictionary, _rooms: Array = []) -> void:
 	_kick.visible = kick != ""
 	_kick.text = kick
 	_kick.add_theme_color_override("font_color", UiTheme.color(&"dim"))
-	ResultLabels.place(_kick, Vector2(EDGE, 15.0), 10,
-		InterestNames.width(med, kick, 10) + 2.0)
+	ResultLabels.place(_kick, Vector2(EDGE, base), &"caption",
+		InterestNames.width(med, kick, &"caption") + 2.0)
 	var place := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), _lead, _trail)
 	var flag_h := EntityLabel.icon_size(size.y)
 	var home_x := float(place["home_x"])
 	var home_w := float(place["home_w"])
 	var home_flag: Texture2D = EntityLabel.club_flag(home_club)
 	var home_gap: float = EntityLabel.flag_at(self, 0, Vector2(home_x,
-		15.0 - float(ResultLabels.SMALL_SIZE) * 0.8), flag_h.y, home_flag)
+		base - float(UiTypography.size(ResultLabels.SMALL_SIZE)) * 0.8), flag_h.y, home_flag)
 	if home_gap > 0.0:
 		home_gap += 4.0
 	home_x += home_gap
 	home_w = maxf(home_w - home_gap, 24.0)
 	_home.text = ResultLabels.fitted(str(fixture.get("home_name", "")), med,
 		ResultLabels.SMALL_SIZE, home_w)
-	ResultLabels.place(_home, Vector2(home_x, 15.0), ResultLabels.SMALL_SIZE, home_w)
-	var versus: float = med.get_string_size("v", HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-	ResultLabels.place(_between, Vector2(float(place["score_x"]) - versus * 0.5, 15.0), 10,
+	ResultLabels.place(_home, Vector2(home_x, base), ResultLabels.SMALL_SIZE, home_w)
+	var versus: float = ChromeRhythm.width(med, "v", &"caption")
+	ResultLabels.place(_between, Vector2(float(place["score_x"]) - versus * 0.5, base), &"caption",
 		versus + 2.0)
 	var away_flag: Texture2D = EntityLabel.club_flag(away_club)
 	var away_w := float(place["away_w"])
 	away_w = maxf(away_w - (flag_h.x + 4.0 if away_flag != null else 0.0), 24.0)
 	_away.text = ResultLabels.fitted(str(fixture.get("away_name", "")), med,
 		ResultLabels.SMALL_SIZE, away_w)
-	ResultLabels.place_right(_away, Vector2(float(place["away_r"]), 15.0), ResultLabels.SMALL_SIZE)
+	ResultLabels.place_right(_away, Vector2(float(place["away_r"]), base),
+		UiTypography.size(ResultLabels.SMALL_SIZE))
 	var away_text_w: float = InterestNames.width(med, _away.text, ResultLabels.SMALL_SIZE)
 	EntityLabel.flag_at(self, 1, Vector2(float(place["away_r"]) - away_text_w - flag_h.x
-		- 4.0 if away_flag != null else 0.0, 15.0 - float(ResultLabels.SMALL_SIZE) * 0.8),
+		- 4.0 if away_flag != null else 0.0, base - float(UiTypography.size(ResultLabels.SMALL_SIZE)) * 0.8),
 		flag_h.y, away_flag)
 	EntityLabel.settle_flags(self, 2 if away_flag != null else (1 if home_flag != null else 0))
 	settle()
@@ -198,9 +209,9 @@ func settle() -> void:
 		var node := line as ResultEventLine
 		if node.visible:
 			rows = maxi(rows, int((node.position.y - KYLE) / LINE_H) + 1)
-	var height: float = maxf(KYLE + float(rows) * LINE_H, float(NAME_SIZE) * 1.4 + 8.0)
+	var height: float = maxf(KYLE + float(rows) * LINE_H, min_height())
 	if _commentary.visible:
-		height = maxf(height, COMMENT_TOP + float(COMMENT_SIZE) * 2.0)
+		height = maxf(height, COMMENT_TOP + float(UiTypography.size(COMMENT_SIZE)) * 2.0)
 	size = Vector2(size.x, height)
 
 

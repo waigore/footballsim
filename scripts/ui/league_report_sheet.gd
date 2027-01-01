@@ -101,7 +101,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var head_shift := 0.0
 	if touch:
 		var head_top: float = ReportChrome.head_y() \
-			- float(ReportChrome.HEAD_SIZE) * 1.1
+			- float(UiTypography.size(ReportChrome.HEAD_SIZE)) * 1.1
 		head_shift = maxf(0.0,
 			SearchBand.field_over_band(vp).end.y + 10.0 - head_top)
 	view["head_shift"] = head_shift

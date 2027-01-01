@@ -187,6 +187,6 @@ func draw_hub_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, state: Dicti
 		bool(state.get("touch", false)))
 	if date != "" and str(band["caption"]) != "":
 		var rect: Rect2 = band["caption_rect"]
-		hints_out.add(Rect2(rect.position.x, 24.0, DateHints.width(bold, label, 10), 14.0), date)
+		hints_out.add(Rect2(rect.position.x, 24.0, DateHints.width(bold, label, &"caption"), 14.0), date)
 
 # gd-tools: no cover end

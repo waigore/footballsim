@@ -27,7 +27,7 @@ static func show(
 	var hx := 24.0
 	var shift := float(view.get("head_shift", 0.0))
 	var head_y := ReportChrome.head_y() + shift
-	var flag_h := float(ReportChrome.HEAD_SIZE)
+	var flag_h := float(UiTypography.size(ReportChrome.HEAD_SIZE))
 	var home_lead: float = EntityLabel.flag_at(board, 0, Vector2(hx,
 		head_y - flag_h * 1.1), flag_h, EntityLabel.club_flag(home_id))
 	hx += home_lead
@@ -94,8 +94,8 @@ static func _show_captions(captions: Array, fx: Dictionary, vp: Vector2, bold: F
 		var club := str(fx.get(pair[1], ""))
 		var room := float(places["w"])
 		var lead: float = EntityLabel.flag_at(captions[i].get_parent(), 2 + i,
-			Vector2(x, caption_y - float(ReportChrome.CAPTION_SIZE) * 1.1),
-			float(ReportChrome.CAPTION_SIZE), EntityLabel.club_flag(club))
+			Vector2(x, caption_y - float(UiTypography.size(ReportChrome.CAPTION_SIZE)) * 1.1),
+			float(UiTypography.size(ReportChrome.CAPTION_SIZE)), EntityLabel.club_flag(club))
 		x += lead
 		room = maxf(room - lead, 40.0)
 		var caption: String = LeagueColumns.fit_name(str(fx.get(pair[2], "")), bold,
