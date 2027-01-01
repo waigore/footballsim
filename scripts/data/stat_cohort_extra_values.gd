@@ -142,10 +142,10 @@ static func _ovr_change(owner: StatCohortValues, eff: String, scope_id: String,
 	if players.is_empty() or not PLDatabase.table_exists("player_development"):
 		return out
 	var club_ids := owner._cohort_club_ids(eff, scope_id)
-	var month := _season_start_month()
+	var month := season_start_month()
 	var key := "ovr_baseline|%s|%s|%s" % [eff, scope_id, month]
 	var baseline: Dictionary = owner._base_dict(key, func() -> Dictionary:
-		return _ovr_baselines(club_ids, eff == StatMetrics.WORLD, month))
+		return ovr_baselines(club_ids, eff == StatMetrics.WORLD, month))
 	for raw_id in players.keys():
 		var pid := str(raw_id)
 		if not baseline.has(pid):
@@ -155,7 +155,7 @@ static func _ovr_change(owner: StatCohortValues, eff: String, scope_id: String,
 	return out
 
 
-static func _season_start_month() -> String:
+static func season_start_month() -> String:
 	var save := LeagueSave.current
 	if save != null and PLDatabase.table_exists("league_fixture"):
 		var row := PLDatabase.row("SELECT MIN(kickoff) AS first FROM league_fixture;")
@@ -172,7 +172,7 @@ static func _season_start_month() -> String:
 	return ""
 
 
-static func _ovr_baselines(club_ids: Array, include_free: bool, month: String) -> Dictionary:
+static func ovr_baselines(club_ids: Array, include_free: bool, month: String) -> Dictionary:
 	var out := {}
 	if not PLDatabase.table_exists("player_development"):
 		return out
