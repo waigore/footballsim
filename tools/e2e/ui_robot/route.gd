@@ -637,6 +637,11 @@ func _run_league_loop() -> bool:
 					await _click_door_by_id("back")
 				if not visited.has("encyclopedia"):
 					await _run_encyclopedia()
+			elif cur == "league-news":
+				if await _click_door_by_id("", "news:open:"):
+					await driver.frames(3)
+					await _audit_current_surface()
+					await _click_door_by_id("back")
 			elif cur == "league-transfers":
 				_scroll_league_door_into_view(ls, "transfer:news")
 				await driver.frames(2)
