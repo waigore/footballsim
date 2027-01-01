@@ -126,27 +126,56 @@ static func forms() -> Dictionary:
 	return out
 
 
-static func market_values(players: Dictionary, contracts_by_player: Dictionary,
-		season: Dictionary) -> Dictionary:
+static func potentials() -> Dictionary:
 	var out := {}
-	var date := ""
-	var save := LeagueSave.current
-	if save != null:
-		date = save.current_date()
+	if not PLDatabase.table_exists("player_development"):
+		return out
+	for row in PLDatabase.rows("SELECT player_id, potential FROM player_development;"):
+		out[str(row.get("player_id", ""))] = int(row.get("potential", 0))
+	return out
+
+
+static func market_values(players: Dictionary, contracts_by_player: Dictionary,
+		season: Dictionary, potentials: Dictionary = {}) -> Dictionary:
+	var out := {}
+	var date := _valuation_date()
 	for raw_id in players.keys():
 		var pid := str(raw_id)
-		var row: Dictionary = players[raw_id]
-		var season_line: Dictionary = season.get(pid, {})
-		var age: Variant = row.get("age", null)
-		var player := {
-			"ovr": int(row.get("ovr", 0)), "age": int(age) if age != null else 0,
-			"pos": str(row.get("pos", row.get("role", ""))),
-			"season": {"matches": int(season_line.get("apps", 0)),
-				"goals": int(season_line.get("goals", 0)),
-				"assists": int(season_line.get("assists", 0))},
-		}
-		out[pid] = float(MarketValuation.value(player, contracts_by_player.get(pid, {}), date))
+		var player := _valuation_doc(players[raw_id], season.get(pid, {}))
+		out[pid] = float(MarketValuation.value(player, contracts_by_player.get(pid, {}), date,
+			int(potentials.get(pid, 0))))
 	return out
+
+
+static func base_values(players: Dictionary, contracts_by_player: Dictionary,
+		season: Dictionary) -> Dictionary:
+	var out := {}
+	var date := _valuation_date()
+	for raw_id in players.keys():
+		var pid := str(raw_id)
+		var player := _valuation_doc(players[raw_id], season.get(pid, {}))
+		out[pid] = float(MarketValuation.base_value(player,
+			contracts_by_player.get(pid, {}), date))
+	return out
+
+
+static func _valuation_date() -> String:
+	if LeagueSave.current == null:
+		return ""
+	return LeagueSave.current.current_date()
+
+
+static func _valuation_doc(raw: Variant, raw_season: Variant) -> Dictionary:
+	var row: Dictionary = raw if raw is Dictionary else {}
+	var season_line: Dictionary = raw_season if raw_season is Dictionary else {}
+	var age: Variant = row.get("age", null)
+	return {
+		"ovr": int(row.get("ovr", 0)), "age": int(age) if age != null else 0,
+		"pos": str(row.get("pos", row.get("role", ""))),
+		"season": {"matches": int(season_line.get("apps", 0)),
+			"goals": int(season_line.get("goals", 0)),
+			"assists": int(season_line.get("assists", 0))},
+	}
 
 
 static func _stat_line(row: Dictionary) -> Dictionary:

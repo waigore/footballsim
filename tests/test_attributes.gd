@@ -1621,7 +1621,7 @@ func test_the_full_grid_paints_framed_cards_with_bands_and_full_names() -> void:
 	row.queue_free()
 	var cell: Array = groups[5]["cells"][1]
 	assert_eq(str(cell[2]), "STANDING TACKLE", "the long-title fixture drifted")
-	var value_items := WikiRowPaint.value_items(cell[3], str(cell[1]), 13)
+	var value_items := WikiRowPaint.value_items(cell[3], str(cell[1]), &"body")
 	var right_w := WikiRowPaint.items_width(value_items)
 	var short_w: float = WikiText.width(UiTheme.bold(), str(cell[0]), 10)
 	var full_w: float = WikiText.width(UiTheme.bold(), str(cell[2]), 10)

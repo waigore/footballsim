@@ -16,6 +16,7 @@ static var _profiles := {}
 static func invalidate() -> void:
 	_medians.clear()
 	_profiles.clear()
+	MarketSellerPricing.invalidate()
 
 
 static func forget(club_id: String) -> void:
@@ -23,6 +24,7 @@ static func forget(club_id: String) -> void:
 		return
 	var prefix := PLDatabase.current_path() + "|"
 	_profiles.erase(prefix + club_id)
+	MarketSellerPricing.forget(club_id)
 
 
 static func group_of(pos: String) -> String:

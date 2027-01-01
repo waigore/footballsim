@@ -79,12 +79,12 @@ func _build() -> void:
 	_category = WikiText.label(self, "CategoryLabel", &"label", true, UiTheme.color(&"bg"))
 	_new_label = WikiText.label(self, "NewLabel", &"label", true, UiTheme.color(&"bg"))
 	_status = WikiText.label(self, "StatusLabel", &"label", true, UiTheme.color(&"bg"))
-	_date = WikiText.label(self, "DateLabel", &"caption", false, UiTheme.color(&"soft"))
+	_date = WikiText.label(self, "DateLabel", &"caption", false, UiTheme.color(&"text"))
 	_left = WikiText.label(self, "LeftLabel", &"lead", true, UiTheme.color(&"text"))
 	_right = WikiText.label(self, "RightLabel", &"lead", true, UiTheme.color(&"text"))
 	_center = WikiText.label(self, "CenterLabel", &"subhead", true, UiTheme.color(&"text"))
-	_info = WikiText.label(self, "InfoLabel", &"meta", false, UiTheme.color(&"soft"))
-	_stats = WikiText.label(self, "StatsLabel", &"caption", false, UiTheme.color(&"soft"))
+	_info = WikiText.label(self, "InfoLabel", &"meta", false, UiTheme.color(&"text"))
+	_stats = WikiText.label(self, "StatsLabel", &"caption", false, UiTheme.color(&"text"))
 	_crest = VectorLogo.new()
 	_crest.name = "Crest"
 	_crest.mouse_filter = Control.MOUSE_FILTER_IGNORE

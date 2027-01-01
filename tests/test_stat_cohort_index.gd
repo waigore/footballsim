@@ -486,11 +486,13 @@ func test_save_player_metrics_match_their_accessors() -> void:
 		"pos": str(prow.get("pos", prow.get("role", ""))),
 		"season": {"matches": int(srow.get("apps", 0)), "goals": int(srow.get("goals", 0)),
 			"assists": int(srow.get("assists", 0))}}
-	var worth := MarketValuation.value(player, contract, _current_date())
+	var pot := DevelopmentView.potential(pid, int(prow.get("ovr", 0)))
+	var worth := MarketValuation.value(player, contract, _current_date(), pot)
+	var base := MarketValuation.base_value(player, contract, _current_date())
 	assert_eq(float(index.reading("player.market_value", pid, "league").get("value", -1.0)),
 		float(worth), "market value matches the valuation accessor")
 	assert_eq(float(index.reading("player.wage_ask", pid, "league").get("value", -1.0)),
-		float(MarketValuation.weekly_wage(worth, int(contract.get("wage", 0)))),
+		float(MarketValuation.weekly_wage(base, int(contract.get("wage", 0)))),
 		"the wage ask matches the weekly wage accessor")
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO player_form (player_id, fixture_id, kickoff, season_index, "

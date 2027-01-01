@@ -1,9 +1,10 @@
 class_name PinnedStrip
 extends Control
 
-const BUTTON_SIZE := 15
-const SWITCH_SIZE := 12
-const CHIP_SIZE := 13
+const BUTTON_SIZE := &"lead"
+const SWITCH_SIZE := &"label"
+const CHIP_SIZE := &"label"
+const INLINE_SIZE := &"caption"
 
 var _ground: ColorRect = null
 var _ground_edge: ColorRect = null
@@ -28,8 +29,8 @@ func _init() -> void:
 	_band_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_band_root.clip_contents = true
 	add_child(_band_root)
-	_cue_left = _cue("‹")
-	_cue_right = _cue("›")
+	_cue_left = _cue("‹", "StripCueLeft")
+	_cue_right = _cue("›", "StripCueRight")
 
 
 func settle(items: Array, vp: Vector2) -> void:
@@ -126,7 +127,7 @@ func _paint(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 			ink = Color(UiTheme.color(&"dim"), 0.55)
 		panel.add_theme_stylebox_override("panel", BoardPool.plate(fill, 6, edge, 1))
 		label.add_theme_color_override("font_color", ink)
-		label.add_theme_font_size_override("font_size", ChromeDensity.read_size(SWITCH_SIZE))
+		label.add_theme_font_size_override("font_size", UiTypography.size(SWITCH_SIZE))
 		WikiText.center(label, ChromeRhythm.chip(str(item.get("label", "")), UiTheme.bold(),
 			SWITCH_SIZE, rect), rect.size.x * 0.5,
 			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), SWITCH_SIZE))
@@ -134,7 +135,7 @@ func _paint(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 		panel.add_theme_stylebox_override("panel", BoardPool.plate(UiTheme.color(&"panel_light"), 5,
 			Color(0, 0, 0, 0), 0))
 		label.add_theme_color_override("font_color", UiTheme.color(&"text"))
-		label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CHIP_SIZE))
+		label.add_theme_font_size_override("font_size", UiTypography.size(CHIP_SIZE))
 		WikiText.center(label, ChromeRhythm.chip(str(item.get("label", "")), UiTheme.bold(),
 			CHIP_SIZE, rect), rect.size.x * 0.5,
 			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), CHIP_SIZE))
@@ -142,9 +143,9 @@ func _paint(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 		panel.add_theme_stylebox_override("panel", BoardPool.plate(Color(0, 0, 0, 0), 0,
 			Color(0, 0, 0, 0), 0))
 		label.add_theme_color_override("font_color", UiTheme.color(&"dim"))
-		label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CHIP_SIZE - 3))
+		label.add_theme_font_size_override("font_size", UiTypography.size(INLINE_SIZE))
 		WikiText.fill(label, str(item.get("label", "")),
-			Vector2(0.0, ChromeRhythm.ascent(UiTheme.bold(), CHIP_SIZE - 3)), rect.size.x)
+			Vector2(0.0, ChromeRhythm.ascent(UiTheme.bold(), INLINE_SIZE)), rect.size.x)
 	else:
 		_paint_button(panel, rect, item, label)
 	label.visible = true
@@ -155,7 +156,7 @@ func _paint_button(panel: Panel, rect: Rect2, item: Dictionary, label: Label) ->
 	var primary := bool(item.get("primary", false))
 	var danger := bool(item.get("danger", false))
 	var enabled := not bool(item.get("disabled", false))
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(BUTTON_SIZE))
+	label.add_theme_font_size_override("font_size", UiTypography.size(BUTTON_SIZE))
 	if not enabled:
 		panel.add_theme_stylebox_override("panel", BoardPool.plate(UiTheme.color(&"panel"), 7,
 			UiTheme.color(&"border"), 1))
@@ -189,21 +190,21 @@ func _pool(pool: Array, parent: Node, index: int) -> Panel:
 	return WikiNodePool.borrow(pool, parent, "Door", index, func() -> Control:
 		var panel := Panel.new()
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var label := WikiText.label(panel, "Text", ChromeDensity.read_size(BUTTON_SIZE),
+		var label := WikiText.label(panel, "Text", BUTTON_SIZE,
 			true, UiTheme.color(&"text"))
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		return panel) as Panel
 
 
-func _cue(glyph: String) -> Label:
+func _cue(glyph: String, node_name: String) -> Label:
 	var label := Label.new()
-	label.name = "Cue"
+	label.name = node_name
 	label.text = glyph
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_override("font", UiTheme.bold())
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(SWITCH_SIZE))
+	label.add_theme_font_size_override("font_size", UiTypography.size(SWITCH_SIZE))
 	label.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	label.visible = false
 	add_child(label)

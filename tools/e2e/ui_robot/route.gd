@@ -377,6 +377,8 @@ func _visible_league_doors(ls) -> Array:
 		var door := {
 			"id": id,
 			"rect": rect,
+			"raw_rect": item.get("raw_rect", rect),
+			"nested": bool(item.get("nested", false)),
 			"visible": true,
 			"disabled": bool(item.get("disabled", false)),
 			"calendar_cell": id.begins_with("cal:"),
@@ -535,7 +537,7 @@ func _run_season_start() -> bool:
 		await _audit_current_surface()
 		if not await _click_door_by_id("start:create"):
 			await _click_door_by_id("", "create")
-		var ok := await driver.wait_not_busy(600)
+		var ok := await driver.wait_not_busy()
 		_record(UiRobotAudit.check_flow_health("new-league", not ok, "Create Season stalled"))
 		await driver.frames(4)
 	if UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids) == "league-placement":
@@ -545,7 +547,7 @@ func _run_season_start() -> bool:
 		await _click_door_by_id("", "setup:follow:")
 		if not await _click_door_by_id("setup:start"):
 			await _click_door_by_id("setup:skip")
-		var ok := await driver.wait_not_busy(360)
+		var ok := await driver.wait_not_busy()
 		_record(UiRobotAudit.check_flow_health("league-setup", not ok, "Start Season stalled"))
 		await driver.frames(4)
 	return true
@@ -569,7 +571,7 @@ func _run_placement() -> void:
 	await _click_door_by_id("", "place:swap:")
 	await _audit_current_surface()
 	await _click_door_by_id(LeagueBusy.CREATE)
-	var ok := await driver.wait_not_busy(600)
+	var ok := await driver.wait_not_busy()
 	_record(UiRobotAudit.check_flow_health("league-placement", not ok, "Create Season stalled"))
 	await driver.frames(4)
 
@@ -598,7 +600,7 @@ func _run_league_loop() -> bool:
 		if not await _click_door_by_id("continue"):
 			if not await _click_door_by_id("", "continue"):
 				break
-		var ok := await driver.wait_not_busy(600)
+		var ok := await driver.wait_not_busy()
 		_record(UiRobotAudit.check_flow_health(sid, not ok, "CONTINUE stalled"))
 		await driver.frames(3)
 		if UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids) == "match-report":
@@ -635,6 +637,11 @@ func _run_league_loop() -> bool:
 					await _click_door_by_id("back")
 				if not visited.has("encyclopedia"):
 					await _run_encyclopedia()
+			elif cur == "league-news":
+				if await _click_door_by_id("", "news:open:"):
+					await driver.frames(3)
+					await _audit_current_surface()
+					await _click_door_by_id("back")
 			elif cur == "league-transfers":
 				_scroll_league_door_into_view(ls, "transfer:news")
 				await driver.frames(2)

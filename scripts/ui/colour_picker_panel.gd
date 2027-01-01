@@ -65,7 +65,7 @@ func _box(fill: Color, border: Color, radius: int = 8) -> StyleBoxFlat:
 	return box
 
 
-func _label(parent: Node, node_name: String, px: int, tone: StringName,
+func _label(parent: Node, node_name: String, role: StringName, tone: StringName,
 		align: int = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var label := Label.new()
 	label.name = node_name
@@ -73,7 +73,7 @@ func _label(parent: Node, node_name: String, px: int, tone: StringName,
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.horizontal_alignment = align
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	label.add_theme_font_size_override("font_size", px)
+	UiTypography.apply(label, role)
 	label.add_theme_color_override("font_color", UiTheme.color(tone))
 	parent.add_child(label)
 	return label
@@ -108,9 +108,9 @@ func _build() -> void:
 	add_child(_trigger)
 	form.doors["colour:toggle:" + path] = _trigger
 	_trigger_swatch = _chip(_trigger, "Swatch", current_hex)
-	_trigger_hex = _label(_trigger, "Hex", 13, &"text")
+	_trigger_hex = _label(_trigger, "Hex", &"body", &"text")
 	_trigger_hex.text = current_hex
-	_trigger_pick = _label(_trigger, "Pick", 11, &"dim", HORIZONTAL_ALIGNMENT_RIGHT)
+	_trigger_pick = _label(_trigger, "Pick", &"label", &"dim", HORIZONTAL_ALIGNMENT_RIGHT)
 	_trigger_pick.text = "PICK ▴" if expanded else "PICK ▾"
 	if not expanded:
 		return
@@ -156,7 +156,7 @@ func _build() -> void:
 		UiTheme.color(&"gold") if hex_focused else UiTheme.color(&"border")))
 	_card.add_child(_hex_panel)
 	form.doors["colour:hex:" + path] = _hex_panel
-	_hex_label = _label(_hex_panel, "HexValue", 13, &"text", HORIZONTAL_ALIGNMENT_CENTER)
+	_hex_label = _label(_hex_panel, "HexValue", &"body", &"text", HORIZONTAL_ALIGNMENT_CENTER)
 	_hex_label.text = (hex_text + "▏") if hex_focused else current_hex
 	_hex_label.add_theme_font_override("font", UiTheme.bold())
 	_live = _chip(_card, "LiveSwatch", current_hex)
@@ -164,7 +164,7 @@ func _build() -> void:
 	_done.name = "Done"
 	_done.setup("DONE")
 	_done.set_compact(true)
-	_done.add_theme_font_size_override("font_size", 12)
+	UiTypography.apply(_done, &"meta")
 	_card.add_child(_done)
 	form.doors["colour:done:" + path] = _done
 

@@ -4,9 +4,7 @@ extends RefCounted
 
 static var ROUTES := {
 	"transfer:news": func(screen: Object, _rest: String) -> bool:
-		LeagueDoors.go(screen, screen.MODE_NEWS)
-		screen.refresh()
-		return true,
+		return LeagueNewsDoors.open_hub(screen, {"category": "transfers"}),
 	"transfer:networks": func(screen: Object, _rest: String) -> bool:
 		LeagueDoors.go(screen, screen.MODE_NETWORKS)
 		screen.refresh()

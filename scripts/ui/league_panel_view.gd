@@ -2,7 +2,15 @@ class_name LeaguePanelView
 extends Control
 
 const ICON := 22.0
+const BADGE_W := 28.0
 const ACCENT := 3.0
+const NAV_BAR_W := 14.0
+const NAV_BAR_H := 2.0
+const NAV_BAR_PITCH := 5.0
+const NAV_BAR_LEFT := 10.0
+const NAV_BAR_STACK := 12.0
+const NAV_LABEL_GAP := 6.0
+const NAV_LABEL_RIGHT := 8.0
 const EFFECT_ICON := "res://assets/ui/league/%s.png"
 const EXTRA_ICON := "res://assets/icons/league/%s.png"
 
@@ -48,8 +56,8 @@ func _build() -> void:
 	_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_accent)
 
-	_league = _label("League", 12, UiTheme.color(&"gold"), true)
-	_navigation = _label("Navigation", 10, UiTheme.color(&"dim"), false)
+	_league = _label("League", &"meta", UiTheme.color(&"gold"), true)
+	_navigation = _label("Navigation", &"caption", UiTheme.color(&"dim"), false)
 	_rule = ColorRect.new()
 	_rule.name = "Rule"
 	_rule.color = UiTheme.color(&"border")
@@ -59,8 +67,8 @@ func _build() -> void:
 	_tab = Panel.new()
 	_tab.name = "Tab"
 	_tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tab.add_theme_stylebox_override(&"panel", BoardPool.plate(UiTheme.color(&"panel_light"), 6,
-		_with_alpha(UiTheme.color(&"gold"), 0.35), 1))
+	_tab.add_theme_stylebox_override(&"panel", BoardPool.plate(UiTheme.color(&"panel_light"), 7,
+		_with_alpha(UiTheme.color(&"gold"), 0.55), 1))
 	add_child(_tab)
 	for i in range(3):
 		var rule := ColorRect.new()
@@ -76,14 +84,13 @@ func _build() -> void:
 	_tab_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_tab_label.clip_text = true
 	_tab_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tab_label.add_theme_font_override("font", UiTheme.bold())
-	_tab_label.add_theme_font_size_override("font_size", 9)
+	UiTypography.apply(_tab_label, &"label")
 	_tab_label.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	_tab.add_child(_tab_label)
 	visible = false
 
 
-func _label(node_name: String, px: int, ink: Color, bold: bool) -> Label:
+func _label(node_name: String, px: Variant, ink: Color, bold: bool) -> Label:
 	var label := WikiText.label(self, node_name, px, bold, ink)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return label
@@ -116,7 +123,7 @@ func _show_tab(vp: Vector2, panel: LeaguePanel) -> void:
 	_tab.position = rect.position
 	_tab.size = rect.size
 	_tab.add_theme_stylebox_override(&"panel", BoardPool.plate(UiTheme.color(&"panel_light"),
-		7 if panel.touch else 6, _with_alpha(UiTheme.color(&"gold"), 0.55 if panel.touch else 0.35), 1))
+		7, _with_alpha(UiTheme.color(&"gold"), 0.55), 1))
 	if panel.touch:
 		var rules_y: float = rect.size.y * 0.26
 		for i in range(_tab_rules.size()):
@@ -129,12 +136,16 @@ func _show_tab(vp: Vector2, panel: LeaguePanel) -> void:
 		_tab_label.position = Vector2(0.0, rect.size.y - 17.0)
 		_tab_label.size = Vector2(rect.size.x, 12.0)
 		return
+	var bar_y: float = (rect.size.y - NAV_BAR_STACK) * 0.5
 	for i in range(_tab_rules.size()):
 		var rule: ColorRect = _tab_rules[i]
-		rule.position = Vector2(7.0, 44.0 + float(i) * 7.0)
-		rule.size = Vector2(10.0, 2.0)
+		rule.position = Vector2(NAV_BAR_LEFT, bar_y + float(i) * NAV_BAR_PITCH)
+		rule.size = Vector2(NAV_BAR_W, NAV_BAR_H)
 		rule.visible = true
-	_tab_label.visible = false
+	var label_left: float = NAV_BAR_LEFT + NAV_BAR_W + NAV_LABEL_GAP
+	_tab_label.visible = true
+	_tab_label.position = Vector2(label_left, 0.0)
+	_tab_label.size = Vector2(maxf(rect.size.x - label_left - NAV_LABEL_RIGHT, 0.0), rect.size.y)
 
 
 func _show_drawer(vp: Vector2, panel: LeaguePanel, active_pose: String) -> void:
@@ -193,11 +204,18 @@ func _show_drawer(vp: Vector2, panel: LeaguePanel, active_pose: String) -> void:
 		icon.texture = _icon(str(item["icon"]))
 		icon.modulate = UiTheme.color(&"gold") if on else UiTheme.color(&"soft")
 		var label: Label = row["label"]
+		var badge_num: int = int(item.get("badge", 0))
+		var badge: Label = row["badge"]
+		badge.visible = badge_num > 0
+		var inset: float = BADGE_W if badge.visible else 8.0
 		label.position = Vector2(50.0, 0.0)
-		label.size = Vector2(maxf(r.size.x - 58.0, 0.0), r.size.y)
+		label.size = Vector2(maxf(r.size.x - 50.0 - inset, 0.0), r.size.y)
 		label.text = str(item["label"])
 		label.add_theme_color_override("font_color",
 			UiTheme.color(&"text") if on else UiTheme.color(&"soft"))
+		badge.position = Vector2(maxf(r.size.x - BADGE_W - 2.0, 0.0), 0.0)
+		badge.size = Vector2(BADGE_W - 8.0, r.size.y)
+		badge.text = "99+" if badge_num >= 100 else str(badge_num)
 	for i in range(list.size(), _rows.size()):
 		(_rows[i]["panel"] as Control).visible = false
 
@@ -224,10 +242,20 @@ func _row(index: int) -> Dictionary:
 		label.clip_text = true
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.add_theme_font_override("font", UiTheme.bold())
-		label.add_theme_font_size_override("font_size", 12)
+		label.add_theme_font_size_override("font_size", UiTypography.size(&"meta"))
 		panel_node.add_child(label)
+		var badge := Label.new()
+		badge.name = "Badge"
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		badge.visible = false
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UiTypography.apply(badge, &"label")
+		badge.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+		panel_node.add_child(badge)
 		add_child(panel_node)
-		_rows.append({"panel": panel_node, "accent": accent, "icon": icon, "label": label})
+		_rows.append({"panel": panel_node, "accent": accent, "icon": icon, "label": label,
+			"badge": badge})
 	return _rows[index]
 
 

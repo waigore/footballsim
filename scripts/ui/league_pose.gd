@@ -36,6 +36,8 @@ const METADATA := {
 	LeagueScreen.MODE_DEAL: {"reading": "transfers", "build": "market_deal"},
 	LeagueScreen.MODE_WAR: {"reading": "transfers", "build": "market_war"},
 	LeagueScreen.MODE_NEWS: {"reading": "transfers", "build": "market_news"},
+	LeagueScreen.MODE_NEWS_HUB: {"reading": "news_hub", "primary": true, "build": "news_hub"},
+	LeagueScreen.MODE_NEWS_ARTICLE: {"reading": "news_hub", "build": "news_article"},
 	LeagueScreen.MODE_NETWORKS: {"reading": "transfers", "build": "networks"},
 	LeagueScreen.MODE_JOBS: {"reading": "jobs", "build": "jobs"},
 	LeagueScreen.MODE_JOB: {"reading": "jobs", "build": "job"},

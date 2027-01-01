@@ -31,6 +31,16 @@ class _ScrollSurface:
 		scroll = clampf(at, 0.0, max_scroll())
 
 
+class _StickyBoard:
+	extends Control
+
+	func sync_sticky(_scroll: float, _hscroll: float) -> void:
+		pass
+
+	func head_rect() -> Rect2:
+		return Rect2()
+
+
 func test_occlusion_detector_catches_wrong_hit_and_opaque_blocker() -> void:
 	var doors := [{"id": "play", "rect": Rect2(10, 10, 120, 48), "visible": true, "disabled": false}]
 	var bad_hit := func(_p: Vector2) -> String:
@@ -223,6 +233,18 @@ func test_overlaps_detector() -> void:
 	parent.free()
 
 
+func test_overlaps_detector_treats_a_nested_name_touch_zone_as_intentional() -> void:
+	var doors := [
+		{"id": "fixture:x", "rect": Rect2(0, 0, 200, 60), "visible": true},
+		{"id": "club:A", "rect": Rect2(173, 8, 28, 44), "visible": true, "nested": true},
+	]
+	assert_eq(UiRobotAudit.check_overlaps("league-hub", doors, []).size(), 0,
+		"a name touch zone grown inside its row was flagged as a collision")
+	doors[1]["rect"] = Rect2(185, 8, 28, 44)
+	assert_eq(UiRobotAudit.check_overlaps("league-hub", doors, []).size(), 1,
+		"a name touch zone that spilled out of its row was missed")
+
+
 func test_overlaps_detector_clips_scrolling_doors() -> void:
 	var doors := [
 		{"id": "club:ENG-HUL1", "rect": Rect2(10, 10, 100, 48), "visible": true,
@@ -266,6 +288,16 @@ func test_touch_ergonomics_and_flow_health() -> void:
 	var f := UiRobotAudit.check_touch_ergonomics("league-calendar", doors, true, false)
 	assert_eq(f.size(), 2)
 	assert_eq(UiRobotAudit.check_touch_ergonomics("league-calendar", doors, false, false).size(), 0)
+
+	var clipped := [
+		{"id": "tbl:league:JP", "rect": Rect2(0, 0, 1.2, 44), "raw_rect": Rect2(0, 0, 44, 44),
+			"visible": true, "disabled": false},
+	]
+	assert_eq(UiRobotAudit.check_touch_ergonomics("league-table", clipped, true, false).size(), 0,
+		"a scrolled-clipped chip was judged by its clipped sliver instead of its full width")
+	clipped[0]["raw_rect"] = Rect2(0, 0, 20, 44)
+	assert_eq(UiRobotAudit.check_touch_ergonomics("league-table", clipped, true, false).size(), 1,
+		"a truly narrow standalone button was missed")
 
 	var hud_doors := [
 		{"id": "speed", "rect": Rect2(0, 0, 24, 30), "visible": true, "disabled": false},
@@ -421,6 +453,72 @@ func test_column_alignment_catches_pole_label_and_readout_drift() -> void:
 	aligned.queue_free()
 
 
+func test_sheet_columns_are_grouped_by_horizontal_lane() -> void:
+	var root := Control.new()
+	root.size = Vector2(1600.0, 400.0)
+	var board := Control.new()
+	board.name = "MarketBoard"
+	root.add_child(board)
+	for i in range(2):
+		for col in range(2):
+			var row := SheetRow.new()
+			row.name = "Row%d" % (i * 2 + col)
+			board.add_child(row)
+			var x := 24.0 if col == 0 else 796.0
+			row.show_row(Rect2(x, 24.0 + 46.0 * float(i), 760.0, 46.0),
+				"CLUB %d" % i, "FEE %d" % i, {})
+	add_child(root)
+	assert_eq(UiRobotAudit.check_column_alignment("league-jobs", root).size(), 0,
+		"a two-column board was compared as one column")
+	var shifted := board.get_child(1) as SheetRow
+	(shifted.get_node("Left") as Control).position.x += 12.0
+	var bad := UiRobotAudit.check_column_alignment("league-jobs", root)
+	assert_eq(bad.size(), 1, "a real column drift inside one lane was missed")
+	assert_eq(str(bad[0]["rule"]), "column_misaligned")
+	root.queue_free()
+
+
+func test_sheet_column_rule_separates_trailing_action_split() -> void:
+	var root := Control.new()
+	root.size = Vector2(1600.0, 400.0)
+	var board := Control.new()
+	board.name = "MarketBoard"
+	root.add_child(board)
+	var full_row := SheetRow.new()
+	full_row.name = "Row0"
+	board.add_child(full_row)
+	full_row.show_row(Rect2(24.0, 24.0, 509.0, 46.0), "FULL", "NOW", {})
+	var split_row := SheetRow.new()
+	split_row.name = "Row1"
+	board.add_child(split_row)
+	split_row.show_row(Rect2(24.0, 76.0, 463.0, 46.0), "SPLIT", "NOW", {})
+	add_child(root)
+	assert_eq(UiRobotAudit.check_column_alignment("league-transfers", root).size(), 0,
+		"rows with a trailing action split were compared as one column")
+	root.queue_free()
+
+
+func test_sheet_column_rule_separates_row_layout_profiles() -> void:
+	var root := Control.new()
+	root.size = Vector2(800.0, 300.0)
+	var board := Control.new()
+	board.name = "MarketBoard"
+	root.add_child(board)
+	var plain := SheetRow.new()
+	plain.name = "Plain"
+	board.add_child(plain)
+	plain.show_row(Rect2(24.0, 24.0, 610.0, 34.0), "PLAIN ROW", "NOW", {})
+	var reserved := SheetRow.new()
+	reserved.name = "Reserved"
+	board.add_child(reserved)
+	reserved.show_row(Rect2(24.0, 64.0, 610.0, 34.0), "RESERVED ROW", "NOW",
+		{"left_inset": 14.0, "right_inset": 112.0})
+	add_child(root)
+	assert_eq(UiRobotAudit.check_column_alignment("league-jobs", root).size(), 0,
+		"rows with different reserved insets were compared as one column")
+	root.queue_free()
+
+
 func test_global_overlap_flags_cross_parent_labels_and_controls() -> void:
 	var root := Control.new()
 	root.size = Vector2(800.0, 600.0)
@@ -433,8 +531,8 @@ func test_global_overlap_flags_cross_parent_labels_and_controls() -> void:
 	p2.size = Vector2(400.0, 200.0)
 	root.add_child(p1)
 	root.add_child(p2)
-	_make_label(p1, "A", "ONE", Vector2(10.0, 10.0), Vector2(80.0, 20.0))
-	_make_label(p2, "B", "TWO", Vector2(50.0, 12.0), Vector2(80.0, 20.0))
+	_make_label(p1, "A", "ONE TWO THREE", Vector2(10.0, 10.0), Vector2(120.0, 20.0))
+	_make_label(p2, "B", "FOUR FIVE SIX", Vector2(50.0, 12.0), Vector2(120.0, 20.0))
 	var b1 := Button.new()
 	b1.name = "BtnOne"
 	b1.position = Vector2(200.0, 100.0)
@@ -495,6 +593,112 @@ func test_global_overlap_respects_clip_hidden_alpha_nested_and_scrollbars() -> v
 	root.queue_free()
 
 
+func test_global_overlap_excludes_sticky_headers_and_pinned_chrome() -> void:
+	var board := _StickyBoard.new()
+	board.name = "RulesBoard"
+	board.size = Vector2(400.0, 200.0)
+	var heads := Control.new()
+	heads.name = "Heads"
+	board.add_child(heads)
+	var scroll := Control.new()
+	scroll.name = "Scrolling"
+	board.add_child(scroll)
+	_make_label(heads, "HeadClub0", "CLUB", Vector2(10.0, 10.0), Vector2(100.0, 20.0))
+	_make_label(scroll, "Club", "CLUB", Vector2(10.0, 18.0), Vector2(100.0, 20.0))
+	var direct := _make_label(board, "HeadPos0", "POS", Vector2(200.0, 10.0), Vector2(60.0, 20.0))
+	var row := Panel.new()
+	row.name = "Row0"
+	row.position = Vector2(200.0, 18.0)
+	row.size = Vector2(60.0, 20.0)
+	board.add_child(row)
+	_make_label(row, "Pos", "POS", Vector2.ZERO, Vector2(60.0, 20.0))
+	add_child(board)
+	assert_eq(UiRobotAudit.check_global_overlaps("league-rules", board, []).size(), 0,
+		"a sticky header overlapping a scrolling row raised a finding")
+	board.queue_free()
+
+	var plain := Control.new()
+	plain.size = Vector2(400.0, 200.0)
+	var plain_heads := Control.new()
+	plain_heads.name = "Heads"
+	plain.add_child(plain_heads)
+	_make_label(plain_heads, "HeadClub0", "CLUB", Vector2(10.0, 10.0), Vector2(100.0, 20.0))
+	_make_label(plain, "Club", "CLUB", Vector2(10.0, 18.0), Vector2(100.0, 20.0))
+	add_child(plain)
+	assert_eq(UiRobotAudit.check_global_overlaps("league-rules", plain, []).size(), 1,
+		"an unrelated overlap under a Heads node was hidden")
+	plain.queue_free()
+
+	var cue_body := Control.new()
+	cue_body.size = Vector2(400.0, 100.0)
+	var cue := Control.new()
+	cue.name = "ScrollCue"
+	cue_body.add_child(cue)
+	_make_label(cue, "Label", "MORE BELOW", Vector2(10.0, 10.0), Vector2(80.0, 20.0))
+	_make_label(cue_body, "Row", "CONTENT", Vector2(10.0, 18.0), Vector2(100.0, 20.0))
+	add_child(cue_body)
+	assert_eq(UiRobotAudit.check_global_overlaps("league-table", cue_body, []).size(), 0,
+		"a scroll cue label over scrolling content raised a finding")
+	cue_body.queue_free()
+
+	var chrome := Control.new()
+	chrome.size = Vector2(400.0, 100.0)
+	var painted := LeagueChromeView.new()
+	chrome.add_child(painted)
+	_make_label(painted, "PaintedBack", "BACK", Vector2(10.0, 10.0), Vector2(40.0, 20.0))
+	var strip := PinnedStrip.new()
+	chrome.add_child(strip)
+	_make_label(strip, "StripCueTest", "›", Vector2(35.0, 10.0), Vector2(20.0, 20.0))
+	var door := Panel.new()
+	door.name = "Door0"
+	strip.add_child(door)
+	var pinned := _make_label(door, "Text", "BACK", Vector2(10.0, 10.0), Vector2(40.0, 20.0))
+	add_child(chrome)
+	assert_eq(UiRobotAudit.check_global_overlaps("new-league", chrome, []).size(), 0,
+		"the pinned button over the painted chrome label raised a finding")
+	pinned.text = "RULES"
+	assert_eq(UiRobotAudit.check_global_overlaps("new-league", chrome, []).size(), 1,
+		"a differing pinned label over painted chrome was hidden")
+	chrome.queue_free()
+
+	var pinned_root := Control.new()
+	pinned_root.size = Vector2(400.0, 100.0)
+	var menu_strip := PinnedStrip.new()
+	pinned_root.add_child(menu_strip)
+	_make_label(menu_strip, "StripLabel", "APPOINT", Vector2(10.0, 10.0), Vector2(80.0, 20.0))
+	var scroller := _ScrollBody.new()
+	scroller.name = "Body"
+	scroller.size = Vector2(400.0, 80.0)
+	pinned_root.add_child(scroller)
+	_make_label(scroller, "Row", "APPOINT", Vector2(10.0, 10.0), Vector2(80.0, 20.0))
+	add_child(pinned_root)
+	assert_eq(UiRobotAudit.check_global_overlaps("league-table", pinned_root, []).size(), 0,
+		"scrolling content under the pinned strip raised a finding")
+	pinned_root.queue_free()
+
+
+func test_wrapped_label_ink_uses_measured_text_bounds() -> void:
+	var root := Control.new()
+	root.size = Vector2(600.0, 200.0)
+	var badge := _make_label(root, "Badge", "HOT SEAT", Vector2(10.0, 10.0),
+		Vector2(400.0, 24.0))
+	_make_label(root, "Date", "9 SEP", Vector2(200.0, 10.0), Vector2(100.0, 24.0))
+	add_child(root)
+	var ink := UiRobotAuditGeom.label_ink_rect(badge)["rect"] as Rect2
+	assert_true(ink.size.x < 150.0, "a wrapped label was measured by its full box")
+	assert_eq(UiRobotAudit.check_global_overlaps("league-pulse", root, []).size(), 0,
+		"a wrapped labels empty box area collided with its neighbour")
+	assert_eq(UiRobotAudit.check_overlaps("league-pulse", [],
+		UiRobotAudit.collect_sibling_labels(root)).size(), 0,
+		"the legacy sibling overlap check measured a wrapped label by its full box")
+	badge.text = "HOT SEAT ON THE BRINK FOR THE VISITING MANAGER TODAY"
+	badge.size = Vector2(120.0, 80.0)
+	var wrapped := UiRobotAuditGeom.label_ink_rect(badge)["rect"] as Rect2
+	assert_gt(wrapped.size.y, float(badge.get_theme_font_size("font_size")),
+		"a wrapped multi-line label did not measure its wrapped height")
+	root.queue_free()
+
+
 func test_row_containment_checks_non_panel_rows_and_row_bands() -> void:
 	var root := Control.new()
 	root.size = Vector2(800.0, 300.0)
@@ -533,6 +737,21 @@ func test_row_containment_checks_non_panel_rows_and_row_bands() -> void:
 	row.position = Vector2(0.0, 10.0)
 	assert_eq(UiRobotAudit.check_row_containment("league-system", root).size(), 0,
 		"contained rows raised a finding")
+	var scroller := _ScrollBody.new()
+	scroller.name = "Body"
+	scroller.size = Vector2(400.0, 80.0)
+	root.add_child(scroller)
+	var scrolled_band := Control.new()
+	scrolled_band.name = "MarketBoard"
+	scrolled_band.size = Vector2(400.0, 80.0)
+	scroller.add_child(scrolled_band)
+	var tall_row := SheetRow.new()
+	tall_row.name = "TallRow"
+	tall_row.position = Vector2(0.0, 60.0)
+	tall_row.size = Vector2(200.0, 40.0)
+	scrolled_band.add_child(tall_row)
+	assert_eq(UiRobotAudit.check_row_containment("league-transfers", root).size(), 0,
+		"scrollable sheet content overflowing its viewport band raised a finding")
 	root.queue_free()
 
 

@@ -5,6 +5,21 @@ const DATE := "2026-08-20"
 const DESKTOP := Vector2(1600, 900)
 const PHONE := Vector2(913, 411)
 
+var BODY_CACHE := TestScratch.dir("cache_test_ui_body_board")
+
+
+func before_all() -> void:
+	PLDatabase.cache_dir = BODY_CACHE
+	TestScratch.clear(BODY_CACHE)
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
+func after_all() -> void:
+	PLDatabase.reset()
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	TestScratch.clear(BODY_CACHE)
+
 
 func _war_view() -> Dictionary:
 	return {

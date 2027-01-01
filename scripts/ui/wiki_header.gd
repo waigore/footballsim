@@ -16,6 +16,9 @@ const BAND_CLEAR := 8.0
 const TITLE_SWATCH_BOTTOM := 4.0
 const HEAD_BOTTOM_PAD := 14.0
 const CRUMB_PILL_H := 24.0
+const EYEBROW_ROLE := &"caption"
+const TITLE_ROLE := &"display"
+const SUB_ROLE := &"meta"
 
 
 static func crumbs_present(screen: Object) -> bool:
@@ -34,15 +37,15 @@ static func metrics(vp: Vector2, compact: bool, touch: bool, has_strip: bool,
 		var door_h: float = UiChrome.TAP_H if touch else DESKTOP_DOOR_H
 		var top_end: float = maxf(DOOR_Y + door_h, TOP_MIN)
 		var eyebrow_top: float = top_end + BAND_CLEAR
-		var eyebrow_y: float = eyebrow_top + ChromeRhythm.ascent(bold_font, 10)
-		var eyebrow_bottom: float = eyebrow_y + ChromeRhythm.descent(bold_font, 10)
+		var eyebrow_y: float = eyebrow_top + ChromeRhythm.ascent(bold_font, EYEBROW_ROLE)
+		var eyebrow_bottom: float = eyebrow_y + ChromeRhythm.descent(bold_font, EYEBROW_ROLE)
 		var title_top: float = eyebrow_bottom + BAND_CLEAR
-		var title_y: float = title_top + ChromeRhythm.ascent(bold_font, 34)
-		var title_bottom: float = maxf(title_y + ChromeRhythm.descent(bold_font, 34),
+		var title_y: float = title_top + ChromeRhythm.ascent(bold_font, TITLE_ROLE)
+		var title_bottom: float = maxf(title_y + ChromeRhythm.descent(bold_font, TITLE_ROLE),
 			title_y + TITLE_SWATCH_BOTTOM)
 		var sub_top: float = title_bottom + BAND_CLEAR
-		var sub_y: float = sub_top + ChromeRhythm.ascent(med_font, 10)
-		var sub_bottom: float = sub_y + ChromeRhythm.descent(med_font, 10)
+		var sub_y: float = sub_top + ChromeRhythm.ascent(med_font, SUB_ROLE)
+		var sub_bottom: float = sub_y + ChromeRhythm.descent(med_font, SUB_ROLE)
 		var crumb_top: float = sub_bottom + BAND_CLEAR
 		var crumb_h: float = WikiHeaderCrumbs.pill_height(CRUMB_PILL_H, touch)
 		var content_bottom: float = crumb_top + crumb_h if has_crumbs else sub_bottom

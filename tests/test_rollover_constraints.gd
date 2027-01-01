@@ -159,11 +159,22 @@ func _ctx() -> Dictionary:
 		"trace": RolloverConstraints.steps().duplicate(),
 		"detail_switch": {"ok": true, "full_count": 1, "full_first": true,
 			"pending_left": 0, "missing_bootstrap": []},
+		"replenish": {"clubs": [
+			{"id": "BSA-1", "stub": 0, "senior": 18, "gk": 2},
+			{"id": "BSA-2", "stub": 1, "senior": 0, "gk": 0},
+		], "players": [
+			{"id": "R1-BSA-1-01", "club_id": "BSA-1", "stub": 0, "unique_id": true,
+				"age": 18, "dob_ok": true, "height": 180, "role": "GK", "number": 1,
+				"number_unique": true, "subs_ok": true, "ovr_ok": true, "contract": true},
+		]},
 	}
 
 
 func _mutate(ctx: Dictionary, spec: Dictionary) -> Dictionary:
 	var trace: Array = ctx["trace"]
+	var state: Dictionary = ctx.get("replenish", {})
+	var clubs: Array = state.get("clubs", [])
+	var mints: Array = state.get("players", [])
 	for key in TestPlants.overrides(spec):
 		var override: Variant = TestPlants.overrides(spec)[key]
 		match str(key):
@@ -193,16 +204,42 @@ func _mutate(ctx: Dictionary, spec: Dictionary) -> Dictionary:
 				(ctx["detail_switch"] as Dictionary)["full_count"] = int(override)
 			"detail_pending_left":
 				(ctx["detail_switch"] as Dictionary)["pending_left"] = int(override)
+			"replenish_senior":
+				(clubs[0] as Dictionary)["senior"] = int(override)
+			"replenish_gk":
+				(clubs[0] as Dictionary)["gk"] = int(override)
+			"replenish_stub":
+				(mints[0] as Dictionary)["stub"] = int(override)
+			"replenish_unique_id":
+				(mints[0] as Dictionary)["unique_id"] = bool(override)
+			"replenish_age":
+				(mints[0] as Dictionary)["age"] = int(override)
+			"replenish_dob_ok":
+				(mints[0] as Dictionary)["dob_ok"] = bool(override)
+			"replenish_height":
+				(mints[0] as Dictionary)["height"] = int(override)
+			"replenish_role":
+				(mints[0] as Dictionary)["role"] = str(override)
+			"replenish_number":
+				(mints[0] as Dictionary)["number"] = int(override)
+			"replenish_number_unique":
+				(mints[0] as Dictionary)["number_unique"] = bool(override)
+			"replenish_subs_ok":
+				(mints[0] as Dictionary)["subs_ok"] = bool(override)
+			"replenish_ovr_ok":
+				(mints[0] as Dictionary)["ovr_ok"] = bool(override)
+			"replenish_contract":
+				(mints[0] as Dictionary)["contract"] = bool(override)
 	ctx["trace"] = trace
 	return ctx
 
 
-func test_the_clean_registry_reads_two_predicates_and_the_declared_order() -> void:
+func test_the_clean_registry_reads_every_predicate_and_the_declared_order() -> void:
 	var counts := RolloverConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 3, "the registry should hold three predicates")
-	assert_eq(int(counts["checked"]), 3, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 4, "the registry should hold four predicates")
+	assert_eq(int(counts["checked"]), 4, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(RolloverConstraints.checked_ids().size(), 3, "every tiered predicate needs a check")
+	assert_eq(RolloverConstraints.checked_ids().size(), 4, "every tiered predicate needs a check")
 	var steps := RolloverConstraints.steps()
 	assert_gt(steps.size(), 10, "the declared rollover order is too short")
 	assert_eq(str(steps[0]), "settle", "the order does not start with settle")
@@ -235,7 +272,7 @@ func test_a_real_rollover_writes_one_row_per_declared_step() -> void:
 	})
 	assert_true(bool(report.get("ok", false)),
 		"a clean rollover reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 3, "the clean scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 4, "the clean scan did not run every predicate")
 
 
 func test_the_oracle_reports_a_wrong_bump_and_a_broken_trace() -> void:
@@ -278,6 +315,37 @@ func test_a_planted_bump_or_order_breach_trips_its_predicate() -> void:
 	for name in ["bump_two", "label_wrong", "dropped_step", "swapped_steps",
 			"duplicated_step", "detail_switch_loses_full", "detail_switch_leaves_pending"]:
 		_probe(name)
+
+
+func test_a_planted_replenish_breach_trips_its_predicate() -> void:
+	for name in ["fast_club_hollow", "fast_club_keeperless", "mint_joins_stub_club",
+			"mint_duplicate_id", "mint_aged_out", "mint_dob_out_of_step", "mint_short",
+			"mint_off_role", "mint_no_shirt", "mint_shared_shirt",
+			"mint_sub_out_of_range", "mint_card_drift", "mint_contractless"]:
+		_probe(name)
+
+
+func test_the_replenish_oracle_reports_hollow_clubs_and_bad_mints() -> void:
+	var clean := RolloverConstraints.scan("rollover", _ctx())
+	assert_true(bool(clean.get("ok", false)),
+		"the clean replenish context reported %s" % JSON.stringify(clean.get("breaches")))
+	var hollow := _ctx()
+	(((hollow["replenish"] as Dictionary)["clubs"] as Array)[0] as Dictionary)["senior"] = 17
+	assert_true(_ids(RolloverConstraints.scan("rollover", hollow)).has("C-ROLL-03"),
+		"a hollow fast club was not reported")
+	var keeperless := _ctx()
+	(((keeperless["replenish"] as Dictionary)["clubs"] as Array)[0] as Dictionary)["gk"] = 1
+	assert_true(_ids(RolloverConstraints.scan("rollover", keeperless)).has("C-ROLL-03"),
+		"a fast club short of goalkeepers was not reported")
+	var stub := _ctx()
+	(((stub["replenish"] as Dictionary)["players"] as Array)[0] as Dictionary)["stub"] = 1
+	var report := RolloverConstraints.scan("rollover", stub)
+	assert_true(_ids(report).has("C-ROLL-03"), "a minted player on a stub club was not reported")
+	var details: Array = []
+	for row in report.get("breaches", []):
+		details.append(str((row as Dictionary).get("detail", "")))
+	assert_true(details.has("minted player R1-BSA-1-01 joined a stub club"),
+		"the stub-club mint was reported under another detail")
 
 
 func test_the_corpus_holds_a_must_miss_control() -> void:
@@ -469,12 +537,12 @@ func test_the_rollover_commit_scans_development() -> void:
 	assert_eq(str(report.get("scope", "")), "world", "the scan did not run the world scope")
 
 
-func test_the_registry_reads_nine_predicates() -> void:
+func test_the_registry_reads_eleven_predicates() -> void:
 	var counts := DevelopmentConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 9, "the registry should hold nine predicates")
-	assert_eq(int(counts["checked"]), 9, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 11, "the registry should hold eleven predicates")
+	assert_eq(int(counts["checked"]), 11, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(DevelopmentConstraints.checked_ids().size(), 9,
+	assert_eq(DevelopmentConstraints.checked_ids().size(), 11,
 		"every tiered predicate needs a check")
 
 
@@ -635,6 +703,40 @@ func test_the_projection_plants_trip_the_projection_predicate() -> void:
 		var spec := TestPlants.plant(DEV_PLANT_PATH, name)
 		assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
 		var report := DevelopmentConstraints.scan("projection",
+			TestPlants.overrides(spec).duplicate(true))
+		for raw_id in TestPlants.expected(spec):
+			assert_true(_dev_ids(report).has(str(raw_id)),
+				"%s did not report %s (got %s)" % [name, str(raw_id), str(_dev_ids(report))])
+
+
+func test_the_intake_calibration_plants_trip_the_intake_calibration_predicate() -> void:
+	for name in ["intake_synthesis_overshoot", "intake_missing_academy_grade",
+			"intake_potential_below_ovr", "intake_elite_tail_flood",
+			"intake_conmebol_hard_floor"]:
+		_dev_fresh("Dev " + name)
+		assert_true(bool(DevelopmentConstraints.scan("intake", {}).get("ok", false)),
+			"the clean intake scope reported a breach before %s" % name)
+		var spec := TestPlants.plant(DEV_PLANT_PATH, name)
+		assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
+		if not (spec.get("sql", []) as Array).is_empty():
+			TestPlants.apply_sql(spec)
+		var report := DevelopmentConstraints.scan("intake",
+			TestPlants.overrides(spec).duplicate(true))
+		for raw_id in TestPlants.expected(spec):
+			assert_true(_dev_ids(report).has(str(raw_id)),
+				"%s did not report %s (got %s)" % [name, str(raw_id), str(_dev_ids(report))])
+
+
+func test_the_ai_promotion_plants_trip_the_ai_promotion_predicate() -> void:
+	_dev_fresh("Dev Ai Promote Plants")
+	assert_true(bool(DevelopmentConstraints.scan("promote", {}).get("ok", false)),
+		"the clean promote scope reported a breach")
+	for name in ["ai_promotion_underage", "ai_promotion_age17_below_median",
+			"ai_promotion_false_shortage", "ai_promotion_past_shortage",
+			"ai_promotion_over_cap", "ai_graduation_weak_twenty_one"]:
+		var spec := TestPlants.plant(DEV_PLANT_PATH, name)
+		assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
+		var report := DevelopmentConstraints.scan("promote",
 			TestPlants.overrides(spec).duplicate(true))
 		for raw_id in TestPlants.expected(spec):
 			assert_true(_dev_ids(report).has(str(raw_id)),
@@ -809,6 +911,86 @@ func test_the_fast_rollover_runs_the_declared_steps_and_scopes_to_its_cycle() ->
 		"the fast cycle's league rules did not shift a year")
 
 
+func _thin_fast_club(club_id: String, keep_senior: int, keep_gk: int) -> Array:
+	var rows := PLDatabase.rows(
+		"SELECT id, role FROM player WHERE club_id = ? AND roster = 'senior' ORDER BY id;",
+		[club_id])
+	var keep := {}
+	var gk_kept := 0
+	var outfield_kept := 0
+	for raw in rows:
+		var row: Dictionary = raw
+		var player_id := str(row["id"])
+		if str(row.get("role", "")) == "GK":
+			if gk_kept < keep_gk:
+				keep[player_id] = true
+				gk_kept += 1
+		elif outfield_kept < keep_senior - keep_gk:
+			keep[player_id] = true
+			outfield_kept += 1
+	var gone: Array = []
+	for raw in rows:
+		var player_id := str((raw as Dictionary)["id"])
+		if not keep.has(player_id):
+			gone.append(player_id)
+	if gone.is_empty():
+		return gone
+	var marks := ConstraintCommon.marks(gone.size())
+	for table in ["player", "player_contract", "player_development",
+			"player_development_history", "player_registration", "player_form",
+			"player_condition", "league_player_stat"]:
+		if not PLDatabase.table_exists(str(table)):
+			continue
+		var column := "id" if str(table) == "player" else "player_id"
+		PLDatabase.execute("DELETE FROM %s WHERE %s IN (%s);" % [str(table), column, marks],
+			gone)
+	PLDatabase.invalidate_caches()
+	return gone
+
+
+func test_a_fast_rollover_replenishes_a_thinned_club_and_the_scope_sees_it() -> void:
+	var season = _fast_fresh("replenish_scope")
+	var club := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'BSA' AND stub = 0 "
+		+ "ORDER BY id LIMIT 1;").get("id", ""))
+	assert_ne(club, "", "the save carries no non-stub Brazilian club")
+	assert_gt(_thin_fast_club(club, 6, 1).size(), 0, "the thin probe removed no Brazilian")
+	_fast_finish_cycle(season, SeasonHemisphere.SOUTH_AMERICA)
+	var start := str(season.save.current_date())
+	ConstraintOracles.clear()
+	var result := SeasonFastRollover.run(season, SeasonHemisphere.SOUTH_AMERICA)
+	assert_true(bool(result.get("ok", false)), "the replenishing fast rollover refused")
+	assert_true(ConstraintOracles.breaches_for("rollover").is_empty(),
+		"the replenishing fast rollover recorded a rollover breach")
+	var comps := SeasonCycleState.competitions(season, SeasonHemisphere.SOUTH_AMERICA)
+	var ctx := RolloverReplenishScopes.context(season.save, comps, 1, start, true)
+	assert_gt((ctx["clubs"] as Array).size(), 0, "the replenish scope saw no fast clubs")
+	assert_gt((ctx["players"] as Array).size(), 0, "the thinned club minted no replacement")
+	for raw in ctx["clubs"]:
+		var club_row: Dictionary = raw
+		if int(club_row.get("stub", 0)) != 0:
+			continue
+		assert_gte(int(club_row.get("senior", 0)), FastSquadMint.MIN_SENIOR,
+			"a fast club finished under 18 seniors")
+		assert_gte(int(club_row.get("gk", 0)), FastSquadMint.MIN_GK,
+			"a fast club finished under 2 goalkeepers")
+	for raw in ctx["players"]:
+		var mint: Dictionary = raw
+		assert_eq(int(mint.get("stub", 0)), 0, "a minted player joined a stub club")
+		assert_true(bool(mint.get("unique_id", false)), "a minted player id was not unique")
+		assert_true(bool(mint.get("dob_ok", false)), "a minted player's dob drifted from its age")
+		assert_true(bool(mint.get("number_unique", false)), "a minted player shared a shirt")
+		assert_true(bool(mint.get("subs_ok", false)), "a minted player carried a sub-stat out of range")
+		assert_true(bool(mint.get("ovr_ok", false)), "a minted player drifted from its card")
+		assert_true(bool(mint.get("contract", false)), "a minted player has no active contract")
+	var probe := _ctx()
+	probe["replenish"] = ctx
+	assert_true(bool(RolloverConstraints.scan("rollover", probe).get("ok", false)),
+		"the rebuilt replenish scope reported %s" % JSON.stringify(probe.get("breaches")))
+	var pl := RolloverReplenishScopes.context(season.save, ["PL"], 1, start, true)
+	assert_eq((pl["clubs"] as Array).size(), 0, "the scope leaked Europe's Full league")
+
+
 func test_the_fast_rollover_reviews_only_its_cycle_contracts() -> void:
 	var season = _fast_fresh("contracts")
 	_fast_finish_cycle(season, SeasonHemisphere.SOUTH_AMERICA)
@@ -910,6 +1092,32 @@ func test_the_fast_rollover_guards_its_entry_points() -> void:
 	season.save.set_status("in_progress")
 	assert_eq(SeasonFastRollover.drain(season), [SeasonHemisphere.SOUTH_AMERICA],
 		"drain skipped a finished fast cycle")
+
+
+func test_the_fast_rollover_covers_a_fast_europe_cycle() -> void:
+	var season = _fast_fresh("fast_europe_cycle")
+	_fast_mark(season, ["PL"])
+	_fast_finish_cycle(season, SeasonHemisphere.EUROPE)
+	var result: Dictionary = SeasonFastRollover.run(season, SeasonHemisphere.EUROPE)
+	assert_true(bool(result.get("ok", false)), "the fast Europe rollover was refused")
+	assert_eq(str(result.get("hemisphere", "")), SeasonHemisphere.EUROPE,
+		"the fast Europe rollover reported the wrong cycle")
+
+
+func test_the_legacy_rollover_shifts_continental_rules() -> void:
+	var season = _fresh("legacy_continental_shift")
+	season.save.put_meta("afc", "on")
+	season.save.actives.append("J1L")
+	var run := SeasonRolloverRun.new(season, {
+		"hemisphere": "", "competitions": [],
+		"played_index": 0, "index": 1,
+		"played_label": "2026-27", "from_date": "2026-08-01",
+	})
+	run._shift_continental("2027-28")
+	PLDatabase.invalidate_caches()
+	var shifted := str(PLDatabase.row(
+		"SELECT season_label FROM competition WHERE id = 'ACLE';").get("season_label", ""))
+	assert_eq(shifted, "2027-28", "the legacy rollover did not shift the AFC label")
 
 
 func test_split_year_cycles_advance_the_full_label_window() -> void:

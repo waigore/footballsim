@@ -36,12 +36,12 @@ func settle(vp: Vector2) -> void:
 func _place_header(vp: Vector2, head: Dictionary, touch: bool, line: String,
 		count: Dictionary) -> void:
 	var bold := UiTheme.bold()
-	var px := 12
+	var px: int = UiTypography.size(&"meta")
 	var hy := float(head["wordmark_y"])
-	var ascent: float = bold.get_ascent(px)
-	var head_w: float = bold.get_string_size(UiChrome.PRODUCT, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	var tail_w: float = bold.get_string_size(UiChrome.PRODUCT_TAIL, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	var gap: float = px * 0.22
+	var ascent: float = ChromeRhythm.ascent(bold, &"meta")
+	var head_w: float = ChromeRhythm.width(bold, UiChrome.PRODUCT, &"meta")
+	var tail_w: float = ChromeRhythm.width(bold, UiChrome.PRODUCT_TAIL, &"meta")
+	var gap: float = float(px) * 0.22
 	var total: float = head_w + gap + tail_w
 	var x: float = vp.x * 0.5 - total * 0.5
 	view._word.position = Vector2(x, hy - ascent)
@@ -54,12 +54,12 @@ func _place_header(vp: Vector2, head: Dictionary, touch: bool, line: String,
 	var show_title := bool(head["title"])
 	view._title.visible = show_title
 	if show_title:
-		var size := int(head["title_size"])
+		var role: StringName = StringName(head["title_size"])
+		var size: int = UiTypography.apply(view._title, role)
 		view._title.text = "SELECT FIXTURE"
-		view._title.add_theme_font_size_override("font_size", size)
-		var title_ascent: float = bold.get_ascent(size)
+		var title_ascent: float = ChromeRhythm.ascent(bold, role)
 		view._title.position = Vector2(0.0, float(head["title_y"]) - title_ascent)
-		view._title.size = Vector2(vp.x, size * 1.3)
+		view._title.size = Vector2(vp.x, float(size) * 1.3)
 	_place_count(line, count)
 	_place_chips(vp, touch)
 
@@ -70,7 +70,7 @@ func _place_count(line: String, count: Dictionary) -> void:
 	if line == "":
 		return
 	view._lane.text = LeagueColumns.fit_name(line, UiTheme.medium(),
-		LeagueChromePicker.COUNT_SIZE, maxf(rect.size.x, 1.0))
+		&"caption", maxf(rect.size.x, 1.0))
 	view._lane.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	view._lane.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	view._lane.add_theme_color_override("font_color", UiTheme.color(&"soft"))
@@ -102,7 +102,7 @@ func _place_chips(vp: Vector2, touch: bool) -> void:
 		chip.position = r.position
 		chip.size = r.size
 		chip.setup(LeagueCompetitionLabels.competition_chip_label(row, r.size.x),
-			PickerDoor.SELECTED if selected else PickerDoor.PLAIN, 10)
+			PickerDoor.SELECTED if selected else PickerDoor.PLAIN, &"caption")
 
 
 func _place_steps(vp: Vector2, touch: bool, paged: bool, back: bool, ahead: bool) -> void:
@@ -113,7 +113,7 @@ func _place_steps(vp: Vector2, touch: bool, paged: bool, back: bool, ahead: bool
 		door.visible = bool(specs[i][2])
 		door.position = (rects[i] as Rect2).position
 		door.size = (rects[i] as Rect2).size
-		door.setup(str(specs[i][1]), PickerDoor.PLAIN, 18)
+		door.setup(str(specs[i][1]), PickerDoor.PLAIN, &"subhead")
 
 
 func _place_bar(vp: Vector2, ctx: Dictionary, save_open: bool, plan: Dictionary) -> void:
@@ -132,7 +132,8 @@ func _place_cards(cards: Array) -> void:
 	var bold := UiTheme.bold()
 	view._empty.visible = empty
 	if empty:
-		view._empty.position = Vector2(0.0, view.size.y * 0.55 - bold.get_ascent(20))
+		view._empty.position = Vector2(0.0, view.size.y * 0.55
+			- ChromeRhythm.ascent(bold, &"section"))
 		view._empty.size = Vector2(view.size.x, 28.0)
 	for side in [0, 1]:
 		var card: PickerCard = view._cards[side]
@@ -161,7 +162,7 @@ func _place_arrows(cards: Array, specs: Array) -> void:
 		var r: Rect2 = by_id[str(id)]
 		door.position = r.position
 		door.size = r.size
-		door.setup("‹" if str(id).ends_with("prev") else "›", PickerDoor.PLAIN, 24)
+		door.setup("‹" if str(id).ends_with("prev") else "›", PickerDoor.PLAIN, &"title")
 
 
 func _place_between(cards: Array) -> void:
@@ -178,7 +179,7 @@ func _place_venue(vp: Vector2, cards: Array) -> void:
 	var gap: float = LeagueChromePicker.card_gap(vp)
 	var card0: Rect2 = cards[0]
 	var text: String = LeagueColumns.fit_caption(
-		str(home.get("stadium", "")).to_upper(), UiTheme.medium(), 10, gap - 24.0) \
+		str(home.get("stadium", "")).to_upper(), UiTheme.medium(), &"caption", gap - 24.0) \
 		if not empty else ""
 	view._venue.text = text
 	view._venue.visible = text != ""
@@ -200,7 +201,8 @@ func _place_winner(specs: Array) -> void:
 		door.position = r.position
 		door.size = r.size
 		door.name = "Win_" + str(spec["id"])
-		door.setup(str(spec["label"]), PickerDoor.SELECTED if on else PickerDoor.PLAIN, 10)
+		door.setup(str(spec["label"]), PickerDoor.SELECTED if on else PickerDoor.PLAIN,
+			&"caption")
 
 
 func _place_doors(specs: Array, touch: bool) -> void:
@@ -214,17 +216,17 @@ func _place_doors(specs: Array, touch: bool) -> void:
 		door.position = r.position
 		door.size = r.size
 		if id == "confirm":
-			door.setup("KICK OFF", PickerDoor.PRIMARY, 16, "" if touch else "ENTER")
+			door.setup("KICK OFF", PickerDoor.PRIMARY, &"lead", "" if touch else "ENTER")
 		else:
-			door.setup("RANDOM", PickerDoor.PLAIN, 16, "" if touch else "TAB")
+			door.setup("RANDOM", PickerDoor.PLAIN, &"lead", "" if touch else "TAB")
 
 
 func _place_chrome(vp: Vector2) -> void:
 	view._chrome["back"].position = view.sheet.back_rect(vp).position
 	view._chrome["back"].size = view.sheet.back_rect(vp).size
 	view._chrome["back"].setup("‹  MENU" if bool(view.sheet.back_to_menu) else "‹  BACK",
-		PickerDoor.PLAIN, 13)
+		PickerDoor.PLAIN, &"body")
 	var league := Rect2(vp.x - 24.0 - 138.0, 12.0, 138.0, 44.0)
 	view._chrome["league"].position = league.position
 	view._chrome["league"].size = league.size
-	view._chrome["league"].setup("◈  LEAGUE", PickerDoor.PLAIN, 13)
+	view._chrome["league"].setup("◈  LEAGUE", PickerDoor.PLAIN, &"body")

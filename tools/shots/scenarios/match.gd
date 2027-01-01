@@ -1290,8 +1290,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 	var audit_only := false
 	var audit_viewport := "desktop"
 	var audit_baseline := ""
+	var audit_diff_local := false
 	var audit_json := ""
-	var audit_advisory := false
 	var _geom_checked := 0
 	var _geom_findings: Array = []
 
@@ -1335,14 +1335,17 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			quit(1)
 			return
 		var findings: Array = _geom_findings.duplicate()
-		if audit_advisory:
-			findings = _report_advisory(findings)
 		if audit_baseline != "":
 			var base := UiRobotAudit.load_known_findings(audit_baseline)
 			var rec := UiRobotAudit.reconcile_baseline(findings, base)
 			findings = []
 			findings.append_array(rec["new_findings"])
-			findings.append_array(rec["stale_baseline"])
+			if audit_diff_local:
+				var stale_count: int = (rec["stale_baseline"] as Array).size()
+				if stale_count > 0:
+					print("GEOMETRY_AUDIT WARN stale=%d" % stale_count)
+			else:
+				findings.append_array(rec["stale_baseline"])
 		if audit_json != "":
 			_write_audit_json(findings)
 		if findings.is_empty():
@@ -1355,33 +1358,6 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 				str(f.get("rule", "")), str(f.get("locator", "")),
 				str(f.get("detail", ""))])
 		quit(1)
-
-	func _report_advisory(all: Array) -> Array:
-		var gating: Array = []
-		var advisory: Array = []
-		for f in all:
-			if bool(f.get("advisory", false)):
-				advisory.append(f)
-			else:
-				gating.append(f)
-		print("GEOMETRY_AUDIT ADVISORY count=%d screens=%d (not gating until #3014/#3015)" % [
-			advisory.size(), _geom_checked])
-		for f in advisory:
-			print("  advisory [%s] %s (%s) %s: %s" % [
-				str(f.get("density", "")), str(f.get("screen_id", "")),
-				str(f.get("rule", "")), str(f.get("locator", "")),
-				str(f.get("detail", ""))])
-		return gating
-
-	func _advisory(list: Array) -> Array:
-		if not audit_advisory:
-			return list
-		var out: Array = []
-		for f in list:
-			var row: Dictionary = f.duplicate()
-			row["advisory"] = true
-			out.append(row)
-		return out
 
 	func _write_audit_json(findings: Array) -> void:
 		var dir := audit_json.get_base_dir()
@@ -1413,8 +1389,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		audit_only = false
 		audit_viewport = "desktop"
 		audit_baseline = ""
+		audit_diff_local = false
 		audit_json = ""
-		audit_advisory = false
 		for arg in OS.get_cmdline_user_args():
 			var text := str(arg)
 			if text == "--audit-geometry":
@@ -1424,14 +1400,14 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 				audit_geometry = true
 				audit_only = true
 				continue
+			if text == "--audit-diff-local":
+				audit_diff_local = true
+				continue
 			if text.begins_with("--audit-viewport="):
 				audit_viewport = text.substr(17).strip_edges()
 				continue
 			if text.begins_with("--audit-baseline="):
 				audit_baseline = text.substr(17).strip_edges()
-				continue
-			if text == "--audit-advisory-layout":
-				audit_advisory = true
 				continue
 			if text.begins_with("--audit-json="):
 				audit_json = text.substr(13).strip_edges()
@@ -2080,18 +2056,15 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 	func _geometry_rule_findings(screen_id: String, ctrl: Control) -> Array:
 		var out: Array = []
 		out.append_array(UiRobotAudit.check_label_containment(screen_id, ctrl))
-		out.append_array(_advisory(UiRobotAudit.check_row_containment(screen_id, ctrl)))
+		out.append_array(UiRobotAudit.check_row_containment(screen_id, ctrl))
 		out.append_array(UiRobotAudit.check_clipped_labels(screen_id, ctrl))
 		out.append_array(UiRobotAudit.check_scroll_end_gap(screen_id, ctrl))
-		out.append_array(_advisory(UiRobotAudit.check_track_alignment(screen_id, ctrl)))
-		out.append_array(_advisory(UiRobotAudit.check_column_alignment(screen_id, ctrl)))
-		out.append_array(_advisory(UiRobotAudit.check_global_overlaps(screen_id, ctrl)))
-		out.append_array(_advisory(UiRobotAudit.check_outer_margins(screen_id, ctrl)))
-		out.append_array(_advisory(UiRobotAudit.check_band_clearance(screen_id, ctrl)))
+		out.append_array(UiRobotAudit.check_track_alignment(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_column_alignment(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_global_overlaps(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_outer_margins(screen_id, ctrl))
+		out.append_array(UiRobotAudit.check_band_clearance(screen_id, ctrl))
 		out.append_array(_wizard_band_findings(screen_id))
-		for subs in AUDIT_SUBPOSES.values():
-			if (subs as Array).has(screen_id):
-				return _advisory(out)
 		return out
 
 	func _sweep_rule_findings(screen_id: String, ctrl: Control) -> Array:
@@ -2104,7 +2077,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		out.append_array(UiRobotAudit.check_global_overlaps(screen_id, ctrl))
 		out.append_array(UiRobotAudit.check_outer_margins(screen_id, ctrl))
 		out.append_array(UiRobotAudit.check_band_clearance(screen_id, ctrl))
-		return _advisory(out)
+		return out
 
 	func _audit_screen_geometry(screen_id: String, parent_id: String = "") -> void:
 		var ctrl := _active_ui_root()

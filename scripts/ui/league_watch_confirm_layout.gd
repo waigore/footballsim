@@ -14,8 +14,6 @@ const TITLE_H := LeagueWatchConfirmView.TITLE_H
 const BODY_H := LeagueWatchConfirmView.BODY_H
 const TITLE_SIZE := LeagueWatchConfirmView.TITLE_SIZE
 const BODY_SIZE := LeagueWatchConfirmView.BODY_SIZE
-const TITLE_ROLE := LeagueWatchConfirmView.TITLE_ROLE
-const BODY_ROLE := LeagueWatchConfirmView.BODY_ROLE
 const OPTION_MAX := LeagueWatchConfirmView.OPTION_MAX
 const TITLE_TEXT := LeagueWatchConfirmView.TITLE_TEXT
 const CONFIRM_TEXT := LeagueWatchConfirmView.CONFIRM_TEXT
@@ -69,11 +67,9 @@ func _paint() -> void:
 				break
 		option.setup("ALL FOR %s" % abbr, bool(chosen.get(cid, false)))
 	_title_label.text = TITLE_TEXT
-	_title_label.add_theme_font_size_override("font_size",
-		ChromeDensity.read_size(TITLE_SIZE))
+	UiTypography.apply(_title_label, TITLE_SIZE)
 	_body_label.text = LeagueWatchConfirmView.body(fixture_label, _sides, chosen)
-	_body_label.add_theme_font_size_override("font_size",
-		ChromeDensity.read_size(BODY_SIZE))
+	UiTypography.apply(_body_label, BODY_SIZE)
 	_sync_focus()
 	if _vp.x > 0.0:
 		_fit(minf(WIDE, maxf(_vp.x - 2.0 * EDGE, 1.0)))
@@ -117,9 +113,9 @@ func _settle() -> void:
 func _fit(wide: float) -> void:
 	var inner: float = maxf(wide - 2.0 * EDGE, 1.0)
 	var title_h: float = maxf(TITLE_H,
-		LeagueWatchConfirmView.text_height(_title_label.text, TITLE_ROLE, TITLE_SIZE, inner))
+		LeagueWatchConfirmView.text_height(_title_label.text, TITLE_SIZE, inner))
 	var body_h: float = maxf(BODY_H,
-		LeagueWatchConfirmView.text_height(_body_label.text, BODY_ROLE, BODY_SIZE, inner))
+		LeagueWatchConfirmView.text_height(_body_label.text, BODY_SIZE, inner))
 	_title_label.custom_minimum_size = Vector2(inner, title_h)
 	_body_label.custom_minimum_size = Vector2(inner, body_h)
 	_title_label.size.x = inner

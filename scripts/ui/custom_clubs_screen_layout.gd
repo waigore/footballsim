@@ -33,10 +33,10 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	view._title.position = Vector2(title_x, 12.0)
 	view._title.size = Vector2(maxf(view._new.position.x - 8.0 - title_x, 1.0), ROW_H)
 	var top := 12.0 + ROW_H + GAP
-	if not _fit_title(22 if narrow else 30):
+	if not _fit_title(&"title" if narrow else &"headline"):
 		view._title.position = Vector2(EDGE, top - 4.0)
 		view._title.size = Vector2(maxf(vp.x - 2.0 * EDGE, 1.0), 32.0)
-		_fit_title(22)
+		_fit_title(&"title")
 		top += 32.0 + GAP * 0.5
 	var content_w := minf(CARD_MAX_W, vp.x - 2.0 * EDGE)
 	view._banner.visible = view.banner_text != ""
@@ -55,19 +55,26 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	view._shift()
 
 
-func _fit_title(px: int) -> bool:
-	var font: Font = view._title.get_theme_font("font")
+func _fit_title(start_role: StringName) -> bool:
 	var text: String = view.title_text
-	while font != null and px > 16 and font.get_string_size(
-			text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > view._title.size.x:
-		if text != view.title_short:
+	var idx: int = UiTypography.ROLES.find(start_role)
+	while idx >= 0:
+		var role: StringName = UiTypography.ROLES[idx]
+		var font: Font = UiTypography.font(role)
+		var px: int = UiTypography.size(role)
+		if text != view.title_short and font.get_string_size(
+				text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > view._title.size.x:
 			text = view.title_short
-		else:
-			px -= 2
+		if font.get_string_size(
+				text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= view._title.size.x:
+			view._title.text = text
+			UiTypography.apply(view._title, role)
+			return true
+		if role == &"subhead":
+			break
+		idx -= 1
 	view._title.text = text
-	view._title.add_theme_font_size_override("font_size", px)
-	return font == null or font.get_string_size(
-		text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= view._title.size.x
+	return false
 
 
 func _lay_body(wide: float) -> void:

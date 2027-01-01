@@ -72,16 +72,18 @@ static func paint_header(view: WikiChromeView, built: Dictionary, title: String,
 	var inner_x: float = built["inner_x"]
 	var hdr_y: float = built["hdr_y"]
 	var hdr_h: float = built["hdr_h"]
-	view.label(Vector2(inner_x + 2.0, hdr_y + hdr_h * 0.64), title, 13, true, ink)
+	view.label(Vector2(inner_x + 2.0, hdr_y + hdr_h * 0.64), title, &"section", true, ink)
 	var close_rect: Rect2 = built["close"]
-	view.button(close_rect, close_label, 12, close_rect.has_point(hover), false)
+	view.button(close_rect, close_label, &"label", close_rect.has_point(hover), false)
 
 
 static func paint_footer(view: WikiChromeView, built: Dictionary, footer: String,
 		ink: Color) -> void:
+	var footer_role: StringName = &"caption"
 	view.label(Vector2(float(built["inner_x"]), float(built["footer_y"]) + 12.0),
-		WikiChrome.fit(UiTheme.medium(), footer, 10, maxf(float(built["inner_w"]) - 8.0, 20.0)),
-		10, false, ink)
+		WikiChrome.fit(UiTypography.font(footer_role), footer, footer_role,
+			maxf(float(built["inner_w"]) - 8.0, 20.0)),
+		footer_role, false, ink)
 
 
 static func paint_track(view: WikiChromeView, x: float, content: Rect2, content_h: float,

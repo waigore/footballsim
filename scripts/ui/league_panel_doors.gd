@@ -4,6 +4,7 @@ extends RefCounted
 
 static var ROUTES := {
 	"panel": func(screen: Object, _rest: String) -> bool:
+		LeagueNewsBadge.sync(screen)
 		screen.panel.open()
 		screen.overlay.queue_redraw()
 		return true,
@@ -36,6 +37,7 @@ static func press(screen: Object, id: String) -> bool:
 
 static func _player_interest(screen: Object, player_id: String, star: bool) -> bool:
 	if LeagueSeasonDoors.set_player_interest(screen, player_id, star):
+		LeagueNewsBadge.sync(screen)
 		screen.refresh()
 	return true
 
@@ -53,6 +55,7 @@ static func _player_page(screen: Object, step: String) -> bool:
 
 static func _interest(screen: Object, club_id: String, follow: bool) -> bool:
 	if LeagueSeasonDoors.set_interest(screen, club_id, follow):
+		LeagueNewsBadge.sync(screen)
 		screen.refresh()
 	return true
 
@@ -63,6 +66,9 @@ static func nav(screen, pose: String) -> void:
 		return
 	if pose == "system":
 		LeagueSystemActions.open(screen)
+		return
+	if pose == "news" or pose == "news_hub":
+		LeagueNewsDoors.open_hub(screen, {})
 		return
 	if pose == "interest":
 		screen.state.interest_query = ""

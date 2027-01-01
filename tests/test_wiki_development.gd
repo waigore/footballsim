@@ -226,73 +226,72 @@ func _section_index(blocks: Array, title: String) -> int:
 	return -1
 
 
-func test_the_overview_shows_four_archetype_examples_after_promote() -> void:
+func _section_action(page: Dictionary, prefix: String) -> Dictionary:
+	for raw in page.get("blocks", []):
+		var block: Dictionary = raw
+		if str(block.get("k", "")) != "section":
+			continue
+		if str(block.get("text", "")).begins_with(prefix):
+			return block.get("action", {}) as Dictionary
+	return {}
+
+
+func _mini_curves(blocks: Array) -> Array:
+	var out: Array = []
+	for raw in blocks:
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "curve" and bool(block.get("mini", false)):
+			out.append(block)
+	return out
+
+
+func test_the_overview_has_no_inline_example_curves_and_a_development_trigger() -> void:
 	var season := _fresh("Dev Archetypes")
 	Prefs.save_dev_view("OVERVIEW")
 	var youth := _academy_player()
 	var page := WikiModel.page(WikiModel.PLAYER, str(youth["id"]), "SIMPLIFIED")
 	var blocks: Array = page["blocks"]
-	var example_at := _section_index(blocks, "EXAMPLE CURVES")
-	assert_gte(example_at, 0, "the OVERVIEW lost its EXAMPLE CURVES section")
-	var promote_at := -1
-	for i in range(blocks.size()):
-		var block: Dictionary = blocks[i]
-		if str(block.get("k", "")) != "door":
-			continue
-		for door in block.get("items", []):
-			if str((door as Dictionary).get("id", "")).begins_with("promote:"):
-				promote_at = i
-	assert_gte(promote_at, 0, "the academy player lost the PROMOTE door")
-	assert_lt(promote_at, example_at, "EXAMPLE CURVES buried the PROMOTE door")
-	var intro := ""
-	for raw in blocks.slice(example_at + 1):
-		var block: Dictionary = raw
-		if str(block.get("k", "")) == "note":
-			intro = str(block.get("text", ""))
-			break
-	assert_eq(intro, "HOW FOUR TYPICAL PLAYERS DEVELOP UNDER THE SAME MODEL",
-		"the example intro drifted")
-	var titles: Array = []
-	for raw in blocks.slice(example_at + 1):
-		var block: Dictionary = raw
-		if str(block.get("k", "")) == "curve" and bool(block.get("mini", false)):
-			titles.append(str(block.get("title", "")))
-	assert_eq(titles, ["WONDERKID · EARLY RISE", "AVERAGE STARTER · PRIME",
-		"LATE BLOOMER · LATE PEAK", "DECLINING VETERAN · PAST PEAK"],
-		"the four example cards drifted")
-	var desktop := WikiBodyLayout.build(blocks, 1112.0, false)
-	var mini: Array = []
-	for row in desktop["rows"]:
-		if str(row.get("k", "")) == "curve" and bool(row.get("mini", false)):
-			mini.append(row)
-	assert_eq(mini.size(), 4, "the desktop laid out the wrong number of examples")
-	var xs := {}
-	var ys := {}
-	for row in mini:
-		var rect: Rect2 = row["rect"]
-		xs[snappedf(rect.position.x, 0.1)] = true
-		ys[snappedf(rect.position.y, 0.1)] = true
-	assert_eq(xs.size(), 2, "the desktop examples are not two columns")
-	assert_eq(ys.size(), 2, "the desktop examples are not two rows")
-	var wide := WikiBodyLayout.build(blocks, 1552.0, false)
-	var wide_cells: Array = []
-	for row in wide["rows"]:
-		if str(row.get("k", "")) == "curve" and bool(row.get("mini", false)):
-			wide_cells.append(row["rect"])
-	assert_eq(wide_cells.size(), 4, "the wide examples lost a curve")
-	var wide_xs := {}
-	var wide_ys := {}
-	for raw in wide_cells:
-		var rect: Rect2 = raw
-		wide_xs[snappedf(rect.position.x, 0.1)] = true
-		wide_ys[snappedf(rect.position.y, 0.1)] = true
-	assert_eq(wide_xs.size(), 3, "the wide examples are not three columns")
-	assert_eq(wide_ys.size(), 2, "the wide examples are not 3 + 1 rows")
-	var wide_w: float = (1552.0 - 24.0) / 3.0
-	for i in range(wide_cells.size()):
-		var rect: Rect2 = wide_cells[i]
-		assert_almost_eq(rect.position.x, float(i % 3) * (wide_w + 12.0), 0.01,
-			"a wide example left its grid column")
+	assert_eq(_section_index(blocks, "EXAMPLE CURVES"), -1,
+		"the OVERVIEW still paints an inline EXAMPLE CURVES section")
+	assert_eq(_mini_curves(blocks).size(), 0,
+		"the OVERVIEW still paints inline example curves")
+	var action := _section_action(page, "DEVELOPMENT")
+	assert_eq(str(action.get("id", "")), "dev_examples:open",
+		"the DEVELOPMENT header lost its examples trigger")
+	assert_eq(str(action.get("text", "")), "? EXAMPLES", "the trigger label drifted")
+	assert_eq(str(action.get("short", "")), "?", "the compact trigger label drifted")
+	Prefs.save_dev_view("FAMILY")
+	var family := WikiModel.page(WikiModel.PLAYER, str(youth["id"]), "SIMPLIFIED")
+	assert_eq(str(_section_action(family, "DEVELOPMENT").get("id", "")), "dev_examples:open",
+		"the BY FAMILY header lost its examples trigger")
+	assert_eq(_mini_curves(family["blocks"]).size(), 0,
+		"the BY FAMILY view painted inline example curves")
+	Prefs.save_dev_view("OVERVIEW")
+
+
+func test_the_development_trigger_shows_for_senior_players_and_free_agents() -> void:
+	var season := _fresh("Dev Trigger Everyone")
+	Prefs.save_dev_view("OVERVIEW")
+	var youth := _academy_player()
+	PLDatabase.execute("UPDATE player SET roster = 'senior' WHERE id = ?;", [str(youth["id"])])
+	var senior := WikiModel.page(WikiModel.PLAYER, str(youth["id"]), "SIMPLIFIED")
+	assert_eq(str(_section_action(senior, "DEVELOPMENT").get("id", "")), "dev_examples:open",
+		"a senior player lost the development examples trigger")
+	PLDatabase.execute("UPDATE player SET club_id = '' WHERE id = ?;", [str(youth["id"])])
+	var agent := WikiModel.page(WikiModel.PLAYER, str(youth["id"]), "SIMPLIFIED")
+	assert_eq(str(_section_action(agent, "DEVELOPMENT").get("id", "")), "dev_examples:open",
+		"a free agent lost the development examples trigger")
+
+
+func test_the_club_academy_header_carries_the_examples_trigger() -> void:
+	var season := _fresh("Dev Club Trigger")
+	var youth := _academy_player()
+	var club := str(youth["club_id"])
+	var page := WikiModel.page(WikiModel.TEAM, club, "SIMPLIFIED")
+	var action := _section_action(page, "ACADEMY")
+	assert_eq(str(action.get("id", "")), "dev_examples:open",
+		"the ACADEMY header lost its examples trigger")
+	assert_eq(str(action.get("text", "")), "? EXAMPLES", "the ACADEMY trigger label drifted")
 	var grades: Array = [{"k": "kv", "wrap": true, "stack_compact": true, "items": [
 		["FACILITIES", "4 / 5", true, "Training ground quality."],
 		["COACHING", "3 / 5", true, "Coaching quality."],
@@ -303,29 +302,6 @@ func test_the_overview_shows_four_archetype_examples_after_promote() -> void:
 	var stacked_grades := WikiBodyLayout.build(grades, 363.0, true)
 	assert_eq(int((stacked_grades["rows"][0] as Dictionary).get("cols", 0)), 1,
 		"the compact grade block did not stay one column")
-	var compact := WikiBodyLayout.build(blocks, 400.0, true)
-	mini.clear()
-	ys.clear()
-	for row in compact["rows"]:
-		if str(row.get("k", "")) == "curve" and bool(row.get("mini", false)):
-			mini.append(row)
-			ys[snappedf((row["rect"] as Rect2).position.y, 0.1)] = true
-	assert_eq(mini.size(), 4, "the phone laid out the wrong number of examples")
-	assert_eq(ys.size(), 4, "the phone examples did not stack 1x4")
-	for row in mini:
-		assert_almost_eq((row["rect"] as Rect2).position.x, 0.0, 0.01,
-			"a stacked phone example kept a grid column")
-	Prefs.save_dev_view("OVERVIEW")
-
-
-func test_the_family_view_omits_the_archetype_examples() -> void:
-	var season := _fresh("Dev No Archetypes")
-	Prefs.save_dev_view("FAMILY")
-	var youth := _academy_player()
-	var page := WikiModel.page(WikiModel.PLAYER, str(youth["id"]), "SIMPLIFIED")
-	assert_eq(_section_index(page["blocks"], "EXAMPLE CURVES"), -1,
-		"the FAMILY view kept the example curves")
-	Prefs.save_dev_view("OVERVIEW")
 
 
 func test_the_player_curve_bounds_cover_its_history_and_projection() -> void:
@@ -446,12 +422,12 @@ func test_the_club_academy_block_explains_grades_effects_and_mentors() -> void:
 		assert_eq(str(fact.get("value", "")), str(want["value"]),
 			"effect value %d drifted" % i)
 	assert_has(notes, AcademyGradeEffects.mentor_note(false), "missing mentor rule note")
-	assert_has(notes, AcademyGradeEffects.WHAT_CHANGES, "missing what-changes note")
+	assert_has(notes, AcademyGradeEffects.what_changes(), "missing what-changes note")
 	assert_true(has_table, "the existing youth table was lost")
-	assert_gt(AcademyGradeEffects.WHAT_CHANGES.length(), 130,
+	assert_gt(AcademyGradeEffects.what_changes().length(), 130,
 		"the what-changes note should be longer than the old truncation limit")
 	var built := WikiBodyLayout.build([{"k": "note",
-		"text": AcademyGradeEffects.WHAT_CHANGES}], 300.0, true)
+		"text": AcademyGradeEffects.what_changes()}], 300.0, true)
 	assert_gt(((built["rows"][0] as Dictionary)["rect"] as Rect2).size.y,
 		WikiBodyLayout.NOTE_H, "a long note did not grow its row")
 	var compact := WikiBodyLayout.build(section, 360.0, true)
@@ -593,17 +569,19 @@ func test_the_player_curve_carries_its_potential_ceiling_into_the_layout() -> vo
 	assert_false(laid_main.is_empty(), "the layout lost the main curve")
 	assert_eq(int(laid_main.get("potential", 0)), potential,
 		"WikiChartLayout dropped the potential ceiling")
-	assert_eq(minis.size(), 4, "the layout lost the example curves")
-	for raw in minis:
+	assert_eq(minis.size(), 0, "the page layout kept inline example curves")
+	var dialog_rows := DevExamplesSheet.curve_rows("#ffcc44")
+	assert_eq(dialog_rows.size(), 4, "the dialog lost the example curves")
+	for raw in dialog_rows:
 		var node := WikiRow.new()
 		add_child(node)
 		node.size = Vector2(360.0, 120.0)
 		node.show_row(raw as Dictionary, false)
 		assert_null(node.get_node_or_null("PotentialLabel"),
-			"a mini example card painted a POT label")
+			"a dialog example card painted a POT label")
 		for child in node.get_children():
 			assert_false(str(child.name).begins_with("PotentialLine"),
-				"a mini example card painted a ceiling hairline")
+				"a dialog example card painted a ceiling hairline")
 		node.queue_free()
 	Prefs.save_dev_view("OVERVIEW")
 

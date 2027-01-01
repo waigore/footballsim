@@ -1,8 +1,8 @@
 # Development constraints
 
-The player-development and academy invariants. The machine view is
+Development and academy invariants. Machine view:
 `data/development_constraints.json`; `data/development_constraints.md` mirrors
-the wiki page of the same name.
+the wiki page.
 
 | ID | Meaning | Tiers |
 |----|---------|-------|
@@ -15,6 +15,8 @@ the wiki page of the same name.
 | C-DEV-07 | Youth intake writes academy staging, homegrown provenance and a development row, with no senior paperwork. | A, B, C |
 | C-DEV-08 | Four deterministic example curves stay identical across calls, use valid peak ages and club grades, keep 34 integer sub-stats in 1..99 with gloves frozen and under the archetype ceiling, and match `FCRatings.card` for every plotted overall. | A, B |
 | C-DEV-09 | The development projection emits the unstepped starting sub-stats, then matches 12 noiseless monthly ticks per year; free agents never grow before peak, never receive mentoring and decline at `FREE_AGENT_DOWN`; projected cards round half-up in 1..99 with gloves frozen and stored international reputation. | A, B |
+| C-DEV-10 | Active non-stub Full clubs with academy intake have seeded `club_academy` grades in 1..5; intake overalls match derived sub-stats with no synthesis overshoot inside the grade- and reputation-calibrated 40..80 band; potential sits in `base_ovr..99` on the skewed curve for seeded inputs; cohort 90+/95+ shares keep the rarity envelope and South American youth sit modestly above neutral without an 80+ floor. | A, B |
+| C-DEV-11 | AI promotions are 17+ and clear merit (17 at median, 18+ within 2), shortage (under 16 seniors or GK 2 / DEF 5 / MID 4 / ATT 3) within 6 with live counts, or a matchday emergency; monthly cap 2, god 16+ and age-21 graduation intact. | A, B |
 
 ## Checker
 
@@ -24,16 +26,17 @@ python tools/constraints/check.py --domain development --plants --print-summary
 python tools/constraints/check.py --domain development --oracle scripts/sim/development/development_constraints.gd
 ```
 
-`DevelopmentTick.month` scans `tick` and `promote` after every month;
-`ConstraintOracles` runs `world` and `projection` on `rollover`. The seeded corpus
-is `data/development_plants.json`; it holds a must-miss control.
+`DevelopmentTick.month` scans `tick` and `promote`, feeding monthly promotion
+records to `C-DEV-11`; `ConstraintOracles` runs `world` and `projection` on
+`rollover`, with `world` calling `archetypes`, `projection` and `intake`. The
+seeded corpus is `data/development_plants.json`: one control, five intake
+defects and six promotion defects.
 
-Tier C is `tools/formal/development/model.als` with one broken variant per
-modelled predicate under `tools/formal/development/broken/`. C-DEV-03, C-DEV-08
-and C-DEV-09 stay on Tiers A + B: they are numeric identities over
-`FCRatings.card`, not structural facts. C-DEV-08's Alloy unblocker is an
-`ArchetypeExample` signature in the model; C-DEV-09 follows the same numeric
-identity path. Run `python tools/formal/alloy_check.py --model
-tools/formal/development/model.als --broken-from data/development_plants.json`.
+Tier C is `tools/formal/development/model.als`, with broken variants in
+`tools/formal/development/broken/`. C-DEV-03, 08, 09, 10 and 11 stay on Tiers
+A + B: numeric identities and thresholds, not structure. C-DEV-10's Tier C
+check is deferred with `#3114`, C-DEV-11's with `#3115`. Run
+`python tools/formal/alloy_check.py --model tools/formal/development/model.als
+--broken-from data/development_plants.json`.
 
 Do not carry predicate IDs in `.gd` comments; the registry is the machine view.

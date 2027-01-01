@@ -30,7 +30,7 @@ const ARROW := 46.0
 const ARROW_GAP := 12.0
 const ARROW_PAIR_GAP := 8.0
 const ARROW_BELOW := 6.0
-const COUNT_SIZE := 10
+const COUNT_SIZE := &"caption"
 const COUNT_MIN_ROOM := 80.0
 const COUNT_PAD := 16.0
 const BACK_X := 24.0
@@ -81,7 +81,7 @@ static func picker_header(vp: Vector2, touch := false) -> Dictionary:
 			"rule_y": rule_y,
 			"chips_y": chips_y,
 			"title_y": rule_y + 26.0,
-			"title_size": 30 if compact else 38,
+			"title_size": &"headline" if compact else &"hero",
 			"rule_w": 48.0 if compact else 54.0,
 		}
 	var rule_y: float = vp.y * 0.185
@@ -95,7 +95,7 @@ static func picker_header(vp: Vector2, touch := false) -> Dictionary:
 		"rule_y": rule_y,
 		"chips_y": rule_y - chip_h - 6.0,
 		"title_y": vp.y * 0.235,
-		"title_size": 38,
+		"title_size": &"hero",
 		"rule_w": 54.0,
 	}
 
@@ -159,6 +159,14 @@ static func card_width(vp: Vector2) -> float:
 	return minf(vp.x * CARD_W_FACTOR, CARD_W_MAX)
 
 
+static func picker_side_gap(vp: Vector2, touch: bool, header_bottom: float) -> float:
+	var font: Font = UiTypography.font(&"caption")
+	var px: int = UiTypography.size(&"caption")
+	var h: float = font.get_height(px) if font != null else float(px)
+	var band := picker_chips_band(vp, touch)
+	return maxf(CARD_GAP, band.end.y + h + 2.0 - header_bottom)
+
+
 static func card_gap(vp: Vector2) -> float:
 	return clampf(vp.x * CARD_GAP_FACTOR, CARD_GAP_MIN, CARD_GAP_MAX)
 
@@ -202,7 +210,7 @@ static func picker_tip(touch: bool, has_save: bool) -> Array:
 static func picker_count_place(vp: Vector2, line: String, head: Dictionary) -> Dictionary:
 	var font := UiTheme.medium()
 	var text_w: float = font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1,
-		COUNT_SIZE).x
+		UiTypography.size(COUNT_SIZE)).x
 	var back_end: float = BACK_X + BACK_W
 	var league_x: float = vp.x - BACK_X - LEAGUE_W
 	var room: float = league_x - back_end - COUNT_PAD * 2.0
@@ -212,7 +220,7 @@ static func picker_count_place(vp: Vector2, line: String, head: Dictionary) -> D
 		var y: float = float(head["rule_y"]) + 6.0
 		if bool(head["title"]):
 			var bold := UiTheme.bold()
-			var size := int(head["title_size"])
+			var size: int = UiTypography.size(head["title_size"])
 			var top: float = float(head["title_y"]) - bold.get_ascent(size)
 			y = top + float(size) * 1.3 + 4.0
 		return {"under": true, "rect": Rect2(BACK_X, y, maxf(vp.x - BACK_X * 2.0, 1.0),
@@ -228,7 +236,7 @@ static func picker_header_bottom(vp: Vector2, touch: bool, head: Dictionary,
 	var bottom: float = maxf(band.end.y, float(head["rule_y"]))
 	if bool(head["title"]):
 		var bold := UiTheme.bold()
-		var size := int(head["title_size"])
+		var size: int = UiTypography.size(head["title_size"])
 		bottom = maxf(bottom, float(head["title_y"]) - bold.get_ascent(size)
 			+ float(size) * 1.3)
 	var rect: Rect2 = count["rect"]
@@ -244,7 +252,7 @@ static func picker_vertical(vp: Vector2, touch: bool, header_bottom: float, floo
 	var arrows: float = ARROW + ARROW_BELOW if under else 0.0
 	var extra_two: float = arrows + WINNER_GAP + winner_h + 10.0 + door_h
 	var extra_one: float = arrows + CONTROL_GAP + door_h
-	var top: float = header_bottom + CARD_GAP
+	var top: float = header_bottom + picker_side_gap(vp, touch, header_bottom)
 	var avail_two: float = floor_y - extra_two - top
 	var one_row: bool = avail_two < minf(want, CARD_MIN_H)
 	var extra: float = extra_one if one_row else extra_two

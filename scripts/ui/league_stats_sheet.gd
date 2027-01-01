@@ -124,7 +124,7 @@ func _chip_rows(items: Array, vp: Vector2, top: float, options: Array, prefix: S
 		var opt_id := str(option.get("id", ""))
 		if prefix == "statspos:" and opt_id == "":
 			opt_id = "all"
-		var w: float = clampf(UiChrome.text_width(font, label, 10) + 24.0, 44.0, width)
+		var w: float = clampf(UiChrome.text_width(font, label, StatsBoard.CHIP_SIZE) + 24.0, 44.0, width)
 		if x > 24.0 and x + w > vp.x - 24.0 + 0.01:
 			x = 24.0
 			row_y += h + CHIP_GAP
@@ -143,8 +143,8 @@ func _cycle_row(items: Array, vp: Vector2, view: Dictionary, top: float,
 	var step_w: float = UiChrome.tap_h(STEP_W, touch)
 	var label := str(view.get("hub_scope_label", ""))
 	var room := vp.x - 48.0 - step_w * 2.0 - STEP_GAP * 2.0
-	var read_w: float = clampf(UiChrome.text_width(UiTheme.bold(), label, 10) + 20.0,
-		72.0, maxf(room, 72.0))
+	var read_w: float = clampf(UiChrome.text_width(UiTheme.bold(), label, StatsBoard.CHIP_SIZE) \
+		+ 20.0, 72.0, maxf(room, 72.0))
 	var x := 24.0
 	items.append({"id": "statscycle:-1", "kind": "chip", "label": "<",
 		"rect": Rect2(x, top, step_w, h)})
@@ -342,8 +342,8 @@ static func month_stepper(vp: Vector2, y: float, label: String, bold: Font,
 	var step_h: float = UiChrome.tap_h(STEP_H, touch)
 	var stat_w: float = float(STAT_W[0]) + STAT_GAP + float(STAT_W[1])
 	var room: float = vp.x - 48.0 - step_w * 2.0 - STEP_GAP * 2.0 - STEP_AFTER - stat_w
-	var read_w: float = clampf(UiChrome.text_width(bold, label, 10) + 20.0, 72.0,
-		maxf(room, 72.0))
+	var read_w: float = clampf(UiChrome.text_width(bold, label, StatsBoard.CHIP_SIZE) + 20.0,
+		72.0, maxf(room, 72.0))
 	var prev := Rect2(24.0, y, step_w, step_h)
 	var read := Rect2(prev.end.x + STEP_GAP, y, read_w, step_h)
 	var next := Rect2(read.end.x + STEP_GAP, y, step_w, step_h)

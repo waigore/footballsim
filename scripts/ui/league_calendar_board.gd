@@ -6,14 +6,16 @@ const WEEKDAYS := ["S", "M", "T", "W", "T", "F", "S"]
 
 const CELL_RADIUS := 4
 const CHIP_RADIUS := 4
-const ROW_SIZE := 10
-const MARK_SIZE := 10
-const CHIP_SIZE := 10
-const HEAD_SIZE := 10
+const WEEKDAY_SIZE := &"caption"
+const DAY_SIZE := &"body"
+const COUNT_SIZE := &"caption"
+const MARK_SIZE := &"caption"
+const CHIP_SIZE := &"label"
+const HEAD_SIZE := &"label"
 
 const EDGE := 24.0
 const CELL_GAP := 2.0
-const WEEK_OFFSET := 8.0
+const WEEKDAY_BAND := 24.0
 const MARK_SEP := " · "
 
 var results := ResultEventList.new()
@@ -30,6 +32,8 @@ var _head_hovers: Array = []
 
 var _head_hits: Array = []
 
+var _sticky_hidden: Array = []
+
 
 func _init() -> void:
 	name = "CalendarBoard"
@@ -38,7 +42,7 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
 	add_child(results)
 	for i in range(WEEKDAYS.size()):
-		var label := WikiText.label(self, "Weekday%d" % i, ROW_SIZE, false,
+		var label := WikiText.label(self, "Weekday%d" % i, WEEKDAY_SIZE, false,
 			UiTheme.color(&"dim"))
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_weekdays.append(label)
@@ -74,11 +78,17 @@ func settle(items: Array) -> void:
 	results.settle(results_items)
 	BoardPool.hide_tail(_chips, chips)
 	for i in range(heads, _heads.size()):
-		(_heads[i] as Label).visible = false
+		var spare := _heads[i] as Label
+		spare.visible = false
+		spare.set_meta("shown", false)
 	for i in range(heads, _head_hovers.size()):
 		(_head_hovers[i] as Control).visible = false
 	for i in range(cells, _cells.size()):
 		((_cells[i] as Dictionary)["panel"] as Panel).visible = false
+	var scrolled := 0.0
+	if get_parent() != null and "scroll" in get_parent():
+		scrolled = float(get_parent().get("scroll"))
+	sync_sticky(scrolled, 0.0)
 
 
 func set_mouse(p: Vector2) -> void:
@@ -88,14 +98,93 @@ func set_mouse(p: Vector2) -> void:
 func _weekdays_at(cell: Rect2, shown: bool) -> void:
 	for i in range(_weekdays.size()):
 		var label := _weekdays[i] as Label
+		label.set_meta("shown", shown)
 		label.visible = shown
 		if not shown:
 			continue
 		var pitch: float = cell.size.x + CELL_GAP
 		var x: float = EDGE + pitch * float(i) + pitch * 0.5
 		var w: float = pitch
-		WikiText.fill(label, WEEKDAYS[i], Vector2(x - w * 0.5, cell.position.y - WEEK_OFFSET),
-			w)
+		var medium := UiTheme.medium()
+		var box: float = ChromeRhythm.box_h(medium, WEEKDAY_SIZE)
+		var base_y: float = cell.position.y - WEEKDAY_BAND \
+			+ (WEEKDAY_BAND - box) * 0.5 + ChromeRhythm.ascent(medium, WEEKDAY_SIZE)
+		WikiText.fill(label, WEEKDAYS[i], Vector2(x - w * 0.5, base_y), w)
+
+
+func sync_sticky(_scroll: float, _hscroll: float) -> void:
+	for node in _sticky_hidden:
+		if is_instance_valid(node):
+			node.visible = bool(node.get_meta("sticky_was", node.visible))
+	_sticky_hidden.clear()
+	var blockers: Array = _pin_inks()
+	for raw in _board_labels():
+		var label := raw as Label
+		if label == null or not label.visible:
+			continue
+		var ink := _text_ink(label)
+		if ink.size.x <= 0.0 or ink.size.y <= 0.0:
+			continue
+		if ink.position.y >= LeagueChrome.HEADER + WEEKDAY_BAND and not _ink_hits(ink, blockers):
+			continue
+		label.set_meta("sticky_was", true)
+		label.visible = false
+		_sticky_hidden.append(label)
+
+
+func _board_labels() -> Array:
+	var out: Array = []
+	_collect_labels(self, out)
+	return out
+
+
+func _collect_labels(node: Node, out: Array) -> void:
+	if node is Label:
+		out.append(node)
+	for child in node.get_children():
+		_collect_labels(child, out)
+
+
+func _pin_inks() -> Array:
+	var out: Array = []
+	var root: Node = self
+	while root.get_parent() != null:
+		root = root.get_parent()
+	var pinned := root.find_child("Pinned", true, false)
+	if pinned != null:
+		_collect_label_inks(pinned, out)
+	return out
+
+
+func _collect_label_inks(node: Node, out: Array) -> void:
+	if node is Label and (node as Label).visible:
+		var ink := _text_ink(node as Label)
+		if ink.size.x > 0.0 and ink.size.y > 0.0:
+			out.append(ink)
+	for child in node.get_children():
+		if child is CanvasItem and not (child as CanvasItem).visible:
+			continue
+		_collect_label_inks(child, out)
+
+
+func _ink_hits(ink: Rect2, blockers: Array) -> bool:
+	for blocker in blockers:
+		if ink.intersects(blocker as Rect2):
+			return true
+	return false
+
+
+func _text_ink(label: Label) -> Rect2:
+	var font := label.get_theme_font("font")
+	var size := label.get_theme_font_size("font_size")
+	var r := label.get_global_rect()
+	var w: float = font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var x: float = r.position.x
+	if label.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER:
+		x += (r.size.x - w) * 0.5
+	elif label.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+		x += r.size.x - w
+	return Rect2(x, r.position.y, w, font.get_height(size))
 
 
 func _cell(index: int) -> Dictionary:
@@ -106,8 +195,8 @@ func _cell(index: int) -> Dictionary:
 		add_child(panel)
 		_cells.append({
 			"panel": panel,
-			"day": WikiText.label(panel, "Day", ROW_SIZE, false, UiTheme.color(&"text")),
-			"count": WikiText.label(panel, "Count", ROW_SIZE, true, UiTheme.color(&"gold")),
+			"day": WikiText.label(panel, "Day", DAY_SIZE, false, UiTheme.color(&"text")),
+			"count": WikiText.label(panel, "Count", COUNT_SIZE, true, UiTheme.color(&"gold")),
 			"marks": [],
 		})
 	return _cells[index] as Dictionary
@@ -144,9 +233,10 @@ func _cell_at(cell: Dictionary, rect: Rect2, item: Dictionary) -> void:
 		UiTheme.color(&"text") if has else UiTheme.color(&"dim"))
 	var day := cell["day"] as Label
 	WikiText.fill(day, str(int(item.get("day", 0))), Vector2(4.0,
-		ChromeRhythm.row_baseline(rect.size.y * 0.5, UiTheme.medium(), ROW_SIZE)),
+		ChromeRhythm.row_baseline(rect.size.y * 0.5, UiTheme.medium(), DAY_SIZE)),
 		maxf(rect.size.x - 8.0, 0.0))
 	WikiText.fill_color(day, ink)
+	day.set_meta("shown", true)
 	var count := cell["count"] as Label
 	var done := int(info.get("played", 0))
 	var count_ink: Color = ink if selected else (
@@ -154,6 +244,7 @@ func _cell_at(cell: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	WikiText.right(count, "%d/%d" % [done, total], rect.size.x - 3.0, rect.size.y - 4.0)
 	WikiText.fill_color(count, count_ink)
 	count.visible = has
+	count.set_meta("shown", has)
 	_marks_at(cell, rect, info, ink, selected)
 
 
@@ -191,13 +282,15 @@ func _marks_at(cell: Dictionary, rect: Rect2, info: Dictionary, ink: Color,
 		shown = 1
 	var marks: Array = cell["marks"]
 	for i in range(shown, marks.size()):
-		(marks[i] as Label).visible = false
+		var spare := marks[i] as Label
+		spare.visible = false
+		spare.set_meta("shown", false)
 
 
 func _mark_room(cell: Dictionary, rect: Rect2) -> float:
 	var count := cell["count"] as Label
 	var font: Font = count.get_theme_font("font")
-	var taken := WikiText.width(font, count.text, ROW_SIZE) + 8.0
+	var taken := WikiText.width(font, count.text, COUNT_SIZE) + 8.0
 	return maxf(rect.size.x - 8.0 - taken, 0.0)
 
 
@@ -205,6 +298,7 @@ func _mark_at(cell: Dictionary, index: int, rect: Rect2, text: String, ink: Colo
 		room: float) -> void:
 	var label := _mark(cell, index)
 	label.visible = true
+	label.set_meta("shown", true)
 	var fitted := WikiText.fit(label.get_theme_font("font"), text, MARK_SIZE, room)
 	WikiText.fill(label, fitted, Vector2(4.0, rect.size.y - 4.0), room)
 	WikiText.fill_color(label, ink)
@@ -249,6 +343,7 @@ static func mark_legend(days: Dictionary) -> String:
 
 func _head_at(label: Label, rect: Rect2, item: Dictionary) -> void:
 	label.visible = true
+	label.set_meta("shown", true)
 	var competition := str(item.get("competition", ""))
 	var stage := str(item.get("stage", ""))
 	var name := PLRepository.shared().competition_name(competition)
@@ -263,7 +358,7 @@ func _head_at(label: Label, rect: Rect2, item: Dictionary) -> void:
 		line = LeagueContinental.night_label(competition) + "  ·  " + name
 	if bool(item.get("clickable", false)):
 		line += "  ›"
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(HEAD_SIZE))
+	label.add_theme_font_size_override("font_size", UiTypography.size(HEAD_SIZE))
 	var base_y: float = rect.position.y + ChromeRhythm.row_baseline(rect.size.y,
 		UiTheme.bold(), HEAD_SIZE)
 	WikiText.fill(label, line, Vector2(rect.position.x, base_y), rect.size.x)

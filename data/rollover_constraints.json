@@ -13,7 +13,7 @@
     },
     {
       "id": "C-ROLL-02",
-      "text": "Every declared step runs exactly once, in the declared order, and the trace holds one row per step; a silent Fast-only cycle rollover runs the declared `fast_steps` sequence in order without halting the advance, and on a multi-cycle save each step runs scoped to the finishing cycle's competitions and clubs, mutating nothing in any other cycle.",
+      "text": "Every declared step runs exactly once, in the declared order, and the trace holds one row per step; a silent Fast-only cycle rollover runs the declared `fast_steps` sequence in order (including `fast_replenish` right after `fast_dev` and `continental_entries` then `cup_pools` after `cup_pools_reset`) without halting the advance, and on a multi-cycle save each step runs scoped to the finishing cycle's competitions and clubs, mutating nothing in any other cycle.",
       "tiers": [
         "A",
         "C"
@@ -24,6 +24,16 @@
         "C-AVAIL-05",
         "C-ELIG-09"
       ]
+    },
+    {
+      "id": "C-ROLL-03",
+      "text": "After every cycle rollover (both Full or mixed and silent Fast-only), every non-stub club in a `detail = 'fast'` league of the finishing cycle fields at least 18 senior players and at least 2 senior goalkeepers; every newly minted replacement carries a unique player id, an age from 18 to 25 synced to its date of birth, a height from 160 to 210 cm, a canonical role, a unique club shirt number from 1 to 99, sub-stats from 1 to 99 with `ovr` equal to `FCRatings.card`, and an active `player_contract`; stub clubs receive no minted replacement.",
+      "tiers": [
+        "A",
+        "C"
+      ],
+      "scope": "rollover",
+      "owner": "rollover"
     },
     {
       "id": "C-ROLL-04",

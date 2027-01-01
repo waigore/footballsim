@@ -72,6 +72,84 @@ func _promote_ready(club_id: String) -> String:
 	return player_id
 
 
+func _academy_ids(club_id: String) -> Array:
+	var ids: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM player WHERE club_id = ? AND roster = 'academy' ORDER BY id;",
+			[club_id]):
+		ids.append(str(row.get("id", "")))
+	return ids
+
+
+func _park_youth(club_id: String) -> void:
+	PLDatabase.execute(
+		"UPDATE player SET age = 16, date_of_birth = '' "
+		+ "WHERE club_id = ? AND roster = 'academy';", [club_id])
+
+
+func _home(club_id: String, plan: Dictionary, ovr: int) -> void:
+	_park_youth(club_id)
+	PLDatabase.execute(
+		"UPDATE player SET roster = 'academy', squad = 'academy', age = 16, "
+		+ "date_of_birth = '', number = 0 WHERE club_id = ? AND roster = 'senior';",
+		[club_id])
+	var pos_of := {"GK": "GK", "DEF": "CB", "MID": "CDM", "ATT": "ST"}
+	var used := 0
+	for group in plan.keys():
+		for _index in range(int(plan.get(group, 0))):
+			var row := PLDatabase.row(
+				"SELECT id FROM player WHERE club_id = ? AND roster = 'academy' "
+				+ "AND age = 16 ORDER BY id LIMIT 1;", [club_id])
+			var player_id := str(row.get("id", ""))
+			if player_id == "":
+				return
+			PLDatabase.execute(
+				"UPDATE player SET roster = 'senior', squad = 'bench', age = 28, "
+				+ "date_of_birth = '', number = ?, pos = ?, ovr = ? WHERE id = ?;",
+				[71 + used, str(pos_of.get(group, "CM")), ovr, player_id])
+			used += 1
+
+
+func _tune(player_id: String, age: int, ovr: int, pos: String) -> void:
+	PLDatabase.execute(
+		"UPDATE player SET age = ?, ovr = ?, pos = ?, date_of_birth = '' WHERE id = ?;",
+		[age, ovr, pos, player_id])
+
+
+func _open_slots(club_id: String, competition: String, target: int = 10) -> void:
+	while MarketLists.slots_used(club_id, competition) > target:
+		var used := MarketLists.slots_used(club_id, competition)
+		PLDatabase.execute(
+			"UPDATE player_registration SET state = 'closed' WHERE club_id = ? "
+			+ "AND player_id = (SELECT player_id FROM player_registration WHERE club_id = ? "
+			+ "AND state <> 'closed' LIMIT 1);", [club_id, club_id])
+		if MarketLists.slots_used(club_id, competition) >= used:
+			return
+
+
+func _club_records(result: Dictionary, club_id: String) -> Array:
+	var found: Array = []
+	for raw in result.get("records", []):
+		if str((raw as Dictionary).get("club_id", "")) == club_id:
+			found.append(raw)
+	return found
+
+
+func _ai_record(player_id: String, group: String, depth: int, senior: int) -> Dictionary:
+	return {
+		"player_id": player_id, "club_id": "C-1", "age": 19, "ovr": 72, "pos": "CM",
+		"group": group, "median": 70, "senior_count_before": senior,
+		"group_depth_before": depth, "reason": "merit",
+	}
+
+
+func _breach_ids(report: Dictionary) -> Array:
+	var ids: Array = []
+	for row in report.get("breaches", []):
+		ids.append(str((row as Dictionary).get("id", "")))
+	return ids
+
+
 func test_the_roster_column_reads_the_whole_tree() -> void:
 	var season := _fresh("Academy Schema")
 	assert_true(PlayerRoster.available(), "the save lost the roster column")
@@ -241,22 +319,213 @@ func test_a_full_list_refuses_an_over_21_promotion() -> void:
 func test_the_month_tick_promotes_merit_and_caps_at_two() -> void:
 	var season := _fresh("Academy Ai Month")
 	var club := _club()
-	var competition := PLRepository.competition_of(club)
-	for row in _academy(club):
-		PLDatabase.execute("UPDATE player SET age = 18, date_of_birth = '' WHERE id = ?;",
-			[str(row["id"])])
-	while MarketLists.slots_used(club, competition) > 10:
-		PLDatabase.execute(
-			"UPDATE player_registration SET state = 'closed' WHERE club_id = ? "
-			+ "AND player_id = (SELECT player_id FROM player_registration WHERE club_id = ? "
-			+ "AND state <> 'closed' LIMIT 1);", [club, club])
-	var before := _academy(club).size()
+	_home(club, {"GK": 2, "DEF": 5, "MID": 5, "ATT": 4}, 70)
+	var ids := _academy_ids(club)
+	assert_gte(ids.size(), 3, "the probe club needs three academy players")
+	for index in range(3):
+		_tune(str(ids[index]), 18, 72, "CDM")
 	var promoted := AcademyPromotion.run_ai_month(season.save, DATE)
 	assert_true(bool(promoted.get("ok", false)), "the AI month refused")
-	assert_lte(int(promoted.get("promoted", 0)), AcademyPromotion.AI_MONTH_CAP * 20,
-		"the AI promoted past the league cap")
-	var after := _academy(club).size()
-	assert_gt(before - after, 0, "the AI month promoted nobody from the probe club")
+	var records := _club_records(promoted, club)
+	assert_eq(records.size(), AcademyPromotion.AI_MONTH_CAP,
+		"the AI month did not stop at the per-club cap")
+	for record in records:
+		assert_eq(str((record as Dictionary).get("reason", "")), "merit",
+			"a merit-ready prospect was not promoted on merit")
+	assert_true(bool(DevelopmentConstraints.scan("promote", {
+		"records": promoted.get("records", []),
+		"trigger": "monthly",
+		"cap": AcademyPromotion.AI_MONTH_CAP,
+	}).get("ok", false)), "the real monthly promotion records tripped the oracle")
+
+
+func test_a_mixed_group_multi_promotion_passes_the_oracle() -> void:
+	var season := _fresh("Academy Mixed Groups")
+	var club := _club()
+	_home(club, {"GK": 2, "DEF": 5, "MID": 5, "ATT": 4}, 70)
+	var ids := _academy_ids(club)
+	assert_gte(ids.size(), 2, "the probe club needs two academy players")
+	_tune(str(ids[0]), 18, 70, "CB")
+	_tune(str(ids[1]), 18, 70, "ST")
+	var promoted := AcademyPromotion.run_ai_month(season.save, DATE)
+	assert_true(bool(promoted.get("ok", false)), "the AI month refused")
+	var records := _club_records(promoted, club)
+	assert_eq(records.size(), 2, "the mixed-group club did not promote both prospects")
+	var groups := {}
+	for record in records:
+		groups[str((record as Dictionary).get("group", ""))] = true
+	assert_true(groups.has("DEF") and groups.has("ATT"),
+		"the probe did not promote across two position groups: %s" % str(groups))
+	assert_true(bool(DevelopmentConstraints.scan("promote", {
+		"records": promoted.get("records", []),
+		"trigger": "monthly",
+		"cap": AcademyPromotion.AI_MONTH_CAP,
+	}).get("ok", false)), "mixed-group promotion records tripped the oracle")
+
+
+func test_the_promote_scan_tracks_running_counts_per_club_and_group() -> void:
+	var records: Array = [
+		_ai_record("P-def-1", "DEF", 5, 16),
+		_ai_record("P-att-1", "ATT", 4, 17),
+		_ai_record("P-def-2", "DEF", 6, 18),
+	]
+	var clean := DevelopmentConstraints.scan("promote", {
+		"records": records, "trigger": "rollover", "cap": -1,
+	})
+	assert_true(bool(clean.get("ok", false)),
+		"a mixed-group rollover batch tripped the oracle: %s"
+		% JSON.stringify(clean.get("breaches", [])))
+	(records[2] as Dictionary)["group_depth_before"] = 5
+	var stale := DevelopmentConstraints.scan("promote", {
+		"records": records, "trigger": "rollover", "cap": -1,
+	})
+	assert_false(bool(stale.get("ok", false)),
+		"a repeated group depth was not reported stale")
+	assert_true(_breach_ids(stale).has("C-DEV-11"),
+		"the stale batch did not report C-DEV-11: %s" % str(_breach_ids(stale)))
+
+
+func test_seventeen_needs_the_senior_median() -> void:
+	var season := _fresh("Academy Merit Seventeen")
+	var club := _club()
+	_home(club, {"GK": 2, "DEF": 5, "MID": 5, "ATT": 4}, 70)
+	var ids := _academy_ids(club)
+	assert_gte(ids.size(), 2, "the probe club needs two academy players")
+	_tune(str(ids[0]), 17, 70, "CDM")
+	_tune(str(ids[1]), 17, 69, "CDM")
+	var promoted := AcademyPromotion.run_ai_month(season.save, DATE)
+	assert_true(bool(promoted.get("ok", false)), "the AI month refused")
+	assert_eq(PlayerRoster.of(str(ids[0])), PlayerRoster.SENIOR,
+		"a seventeen-year-old at the senior median was not promoted")
+	assert_eq(PlayerRoster.of(str(ids[1])), PlayerRoster.ACADEMY,
+		"a seventeen-year-old one below the senior median was promoted")
+
+
+func test_eighteen_needs_two_below_the_senior_median() -> void:
+	var season := _fresh("Academy Merit Eighteen")
+	var club := _club()
+	_home(club, {"GK": 2, "DEF": 5, "MID": 5, "ATT": 4}, 70)
+	var ids := _academy_ids(club)
+	assert_gte(ids.size(), 2, "the probe club needs two academy players")
+	_tune(str(ids[0]), 18, 68, "CDM")
+	_tune(str(ids[1]), 18, 67, "CDM")
+	var promoted := AcademyPromotion.run_ai_month(season.save, DATE)
+	assert_true(bool(promoted.get("ok", false)), "the AI month refused")
+	assert_eq(PlayerRoster.of(str(ids[0])), PlayerRoster.SENIOR,
+		"an eighteen-year-old two below the senior median was not promoted")
+	assert_eq(PlayerRoster.of(str(ids[1])), PlayerRoster.ACADEMY,
+		"an eighteen-year-old three below the senior median was promoted")
+
+
+func test_a_healthy_eighteen_man_squad_promotes_nobody() -> void:
+	var season := _fresh("Academy Healthy Eighteen")
+	var club := _club()
+	_home(club, {"GK": 2, "DEF": 6, "MID": 5, "ATT": 5}, 70)
+	var ids := _academy_ids(club)
+	assert_gte(ids.size(), 2, "the probe club needs academy players")
+	for index in range(ids.size()):
+		_tune(str(ids[index]), 17 if index % 2 == 0 else 19, 66, "CDM")
+	var promoted := AcademyPromotion.run_ai_month(season.save, DATE)
+	assert_true(bool(promoted.get("ok", false)), "the AI month refused")
+	var records := _club_records(promoted, club)
+	assert_eq(records.size(), 0,
+		"a healthy eighteen-man squad promoted on the old gap: %s" % str(records))
+
+
+func test_a_one_player_shortage_promotes_only_one_cover() -> void:
+	var season := _fresh("Academy One Cover")
+	var club := _club()
+	_home(club, {"GK": 2, "DEF": 5, "MID": 4, "ATT": 4}, 70)
+	var ids := _academy_ids(club)
+	assert_gte(ids.size(), 2, "the probe club needs two academy players")
+	_tune(str(ids[0]), 19, 66, "CDM")
+	_tune(str(ids[1]), 19, 66, "CDM")
+	var promoted := AcademyPromotion.run_ai_month(season.save, DATE)
+	assert_true(bool(promoted.get("ok", false)), "the AI month refused")
+	var records := _club_records(promoted, club)
+	assert_eq(records.size(), 1, "a single shortage cover cleared two players")
+	var record: Dictionary = records[0]
+	assert_eq(int(record.get("senior_count_before", 0)), 15,
+		"the record did not capture the fifteen-man squad")
+	assert_eq(int(record.get("group_depth_before", 0)), 4,
+		"the record did not capture the four-man midfield")
+	assert_eq(str(record.get("reason", "")), "need", "the cover did not read as a shortage")
+	var left := 0
+	for player_id in ids:
+		if PlayerRoster.of(str(player_id)) == PlayerRoster.ACADEMY:
+			left += 1
+	assert_eq(left, ids.size() - 1, "more than one player left the academy")
+
+
+func test_a_position_group_floor_promotes_its_group_only() -> void:
+	var pos_of := {"GK": "GK", "DEF": "CB", "MID": "CDM", "ATT": "ST"}
+	for group in ["GK", "DEF", "MID", "ATT"]:
+		var season := _fresh("Academy Floor " + group)
+		var club := _club()
+		var plan := {"GK": 2, "DEF": 5, "MID": 4, "ATT": 3}
+		plan[group] = int(plan[group]) - 1
+		var filler := "MID" if group != "MID" else "DEF"
+		plan[filler] = int(plan[filler]) + 3
+		_home(club, plan, 70)
+		var ids := _academy_ids(club)
+		assert_gte(ids.size(), 2, "the probe club needs two academy players")
+		var other := "ST" if group != "ATT" else "CB"
+		_tune(str(ids[0]), 19, 66, str(pos_of.get(group, "CDM")))
+		_tune(str(ids[1]), 19, 66, other)
+		var promoted := AcademyPromotion.run_ai_month(season.save, DATE)
+		assert_true(bool(promoted.get("ok", false)), "the AI month refused for %s" % group)
+		assert_eq(PlayerRoster.of(str(ids[0])), PlayerRoster.SENIOR,
+			"the short %s group was not covered" % group)
+		assert_eq(PlayerRoster.of(str(ids[1])), PlayerRoster.ACADEMY,
+			"a filled position group promoted anyway under %s" % group)
+
+
+func test_rollover_graduates_a_weak_twenty_one_year_old_with_open_slots() -> void:
+	var season := _fresh("Academy Open Graduation")
+	var club := _club()
+	var competition := PLRepository.competition_of(club)
+	_home(club, {"GK": 2, "DEF": 5, "MID": 5, "ATT": 4}, 70)
+	var ids := _academy_ids(club)
+	assert_gte(ids.size(), 1, "the probe club needs an academy player")
+	var player_id := str(ids[0])
+	_tune(player_id, 21, 60, "CDM")
+	_open_slots(club, competition)
+	assert_lt(MarketLists.slots_used(club, competition), MarketLists.SLOTS,
+		"the probe could not open a registration slot")
+	var out := AcademyPromotion.run_ai_rollover(season.save, LATER, ["PL"])
+	assert_true(bool(out.get("ok", false)), "the rollover promotion refused")
+	assert_eq(PlayerRoster.of(player_id), PlayerRoster.SENIOR,
+		"the weak twenty-one-year-old kept the academy roster")
+	var player := PLDatabase.row("SELECT club_id, number FROM player WHERE id = ?;", [player_id])
+	assert_eq(str(player.get("club_id", "")), "", "the graduate stayed at his club")
+	assert_eq(int(player.get("number", -1)), 0, "the graduate kept a senior shirt")
+
+
+func test_rollover_promotes_a_merit_ready_twenty_one_year_old_with_open_slots() -> void:
+	var season := _fresh("Academy Open Merit")
+	var club := _club()
+	var competition := PLRepository.competition_of(club)
+	_home(club, {"GK": 2, "DEF": 5, "MID": 5, "ATT": 4}, 70)
+	var ids := _academy_ids(club)
+	assert_gte(ids.size(), 1, "the probe club needs an academy player")
+	var player_id := str(ids[0])
+	_tune(player_id, 21, 70, "CDM")
+	_open_slots(club, competition)
+	var out := AcademyPromotion.run_ai_rollover(season.save, LATER, ["PL"])
+	assert_true(bool(out.get("ok", false)), "the rollover promotion refused")
+	assert_eq(PlayerRoster.of(player_id), PlayerRoster.SENIOR,
+		"the merit-ready twenty-one-year-old did not promote")
+	var player := PLDatabase.row("SELECT club_id FROM player WHERE id = ?;", [player_id])
+	assert_eq(str(player.get("club_id", "")), club, "the promoted player left his club")
+	var records := _club_records(out, club)
+	assert_eq(records.size(), 1, "the rollover did not record the promotion")
+	assert_eq(str((records[0] as Dictionary).get("reason", "")), "merit",
+		"the rollover promotion did not read as merit")
+	assert_true(bool(DevelopmentConstraints.scan("promote", {
+		"records": out.get("records", []),
+		"trigger": "rollover",
+		"cap": -1,
+	}).get("ok", false)), "the real rollover records tripped the oracle")
 
 
 func test_the_rollover_graduates_an_unpromoted_twenty_one_year_old() -> void:

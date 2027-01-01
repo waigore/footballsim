@@ -3,7 +3,7 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["tick", "promote", "world", "archetypes", "projection"]
+const SCOPES := ["tick", "promote", "world", "archetypes", "projection", "intake"]
 const DOMAIN := "development"
 
 const ID_DETERMINISM := "C-DEV-01"
@@ -15,6 +15,7 @@ const ID_PROMOTION := "C-DEV-06"
 const ID_INTAKE := "C-DEV-07"
 const ID_ARCHETYPES := "C-DEV-08"
 const ID_PROJECTION := "C-DEV-09"
+const ID_AI_PROMOTION := "C-DEV-11"
 
 const SUB_KEYS := [
 	"acceleration", "sprint_speed", "agility", "balance", "stamina", "strength", "jumping",
@@ -45,6 +46,8 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 		found.append_array(DevelopmentTickScopes.determinism(ctx))
 	elif scope == "promote":
 		found.append_array(DevelopmentPromotionScopes.promotions(ctx))
+	elif scope == "intake":
+		found.append_array(DevelopmentIntakeScopes.intake(ctx))
 	else:
 		found.append_array(DevelopmentWorldScopes.shapes())
 		found.append_array(DevelopmentWorldScopes.isolations())
@@ -52,6 +55,7 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 		found.append_array(DevelopmentWorldScopes.promotion_shapes())
 		found.append_array(DevelopmentArchetypeScopes.archetypes({}))
 		found.append_array(DevelopmentProjectionScopes.projection({}))
+		found.append_array(DevelopmentIntakeScopes.intake({}))
 	return _finish(scope, found)
 
 
@@ -61,7 +65,8 @@ static func registry_counts() -> Dictionary:
 
 static func checked_ids() -> Array:
 	return [ID_DETERMINISM, ID_BOUNDS, ID_CARD, ID_SHAPE, ID_ISOLATION, ID_PROMOTION,
-		ID_INTAKE, ID_ARCHETYPES, ID_PROJECTION]
+		ID_INTAKE, ID_ARCHETYPES, ID_PROJECTION, DevelopmentIntakeScopes.ID_INTAKE_CALIBRATION,
+		ID_AI_PROMOTION]
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:
