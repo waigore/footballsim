@@ -149,6 +149,18 @@ func test_cached_lineups_keep_player_rows_for_strength() -> void:
 		"an empty team invented a defence")
 
 
+func test_a_cached_lineup_row_without_attributes_uses_defaults() -> void:
+	var cache := _cache()
+	var row: Array = ["P1", home, "ST", "ST", null, null, null, null, null, null,
+		null, null, null]
+	var entry: Dictionary = cache._lineup_entry(row)
+	for key in ["sho", "pas", "dri", "def", "phy", "ovr"]:
+		assert_eq(float(entry[key]), 50.0, "the cached %s fallback is wrong" % key)
+	var gk: Dictionary = entry["gk"]
+	for key in ["div", "han", "ref"]:
+		assert_eq(float(gk[key]), 30.0, "the cached keeper %s fallback is wrong" % key)
+
+
 func test_a_league_without_a_split_returns_before_flushing() -> void:
 	var state := _state()
 	SeasonMidseasonLeagueStage._league_split(state, "BSA")
