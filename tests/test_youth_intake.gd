@@ -393,3 +393,105 @@ func test_youth_nationality_maps_every_shipped_nation_and_falls_back() -> void:
 		var held: Array = raw
 		assert_eq(YouthIntake._nationality(held[0] as Dictionary), str(held[1]),
 			"the youth nation mapping did not resolve %s" % str(held[0]))
+
+
+func test_starting_overall_sits_inside_the_calibrated_band() -> void:
+	assert_eq(YouthIntake.START_MIN, 40, "START_MIN")
+	assert_eq(YouthIntake.START_MAX, 80, "START_MAX")
+	assert_eq(YouthIntake.START_BASE_FLOOR, 41.0, "START_BASE_FLOOR")
+	assert_eq(YouthIntake.START_REP_LIFT, 10.0, "START_REP_LIFT")
+	assert_eq(YouthIntake.START_GRADE_LIFT, 6.0, "START_GRADE_LIFT")
+	assert_eq(YouthIntake.START_SKEW_SPAN, 18.0, "START_SKEW_SPAN")
+	assert_eq(YouthIntake.START_SKEW_EXP, 1.55, "START_SKEW_EXP")
+	var low_band := YouthIntake.starting_band(30, 1, 1, 16)
+	assert_eq(int(low_band[0]), 44, "30-rep 1+1 band min")
+	assert_eq(int(low_band[1]), 62, "30-rep 1+1 band max")
+	var top_band := YouthIntake.starting_band(85, 5, 5, 18)
+	assert_eq(int(top_band[0]), 58, "85-rep 5+5 band min")
+	assert_eq(int(top_band[1]), 76, "85-rep 5+5 band max")
+	for reputation in [30, 50, 70, 85]:
+		for grades in [[1, 1], [3, 3], [5, 5]]:
+			var facilities := int(grades[0])
+			var coaching := int(grades[1])
+			for age in range(YouthIntake.START_AGE_MIN, YouthIntake.START_AGE_MAX + 1):
+				var band := YouthIntake.starting_band(reputation, facilities, coaching, age)
+				assert_gte(int(band[0]), YouthIntake.START_MIN, "band min below clamp")
+				assert_lte(int(band[1]), YouthIntake.START_MAX, "band max above clamp")
+				for seed_value in range(1, 41):
+					for n in range(4):
+						var player_id := "Y0-TEST-%02d" % n
+						var ovr := YouthIntake.starting_ovr(seed_value, player_id, n, reputation,
+							facilities, coaching, age)
+						assert_gte(ovr, int(band[0]),
+							"seed %d %d-rep %d+%d age %d fell below band" % [seed_value, reputation,
+							facilities, coaching, age])
+						assert_lte(ovr, int(band[1]),
+							"seed %d %d-rep %d+%d age %d rose above band" % [seed_value, reputation,
+							facilities, coaching, age])
+	assert_gt(int(YouthIntake.starting_band(60, 5, 5, 17)[0]),
+		int(YouthIntake.starting_band(60, 1, 1, 17)[0]), "academy grades should lift the band")
+	assert_gt(int(YouthIntake.starting_band(90, 3, 3, 17)[0]),
+		int(YouthIntake.starting_band(30, 3, 3, 17)[0]), "reputation should lift the band")
+
+
+func test_intake_attributes_hit_the_rolled_overall_without_overshoot() -> void:
+	for role in YouthIntake.ROLES:
+		for target in range(YouthIntake.START_MIN, YouthIntake.START_MAX + 1):
+			var attrs := YouthIntake._attributes(target, str(role))
+			var card := FCRatings.card(attrs["subs"], str(role), 1)
+			assert_eq(int(card["ovr"]), target,
+				"%s at %d synthesized to %d" % [str(role), target, int(card["ovr"])])
+			var faces := FCRatings.face_stats(attrs["subs"])
+			assert_eq(int(attrs["pac"]), int(faces["pace"]), "face pace must derive from subs")
+			var gk := FCRatings.keeper_stats(attrs["subs"])
+			assert_eq(int((attrs["gk"] as Array)[0]), int(gk["div"]), "gk div must derive from subs")
+
+
+func test_a_new_save_seeds_academy_grades_before_the_first_intake() -> void:
+	var season := _fresh("Youth Academy Order")
+	assert_not_null(season, "the fresh season was not created")
+	var seed := int(str(season.save.meta.get("seed", "0")))
+	for club_id in _clubs():
+		var grades := PLDatabase.row(
+			"SELECT facilities, coaching FROM club_academy WHERE club_id = ?;", [club_id])
+		assert_false(grades.is_empty(), "%s has no academy grade before youth" % club_id)
+		var facilities := int(grades.get("facilities", 0))
+		var coaching := int(grades.get("coaching", 0))
+		assert_true(facilities >= 1 and facilities <= 5, "%s facilities out of range" % club_id)
+		assert_true(coaching >= 1 and coaching <= 5, "%s coaching out of range" % club_id)
+		var reputation := MarketFinance.reputation(club_id)
+		var youth := _youth(club_id)
+		assert_gt(youth.size(), 0, "%s has no Season-0 youth" % club_id)
+		for row in youth:
+			var player: Dictionary = row
+			var pid := str(player["id"])
+			var salt := int(pid.get_slice("-", -1)) - 1
+			var expected := YouthIntake.starting_ovr(seed, pid, salt, reputation, facilities,
+				coaching, int(player["age"]))
+			assert_eq(int(player["ovr"]), expected, "%s started outside its calibrated band" % pid)
+			var subs: Variant = JSON.parse_string(str(player["subs"]))
+			assert_true(subs is Dictionary, "%s subs unreadable" % pid)
+			var card := FCRatings.card(subs, str(player["role"]), 1)
+			assert_eq(int(card["ovr"]), int(player["ovr"]), "%s card drifted from subs" % pid)
+			var dev := PLDatabase.row(
+				"SELECT base_ovr, potential FROM player_development WHERE player_id = ?;", [pid])
+			assert_false(dev.is_empty(), "%s has no development row" % pid)
+			assert_eq(int(dev["base_ovr"]), int(player["ovr"]), "%s base_ovr differs" % pid)
+			assert_eq(int(dev["potential"]), DevelopmentSeed.youth_potential(int(player["ovr"]),
+				facilities, coaching, seed, pid, str(player["nationality"])),
+				"%s potential curve differs" % pid)
+
+
+func test_a_reseeded_academy_keeps_existing_grades() -> void:
+	var season := _fresh("Youth Grade Keep")
+	assert_not_null(season, "the fresh season was not created")
+	var club_id := str(_clubs()[0])
+	assert_true(PLDatabase.execute(
+		"UPDATE club_academy SET facilities = 5, coaching = 1 WHERE club_id = ?;", [club_id]),
+		"the planted grade could not be written")
+	var result := DevelopmentBootstrap.ensure_academy(season.save)
+	assert_true(bool(result.get("ok", false)), "the academy reseed failed")
+	var kept := PLDatabase.row(
+		"SELECT facilities, coaching FROM club_academy WHERE club_id = ?;", [club_id])
+	assert_eq(int(kept.get("facilities", 0)), 5, "facilities were overwritten on reseed")
+	assert_eq(int(kept.get("coaching", 0)), 1, "coaching was overwritten on reseed")

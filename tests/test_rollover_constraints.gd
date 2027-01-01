@@ -469,12 +469,12 @@ func test_the_rollover_commit_scans_development() -> void:
 	assert_eq(str(report.get("scope", "")), "world", "the scan did not run the world scope")
 
 
-func test_the_registry_reads_nine_predicates() -> void:
+func test_the_registry_reads_ten_predicates() -> void:
 	var counts := DevelopmentConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 9, "the registry should hold nine predicates")
-	assert_eq(int(counts["checked"]), 9, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 10, "the registry should hold ten predicates")
+	assert_eq(int(counts["checked"]), 10, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(DevelopmentConstraints.checked_ids().size(), 9,
+	assert_eq(DevelopmentConstraints.checked_ids().size(), 10,
 		"every tiered predicate needs a check")
 
 
@@ -635,6 +635,24 @@ func test_the_projection_plants_trip_the_projection_predicate() -> void:
 		var spec := TestPlants.plant(DEV_PLANT_PATH, name)
 		assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
 		var report := DevelopmentConstraints.scan("projection",
+			TestPlants.overrides(spec).duplicate(true))
+		for raw_id in TestPlants.expected(spec):
+			assert_true(_dev_ids(report).has(str(raw_id)),
+				"%s did not report %s (got %s)" % [name, str(raw_id), str(_dev_ids(report))])
+
+
+func test_the_intake_calibration_plants_trip_the_intake_calibration_predicate() -> void:
+	for name in ["intake_synthesis_overshoot", "intake_missing_academy_grade",
+			"intake_potential_below_ovr", "intake_elite_tail_flood",
+			"intake_conmebol_hard_floor"]:
+		_dev_fresh("Dev " + name)
+		assert_true(bool(DevelopmentConstraints.scan("intake", {}).get("ok", false)),
+			"the clean intake scope reported a breach before %s" % name)
+		var spec := TestPlants.plant(DEV_PLANT_PATH, name)
+		assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
+		if not (spec.get("sql", []) as Array).is_empty():
+			TestPlants.apply_sql(spec)
+		var report := DevelopmentConstraints.scan("intake",
 			TestPlants.overrides(spec).duplicate(true))
 		for raw_id in TestPlants.expected(spec):
 			assert_true(_dev_ids(report).has(str(raw_id)),
