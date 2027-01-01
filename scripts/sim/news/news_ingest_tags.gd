@@ -73,15 +73,13 @@ static func _down(season: Variant, cid: String) -> int:
 static func _clubs(home: String, away: String) -> Dictionary:
 	var out := {}
 	var rows := PLDatabase.rows(
-		"SELECT c.id AS id, c.competition_id AS competition_id, "
+		"SELECT c.id AS id, c.competition_id AS competition_id, c.tier AS tier, "
 		+ "COALESCE(f.reputation, 0) AS reputation FROM club c "
 		+ "LEFT JOIN club_finance f ON f.club_id = c.id WHERE c.id IN (?, ?);", [home, away])
 	for raw in rows:
 		var row: Dictionary = raw
-		var comp := str(row.get("competition_id", ""))
-		var tier := LeagueTiers.tier_of(comp) + 1
-		if tier <= 0:
-			tier = 9
+		var tier := MatchStorylinesContext.resolve_tier(
+			str(row.get("competition_id", "")), int(row.get("tier", 0)))
 		out[str(row.get("id", ""))] = {"reputation": int(row.get("reputation", 0)),
 			"tier": tier}
 	return out
@@ -134,7 +132,9 @@ static func _upset(clubs: Dictionary, winner: String, loser: String) -> bool:
 	var l: Dictionary = clubs[loser]
 	if int(l.get("reputation", 0)) - int(w.get("reputation", 0)) >= UPSET_GAP:
 		return true
-	return int(w.get("tier", 9)) > int(l.get("tier", 9)) and int(l.get("tier", 9)) < 9
+	var wt := int(w.get("tier", 0))
+	var lt := int(l.get("tier", 0))
+	return wt > 0 and lt > 0 and wt > lt
 
 
 static func _goals(events: Array) -> Array:

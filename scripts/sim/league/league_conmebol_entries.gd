@@ -28,7 +28,8 @@ const SUD_SLOTS := {
 }
 
 
-static func regenerate(season: LeagueSeason, played_index: int) -> Dictionary:
+static func regenerate(season: LeagueSeason, played_index: int,
+		overrides: Dictionary = {}) -> Dictionary:
 	if season == null or season.save == null:
 		return {"written": 0}
 	if str(season.save.meta.get("conmebol", "off")) != "on":
@@ -36,7 +37,7 @@ static func regenerate(season: LeagueSeason, played_index: int) -> Dictionary:
 	if PLRepository.shared().competition("LIB").is_empty():
 		return {"written": 0}
 	var tables := _archived_tables(season, played_index)
-	var planned := plan(season, tables)
+	var planned := plan(season, tables, overrides)
 	var written := 0
 	for cid in LeagueConmebol.IDS:
 		var competition_id := str(cid)
@@ -117,6 +118,7 @@ static func _archived_tables(season: LeagueSeason, played_index: int) -> Diction
 static func _cup_winners(overrides: Dictionary) -> Dictionary:
 	var out := {}
 	var custom: Variant = overrides.get("cup_winners", {})
+	var captured: Variant = overrides.get("winners", null)
 	var by_country := _competitions_by_country()
 	for iso in ASSOCIATIONS:
 		var code := str(iso)
@@ -134,7 +136,11 @@ static func _cup_winners(overrides: Dictionary) -> Dictionary:
 			var continental: Variant = (rules as Dictionary).get("europe", {})
 			if not (continental is Dictionary) or str((continental as Dictionary).get("competition", "")) != "LIB":
 				continue
-			var winner := str(LeagueCupState.winner(cid))
+			var winner := ""
+			if captured is Dictionary:
+				winner = str((captured as Dictionary).get(cid, ""))
+			else:
+				winner = str(LeagueCupState.winner(cid))
 			if winner != "":
 				out[code] = {"club_id": winner, "cup_id": cid}
 				break
@@ -154,8 +160,14 @@ static func _competitions_by_country() -> Dictionary:
 
 
 static func _title_holders(overrides: Dictionary) -> Dictionary:
-	var lib := str(overrides.get("LIB_holder", LeagueCupState.winner("LIB")))
-	var sud := str(overrides.get("SUD_holder", LeagueCupState.winner("SUD")))
+	var captured: Variant = overrides.get("winners", null)
+	var lib := str(LeagueCupState.winner("LIB"))
+	var sud := str(LeagueCupState.winner("SUD"))
+	if captured is Dictionary:
+		lib = str((captured as Dictionary).get("LIB", ""))
+		sud = str((captured as Dictionary).get("SUD", ""))
+	lib = str(overrides.get("LIB_holder", lib))
+	sud = str(overrides.get("SUD_holder", sud))
 	return {"LIB": lib, "SUD": sud}
 
 
