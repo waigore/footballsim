@@ -459,13 +459,15 @@ func test_a_new_save_seeds_academy_grades_before_the_first_intake() -> void:
 		var coaching := int(grades.get("coaching", 0))
 		assert_true(facilities >= 1 and facilities <= 5, "%s facilities out of range" % club_id)
 		assert_true(coaching >= 1 and coaching <= 5, "%s coaching out of range" % club_id)
-		var reputation := MarketFinance.reputation(club_id)
+		var reputation := int(PLDatabase.row(
+			"SELECT reputation FROM club_finance WHERE club_id = ?;", [club_id]).get("reputation", 0))
 		var youth := _youth(club_id)
 		assert_gt(youth.size(), 0, "%s has no Season-0 youth" % club_id)
 		for row in youth:
 			var player: Dictionary = row
 			var pid := str(player["id"])
-			var salt := int(pid.get_slice("-", -1)) - 1
+			var slot := int(pid.get_slice("-", pid.get_slice_count("-") - 1)) - 1
+			var salt := int(str(season.save.meta.get("season_index", "0"))) * 101 + slot
 			var expected := YouthIntake.starting_ovr(seed, pid, salt, reputation, facilities,
 				coaching, int(player["age"]))
 			assert_eq(int(player["ovr"]), expected, "%s started outside its calibrated band" % pid)
