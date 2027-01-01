@@ -11,9 +11,6 @@ const TABS := [
 ]
 const NARROW := 640.0
 const WIDE := 960.0
-const TAB_H := 30.0
-const CHIP_H := 30.0
-const STEP_W := 34.0
 const STEP_GAP := 4.0
 const GAP := 8.0
 const BAND_GAP := 8.0
@@ -24,8 +21,19 @@ const FIELD_MAX := 420.0
 const CHIP_PAD := 24.0
 
 
+static func tab_h(touch: bool) -> float:
+	var pitch: float = ChromeRhythm.pitch(30.0, UiTypography.font(StatsBoard.CHIP_SIZE),
+		StatsBoard.CHIP_SIZE, 6.0)
+	return UiChrome.tap_h(pitch, touch)
+
+
+static func step_w() -> float:
+	return ChromeRhythm.plate_w("<", UiTypography.font(StatsBoard.CHIP_SIZE),
+		StatsBoard.CHIP_SIZE, 34.0)
+
+
 static func tabs(items: Array, vp: Vector2, tab: String, touch: bool) -> float:
-	var h: float = UiChrome.tap_h(TAB_H, touch)
+	var h: float = tab_h(touch)
 	var y := LeagueExtra.HEADER + 10.0
 	var width := vp.x - 48.0
 	var narrow := vp.x < NARROW
@@ -74,7 +82,7 @@ static func _tab_widths(row: Array, width: float, narrow: bool) -> Array:
 static func compact(items: Array, vp: Vector2, top: float, view: Dictionary,
 		tab: String, touch: bool) -> float:
 	var right := vp.x - 24.0
-	var h: float = UiChrome.tap_h(CHIP_H, touch)
+	var h: float = tab_h(touch)
 	var x := 24.0
 	var row_y := top
 	var wrapped := false
@@ -98,10 +106,10 @@ static func compact(items: Array, vp: Vector2, top: float, view: Dictionary,
 	var step_end := 24.0
 	if str(view.get("hub_scope", StatMetrics.LEAGUE)) != StatMetrics.WORLD:
 		var label := str(view.get("hub_scope_label", ""))
-		var step_w: float = UiChrome.tap_h(STEP_W, touch)
+		var arrow: float = step_w()
 		var read_w: float = clampf(UiChrome.text_width(UiTheme.bold(), label,
 			StatsBoard.CHIP_SIZE) + 20.0, READ_MIN, READ_MAX)
-		var need := step_w * 2.0 + STEP_GAP * 2.0 + read_w
+		var need := arrow * 2.0 + STEP_GAP * 2.0 + read_w
 		var step_x := 24.0
 		var step_y := y
 		if vp.x >= NARROW and not wrapped and pills_end + GAP + need <= right + 0.01:
@@ -113,12 +121,12 @@ static func compact(items: Array, vp: Vector2, top: float, view: Dictionary,
 		step_end = step_x + need
 		var disabled: bool = (view.get("hub_scope_ids", []) as Array).size() <= 1
 		items.append({"id": "statscycle:-1", "kind": "chip", "label": "<",
-			"disabled": disabled, "rect": Rect2(step_x, step_y, step_w, h)})
+			"disabled": disabled, "rect": Rect2(step_x, step_y, arrow, h)})
 		items.append({"id": "", "kind": "stepper", "label": label,
-			"rect": Rect2(step_x + step_w + STEP_GAP, step_y, read_w, h)})
+			"rect": Rect2(step_x + arrow + STEP_GAP, step_y, read_w, h)})
 		items.append({"id": "statscycle:1", "kind": "chip", "label": ">",
 			"disabled": disabled,
-			"rect": Rect2(step_x + step_w * 2.0 + STEP_GAP * 2.0 + read_w, step_y, step_w, h)})
+			"rect": Rect2(step_x + arrow * 2.0 + STEP_GAP * 2.0 + read_w, step_y, arrow, h)})
 	if tab == LeagueStatsTabs.OVERVIEW:
 		return _status(items, vp, view, pills_y, pills_end, inline_step, step_end, y, h)
 	var placeholder := _placeholder(view, tab)
