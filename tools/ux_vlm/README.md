@@ -27,8 +27,7 @@ The PR `ux-vlm` gate captures affected screens from the PR commit and grades
 those live PNGs directly. No `## UX screenshots` table or wiki upload is
 required. The cap is the catalogue size (`MAX_PR_IMAGES`, 37 today). The gate
 fails closed on unmapped `scripts/ui/**`, over-cap screens, missing or empty
-PNGs, geometry-audit failure, or a VLM rubric failure. The `ux-vlm-shots`
-artifact stays downloadable.
+PNGs, geometry-audit failure, or a VLM rubric failure. Failure artifacts upload as `ux-vlm-layout-failures`.
 
 ## Live capture
 
