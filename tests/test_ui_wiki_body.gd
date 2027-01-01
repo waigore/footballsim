@@ -1612,3 +1612,57 @@ func test_section_header_action_hit_testing_only_answers_the_button() -> void:
 		"dev_examples:open", "the header action ignored the scroll offset")
 	assert_eq(WikiBodyHits.row_at(rows, hit, origin, area, 0.0), 1,
 		"the action named the wrong row index")
+
+
+func test_sync_sticky_hides_scrolled_rows_under_the_header() -> void:
+	var body := WikiBody.new()
+	add_child(body)
+	body.size = Vector2(640.0, 220.0)
+	var rows: Array = []
+	for i in range(18):
+		rows.append({
+			"cells": ["%d" % (i + 1), "Player %d" % i, "CM", "50", "60"],
+			"target": {"page": "player", "id": "p%d" % i}, "club_cell": 1,
+			"sort_keys": [i + 1, "Player %d" % i, 50, 60, 70],
+		})
+	body.set_page({"blocks": [{
+		"k": "table", "table_id": "test.sticky", "fixed": true, "pinned": 1,
+		"cols": ["#", "PLAYER", "POS", "AGE", "OVR"],
+		"col_ids": ["num", "player", "pos", "age", "ovr"],
+		"sortable": [true, true, true, true, true],
+		"min_widths": [40.0, 150.0, 80.0, 80.0, 80.0],
+		"text_cols": [1, 2], "rows": rows,
+	}], "palette": WikiClubPalette.neutral()}, false)
+	assert_gt(body.max_scroll(), 80.0, "the sticky table does not scroll")
+	body.sync_sticky(96.0, 0.0)
+	assert_almost_eq(body.scroll, 96.0, 0.01, "sync_sticky did not move the body")
+	assert_true(body.has_method("sync_sticky"), "the wiki body hid its sticky board")
+	var heads := body.get_node_or_null("Heads") as Control
+	assert_true(heads != null, "the sticky head layer is missing")
+	var overlapped := false
+	for head_label in heads.find_children("Col*", "Label", true, false):
+		var head := head_label as Label
+		if head == null or not head.is_visible_in_tree():
+			continue
+		var head_ink: Dictionary = UiRobotAuditGeom.label_ink_rect(head)
+		if not bool(head_ink.get("ok", false)):
+			continue
+		for cell_label in body.find_children("Cell*", "Label", true, false):
+			var cell := cell_label as Label
+			if cell == null or not cell.is_visible_in_tree():
+				continue
+			if heads.is_ancestor_of(cell):
+				continue
+			var cell_ink: Dictionary = UiRobotAuditGeom.label_ink_rect(cell)
+			if not bool(cell_ink.get("ok", false)):
+				continue
+			var hit: Rect2 = (head_ink["rect"] as Rect2).intersection(cell_ink["rect"] as Rect2)
+			if hit.size.x > 1.5 and hit.size.y > 1.5:
+				overlapped = true
+				break
+		if overlapped:
+			break
+	assert_true(overlapped, "the scrolled fixture never put a row under the sticky header")
+	assert_eq(UiRobotAudit.check_global_overlaps("encyclopedia", body, []).size(), 0,
+		"a sticky encyclopedia header overlapping a scrolled row raised a finding")
+	body.queue_free()
