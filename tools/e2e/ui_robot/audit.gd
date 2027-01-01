@@ -191,6 +191,12 @@ static func normalize_locator(locator: String) -> String:
 			"@Label@"]:
 		if locator.begins_with(prefix):
 			return prefix + "*"
+	if locator.contains("/"):
+		var segs := locator.split("/")
+		for i in range(segs.size()):
+			if segs[i].begins_with("@Label@"):
+				segs[i] = "@Label@*"
+		return "/".join(segs)
 	return locator
 
 
