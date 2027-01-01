@@ -19,7 +19,7 @@ const BEAT_GAP := 2.0
 const RULE_BLOCK := 12.0
 const BOTTOM := 8.0
 const FLAG_SIZE := 11.0
-const STRIP_BTN_H := 28.0
+const STRIP_BTN_H := 32.0
 const STRIP_PAD := 12.0
 const DOOR_GAP := 8.0
 

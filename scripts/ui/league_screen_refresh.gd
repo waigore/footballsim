@@ -123,6 +123,8 @@ func refresh() -> void:
 		body_top = LeagueTableChrome.header_h(vp)
 	elif screen.mode == LeagueScreen.MODE_CALENDAR:
 		body_top = LeagueCalendarView.body_top(view)
+	elif screen.mode == LeagueScreen.MODE_CUPS:
+		body_top = LeagueCupsSheet.body_top()
 	var content: Array = screen.body.set_sheet(items, vp, screen.mode != screen._last_mode,
 		bottom_bar(items, view, vp), body_top)
 	if screen.mode == LeagueScreen.MODE_STATS:

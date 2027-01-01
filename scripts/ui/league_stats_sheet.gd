@@ -22,8 +22,6 @@ const CHIP_GAP := 8.0
 const ROW_GAP := 2.0
 const TRAILING_AIR := 24.0
 
-const TABS := [["clubs", "CLUBS"], ["players", "PLAYERS"], ["matchdays", "MATCHDAYS"]]
-
 var strip := StatsBoard.new()
 
 var names := InterestNames.new()
@@ -49,15 +47,25 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		strip.settle(items)
 		return items
 	var tab := str(view.get("hub", view.get("tab", "matchdays")))
-	var y := _tabs(items, vp, tab, touch)
-	if tab == "clubs":
-		_club_view(items, vp, view, y, touch)
-	elif tab == "players":
-		_player_view(items, vp, view, y, touch)
-	else:
-		var lane := _filters(items, vp, view, touch, y)
-		_reports(items, lane, view, touch)
-		_leaders(items, lane, view, touch)
+	if LeagueStatsTabs.canonical(tab) != "":
+		tab = LeagueStatsTabs.canonical(tab)
+	var y := LeagueStatsBar.tabs(items, vp, tab, touch)
+	match tab:
+		LeagueStatsTabs.OVERVIEW:
+			_overview_view(items, vp, view, y, touch)
+		LeagueStatsTabs.CLUBS:
+			_hub_view(items, vp, view, y, touch, tab, "CLUB")
+		LeagueStatsTabs.PLAYERS:
+			_hub_view(items, vp, view, y, touch, tab, "PLAYER")
+		LeagueStatsTabs.EXPLORER:
+			var kind := "players" if str(view.get("hub_kind", "clubs")) == "players" \
+				else "clubs"
+			_hub_view(items, vp, view, y, touch, tab,
+				"PLAYER" if kind == "players" else "CLUB")
+		_:
+			var lane := _filters(items, vp, view, touch, y)
+			_reports(items, lane, view, touch)
+			_leaders(items, lane, view, touch)
 	strip.settle(items)
 	return items
 
@@ -77,38 +85,23 @@ func apply_focus_scroll(screen: Object) -> void:
 	body.scroll_to(target)
 
 
-func _tabs(items: Array, vp: Vector2, tab: String, touch: bool) -> float:
-	var h: float = UiChrome.tap_h(CHIP_H, touch)
-	var width := vp.x - 48.0
-	var w: float = minf(150.0, (width - CHIP_GAP * 2.0) / 3.0)
-	var y := HEADER + 10.0
-	for i in range(TABS.size()):
-		var pair: Array = TABS[i]
-		var id := str(pair[0])
-		items.append({"id": "statstab:" + id, "kind": "choice", "label": str(pair[1]),
-			"selected": tab == id, "rect": Rect2(24.0 + float(i) * (w + CHIP_GAP), y, w, h)})
-	return y + h + CHIP_GAP
-
-
-func _club_view(items: Array, vp: Vector2, view: Dictionary, top: float,
+func _overview_view(items: Array, vp: Vector2, view: Dictionary, top: float,
 		touch: bool) -> void:
-	var y := _chip_rows(items, vp, top, view.get("hub_families", []), "statsfamily:", touch)
-	y = _chip_rows(items, vp, y, view.get("hub_metrics", []), "statsmetric:", touch)
-	y = _chip_rows(items, vp, y, view.get("hub_scopes", []), "statsscope:", touch)
-	y = _cycle_row(items, vp, view, y, touch)
-	y = _search_field(items, vp, y, view, touch, "SEARCH CLUBS")
-	_table(items, vp, view, y, touch, "CLUB")
+	var y := LeagueStatsBar.compact(items, vp, top, view, LeagueStatsTabs.OVERVIEW, touch)
+	var overview: Dictionary = view.get("overview", {})
+	y = LeagueStatsOverviewLayout.layout(items, vp, y, overview, touch, names)
+	items.append({"id": "", "kind": "", "rect": Rect2(24.0, y + TRAILING_AIR, 1.0, 0.0)})
 
 
-func _player_view(items: Array, vp: Vector2, view: Dictionary, top: float,
-		touch: bool) -> void:
-	var y := _chip_rows(items, vp, top, view.get("hub_families", []), "statsfamily:", touch)
+func _hub_view(items: Array, vp: Vector2, view: Dictionary, top: float, touch: bool,
+		tab: String, title: String) -> void:
+	var y := LeagueStatsBar.compact(items, vp, top, view, tab, touch)
+	y = _chip_rows(items, vp, y, view.get("hub_kinds", []), "statskind:", touch)
+	y = _chip_rows(items, vp, y, view.get("hub_families", []), "statsfamily:", touch)
 	y = _chip_rows(items, vp, y, view.get("hub_metrics", []), "statsmetric:", touch)
-	y = _chip_rows(items, vp, y, view.get("hub_scopes", []), "statsscope:", touch)
-	y = _cycle_row(items, vp, view, y, touch)
-	y = _chip_rows(items, vp, y, view.get("hub_positions", []), "statspos:", touch)
-	y = _search_field(items, vp, y, view, touch, "SEARCH PLAYERS")
-	_table(items, vp, view, y, touch, "PLAYER")
+	if title == "PLAYER":
+		y = _chip_rows(items, vp, y, view.get("hub_positions", []), "statspos:", touch)
+	_table(items, vp, view, y, touch, title)
 
 
 func _chip_rows(items: Array, vp: Vector2, top: float, options: Array, prefix: String,
@@ -135,37 +128,6 @@ func _chip_rows(items: Array, vp: Vector2, top: float, options: Array, prefix: S
 			"rect": Rect2(x, row_y, w, h)})
 		x += w + CHIP_GAP
 	return row_y + h + CHIP_GAP
-
-
-func _cycle_row(items: Array, vp: Vector2, view: Dictionary, top: float,
-		touch: bool) -> float:
-	if str(view.get("hub_scope", "league")) == StatMetrics.WORLD:
-		return top
-	var h: float = UiChrome.tap_h(CHIP_H, touch)
-	var step_w: float = UiChrome.tap_h(STEP_W, touch)
-	var label := str(view.get("hub_scope_label", ""))
-	var room := vp.x - 48.0 - step_w * 2.0 - STEP_GAP * 2.0
-	var read_w: float = clampf(UiChrome.text_width(UiTheme.bold(), label, StatsBoard.CHIP_SIZE) \
-		+ 20.0, 72.0, maxf(room, 72.0))
-	var x := 24.0
-	items.append({"id": "statscycle:-1", "kind": "chip", "label": "<",
-		"rect": Rect2(x, top, step_w, h)})
-	x += step_w + STEP_GAP
-	items.append({"id": "", "kind": "stepper", "label": label,
-		"rect": Rect2(x, top, read_w, h)})
-	x += read_w + STEP_GAP
-	items.append({"id": "statscycle:1", "kind": "chip", "label": ">",
-		"rect": Rect2(x, top, step_w, h)})
-	return top + h + CHIP_GAP
-
-
-func _search_field(items: Array, vp: Vector2, top: float, view: Dictionary, touch: bool,
-		placeholder: String) -> float:
-	var h: float = UiChrome.tap_h(FIELD_H, touch)
-	items.append({"id": "statsquery", "kind": "field",
-		"value": str(view.get("hub_query", "")), "placeholder": placeholder,
-		"rect": Rect2(24.0, top, vp.x - 48.0, h)})
-	return top + h + 12.0
 
 
 func _table(items: Array, vp: Vector2, view: Dictionary, top: float, touch: bool,

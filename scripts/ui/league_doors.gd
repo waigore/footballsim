@@ -91,20 +91,24 @@ static func _typed(screen, code: int, ch: String = "") -> bool:
 
 	if screen.mode == LeagueScreen.MODE_STATS:
 		var filters: Dictionary = screen.state.stats_filter
-		var tab := str(filters.get("tab", "matchdays"))
-		var hub := tab == "clubs" or tab == "players"
-		var key := "query" if hub else "team"
+		var tab := LeagueStatsTabs.active(filters)
+		var key := ""
+		if tab == LeagueStatsTabs.PLAYERS or tab == LeagueStatsTabs.CLUBS \
+				or tab == LeagueStatsTabs.EXPLORER:
+			key = "query"
+		elif tab == LeagueStatsTabs.MATCHDAYS:
+			key = "team"
+		if key == "":
+			return false
 		var typed_stats: Array = LeagueTextField.type_char(
 			str(filters.get(key, "")), ch) if ch != "" else LeagueTextField.type_name(
 			str(filters.get(key, "")), code)
 		if bool(typed_stats[0]):
 			filters[key] = str(typed_stats[1])
-			if hub:
-				var state := LeagueUiState.stats_tab_of(filters, tab)
-				state["page"] = 0
+			if key == "query":
 				filters["focus"] = {}
 				filters["focus_scroll"] = false
-				LeagueUiState.stats_project(filters)
+				LeagueStatsTabs.reset_page(filters)
 			screen.refresh()
 			return true
 	if screen.mode == LeagueScreen.MODE_NEWS_HUB and LeagueNewsDoors.picker_open(screen):

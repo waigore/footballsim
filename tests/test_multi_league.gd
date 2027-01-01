@@ -1108,40 +1108,43 @@ func test_stat_hub_tabs_keep_independent_defaults_and_state() -> void:
 	screen.season = season
 	var filters: Dictionary = screen.state.stats_filter
 	var index := StatCohortIndex.shared()
-	var clubs_view := LeagueStatsView.build(screen, season.state())
-	assert_eq(str(clubs_view["hub"]), "clubs", "a fresh hub did not open on clubs")
-	assert_eq(str(clubs_view["hub_family"]), "coefficients", "fresh clubs family drifted")
-	assert_eq(str(clubs_view["hub_metric"]), "club.uefa_five_year", "fresh clubs metric drifted")
-	assert_eq(str(clubs_view["hub_scope"]), "continent", "fresh clubs scope drifted")
-	var continents: Array = index.scope_ids("continent")
-	assert_eq(str(clubs_view["hub_scope_id"]), str(continents[0]),
-		"fresh clubs did not pick the first continent")
-	assert_eq(bool(clubs_view["hub_sort_desc"]), true, "fresh clubs sort drifted")
-	assert_eq(int((filters["clubs"] as Dictionary)["page"]), 0, "fresh clubs page drifted")
+	var overview_view := LeagueStatsView.build(screen, season.state())
+	assert_eq(str(overview_view["hub"]), "overview", "a fresh hub did not open on overview")
+	assert_eq(str(overview_view["hub_scope"]), "league", "fresh overview scope drifted")
+	var leagues: Array = index.scope_ids("league")
+	assert_eq(str(overview_view["hub_scope_id"]), str(leagues[0]),
+		"fresh overview did not pick the first league")
+	assert_eq(int((filters["overview"] as Dictionary)["page"]), 0,
+		"fresh overview page drifted")
 	LeagueStatsActions.press(screen, "statscycle:1")
-	var chosen_continent := str((filters["clubs"] as Dictionary)["scope_id"])
-	assert_ne(chosen_continent, str(continents[0]), "cycling did not move the continent")
+	var chosen_league := str((filters["overview"] as Dictionary)["scope_id"])
+	assert_ne(chosen_league, str(leagues[0]), "cycling did not move the overview league")
 	var switched := LeagueStatsActions.press(screen, "statstab:players")
 	assert_true(switched, "the players tab door refused")
 	var players_view := LeagueStatsView.build(screen, season.state())
 	assert_eq(str(players_view["hub"]), "players", "the hub did not switch to players")
 	assert_eq(str(players_view["hub_family"]), "overall", "players did not default to overall")
 	assert_eq(str(players_view["hub_metric"]), "player.overall", "players did not default to overall rating")
-	assert_eq(str(players_view["hub_scope"]), "league", "players inherited the continent scope")
-	var leagues: Array = index.scope_ids("league")
+	assert_eq(str(players_view["hub_scope"]), "league", "players inherited the overview scope")
 	assert_eq(str(players_view["hub_scope_id"]), str(leagues[0]),
 		"players did not open on the first active league")
 	assert_eq(str(filters["position"]), "", "players did not start on all positions")
 	assert_eq(bool(filters["sort_desc"]), true, "players did not start best-first")
 	assert_eq(int((filters["players"] as Dictionary)["page"]), 0, "players did not start on page 1")
-	assert_eq(str((filters["clubs"] as Dictionary)["scope_id"]), chosen_continent,
-		"opening players overwrote the clubs continent")
+	assert_eq(str((filters["overview"] as Dictionary)["scope_id"]), chosen_league,
+		"opening players overwrote the overview league")
 	assert_true(LeagueStatsActions.press(screen, "statspos:ST"), "the ST position door refused")
 	assert_true(LeagueStatsActions.press(screen, "statssort:value"), "the sort door refused")
 	(filters["players"] as Dictionary)["page"] = 1
 	assert_true(LeagueStatsActions.press(screen, "statstab:clubs"), "returning to clubs refused")
-	assert_eq(str(filters["scope"]), "continent", "clubs lost its scope")
-	assert_eq(str(filters["scope_id"]), chosen_continent, "clubs lost its selected continent")
+	var clubs_view := LeagueStatsView.build(screen, season.state())
+	assert_eq(str(clubs_view["hub"]), "clubs", "the hub did not switch to clubs")
+	assert_eq(str(clubs_view["hub_family"]), "coefficients", "fresh clubs family drifted")
+	assert_eq(str(clubs_view["hub_metric"]), "club.uefa_five_year", "fresh clubs metric drifted")
+	assert_eq(str(clubs_view["hub_scope"]), "league", "fresh clubs scope drifted")
+	assert_eq(str(clubs_view["hub_scope_id"]), str(leagues[0]),
+		"clubs did not open on the first active league")
+	assert_eq(bool(clubs_view["hub_sort_desc"]), true, "fresh clubs sort drifted")
 	assert_eq(int((filters["clubs"] as Dictionary)["page"]), 0, "the players page leaked into clubs")
 	var players: Dictionary = filters["players"]
 	assert_eq(str(players["position"]), "ST", "players lost its position filter")

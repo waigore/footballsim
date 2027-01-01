@@ -16,7 +16,11 @@ var _days: Array = []
 var _leaders: Array = []
 var _hubheads: Array = []
 var _hubrows: Array = []
+var _cards: Array = []
+var _cardrows: Array = []
+var _statuses: Array = []
 var _field: Panel = null
+var _deck: Control = null
 
 
 func _init() -> void:
@@ -24,6 +28,10 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_deck = Control.new()
+	_deck.name = "Deck"
+	_deck.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_deck)
 	_field = Panel.new()
 	_field.name = "Field"
 	_field.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -42,6 +50,9 @@ func settle(items: Array) -> void:
 	var leaders := 0
 	var hubheads := 0
 	var hubrows := 0
+	var cards := 0
+	var cardrows := 0
+	var statuses := 0
 	var fielded := false
 	for item in items:
 		var rect: Rect2 = item["rect"]
@@ -73,8 +84,16 @@ func settle(items: Array) -> void:
 				var note := BoardPool.leaf(_notes, self, notes, "Note", NOTE_SIZE, false,
 					&"soft")
 				notes += 1
-				WikiText.fill(note, str(item.get("label", "")),
-					Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
+				_note_at(note, rect, item)
+			"status":
+				_status_at(_status(statuses), rect, str(item.get("label", "")))
+				statuses += 1
+			"card":
+				StatsOverviewCards.card_at(_card(cards), rect, item["card"] as Dictionary)
+				cards += 1
+			"cardrow":
+				StatsOverviewCards.row_at(_card_row(cardrows), rect, item["row"] as Dictionary)
+				cardrows += 1
 			"day":
 				StatsBoardRows.day_at(_day(days), rect, item["row"] as Dictionary)
 				days += 1
@@ -93,10 +112,13 @@ func settle(items: Array) -> void:
 	BoardPool.hide_tail(_doors, doors)
 	BoardPool.hide_tail(_captions, captions)
 	BoardPool.hide_tail(_notes, notes)
+	BoardPool.hide_tail(_statuses, statuses)
 	_hide_dicts(_days, days, "panel")
 	_hide_dicts(_leaders, leaders, "root")
 	_hide_dicts(_hubheads, hubheads, "root")
 	_hide_dicts(_hubrows, hubrows, "root")
+	_hide_dicts(_cards, cards, "panel")
+	_hide_dicts(_cardrows, cardrows, "root")
 
 
 func _hide_dicts(pool: Array, used: int, key: String) -> void:
@@ -165,3 +187,41 @@ func _field_at(rect: Rect2, value: String, placeholder: String = "") -> void:
 	WikiText.fill_color(typed, ink)
 	WikiText.fill(typed, typed.text, Vector2(12.0, 25.0 + StatsBoardRows.lift(rect,
 		LeagueExtra.FIELD_H)), maxf(rect.size.x - 24.0, 0.0))
+
+
+func _note_at(note: Label, rect: Rect2, item: Dictionary) -> void:
+	if not bool(item.get("wrap", false)):
+		note.autowrap_mode = TextServer.AUTOWRAP_OFF
+		note.clip_text = true
+		note.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		WikiText.fill(note, str(item.get("label", "")),
+			Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
+		return
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.clip_text = false
+	note.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	note.position = rect.position
+	note.size = rect.size
+	note.text = str(item.get("label", ""))
+
+
+func _status(index: int) -> Label:
+	return BoardPool.leaf(_statuses, self, index, "Status", &"meta", false, &"dim")
+
+
+func _status_at(label: Label, rect: Rect2, text: String) -> void:
+	var base := rect.position.y + ChromeRhythm.row_baseline(rect.size.y,
+		UiTypography.font(&"meta"), &"meta")
+	WikiText.right(label, text, rect.end.x, base)
+
+
+func _card(index: int) -> Dictionary:
+	while _cards.size() <= index:
+		_cards.append(StatsOverviewCards.make_card(_deck, _cards.size()))
+	return _cards[index] as Dictionary
+
+
+func _card_row(index: int) -> Dictionary:
+	while _cardrows.size() <= index:
+		_cardrows.append(StatsOverviewCards.make_row(self, _cardrows.size()))
+	return _cardrows[index] as Dictionary

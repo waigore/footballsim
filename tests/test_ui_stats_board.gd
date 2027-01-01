@@ -361,7 +361,7 @@ func test_the_hub_club_view_lays_out_tabs_filters_and_rows() -> void:
 		var touch: bool = vp == PHONE
 		var items := _open(vp, _hub_view("clubs", {"touch": touch}))
 		var ids := _ids(items)
-		for need in ["statstab:clubs", "statstab:players", "statstab:matchdays",
+		for need in ["statstab:clubs", "statstab:players", "statstab:records",
 				"statsfamily:finances", "statsmetric:club.cash",
 				"statsscope:league", "statscycle:-1", "statscycle:1", "statsquery",
 				"statssort:value", "club:ENG-ARS1", "club:ENG-MUN1"]:

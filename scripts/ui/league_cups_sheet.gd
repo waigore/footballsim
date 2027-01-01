@@ -49,6 +49,11 @@ static func empty_note(view: Dictionary) -> String:
 	return ""
 
 
+static func body_top() -> float:
+	var ink_bottom := HEADER + 10.0 + ChromeRhythm.descent(UiTheme.bold(), &"caption")
+	return ink_bottom + 6.0
+
+
 func cups_layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
