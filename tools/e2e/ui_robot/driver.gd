@@ -135,13 +135,15 @@ func key_press(keycode: int) -> void:
 	await frames(2)
 
 
-func wait_not_busy(max_frames: int = 360) -> bool:
-	for i in range(max_frames):
-		var ls = _league_screen()
-		if ls == null or not bool(ls.get("busy")):
-			return true
+func wait_not_busy(max_msec: int = 60000) -> bool:
+	var deadline := Time.get_ticks_msec() + max_msec
+	var ls = _league_screen()
+	while ls != null and bool(ls.get("busy")):
+		if Time.get_ticks_msec() >= deadline:
+			return false
 		await frames(1)
-	return false
+		ls = _league_screen()
+	return true
 
 
 func _league_screen():

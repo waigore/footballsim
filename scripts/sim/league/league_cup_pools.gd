@@ -12,7 +12,7 @@ const CALENDAR_YEAR := ["Norway", "Sweden"]
 
 
 static func rebuild(season: LeagueSeason, played_index: int, winners: Dictionary,
-		runners: Dictionary) -> Dictionary:
+		runners: Dictionary, hemisphere: String = "") -> Dictionary:
 	var out := {"ok": false, "countries": [], "entries": {}}
 	if season == null or season.save == null or not season.save.ensure_open():
 		return out
@@ -24,9 +24,10 @@ static func rebuild(season: LeagueSeason, played_index: int, winners: Dictionary
 		var top := str(TOP.get(country, ""))
 		if top == "":
 			continue
-		if not CALENDAR_YEAR.has(country) and LeagueCupPoolRows.places(played_index, top).is_empty():
+		var pool_index := _pool_index(season.save, country, played_index)
+		if not CALENDAR_YEAR.has(country) and LeagueCupPoolRows.places(pool_index, top).is_empty():
 			continue
-		var rows := LeagueCupPoolRows.for_country(country, played_index, winners, runners)
+		var rows := LeagueCupPoolRows.for_country(country, pool_index, winners, runners)
 		if rows.is_empty():
 			continue
 		var cups := {}
@@ -36,25 +37,61 @@ static func rebuild(season: LeagueSeason, played_index: int, winners: Dictionary
 		countries.append(country)
 		entries = merge_entries(entries, rows)
 	for cid in LeagueCupActive.sourced(season.save):
+		if hemisphere != "" and SeasonHemisphere.cup_cycle(str(cid)) != hemisphere:
+			continue
 		var sourced := CupEntrantSources.rows(str(cid), played_index, winners)
 		write_members([cid], sourced)
 		entries = merge_entries(entries, sourced)
 	out["ok"] = true
 	out["countries"] = countries
 	out["entries"] = entries
+	out["written"] = entries.size()
 	store(season.save, played_index, entries)
 	return out
 
 
+static func rebuild_sourced(season: LeagueSeason, hemisphere: String, played_index: int,
+		winners: Dictionary) -> Dictionary:
+	var out := {"ok": false, "entries": {}}
+	if season == null or season.save == null or not season.save.ensure_open():
+		return out
+	if not LeagueCup.cups_enabled(season.save):
+		return out
+	var entries: Dictionary = {}
+	for cid in LeagueCupActive.sourced(season.save):
+		if SeasonHemisphere.cup_cycle(str(cid)) != hemisphere:
+			continue
+		var sourced := CupEntrantSources.rows(str(cid), played_index, winners)
+		write_members([cid], sourced)
+		entries = merge_entries(entries, sourced)
+	if not entries.is_empty():
+		store_merged(season.save, played_index, entries)
+	out["ok"] = true
+	out["entries"] = entries
+	out["written"] = entries.size()
+	return out
+
+
+static func _pool_index(save: LeagueSave, country: String, played_index: int) -> int:
+	if not CALENDAR_YEAR.has(country):
+		return played_index
+	var cycle := str(SeasonHemisphere.COUNTRY_CYCLES.get(country, ""))
+	var own := SeasonHemisphere.index_of(save, cycle) - 1
+	return own if own >= 0 else played_index
+
+
 static func reading(save: LeagueSave, competition_id: String) -> Dictionary:
+	var rows := all_reading(save)
+	var cell: Variant = rows.get(competition_id, {})
+	return cell if cell is Dictionary else {}
+
+
+static func all_reading(save: LeagueSave) -> Dictionary:
 	var parsed: Variant = {} if save == null else JSON.parse_string(str(save.meta.get(META, "{}")))
 	if not (parsed is Dictionary):
 		return {}
 	var rows: Variant = (parsed as Dictionary).get("entries", {})
-	if not (rows is Dictionary):
-		return {}
-	var cell: Variant = (rows as Dictionary).get(competition_id, {})
-	return cell if cell is Dictionary else {}
+	return (rows as Dictionary) if rows is Dictionary else {}
 
 
 static func field_line(save: LeagueSave, competition_id: String) -> String:
@@ -117,3 +154,10 @@ static func merge_entries(entries: Dictionary, rows: Array) -> Dictionary:
 static func store(save: LeagueSave, played_index: int, entries: Dictionary) -> void:
 	save.put_meta(META, JSON.stringify({"season": played_index, "entries": entries}))
 	save.reload()
+
+
+static func store_merged(save: LeagueSave, played_index: int, entries: Dictionary) -> void:
+	var merged := all_reading(save)
+	for cid in entries.keys():
+		merged[str(cid)] = entries[cid]
+	store(save, played_index, merged)

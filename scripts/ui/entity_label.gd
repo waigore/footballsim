@@ -94,7 +94,7 @@ static func club_doors(zones: Array) -> Array:
 		var club := str((zone as Dictionary).get("club_id", ""))
 		if club == "":
 			continue
-		out.append({"id": club_door(club), "kind": "",
+		out.append({"id": club_door(club), "kind": "", "nested": true,
 			"rect": zone.get("rect", Rect2())})
 	return out
 
@@ -123,6 +123,46 @@ static func icon_size(row_h: float) -> Vector2:
 
 static func club_flag(club_id: String) -> Texture2D:
 	return flag(club_country(club_id))
+
+
+static func heading_flag_size(heading_px: float) -> Vector2:
+	return flag_box(clampf(roundf(heading_px * 0.80), 14.0, 28.0))
+
+
+static func heading_flag_gap(heading_px: float) -> float:
+	return 8.0 if heading_px > 14.0 else 6.0
+
+
+static func heading_flag_y(baseline_y: float, font: Font, heading_px: float,
+		flag_h: float) -> float:
+	var cap_h: float = font.get_ascent(int(roundf(heading_px))) if font != null else heading_px
+	return baseline_y - cap_h * 0.5 - flag_h * 0.5
+
+
+static func heading_flag_at(parent: Control, index: int, x: float, baseline_y: float,
+		font: Font, heading_px: float, tex: Texture2D, gap: float = -1.0) -> float:
+	if tex == null:
+		var stale := parent.get_node_or_null(NodePath("Flag%d" % index)) as TextureRect
+		if stale != null:
+			stale.visible = false
+		return 0.0
+	var box := heading_flag_size(heading_px)
+	var y: float = heading_flag_y(baseline_y, font, heading_px, box.y)
+	var node := parent.get_node_or_null(NodePath("Flag%d" % index)) as TextureRect
+	if node == null:
+		node = TextureRect.new()
+		node.name = "Flag%d" % index
+		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		node.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		node.set_meta(&"entity_flag", true)
+		parent.add_child(node)
+	node.texture = tex
+	node.position = Vector2(x, y)
+	node.size = box
+	node.visible = true
+	var lead_gap: float = gap if gap >= 0.0 else heading_flag_gap(heading_px)
+	return box.x + lead_gap
 
 
 static func flag_at(parent: Control, index: int, at: Vector2, h: float,
