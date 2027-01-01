@@ -840,3 +840,188 @@ func test_scroll_sweep_audits_a_fitting_surface_once() -> void:
 	assert_eq(calls.size(), 1, "a fitting surface was not audited exactly once")
 	assert_eq(findings.size(), 0)
 	root.queue_free()
+
+
+func _color_is(actual: Color, want: Color) -> bool:
+	return absf(actual.r - want.r) < 0.02 and absf(actual.g - want.g) < 0.02 \
+		and absf(actual.b - want.b) < 0.02
+
+
+func test_audit_report_stamps_structured_bounds_and_replay_commands() -> void:
+	var f := UiRobotAudit.make_finding("league-hub", "overlapping_labels", "A+B",
+		"labels collide", "", 0, Rect2(10, 20, 30, 40), Rect2(50, 20, 30, 40), "sibling")
+	assert_eq(f["actual_rect"], {"x": 10.0, "y": 20.0, "w": 30.0, "h": 40.0})
+	assert_eq(f["allowed_rect"], {"x": 50.0, "y": 20.0, "w": 30.0, "h": 40.0})
+	assert_eq(str(f["allowed_kind"]), "sibling")
+	assert_true(UiRobotAuditReport.has_bounds(f))
+	var desktop := f.duplicate(true)
+	UiRobotAuditReport.stamp_catalogue(desktop, "desktop", "1600x900", "1x", "league-hub", "")
+	assert_eq(str(desktop["viewport"]), "desktop")
+	assert_eq(str(desktop["viewport_size"]), "1600x900")
+	assert_eq(str(desktop["density"]), "1x")
+	assert_eq(str(desktop["parent_screen_id"]), "league-hub")
+	assert_eq(str(desktop["replay_cmd"]),
+		"godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=ux_catalogue_shots --screens=league-hub --audit-only")
+	var retina := f.duplicate(true)
+	UiRobotAuditReport.stamp_catalogue(retina, "desktop", "1600x900", "2x_retina",
+		"league-hub", "tools/e2e/ui_robot/known_findings.json")
+	assert_true(str(retina["replay_cmd"]).contains(
+		"--audit-baseline=tools/e2e/ui_robot/known_findings.json"))
+	assert_false(str(retina["replay_cmd"]).contains("--audit-viewport="))
+	var phone := f.duplicate(true)
+	UiRobotAuditReport.stamp_catalogue(phone, "phone_portrait", "411x914",
+		"phone_portrait", "league-hub", "")
+	assert_true(str(phone["replay_cmd"]).contains("--resolution 411x914"))
+	assert_true(str(phone["replay_cmd"]).contains("--audit-viewport=phone_portrait"))
+	var landscape := f.duplicate(true)
+	UiRobotAuditReport.stamp_catalogue(landscape, "phone_landscape", "913x411",
+		"phone_landscape", "league-hub", "")
+	assert_true(str(landscape["replay_cmd"]).contains("--resolution 913x411"))
+	assert_true(str(landscape["replay_cmd"]).contains("--audit-viewport=phone_landscape"))
+	var sub := UiRobotAudit.make_finding("league-hub-headlines", "label_overflows_parent",
+		"x/y", "d", "", 0, Rect2(1, 2, 3, 4), Rect2(0, 0, 10, 10), "parent_outer")
+	UiRobotAuditReport.stamp_catalogue(sub, "desktop", "1600x900", "1x", "league-hub", "")
+	assert_eq(str(sub["parent_screen_id"]), "league-hub")
+	assert_true(str(sub["replay_cmd"]).contains("--screens=league-hub"))
+	assert_false(str(sub["replay_cmd"]).contains("--screens=league-hub-headlines"))
+	var global_cat := f.duplicate(true)
+	UiRobotAuditReport.stamp_catalogue(global_cat, "desktop", "1600x900", "1x", "", "")
+	assert_false(str(global_cat["replay_cmd"]).contains("--screens="))
+	var play := UiRobotAudit.make_finding("league-hub", "overlapping_labels", "A+B",
+		"labels collide", "desktop", 1400, Rect2(10, 20, 30, 40), Rect2(50, 20, 30, 40), "sibling")
+	UiRobotAuditReport.stamp_playtest(play, "desktop", "1x", 1400)
+	assert_eq(str(play["viewport_size"]), "1600x900")
+	assert_eq(str(play["density"]), "1x")
+	assert_eq(str(play["replay_cmd"]),
+		"godot --headless --path . --script res://tools/e2e/ui_playtest.gd -- --viewport=desktop --seed=1400")
+	var play_retina := UiRobotAudit.make_finding("league-hub", "overlapping_labels", "A+B",
+		"labels collide", "phone_portrait", 1402)
+	UiRobotAuditReport.stamp_playtest(play_retina, "phone_portrait", "2x_retina", 1402)
+	assert_eq(str(play_retina["viewport_size"]), "411x914")
+	assert_eq(str(play_retina["density"]), "2x_retina")
+	assert_true(str(play_retina["replay_cmd"]).contains("--viewport=phone_portrait --seed=1402"))
+	var coverage := UiRobotAudit.make_finding("league-detail", "coverage_unmapped",
+		"league-detail", "unmapped")
+	UiRobotAuditReport.finish_playtest(coverage)
+	assert_eq(str(coverage["replay_cmd"]),
+		"godot --headless --path . --script res://tools/e2e/ui_playtest.gd")
+	assert_false(str(coverage["replay_cmd"]).contains("--viewport"))
+
+
+func test_audit_report_console_lines_cover_spatial_and_global_findings() -> void:
+	var f := UiRobotAudit.make_finding("league-hub", "overlapping_labels", "A+B",
+		"labels collide", "", 0, Rect2(10, 20, 30, 40), Rect2(50, 20, 30, 40), "sibling")
+	UiRobotAuditReport.stamp_catalogue(f, "desktop", "1600x900", "1x", "league-hub", "")
+	f["crop_path"] = ".gd-tools/layout-audit-crops/league-hub_1x_00.png"
+	var lines := UiRobotAuditReport.console_lines(f)
+	assert_eq(str(lines[0]),
+		"[viewport=desktop (1600x900) density=1x] screen=league-hub rule=overlapping_labels locator=A+B")
+	assert_eq(str(lines[1]), "detail: labels collide")
+	assert_eq(str(lines[2]),
+		"bounds: actual=(10.0,20.0,30.0,40.0) allowed[sibling]=(50.0,20.0,30.0,40.0)")
+	assert_eq(str(lines[3]), "crop: .gd-tools/layout-audit-crops/league-hub_1x_00.png")
+	assert_true(str(lines[4]).begins_with("replay: godot --path . --resolution 1600x900"))
+	var non_spatial := UiRobotAudit.make_finding("league-hub", "pose_unpopulated", "x", "empty pose")
+	UiRobotAuditReport.stamp_catalogue(non_spatial, "desktop", "1600x900", "1x", "league-hub", "")
+	var flat := UiRobotAuditReport.console_lines(non_spatial)
+	assert_eq(flat.size(), 3)
+	assert_false(str(flat[2]).begins_with("bounds:"))
+	assert_true(str(flat[2]).begins_with("replay: "))
+
+
+func test_spatial_audit_rules_emit_structured_bounds() -> void:
+	var doors := [
+		{"id": "a", "rect": Rect2(-20.0, 10.0, 60.0, 48.0), "visible": true},
+		{"id": "b", "rect": Rect2(20.0, 10.0, 60.0, 48.0), "visible": true},
+	]
+	var clipped := UiRobotAudit.check_clipped_controls("settings", doors,
+		Rect2(0.0, 0.0, 200.0, 100.0))
+	assert_eq(clipped.size(), 1)
+	assert_eq(str(clipped[0]["allowed_kind"]), "viewport")
+	assert_eq(clipped[0]["actual_rect"], {"x": -20.0, "y": 10.0, "w": 60.0, "h": 48.0})
+	assert_eq(clipped[0]["allowed_rect"], {"x": 0.0, "y": 0.0, "w": 200.0, "h": 100.0})
+	var overlaps := UiRobotAudit.check_overlaps("settings", doors)
+	assert_eq(overlaps.size(), 1)
+	assert_eq(str(overlaps[0]["rule"]), "overlapping_controls")
+	assert_eq(str(overlaps[0]["allowed_kind"]), "sibling")
+	assert_eq(overlaps[0]["actual_rect"], {"x": -20.0, "y": 10.0, "w": 60.0, "h": 48.0})
+	assert_eq(overlaps[0]["allowed_rect"], {"x": 20.0, "y": 10.0, "w": 60.0, "h": 48.0})
+
+
+func test_audit_crop_renders_padded_annotated_png() -> void:
+	var dir := "user://ui_robot_crop_test_%d" % OS.get_process_id()
+	var helper := UiRobotAuditCrop.new()
+	helper.configure(dir)
+	helper.clear_stale()
+	var img := Image.create_empty(320, 180, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.12, 0.12, 0.12, 1.0))
+	var actual := Rect2(100.0, 60.0, 60.0, 40.0)
+	var allowed := Rect2(80.0, 40.0, 120.0, 80.0)
+	assert_eq(helper.crop(null, actual, allowed, "sibling", Vector2(160.0, 90.0)), null)
+	assert_eq(helper.crop(img, Rect2(), Rect2(), "none", Vector2(160.0, 90.0)), null)
+	var path := helper.crop_and_save(img, "league-hub/headlines", "2x_retina",
+		actual, allowed, "sibling", Vector2(160.0, 90.0))
+	assert_true(path.ends_with("league-hub_headlines_2x_retina_00.png"))
+	assert_true(FileAccess.file_exists(path))
+	var saved := Image.new()
+	assert_eq(saved.load(ProjectSettings.globalize_path(path)), OK)
+	assert_eq(saved.get_size(), Vector2i(208, 148))
+	assert_true(_color_is(saved.get_pixel(48, 60), UiRobotAuditCrop.OUTLINE_AMBER),
+		"sibling allowed outline was not drawn in amber")
+	assert_true(_color_is(saved.get_pixel(88, 100), UiRobotAuditCrop.OUTLINE_RED),
+		"actual failure outline was not drawn in red")
+	var cyan_helper := UiRobotAuditCrop.new()
+	cyan_helper.configure(dir + "_cyan")
+	cyan_helper.clear_stale()
+	var img2 := Image.create_empty(320, 180, false, Image.FORMAT_RGBA8)
+	img2.fill(Color(0.12, 0.12, 0.12, 1.0))
+	var p2 := cyan_helper.crop_and_save(img2, "league-hub", "1x",
+		Rect2(120.0, 60.0, 40.0, 40.0), Rect2(80.0, 40.0, 80.0, 80.0),
+		"parent_outer", Vector2(320.0, 180.0))
+	assert_true(p2.ends_with("league-hub_1x_00.png"))
+	var saved2 := Image.new()
+	assert_eq(saved2.load(ProjectSettings.globalize_path(p2)), OK)
+	assert_eq(saved2.get_size(), Vector2i(128, 128))
+	assert_true(_color_is(saved2.get_pixel(24, 50), UiRobotAuditCrop.OUTLINE_CYAN),
+		"reference allowed outline was not drawn in cyan")
+	assert_true(_color_is(saved2.get_pixel(64, 60), UiRobotAuditCrop.OUTLINE_RED),
+		"actual failure outline was not drawn in red at 1x")
+
+
+func test_audit_crop_caps_at_thirty_and_skips_null_inputs() -> void:
+	var dir := "user://ui_robot_crop_cap_%d" % OS.get_process_id()
+	var helper := UiRobotAuditCrop.new()
+	helper.configure(dir)
+	helper.clear_stale()
+	var img := Image.create_empty(80, 80, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.2, 0.2, 0.2, 1.0))
+	var written := 0
+	for i in range(31):
+		var path := helper.crop_and_save(img, "screen", "1x",
+			Rect2(20.0, 20.0, 10.0, 10.0), Rect2(10.0, 10.0, 40.0, 40.0),
+			"sibling", Vector2(80.0, 80.0))
+		if path != "":
+			written += 1
+	assert_eq(written, 30, "crop cap did not stop at 30 PNGs")
+	assert_eq(helper.saved_count, 30)
+	assert_eq(helper.crop_and_save(img, "screen", "1x",
+		Rect2(20.0, 20.0, 10.0, 10.0), Rect2(10.0, 10.0, 40.0, 40.0),
+		"sibling", Vector2(80.0, 80.0)), "")
+	var files := 0
+	for name in DirAccess.get_files_at(ProjectSettings.globalize_path(dir)):
+		if name.ends_with(".png"):
+			files += 1
+	assert_eq(files, 30, "more than 30 crop PNGs were written")
+	var null_helper := UiRobotAuditCrop.new()
+	null_helper.configure(dir + "_null")
+	null_helper.clear_stale()
+	assert_eq(null_helper.crop_and_save(null, "screen", "1x",
+		Rect2(20.0, 20.0, 10.0, 10.0), Rect2(10.0, 10.0, 40.0, 40.0),
+		"sibling", Vector2(80.0, 80.0)), "")
+	assert_eq(null_helper.apply_findings(null, "1x",
+		[UiRobotAudit.make_finding("screen", "overlap", "a", "d", "", 0,
+			Rect2(1.0, 1.0, 2.0, 2.0), Rect2(), "none")], Vector2(80.0, 80.0)), 0)
+	var dead := UiRobotAudit.make_finding("screen", "dead_control", "a", "d")
+	assert_false(UiRobotAuditReport.has_bounds(dead))
+	assert_eq(null_helper.crop_and_save(img, "screen", "1x",
+		Rect2(), Rect2(), "none", Vector2(80.0, 80.0)), "")

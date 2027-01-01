@@ -779,13 +779,17 @@ jobs:
             godot --path . --resolution 1600x900 \
               --script res://tools/shots/run.gd \
               -- --theme=ux_catalogue_shots --screens="${AFFECTED}" \
-                --audit-only --audit-diff-local
+                --audit-only --audit-diff-local \
+                --audit-json=.gd-tools/layout-audit.json \
+                --audit-crops-dir=.gd-tools/layout-audit-crops
           echo "Auditing phone portrait: ${AFFECTED}"
           xvfb-run -a --server-args="-screen 0 1920x1080x24" \
             godot --path . --resolution 1600x900 \
               --script res://tools/shots/run.gd \
               -- --theme=ux_catalogue_shots --screens="${AFFECTED}" \
-                --audit-only --audit-viewport=phone_portrait --audit-diff-local
+                --audit-only --audit-viewport=phone_portrait --audit-diff-local \
+                --audit-json=.gd-tools/layout-audit-phone_portrait.json \
+                --audit-crops-dir=.gd-tools/layout-audit-crops/phone_portrait
 
       - name: Scoped headless UI playtest (desktop + phone portrait)
         if: needs.changes.outputs.ui == 'true'
@@ -803,6 +807,17 @@ jobs:
             -- --viewport=desktop --screens="${AFFECTED}" --diff-local
           godot --headless --path . --script res://tools/e2e/ui_playtest.gd \
             -- --viewport=phone_portrait --screens="${AFFECTED}" --diff-local
+
+      - name: Upload UX audit artifacts
+        if: always() && needs.changes.outputs.ui == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ux-vlm-shots
+          path: |
+            shots/ux_vlm/
+            .gd-tools/layout-audit*.json
+            .gd-tools/layout-audit-crops/
+          if-no-files-found: ignore
 
   push-main-alert:
     name: push-main-alert
