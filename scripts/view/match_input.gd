@@ -87,6 +87,8 @@ func _select(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		game.mouse = event.position
 		sheet.mouse = game.view.design(event.position, game.chrome_scale)
+		if held_by != null:
+			held_by.move(sheet.mouse)
 		if not game.touch:
 			Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if sheet.button_at(sheet.mouse) != "" else Input.CURSOR_ARROW)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -109,6 +111,8 @@ func _select(event: InputEvent) -> void:
 
 func _motion(event: InputEventMouseMotion) -> void:
 	game.mouse = event.position
+	if held_by != null:
+		held_by.move(game.view.design(event.position))
 	if gestures.drag_motion(event.position):
 		return
 	if dugout_drag.y >= 0.0:
