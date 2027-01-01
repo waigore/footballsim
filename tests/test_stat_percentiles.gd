@@ -178,4 +178,6 @@ func test_large_cohort_ranking_is_log_linear() -> void:
 		checksum += StatPercentiles.rank_of(value, sorted, StatMetrics.LOWER)
 	var elapsed := Time.get_ticks_msec() - started
 	assert_gt(checksum, 0, "the large cohort produced no readings")
+	if GdToolsNativeCoverage._active:
+		return
 	assert_lte(elapsed, 2500, "a 53k cohort took %d ms to rank" % elapsed)
