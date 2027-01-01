@@ -68,7 +68,7 @@ static func paint(screen: WikiScreen) -> void:
 		_door(screen, str(follow["id"]), follow["rect"])
 	var news_rect := _news_rect(screen, vp, back_rect, close_rect, follow, is_phone)
 	if news_rect.has_area():
-		view.button(news_rect, "NEWS", door_px, news_rect.has_point(screen.mouse), false)
+		view.button(news_rect, "NEWS", &"label", news_rect.has_point(screen.mouse), false)
 		_door(screen, "news", news_rect)
 	var reading_right: float = (follow["rect"] as Rect2).position.x - 12.0 if not follow.is_empty() \
 		else close_rect.position.x - 12.0
