@@ -52,7 +52,7 @@ static func association_league(competition_id: String) -> bool:
 
 
 static func fill(iso: String, competition_id: String, rounds: Dictionary, places: Array,
-		cups: Dictionary, taken: Dictionary = {}) -> Array:
+		cups: Dictionary, taken: Dictionary = {}, allow_carried: bool = true) -> Array:
 	var picks: Array = []
 	var league := str(ASSOCIATION_LEAGUE.get(iso, iso))
 	for key in rounds.keys():
@@ -63,7 +63,7 @@ static func fill(iso: String, competition_id: String, rounds: Dictionary, places
 		var kind := str(entry.get("slot_kind", "place"))
 		for _slot in range(slots):
 			var pick := draw(iso, round_id, source, kind, places, taken, league,
-				competition_id, cups)
+				competition_id, cups, allow_carried)
 			if pick.is_empty():
 				continue
 			taken[str(pick["club"])] = true
@@ -73,7 +73,7 @@ static func fill(iso: String, competition_id: String, rounds: Dictionary, places
 
 static func draw(iso: String, round_id: String, source: String, slot_kind: String,
 		places: Array, taken: Dictionary, league: String, competition_id: String,
-		cups: Dictionary = {}) -> Dictionary:
+		cups: Dictionary = {}, allow_carried: bool = true) -> Dictionary:
 	if source == "eps":
 		var holder := best_unentered(iso, taken, places)
 		if holder == "":
@@ -120,7 +120,7 @@ static func draw(iso: String, round_id: String, source: String, slot_kind: Strin
 	var label := ""
 	var kind := "place"
 	if club == "":
-		club = carried(iso, taken)
+		club = carried(iso, taken) if allow_carried else ""
 		if club == "":
 			return {}
 		label = "CARRIED OVER" if iso in ASSOCIATION_LEAGUE else "STUB SLOT"
