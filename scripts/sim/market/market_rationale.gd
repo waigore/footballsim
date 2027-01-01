@@ -14,6 +14,7 @@ const FREE_AGENT_TOPUP := "free_agent_topup"
 const TRACKS := [PROSPECT, SQUAD_DEPTH, QUALITY_UPGRADE, FIRST_OPTION, SHED_TARGET, DEV_LOAN,
 	OPTION_EXERCISE, FREE_AGENT_TOPUP]
 const WEIGHT_KINDS := ["multi_club", "affiliation", "scouting_pact", "corridor", "base"]
+const PRICING_TRACKS := [PROSPECT, SHED_TARGET, SQUAD_DEPTH, QUALITY_UPGRADE]
 
 
 static func build(track: String, club_id: String, player_id: String, day: String, fee: int,
@@ -23,7 +24,8 @@ static func build(track: String, club_id: String, player_id: String, day: String
 	var player := PLRepository.shared().player(player_id)
 	if player.is_empty():
 		player = PLDatabase.row(
-			"SELECT id, name, pos, age, ovr, club_id FROM player WHERE id = ?;", [player_id])
+			"SELECT id, name, pos, age, ovr, club_id, homegrown_club_id FROM player "
+			+ "WHERE id = ?;", [player_id])
 	if player.is_empty():
 		return "{}"
 	var pos := str(player.get("pos", ""))
@@ -78,6 +80,9 @@ static func build(track: String, club_id: String, player_id: String, day: String
 	if clause > 0:
 		snap["release_clause"] = {"amount": clause, "met": fee >= clause,
 			"capped": bool(extra.get("clause_capped", false))}
+	if PRICING_TRACKS.has(track):
+		snap["pricing"] = _pricing(player, contract, day, pot, _listed(player_id), club_id,
+			extra)
 	return JSON.stringify(snap)
 
 
@@ -123,14 +128,45 @@ static func prospect_source(buyer_id: String, seller_id: String) -> Dictionary:
 
 
 static func ask_of(player: Dictionary, contract: Dictionary, day: String) -> int:
-	var seller := str(player.get("club_id", ""))
-	var group := MarketNeeds.group_of(str(player.get("pos", "")))
-	var required := int(MarketNeeds.required().get(group, 0))
-	var rank := MarketNeeds.rank_of(seller, group, int(player.get("ovr", 0)))
-	var pot := DevelopmentView.potential(str(player.get("id", "")), int(player.get("ovr", 0)))
+	var player_id := str(player.get("id", ""))
+	var pot := DevelopmentView.potential(player_id, int(player.get("ovr", 0)))
 	var worth := MarketValuation.value(player, contract, day, pot)
-	return int(round(float(worth) * MarketNeeds.seller_mult(
-		MarketNeeds.group_depth(seller, group), required, rank)))
+	var pricing := MarketSellerPricing.evaluate(player, str(player.get("club_id", "")), "",
+		worth, _listed(player_id), pot)
+	return int(pricing.get("ask", 0))
+
+
+static func _pricing(player: Dictionary, contract: Dictionary, day: String, pot: int,
+		is_listed: bool, buyer_id: String, extra: Dictionary) -> Dictionary:
+	var supplied: Variant = extra.get("pricing", null)
+	if supplied is Dictionary and not (supplied as Dictionary).is_empty():
+		return _normalize_pricing(supplied)
+	var breakdown := MarketValuation.breakdown(player, contract, day, pot)
+	var worth := int(breakdown.get("value", 0))
+	var pricing := MarketSellerPricing.evaluate(player, str(player.get("club_id", "")),
+		buyer_id, worth, is_listed, pot)
+	return {
+		"base_value": int(breakdown.get("base_value", 0)),
+		"potential_mult": float(breakdown.get("potential_mult", 1.0)),
+		"ask_mult": float(pricing.get("ask_mult", 0.0)),
+		"refusal_floor": int(pricing.get("refusal_floor", 0)),
+		"factors": pricing.get("factors", []),
+	}
+
+
+static func _normalize_pricing(raw: Dictionary) -> Dictionary:
+	var factors: Array = []
+	var raw_factors: Variant = raw.get("factors", [])
+	if raw_factors is Array:
+		for item in raw_factors:
+			factors.append(str(item))
+	return {
+		"base_value": int(raw.get("base_value", 0)),
+		"potential_mult": float(raw.get("potential_mult", 1.0)),
+		"ask_mult": float(raw.get("ask_mult", 0.0)),
+		"refusal_floor": int(raw.get("refusal_floor", 0)),
+		"factors": factors,
+	}
 
 
 static func parse(raw: String) -> Dictionary:
@@ -172,10 +208,7 @@ static func _is_v1(snap: Dictionary) -> bool:
 
 
 static func _listed(player_id: String) -> bool:
-	if not PLDatabase.table_exists("market_shed"):
-		return false
-	return not PLDatabase.row(
-		"SELECT player_id FROM market_shed WHERE player_id = ? LIMIT 1;", [player_id]).is_empty()
+	return MarketSellerPricing.listed(player_id)
 
 
 static func _incumbents(club_id: String, group: String, exclude_id: String) -> Array:

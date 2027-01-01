@@ -16,6 +16,10 @@ static func clause_met(player_id: String, fee: int) -> bool:
 	return clause > 0 and fee >= clause
 
 
+static func potential_of(player_id: String, ovr: int = 0) -> int:
+	return maxi(DevelopmentView.potential(player_id, ovr), ovr)
+
+
 static func extras(deal: Dictionary) -> Dictionary:
 	var player_id := str(deal.get("player_id", ""))
 	var fee := int(deal.get("fee", 0))

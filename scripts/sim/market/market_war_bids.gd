@@ -36,14 +36,12 @@ static func open(save: LeagueSave, buyer_id: String, player_id: String, terms: D
 		var eve := FixtureCalendar.add_days(str(state.get("closes_on", "")), -1)
 		if eve > date:
 			closes_on = eve
-	var group := MarketNeeds.group_of(str(player.get("pos", "")))
-	var required := int(MarketNeeds.required().get(group, 0))
-	var rank := MarketNeeds.rank_of(seller, group, int(player.get("ovr", 0)))
-	var pot := DevelopmentView.potential(player_id, int(player.get("ovr", 0)))
+	var pot := MarketAttribution.potential_of(player_id, int(player.get("ovr", 0)))
 	var worth := MarketValuation.value(player, MarketDealRecords.active_contract(player_id), date,
 		pot)
-	var ask := int(round(float(worth) * MarketNeeds.seller_mult(
-		MarketNeeds.group_depth(seller, group), required, rank)))
+	var listed := MarketSellerPricing.listed(player_id)
+	var pricing := MarketSellerPricing.evaluate(player, seller, "", worth, listed, pot)
+	var ask := int(pricing.get("ask", 0))
 	var count := int(PLDatabase.row("SELECT COUNT(*) AS n FROM market_war;").get("n", 0))
 	var war_id := "war:%s:%s:%d" % [player_id, date, count + 1]
 	var index := save.season_index() if save != null else 0
