@@ -99,16 +99,16 @@ func test_each_competition_names_its_cycle() -> void:
 
 func test_a_norway_and_england_save_runs_two_cycles() -> void:
 	var season = _fresh("nor_two_cycles")
-	assert_true(SeasonHemisphere.multi_cycle(season), "the save is not two-cycle")
+	assert_true(SeasonCycleState.multi_cycle(season), "the save is not two-cycle")
 	assert_eq(SeasonHemisphere.cycles(season), ["europe", "norway"], "the cycle list is wrong")
-	assert_eq(SeasonHemisphere.competitions(season, SeasonHemisphere.NORWAY), ["ELS", "OBO"],
+	assert_eq(SeasonCycleState.competitions(season, SeasonHemisphere.NORWAY), ["ELS", "OBO"],
 		"the calendar-year pair is wrong")
 	var label := SeasonHemisphereRollover.label_of(season.save, SeasonHemisphere.NORWAY)
 	assert_eq(label.length(), 4, "the calendar-year label is not a year: %s" % label)
 	assert_eq(label, str(season.save.rules_for("ELS").get("season_start", "")).left(4),
 		"the calendar-year label does not read Eliteserien's year")
-	assert_eq(SeasonHemisphere.finished_cycle(season), "", "a cycle finished before a ball was kicked")
-	assert_false(SeasonHemisphere.cycle_over(season), "the clock stopped on an open save")
+	assert_eq(SeasonCycleState.finished_cycle(season), "", "a cycle finished before a ball was kicked")
+	assert_false(SeasonCycleState.cycle_over(season), "the clock stopped on an open save")
 
 
 func test_a_real_mode_save_rolls_to_generated_fixtures() -> void:
@@ -138,9 +138,9 @@ func test_a_real_mode_save_rolls_to_generated_fixtures() -> void:
 func test_a_finished_norway_cycle_rolls_alone_in_its_own_year() -> void:
 	var season = _fresh("nor_roll")
 	_finish_norway(season)
-	assert_eq(SeasonHemisphere.finished_cycle(season), SeasonHemisphere.NORWAY,
+	assert_eq(SeasonCycleState.finished_cycle(season), SeasonHemisphere.NORWAY,
 		"the finished calendar-year pair did not end its cycle")
-	assert_true(SeasonHemisphere.cycle_over(season), "the clock does not stop on a finished cycle")
+	assert_true(SeasonCycleState.cycle_over(season), "the clock does not stop on a finished cycle")
 	var played_label := SeasonHemisphereRollover.label_of(season.save, SeasonHemisphere.NORWAY)
 	var last_kickoff := str(PLDatabase.row(
 		"SELECT MAX(kickoff) AS d FROM league_fixture WHERE competition_id = 'ELS';").get("d", ""))
@@ -172,8 +172,8 @@ func test_the_step_ladder_feeds_a_two_leg_final_hosted_second_by_eliteserien() -
 	_finish_norway(season)
 	var obo_table: Array = season.record.standings.table("OBO")
 	var els_table: Array = season.record.standings.table("ELS")
-	var comps := SeasonHemisphere.competitions(season, SeasonHemisphere.NORWAY)
-	var bracket: Dictionary = SeasonHemisphere.scoped(season, comps, func() -> Dictionary:
+	var comps := SeasonCycleState.competitions(season, SeasonHemisphere.NORWAY)
+	var bracket: Dictionary = SeasonCycleState.scoped(season, comps, func() -> Dictionary:
 		return LeagueLadderPlayoff.build(season, "OBO", season.save.rules_for("OBO")))
 	var rounds: Array = bracket.get("rounds", [])
 	var names: Array = []
@@ -218,10 +218,10 @@ func test_uefa_makes_a_norway_only_save_two_cycles() -> void:
 	var season = _fresh("nor_uefa", UEFA_SNAP)
 	assert_eq(SeasonHemisphere.cycles(season), ["europe", "norway"],
 		"the August–May UEFA season does not form its own cycle")
-	assert_eq(SeasonHemisphere.competitions(season, SeasonHemisphere.EUROPE), [],
+	assert_eq(SeasonCycleState.competitions(season, SeasonHemisphere.EUROPE), [],
 		"a Norway-only save grew a European league")
 	_finish_norway(season)
-	assert_eq(SeasonHemisphere.finished_cycle(season), SeasonHemisphere.NORWAY,
+	assert_eq(SeasonCycleState.finished_cycle(season), SeasonHemisphere.NORWAY,
 		"the calendar-year pair did not end its cycle beside a live UEFA season")
 	var result := SeasonRollover.apply(season)
 	assert_true(bool(result.get("ok", false)), "the calendar-year rollover failed beside UEFA")

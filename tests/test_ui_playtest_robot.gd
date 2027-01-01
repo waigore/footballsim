@@ -594,6 +594,17 @@ func test_scroll_sweep_audits_below_fold_stops_and_restores_scroll() -> void:
 	root.queue_free()
 
 
+func test_the_simulation_detail_screen_joins_the_robot_route_and_catalogue() -> void:
+	var cat := UiRobotAudit.load_screens_yaml()
+	var off := UiRobotAudit.load_coverage_yaml()
+	assert_true((cat["ids"] as Array).has("league-detail"),
+		"the visual catalogue lost league-detail")
+	assert_false(off.has("league-detail"),
+		"league-detail was hidden as an off-main-path screen")
+	assert_eq(str(UiRobotAudit.LEAGUE_MODE_MAP.get("detail", "")), "league-detail",
+		"the detail mode did not resolve to its catalogue screen")
+
+
 func test_scroll_sweep_audits_a_fitting_surface_once() -> void:
 	var root := Control.new()
 	root.size = Vector2(400.0, 300.0)

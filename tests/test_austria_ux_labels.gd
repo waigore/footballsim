@@ -20,7 +20,7 @@ func test_the_bundesliga_table_draws_its_split_divider() -> void:
 	for i in range(12):
 		rows.append({"club_id": "A%d" % i, "position": i + 1, "club_name": "A%d" % i})
 	var rules := LeagueRulesStore.normalize({"competition_id": "ABL"})
-	var marks := LeagueTableView._split_dividers({"rules": rules}, LeagueTableSort.new(), rows)
+	var marks := LeagueTableSplits.dividers({"rules": rules}, LeagueTableSort.new(), rows)
 	assert_eq(marks.size(), 1, "the Bundesliga table lost its divider")
 	var mark: Dictionary = marks[0]
 	assert_eq(int(mark.get("after", -1)), 6, "the divider is not after six")
@@ -34,7 +34,7 @@ func test_the_scottish_divider_still_names_matchday_33() -> void:
 	for i in range(12):
 		rows.append({"club_id": "S%d" % i, "position": i + 1, "club_name": "S%d" % i})
 	var rules := LeagueRulesStore.normalize({"competition_id": "SPL"})
-	var marks := LeagueTableView._split_dividers({"rules": rules}, LeagueTableSort.new(), rows)
+	var marks := LeagueTableSplits.dividers({"rules": rules}, LeagueTableSort.new(), rows)
 	assert_eq(marks.size(), 1, "the Premiership table lost its divider")
 	var mark: Dictionary = marks[0]
 	assert_true(bool(mark.get("locked", false))

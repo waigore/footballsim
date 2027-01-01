@@ -134,7 +134,96 @@ def floor_set(floors: dict[str, str]) -> list[str]:
     return close_up([str(floor) for floor in floors.values() if str(floor) != OFF], chains())
 
 
-def payload_problems(floors: dict, competitions: list, cups: list) -> list[str]:
+def shipped_ids() -> list[str]:
+    return [str(cid) for tiers in chains().values() for cid in tiers]
+
+
+def world_payload_problems(case: dict) -> list[str]:
+    problems: list[str] = []
+    floors = case.get("floors", {}) or {}
+    competitions = case.get("competitions", []) or []
+    full = [str(cid) for cid in (case.get("full", []) or [])]
+    replaced = {str(cid) for cid in (case.get("replaced", []) or [])}
+    customs = [str(cid) for cid in (case.get("custom_leagues", []) or [])]
+    shipped = shipped_ids()
+    seen: dict[str, bool] = {}
+    for raw in competitions:
+        cid = str(raw)
+        if cid in seen:
+            message = f"C-SETUP-02: {cid} appears twice in a world payload"
+            if message not in problems:
+                problems.append(message)
+            continue
+        seen[cid] = True
+    expected_full: list[str] = []
+    for raw in floor_set(floors):
+        cid = str(raw)
+        if cid in replaced:
+            continue
+        if cid in shipped or cid in customs:
+            if cid not in expected_full:
+                expected_full.append(cid)
+    for cid in customs:
+        if cid not in expected_full:
+            expected_full.append(cid)
+    if not expected_full:
+        problems.append("C-SETUP-02: a world payload needs at least one Full league")
+    if full != expected_full:
+        problems.append(
+            f"C-SETUP-02: the Full leagues {full} do not equal the floor close-up "
+            f"{expected_full}")
+    for cid in full:
+        if cid not in competitions:
+            problems.append(
+                f"C-SETUP-02: Full league {cid} is missing from the world payload")
+    expected_world = [cid for cid in shipped if cid not in replaced]
+    for cid in customs:
+        if cid not in expected_world:
+            expected_world.append(cid)
+    for cid in expected_world:
+        if cid not in competitions:
+            problems.append(
+                f"C-SETUP-02: {cid} is an active shipped league but is missing "
+                "from the world payload")
+    for raw in competitions:
+        cid = str(raw)
+        if cid not in expected_world:
+            problems.append(
+                f"C-SETUP-02: {cid} is in the world payload but is not an active league")
+    if len(competitions) >= len(full) and full \
+            and [str(cid) for cid in competitions[:len(full)]] != full:
+        problems.append(
+            "C-SETUP-02: Full leagues do not come first in the world payload order")
+    details = case.get("details")
+    if isinstance(details, dict):
+        for raw in competitions:
+            key = str(raw)
+            if key not in details:
+                problems.append(
+                    f"C-SETUP-02: {key} has no detail in the world payload")
+                continue
+            detail = str(details[key])
+            if detail not in ("full", "fast"):
+                problems.append(f"C-SETUP-02: {key} has invalid detail {detail}")
+                continue
+            wanted = "full" if key in full else "fast"
+            if detail != wanted:
+                problems.append(
+                    f"C-SETUP-02: {key} carries detail {detail} but belongs in {wanted}")
+    for country in case.get("cups", []) or []:
+        if str(floors.get(str(country), OFF)) == OFF:
+            problems.append(f"C-SETUP-03: {country} runs cups with no floor")
+    if not competitions:
+        problems.append("C-SETUP-03: the payload carries no competition")
+    return problems
+
+
+def payload_problems(case: dict) -> list[str]:
+    if bool(case.get("world", False)):
+        return world_payload_problems(case)
+    floors = case.get("floors", {}) or {}
+    competitions = case.get("competitions", []) or []
+    cups = case.get("cups", []) or []
     problems: list[str] = []
     derived = floor_set(floors)
     for cid in derived:
@@ -1369,10 +1458,9 @@ def prove(path: Path = PLANTS_PATH) -> int:
         found: list[str] = []
         if "regions" in overrides:
             found.extend(region_problems(overrides["regions"], seed))
-        if "competitions" in overrides or "cups" in overrides or "floors" in overrides:
-            found.extend(payload_problems(overrides.get("floors", {}),
-                                          overrides.get("competitions", []),
-                                          overrides.get("cups", [])))
+        if "competitions" in overrides or "cups" in overrides or "floors" in overrides \
+                or "world" in overrides or "full" in overrides:
+            found.extend(payload_problems(overrides))
         if "statures" in overrides:
             found.extend(stature_problems(overrides["statures"], span))
         if "stature_document" in overrides:

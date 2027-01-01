@@ -38,6 +38,7 @@ static func propose(save_in: Variant, parent_id: String, loanee_id: String, play
 		"trigger_kind": str(terms.get("trigger_kind", "")),
 		"trigger_value": str(terms.get("trigger_value", "")),
 		"status": MarketLoanRecords.ACTIVE,
+		"rationale": MarketRationale.normalize(terms.get("rationale", "")),
 	}
 	if not MarketLoanRecords.create(row):
 		return {"ok": false, "reason": "could_not_write"}
@@ -160,6 +161,12 @@ static func _convert(loan: Dictionary, date: String, mode: Dictionary,
 		"sell_on": 0.0,
 		"kind": MarketDeals.PERMANENT,
 	}
+	if not bool(mode.get("force", false)):
+		terms["rationale"] = MarketRationale.build(MarketRationale.OPTION_EXERCISE, loanee,
+			player_id, date, int(terms["fee"]), int(terms["wage"]),
+			{"ask": int(terms["fee"]), "kind": "obligation" if skip else "option",
+				"trigger_kind": str(loan.get("trigger_kind", ""))})
+		terms["ai"] = true
 	var deal := MarketDeals.propose(null, parent, loanee, player_id, terms, date)
 	var deal_id := str(deal.get("deal", ""))
 	if deal_id == "":

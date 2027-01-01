@@ -37,10 +37,18 @@ static func lend(save: LeagueSave, day: String, club_id: String, seed_value: int
 	var wage := int(contract.get("wage", 0))
 	if wage < MarketRules.count("deal", "wage_min", 1):
 		return {}
+	var share := loanee_share(club_id, loanee, wage)
+	var link := ClubLinks.between(club_id, loanee)
+	var linked_feeder := not link.is_empty() and str(link.get("parent_club_id", "")) == club_id
+	var rationale := MarketRationale.build(MarketRationale.DEV_LOAN, loanee, player_id, day, 0,
+		share, {"ask": 0, "why": str(pick["why"]),
+			"parent_median": MarketLoanBack.squad_median(club_id),
+			"linked_feeder": linked_feeder})
 	var terms := {
 		"start_date": day, "days": MarketRules.count("pipeline", "dev_loan_days", 300),
-		"wage": wage, "wage_loanee": loanee_share(club_id, loanee, wage),
+		"wage": wage, "wage_loanee": share,
 		"option_kind": "none",
+		"rationale": rationale,
 	}
 	var opened := MarketLoans.propose(save, club_id, loanee, player_id, terms, day)
 	var loan_id := str(opened.get("loan", ""))

@@ -24,7 +24,7 @@ func advance() -> Dictionary:
 	rules = save.rules
 	if save.status() != "complete":
 		SeasonFastRollover.drain(self)
-	if save.status() == "complete" or SeasonHemisphere.cycle_over(self):
+	if save.status() == "complete" or SeasonCycleState.cycle_over(self):
 		save.set_status("complete")
 		SeasonSettle.apply(self)
 		return {"ok": true, "date": save.current_date(), "played": [], "pending": [], "complete": true}
@@ -69,7 +69,7 @@ func roll_clock() -> void:
 	if save == null or save.status() == "complete":
 		return
 	SeasonFastRollover.drain(self)
-	if SeasonHemisphere.cycle_over(self):
+	if SeasonCycleState.cycle_over(self):
 		save.set_status("complete")
 		SeasonSettle.apply(self)
 		return

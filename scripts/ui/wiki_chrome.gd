@@ -11,11 +11,17 @@ const GOLD := UiChrome.C_GOLD
 
 
 static func text_size(size_px: int) -> int:
-	return ChromeDensity.read_size(size_px)
+	return UiTypography.legacy_size(size_px)
 
 
-static func fit(font: Font, s: String, size_px: int, width: float) -> String:
-	var px := text_size(size_px)
+static func _px(role: Variant) -> int:
+	if role is StringName or role is String:
+		return UiTypography.size(StringName(role))
+	return UiTypography.legacy_size(int(role))
+
+
+static func fit(font: Font, s: String, size: Variant, width: float) -> String:
+	var px := _px(size)
 	if font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= width:
 		return s
 	var kept := s

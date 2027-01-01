@@ -323,10 +323,10 @@ func test_narrow_phone_chips_wrap_to_2x2_and_fit_labels() -> void:
 		var item: Dictionary = raw
 		var rect: Rect2 = item["rect"]
 		assert_gte(rect.size.y, 44.0, "a phone chip is under 44 tall")
-		var font: Font = UiTheme.bold()
+		var font: Font = UiTypography.font(PulsePill.SIZE)
 		if font != null:
 			var width: float = font.get_string_size(str(item.get("label", "")),
-				HORIZONTAL_ALIGNMENT_LEFT, -1, ChromeDensity.read_size(PulsePill.SIZE)).x
+				HORIZONTAL_ALIGNMENT_LEFT, -1, UiTypography.size(PulsePill.SIZE)).x
 			assert_lte(width, rect.size.x - 8.0,
 				"a phone chip label is wider than its plate: %s" % str(item.get("label", "")))
 	var desk_view := _view(season, "world", "all", false)

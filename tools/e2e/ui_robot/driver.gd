@@ -8,6 +8,7 @@ var scene: Node = null
 var viewport_name := "desktop"
 var seed_value := 1400
 var is_touch := false
+var density_tag := "1x"
 
 
 func _init(tree_in: SceneTree, scene_in: Node) -> void:

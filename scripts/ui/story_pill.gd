@@ -1,7 +1,7 @@
 class_name StoryPill
 extends Panel
 
-const PX := 10
+const PX := &"caption"
 const PAD_X := 8.0
 const PAD_Y := 4.0
 
@@ -14,8 +14,7 @@ func _init() -> void:
 	_text = LeafText.label("Text", PX, HORIZONTAL_ALIGNMENT_CENTER, true)
 	_text.clip_text = true
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_text.add_theme_font_override("font", UiTheme.bold())
-	_text.add_theme_font_size_override("font_size", ChromeDensity.read_size(PX))
+	UiTypography.apply(_text, PX)
 	add_child(_text)
 
 
@@ -29,18 +28,17 @@ static func tone(tag: String) -> StringName:
 
 
 static func height_for() -> float:
-	return ChromeRhythm.box_h(UiTheme.bold(), PX) + PAD_Y * 2.0
+	return ChromeRhythm.box_h(UiTypography.font(PX), PX) + PAD_Y * 2.0
 
 
 static func width_for(tag: String) -> float:
-	return InterestNames.width(UiTheme.bold(), tag.to_upper(), PX) + PAD_X * 2.0
+	return InterestNames.width(UiTypography.font(PX), tag.to_upper(), PX) + PAD_X * 2.0
 
 
 func show_tag(tag: String) -> void:
 	var text := tag.to_upper()
 	_text.text = text
-	_text.add_theme_font_override("font", UiTheme.bold())
-	_text.add_theme_font_size_override("font_size", ChromeDensity.read_size(PX))
+	UiTypography.apply(_text, PX)
 	size = Vector2(width_for(tag), height_for())
 	var ink := UiTheme.color(tone(tag))
 	_text.add_theme_color_override("font_color", ink)

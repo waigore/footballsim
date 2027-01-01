@@ -43,7 +43,7 @@ static func hemisphere_norway() -> String:
 
 
 static func multi_cycle(season) -> bool:
-	return SeasonHemisphere.multi_cycle(season)
+	return SeasonCycleState.multi_cycle(season)
 
 
 static func cycles(season) -> Array:
@@ -51,19 +51,19 @@ static func cycles(season) -> Array:
 
 
 static func competitions(season, hemisphere_id: String) -> Array:
-	return SeasonHemisphere.competitions(season, hemisphere_id)
+	return SeasonCycleState.competitions(season, hemisphere_id)
 
 
 static func finished_cycle(season) -> String:
-	return SeasonHemisphere.finished_cycle(season)
+	return SeasonCycleState.finished_cycle(season)
 
 
 static func cycle_over(season) -> bool:
-	return SeasonHemisphere.cycle_over(season)
+	return SeasonCycleState.cycle_over(season)
 
 
 static func scoped(season, comps: Array, fn: Callable):
-	return SeasonHemisphere.scoped(season, comps, fn)
+	return SeasonCycleState.scoped(season, comps, fn)
 
 
 static func label_of(save, hemisphere_id: String) -> String:

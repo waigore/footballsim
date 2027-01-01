@@ -2,13 +2,13 @@
 name: fix-tests-agent
 description: |-
   Fix open ci-tier2 full-suite failures: reproduce, repair tests or code,
-  open one PR, babysit it to squash auto-merge, then close the sticky
-  ci-tier2 issue. Hourly schedule is gated on an open issue with that
-  label. Use when automation or a user asks to fix tier-2 tests, clear
-  ci-tier2, or run the fix-tests agent.
+  open one PR and arm squash auto-merge (babysit-pr-agent handles CI retries),
+  and close the sticky ci-tier2 issue once merged. Hourly schedule is gated on
+  an open issue with that label. Use when automation or a user asks to fix
+  tier-2 tests, clear ci-tier2, or run the fix-tests agent.
 
   Examples:
-    - hourly dispatch with open ci-tier2 → fix, PR, babysit, close issue
+    - hourly dispatch with open ci-tier2 → fix, PR, arm auto-merge, exit (close once merged)
     - no open ci-tier2 → gate skips; do nothing
     - "fix the tier2 failure" → same as dispatch with the sticky issue
 ---
@@ -17,8 +17,9 @@ description: |-
 
 Clear the sticky **`ci-tier2`** GitHub issue from a failed scheduled full
 suite ([`.github/workflows/tier2.yml`](../../../.github/workflows/tier2.yml))
-or from a failed push-to-main CI run. One themed fix PR per run; babysit
-to auto-merge; close the issue.
+or from a failed push-to-main CI run. One themed fix PR per run; arm squash
+auto-merge and exit (`babysit-pr-agent` handles CI retries); close the issue
+on a subsequent pass once merged.
 
 Tier 1 (PR) stays separate: impacted suites + **patch** 80%. Tier 2 is
 **overall** 80% + every suite — see [`docs/testing.md`](../../../docs/testing.md).
@@ -41,8 +42,8 @@ otherwise.
 - [ ] 2. Reproduce full suite locally
 - [ ] 3. Fix the failure (minimal)
 - [ ] 4. Prove full suite + overall 80%
-- [ ] 5. Open PR and babysit to auto-merge
-- [ ] 6. Close the ci-tier2 issue
+- [ ] 5. Open PR and arm auto-merge (no babysit)
+- [ ] 6. Close the issue (once merged)
 ```
 
 ### 1. Context
@@ -101,21 +102,21 @@ python tools/ci/select_impacted_tests.py --check-complete
 gd-tools test --coverage --min 80 --parallel 4 --timeout 600
 ```
 
-### 5. PR + babysit
+### 5. Open PR and arm auto-merge
 
 Open one PR with `gh` (why-focused body; cite the `ci-tier2` issue with
 `Refs #N` / `Part of #N` only — never `Fixes`/`Closes`/`Resolves` + `#N`;
 `pr-closing-keywords` CI hard-bans them). Close the sticky issue explicitly
 after merge.
 
-Then follow [`babysit-pr-agent`](../babysit-pr-agent/SKILL.md) for **this**
-PR: unblock conflicts/red checks, arm squash auto-merge, watch
-required checks. Do not merge manually.
+Arm squash auto-merge when eligible (`gh pr merge --squash --auto`), then
+**stop immediately** — do not run `babysit-pr-agent` or wait on CI checks
+(`babysit-pr-agent` handles conflicts and red checks). Do not merge manually.
 
-### 6. Close the issue
+### 6. Close the issue (once merged)
 
-When the fix PR is merged (or clearly landed and main is fixed), close
-the sticky issue if still open:
+If on a subsequent pass the fix PR is already merged and `main` is green,
+close the sticky issue if still open:
 
 ```bash
 gh issue close "$ISSUE" --reason completed --comment "Fixed in <PR url>; full suite green locally / on PR."

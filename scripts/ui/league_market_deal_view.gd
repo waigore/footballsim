@@ -40,6 +40,11 @@ static func deal(screen: Object) -> Dictionary:
 	var from_id := str(deal.get("from_club_id", ""))
 	var player_id := str(deal.get("player_id", ""))
 	var panels := MarketDealCopy.session_panels(screen, state)
+	var raw := str(deal.get("rationale", ""))
+	if not MarketRationaleCopy.valid(raw):
+		raw = ""
+	var compact := MarketRationaleCopy.compact(raw)
+	var buyer_name := LeagueMarketView.club_name(buyer)
 	var view := {
 		"empty": false, "deal_id": deal_id, "deal": deal, "date": day,
 		"state": state, "god": str(deal.get("god", "")),
@@ -49,7 +54,7 @@ static func deal(screen: Object) -> Dictionary:
 		"free_agent": free, "touch": bool(screen.touch),
 		"player_id": player_id, "player_name": LeagueMarketView.player_name(player_id),
 		"from_id": from_id, "from_name": LeagueMarketView.club_name(from_id), "to_id": buyer,
-		"to_name": LeagueMarketView.club_name(buyer),
+		"to_name": buyer_name,
 		"from_country": EntityLabel.club_country(from_id),
 		"to_country": EntityLabel.club_country(buyer),
 		"fee_text": MarketCurrency.format(int(deal.get("fee", 0))),
@@ -63,6 +68,10 @@ static func deal(screen: Object) -> Dictionary:
 		"clears_on": str(deal.get("clears_on", "")),
 		"details": bool(panels.get("details", false)),
 		"trail": bool(panels.get("trail", false)),
+		"rationale": compact, "rationale_raw": raw,
+		"rationale_open": bool(panels.get("rationale", false)),
+		"briefing_rationale": "Why %s moved: %s." % [buyer_name, compact] \
+			if compact != "" else "",
 		"notice": LeagueMarketNotice.current(screen, day),
 	}
 	view["can_act"] = LeagueDealSheet.can_show_strip(view)

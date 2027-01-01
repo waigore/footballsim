@@ -13,9 +13,9 @@ static func advance(season: LeagueSeason, hemisphere: String, from_date: String)
 		clock = maxi_date(SeasonHemisphere.landing(season, "",
 			season.record.fixtures.next_date("")), from_date)
 	else:
-		var other_next := SeasonHemisphere.next_date_outside(season, hemisphere)
+		var other_next := SeasonCycleState.next_date_outside(season, hemisphere)
 		var own_next := SeasonHemisphere.landing(season, hemisphere,
-			SeasonHemisphere.next_date(season, hemisphere))
+			SeasonCycleState.next_date(season, hemisphere))
 		if own_next != "" and own_next > clock:
 			clock = own_next
 		if other_next != "" and other_next < clock:

@@ -75,85 +75,28 @@ static func tour_cycle() -> String:
 		return ""
 	var best := ""
 	var best_mw1 := ""
-	for cid in (windows as Dictionary).keys():
-		var win: Dictionary = (windows as Dictionary)[cid]
-		if str(win.get("start", "")) > str(win.get("end", "")):
+	for cid in FriendliesScopeQueries.active_leagues():
+		var league := str(cid)
+		if LeagueTiers.tier_of(league) != 0:
+			continue
+		var win: Dictionary = (windows as Dictionary).get(league, {})
+		if win.is_empty() or str(win.get("start", "")) > str(win.get("end", "")):
 			continue
 		var mw1 := str(win.get("mw1", ""))
 		if best == "" or mw1 < best_mw1:
-			best = str(cid)
+			best = league
 			best_mw1 = mw1
 	return SeasonHemisphere.of(best) if best != "" else ""
 
 
-static func pairing() -> Array:
-	var found: Array = []
-	var oneoffs: Array = []
-	for cid in FriendliesScopeQueries.friendly_ids():
-		if Friendlies.format(str(cid)) == Friendlies.FORMAT_ONEOFF:
-			oneoffs.append_array(FriendliesScopeQueries.comp_fixtures(str(cid)))
-	var nations := {}
-	for cid in FriendliesScopeQueries.active_leagues():
-		var country := LeagueTiers.country_of(str(cid))
-		if country != "":
-			nations[country] = true
-	var clubs := club_leagues()
-	var modern: Variant = modern_windows()
-	var windows: Dictionary = modern if modern is Dictionary else {}
-	for raw in oneoffs:
-		var fx: Dictionary = raw
-		if str(fx.get("venue", "")) == "":
-			found.append(_breach(FriendliesConstraints.ID_PAIRING,
-				"%s has no neutral venue" % str(fx["id"])))
-		var home := str(fx.get("home_club_id", ""))
-		var away := str(fx.get("away_club_id", ""))
-		var date := str(fx.get("kickoff", ""))
-		if modern is Dictionary:
-			var home_league := str(clubs.get(home, ""))
-			var away_league := str(clubs.get(away, ""))
-			if not window_contains(windows.get(home_league, {}), date) \
-					or not window_contains(windows.get(away_league, {}), date):
-				found.append(_breach(FriendliesConstraints.ID_PAIRING,
-					"%s paired two clubs without overlapping windows" % str(fx["id"])))
-	if oneoffs.is_empty():
-		return found
-	var multi := nations.size() > 1
-	var cross := false
-	for raw in oneoffs:
-		var fx: Dictionary = raw
-		var hn := LeagueTiers.country_of(
-			str(clubs.get(str(fx.get("home_club_id", "")), "")))
-		var an := LeagueTiers.country_of(
-			str(clubs.get(str(fx.get("away_club_id", "")), "")))
-		if hn != "" and an != "" and hn != an:
-			cross = true
-		if not multi and hn != "" and an != "" and hn != an:
-			found.append(_breach(FriendliesConstraints.ID_PAIRING,
-				"%s paired two nations in a single-nation save" % str(fx["id"])))
-	if modern is Dictionary:
-		var overlap := false
-		var nations_dates: Array = []
-		for league in windows.keys():
-			var nation := LeagueTiers.country_of(str(league))
-			var win: Dictionary = windows[league]
-			if nation == "" or str(win.get("start", "")) > str(win.get("end", "")):
-				continue
-			nations_dates.append([nation, str(win["start"]), str(win["end"])])
-		for i in range(nations_dates.size()):
-			for j in range(i + 1, nations_dates.size()):
-				var a: Array = nations_dates[i]
-				var b: Array = nations_dates[j]
-				if str(a[0]) != str(b[0]) and str(a[1]) <= str(b[2]) \
-						and str(b[1]) <= str(a[2]):
-					overlap = true
-		if overlap and not cross:
-			found.append(_breach(FriendliesConstraints.ID_PAIRING,
-				"no one-off friendly paired across overlapping nations"))
-		return found
-	if multi and not cross:
-		found.append(_breach(FriendliesConstraints.ID_PAIRING,
-			"no one-off friendly paired across nations"))
-	return found
+static func reserved_dates() -> Dictionary:
+	var out := {}
+	var save := LeagueSave.current
+	if save == null:
+		return out
+	for raw_date in FixtureScheduleIndex.reservations(save).keys():
+		out[str(raw_date)] = true
+	return out
 
 
 static func no_clash() -> Array:
@@ -164,6 +107,7 @@ static func no_clash() -> Array:
 			+ "WHERE f.status <> 'played' AND f.stage <> ?;", [TieReports.STAGE]):
 		if LeagueCup.kind(str(row.get("competition_id", ""))) == "supercup":
 			supercup[str(row["kickoff"])] = true
+	var reserved := reserved_dates()
 	var first_league := {}
 	for row in PLDatabase.rows(
 			"SELECT kickoff, home_club_id, away_club_id, competition_id FROM league_fixture "
@@ -186,6 +130,9 @@ static func no_clash() -> Array:
 		if supercup.has(date):
 			found.append(_breach(FriendliesConstraints.ID_CLASH,
 				"%s clashes with a supercup date %s" % [str(fx["id"]), date]))
+		if reserved.has(date):
+			found.append(_breach(FriendliesConstraints.ID_CLASH,
+				"%s clashes with a reserved date %s" % [str(fx["id"]), date]))
 		if modern is Dictionary and epoch != "" and date < epoch:
 			found.append(_breach(FriendliesConstraints.ID_CLASH,
 				"%s is dated before the epoch %s" % [str(fx["id"]), epoch]))

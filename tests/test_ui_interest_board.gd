@@ -180,12 +180,18 @@ func test_an_empty_shortlist_and_a_full_search_note_read() -> void:
 
 
 func test_the_board_places_captions_and_notes_on_their_band_baselines() -> void:
+	var cap_role := InterestBoard.CAPTION_SIZE
+	var note_role := InterestBoard.NOTE_SIZE
+	var cap_font := UiTypography.font(cap_role)
+	var note_font := UiTypography.font(note_role)
+	var cap_px: int = UiTypography.size(cap_role)
+	var note_px: int = UiTypography.size(note_role)
 	assert_eq(InterestBoard.caption_h(),
-		InterestBoard.band_h(InterestBoard.CAPTION_H, UiTheme.bold(),
-			InterestBoard.CAPTION_SIZE), "caption_h drifted from band_h")
+		InterestBoard.band_h(InterestBoard.CAPTION_H, cap_font, cap_role),
+		"caption_h drifted from band_h")
 	assert_eq(InterestBoard.note_h(),
-		InterestBoard.band_h(InterestBoard.NOTE_H, UiTheme.medium(),
-			InterestBoard.NOTE_SIZE), "note_h drifted from band_h")
+		InterestBoard.band_h(InterestBoard.NOTE_H, note_font, note_role),
+		"note_h drifted from band_h")
 	var items := _open(DESKTOP, _view({"clubs": [], "results": []}))
 	var caption_item: Dictionary = _of_kind(items, "caption")[0]
 	var note_item: Dictionary = _of_kind(items, "note")[0]
@@ -197,24 +203,24 @@ func test_the_board_places_captions_and_notes_on_their_band_baselines() -> void:
 		"the note band lost its helper height")
 	var caption := _shown(sheet.strip._captions)[0] as Label
 	var note := _shown(sheet.strip._notes)[0] as Label
-	assert_eq(caption.get_theme_font_size("font_size"), InterestBoard.CAPTION_SIZE,
+	assert_eq(caption.get_theme_font_size("font_size"), cap_px,
 		"a caption did not take its reading size")
-	assert_eq(note.get_theme_font_size("font_size"), InterestBoard.NOTE_SIZE,
+	assert_eq(note.get_theme_font_size("font_size"), note_px,
 		"a note did not take its reading size")
-	var cap_asc: float = UiTheme.bold().get_ascent(InterestBoard.CAPTION_SIZE)
-	var cap_desc: float = UiTheme.bold().get_descent(InterestBoard.CAPTION_SIZE)
+	var cap_asc: float = cap_font.get_ascent(cap_px)
+	var cap_desc: float = cap_font.get_descent(cap_px)
 	var cap_base: float = caption_rect.position.y \
 		+ (caption_rect.size.y - cap_asc - cap_desc) * 0.5 + cap_asc
 	assert_almost_eq(_label_baseline(caption), cap_base, 0.01,
 		"a caption left its band baseline")
-	var note_asc: float = UiTheme.medium().get_ascent(InterestBoard.NOTE_SIZE)
-	var note_desc: float = UiTheme.medium().get_descent(InterestBoard.NOTE_SIZE)
+	var note_asc: float = note_font.get_ascent(note_px)
+	var note_desc: float = note_font.get_descent(note_px)
 	var note_base: float = note_rect.position.y \
 		+ (note_rect.size.y - note_asc - note_desc) * 0.5 + note_asc
 	assert_almost_eq(_label_baseline(note), note_base, 0.01,
 		"a note left its band baseline")
-	var cap_box := _band_box(caption, UiTheme.bold(), InterestBoard.CAPTION_SIZE, caption_rect)
-	var note_box := _band_box(note, UiTheme.medium(), InterestBoard.NOTE_SIZE, note_rect)
+	var cap_box := _band_box(caption, cap_font, cap_px, caption_rect)
+	var note_box := _band_box(note, note_font, note_px, note_rect)
 	assert_gte(note_box.position.y - cap_box.end.y, 8.0 - 0.01,
 		"the caption and note kept under 8 units clear")
 	assert_gte(cap_box.position.y - caption_rect.position.y, 4.0 - 0.01,

@@ -20,9 +20,15 @@ static func blocks(player_id: String, club_id: String, view: String,
 	var phase := DevelopmentCurve.band(age, peak)
 	var accent := WikiModel.hex(club.get("color", Color.WHITE))
 	var academy := str(player.get("roster", "senior")) == PlayerRoster.ACADEMY
+	var age_max := maxf(minf(maxf(ceilf(peak + 6.0), ceilf(age) + 5.0), 38.0), ceilf(age))
+	var projection := _projection(row, role, club_id, age, age_max)
+	var projected_peak := ovr
+	for point in projection:
+		projected_peak = maxi(projected_peak, int((point as Dictionary).get("ovr", ovr)))
 	var out: Array = [{"k": "section", "text": "DEVELOPMENT"}]
 	var items: Array = [
 		["CURRENT", str(ovr), true],
+		["PROJ. PEAK", str(projected_peak), true],
 		["POTENTIAL", str(potential), true],
 		["PHASE", _phase_label(phase), false],
 		["PEAK AGE", "%.1f" % peak, false],
@@ -39,7 +45,8 @@ static func blocks(player_id: String, club_id: String, view: String,
 	if view == "FAMILY":
 		out.append_array(_families(row, role, peak, age))
 	else:
-		out.append_array(_curve(row, role, ovr, potential, peak, age, club_id, accent))
+		out.append_array(_curve(row, ovr, potential, peak, age, club_id, accent,
+			age_max, projection))
 	if academy:
 		var verdict := AcademyPromotion.can_promote(player_id, "god")
 		var enabled := bool(verdict.get("ok", false))
@@ -54,8 +61,9 @@ static func blocks(player_id: String, club_id: String, view: String,
 	return out
 
 
-static func _curve(row: Dictionary, role: String, ovr: int, potential: int, peak: float,
-		age: float, club_id: String, accent: String) -> Array:
+static func _curve(row: Dictionary, ovr: int, potential: int, peak: float,
+		age: float, club_id: String, accent: String, age_max: float,
+		projection: Array) -> Array:
 	var history := _history(row)
 	var values: Array = [ovr, potential]
 	for point in history:
@@ -64,15 +72,12 @@ static func _curve(row: Dictionary, role: String, ovr: int, potential: int, peak
 	if not history.is_empty():
 		first_age = float((history[0] as Dictionary).get("age", age))
 	var age_min := maxf(16.0, floorf(minf(first_age, age - 1.0)))
-	var age_max := maxf(ceilf(peak + 6.0), ceilf(age) + 5.0)
-	age_max = minf(age_max, 38.0)
-	var projection := _projection(row, role, club_id, age, age_max)
 	for point in projection:
 		values.append(int((point as Dictionary).get("ovr", ovr)))
 	var bounds := DevelopmentCurve.bounds(values)
 	var out: Array = [{
 		"k": "curve", "history": history, "projection": projection,
-		"current": [age, ovr], "peak": peak,
+		"current": [age, ovr], "peak": peak, "potential": potential,
 		"y_min": int(bounds["y_min"]), "y_max": int(bounds["y_max"]),
 		"age_min": age_min, "age_max": age_max, "accent": accent,
 	}]
@@ -144,15 +149,21 @@ static func _projection(row: Dictionary, role: String, club_id: String, from_age
 	var ceiling := _json(row.get("sub_ceiling"))
 	var floor_map := _json(row.get("sub_floor"))
 	var grades := DevelopmentBootstrap.grades(club_id)
-	var raw := DevelopmentCurve.project(subs, ceiling, floor_map,
-		float(row.get("peak_age", 27.0)), role, grades, false, from_age, to_age,
-		int(row.get("curve_seed", 0)), str(row.get("player_id", "")),
-		_save_seed())
+	var player_id := str(row.get("player_id", ""))
+	var extras := _json(DevelopmentView.player_facts(player_id).get("extras"))
+	var intl_rep := int(extras.get("international_reputation", 1))
+	var free_agent := club_id == ""
+	var has_mentor := false
+	if not free_agent:
+		has_mentor = DevelopmentTick.has_mentor(player_id,
+			DevelopmentView.club_players(club_id))
+	var raw := DevelopmentCurve.project_cards(subs, ceiling, floor_map,
+		float(row.get("peak_age", 27.0)), role, grades, has_mentor, from_age, to_age,
+		intl_rep, int(row.get("curve_seed", 0)), player_id, _save_seed(), free_agent)
 	var out: Array = []
 	for point in raw:
 		var pd: Dictionary = point
-		var card := FCRatings.card(pd.get("subs", {}), role, 1)
-		out.append({"age": float(pd.get("age", from_age)), "ovr": int(card["ovr"])})
+		out.append({"age": float(pd.get("age", from_age)), "ovr": int(pd.get("ovr", 0))})
 	return out
 
 

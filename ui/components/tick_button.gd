@@ -6,8 +6,8 @@ const RADIUS := 6
 const PAD := 8.0
 const BOX := 15.0
 const TICK_W := 1.8
-const LABEL_SIZE := 10
-const REASON_SIZE := 8
+const LABEL_SIZE := &"label"
+const REASON_SIZE := &"caption"
 
 var checked := false
 var disabled := false
@@ -49,15 +49,13 @@ func _build() -> void:
 	_text.name = "Text"
 	_text.clip_text = true
 	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_text.add_theme_font_override("font", UiTheme.bold())
-	_text.add_theme_font_size_override("font_size", ChromeDensity.read_size(LABEL_SIZE))
+	UiTypography.apply(_text, LABEL_SIZE)
 	add_child(_text)
 	_hint = Label.new()
 	_hint.name = "Reason"
 	_hint.clip_text = true
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint.add_theme_font_override("font", UiTheme.bold())
-	_hint.add_theme_font_size_override("font_size", ChromeDensity.read_size(REASON_SIZE))
+	UiTypography.apply(_hint, REASON_SIZE)
 	add_child(_hint)
 
 
@@ -152,8 +150,8 @@ func _layout() -> void:
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 
 
-static func _line_height(size: int) -> float:
-	return UiTheme.bold().get_height(ChromeDensity.read_size(size))
+static func _line_height(role: StringName) -> float:
+	return ChromeRhythm.box_h(UiTypography.font(role), role)
 
 
 static func caption_height() -> float:
@@ -198,9 +196,9 @@ func _paint() -> void:
 		(bar as ColorRect).color = tick_ink
 		(bar as ColorRect).visible = checked
 	_text.text = label
-	_text.add_theme_font_size_override("font_size", ChromeDensity.read_size(LABEL_SIZE))
+	UiTypography.apply(_text, LABEL_SIZE)
 	_text.add_theme_color_override("font_color", ink)
 	_paint_sub()
-	_hint.add_theme_font_size_override("font_size", ChromeDensity.read_size(REASON_SIZE))
+	UiTypography.apply(_hint, REASON_SIZE)
 	_hint.add_theme_color_override("font_color", Color(UiTheme.color(&"dim"), 0.85))
 	_layout()

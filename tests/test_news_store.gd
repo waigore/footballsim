@@ -457,3 +457,53 @@ func test_the_qualification_tags_and_priorities() -> void:
 	assert_true(bool(bottom_info.get("bottom", false)), "a bottom club was not flagged")
 	assert_eq(NewsIngestMatch.qualify(season, fx, []), "relegation_swing",
 		"a relegation swing did not qualify")
+
+
+func _reputation(club: String, value: int) -> void:
+	PLDatabase.execute("INSERT OR REPLACE INTO club_finance (club_id, reputation, updated_on, "
+		+ "season_index) VALUES (?, ?, '2026-09-01', 0);", [club, value])
+
+
+func test_news_tags_and_oracle_resolve_real_club_tiers() -> void:
+	var season = _fresh("real_tiers")
+	for club in ["ALB-ALBR11", "ENG-ARS1", "ENG-BUX1"]:
+		_reputation(club, 50)
+	var equal := {"competition_id": "UCL", "stage": "Q3", "home_club_id": "ALB-ALBR11",
+		"away_club_id": "ENG-ARS1", "home_goals": 1, "away_goals": 0, "watched": 0,
+		"pens_home": -1, "pens_away": -1, "extra_time": 0, "summary_only": 0}
+	assert_ne(str(NewsIngestTags.evaluate(season, equal, []).get("tag", "")), "UPSET",
+		"an equal-tier continental stub win minted UPSET")
+	assert_false(StorylineChecks._real_gap(equal, "UPSET"),
+		"the oracle invented an upset for equal-tier clubs")
+	var reversed := equal.duplicate()
+	reversed["home_club_id"] = "ENG-ARS1"
+	reversed["away_club_id"] = "ALB-ALBR11"
+	assert_ne(str(NewsIngestTags.evaluate(season, reversed, []).get("tag", "")), "UPSET",
+		"a top-flight win over a tier-1 continental stub minted UPSET")
+	var cup := {"competition_id": "FAC", "stage": "R4", "home_club_id": "ENG-BUX1",
+		"away_club_id": "ENG-ARS1", "home_goals": 1, "away_goals": 0, "watched": 0,
+		"pens_home": -1, "pens_away": -1, "extra_time": 0, "summary_only": 0}
+	assert_eq(str(NewsIngestTags.evaluate(season, cup, []).get("tag", "")), "UPSET",
+		"a tier-6 cup stub win lost its UPSET tag")
+	assert_true(StorylineChecks._real_gap(cup, "UPSET"),
+		"the oracle missed a real tier-6 cup upset")
+	PLDatabase.execute("UPDATE club SET tier = 0 WHERE id = 'ALB-ALBR11';")
+	assert_ne(str(NewsIngestTags.evaluate(season, equal, []).get("tag", "")), "UPSET",
+		"an unknown winner tier minted UPSET")
+	assert_ne(str(NewsIngestTags.evaluate(season, reversed, []).get("tag", "")), "UPSET",
+		"an unknown loser tier minted UPSET")
+	assert_false(StorylineChecks._real_gap(equal, "UPSET"),
+		"the oracle invented an upset from an unknown winner tier")
+	assert_false(StorylineChecks._real_gap(reversed, "UPSET"),
+		"the oracle invented an upset from an unknown loser tier")
+	assert_false(StorylineChecks._real_gap(equal, "GIANT-KILLING"),
+		"the oracle invented a giant-killing from an unknown host tier")
+	assert_false(StorylineChecks._real_gap(reversed, "GIANT-KILLING"),
+		"the oracle invented a giant-killing from an unknown visitor tier")
+	var drawn := equal.duplicate()
+	drawn["away_goals"] = 1
+	assert_false(StorylineChecks._real_gap(drawn, "UPSET"),
+		"the oracle called a draw an upset")
+	_reputation("ENG-ARS1", 250)
+	assert_true(StorylineChecks._real_gap(equal, "UPSET"),
+		"the oracle missed an independent reputation upset")

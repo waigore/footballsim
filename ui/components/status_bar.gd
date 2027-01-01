@@ -1,6 +1,8 @@
 class_name StatusBar
 extends Control
 
+const ROLE := &"caption"
+
 var rebuilds := 0
 
 var _background: ColorRect = null
@@ -42,8 +44,7 @@ func _build() -> void:
 func _label(node_name: String, ink: StringName) -> Label:
 	var label := Label.new()
 	label.name = node_name
-	label.add_theme_font_override("font", UiTheme.medium())
-	label.add_theme_font_size_override("font_size", StatusBarLayout.font_size())
+	UiTypography.apply(label, ROLE)
 	label.add_theme_color_override("font_color", UiTheme.color(ink))
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -68,19 +69,17 @@ func present(save_open: bool, save_name: String, season_label: String, date: Str
 func _key_for(save_open: bool, save_name: String, season_label: String, date: String,
 		tip_full: String, tip_short: String, vp: Vector2, margins: Vector4,
 		header_shows: bool, column: Rect2) -> String:
-	var font: Font = UiTheme.medium()
 	return "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%d|%.2f" % [save_open, save_name, season_label,
 		date, tip_full, tip_short, vp, margins, header_shows, column,
-		StatusBarLayout.font_size(), StatusBarLayout.text_h(font)]
+		UiTypography.size(ROLE), ChromeRhythm.box_h(UiTypography.font(ROLE), ROLE)]
 
 
 func _apply(save_open: bool, save_name: String, season_label: String, date: String,
 		tip_full: String, tip_short: String, vp: Vector2, margins: Vector4,
 		header_shows: bool, column: Rect2) -> void:
-	var font: Font = UiTheme.medium()
-	var read_size := StatusBarLayout.font_size()
-	_context.add_theme_font_size_override("font_size", read_size)
-	_tip.add_theme_font_size_override("font_size", read_size)
+	var font: Font = UiTypography.font(ROLE)
+	UiTypography.apply(_context, ROLE)
+	UiTypography.apply(_tip, ROLE)
 	var out: Dictionary = StatusBarLayout.layout(font, vp, margins, header_shows, save_open,
 		save_name, season_label, date, tip_full, tip_short, column)
 	_zone = {}

@@ -13,7 +13,7 @@
     },
     {
       "id": "C-FRIEND-02",
-      "text": "Every active-floor club whose opening league has a pre-season window plays between three and five pre-season friendly ties, targeting four, and friendly cup ties count toward that band; a club with fewer than three free dates in its window plays on every free date; a club whose league lands mid-season plays zero friendlies in that season and enters the band when its cycle rolls over.",
+      "text": "Every Full-detail club whose opening league has a pre-season window plays between three and five pre-season friendly ties, targeting four, and friendly cup ties count toward that band; a club with fewer than three free dates in its window plays on every free date; a mid-season Full club plays zero friendlies in that season and enters the band when its cycle rolls over. A supply-only club from a Fast-detail or inactive league has no minimum and plays at most four pre-season friendly ties (one-offs plus cup games).",
       "tiers": [
         "A",
         "B"
@@ -43,7 +43,7 @@
     },
     {
       "id": "C-FRIEND-05",
-      "text": "Hosted friendly cups keep their borrowed shape: Audi-style knockout has four clubs with semi-finals then a final and third place, 90 minutes then penalties; Emirates-style mini-table has four clubs playing two games each over two days; ICC-style tour has six to eight clubs on at least two neutral venues playing three games each, 90 minutes then penalties.",
+      "text": "Hosted friendly cups keep their borrowed shape: Audi-style knockout has four clubs with semi-finals then a final and third place, 90 minutes then penalties; Emirates-style mini-table has four clubs playing two games each over two days; ICC-style tour has six to eight clubs on at least two neutral venues playing three games each, 90 minutes then penalties. Every hosted cup is hosted by a Full-detail top-flight club whose league is opening, and every tour cup with a host uses a Full-detail top-flight host.",
       "tiers": [
         "A",
         "B"
@@ -53,7 +53,7 @@
     },
     {
       "id": "C-FRIEND-06",
-      "text": "One-off friendlies are played at a neutral venue and pair clubs only when their pre-season windows overlap; they prefer cross-nation opponents when a legal overlapping opponent exists, and a multi-nation save pairs at least one cross-nation one-off only when at least two active opening nations have overlapping pre-season dates; single-nation or non-overlapping-nation saves never force a cross-nation one-off.",
+      "text": "One-off friendlies pair only non-stub clubs whose pre-season windows overlap and every one-off includes at least one Full-detail opening club. A Full-detail club's one-off mix is tier-aware (top flight: cross-nation share `roundi(0.6 × n)` when n >= 3; lower tiers: at most one cross-nation tie and none when n <= 3), and one-off venues are the home club's own stadium for domestic and lower-tier ties, and a neutral venue for top-flight cross-nation ties when a neutral venue exists. No two supply-only clubs meet in a one-off.",
       "tiers": [
         "A",
         "B"
@@ -63,7 +63,7 @@
     },
     {
       "id": "C-FRIEND-07",
-      "text": "No friendly fixture is scheduled on a domestic supercup date, before the save epoch E, outside [max(E, mw1(club) - 21), mw1(club) - 1] for either participating club, or on or after matchweek one for either participating club.",
+      "text": "No friendly fixture is scheduled on a domestic supercup date or reserved date, before the save epoch E, outside [max(E, mw1(club) - 21), mw1(club) - 1] for either participating club, or on or after matchweek one for either participating club; this applies to Full, Fast and inactive supply clubs alike.",
       "tiers": [
         "A",
         "B"
@@ -73,7 +73,7 @@
     },
     {
       "id": "C-FRIEND-08",
-      "text": "Every active top-flight nation whose top-flight league is opening in the current cycle installs at least one hosted friendly cup inside that nation's own top-flight pre-season window; a mid-season top-flight nation installs it when its cycle rolls over; exactly one tour cup of each borrowed style runs when the tour cycle is opening, inviting only overlapping-window clubs.",
+      "text": "Every active top-flight nation whose top-flight league is opening in the current cycle installs at least one hosted friendly cup inside that nation's own top-flight pre-season window; a mid-season top-flight nation installs it when its cycle rolls over; exactly one tour cup of each borrowed style runs when the tour cycle is opening, inviting only overlapping-window clubs. Every invited cup guest is a non-stub club from an opening league whose window contains all cup dates and is free on all cup dates; guests are chosen by tier proximity (top flight first, then closest tier), distinct nation (the host's nation counts as already chosen), freshness and deterministic seeded order; no guest is from a mid-season league and no guest exceeds its club tie cap.",
       "tiers": [
         "A",
         "B"
@@ -83,7 +83,7 @@
     },
     {
       "id": "C-FRIEND-09",
-      "text": "No club whose league is mid-season at save creation has any season-1 friendly fixture (one-off, hosted cup or tour); every friendly pairs two clubs whose pre-season windows both contain the fixture date, so no in-season club is ever pulled into a friendly.",
+      "text": "Every friendly participant's league is listed in `save_meta.friendly_windows` and the fixture date lies inside that league's recorded window; no club whose league is mid-season plays any friendly in any season (one-off, hosted cup or tour).",
       "tiers": [
         "A",
         "B"
@@ -104,6 +104,26 @@
     {
       "id": "C-FRIEND-11",
       "text": "After catch-up and friendly minting, the save clock equals the earliest kickoff of any remaining unplayed fixture on or after the save epoch E, or E when none remains, and no unplayed fixture has a kickoff before the clock.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "friendlies",
+      "owner": "friendlies"
+    },
+    {
+      "id": "C-FRIEND-13",
+      "text": "Cup guest quality: for every hosted or tour cup, if at least `needed` distinct-nation top-flight clubs in opening leagues have windows covering all cup dates (excluding the host's nation when there is a host), the invited guests are top-flight with distinct nations; when top-flight clubs are not enough, no invited guest has a worse tier than the closest available tier needed to fill the field; no nation repeats while an eligible unchosen nation exists.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "friendlies",
+      "owner": "friendlies"
+    },
+    {
+      "id": "C-FRIEND-12",
+      "text": "For every Full-detail opening club, the number of one-off friendly fixtures it plays at home and the number it plays away differ by at most one.",
       "tiers": [
         "A",
         "B"

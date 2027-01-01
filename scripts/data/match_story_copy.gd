@@ -11,11 +11,11 @@ static func hook(entry: Dictionary) -> String:
 	var loser := str(facts.get("loser_name", away))
 	match tag:
 		"FINAL":
-			return "Cup final · one match decides the trophy"
+			return _knockout_hook("FINAL", entry)
 		"SEMI-FINAL":
-			return "Semi-final · a place in the final is at stake"
+			return _knockout_hook("SEMI-FINAL", entry)
 		"KNOCKOUT":
-			return "Knockout tie · no second chances"
+			return _knockout_hook("KNOCKOUT", entry)
 		"TITLE RACE":
 			return "%s vs %s · %d pt gap at the top" % [
 				str(facts.get("home_place", "")), str(facts.get("away_place", "")),
@@ -198,6 +198,66 @@ static func quiet_story(fx: Dictionary) -> String:
 	if hg > ag:
 		return "%s beat %s %d–%d." % [home, away, hg, ag]
 	return "%s beat %s %d–%d." % [away, home, ag, hg]
+
+
+static func _knockout_hook(tag: String, entry: Dictionary) -> String:
+	var tie := _entry_tie_legs(entry)
+	var leg := int(tie[0])
+	var legs := int(tie[1])
+	if legs >= 2 and leg >= 2:
+		match tag:
+			"FINAL":
+				return "Cup final second leg · decides the trophy"
+			"SEMI-FINAL":
+				return "Semi-final second leg · decides the finalist"
+			"KNOCKOUT":
+				return "Second leg · deciding leg of the tie"
+	if legs >= 2:
+		match tag:
+			"FINAL":
+				return "Cup final first leg · return leg to come"
+			"SEMI-FINAL":
+				return "Semi-final first leg · return leg to come"
+			"KNOCKOUT":
+				return "First leg · return leg still to come"
+	match tag:
+		"FINAL":
+			return "Cup final · one match decides the trophy"
+		"SEMI-FINAL":
+			return "Semi-final · a place in the final is at stake"
+		"KNOCKOUT":
+			return "Knockout tie · no second chances"
+	return ""
+
+
+static func _entry_tie_legs(entry: Dictionary) -> Array:
+	var facts: Dictionary = entry.get("facts", {})
+	var leg := -1
+	var legs := -1
+	if facts.has("leg"):
+		leg = int(facts.get("leg", 0))
+	if facts.has("legs"):
+		legs = int(facts.get("legs", 0))
+	var fx: Variant = entry.get("fixture", {})
+	if (leg < 0 or legs <= 0) and fx is Dictionary \
+			and not (fx as Dictionary).is_empty():
+		var fixture: Dictionary = fx
+		var cid := str(fixture.get("competition_id", ""))
+		var stage := str(fixture.get("stage", ""))
+		var raw_leg := int(fixture.get("leg", 0))
+		var rule := CompetitionRules.round_rule(cid, stage)
+		var rule_legs := int(rule.get("legs", 1))
+		if rule_legs <= 0:
+			rule_legs = 1
+		if leg < 0:
+			leg = raw_leg
+		if legs <= 0:
+			legs = maxi(rule_legs, maxi(raw_leg, 1))
+	if leg < 0:
+		leg = 0
+	if legs <= 0:
+		legs = 1
+	return [leg, legs]
 
 
 static func _ordinal(n: int) -> String:

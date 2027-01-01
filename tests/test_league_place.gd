@@ -402,7 +402,8 @@ func test_layouts_split_wide_and_tab_on_phones() -> void:
 		if str((raw as Dictionary).get("kind", "")) in ["button", "chip", "field"]:
 			assert_true(rect.size.y >= 44.0, "a phone door is under 44 px: %s" % str(raw))
 		if str((raw as Dictionary).get("kind", "")) == "chip":
-			assert_true(int((raw as Dictionary)["text_size"]) > 9, "a chip kept the 9 px label")
+			assert_true(UiTypography.size(StringName((raw as Dictionary)["text_size"])) > 9,
+				"a chip kept the 9 px label")
 	assert_eq(LeaguePlaceSheet.create_label(0), "CREATE SEASON")
 	assert_eq(str(_item(phone, LeagueBusy.CREATE)["label"]), "CREATE (1)")
 	assert_eq(LeaguePlaceSheet.sub_label(1), "1 SWAP · OPTIONAL")
@@ -446,8 +447,9 @@ func _assert_bands(items: Array, tag: String) -> Vector2i:
 		var rect: Rect2 = item["rect"]
 		var caption := kind == "caption"
 		var design := InterestBoard.CAPTION_H if caption else InterestBoard.NOTE_H
-		var font: Font = UiTheme.bold() if caption else UiTheme.medium()
-		var size := InterestBoard.CAPTION_SIZE if caption else InterestBoard.NOTE_SIZE
+		var role := InterestBoard.CAPTION_SIZE if caption else InterestBoard.NOTE_SIZE
+		var font: Font = UiTypography.font(role)
+		var size: int = UiTypography.size(role)
 		assert_almost_eq(rect.size.y, InterestBoard.band_h(design, font, size), 0.01,
 			"a %s band did not use its helper at %s" % [kind, tag])
 		var asc: float = font.get_ascent(size)

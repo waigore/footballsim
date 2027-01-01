@@ -1,9 +1,9 @@
 class_name InterestBoard
 extends Control
 
-const SEARCH_SIZE := 14
-const CAPTION_SIZE := 10
-const NOTE_SIZE := 11
+const SEARCH_SIZE := &"lead"
+const CAPTION_SIZE := &"caption"
+const NOTE_SIZE := &"label"
 const FIELD_RADIUS := 6
 const CAPTION_H := 20.0
 const NOTE_H := 22.0
@@ -60,16 +60,16 @@ func _layer(node_name: String) -> Control:
 	return layer
 
 
-static func band_h(design_h: float, font: Font, size: int) -> float:
+static func band_h(design_h: float, font: Font, size: Variant) -> float:
 	return maxf(design_h, ChromeRhythm.box_h(font, size) + ChromeRhythm.CLEAR)
 
 
 static func caption_h() -> float:
-	return band_h(CAPTION_H, UiTheme.bold(), CAPTION_SIZE)
+	return band_h(CAPTION_H, UiTypography.font(CAPTION_SIZE), CAPTION_SIZE)
 
 
 static func note_h() -> float:
-	return band_h(NOTE_H, UiTheme.medium(), NOTE_SIZE)
+	return band_h(NOTE_H, UiTypography.font(NOTE_SIZE), NOTE_SIZE)
 
 
 func settle(items: Array, live: bool) -> void:
@@ -119,7 +119,7 @@ func settle(items: Array, live: bool) -> void:
 				chip.visible = true
 				chip.position = rect.position
 				chip.size = rect.size
-				chip.show_text(str(item.get("label", "")), int(item.get("text_size", ChipPill.SIZE)))
+				chip.show_text(str(item.get("label", "")), item.get("text_size", ChipPill.SIZE))
 			"tick":
 				var tick := _tick(ticks)
 				ticks += 1
@@ -169,9 +169,8 @@ func _settle_fields(fields: int) -> void:
 
 func _caption_at(index: int, rect: Rect2, item: Dictionary) -> int:
 	var caption := BoardPool.leaf(_captions, _back, index, "Caption", CAPTION_SIZE, true, &"dim")
-	caption.add_theme_font_size_override("font_size",
-		ChromeDensity.read_size(CAPTION_SIZE))
-	var font := UiTheme.bold()
+	UiTypography.apply(caption, CAPTION_SIZE)
+	var font := UiTypography.font(CAPTION_SIZE)
 	var label := ChromeRhythm.fit(str(item.get("label", "")), font, CAPTION_SIZE, rect.size.x)
 	WikiText.fill(caption, label,
 		Vector2(rect.position.x,
@@ -183,9 +182,9 @@ func _caption_at(index: int, rect: Rect2, item: Dictionary) -> int:
 func _note_at(index: int, rect: Rect2, item: Dictionary) -> int:
 	var tone: StringName = item.get("tone", &"soft")
 	var note := BoardPool.leaf(_notes, _back, index, "Note", NOTE_SIZE, false, tone)
+	UiTypography.apply(note, NOTE_SIZE)
 	WikiText.fill_color(note, UiTheme.color(tone))
-	note.add_theme_font_size_override("font_size", ChromeDensity.read_size(NOTE_SIZE))
-	var font := UiTheme.medium()
+	var font := UiTypography.font(NOTE_SIZE)
 	var label := ChromeRhythm.fit(str(item.get("label", "")), font, NOTE_SIZE, rect.size.x)
 	WikiText.fill(note, label,
 		Vector2(rect.position.x,
@@ -267,13 +266,13 @@ func _field_at(index: int, rect: Rect2, value: String, live: bool,
 	label.position = Vector2(12.0, 0.0)
 	label.size = Vector2(maxf(rect.size.x - 24.0, 0.0), rect.size.y)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(SEARCH_SIZE))
+	UiTypography.apply(label, SEARCH_SIZE)
 	WikiText.fill_color(label,
 		UiTheme.color(&"text") if value != "" else UiTheme.color(&"dim"))
 	caret.visible = live
 	if live:
-		var px: int = ChromeDensity.read_size(SEARCH_SIZE)
-		var typed_w: float = UiTheme.bold().get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT,
-			-1, px).x
+		var px: int = UiTypography.size(SEARCH_SIZE)
+		var typed_w: float = UiTypography.font(SEARCH_SIZE).get_string_size(value,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		caret.position = Vector2(minf(12.0 + typed_w, maxf(rect.size.x - 8.0, 0.0)), 9.0)
 		caret.size = Vector2(2.0, maxf(rect.size.y - 18.0, 0.0))

@@ -2,8 +2,10 @@ class_name DateTooltip
 extends Control
 
 
+const ROLE := &"caption"
 const MAX_W := 360.0
 const EDGE := 8.0
+const BUBBLE_PAD := 5.0
 
 
 var _panel: Panel = null
@@ -22,8 +24,7 @@ func _init() -> void:
 	_label.name = "Label"
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label.add_theme_font_override("font", UiTheme.bold())
-	_label.add_theme_font_size_override("font_size", ChromeDensity.MIN_READ)
+	UiTypography.apply(_label, ROLE)
 	_label.add_theme_color_override("font_color", UiChrome.C_GOLD)
 	add_child(_label)
 	visible = false
@@ -35,42 +36,47 @@ func show_zone(zone: Dictionary, vp: Vector2) -> void:
 		visible = false
 		return
 	visible = true
-	var bold: Font = UiTheme.bold()
-	var size := ChromeDensity.MIN_READ
-	var w: float = bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x \
+	UiTypography.apply(_label, ROLE)
+	var font: Font = UiTypography.font(ROLE)
+	var size: int = UiTypography.size(ROLE)
+	var box_h: float = ChromeRhythm.box_h(font, ROLE)
+	var bubble_h: float = maxf(DateHints.BUBBLE_H, box_h + BUBBLE_PAD)
+	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x \
 		+ DateHints.PAD * 2.0
 	var rect: Rect2 = zone["rect"]
 	var x: float = clampf(rect.position.x, 4.0, maxf(vp.x - w - 4.0, 4.0))
 	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 	var y: float = rect.end.y + 2.0
-	if y + DateHints.BUBBLE_H > floor_y - 2.0:
-		y = rect.position.y - DateHints.BUBBLE_H - 3.0
-	y = clampf(y, 2.0, maxf(floor_y - DateHints.BUBBLE_H - 2.0, 2.0))
+	if y + bubble_h > floor_y - 2.0:
+		y = rect.position.y - bubble_h - 3.0
+	y = clampf(y, 2.0, maxf(floor_y - bubble_h - 2.0, 2.0))
 	_panel.position = Vector2(x, y)
-	_panel.size = Vector2(w, DateHints.BUBBLE_H)
+	_panel.size = Vector2(w, bubble_h)
 	_panel.add_theme_stylebox_override("panel", _bubble())
-	var font: Font = _label.get_theme_font("font")
-	var ascent: float = font.get_ascent(size)
+	var top: float = maxf((bubble_h - box_h) * 0.5, 0.0)
+	var text_w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_label.text = text
-	_label.position = Vector2(x + w * 0.5 - bold.get_string_size(text,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 0.5, y + 12.0 - ascent)
-	_label.size = Vector2(w, float(size) * 1.4)
+	_label.position = Vector2(x + w * 0.5 - text_w * 0.5, y + top)
+	_label.size = Vector2(maxf(w, 1.0), maxf(bubble_h - top - 2.0, 1.0))
 
 
 func show_text(text: String, anchor: Rect2, vp: Vector2, floor_y: float = -1.0) -> void:
 	if _panel == null or _label == null or text == "":
 		return
-	var bold: Font = UiTheme.bold()
-	var size := ChromeDensity.MIN_READ
+	UiTypography.apply(_label, ROLE)
+	var font: Font = UiTypography.font(ROLE)
+	var size: int = UiTypography.size(ROLE)
+	var box_h: float = ChromeRhythm.box_h(font, ROLE)
+	var bubble_h: float = maxf(DateHints.BUBBLE_H, box_h + BUBBLE_PAD)
 	var max_w := minf(MAX_W, maxf(vp.x - EDGE * 2.0, 1.0))
 	var inner := maxf(max_w - DateHints.PAD * 2.0, 1.0)
-	var natural: float = bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var natural: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var w: float = minf(natural + DateHints.PAD * 2.0, max_w)
-	var lines := wrap_lines(text, bold, inner, size)
-	var line_h: float = bold.get_height(size)
-	var h: float = DateHints.BUBBLE_H + float(maxi(lines.size(), 1) - 1) * line_h
+	var lines := wrap_lines(text, font, inner, size)
+	var line_h: float = box_h
+	var h: float = bubble_h + float(maxi(lines.size(), 1) - 1) * line_h
 	if floor_y < 0.0:
 		floor_y = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 	var x: float = clampf(anchor.position.x, EDGE, maxf(vp.x - w - EDGE, EDGE))
@@ -81,12 +87,12 @@ func show_text(text: String, anchor: Rect2, vp: Vector2, floor_y: float = -1.0) 
 	_panel.position = Vector2(x, y)
 	_panel.size = Vector2(w, h)
 	_panel.add_theme_stylebox_override("panel", _bubble())
-	var ascent: float = bold.get_ascent(size)
+	var top: float = maxf((bubble_h - box_h) * 0.5, 0.0)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label.text = text
-	_label.position = Vector2(x + DateHints.PAD, y + 12.0 - ascent)
-	_label.size = Vector2(maxf(w - DateHints.PAD * 2.0, 1.0), maxf(h - 3.0, 1.0))
+	_label.position = Vector2(x + DateHints.PAD, y + top)
+	_label.size = Vector2(maxf(w - DateHints.PAD * 2.0, 1.0), maxf(h - top - 2.0, 1.0))
 	visible = true
 
 

@@ -75,6 +75,7 @@ jobs:
               - 'scenes/**'
               - 'ui/**'
               - 'scripts/ui/**'
+              - 'scripts/debug/**'
               - 'assets/ui/**'
               - 'fonts/**'
             ux_tool:
@@ -98,6 +99,7 @@ jobs:
               - 'tools/constraints/**'
               - 'tools/arch/**'
               - 'tools/ui/make.py'
+              - 'data/typography_allowlist.json'
               - '.github/workflows/**'
             seed:
               - 'tools/seed/**'
@@ -207,6 +209,7 @@ jobs:
           python tools/lint/lint_sticky_heads.py --self-test
           python tools/lint/lint_scroll_pad.py --self-test
           python tools/lint/lint_bottom_band.py --self-test
+          python tools/lint/lint_typography.py --self-test
           python tools/constraints/run_constraints_lint.py --self-test
           python tools/ci/issue_close_guard.py --self-test
           python tools/ci/prune_remote_branches.py --self-test
@@ -249,8 +252,10 @@ jobs:
             git fetch --no-tags origin "${{ github.base_ref }}"
             run_bg pr-size python tools/lint/lint_pr_size.py --base "origin/${{ github.base_ref }}" --estimate
             run_bg dupes python tools/lint/lint_dupes.py --base "origin/${{ github.base_ref }}"
+            run_bg typography python tools/lint/lint_typography.py --base "origin/${{ github.base_ref }}"
           else
             BEFORE="${{ github.event.before }}"
+            run_bg typography python tools/lint/lint_typography.py
             if [ -z "${BEFORE}" ] || [ "${BEFORE}" = "0000000000000000000000000000000000000000" ]; then
               run_bg dupes python tools/lint/lint_dupes.py --base HEAD~1
             else
@@ -630,6 +635,25 @@ jobs:
             godot --path . --resolution 1600x900 \
               --script res://tools/shots/run.gd \
               -- --theme=ux_catalogue_shots --screens="${AFFECTED}" --audit-geometry
+
+      - name: Deterministic layout audit (phone portrait)
+        if: needs.changes.outputs.ui == 'true'
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          AFFECTED="$(python tools/ux_vlm/pr_gate.py \
+            --base "origin/${{ github.base_ref }}" \
+            --list-affected)"
+          if [ -z "${AFFECTED}" ]; then
+            echo "No gradeable screens — skip phone audit."
+            exit 0
+          fi
+          echo "Auditing phone portrait: ${AFFECTED}"
+          xvfb-run -a --server-args="-screen 0 1920x1080x24" \
+            godot --path . --resolution 1600x900 \
+              --script res://tools/shots/run.gd \
+              -- --theme=ux_catalogue_shots --screens="${AFFECTED}" \
+                --audit-only --audit-viewport=phone_portrait
 
       - name: Upload live captures
         if: always() && needs.changes.outputs.ui == 'true'

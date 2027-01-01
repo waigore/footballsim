@@ -2,6 +2,8 @@ class_name ProfileScenarioRuns
 extends RefCounted
 
 
+const WORLD_FLOORS := ["PL"]
+
 var host: ProfileScenario
 
 
@@ -28,9 +30,10 @@ func dispatch() -> void:
 			await live()
 
 
-func season(wanted: Array, epoch: String = "") -> LeagueSeason:
+func season(wanted: Array, epoch: String = "", world: bool = false) -> LeagueSeason:
+	var countries: Array = LeagueCup.countries() if world else []
 	var job := LeagueSeasonBoot.begin_create("Profile", "generated", "", host.seed_value, wanted,
-		false, [], false, false, epoch)
+		world, countries, world, world, epoch, [], world, [], world)
 	var started := Time.get_ticks_msec()
 	var worst := 0
 	var catch_peak := 0
@@ -56,16 +59,21 @@ func season(wanted: Array, epoch: String = "") -> LeagueSeason:
 		extra["catchup_queries"] = int(summary.get("queries", 0))
 		extra["catchup_memory_mb"] = snappedf(
 			float(maxi(catch_peak - maxi(catch_base, 0), 0)) / 1048576.0, 0.1)
+	var built := job.result as LeagueSeason
+	if world and built != null:
+		extra["competitions"] = (built.save.actives as Array).size()
+		extra["full"] = (built.save.full_actives() as Array).size()
+		extra["fast"] = (built.save.fast_competition_ids() as Array).size()
 	host.marker("create", "end", Time.get_ticks_msec() - started, extra)
-	return job.result as LeagueSeason
+	return built
 
 
 func all_leagues_create() -> void:
-	var wanted: Array = ActiveCompetitions.active_ids()
-	host.marker("active_ids", "begin", 0, {"competitions": wanted.size(),
+	var world: Array = ActiveCompetitions.active_ids()
+	host.marker("active_ids", "begin", 0, {"competitions": world.size(),
 		"epoch": host.profile_epoch})
 	var started := Time.get_ticks_msec()
-	var built := season(wanted, host.profile_epoch)
+	var built := season(WORLD_FLOORS, host.profile_epoch, true)
 	if built == null:
 		return
 	var summary := SeasonMidseasonCatchup.last_summary
@@ -80,7 +88,7 @@ func all_leagues_create() -> void:
 
 
 func busy_continue() -> void:
-	var built := season(ActiveCompetitions.active_ids())
+	var built := season(WORLD_FLOORS, "", true)
 	if built == null:
 		return
 	var walked := walk_to_busy(built)
@@ -99,12 +107,22 @@ func busy_continue() -> void:
 	while not job.finished():
 		var t0 := Time.get_ticks_usec()
 		job.step(LeagueBusyJob.BUDGET_USEC)
-		worst = maxi(worst, int(Time.get_ticks_usec() - t0) / 1000)
+		var spent := int(Time.get_ticks_usec() - t0) / 1000
+		worst = maxi(worst, spent)
 		slices += 1
 		if slices % 8 == 0:
 			await host.get_tree().process_frame
+	var result: Dictionary = job.result if job.result is Dictionary else {}
+	var played: Array = result.get("played", [])
+	var fast_played := 0
+	for raw in played:
+		var report: Dictionary = raw if raw is Dictionary else {}
+		var fx: Dictionary = report.get("fixture", {}) if report.get("fixture", {}) is Dictionary else {}
+		if int(fx.get("summary_only", 0)) == 1:
+			fast_played += 1
 	host.marker("continue", "end", Time.get_ticks_msec() - started, {
 		"date": walked, "slices": slices, "worst_slice_ms": worst,
+		"played": played.size(), "fast_played": fast_played,
 		"failed": job.failed})
 	built.close()
 

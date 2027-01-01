@@ -149,6 +149,12 @@ static func _bid_spec(item: Dictionary) -> Dictionary:
 		else UiTheme.color(&"dim"), "right_bold": true,
 		"pickable": live and bool(item.get("pickable", false)),
 		"selected": bool(item.get("selected", false))}
+	var rationale := str(item.get("rationale", ""))
+	if rationale != "":
+		style["sub_left"] = rationale
+		style["sub_size"] = 9
+		style["sub_left_ink"] = UiTheme.color(&"soft")
+		style["sub_wrap"] = true
 	if not live:
 		var shown_state := str(bid.get("state", "")).to_upper()
 		if shown_state != "":

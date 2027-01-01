@@ -476,7 +476,7 @@ func scoping(season) -> Dictionary:
 	for row in JobBootstrap.active_clubs(save):
 		job.append(str(row.get("competition_id", "")))
 	var lists: Array = []
-	for entry in MarketLists.submit_all_state("2026-07-01")["rows"]:
+	for entry in MarketListsSubmitAll.submit_all_state("2026-07-01")["rows"]:
 		lists.append(str(entry[1]))
 	var lineup: Array = []
 	for club_id in LineupSelection.begin_state()["ids"]:
@@ -537,13 +537,13 @@ func standings_ids(season, competition_id: String) -> Array:
 
 
 func rollover(season) -> Dictionary:
-	var hemisphere := SeasonHemisphere.finished_cycle(season)
+	var hemisphere := SeasonCycleState.finished_cycle(season)
 	if hemisphere == "":
 		return {"ok": false, "reason": "season_open"}
 	var played := SeasonHemisphereRollover.index_of(season.save, hemisphere)
 	var plan := {
 		"hemisphere": hemisphere,
-		"competitions": SeasonHemisphere.competitions(season, hemisphere),
+		"competitions": SeasonCycleState.competitions(season, hemisphere),
 		"played_index": played, "index": played + 1,
 		"played_label": SeasonHemisphereRollover.label_of(season.save, hemisphere),
 		"from_date": str(season.save.current_date()),

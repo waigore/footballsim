@@ -3,7 +3,7 @@
   "predicates": [
     {
       "id": "C-STORY-01",
-      "text": "At most one pre-match tag per competitive fixture, equal to the lexicographic-top qualifying pre-match signal, and every pre-match tag implies its recorded save fact.",
+      "text": "At most one pre-match tag per competitive fixture, equal to the lexicographic-top qualifying pre-match signal, every pre-match tag implies its recorded save fact, and knockout FINAL, SEMI-FINAL and KNOCKOUT entries record the fixture leg and round legs with leg-truthful headline hooks.",
       "tiers": ["A", "B"],
       "scope": "pre"
     },
@@ -46,7 +46,7 @@
     },
     {
       "id": "C-STORY-08",
-      "text": "An UPSET or GIANT-KILLING tag implies a recorded tier or reputation gap between the two clubs.",
+      "text": "An UPSET or GIANT-KILLING tag implies a recorded division-tier gap or reputation gap between the two clubs; a division-tier gap requires both clubs to have known positive tiers resolved from the domestic pyramid or a stored club tier above zero, with no missing-league fallback.",
       "tiers": ["A", "B"],
       "scope": "post"
     },

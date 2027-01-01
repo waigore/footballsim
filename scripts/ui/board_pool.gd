@@ -50,7 +50,7 @@ static func plate(fill: Color, radius: int, edge: Color, width: int = 1) -> Styl
 	return box
 
 
-static func leaf(pool: Array, parent: Node, index: int, node_name: String, px: int,
+static func leaf(pool: Array, parent: Node, index: int, node_name: String, px: Variant,
 		bold: bool, ink: StringName) -> Label:
 	while pool.size() <= index:
 		var label := WikiText.label(parent, "%s%d" % [node_name, pool.size()], px, bold,
@@ -73,7 +73,7 @@ static func league_badges(csv: String, uefa: String = "off") -> String:
 	return " + ".join(PackedStringArray(names)) if not names.is_empty() else "PL"
 
 
-static func chip(pool: Array, parent: Node, index: int, px: int, ink: StringName) -> Panel:
+static func chip(pool: Array, parent: Node, index: int, px: Variant, ink: StringName) -> Panel:
 	while pool.size() <= index:
 		var panel := Panel.new()
 		panel.name = "Chip%d" % pool.size()
@@ -118,7 +118,7 @@ static func pool(pool: Array, parent: Node, index: int, node_name: String,
 	return pool[index] as Panel
 
 
-static func texted(pool: Array, parent: Node, index: int, node_name: String, px: int,
+static func texted(pool: Array, parent: Node, index: int, node_name: String, px: Variant,
 		bold: bool, ink: StringName) -> Panel:
 	return pool(pool, parent, index, node_name, func(panel: Panel) -> void:
 		WikiText.label(panel, "Text", px, bold, UiTheme.color(ink)))
@@ -137,11 +137,13 @@ static func rule(pool: Array, parent: Node, index: int, node_name: String,
 
 
 static func centred(panel: Panel, node_name: String, value: String, ink: Color,
-		px: int) -> Label:
+		px: Variant) -> Label:
 	var label := panel.get_node(node_name) as Label
+	if px is StringName or px is String:
+		UiTypography.apply(label, StringName(px))
 	WikiText.fill_color(label, ink)
 	WikiText.center(label, value, panel.size.x * 0.5,
-		ChromeRhythm.row_baseline(panel.size.y, UiTheme.bold(), px))
+		ChromeRhythm.row_baseline(panel.size.y, label.get_theme_font("font"), px))
 	label.visible = true
 	return label
 

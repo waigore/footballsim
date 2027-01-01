@@ -87,7 +87,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var gutter := float(split["gutter"])
 	var note_h: float = InterestBoard.note_h()
 	items.append({"id": "", "kind": "note",
-		"label": LeagueColumns.fit_name(AGENCY, UiTheme.medium(), InterestBoard.NOTE_SIZE, usable),
+		"label": LeagueColumns.fit_name(AGENCY, UiTypography.font(InterestBoard.NOTE_SIZE), InterestBoard.NOTE_SIZE, usable),
 		"rect": Rect2(ResponsiveGrid.MARGIN, HEADER + 2.0, usable, note_h)})
 	var content_top: float = HEADER + note_h + 12.0
 	if int(split["cols"]) >= 2:
