@@ -89,6 +89,17 @@ static func archive_players(season: LeagueSeason, comps: Array, played_index: in
 	return binds.size()
 
 
+static func clear_match_events(competition_ids: Array) -> void:
+	if competition_ids.is_empty():
+		return
+	var binds: Array = []
+	for cid in competition_ids:
+		binds.append([str(cid)])
+	PLDatabase.update_many(
+		"DELETE FROM match_event WHERE fixture_id IN (SELECT id FROM league_fixture "
+		+ "WHERE competition_id = ?);", binds)
+
+
 static func clear_live(season: LeagueSeason) -> bool:
 	if season == null or season.save == null or not season.save.ensure_open():
 		return false

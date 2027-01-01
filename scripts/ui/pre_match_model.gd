@@ -44,7 +44,7 @@ static func build(home_id: String, away_id: String, fixture: Dictionary,
 		home_pos, away_pos, home_form, away_form)
 	var date := str(fixture.get("kickoff", ""))
 	var watch_id := str(season.watching_fixture) if season != null else ""
-	return {
+	var built := {
 		"home": home, "away": away,
 		"home_xi": home_xi, "away_xi": away_xi,
 		"home_formation": home_formation, "away_formation": away_formation,
@@ -78,6 +78,18 @@ static func build(home_id: String, away_id: String, fixture: Dictionary,
 		"back": "BACK",
 		"narrative": narrative,
 	}
+	if season != null and season.record != null:
+		built["followed_clubs"] = _followed_clubs(season)
+		built["starred_players"] = _starred_players(season)
+	return built
+
+
+static func _followed_clubs(season: LeagueSeason) -> Array:
+	return season.record.interest.interests()
+
+
+static func _starred_players(season: LeagueSeason) -> Array:
+	return season.record.player_interest.list()
 
 
 static func _copy(home_id: String, away_id: String, home: Dictionary, away: Dictionary,

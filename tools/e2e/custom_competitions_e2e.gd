@@ -295,7 +295,10 @@ func _simulate_and_rollover(sunday: Dictionary, city: Dictionary) -> void:
 		relegated.append(str((top[i] as Dictionary)["club_id"]))
 	var result := SeasonRollover.apply(season)
 	_expect(bool(result.get("ok", false)), "the rollover refused: %s" % str(result))
-	_expect(season.save.season_index() == 1, "the rollover did not reach Season 2")
+	var hemisphere := str(result.get("hemisphere", ""))
+	var rolled_index: int = SeasonHemisphereRollover.index_of(season.save, hemisphere) \
+		if hemisphere != "" else season.save.season_index()
+	_expect(rolled_index == 1, "the rollover did not reach Season 2")
 	for club_id in promoted:
 		_expect(LeaguePyramid.competition_of(str(club_id)) == "NL",
 			"%s did not promote into the National League" % str(club_id))
