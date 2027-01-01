@@ -204,7 +204,7 @@ func _show_drawer(vp: Vector2, panel: LeaguePanel, active_pose: String) -> void:
 		icon.modulate = UiTheme.color(&"gold") if on else UiTheme.color(&"soft")
 		var label: Label = row["label"]
 		var badge: Label = row["badge"]
-		var badge_text: String = LeagueNewsBadge.text(panel.news_unread) \
+		var badge_text: String = LeagueNewsFilters.text(panel.news_unread) \
 			if str(item["id"]) == "nav:news" else ""
 		label.position = Vector2(50.0, 0.0)
 		label.size = Vector2(maxf(r.size.x - (58.0 if badge_text == "" else 98.0), 0.0),

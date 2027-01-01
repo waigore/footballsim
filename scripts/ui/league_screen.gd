@@ -204,7 +204,7 @@ func current_view() -> Dictionary:
 func refresh() -> void:
 	if pages != null:
 		pages.refresh()
-	LeagueNewsBadge.apply(self)
+	LeagueNewsFilters.apply(self)
 	if mode != MODE_NEWS_HUB and mode != MODE_NEWS_ARTICLE:
 		return
 	var stack: Array = [self]

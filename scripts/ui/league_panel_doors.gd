@@ -4,7 +4,7 @@ extends RefCounted
 
 static var ROUTES := {
 	"panel": func(screen: Object, _rest: String) -> bool:
-		LeagueNewsBadge.sync(screen)
+		LeagueNewsFilters.sync(screen)
 		screen.panel.open()
 		screen.overlay.queue_redraw()
 		return true,

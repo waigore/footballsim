@@ -418,10 +418,10 @@ func test_the_hub_picker_closes_on_back_and_picks_an_entity() -> void:
 
 
 func test_the_badge_counts_and_caps() -> void:
-	assert_eq(LeagueNewsBadge.text(0), "", "zero unread should stay hidden")
-	assert_eq(LeagueNewsBadge.text(5), "5", "the badge count was wrong")
-	assert_eq(LeagueNewsBadge.text(99), "99", "the badge top count was wrong")
-	assert_eq(LeagueNewsBadge.text(100), "99+", "the badge did not cap at 99+")
+	assert_eq(LeagueNewsFilters.text(0), "", "zero unread should stay hidden")
+	assert_eq(LeagueNewsFilters.text(5), "5", "the badge count was wrong")
+	assert_eq(LeagueNewsFilters.text(99), "99", "the badge top count was wrong")
+	assert_eq(LeagueNewsFilters.text(100), "99+", "the badge did not cap at 99+")
 
 
 func test_the_continue_on_hub_marks_followed_alerts_read() -> void:

@@ -772,7 +772,6 @@ screens:
   - scripts/ui/league_news_hub_sheet.gd
   - scripts/ui/league_news_hub_view.gd
   - scripts/ui/league_news_filters.gd
-  - scripts/ui/league_news_badge.gd
   - scripts/ui/league_news_doors.gd
   - scripts/ui/news/news_board.gd
   - scripts/ui/league_board_sheet.gd

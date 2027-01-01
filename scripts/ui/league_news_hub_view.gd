@@ -37,7 +37,7 @@ static func build(screen: Object, state: Object, season: Object = null) -> Dicti
 	var follows := bool(page.get("follows", false))
 	if screen != null:
 		(screen.get("state") as LeagueUiState).news_unread = unread
-		LeagueNewsBadge.apply(screen)
+		LeagueNewsFilters.apply(screen)
 	var empty: bool = count == 0
 	var empty_note := ""
 	var empty_button := ""

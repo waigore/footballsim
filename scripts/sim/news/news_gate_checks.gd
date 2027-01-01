@@ -95,8 +95,8 @@ static func read() -> Array:
 			or not _contains("res://scripts/ui/league_nav_stack.gd", "\"news_article_id\""):
 		found.append(NewsConstraints.breach(NewsConstraints.ID_READ,
 			"the nav stack does not restore the news filter"))
-	if not _contains("res://scripts/ui/league_news_badge.gd", "const CAP := 99") \
-			or not _contains("res://scripts/ui/league_news_badge.gd", "\"99+\""):
+	if not _contains("res://scripts/ui/league_news_filters.gd", "const CAP := 99") \
+			or not _contains("res://scripts/ui/league_news_filters.gd", "\"99+\""):
 		found.append(NewsConstraints.breach(NewsConstraints.ID_READ,
 			"the drawer badge does not cap at 99+"))
 	return found

@@ -50,7 +50,7 @@ static func open_article(screen: Object, rest: String) -> bool:
 	var save: LeagueSave = _save(screen)
 	if save != null:
 		NewsQuery.mark_viewed(save, article_id)
-	LeagueNewsBadge.sync(screen)
+	LeagueNewsFilters.sync(screen)
 	LeagueDoors.go(screen, LeagueScreen.MODE_NEWS_ARTICLE)
 	screen.refresh()
 	return true

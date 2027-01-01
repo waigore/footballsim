@@ -14,7 +14,7 @@ static func build(screen: Object, state: Object, season: Object = null) -> Dicti
 	if save != null:
 		ui.news_unread = NewsQuery.unread_followed_count(save)
 	if screen != null:
-		LeagueNewsBadge.apply(screen)
+		LeagueNewsFilters.apply(screen)
 	if article.is_empty():
 		return {"missing": true, "article": {}, "copy": {}, "entities": [], "saga": [],
 			"related": [], "actions": [], "touch": touch, "date": "", "caption": ""}
