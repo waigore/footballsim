@@ -1449,6 +1449,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 				var id := str(token).strip_edges()
 				if id != "":
 					want[id] = true
+		if audit_diff_local and audit_baseline == "":
+			audit_baseline = UiRobotAudit.KNOWN_FINDINGS_PATH
 
 	func _needed(screen_id: String) -> bool:
 		return want.is_empty() or want.has(screen_id)

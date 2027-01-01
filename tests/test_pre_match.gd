@@ -185,6 +185,20 @@ func test_a_league_briefing_reads_the_fixture_and_the_season() -> void:
 	assert_true(str((view["home_quote"] as Dictionary).get("line", "")) != "", "no home quote")
 	assert_true(str((view["news"] as Dictionary).get("line", "")) != "", "no desk blurb")
 	assert_true(str(view["home_captain"]) != "", "no captain was marked")
+func test_a_briefing_with_unset_interest_stores_reads_empty_lists() -> void:
+	var fx := _fixture()
+	var record: LeagueRecord = season.record
+	var interest: LeagueInterest = record.interest
+	var player_interest: LeaguePlayerInterest = record.player_interest
+	record.interest = null
+	record.player_interest = null
+	var view := PreMatchModel.build(str(fx["home_club_id"]), str(fx["away_club_id"]), fx, season)
+	record.interest = interest
+	record.player_interest = player_interest
+	assert_eq((view.get("followed_clubs", []) as Array).size(), 0,
+		"a briefing without an interest store followed a club")
+	assert_eq((view.get("starred_players", []) as Array).size(), 0,
+		"a briefing without a player store starred a player")
 func test_a_single_match_briefing_says_kick_off_and_has_no_absences() -> void:
 	var view := PreMatchModel.build("ENG-MUN1", "ENG-MCI1", {}, null)
 	assert_eq(str(view["kick"]), "KICK OFF", "a single match does not say KICK OFF")

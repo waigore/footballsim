@@ -41,6 +41,8 @@ func test_a_new_season_opens_on_the_first_matchday() -> void:
 		"the clock does not start on the opening day")
 	assert_true(str(state["date"]) < "2026-08-15",
 		"the clock did not open on the pre-season window")
+	assert_eq(season._next_date(str(state["date"])), FixtureCalendar.add_days(str(state["date"]), 1),
+		"the clock stopped while the round robin was still open")
 
 
 func _advance_to_league_start() -> void:
@@ -305,6 +307,12 @@ func test_the_season_walks_to_a_complete_round_robin() -> void:
 		assert_eq(int(row["home_lost"]) + int(row["away_lost"]), int(row["lost"]),
 			"%s lost a defeat in the side split" % row["club_id"])
 	assert_eq(played, 760, "the table does not hold two appearances per fixture")
+
+
+func test_the_clock_stops_once_the_round_robin_is_complete() -> void:
+	assert_eq(season.record.fixtures.unplayed(), 0, "the season still has fixtures to play")
+	assert_eq(season._next_date(str(season.save.current_date())), "",
+		"the clock planned another day after the last fixture")
 
 func test_the_podium_reads_the_saved_rules() -> void:
 	var summary: Dictionary = season.summary()
