@@ -31,7 +31,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeasonReport.create("Availability Season", "generated", "fixture_days", SEED)
+	season = TestWorldCache.open("Availability Season", "generated", "fixture_days", SEED)
 
 func after_all() -> void:
 	if season != null:
