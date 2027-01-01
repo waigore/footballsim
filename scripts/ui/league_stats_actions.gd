@@ -3,8 +3,10 @@ extends RefCounted
 
 const ACTION_AUTHORITY := {
 	"statjump:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"statscard:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
 	"statscycle:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
 	"statsfamily:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"statskind:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
 	"statsleague:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
 	"statsmetric:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
 	"statsmonth:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
@@ -17,7 +19,6 @@ const ACTION_AUTHORITY := {
 	"statstab:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
 	"statsteam": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
 }
-
 
 
 const POSITION_GROUPS := ["", "GK", "CB", "FB", "PIVOT", "WING", "CAM", "ST"]
@@ -70,6 +71,14 @@ static var ROUTES := {
 
 static func press(screen: Object, id: String) -> bool:
 	return DoorRoutes.press(ROUTES, screen, id)
+
+
+static func _commit(screen: Object, filters: Dictionary) -> bool:
+	filters["focus"] = {}
+	filters["focus_scroll"] = false
+	LeagueUiState.stats_project(filters)
+	screen.refresh()
+	return true
 
 
 static func leave_to_wiki(screen: Object) -> void:
@@ -150,11 +159,7 @@ static func _view_all(screen: Object, card_id: String) -> bool:
 	target["sort_desc"] = true
 	target["page"] = 0
 	filters["query"] = ""
-	filters["focus"] = {}
-	filters["focus_scroll"] = false
-	LeagueUiState.stats_project(filters)
-	screen.refresh()
-	return true
+	return _commit(screen, filters)
 
 
 static func _family(screen: Object, family: String) -> bool:
@@ -210,10 +215,7 @@ static func _apply_metric(screen: Object, kind: String, family: String,
 	state["scope"] = scope
 	state["scope_id"] = _first_scope_id(scope)
 	state["page"] = 0
-	filters["focus"] = {}
-	filters["focus_scroll"] = false
-	LeagueUiState.stats_project(filters)
-	screen.refresh()
+	_commit(screen, filters)
 
 
 static func _scope(screen: Object, scope: String) -> bool:
@@ -247,11 +249,7 @@ static func _cycle(screen: Object, delta: int) -> bool:
 		at = (at + delta + ids.size()) % ids.size()
 	state["scope_id"] = str(ids[at])
 	state["page"] = 0
-	filters["focus"] = {}
-	filters["focus_scroll"] = false
-	LeagueUiState.stats_project(filters)
-	screen.refresh()
-	return true
+	return _commit(screen, filters)
 
 
 static func _position(screen: Object, group: String) -> bool:
@@ -264,11 +262,7 @@ static func _position(screen: Object, group: String) -> bool:
 	var state := _active_state(filters)
 	state["position"] = pos
 	state["page"] = 0
-	filters["focus"] = {}
-	filters["focus_scroll"] = false
-	LeagueUiState.stats_project(filters)
-	screen.refresh()
-	return true
+	return _commit(screen, filters)
 
 
 static func _sort(screen: Object) -> bool:
@@ -278,11 +272,7 @@ static func _sort(screen: Object) -> bool:
 	var state := _active_state(filters)
 	state["sort_desc"] = not bool(state.get("sort_desc", true))
 	state["page"] = 0
-	filters["focus"] = {}
-	filters["focus_scroll"] = false
-	LeagueUiState.stats_project(filters)
-	screen.refresh()
-	return true
+	return _commit(screen, filters)
 
 
 static func _page(screen: Object, delta: int) -> bool:
