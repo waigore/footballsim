@@ -48,9 +48,8 @@ tree and per-tie `WATCH` remain.
 - Training, live data, seed refresh, amateur drops: Season Out.
 - Licensed: 28 nations. Portuguese tier 3, Belgian national,
   Scottish tier-5 (Highland/Lowland), Gamma Ethniki, ČFL/MSFL and
-  Regionalliga are cup stubs; Scotland, Czechia, Austria, Sweden, Denmark,
-  Switzerland lack a Super Cup. Norway `#1907`, Poland `#1902`, Sweden `#2364`,
-  Denmark `#2356`, Switzerland `#2555`, Israel `#2564`. Club WC: Out.
+  Regionalliga are cup stubs; Scotland, Czechia, Austria, Norway, Sweden,
+  Denmark and Switzerland lack a Super Cup. Club WC: Out.
 - UEFA FFP, Super Cup, live FX: Finances/Transfers/UEFA Out.
 - Cup replays, qualifying, away goals, geography: Cups Out.
 - Concussion subs, injury stoppage, retakes; HUD: Out.
