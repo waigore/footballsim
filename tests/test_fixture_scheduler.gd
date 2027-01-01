@@ -63,6 +63,16 @@ func _row(fixture_id: String) -> Dictionary:
 	return PLDatabase.row("SELECT * FROM league_fixture WHERE id = ?;", [fixture_id])
 
 
+func test_playable_keeps_free_pending_league_fixtures() -> void:
+	var season = _season(SNAP_REAL)
+	var rows := PLDatabase.rows(
+		"SELECT * FROM league_fixture WHERE status <> 'played' AND stage = '' "
+		+ "ORDER BY kickoff, id LIMIT 2;")
+	assert_eq(rows.size(), 2, "the snapshot has no pending league fixtures to schedule")
+	var kept := FixtureScheduler.playable(season.save, rows)
+	assert_eq(kept.size(), 2, "playable dropped free pending league fixtures")
+
+
 func test_the_real_calendar_boots_without_a_double_booking() -> void:
 	var season = _season(SNAP_REAL)
 	assert_eq(_clashes().size(), 0, "the real save booted with a club booked twice")
