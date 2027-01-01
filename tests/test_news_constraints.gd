@@ -136,6 +136,26 @@ func test_the_store_oracle_catches_each_plant() -> void:
 		[str(row.get("facts_json", "{}")), id])
 	assert_true(bool(NewsConstraints.scan("store").get("ok", false)), "restoring did not clear")
 	PLDatabase.execute(
+		"INSERT INTO news_article (season_index, date, category, kind, importance, seed, "
+		+ "facts_json, visual_kind, viewed, dedupe_key) VALUES (0, '2026-09-30', "
+		+ "'transfers', 'rumour', 20, 0, '{}', 'transfer', 0, '');")
+	assert_true(_breached(NewsConstraints.scan("store"), "C-NHUB-01"),
+		"an empty dedupe key passed")
+	PLDatabase.execute("DELETE FROM news_article WHERE dedupe_key = '';")
+	PLDatabase.execute("UPDATE news_article SET visual_kind = 'bogus' WHERE id = ?;", [id])
+	assert_true(_breached(NewsConstraints.scan("store"), "C-NHUB-01"),
+		"a bad visual kind passed")
+	PLDatabase.execute("UPDATE news_article SET visual_kind = 'transfer' WHERE id = ?;", [id])
+	PLDatabase.execute("UPDATE news_article SET facts_json = '[]' WHERE id = ?;", [id])
+	assert_true(_breached(NewsConstraints.scan("store"), "C-NHUB-01"),
+		"non-object facts passed")
+	PLDatabase.execute("UPDATE news_article SET facts_json = ? WHERE id = ?;",
+		[str(row.get("facts_json", "{}")), id])
+	PLDatabase.execute("UPDATE news_article SET viewed = 2 WHERE id = ?;", [id])
+	assert_true(_breached(NewsConstraints.scan("store"), "C-NHUB-02"),
+		"a bad viewed flag passed the store oracle")
+	PLDatabase.execute("UPDATE news_article SET viewed = 0 WHERE id = ?;", [id])
+	PLDatabase.execute(
 		"INSERT INTO news_article_entity (article_id, entity_kind, entity_id) "
 		+ "VALUES (999999, 'club', 'C-X');")
 	assert_true(_breached(NewsConstraints.scan("store"), "C-NHUB-02"),
@@ -367,6 +387,9 @@ func test_the_gate_oracle_catches_each_plant() -> void:
 		"auto advance left the news stop off the Following lens")
 	assert_true(_breached(NewsConstraints.scan("gate", {"stop": "news", "badge": 0}), "C-NHUB-09"),
 		"a bad drawer badge passed")
+	assert_true(_breached(NewsConstraints.scan("gate",
+		{"stop": "news", "badge": 1, "badge_label": "9"}), "C-NHUB-09"),
+		"a bad drawer badge label passed")
 	NewsQuery.mark_followed_viewed(save, date)
 	assert_true(bool(NewsConstraints.scan("gate", {"continue_cleared": true, "stop": "",
 		"badge": 0, "badge_label": ""}).get("ok", false)), "the clean CONTINUE gate failed")
@@ -395,3 +418,42 @@ func test_the_gate_oracle_catches_each_plant() -> void:
 	PLDatabase.execute("UPDATE news_article SET viewed = 0 WHERE id = ?;", [id])
 	assert_true(_breached(NewsConstraints.scan("gate", {"stop": ""}), "C-NHUB-08"),
 		"a followable unread story disappeared from the stop")
+	var backwards: Dictionary = before.duplicate(true)
+	backwards[id] = (backwards[id] as Dictionary).duplicate(true)
+	backwards[id]["viewed"] = 1
+	var reverted: Dictionary = after.duplicate(true)
+	reverted[id] = (reverted[id] as Dictionary).duplicate(true)
+	reverted[id]["viewed"] = 0
+	assert_true(_breached(NewsConstraints.scan("gate", {"stop": "", "badge": 0, "badge_label": "",
+		"before": backwards, "after": reverted}), "C-NHUB-09"),
+		"a viewed flag that reverted passed")
+
+
+func test_the_copy_oracle_catches_crafted_saga_shapes() -> void:
+	var rows: Array = []
+	for i in range(NewsQuery.SAGA_LIMIT + 1):
+		rows.append({"id": i + 1, "date": "2026-01-01", "kind": "signed",
+			"saga_key": "war|limit"})
+	var groups := NewsConstraintCopy._saga_groups(rows)
+	assert_eq((groups["war|limit"] as Array).size(), NewsQuery.SAGA_LIMIT,
+		"the saga group did not cap at the limit")
+	var article := {"id": 1, "category": "transfers", "saga_key": "war|shape",
+		"kind": "signed", "date": "2026-01-05", "seed": 7, "facts_json": "{}"}
+	var early := {"id": 2, "category": "transfers", "saga_key": "war|shape",
+		"kind": "signed", "date": "2026-01-01", "facts_json": "{}"}
+	var late := {"id": 3, "category": "transfers", "saga_key": "war|shape",
+		"kind": "signed", "date": "2026-01-03", "facts_json": "{}"}
+	var latest := {"id": 4, "category": "transfers", "saga_key": "war|shape",
+		"kind": "signed", "date": "2026-01-04", "facts_json": "{}"}
+	var single := NewsConstraintCopy._copy_saga(article, [early], 1)
+	assert_true(_breached({"breaches": single}, "C-NHUB-07"),
+		"a single-stage saga with a timeline passed")
+	var short := NewsConstraintCopy._copy_saga(article, [early, late, latest], 1)
+	assert_true(_breached({"breaches": short}, "C-NHUB-07"),
+		"a truncated saga timeline passed")
+	var reversed := NewsConstraintCopy._copy_saga(article, [article, late], 1)
+	assert_true(_breached({"breaches": reversed}, "C-NHUB-07"),
+		"an out-of-order saga stage passed")
+	var drifted := NewsConstraintCopy._copy_saga(article, [article, late], 5)
+	assert_true(_breached({"breaches": drifted}, "C-NHUB-07"),
+		"a drifted current flag passed")

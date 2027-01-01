@@ -161,6 +161,8 @@ static func _meta(ctx: Dictionary) -> Dictionary:
 	var season: LeagueSeason = ctx["season"]
 	var save := season.save
 	season.rng.seed = int(ctx["seed"])
+	save.put_meta(CompetitionDetail.WORLD_MARK,
+		"on" if bool(ctx.get("world", false)) else "off")
 	save.put_meta("cups", "on" if bool(ctx["cups"]) else "off")
 	save.put_meta("cups_off", ",".join(PackedStringArray(_off_countries(ctx["countries"]))))
 	save.put_meta("uefa", "on" if bool(ctx["uefa"]) else "off")

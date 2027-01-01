@@ -11,6 +11,8 @@ paths = [
   "scripts/sim/match_engine/**",
   "scripts/sim/attrs/**",
   "tools/e2e/e2e_smoke.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
 ]
 
 [[e2e]]
@@ -23,6 +25,8 @@ paths = [
   "scripts/data/**",
   "data/**",
   "tools/e2e/all_leagues.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
 ]
 
 [[e2e]]
@@ -38,6 +42,8 @@ paths = [
   "assets/ui/**",
   "fonts/**",
   "tools/e2e/ui_playtest.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
   "tools/e2e/ui_robot/**",
 ]
 
@@ -52,6 +58,8 @@ paths = [
   "scripts/ui/*news*",
   "scripts/ui/news/**",
   "tools/e2e/toi_august.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
 ]
 
 [[e2e]]
@@ -65,6 +73,8 @@ paths = [
   "scripts/ui/custom_club*",
   "tools/custom_club/**",
   "tools/e2e/custom_clubs_e2e.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
 ]
 
 [[e2e]]
@@ -78,4 +88,6 @@ paths = [
   "scripts/sim/league/league_season_boot*",
   "scripts/ui/custom_comp*",
   "tools/e2e/custom_competitions_e2e.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
 ]

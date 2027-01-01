@@ -68,6 +68,8 @@ static func open(slug_or_path: String) -> LeagueSave:
 	if version != SCHEMA_VERSION:
 		LeagueSaveSchema.migrate()
 		if version < SCHEMA_VERSION:
+			if version < 29:
+				save.put_meta(CompetitionDetail.DETAIL_MODEL, "legacy")
 			save.put_meta("db_version", str(SCHEMA_VERSION))
 	var loaded := LeagueSaveSchema.active_details()
 	save.actives = LeagueSaveSchema.valid(loaded["actives"])
@@ -162,6 +164,17 @@ func current_date() -> String:
 
 func set_date(value: String) -> bool:
 	return put_meta("current_date", value)
+
+
+func detail_of(competition_id: String) -> String:
+	var key := str(competition_id)
+	if detail_by.has(key):
+		return DETAIL_FAST if str(detail_by[key]) == DETAIL_FAST else DETAIL_FULL
+	return CompetitionDetail.detail_of(self, key)
+
+
+func is_world() -> bool:
+	return CompetitionDetail.is_world(self)
 
 
 func competition_ids() -> Array:

@@ -19,8 +19,8 @@ const WALL_BUDGET_SEC := 900.0
 const MAX_STEPS := 400
 
 var started := 0
-var save_dir := ""
-var cache_dir := ""
+var scratch: E2EScratch = null
+var gate: E2ERuntimeGate = null
 var failed := false
 var asked: Array = []
 var short_kept := 6
@@ -82,14 +82,10 @@ class Driver:
 
 func _init() -> void:
 	started = Time.get_ticks_msec()
-	save_dir = "user://toi_august_saves_%d" % OS.get_process_id()
-	cache_dir = "user://toi_august_cache_%d" % OS.get_process_id()
-	DirAccess.make_dir_recursive_absolute(save_dir)
-	DirAccess.make_dir_recursive_absolute(cache_dir)
-	LeagueSave.dir = save_dir
-	PLDatabase.cache_dir = cache_dir
-	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	gate = E2ERuntimeGate.new()
+	gate.attach("toi-august")
+	scratch = E2EScratch.new()
+	scratch.setup("toi-august", false, false)
 
 	var season := LeagueSeason.create("ToI August", "generated", "", SEED, COMPETITIONS,
 		false, [], false, false)
@@ -218,9 +214,10 @@ func _init() -> void:
 	print("TOI OK start=%s end=%s horizon=%s steps=%d news_stops=%d news_continues=%d watches=%d roundups=%d followed=%s wall=%.1fs" % [
 		start, end, horizon, steps, news_stops, news_continues, watches, roundups,
 		",".join(PackedStringArray(followed)), wall])
+	var clean := gate.check("august_closed")
 	_close(season)
 	_remove_scratch()
-	quit(0)
+	quit(0 if clean else 1)
 
 
 func _on_match(_home: String, _away: String, fixture_id: String) -> void:
@@ -282,11 +279,5 @@ func _fail(reason: String) -> void:
 
 func _remove_scratch() -> void:
 	LeagueSave.close()
-	PLDatabase.reset()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
-	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
-	for folder in [save_dir, cache_dir]:
-		if not DirAccess.dir_exists_absolute(folder):
-			continue
-		for name in DirAccess.get_files_at(folder):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(folder.path_join(name)))
+	scratch.cleanup()
+	gate.detach()

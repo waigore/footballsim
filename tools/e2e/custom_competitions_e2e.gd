@@ -19,12 +19,15 @@ const WALL_BUDGET_SEC := 900.0
 
 var started := 0
 var failed := false
-var folders: Array = []
+var scratch: E2EScratch = null
+var gate: E2ERuntimeGate = null
 var screen: Control = null
 
 
 func _initialize() -> void:
 	started = Time.get_ticks_msec()
+	gate = E2ERuntimeGate.new()
+	gate.attach("custom-competitions")
 	_drive.call_deferred()
 
 
@@ -56,20 +59,8 @@ func _drive() -> void:
 
 
 func _scratch() -> void:
-	var pid := OS.get_process_id()
-	var save_dir := "user://custom_competitions_e2e_saves_%d" % pid
-	var cache_dir := "user://custom_competitions_e2e_cache_%d" % pid
-	var comp_dir := "user://custom_competitions_e2e_comps_%d" % pid
-	var club_dir := "user://custom_competitions_e2e_clubs_%d" % pid
-	for folder in [save_dir, cache_dir, comp_dir, club_dir]:
-		DirAccess.make_dir_recursive_absolute(folder)
-		folders.append(folder)
-	LeagueSave.dir = save_dir
-	PLDatabase.cache_dir = cache_dir
-	CustomCompetitionStore.dir = comp_dir
-	CustomClubStore.dir = club_dir
-	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	scratch = E2EScratch.new()
+	scratch.setup("custom-competitions")
 
 
 func _write_club(doc: Variant) -> Dictionary:
@@ -408,15 +399,10 @@ func _finish() -> void:
 	if screen != null and screen.season != null:
 		screen.season.close()
 	LeagueSaveBoot.close()
-	PLDatabase.reset()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
-	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
-	CustomCompetitionStore.dir = CustomCompetitionStore.DEFAULT_DIR
-	CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
-	for folder in folders:
-		for name in DirAccess.get_files_at(folder):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(folder.path_join(name)))
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(folder))
+	var clean := gate.check("finished")
+	scratch.cleanup()
+	gate.detach()
+	failed = failed or not clean
 	print("CUSTOM_COMPETITIONS_E2E %s wall=%.1fs" % ["FAIL" if failed else "OK",
 		float(Time.get_ticks_msec() - started) / 1000.0])
 	quit(1 if failed else 0)
