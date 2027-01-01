@@ -231,4 +231,9 @@ static func _skip_band_node(node: Control) -> bool:
 	var nm := str(node.name)
 	if nm == "Rows" or nm == "Heads":
 		return true
-	return UiRobotAuditGeom.is_scroll_body(node)
+	var cur: Node = node
+	while cur != null:
+		if cur is Control and UiRobotAuditGeom.is_scroll_body(cur):
+			return true
+		cur = cur.get_parent()
+	return false
