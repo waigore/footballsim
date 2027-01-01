@@ -5,7 +5,8 @@ const SCROLL_STEP_RATIO := 0.75
 const STOP_EPS := 0.5
 
 
-static func sweep(screen_id: String, root_control: Control, audit_fn: Callable) -> Array:
+static func sweep(screen_id: String, root_control: Control, audit_fn: Callable,
+		capture_fn: Callable = Callable()) -> Array:
 	var out: Array = []
 	if root_control == null:
 		return out
@@ -36,6 +37,8 @@ static func sweep(screen_id: String, root_control: Control, audit_fn: Callable) 
 			if not audit_fn.is_valid():
 				continue
 			var findings: Array = audit_fn.call()
+			if capture_fn.is_valid():
+				capture_fn.call(findings)
 			for f in findings:
 				if not (f is Dictionary):
 					continue
