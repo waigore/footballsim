@@ -160,7 +160,7 @@ func _tab_label_h() -> float:
 	var px: int = _tab_label.get_theme_font_size(&"font_size")
 	if font == null or px <= 0:
 		return 0.0
-	return font.get_ascent(px) + font.get_descent(px)
+	return WikiText.ascent(_tab_label, px) + font.get_descent(px)
 
 
 func _show_drawer(vp: Vector2, panel: LeaguePanel, active_pose: String) -> void:

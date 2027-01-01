@@ -626,3 +626,29 @@ func test_the_marker_helpers_guard_a_missing_save() -> void:
 	assert_eq(int(PLDatabase.row(
 		"SELECT value FROM save_meta WHERE key = 'clause_probe';").get("value", 0)), 7,
 		"the database fallback marker stored the wrong value")
+
+
+func test_clause_check_reads_a_contract_starting_after_the_bid() -> void:
+	var season = _fresh("Clause Future Start")
+	var from := _club_in("PL", 0)
+	var to := _club_in("PL", 1)
+	var player := _player_at(from)
+	var contract := MarketDealRecords.active_contract(player)
+	var clause := int(contract.get("release_clause", 0))
+	if clause <= 0:
+		clause = 1_000_000
+		PLDatabase.execute("UPDATE player_contract SET release_clause = ? "
+			+ "WHERE player_id = ? AND status = 'active';", [clause, player])
+	PLDatabase.execute("UPDATE player_contract SET start_date = '2026-08-15' "
+		+ "WHERE player_id = ? AND status = 'active';", [player])
+	var terms := _terms(player, {"fee": clause})
+	terms["kind"] = MarketDeals.PERMANENT
+	terms["clause_met"] = 1 if MarketAttribution.clause_met(player, clause) else 0
+	terms["rationale"] = MarketRationale.build(MarketRationale.SQUAD_DEPTH, to, player,
+		"2026-08-01", clause, maxi(int(terms["wage"]), 5000))
+	var opened := MarketWars.open(season.save, to, player, terms, "2026-08-01")
+	assert_true(str(opened.get("war", "")) != "", "the future dated clause war did not open")
+	var breaches := ConstraintClause._met()
+	assert_eq(breaches, [], "a future dated contract history lost its clause: %s"
+		% JSON.stringify(breaches))
+	assert_eq(season == null, false, "the season was not restored")
