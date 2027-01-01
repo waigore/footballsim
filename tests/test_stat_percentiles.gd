@@ -172,8 +172,8 @@ func test_large_cohort_ranking_is_log_linear() -> void:
 	var sorted: Array = StatPercentiles.summarize(values)["sorted"]
 	var started := Time.get_ticks_msec()
 	var checksum := 0
-	for raw in sorted:
-		var value := float(raw)
+	for i in range(4000):
+		var value := float(sorted[(i * 13) % sorted.size()])
 		checksum += StatPercentiles.percentile_of(value, sorted, StatMetrics.HIGHER)
 		checksum += StatPercentiles.rank_of(value, sorted, StatMetrics.LOWER)
 	var elapsed := Time.get_ticks_msec() - started

@@ -12,7 +12,8 @@ static func items(view: Dictionary, width: float, y: float, touch: bool) -> Arra
 		return []
 	var page := clampi(int(view.get("hub_page", 0)), 0, pages - 1)
 	var total := int(view.get("hub_total", 0))
-	var h: float = UiChrome.tap_h(CHIP_H, touch)
+	var h: float = UiChrome.tap_h(ChromeRhythm.pitch(CHIP_H, UiTheme.bold(),
+		StatsBoard.CHIP_SIZE), touch)
 	var door_w: float = UiChrome.tap_h(BUTTON_W, touch)
 	var prev_id := "statspage:-1" if page > 0 else ""
 	var next_id := "statspage:1" if page < pages - 1 else ""

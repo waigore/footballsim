@@ -1881,6 +1881,9 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _maybe("league-afc", func() -> void:
 			LeaguePanelDoors.nav(league.screen, "afc")
 			await _frames(3)
+			var reason = league.screen.get_meta("reason_layer", null)
+			if reason != null:
+				reason._process(0.3)
 			await _catalogue_shot("league-afc"))
 		await _maybe("league-afc-stage", func() -> void:
 			TestAfcMint.until(season, LeagueAfc.ELITE, LeagueAfc.LEAGUE_STAGE)
@@ -1888,6 +1891,9 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			LeagueAfcActions.open(league.screen)
 			LeagueAfcActions.open_stage(league.screen, LeagueAfc.ELITE)
 			await _frames(3)
+			var reason = league.screen.get_meta("reason_layer", null)
+			if reason != null:
+				reason._process(0.3)
 			await _catalogue_shot("league-afc-stage"))
 		league.close()
 		await _frames(2)
