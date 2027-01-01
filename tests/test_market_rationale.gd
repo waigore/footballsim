@@ -153,6 +153,7 @@ func test_the_builder_produces_valid_v1_snapshots_for_every_track() -> void:
 			assert_eq(str(loan.get("trigger_kind", "")), "appearances_n", "the buy-out trigger drifted")
 		else:
 			assert_false(snap.has("loan"), "%s carries a loan block" % track)
+		assert_false(snap.has("release_clause"), "%s carries an unrequested release clause block" % track)
 		var finance: Dictionary = snap.get("finance", {})
 		assert_eq(int(finance.get("fee", -1)), fee, "the fee drifted")
 		assert_eq(int(finance.get("weekly_wage", -1)), weekly, "the weekly wage drifted")
@@ -291,13 +292,19 @@ func test_war_settlement_copies_the_winning_rationale_verbatim_into_a_deal() -> 
 	var player := _player_at(seller)
 	_fund(buyer)
 	var wage := int(MarketContracts.active_of_player(player).get("wage", 5000))
-	var rationale := MarketRationale.build(MarketRationale.QUALITY_UPGRADE, buyer, player, DATE, 12_000_000, wage)
+	var rationale := MarketRationale.build(MarketRationale.QUALITY_UPGRADE, buyer, player, DATE, 12_000_000, wage,
+		{"release_clause": 12_000_000, "clause_capped": true})
 	var opened := MarketWars.open(season.save, buyer, player, _war_terms(player, 12_000_000, rationale), DATE)
 	assert_true(bool(opened.get("ok", false)), "the war did not open")
 	var war_id := str(opened.get("war", ""))
 	var bid := MarketWarRecords.active_bid(war_id, buyer)
 	var bid_id := str(bid.get("id", ""))
 	var frozen := str(bid.get("rationale", ""))
+	var frozen_snap := _valid(frozen, MarketRationale.QUALITY_UPGRADE, "war to deal")
+	var frozen_clause: Dictionary = frozen_snap.get("release_clause", {})
+	assert_eq(int(frozen_clause.get("amount", -1)), 12_000_000, "the frozen clause amount drifted")
+	assert_true(bool(frozen_clause.get("met", false)), "the frozen clause met flag was lost")
+	assert_true(bool(frozen_clause.get("capped", false)), "the frozen clause capped flag was lost")
 	MarketWars.raise(war_id, buyer, {"fee": 15_000_000}, DATE)
 	var raised := MarketWarRecords.active_bid(war_id, buyer)
 	assert_eq(str(raised.get("rationale", "")), frozen, "a raise overwrote the rationale")
@@ -465,7 +472,8 @@ func test_a_legacy_save_migrates_the_rationale_columns_to_empty() -> void:
 
 
 func test_the_rationale_plants_are_caught_and_the_control_holds() -> void:
-	for plant in ["rationale_bad_track", "rationale_missing_ai", "rationale_war_mismatch"]:
+	for plant in ["rationale_bad_track", "rationale_missing_ai", "rationale_war_mismatch",
+			"rationale_bad_clause"]:
 		var expected := str(MarketPlants.expected(MarketPlants.plant(plant))[0])
 		var out := MarketSandbox.run("constraints", {"plant": plant, "seed": "7591"})
 		assert_true(bool(out.get("ok", false)), "%s was missed: %s" % [plant, str(out.get("reason", ""))])
@@ -473,6 +481,106 @@ func test_the_rationale_plants_are_caught_and_the_control_holds() -> void:
 		assert_eq(str(out.get("expected", "")), expected, "%s named another id" % plant)
 	var control := MarketSandbox.run("constraints", {"plant": "control_noop", "seed": "7591"})
 	assert_true(bool(control.get("ok", false)), "the control plant reported a catch")
+
+
+func test_release_clause_block_is_frozen_only_when_positive_and_consistent() -> void:
+	var season = _fresh("clause_builder")
+	var rng_state = season.rng.state
+	var buyer := _best_buyer()
+	var seller := _club("PL", 2)
+	var player_id := _player_at(seller)
+	var capped_raw := MarketRationale.build(MarketRationale.SQUAD_DEPTH, buyer, player_id,
+		DATE, 5_500_000, 5000, {"release_clause": 5_500_000, "clause_capped": true})
+	var capped := _valid(capped_raw, MarketRationale.SQUAD_DEPTH, "clause capped")
+	var block: Dictionary = capped.get("release_clause", {})
+	assert_eq(int(block.get("amount", 0)), 5_500_000, "the clause amount drifted")
+	assert_true(bool(block.get("met", false)), "a fee equal to the clause did not meet it")
+	assert_true(bool(block.get("capped", false)), "the capped flag was lost")
+	var unmet_raw := MarketRationale.build(MarketRationale.SQUAD_DEPTH, buyer, player_id,
+		DATE, 5_000_000, 5000, {"release_clause": 5_500_000, "clause_capped": false})
+	var unmet := _valid(unmet_raw, MarketRationale.SQUAD_DEPTH, "clause unmet")
+	var unmet_block: Dictionary = unmet.get("release_clause", {})
+	assert_false(bool(unmet_block.get("met", true)), "a fee below the clause claimed it met it")
+	assert_false(bool(unmet_block.get("capped", true)), "an uncapped fee claimed a cap")
+	var absent := _valid(MarketRationale.build(MarketRationale.SQUAD_DEPTH, buyer, player_id,
+		DATE, 5_500_000, 5000, {"release_clause": 0, "clause_capped": true}),
+		MarketRationale.SQUAD_DEPTH, "clause absent")
+	assert_false(absent.has("release_clause"), "a zero clause wrote a release clause block")
+	var base := capped.duplicate(true)
+	var cases := [
+		[{"release_clause": "bad"}, 1],
+		[{"release_clause": {"amount": 0, "met": true, "capped": false}}, 1],
+		[{"release_clause": {"amount": 5_500_000, "met": "yes", "capped": false}}, 1],
+		[{"release_clause": {"amount": 5_500_000, "met": true, "capped": "no"}}, 1],
+		[{"release_clause": {"amount": 5_500_000, "met": false, "capped": false}}, 1],
+		[{"release_clause": {"amount": 4_000_000, "met": true, "capped": true}}, 1],
+	]
+	for case in cases:
+		var probe := base.duplicate(true)
+		for key in (case[0] as Dictionary):
+			probe[key] = (case[0] as Dictionary)[key]
+		assert_eq(ConstraintRationale.problems(JSON.stringify(probe)).size(), int(case[1]),
+			"wrong problem count for %s" % str(case[0]))
+	assert_eq(season.rng.state, rng_state, "the builder consumed the season RNG")
+
+
+func test_ai_deal_freezes_the_release_clause_context() -> void:
+	var season = _fresh("ai_clause_capped")
+	var buyer := _best_buyer()
+	var target := _sellable_pick(buyer)
+	assert_false(target.is_empty(), "no sellable target for the clause deal")
+	var seller := str(target["seller"])
+	var player_id := str(target["player"])
+	_fund(buyer)
+	PLDatabase.execute("UPDATE player_contract SET wage = 100 WHERE player_id = ?;",
+		[player_id])
+	var player := _player_row(player_id)
+	var contract := MarketContracts.active_of_player(player_id)
+	var worth := MarketValuation.value(player, contract, DATE)
+	var clause := maxi(int(worth / 4), 1)
+	PLDatabase.execute("UPDATE player_contract SET release_clause = ? WHERE player_id = ?;",
+		[clause, player_id])
+	contract = MarketContracts.active_of_player(player_id)
+	MarketNeeds.forget(buyer)
+	var pick := {"player": player, "player_id": player_id, "seller": seller,
+		"contract": contract, "value": worth, "willing": false}
+	var out := MarketAi._deal(season.save, DATE, buyer, pick, 0.4, 500000000, 77,
+		MarketRationale.SQUAD_DEPTH)
+	assert_false(out.is_empty(), "the capped AI deal did nothing")
+	var snap := _valid(_frozen_rationale(out, buyer), MarketRationale.SQUAD_DEPTH, "ai clause capped")
+	var block: Dictionary = snap.get("release_clause", {})
+	assert_eq(int(block.get("amount", 0)), clause, "the AI deal lost its clause amount")
+	assert_true(bool(block.get("met", false)), "the capped AI deal did not meet the clause")
+	assert_true(bool(block.get("capped", false)), "the capped AI deal lost its capped flag")
+	var finance: Dictionary = snap.get("finance", {})
+	assert_eq(int(finance.get("fee", -1)), clause, "the capped AI fee is not the clause")
+
+	season = _fresh("ai_clause_unmet")
+	buyer = _best_buyer()
+	target = _sellable_pick(buyer)
+	seller = str(target["seller"])
+	player_id = str(target["player"])
+	_fund(buyer)
+	PLDatabase.execute("UPDATE player_contract SET wage = 100 WHERE player_id = ?;",
+		[player_id])
+	player = _player_row(player_id)
+	contract = MarketContracts.active_of_player(player_id)
+	worth = MarketValuation.value(player, contract, DATE)
+	clause = worth * 10
+	PLDatabase.execute("UPDATE player_contract SET release_clause = ? WHERE player_id = ?;",
+		[clause, player_id])
+	contract = MarketContracts.active_of_player(player_id)
+	MarketNeeds.forget(buyer)
+	pick = {"player": player, "player_id": player_id, "seller": seller,
+		"contract": contract, "value": worth, "willing": false}
+	out = MarketAi._deal(season.save, DATE, buyer, pick, 0.4, 500000000, 77,
+		MarketRationale.SQUAD_DEPTH)
+	assert_false(out.is_empty(), "the unmet AI deal did nothing")
+	snap = _valid(_frozen_rationale(out, buyer), MarketRationale.SQUAD_DEPTH, "ai clause unmet")
+	block = snap.get("release_clause", {})
+	assert_eq(int(block.get("amount", 0)), clause, "the unmet AI deal lost its clause amount")
+	assert_false(bool(block.get("met", true)), "an ordinary AI fee claimed to meet the clause")
+	assert_false(bool(block.get("capped", true)), "an ordinary AI fee claimed a cap")
 
 
 func test_malformed_snapshots_report_every_broken_field() -> void:
@@ -490,6 +598,16 @@ func test_malformed_snapshots_report_every_broken_field() -> void:
 	for case in cases:
 		var found := ConstraintRationale.problems(JSON.stringify(case[0]))
 		assert_eq(found.size(), case[1], "wrong problem count for %s: %s" % [str(case[0]), str(found)])
+
+
+func _frozen_rationale(out: Dictionary, buyer: String) -> String:
+	var war_id := str(out.get("war", ""))
+	var deal_id := str(out.get("deal", ""))
+	if war_id != "":
+		return str(MarketWarRecords.active_bid(war_id, buyer).get("rationale", ""))
+	if deal_id != "":
+		return str(_deal_row(deal_id).get("rationale", ""))
+	return ""
 
 
 func _sellable_pick(buyer: String) -> Dictionary:

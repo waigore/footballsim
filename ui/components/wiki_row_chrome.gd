@@ -29,7 +29,7 @@ static func paint(parent: Control, kind: String, row: Dictionary, hovered: bool,
 static func _section(parent: Control, row: Dictionary, palette: Dictionary) -> void:
 	var h: float = WikiBodyLayout.SECTION_COMPACT_H \
 		if parent.size.y <= WikiBodyLayout.SECTION_COMPACT_H \
-		else WikiBodyLayout.SECTION_H
+		else parent.size.y
 	var themed := bool(palette.get("themed", false))
 	var tick: Color = palette.get("ink", UiTheme.color(&"gold")) if themed \
 		else UiTheme.color(&"gold")
@@ -37,10 +37,32 @@ static func _section(parent: Control, row: Dictionary, palette: Dictionary) -> v
 		else Color(1, 1, 1, 0.07)
 	WikiText.block(parent, "Accent", tick,
 		Vector2(0.0, h * 0.4), Vector2(3.0, 12.0))
-	WikiRowPaint.text(parent, "Label", 11, true, UiTheme.color(&"dim"),
-		str(row["text"]), Vector2(12.0, h * 0.74), parent.size.x - 12.0)
+	var room: float = float(row.get("label_room", parent.size.x - 12.0))
+	var baseline: float = h * 0.74 if h <= WikiBodyLayout.SECTION_H else h * 0.5 + 7.2
+	if room > 0.0:
+		var heading_px: int = UiTypography.size(&"label")
+		var shown := WikiChrome.fit(UiTheme.bold(), str(row["text"]), heading_px, room)
+		WikiRowPaint.text(parent, "Label", heading_px, true, UiTheme.color(&"dim"),
+			shown, Vector2(12.0, baseline), room)
 	WikiText.block(parent, "Rule", rule,
 		Vector2(0.0, h - 2.0), Vector2(parent.size.x, 1.0))
+	var action: Dictionary = row.get("action", {})
+	if action.is_empty():
+		return
+	var rect: Rect2 = action.get("rect", Rect2())
+	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+		return
+	var accent: Color = palette.get("active", UiTheme.color(&"gold")) if themed \
+		else UiTheme.color(&"gold")
+	WikiText.panel(parent, "Action", Color(accent, 0.14), rect.position, rect.size, 4,
+		Color(accent, 0.6), 1)
+	var label := WikiText.label(parent, "ActionLabel", &"caption",
+		true, accent)
+	label.text = str(action.get("text", ""))
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.position = rect.position
+	label.size = rect.size
 
 
 static func _note(parent: Control, row: Dictionary) -> void:

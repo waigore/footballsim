@@ -19,9 +19,9 @@ static func raw_pre(fx: Dictionary, date: String, ctx: Dictionary) -> String:
 	var away := str(fx.get("away_club_id", ""))
 	if knockout:
 		var clubs: Dictionary = ctx.get("clubs", {})
-		var ht0 := int((clubs.get(home, {}) as Dictionary).get("tier", 9))
-		var at0 := int((clubs.get(away, {}) as Dictionary).get("tier", 9))
-		if ht0 > at0:
+		var ht0 := int((clubs.get(home, {}) as Dictionary).get("tier", 0))
+		var at0 := int((clubs.get(away, {}) as Dictionary).get("tier", 0))
+		if ht0 > 0 and at0 > 0 and ht0 > at0:
 			return "GIANT-KILLING"
 		return "KNOCKOUT"
 	var table: Dictionary = (ctx.get("tables", {}) as Dictionary).get(cid, {})
@@ -74,9 +74,9 @@ static func raw_post(fx: Dictionary, events: Array, ctx: Dictionary) -> String:
 	if winner != "":
 		var wrep := int(reps.get(winner, 0))
 		var lrep := int(reps.get(loser, 0))
-		var wt := int((clubs.get(winner, {}) as Dictionary).get("tier", 9))
-		var lt := int((clubs.get(loser, {}) as Dictionary).get("tier", 9))
-		if lrep - wrep >= 100 or (wt > lt and lt < 9):
+		var wt := int((clubs.get(winner, {}) as Dictionary).get("tier", 0))
+		var lt := int((clubs.get(loser, {}) as Dictionary).get("tier", 0))
+		if lrep - wrep >= 100 or (wt > 0 and lt > 0 and wt > lt):
 			return "UPSET"
 	var goals := goals(events)
 	var flow := flow(goals, home)

@@ -56,7 +56,7 @@ static func _link_row_spec(item: Dictionary) -> Dictionary:
 		str(link.get("feeder_name", "")).to_upper()]
 	var kind_label := str(link.get("kind_label", ""))
 	var terms := str(link.get("terms", ""))
-	var style := {"body": true, "left_size": 12, "left_bold": true, "sub_size": 9,
+	var style := {"body": true, "left_size": &"meta", "left_bold": true, "sub_size": &"caption",
 		"sub_left_ink": UiTheme.color(&"gold"),
 		"sub_right_ink": UiTheme.color(&"dim")}
 	if bool(item.get("narrow", false)):
@@ -74,7 +74,7 @@ static func _window_spec(item: Dictionary) -> Dictionary:
 	var left := str(window.get("name", MarketWindows.name(str(window.get("country", ""))))).to_upper()
 	var right := "OPEN · CLOSES %s" % str(window.get("closes_on", "")) if open \
 		else "CLOSED · OPENS %s" % str(window.get("opens_on", ""))
-	var style := {"body": true, "left_size": 12, "left_bold": true,
+	var style := {"body": true, "left_size": &"meta", "left_bold": true,
 		"edge": UiTheme.color(&"gold") if open else UiTheme.color(&"border"),
 		"right_ink": UiTheme.color(&"gold") if open else UiTheme.color(&"dim"),
 		"right_bold": true}
@@ -112,7 +112,7 @@ static func _free_agent_spec(item: Dictionary) -> Dictionary:
 	var left := str(agent.get("name", ""))
 	var right := "%s · %s · %s" % [str(agent.get("pos", "")), str(agent.get("ovr", "")),
 		str(agent.get("last_club", ""))]
-	var style := {"body": true, "left_size": 12}
+	var style := {"body": true, "left_size": &"meta"}
 	return {"left": left, "right": right, "style": style}
 
 
@@ -152,7 +152,7 @@ static func _bid_spec(item: Dictionary) -> Dictionary:
 	var rationale := str(item.get("rationale", ""))
 	if rationale != "":
 		style["sub_left"] = rationale
-		style["sub_size"] = 9
+		style["sub_size"] = &"caption"
 		style["sub_left_ink"] = UiTheme.color(&"soft")
 		style["sub_wrap"] = true
 	if not live:
@@ -175,8 +175,8 @@ static func _apply_selected(style: Dictionary, item: Dictionary) -> void:
 static func _term_spec(item: Dictionary) -> Dictionary:
 	var left := str(item.get("label", ""))
 	var right := str(item.get("value", ""))
-	var style := {"body": false, "left_size": 10, "left_bold": false,
-		"left_ink": UiTheme.color(&"dim"), "right_size": 11, "right_bold": true,
+	var style := {"body": false, "left_size": &"caption", "left_bold": false,
+		"left_ink": UiTheme.color(&"dim"), "right_size": &"label", "right_bold": true,
 		"right_ink": UiTheme.color(&"text")}
 	return {"left": left, "right": right, "style": style}
 
@@ -189,8 +189,8 @@ static func _verdict_spec(item: Dictionary) -> Dictionary:
 		ink = UiTheme.color(&"danger")
 		edge = UiTheme.color(&"danger")
 	var style := {"body": true, "fill": UiTheme.color(&"panel_light"), "edge": edge,
-		"left_size": 12, "left_bold": true, "left_ink": ink, "left_inset": 14.0,
-		"right_size": 10, "right_bold": true, "right_ink": UiTheme.color(&"dim"),
+		"left_size": &"meta", "left_bold": true, "left_ink": ink, "left_inset": 14.0,
+		"right_size": &"caption", "right_bold": true, "right_ink": UiTheme.color(&"dim"),
 		"right_inset": 14.0}
 	return {"left": str(item.get("label", "")), "right": str(item.get("right", "")),
 		"style": style}
@@ -204,12 +204,12 @@ static func _check_spec(item: Dictionary) -> Dictionary:
 	var right := MarketDealCopy.check_result(check)
 	if ok:
 		var ink: Color = UiTheme.color(&"gold") if warning else UiTheme.color(&"dim")
-		var style := {"body": false, "left_size": 10, "left_bold": warning,
-			"left_ink": ink, "right_size": 10, "right_bold": warning, "right_ink": ink}
+		var style := {"body": false, "left_size": &"caption", "left_bold": warning,
+			"left_ink": ink, "right_size": &"caption", "right_bold": warning, "right_ink": ink}
 		return {"left": left, "right": right, "style": style}
 	var alert: Color = UiTheme.color(&"danger")
 	var callout := {"body": true, "fill": UiTheme.color(&"panel_light"), "edge": alert,
-		"left_size": 12, "left_bold": true, "left_ink": alert, "right_size": 11,
+		"left_size": &"meta", "left_bold": true, "left_ink": alert, "right_size": &"label",
 		"right_bold": true, "right_ink": alert}
 	return {"left": left, "right": right, "style": callout}
 
@@ -218,7 +218,7 @@ static func _step_spec(item: Dictionary) -> Dictionary:
 	var step: Dictionary = item.get("row", {})
 	var left := "%s  %s" % [str(step.get("date", "")), step_label(step)]
 	var right := str(step.get("right", step.get("reason", step.get("detail", ""))))
-	var style := {"body": false, "left_size": 10, "left_bold": false,
+	var style := {"body": false, "left_size": &"caption", "left_bold": false,
 		"left_ink": UiTheme.color(&"soft")}
 	return {"left": left, "right": right, "style": style}
 

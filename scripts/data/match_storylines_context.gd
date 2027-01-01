@@ -5,6 +5,13 @@ extends RefCounted
 const STREAK_MIN := 5
 
 
+static func resolve_tier(competition_id: String, stored_tier: int) -> int:
+	var pyramid := LeagueTiers.tier_of(competition_id) + 1
+	if pyramid > 0:
+		return pyramid
+	return stored_tier if stored_tier > 0 else 0
+
+
 static func load_context(max_date: String, fixtures: Array) -> Dictionary:
 	var club_ids: Array = []
 	for raw in fixtures:
@@ -21,11 +28,11 @@ static func load_context(max_date: String, fixtures: Array) -> Dictionary:
 	var clubs := {}
 	if not club_ids.is_empty():
 		for row in PLDatabase.select_in(
-				"SELECT id, competition_id FROM club WHERE", "id", club_ids):
+				"SELECT id, competition_id, tier FROM club WHERE", "id", club_ids):
 			var cid := str((row as Dictionary).get("competition_id", ""))
-			var tier := LeagueTiers.tier_of(cid) + 1
+			var tier := resolve_tier(cid, int((row as Dictionary).get("tier", 0)))
 			clubs[str((row as Dictionary)["id"])] = {
-				"competition_id": cid, "tier": tier if tier > 0 else 9}
+				"competition_id": cid, "tier": tier}
 			if cid != "" and not comps.has(cid):
 				comps.append(cid)
 	var rules_by := {}

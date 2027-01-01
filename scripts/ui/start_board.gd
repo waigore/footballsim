@@ -98,7 +98,7 @@ func settle(items: Array, live: bool) -> void:
 			"choice":
 				_choice_at(used["choice"], rect, item)
 			"nation":
-				_head_leaf(_pool("nation"), used["nation"], rect, item)
+				_nation_at(used["nation"], rect, item)
 			"floor":
 				_floor_at(used["floor"], rect, item)
 			"tick":
@@ -244,13 +244,11 @@ func _build_cue(panel: Panel) -> void:
 	WikiText.label(panel, "Value", CUE_VALUE_SIZE, true, UiTheme.color(&"text"))
 
 
-func _head_leaf(pool: Array, index: int, rect: Rect2, item: Dictionary) -> void:
-	var label := BoardPool.leaf(pool, self, index, "Nation", COUNTRY_SIZE, true, &"text")
-	UiTypography.apply(label, COUNTRY_SIZE)
-	label.clip_text = true
-	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_label_at(label, rect, str(item.get("label", "")))
+func _nation_at(index: int, rect: Rect2, item: Dictionary) -> void:
+	var label := _seat("nation", index, "Nation",
+		func() -> Control: return NationLabel.new()) as NationLabel
+	label.settle(rect, str(item.get("country", "")), bool(item.get("compact", false)),
+		UiTypography.size(COUNTRY_SIZE))
 
 
 func _floor_at(index: int, rect: Rect2, item: Dictionary) -> void:

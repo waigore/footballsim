@@ -211,6 +211,8 @@ static func _ai_rationale(season: LeagueSeason) -> Dictionary:
 	var rules_ai: Dictionary = MarketRules.section("ai")
 	var old_rate := float(rules_ai.get("deals_per_club_day", 0.028))
 	rules_ai["deals_per_club_day"] = 1.0
+	PLDatabase.execute(
+		"UPDATE player_contract SET release_clause = 20000000 WHERE status = 'active';")
 	MarketAi.run_day(save, day)
 	rules_ai["deals_per_club_day"] = old_rate
 	_settle_wars(day)
@@ -219,12 +221,19 @@ static func _ai_rationale(season: LeagueSeason) -> Dictionary:
 	var new_deals := _new_rows("deal", before_deals)
 	var new_loans := _new_rows("player_loan", before_loans)
 	var problems: Array = []
+	var clause_rows := 0
 	for row in new_bids:
 		_check_row(row, "bid", problems)
+		if _has_clause(row):
+			clause_rows += 1
 	for row in new_deals:
 		_check_row(row, "deal", problems)
+		if _has_clause(row):
+			clause_rows += 1
 	for row in new_loans:
 		_check_row(row, "loan", problems)
+	if clause_rows == 0:
+		problems.append("no AI bid or deal recorded a release clause block")
 	for item in MarketConstraints.scan("world").get("breaches", []):
 		var raw_id := str((item as Dictionary).get("id", ""))
 		if raw_id.begins_with("C-RAT"):
@@ -236,7 +245,7 @@ static func _ai_rationale(season: LeagueSeason) -> Dictionary:
 		"covered": problems.is_empty() and not new_bids.is_empty() and not new_deals.is_empty()
 			and not new_loans.is_empty(),
 		"bids": new_bids.size(), "deals": new_deals.size(), "loans": new_loans.size(),
-		"problems": problems}
+		"clause_rows": clause_rows, "problems": problems}
 
 
 static func _settle_wars(day: String) -> void:
@@ -287,6 +296,11 @@ static func _new_rows(table: String, before: Dictionary) -> Array:
 			continue
 		out.append(row)
 	return out
+
+
+static func _has_clause(row: Dictionary) -> bool:
+	var parsed: Variant = JSON.parse_string(str(row.get("rationale", "{}")))
+	return parsed is Dictionary and (parsed as Dictionary).has("release_clause")
 
 
 static func _check_row(row: Dictionary, label: String, problems: Array) -> void:

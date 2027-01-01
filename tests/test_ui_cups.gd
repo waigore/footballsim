@@ -32,6 +32,10 @@ class StubCupsScreen extends Node:
 		refreshes += 1
 
 
+func _tap_h(base: float, touch: bool) -> float:
+	return maxf(base, 44.0) if touch else base
+
+
 func before_all() -> void:
 	add_child(sheet.strip)
 	add_child(round_sheet.strip)
@@ -206,7 +210,8 @@ func test_the_round_band_and_its_draw_chip_land_on_their_rects() -> void:
 		assert_eq(band.get_theme_color("font_color"), UiTheme.color(&"gold"),
 			"the selected round is not gold at %s" % vp)
 		assert_eq(band.position.y, (rounds[0] as Dictionary)["rect"].position.y + 13.0
-			- band.get_theme_font("font").get_ascent(10), "the round band left its rect at %s" % vp)
+			- band.get_theme_font("font").get_ascent(UiTypography.size(CupTieList.BAND_SIZE)),
+			"the round band left its rect at %s" % vp)
 		var chips := _shown(round_sheet.strip._chips)
 		assert_eq(chips.size(), 1, "the drawn round lost its DRAW chip at %s" % vp)
 		assert_eq((chips[0] as ChipPill).label.text, "REVEAL DRAW",
@@ -263,7 +268,8 @@ func test_the_bracket_heads_and_ties_land_on_their_rects() -> void:
 	var head := _shown(bracket.strip._heads)[0] as Label
 	assert_eq(head.text, "FIRST ROUND", "the bracket lost its round head")
 	assert_eq(head.position.y, (heads[0] as Dictionary)["rect"].position.y + 12.0
-		- head.get_theme_font("font").get_ascent(10), "the bracket head left its rect")
+		- head.get_theme_font("font").get_ascent(UiTypography.size(CupTieList.HEAD_SIZE)),
+		"the bracket head left its rect")
 	assert_true((_shown(bracket.strip._head_subs)[0] as Label).text.contains("2 TIES"),
 		"the bracket head lost its tie count")
 	var cards := _shown(bracket.strip._ties)
@@ -353,8 +359,7 @@ func test_the_cup_hub_cards_and_reveal_chips_flow_on_the_grid() -> void:
 			assert_eq(cards.size(), 9, "the cup hub lost a card at %s" % vp)
 			var cup_rects: Array = cards.slice(0, 5)
 			var pre_rects: Array = cards.slice(5)
-			var card_h: float = maxf(LeagueCupsSheet.CARD_H, 44.0) if touch \
-				else LeagueCupsSheet.CARD_H
+			var card_h: float = _tap_h(CupCard.card_height(LeagueCupsSheet.CARD_H), touch)
 			for i in range(cup_rects.size()):
 				var rect: Rect2 = (cup_rects[i] as Dictionary)["rect"]
 				assert_almost_eq(rect.position.x,
@@ -479,8 +484,8 @@ func test_the_round_ties_and_cup_draw_pairs_flow_on_the_grid() -> void:
 				if str((raw as Dictionary).get("kind", "")) == "pair":
 					pair_rects.append((raw as Dictionary)["rect"])
 			assert_eq(pair_rects.size(), 5, "the draw lost a pair at %s" % vp)
-			var row_h: float = maxf(LeagueCupDrawSheet.ROW_H, 44.0) if touch \
-				else LeagueCupDrawSheet.ROW_H
+			var row_h: float = _tap_h(
+				CupDrawBoard.pair_height(LeagueCupDrawSheet.ROW_H), touch)
 			for i in range(pair_rects.size()):
 				var rect: Rect2 = pair_rects[i]
 				assert_almost_eq(rect.position.x,
@@ -543,7 +548,8 @@ func test_cup_card_keeps_its_name_full_and_hint_clear_of_the_pill_and_chip() -> 
 		"stage_name": "FIRST ROUND", "next_date": "2026-11-07", "clubs": 80})
 	assert_true(card._full.visible, "the wide card lost its long-name caption")
 	var name_text_w: float = minf(UiTheme.bold().get_string_size(card._name.text,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, CupCard.NAME_SIZE).x, card._name.size.x)
+		HORIZONTAL_ALIGNMENT_LEFT, -1, UiTypography.size(CupCard.NAME_SIZE)).x,
+		card._name.size.x)
 	var name_right: float = card._name.position.x + name_text_w
 	assert_gte(card._full.position.x, name_right - 0.01,
 		"the long-name caption overlaps the cup name")

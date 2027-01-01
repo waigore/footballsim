@@ -36,6 +36,7 @@ func wire_interest() -> void:
 
 func on_state_changed(scope: String) -> void:
 	if scope == "page" or scope == "season":
+		_close_dev_examples()
 		if scope == "page":
 			screen.tab_focus = -1
 			if screen.radar_picker != null:
@@ -123,9 +124,15 @@ func set_tab(tab: String) -> bool:
 	screen.current()["tab"] = tab
 	screen.state.open_bar = ""
 	screen.state.stat_expanded = {}
+	_close_dev_examples()
 	relayout(false)
 	screen.queue_redraw()
 	return true
+
+
+func _close_dev_examples() -> void:
+	if screen != null and screen.dev_examples != null and screen.dev_examples.is_open():
+		screen.dev_examples.close()
 
 
 func _retarget_tab() -> void:
@@ -299,6 +306,8 @@ func tick(d: float) -> void:
 	if screen.interest.tick(d):
 		screen.queue_redraw()
 	WikiBarSync.sync(screen)
+	if screen.dev_examples != null and screen.dev_examples.is_open():
+		screen.dev_examples.sync()
 	if screen.body != null:
 		screen.body.mouse = screen.mouse
 		var box: Rect2 = WikiHeader.body_for(screen)

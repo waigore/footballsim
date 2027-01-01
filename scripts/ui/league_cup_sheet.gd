@@ -24,7 +24,7 @@ var strip := CupTieList.new()
 
 
 static func row_height(touch: bool) -> float:
-	return maxf(TIE_H, UiChrome.TAP_H) if touch else TIE_H
+	return UiChrome.tap_h(CupTieCard.tie_height(TIE_H), touch)
 
 
 static func caption(view: Dictionary) -> String:
@@ -170,7 +170,7 @@ func draw_cup_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictio
 			minf(140.0, maxf(cont.position.x - 32.0, 90.0)), cont.size.y)
 		UiChrome.panel(c, cache, door, UiChrome.C_PANEL_LIGHT, 7, UiChrome.C_BORDER, 1)
 		UiChrome.text_c(c, door.get_center().x, door.position.y + door.size.y * 0.5 + 5.0,
-			"BRACKET", 12, UiChrome.C_TEXT, bold)
+			"BRACKET", &"meta", UiChrome.C_TEXT, bold)
 
 
 # gd-tools: no cover end

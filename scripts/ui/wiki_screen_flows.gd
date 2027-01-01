@@ -7,8 +7,9 @@ const PICKER := "picker"
 const JUMP := "jump"
 const PROMOTE := "promote"
 const FFP_CLEAR := "ffp_clear"
-const SCROLLERS := [RADAR_PICKER, PICKER, JUMP]
-const MODALS := [RADAR_PICKER, PROMOTE, FFP_CLEAR]
+const DEV_EXAMPLES := "dev_examples"
+const SCROLLERS := [RADAR_PICKER, PICKER, JUMP, DEV_EXAMPLES]
+const MODALS := [RADAR_PICKER, PROMOTE, FFP_CLEAR, DEV_EXAMPLES]
 const CONFIRMS := [PROMOTE, FFP_CLEAR]
 
 
@@ -61,6 +62,10 @@ static func scroll_by(screen: Object, delta: float) -> bool:
 
 
 static func key(screen: Object, code: int) -> bool:
+	if is_open(screen, DEV_EXAMPLES):
+		_flow(screen, DEV_EXAMPLES).key(code)
+		screen.queue_redraw()
+		return true
 	if is_open(screen, RADAR_PICKER):
 		_flow(screen, RADAR_PICKER).key(code)
 		screen.queue_redraw()
