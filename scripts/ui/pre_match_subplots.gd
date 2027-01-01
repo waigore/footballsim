@@ -238,7 +238,8 @@ func _fit_text(x: float, lane_end: float, item: Dictionary, lab_px: int) -> Dict
 		if fact_text != "":
 			fits_both = entity_w + sep_w + fact_natural <= remaining
 		if not fits_both:
-			var cap_room: float = maxf(remaining * ENTITY_SHARE, ENTITY_FLOOR)
+			var cap_room: float = maxf(remaining * ENTITY_SHARE, ENTITY_FLOOR) \
+				if fact_text != "" else remaining
 			entity_s = LeagueColumns.fit_name(ent_name, _bold, lab_px,
 				minf(entity_w, minf(cap_room, remaining)))
 			entity_w = _bold.get_string_size(entity_s,

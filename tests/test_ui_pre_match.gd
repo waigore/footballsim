@@ -856,6 +856,11 @@ func _long_subplot_item() -> Dictionary:
 		"fact": "22 goals, 1 clear at the top of the scoring race"}
 
 
+func _long_nofact_item() -> Dictionary:
+	return {"kind": "player", "category": "GOLDEN BOOT", "entity_id": "p-long",
+		"club_id": "ENG-MUN1", "name": "Alexandros Papadopoulos", "fact": ""}
+
+
 func test_the_strip_resolves_typography_once_for_measure_fit_and_render() -> void:
 	for density in [1.0, 2.0, 2.5]:
 		ChromeDensity.sync(ChromeDensity.BASE, null, density)
@@ -1027,3 +1032,24 @@ func test_a_long_name_truncates_only_when_the_lane_is_too_narrow() -> void:
 	assert_gte(fact.position.x, entity_end + 4.0,
 		"the narrow row left no gap before the em-dash")
 
+
+func test_a_factless_long_name_takes_all_the_remaining_lane() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 2.5)
+	_narr_open_sub(SMALL, true, [_long_nofact_item()])
+	var sub := screen.screen._sub
+	var strip: Rect2 = screen.screen._geo["subplots"]
+	var lane_end: float = strip.end.x - 12.0
+	var entity := sub._entities[0] as Label
+	var fact := sub._facts[0] as Label
+	assert_true(entity.text.ends_with("…"),
+		"a factless long name did not truncate at the narrow lane")
+	assert_false(fact.visible, "a factless row showed a fact label")
+	var remaining: float = lane_end - entity.position.x
+	var entity_w: float = _label_width(entity)
+	assert_lte(entity.position.x + entity_w, lane_end + 0.01,
+		"the factless entity ran past the lane")
+	assert_gt(entity_w, maxf(remaining * PreMatchSubplots.ENTITY_SHARE,
+		PreMatchSubplots.ENTITY_FLOOR), "a factless entity was capped to half the lane")
+	assert_gt(entity_w, remaining - 24.0,
+		"a factless entity left unused room in the lane")
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
