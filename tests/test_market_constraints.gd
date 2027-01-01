@@ -439,6 +439,25 @@ func test_a_cup_round_left_unpaid_is_reported() -> void:
 	assert_true(_ids(after).has("C-PRIZE-01"), "an unpaid cup round was not reported")
 
 
+func test_a_finished_but_unsettled_cup_round_is_green_on_the_month_scan() -> void:
+	var season = _fresh("prize_cup_unsettled")
+	var home := _club(0)
+	var away := _club(1)
+	PLDatabase.execute("INSERT OR REPLACE INTO cup_round (competition_id, round_id, position, "
+		+ "status) VALUES ('FAC', 'R1', 1, 'complete');")
+	PLDatabase.execute("INSERT OR REPLACE INTO cup_round (competition_id, round_id, position, "
+		+ "status) VALUES ('FAC', 'F', 2, 'open');")
+	PLDatabase.execute("INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, "
+		+ "home_club_id, away_club_id) VALUES ('FAC', 'R1', 0, ?, ?);", [home, away])
+	var month := MarketConstraints.scan("month")
+	assert_true(bool(month.get("ok", false)),
+		"an unsettled completed cup round breached the month scan: %s"
+		% JSON.stringify(month.get("breaches", [])))
+	var world := MarketConstraints.scan("world")
+	assert_true(_ids(world).has("C-PRIZE-01"),
+		"the world scan skipped the unsettled cup round's unpaid clubs")
+
+
 func test_a_cup_final_with_no_champion_and_split_days_is_reported() -> void:
 	var season = _fresh("prize_cup_final")
 	var home := _club(0)
