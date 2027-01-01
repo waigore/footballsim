@@ -29,6 +29,7 @@ static func clear_fixtures(hemisphere_comps: Array) -> void:
 	for cid in hemisphere_comps:
 		binds.append([str(cid)])
 	PLDatabase.transaction("BEGIN TRANSACTION;")
+	SeasonArchive.clear_match_events(hemisphere_comps)
 	PLDatabase.update_many("DELETE FROM league_fixture WHERE competition_id = ?;", binds)
 	PLDatabase.update_many("DELETE FROM league_table WHERE competition_id = ?;", binds)
 	PLDatabase.update_many("DELETE FROM league_player_stat WHERE competition_id = ?;", binds)

@@ -11,7 +11,8 @@ static func check(ctx: Dictionary) -> Array:
 		return []
 	var out: Array = []
 	out.append_array(_named())
-	out.append_array(_place_shape())
+	if str(ctx.get("scope", "")) == "world":
+		out.append_array(_place_shape())
 	out.append_array(_cup_rounds())
 	out.append_array(_doubled())
 	out.append_array(_no_twin())

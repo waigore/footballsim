@@ -309,6 +309,20 @@ func test_a_tv_twin_line_is_reported() -> void:
 	assert_true(_ids(after).has("C-PRIZE-02"), "a competition TV twin was not reported")
 
 
+func test_a_finished_but_unsettled_league_is_green_on_the_month_scan() -> void:
+	var season = _fresh("prize_unsettled")
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 2, "
+		+ "away_goals = 1 WHERE competition_id = 'PL' AND status <> 'played';")
+	season.record.standings.recompute()
+	var month := MarketConstraints.scan("month")
+	assert_true(bool(month.get("ok", false)),
+		"an unsettled finished league breached the month scan: %s"
+		% JSON.stringify(month.get("breaches", [])))
+	var world := MarketConstraints.scan("world")
+	assert_true(_ids(world).has("C-PRIZE-01"),
+		"the world scan skipped the unsettled league's unpaid places")
+
+
 func test_prize_shape_and_scope_guards() -> void:
 	var season = _fresh("prize_shape")
 	assert_eq(ConstraintPrize.check({"scope": "deal"}), [], "deal scope still scanned prizes")

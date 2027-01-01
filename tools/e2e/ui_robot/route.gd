@@ -64,9 +64,10 @@ func _audit_current_surface() -> String:
 	var type_surface: StringName = &"hud" if is_match else &"chrome"
 	_record(UiRobotAudit.check_typography(sid, root_ctrl, type_surface))
 	_record(UiRobotAudit.check_typography_records(sid, Rect2(Vector2.ZERO, dvp), type_surface))
+	_record(UiRobotAudit.check_font_metrics(sid, root_ctrl, type_surface))
 	UiTypography.clear_records()
 	await _audit_scroll_if_overflowed(sid, surface)
-	if not is_match and root_ctrl != null:
+	if root_ctrl != null:
 		await _audit_layout_rules(sid, root_ctrl)
 	return sid
 
@@ -77,6 +78,8 @@ func _layout_findings(sid: String, root_ctrl: Control) -> Array:
 	out.append_array(UiRobotAudit.check_column_alignment(sid, root_ctrl))
 	out.append_array(UiRobotAudit.check_global_overlaps(sid, root_ctrl))
 	out.append_array(UiRobotAudit.check_row_containment(sid, root_ctrl))
+	out.append_array(UiRobotAudit.check_label_border_crowded(sid, root_ctrl))
+	out.append_array(UiRobotAudit.check_label_box_overflow(sid, root_ctrl))
 	out.append_array(UiRobotAudit.check_outer_margins(sid, root_ctrl))
 	out.append_array(UiRobotAudit.check_band_clearance(sid, root_ctrl))
 	return out
@@ -105,6 +108,8 @@ func _density_pass(sid: String, base_scale: float, density: float, tag: String) 
 	if root_ctrl == null:
 		return
 	_record(_layout_findings(sid, root_ctrl))
+	var font_surface: StringName = &"hud" if (sid == "match-hud" or sid == "match-hud-hidden") else &"chrome"
+	_record(UiRobotAudit.check_font_metrics(sid, root_ctrl, font_surface))
 	var swept := await UiRobotAuditScroll.sweep(sid, root_ctrl,
 		func() -> Array: return _layout_findings(sid, root_ctrl))
 	_record(swept)

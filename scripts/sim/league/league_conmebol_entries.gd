@@ -5,6 +5,7 @@ extends RefCounted
 const META := "conmebol_entries"
 
 const ASSOCIATIONS := ["BRA", "ARG", "BOL", "CHI", "COL", "ECU", "PAR", "PER", "URU", "VEN"]
+const PLAYABLE := ["BRA", "ARG", "COL", "URU", "ECU", "CHI"]
 const ASSOCIATION_NAMES := {
 	"BRA": "Brazil", "ARG": "Argentina", "BOL": "Bolivia", "CHI": "Chile",
 	"COL": "Colombia", "ECU": "Ecuador", "PAR": "Paraguay", "PER": "Peru",
@@ -32,7 +33,7 @@ static func regenerate(season: LeagueSeason, played_index: int,
 		overrides: Dictionary = {}) -> Dictionary:
 	if season == null or season.save == null:
 		return {"written": 0}
-	if str(season.save.meta.get("conmebol", "off")) != "on":
+	if LeagueConmebol.active_ids(season.save).is_empty():
 		return {"written": 0}
 	if PLRepository.shared().competition("LIB").is_empty():
 		return {"written": 0}
@@ -60,18 +61,21 @@ static func plan(season: LeagueSeason, tables_by_iso: Dictionary,
 	var lib := {"GS": [], "F2": [], "F1": []}
 	var sud := {"GS": [], "F1": []}
 	var stubs := _stub_rows()
+	var world := season != null and season.save != null and season.save.is_world()
 	for iso in ASSOCIATIONS:
 		var code := str(iso)
 		var entry: Dictionary = tables_by_iso.get(code, {})
 		var rows: Array = entry.get("rows", []) if entry is Dictionary else []
 		var league_id := str(entry.get("league_id", "")) if entry is Dictionary else ""
 		var cups := cup_winners
-		if rows.is_empty():
+		var shipped := world and PLAYABLE.has(code)
+		if rows.is_empty() and not shipped:
 			rows = _ranked_pool(code)
 			cups = {}
 		if rows.is_empty():
-			_carry_stubs(code, "LIB", LIB_ROUNDS, lib, stubs)
-			_carry_stubs(code, "SUD", SUD_ROUNDS, sud, stubs)
+			if not shipped:
+				_carry_stubs(code, "LIB", LIB_ROUNDS, lib, stubs)
+				_carry_stubs(code, "SUD", SUD_ROUNDS, sud, stubs)
 			continue
 		_fill_association(code, league_id, rows, cups, holders, lib, sud)
 	return {

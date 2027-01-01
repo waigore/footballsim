@@ -16,7 +16,7 @@ static func rebuild(season: LeagueSeason, played_index: int, winners: Dictionary
 	var out := {"ok": false, "countries": [], "entries": {}}
 	if season == null or season.save == null or not season.save.ensure_open():
 		return out
-	if not LeagueCup.cups_enabled(season.save):
+	if not LeagueCup.cups_enabled(season.save) and not season.save.is_world():
 		return out
 	var entries: Dictionary = {}
 	var countries: Array = []
@@ -55,7 +55,7 @@ static func rebuild_sourced(season: LeagueSeason, hemisphere: String, played_ind
 	var out := {"ok": false, "entries": {}}
 	if season == null or season.save == null or not season.save.ensure_open():
 		return out
-	if not LeagueCup.cups_enabled(season.save):
+	if not LeagueCup.cups_enabled(season.save) and not season.save.is_world():
 		return out
 	var entries: Dictionary = {}
 	for cid in LeagueCupActive.sourced(season.save):
