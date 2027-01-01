@@ -11,26 +11,30 @@ const LONG_QUOTE := (
 	+ "be ready when the whistle goes."
 )
 
-class FakeClubInterest extends LeagueInterest:
+class FakeClubInterest extends RefCounted:
 	var followed_ids: Array = []
 	func _init(ids_in: Array = []) -> void:
 		followed_ids = ids_in
 	func interests() -> Array:
 		return followed_ids
+	func is_interested(club_id: String) -> bool:
+		return followed_ids.has(club_id)
 
 
-class FakeClubRecord extends LeagueRecord:
-	func _init(interest_in: LeagueInterest) -> void:
+class FakeClubRecord extends RefCounted:
+	var interest: FakeClubInterest = null
+	var player_interest = null
+	func _init(interest_in: FakeClubInterest) -> void:
 		interest = interest_in
 
 
-class FakeClubSeason extends LeagueSeasonCore:
-	func _init(interest_in: LeagueInterest) -> void:
+class FakeClubSeason extends RefCounted:
+	var record: FakeClubRecord = null
+	func _init(interest_in: FakeClubInterest) -> void:
 		record = FakeClubRecord.new(interest_in)
 
 
 var screen: PreMatchScreen = null
-var _fake_season: LeagueSeasonCore = null
 
 
 func before_all() -> void:
@@ -40,9 +44,6 @@ func before_all() -> void:
 
 
 func after_all() -> void:
-	if _fake_season != null and LeagueSeasonCore.active == _fake_season:
-		LeagueSeasonCore.active = null
-	_fake_season = null
 	if is_instance_valid(screen):
 		screen.queue_free()
 
@@ -778,8 +779,9 @@ func test_a_dense_display_grows_the_club_header_band_and_keeps_its_clearance() -
 
 func test_a_club_header_is_a_band_tall_tap_and_hold_target_that_tints_when_followed() -> void:
 	var interest := FakeClubInterest.new(["ENG-MUN1"])
-	_fake_season = FakeClubSeason.new(interest)
-	LeagueSeasonCore.active = _fake_season
+	var fake_season := FakeClubSeason.new(interest)
+	var prior := screen.interest.season_of
+	screen.interest.season_of = func(): return fake_season
 	for vp in [DESKTOP, PHONE]:
 		var touch: bool = vp == PHONE
 		_open(vp, touch)
@@ -817,4 +819,5 @@ func test_a_club_header_is_a_band_tall_tap_and_hold_target_that_tints_when_follo
 	screen._sync()
 	assert_eq(side._name.get_theme_color("font_color"), UiTheme.color(&"text"),
 		"an unfollowed club kept the gold tint")
+	screen.interest.season_of = prior
 

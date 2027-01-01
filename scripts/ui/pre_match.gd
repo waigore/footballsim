@@ -45,9 +45,15 @@ func setup(v: Dictionary) -> void:
 	_dirty = true
 
 
+func current_season():
+	if not interest.season_of.is_valid():
+		return null
+	return interest.season_of.call()
+
+
 func starred() -> Dictionary:
 	var out := {}
-	var season = LeagueSeason.active
+	var season = current_season()
 	if season == null or season.record == null or season.record.player_interest == null:
 		return out
 	for player_id in season.record.player_interest.list():
@@ -57,7 +63,7 @@ func starred() -> Dictionary:
 
 func followed_clubs() -> Dictionary:
 	var out := {}
-	var season = LeagueSeason.active
+	var season = current_season()
 	if season == null or season.record == null:
 		return out
 	for club_id in season.record.interest.interests():
