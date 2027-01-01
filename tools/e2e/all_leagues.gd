@@ -1,14 +1,16 @@
 extends SceneTree
 
-## Headless e2e smoke leg 2: a season with every competition the seed carries,
-## auto-simmed for 21 calendar days.
+## Headless e2e smoke leg 2: a Full/Fast world save (Premier League in Full
+## detail, the remaining shipped leagues in Fast detail, English domestic cups,
+## European continental play, European season start), auto-simmed for 21
+## calendar days.
 ##   godot --headless --path . --script res://tools/e2e/all_leagues.gd
 ##
-## Proves the multi-league season create (one save, one clock, every calendar),
-## the Continue/auto settlement across competitions, and a multi-week calendar
-## advance — none of which the derby leg touches. No pitch, HUD, team select or
-## watched matches: every fixture stays on Auto, so one Continue settles every
-## league due that day.
+## Proves the Full/Fast world-boot path (one save, one clock, every calendar),
+## the Continue/auto settlement across Full and Fast competitions, and a
+## multi-week calendar advance — none of which the derby leg touches. No pitch,
+## HUD, team select or watched matches: every fixture stays on Auto, so one
+## Continue settles every league due that day.
 ##
 ## Exits 0 once the clock is at least 21 days past day one and every fixture due
 ## in that window is played among the leagues that have fixtures in the window;
@@ -18,12 +20,15 @@ extends SceneTree
 ##
 ## Pre-season friendlies are dropped from the save before the first Continue:
 ## every club gets one minted at boot, so they are most of the matches played in
-## the window (1,280 of ~1,330 on the twelve-nation seed) while no census or
-## assertion here reads them. Leaving them in spends the wall budget on
-## matches this leg never checks; their flows have their own suite.
+## the window while no census or assertion here reads them. Leaving them in
+## spends the wall budget on matches this leg never checks; their flows have
+## their own suite.
 
 const SEED := 1200
 const WINDOW_DAYS := 21
+const FULL_LEAGUE := "PL"
+const CUP_COUNTRIES := ["England"]
+const SEASON_START := "europe"
 ## The e2e-smoke job is a 4-minute box shared by both legs and the import step.
 ## The legs run concurrently, so this leg's 180 s allotment (≈57-130 s on CI,
 ## depending on the runner) plus ~30 s of setup still ends inside the box with a
@@ -45,18 +50,48 @@ func _init() -> void:
 	scratch = E2EScratch.new()
 	scratch.setup("all-leagues", false, false)
 
-	var wanted: Array = PLCompetitions.active_ids()
-	print("SMOKE2 competitions=%s" % [",".join(PackedStringArray(wanted))])
-	if wanted.size() < 2:
-		_fail("the seed carries %d competition(s); a multi-league smoke needs 2+" % wanted.size())
-		return
-	var season := LeagueSeason.create("Smoke All Leagues", "generated", "fixture_days", SEED, wanted)
+	var job := LeagueSeasonBoot.begin_create("Smoke All Leagues", "generated", "",
+		SEED, [FULL_LEAGUE], true, CUP_COUNTRIES, true, false, SEASON_START, [], false, [], true)
+	var created: Variant = job.run_to_end()
+	var season := created as LeagueSeason if not job.failed else null
 	if season == null:
-		_fail("the all-league season was not created (%s)" % LeagueSave.last_error)
+		_fail("the all-league world season was not created (%s)" % str(job.error))
 		return
-	var selected: Array = season.save.competition_ids()
-	if selected.size() != wanted.size():
-		_fail("the save runs %d of %d selected competitions" % [selected.size(), wanted.size()])
+	var save := season.save
+	var full: Array = []
+	var fast: Array = []
+	for raw in save.competition_ids():
+		if save.detail_of(str(raw)) == CompetitionDetail.DETAIL_FAST:
+			fast.append(str(raw))
+		else:
+			full.append(str(raw))
+	var shipped: int = LeaguePyramidLinks.shipped().size()
+	print("SMOKE2 competitions=%d full=%s fast=%d" % [
+		shipped, ",".join(PackedStringArray(full)), fast.size()])
+	if not save.is_world():
+		_fail("the smoke save did not boot as a Full/Fast world save")
+		season.close()
+		return
+	if not full.has(FULL_LEAGUE):
+		_fail("%s is not in Full detail (full=%s)" % [
+			FULL_LEAGUE, ",".join(PackedStringArray(full))])
+		season.close()
+		return
+	if fast.size() < 2:
+		_fail("the world save carries %d Fast-detail league(s), not the remaining shipped leagues" % fast.size())
+		season.close()
+		return
+	if not LeagueCup.cups_enabled(save) or not LeagueCup.country_cups_enabled(save, "England"):
+		_fail("English domestic cups are not enabled on the world save")
+		season.close()
+		return
+	if not LeagueSaveMeta.uefa_on(save):
+		_fail("UEFA competitions are not enabled on the world save")
+		season.close()
+		return
+	var selected: Array = save.competition_ids()
+	if selected.size() < shipped:
+		_fail("the world save runs %d competitions of the %d shipped" % [selected.size(), shipped])
 		season.close()
 		return
 	var dropped := _drop_friendlies()
@@ -111,27 +146,42 @@ func _init() -> void:
 		return
 
 	var late_total := 0
+	var due_by: Dictionary = {}
+	for fx in season.record.fixtures.all(-1, ""):
+		var kickoff := str(fx["kickoff"])
+		if kickoff < start or kickoff >= end:
+			continue
+		var cid := str(fx["competition_id"])
+		due_by[cid] = int(due_by.get(cid, 0)) + 1
+		if str(fx["status"]) != "played":
+			printerr("SMOKE2 unplayed %s %s %s v %s" % [
+				cid, kickoff, fx["home_club_id"], fx["away_club_id"]])
+			late_total += 1
+	var due_ids: Array = due_by.keys()
+	due_ids.sort()
 	var census: Array = []
 	var skipped: Array = []
-	for cid in selected:
-		var due := 0
-		for fx in season.record.fixtures.all(-1, str(cid)):
-			var kickoff := str(fx["kickoff"])
-			if kickoff < start or kickoff >= end:
-				continue
-			due += 1
-			if str(fx["status"]) != "played":
-				printerr("SMOKE2 unplayed %s %s %s v %s" % [
-					cid, kickoff, fx["home_club_id"], fx["away_club_id"]])
-				late_total += 1
-		if due == 0:
-			skipped.append(str(cid))
-			continue
-		census.append("%s=%d" % [cid, due])
+	var full_in_window := 0
+	var fast_in_window := 0
+	for raw in due_ids:
+		var cid := str(raw)
+		census.append("%s=%d" % [cid, int(due_by[cid])])
+		if save.detail_of(cid) == CompetitionDetail.DETAIL_FAST:
+			fast_in_window += 1
+		else:
+			full_in_window += 1
+	for raw in selected:
+		if not due_by.has(str(raw)):
+			skipped.append(str(raw))
 	if census.size() < 2:
 		_fail("fewer than 2 leagues had fixtures due in the %d-day window (in-window=%s skipped=%s)" % [
 			WINDOW_DAYS, ",".join(PackedStringArray(census)),
 			",".join(PackedStringArray(skipped))])
+		season.close()
+		return
+	if full_in_window == 0 or fast_in_window == 0:
+		_fail("the %d-day window did not cover both Full and Fast leagues (full=%d fast=%d in-window=%s)" % [
+			WINDOW_DAYS, full_in_window, fast_in_window, ",".join(PackedStringArray(census))])
 		season.close()
 		return
 	if late_total > 0:
@@ -160,8 +210,8 @@ func _init() -> void:
 	for cid in selected:
 		played += season.record.fixtures.played(str(cid))
 	var wall := float(Time.get_ticks_msec() - started) / 1000.0
-	print("SMOKE2 OK leagues=%d in_window=%d skipped=%s start=%s end=%s days=%d steps=%d played=%d due=%s wall=%.1fs" % [
-		selected.size(), census.size(),
+	print("SMOKE2 OK leagues=%d in_window=%d full_in_window=%d fast_in_window=%d skipped=%s start=%s end=%s days=%d steps=%d played=%d due=%s wall=%.1fs" % [
+		selected.size(), census.size(), full_in_window, fast_in_window,
 		",".join(PackedStringArray(skipped)) if not skipped.is_empty() else "-",
 		start, end, advanced, steps, played,
 		",".join(PackedStringArray(census)), wall])

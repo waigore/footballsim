@@ -53,7 +53,7 @@ jobs:
             for k in formal match_ai; do
               echo "${k}=true" >> "$GITHUB_OUTPUT"
             done
-            echo "e2e=$(python tools/ci/select_e2e.py --tier tier2 --all --format matrix)" >> "$GITHUB_OUTPUT"
+            echo "e2e=$(python tools/ci/select_e2e.py --tier tier2-only --all --format matrix)" >> "$GITHUB_OUTPUT"
           }
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "workflow_dispatch: always run all domains."
@@ -94,7 +94,7 @@ jobs:
           else
             echo "match_ai=false" >> "$GITHUB_OUTPUT"
           fi
-          echo "e2e=$(python tools/ci/select_e2e.py --tier tier2 --base "$last" --format matrix)" >> "$GITHUB_OUTPUT"
+          echo "e2e=$(python tools/ci/select_e2e.py --tier tier2-only --base "$last" --format matrix)" >> "$GITHUB_OUTPUT"
 
   tests-full:
     needs: check-changed
