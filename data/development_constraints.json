@@ -119,6 +119,20 @@
         "reason": "Tier C Alloy for intake numeric calibration and cohort rarity is deferred, matching C-DEV-03, C-DEV-08 and C-DEV-09; the oracle and seeded cohorts stay on Tiers A and B",
         "unblocked_by": 3114
       }
+    },
+    {
+      "id": "C-DEV-11",
+      "text": "Every AI academy promotion is at least 17 and satisfies age-tiered merit (age 17 at or above the club's senior median; age 18+ within 2 of it), a genuine senior shortage (fewer than 16 seniors or a position group below GK 2 / DEF 5 / MID 4 / ATT 3) within 6 of the senior median with live running counts updated after each call-up, or a matchday completeness emergency (fewer than 11 available seniors or fewer than 1 available goalkeeper), respects the 2-per-club monthly cap on normal ticks, and leaves manual god promotion from 16 and age-21 rollover graduation intact.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "promote",
+      "owner": "development",
+      "deferred": {
+        "reason": "Tier C Alloy for numeric merit and depth thresholds and running-count caps is deferred, matching C-DEV-03, C-DEV-08, C-DEV-09 and C-DEV-10; the oracle and seeded plants stay on Tiers A and B",
+        "unblocked_by": 3115
+      }
     }
   ]
 }

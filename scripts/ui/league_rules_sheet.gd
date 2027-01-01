@@ -366,6 +366,7 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view_data: Dicti
 	var narrow := touch or vp.x < 980.0
 	var caption := subtitle if narrow else subtitle + " · RULES"
 	var right := UiChrome.text_width(fonts["bold"], caption, 10) + 24.0
-	LeagueExtra.header(c, vp, fonts, "RULES" if narrow else title, caption, right, true, touch)
+	LeagueExtra.header(c, vp, fonts, "RULES" if narrow else title, caption, right, true, touch,
+		false)
 
 # gd-tools: no cover end

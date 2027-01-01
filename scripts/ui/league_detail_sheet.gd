@@ -197,7 +197,7 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 		parts.append(label)
 	var right: float = LeagueExtra.primary_right(vp, CANCEL_W, touch)
 	LeagueExtra.header(c, vp, fonts, "SIMULATION DETAIL",
-		" · ".join(PackedStringArray(parts)), right, true, touch)
+		" · ".join(PackedStringArray(parts)), right, true, touch, false)
 	var date := str(view.get("date", ""))
 	if date != "" and label != "":
 		hints_out.add(DateHints.strip(UiTheme.medium(), label, Vector2(24.0, 24.0), 10), date)

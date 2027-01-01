@@ -469,12 +469,12 @@ func test_the_rollover_commit_scans_development() -> void:
 	assert_eq(str(report.get("scope", "")), "world", "the scan did not run the world scope")
 
 
-func test_the_registry_reads_ten_predicates() -> void:
+func test_the_registry_reads_eleven_predicates() -> void:
 	var counts := DevelopmentConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 10, "the registry should hold ten predicates")
-	assert_eq(int(counts["checked"]), 10, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 11, "the registry should hold eleven predicates")
+	assert_eq(int(counts["checked"]), 11, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(DevelopmentConstraints.checked_ids().size(), 10,
+	assert_eq(DevelopmentConstraints.checked_ids().size(), 11,
 		"every tiered predicate needs a check")
 
 
@@ -653,6 +653,22 @@ func test_the_intake_calibration_plants_trip_the_intake_calibration_predicate() 
 		if not (spec.get("sql", []) as Array).is_empty():
 			TestPlants.apply_sql(spec)
 		var report := DevelopmentConstraints.scan("intake",
+			TestPlants.overrides(spec).duplicate(true))
+		for raw_id in TestPlants.expected(spec):
+			assert_true(_dev_ids(report).has(str(raw_id)),
+				"%s did not report %s (got %s)" % [name, str(raw_id), str(_dev_ids(report))])
+
+
+func test_the_ai_promotion_plants_trip_the_ai_promotion_predicate() -> void:
+	_dev_fresh("Dev Ai Promote Plants")
+	assert_true(bool(DevelopmentConstraints.scan("promote", {}).get("ok", false)),
+		"the clean promote scope reported a breach")
+	for name in ["ai_promotion_underage", "ai_promotion_age17_below_median",
+			"ai_promotion_false_shortage", "ai_promotion_past_shortage",
+			"ai_promotion_over_cap", "ai_graduation_weak_twenty_one"]:
+		var spec := TestPlants.plant(DEV_PLANT_PATH, name)
+		assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
+		var report := DevelopmentConstraints.scan("promote",
 			TestPlants.overrides(spec).duplicate(true))
 		for raw_id in TestPlants.expected(spec):
 			assert_true(_dev_ids(report).has(str(raw_id)),

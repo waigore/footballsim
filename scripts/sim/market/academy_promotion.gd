@@ -6,9 +6,11 @@ const AI_AGE := 17
 const GOD_AGE := 16
 const GRADUATE_AGE := 21
 const AI_MONTH_CAP := 2
-const AI_MERIT_GAP := 4
-const AI_NEED_GAP := 10
-const AI_SENIOR_NUMBER := 22
+const AI_MERIT_GAP_17 := 0
+const AI_MERIT_GAP := 2
+const AI_NEED_GAP := 6
+const AI_SENIOR_NUMBER := 16
+const AI_GROUP_MIN := {"GK": 2, "DEF": 5, "MID": 4, "ATT": 3}
 const CONTRACT_YEARS := 3
 
 const NOT_ACADEMY := "not_academy"
@@ -95,32 +97,49 @@ static func promote(player_id: String, date: String, actor: String = "god") -> D
 
 
 static func graduate_rollover(save: LeagueSave, date: String,
-		competitions: Array = []) -> Array:
+		competitions: Array = []) -> Dictionary:
 	if save == null or date == "" or not PlayerRoster.available():
-		return []
-	var out: Array = []
+		return {"entries": 0, "records": []}
+	var snapshots := {}
+	var entries := 0
+	var records: Array = []
 	for row in PLDatabase.rows(
-			"SELECT p.id, p.club_id, c.competition_id FROM player p JOIN club c ON c.id = p.club_id "
-			+ "WHERE p.roster = 'academy' AND p.age >= ? ORDER BY p.id;", [GRADUATE_AGE]):
+			"SELECT p.id, p.club_id, p.ovr, p.pos, p.age, p.date_of_birth, "
+			+ "c.competition_id FROM player p JOIN club c ON c.id = p.club_id "
+			+ "WHERE p.roster = 'academy' AND p.age >= ? "
+			+ "ORDER BY p.club_id, p.ovr DESC, p.id;", [GRADUATE_AGE]):
 		var player_id := str(row.get("id", ""))
 		var club_id := str(row.get("club_id", ""))
 		var competition_id := str(row.get("competition_id", ""))
 		if not competitions.is_empty() and not competitions.has(competition_id):
 			continue
-		if bool(can_promote(player_id, "ai", date).get("ok", false)):
-			if bool(promote(player_id, date, "ai").get("ok", false)):
-				out.append({"player": player_id, "club_id": club_id, "kind": "promoted"})
+		if not snapshots.has(club_id):
+			snapshots[club_id] = club_snapshot(club_id)
+		var snapshot: Dictionary = snapshots[club_id]
+		var pos := str(row.get("pos", ""))
+		var group := MarketNeeds.group_of(pos)
+		var age := age_on(int(row.get("age", 0)), str(row.get("date_of_birth", "")), date)
+		var ovr := int(row.get("ovr", 0))
+		var verdict := ai_qualifies(age, ovr, group, snapshot)
+		if bool(verdict.get("ok", false)) \
+				and bool(can_promote(player_id, "ai", date).get("ok", false)) \
+				and bool(promote(player_id, date, "ai").get("ok", false)):
+			records.append(_record(club_id, player_id, age, ovr, pos, group, snapshot,
+				str(verdict.get("reason", ""))))
+			_bump(snapshot, group)
+			entries += 1
 			continue
 		_release(player_id, club_id, date)
-		out.append({"player": player_id, "club_id": club_id, "kind": "graduated"})
-	return out
+		entries += 1
+	return {"entries": entries, "records": records}
 
 
 static func run_ai_month(save: LeagueSave, date: String) -> Dictionary:
 	if save == null or date == "" or not PlayerRoster.available():
-		return {"ok": false, "promoted": 0, "ids": []}
+		return {"ok": false, "promoted": 0, "ids": [], "records": []}
 	var promoted := 0
 	var ids: Array = []
+	var records: Array = []
 	for row in PLDatabase.rows(
 			"SELECT id, competition_id FROM club WHERE stub = 0 AND competition_id <> '' "
 			+ "ORDER BY id;"):
@@ -128,17 +147,20 @@ static func run_ai_month(save: LeagueSave, date: String) -> Dictionary:
 		if not save.full_actives().has(str(row.get("competition_id", ""))):
 			continue
 		var done := _promote_club(club_id, date, AI_MONTH_CAP)
-		promoted += int(done.size())
-		ids.append_array(done)
-	return {"ok": true, "promoted": promoted, "ids": ids}
+		for record in done:
+			ids.append(str((record as Dictionary).get("player_id", "")))
+			records.append(record)
+		promoted += done.size()
+	return {"ok": true, "promoted": promoted, "ids": ids, "records": records}
 
 
 static func run_ai_rollover(save: LeagueSave, date: String,
 		competitions: Array = []) -> Dictionary:
 	if save == null or date == "" or not PlayerRoster.available():
-		return {"ok": false, "promoted": 0, "graduated": 0, "ids": []}
+		return {"ok": false, "promoted": 0, "graduated": 0, "ids": [], "records": []}
 	var promoted := 0
 	var ids: Array = []
+	var records: Array = []
 	for row in PLDatabase.rows(
 			"SELECT id, competition_id FROM club WHERE stub = 0 AND competition_id <> '' "
 			+ "ORDER BY id;"):
@@ -149,62 +171,89 @@ static func run_ai_rollover(save: LeagueSave, date: String,
 				str(row.get("competition_id", ""))):
 			continue
 		var done := _promote_club(club_id, date, -1)
-		promoted += int(done.size())
-		ids.append_array(done)
+		for record in done:
+			ids.append(str((record as Dictionary).get("player_id", "")))
+			records.append(record)
+		promoted += done.size()
 	var graduated := graduate_rollover(save, date, competitions)
-	return {"ok": true, "promoted": promoted, "graduated": graduated.size(), "ids": ids}
+	records.append_array(graduated.get("records", []))
+	return {"ok": true, "promoted": promoted, "graduated": int(graduated.get("entries", 0)),
+		"ids": ids, "records": records}
+
+
+static func club_snapshot(club_id: String) -> Dictionary:
+	var groups := {"GK": 0, "DEF": 0, "MID": 0, "ATT": 0}
+	var values: Array = []
+	for row in PLDatabase.rows(
+			"SELECT pos, ovr FROM player WHERE club_id = ? AND roster = 'senior' ORDER BY ovr;",
+			[club_id]):
+		var group := MarketNeeds.group_of(str(row.get("pos", "")))
+		groups[group] = int(groups.get(group, 0)) + 1
+		values.append(int(row.get("ovr", 0)))
+	var median := 0
+	if not values.is_empty():
+		median = int(values[int(values.size() / 2)])
+	return {"median": median, "senior_count": values.size(), "groups": groups}
+
+
+static func ai_qualifies(age: int, ovr: int, group: String, snapshot: Dictionary) -> Dictionary:
+	if age < AI_AGE:
+		return {"ok": false, "reason": ""}
+	var median := int(snapshot.get("median", 0))
+	var gap := AI_MERIT_GAP_17 if age < 18 else AI_MERIT_GAP
+	if median > 0 and ovr >= median - gap:
+		return {"ok": true, "reason": "merit"}
+	if median <= 0 or ovr < median - AI_NEED_GAP:
+		return {"ok": false, "reason": ""}
+	if int(snapshot.get("senior_count", 0)) < AI_SENIOR_NUMBER:
+		return {"ok": true, "reason": "need"}
+	var groups: Dictionary = snapshot.get("groups", {})
+	if int(groups.get(group, 0)) < int(AI_GROUP_MIN.get(group, 0)):
+		return {"ok": true, "reason": "need"}
+	return {"ok": false, "reason": ""}
 
 
 static func _promote_club(club_id: String, date: String, cap: int) -> Array:
-	var median := _senior_median(club_id)
-	if median <= 0:
+	var snapshot := club_snapshot(club_id)
+	if int(snapshot.get("median", 0)) <= 0:
 		return []
-	var senior_count := int(PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM player WHERE club_id = ? AND roster = 'senior';",
-		[club_id]).get("n", 0))
-	var candidates: Array = []
+	var records: Array = []
 	for row in PLDatabase.rows(
 			"SELECT id, pos, ovr, age, date_of_birth FROM player WHERE club_id = ? "
 			+ "AND roster = 'academy' ORDER BY ovr DESC, id;", [club_id]):
-		var player_id := str(row.get("id", ""))
-		if age_on(int(row.get("age", 0)), str(row.get("date_of_birth", "")), date) < AI_AGE:
-			continue
-		if not _merit_or_need(club_id, row, median, senior_count):
-			continue
-		candidates.append(player_id)
-	var promoted: Array = []
-	for player_id in candidates:
-		if cap >= 0 and promoted.size() >= cap:
+		if cap >= 0 and records.size() >= cap:
 			break
-		if bool(promote(str(player_id), date, "ai").get("ok", false)):
-			promoted.append(str(player_id))
-	return promoted
+		var player_id := str(row.get("id", ""))
+		var age := age_on(int(row.get("age", 0)), str(row.get("date_of_birth", "")), date)
+		var pos := str(row.get("pos", ""))
+		var group := MarketNeeds.group_of(pos)
+		var ovr := int(row.get("ovr", 0))
+		var verdict := ai_qualifies(age, ovr, group, snapshot)
+		if not bool(verdict.get("ok", false)):
+			continue
+		if not bool(promote(player_id, date, "ai").get("ok", false)):
+			continue
+		records.append(_record(club_id, player_id, age, ovr, pos, group, snapshot,
+			str(verdict.get("reason", ""))))
+		_bump(snapshot, group)
+	return records
 
 
-static func _merit_or_need(club_id: String, row: Dictionary, median: int,
-		senior_count: int) -> bool:
-	var ovr := int(row.get("ovr", 0))
-	if ovr >= median - AI_MERIT_GAP:
-		return true
-	if ovr < median - AI_NEED_GAP:
-		return false
-	if senior_count < AI_SENIOR_NUMBER:
-		return true
-	var group := MarketNeeds.group_of(str(row.get("pos", "")))
-	var required := MarketNeeds.required()
-	var depth := MarketNeeds.group_depth(club_id, group)
-	return depth < int(required.get(group, 0))
+static func _record(club_id: String, player_id: String, age: int, ovr: int, pos: String,
+		group: String, snapshot: Dictionary, reason: String) -> Dictionary:
+	return {
+		"player_id": player_id, "club_id": club_id, "age": age, "ovr": ovr, "pos": pos,
+		"group": group, "median": int(snapshot.get("median", 0)),
+		"senior_count_before": int(snapshot.get("senior_count", 0)),
+		"group_depth_before": int((snapshot.get("groups", {}) as Dictionary).get(group, 0)),
+		"reason": reason,
+	}
 
 
-static func _senior_median(club_id: String) -> int:
-	var values: Array = []
-	for row in PLDatabase.rows(
-			"SELECT ovr FROM player WHERE club_id = ? AND roster = 'senior' ORDER BY ovr;",
-			[club_id]):
-		values.append(int(row.get("ovr", 0)))
-	if values.is_empty():
-		return 0
-	return int(values[int(values.size() / 2)])
+static func _bump(snapshot: Dictionary, group: String) -> void:
+	snapshot["senior_count"] = int(snapshot.get("senior_count", 0)) + 1
+	var groups: Dictionary = snapshot.get("groups", {})
+	groups[group] = int(groups.get(group, 0)) + 1
 
 
 static func age_on(age: int, date_of_birth: String, date: String = "") -> int:

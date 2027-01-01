@@ -101,6 +101,11 @@ func scroll_to(at: float) -> void:
 	scroll = clampf(at, 0.0, max_scroll())
 	_sync()
 
+func sync_sticky(at: float, hscroll: float) -> void:
+	scroll = clampf(at, 0.0, max_scroll())
+	scroll_x = clampf(hscroll, 0.0, _hscroll_max)
+	_sync()
+
 func clamp_scroll() -> void:
 	scroll = clampf(scroll, 0.0, max_scroll())
 
