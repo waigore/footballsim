@@ -145,6 +145,7 @@ func refresh() -> void:
 	screen.body.scroll_locked = screen.pinned.list_open()
 	screen.body.frozen = screen.delete_confirm_open() or LeagueBusy.busy(screen)
 	screen.panel.active = pose.reading()
+	LeagueNewsBadge.apply(screen)
 	var save: LeagueSave = screen.season.save if screen.season != null else null
 	screen.panel.europe_on = LeagueEurope.runs(save)
 	screen.panel.conmebol_on = LeagueConmebol.runs(save)

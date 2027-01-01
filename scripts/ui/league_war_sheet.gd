@@ -37,6 +37,12 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 		var row: Dictionary = step
 		lane.row(items, {"id": "", "kind": "step", "row": row}, row_h, 2.0)
 	lane.skip(8.0)
+	var related: Array = view.get("news", []) as Array
+	if not related.is_empty():
+		lane.caption(items, "RELATED NEWS", 18.0)
+		_related_news(items, lane, related, row_h)
+		lane.skip(8.0)
+
 	if not bool(view.get("can_act", false)):
 		lane.note(items, _closed_line(view), 20.0, 6.0)
 
@@ -227,3 +233,11 @@ func _state_line(view: Dictionary) -> String:
 
 func _closed_line(view: Dictionary) -> String:
 	return "THIS NEGOTIATION IS CLOSED · OPENED %s" % str(view.get("opens_on", ""))
+
+
+func _related_news(items: Array, lane: SheetLane, related: Array, row_h: float) -> void:
+	for article in related:
+		var item: Dictionary = article
+		lane.row(items, {"id": "news:open:%d" % int(item.get("id", 0)), "kind": "step",
+			"row": {"date": FixtureCalendar.day_label(str(item.get("date", ""))),
+				"label": str(NewsCopy.compose(item).get("headline", ""))}}, row_h, 2.0)

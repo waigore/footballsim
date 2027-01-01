@@ -11,7 +11,8 @@ static func owners() -> Array:
 	return [
 		LeagueStatsActions, LeagueEuropeActions, LeagueConmebolActions, LeagueAfcActions,
 		LeagueReportActions, LeagueInterestDoors, LeaguePulseDoors,
-		LeagueCupDoors, LeagueCompDoors, LeagueMarketDoors, LeagueJobDoors, LeagueGoalDoors,
+		LeagueCupDoors, LeagueCompDoors, LeagueMarketDoors, LeagueNewsDoors, LeagueJobDoors,
+		LeagueGoalDoors,
 		LeagueSeasonDoors,
 		LeagueSaveDoors, LeagueDetailDoors, LeagueWizardActions, LeagueSystemActions,
 		LeaguePanelDoors, LeagueRulesDoors, LeaguePlaceDoors,

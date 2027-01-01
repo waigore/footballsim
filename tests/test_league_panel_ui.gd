@@ -227,12 +227,27 @@ func test_every_panel_destination_opens() -> void:
 	new_season()
 	for pair in [["nav:table", "table"], ["nav:calendar", "calendar"], ["nav:interest", "interest"],
 			["nav:player_interest", "player_interest"], ["nav:stats", "stats"],
-			["nav:system", "system"], ["nav:fixtures", "hub"]]:
+			["nav:news", "news_hub"], ["nav:system", "system"], ["nav:fixtures", "hub"]]:
 		press_nav(str(pair[0]))
 		assert_eq(screen().mode, str(pair[1]), "the panel did not open %s" % pair[1])
 		screen().queue_redraw()
 		await get_tree().process_frame
 	assert_eq(screen().mode, "hub", "the last destination did not land on the hub")
+
+func test_the_news_badge_syncs_with_followed_alerts() -> void:
+	new_season()
+	var save = screen().season.save
+	var club := str(PLDatabase.row("SELECT id FROM club ORDER BY id LIMIT 1;").get("id", ""))
+	NewsStore.ingest({"category": "transfers", "kind": "signed", "date": str(save.current_date()),
+		"dedupe": "panel_badge|1", "facts": {"club_id": club}, "saga_key": "", "ref_kind": "",
+		"ref_id": "", "visual_kind": "transfer", "season_index": save.season_index()})
+	assert_eq(panel().news_unread, 0, "a fresh drawer showed an unread badge")
+	screen().click("interest:add:%s" % club)
+	assert_eq(panel().news_unread, 1, "following unread news did not raise the badge")
+	open_panel()
+	press_nav("nav:news")
+	assert_eq(screen().mode, "news_hub", "the drawer did not reach the news hub")
+
 
 func test_the_panel_icons_are_distinct_assets() -> void:
 	var seen := {}
@@ -244,7 +259,8 @@ func test_the_panel_icons_are_distinct_assets() -> void:
 		assert_true(ResourceLoader.exists(path), "no icon for %s" % name)
 		assert_false(seen.has(path), "two panel rows share an icon")
 		seen[path] = true
-	for name in ["fixtures", "table", "calendar", "interest", "player_interest", "stats", "system"]:
+	for name in ["fixtures", "news", "table", "calendar", "interest", "player_interest", "stats",
+			"system"]:
 		var image := Image.new()
 		assert_eq(image.load("res://assets/ui/league/%s.png" % name), OK, "%s icon did not load" % name)
 		assert_eq(image.get_format(), Image.FORMAT_RGBA8, "%s icon is not RGBA" % name)
@@ -471,6 +487,37 @@ func test_the_stat_hub_deep_link_returns_to_the_wiki_and_the_table() -> void:
 		"BACK did not restore the exact wiki id")
 	assert_false(game.menus.league_active(), "the league stayed painted over the returned page")
 	assert_true(screen().state.stats_return.is_empty(), "the return stash was kept after BACK")
+	wiki.screen.close()
+	await get_tree().process_frame
+	assert_eq(screen().mode, "table", "closing the page did not return to the table")
+	assert_true(game.menus.league_active(), "closing the page did not give the league back")
+	press_id("back")
+
+func test_the_wiki_news_door_opens_the_club_filtered_hub_and_returns() -> void:
+	new_season()
+	press_nav("nav:table")
+	var wiki = game.wiki_host
+	wiki.open_page_over_league("team", "ENG-ARS1")
+	await get_tree().process_frame
+	assert_true(wiki.is_open(), "the club page did not open over the league")
+	assert_true(bool(wiki.screen.get("news_available")), "the club page hid its NEWS door")
+	assert_true(WikiDoors.press(wiki.screen, "news"), "the club NEWS door refused")
+	await get_tree().process_frame
+	assert_eq(screen().mode, "news_hub", "the NEWS door opened another mode")
+	assert_eq(str(screen().state.news_filter["club_id"]), "ENG-ARS1",
+		"the NEWS door lost the club filter")
+	assert_true(game.menus.league_active(), "the league layer did not come back")
+	assert_false(wiki.layer.visible, "the wiki layer stayed over the news hub")
+	assert_true(wiki.is_open(), "the NEWS door closed the encyclopedia")
+	assert_false(screen().state.news_return.is_empty(), "the return stash was not kept")
+	TestLeagueNewsRig.back(screen())
+	await get_tree().process_frame
+	assert_eq(screen().mode, "table", "BACK did not restore the stashed league sheet")
+	assert_true(wiki.layer.visible, "the wiki layer did not come back")
+	assert_eq(str(wiki.screen.current().get("page", "")), "team", "BACK lost the wiki page")
+	assert_eq(str(wiki.screen.current().get("id", "")), "ENG-ARS1", "BACK lost the wiki id")
+	assert_true(screen().state.news_return.is_empty(), "BACK kept the return stash")
+	assert_false(game.menus.league_active(), "the league stayed painted over the returned page")
 	wiki.screen.close()
 	await get_tree().process_frame
 	assert_eq(screen().mode, "table", "closing the page did not return to the table")

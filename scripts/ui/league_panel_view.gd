@@ -2,6 +2,7 @@ class_name LeaguePanelView
 extends Control
 
 const ICON := 22.0
+const BADGE_W := 28.0
 const ACCENT := 3.0
 const EFFECT_ICON := "res://assets/ui/league/%s.png"
 const EXTRA_ICON := "res://assets/icons/league/%s.png"
@@ -193,11 +194,18 @@ func _show_drawer(vp: Vector2, panel: LeaguePanel, active_pose: String) -> void:
 		icon.texture = _icon(str(item["icon"]))
 		icon.modulate = UiTheme.color(&"gold") if on else UiTheme.color(&"soft")
 		var label: Label = row["label"]
+		var badge_num: int = int(item.get("badge", 0))
+		var badge: Label = row["badge"]
+		badge.visible = badge_num > 0
+		var inset: float = BADGE_W if badge.visible else 8.0
 		label.position = Vector2(50.0, 0.0)
-		label.size = Vector2(maxf(r.size.x - 58.0, 0.0), r.size.y)
+		label.size = Vector2(maxf(r.size.x - 50.0 - inset, 0.0), r.size.y)
 		label.text = str(item["label"])
 		label.add_theme_color_override("font_color",
 			UiTheme.color(&"text") if on else UiTheme.color(&"soft"))
+		badge.position = Vector2(maxf(r.size.x - BADGE_W - 2.0, 0.0), 0.0)
+		badge.size = Vector2(BADGE_W - 8.0, r.size.y)
+		badge.text = "99+" if badge_num >= 100 else str(badge_num)
 	for i in range(list.size(), _rows.size()):
 		(_rows[i]["panel"] as Control).visible = false
 
@@ -226,8 +234,18 @@ func _row(index: int) -> Dictionary:
 		label.add_theme_font_override("font", UiTheme.bold())
 		label.add_theme_font_size_override("font_size", 12)
 		panel_node.add_child(label)
+		var badge := Label.new()
+		badge.name = "Badge"
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		badge.visible = false
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UiTypography.apply(badge, &"label")
+		badge.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+		panel_node.add_child(badge)
 		add_child(panel_node)
-		_rows.append({"panel": panel_node, "accent": accent, "icon": icon, "label": label})
+		_rows.append({"panel": panel_node, "accent": accent, "icon": icon, "label": label,
+			"badge": badge})
 	return _rows[index]
 
 

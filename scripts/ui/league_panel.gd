@@ -4,6 +4,7 @@ extends RefCounted
 
 const ITEMS := [
 	{"id": "nav:fixtures", "label": "TODAY'S FIXTURES", "icon": "fixtures", "pose": "hub"},
+	{"id": "nav:news", "label": "NEWS", "icon": "news", "pose": "news_hub"},
 	{"id": "nav:pulse", "label": "PULSE", "icon": "pulse", "pose": "pulse"},
 	{"id": "nav:table", "label": "TABLES", "icon": "table", "pose": "table"},
 	{"id": "nav:europe", "label": "EUROPE", "icon": "europe", "pose": "europe"},
@@ -61,6 +62,8 @@ var conmebol_on := false
 var afc_on := true
 
 var cups := false
+
+var news_unread := 0
 
 
 static func rows(has_cups: bool) -> Array:
@@ -155,6 +158,11 @@ func items() -> Array:
 		if not conmebol_on and str(item["id"]) == "nav:conmebol":
 			continue
 		if not afc_on and str(item["id"]) == "nav:afc":
+			continue
+		if str(item["id"]) == "nav:news" and news_unread > 0:
+			var copy: Dictionary = item.duplicate()
+			copy["badge"] = news_unread
+			out.append(copy)
 			continue
 		out.append(item)
 	return out

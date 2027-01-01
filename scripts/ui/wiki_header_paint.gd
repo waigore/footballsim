@@ -20,6 +20,28 @@ static func _door(screen: WikiScreen, id: String, r: Rect2) -> void:
 	screen.buttons.append({"id": id, "rect": r})
 
 
+static func _news_page(kind: String) -> bool:
+	return kind == WikiModel.TEAM or kind == WikiModel.PLAYER or kind == WikiModel.LEAGUE \
+		or kind == WikiModel.CUP
+
+
+static func _news_door(screen: WikiScreen, view: WikiChromeView, door_px: int,
+		back_rect: Rect2, follow: Dictionary, close_rect: Rect2, is_phone: bool) -> Rect2:
+	var page: Dictionary = screen.current()
+	if not bool(screen.get("news_available")) or not _news_page(str(page.get("page", ""))):
+		return Rect2()
+	var news_w: float = 44.0 if (is_phone or screen.touch) else 72.0
+	var anchor_x: float = (follow["rect"] as Rect2).position.x if not follow.is_empty() \
+		else close_rect.position.x
+	var rect := Rect2(anchor_x - news_w - SNAP_GAP, back_rect.position.y, news_w,
+		back_rect.size.y)
+	if rect.position.x < back_rect.end.x + SNAP_GAP:
+		return Rect2()
+	view.button(rect, "NEWS", door_px, rect.has_point(screen.mouse), false)
+	_door(screen, "news", rect)
+	return rect
+
+
 static func paint(screen: WikiScreen) -> void:
 	var vp: Vector2 = screen.design_vp()
 	var is_phone: bool = WikiHeader.compact(screen)
@@ -67,8 +89,11 @@ static func paint(screen: WikiScreen) -> void:
 		WikiInterest.show(view, follow["rect"], str(follow["text"]),
 			bool(follow["followed"]), (follow["rect"] as Rect2).has_point(screen.mouse), is_phone)
 		_door(screen, str(follow["id"]), follow["rect"])
-	var reading_right: float = (follow["rect"] as Rect2).position.x - 12.0 if not follow.is_empty() \
-		else close_rect.position.x - 12.0
+	var news_rect := _news_door(screen, view, door_px, back_rect, follow, close_rect,
+		is_phone)
+	var reading_right: float = news_rect.position.x - 12.0 if news_rect.size.x > 0.0 \
+		else ((follow["rect"] as Rect2).position.x - 12.0 if not follow.is_empty() \
+		else close_rect.position.x - 12.0)
 	if not is_phone:
 		var column_right: float = vp.x - ResponsiveGrid.MARGIN
 		_title_block(screen, view, 24.0, column_right, m, palette)

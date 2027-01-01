@@ -52,9 +52,6 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			UiChrome.tap_h(42.0, touch), 6.0)
 	lane.row(items, {"id": "", "kind": "caption", "label": "YOUR CLUBS"},
 		InterestBoard.caption_h(), InterestBoard.BAND_GAP)
-	if not clubs.is_empty():
-		lane.row(items, {"id": "interest:news", "kind": "chip", "label": "TOI NEWS"},
-			UiChrome.tap_h(CHIP_H, touch), 6.0)
 	if clubs.is_empty():
 		lane.row(items, {"id": "", "kind": "note", "label": empty_note(touch)},
 			InterestBoard.note_h(), InterestBoard.BAND_GAP)
