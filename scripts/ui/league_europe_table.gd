@@ -26,6 +26,8 @@ static func layout(vp: Vector2, view: Dictionary, y: float) -> Array:
 			"rect": Rect2(24.0, y, row_w, 20.0)})
 		return out
 	var h: float = ROW_TOUCH_H if touch else ROW_H
+	h = maxf(h, ChromeRhythm.box_h(UiTypography.font(EuropeChromeParts.TABLE_NAME_SIZE),
+		EuropeChromeParts.TABLE_NAME_SIZE) + 4.0)
 	out.append({"id": "", "kind": "eu_head", "sticky": true,
 		"table_end": y + 20.0 + float(rows.size()) * h,
 		"rect": Rect2(24.0, y, row_w, 18.0)})

@@ -1696,6 +1696,11 @@ func test_the_calendar_names_what_its_day_counters_count() -> void:
 			assert_lte(rect.end.x, LeagueCalendarView.month_door_rects(vp, touch)[0].position.x - 12.0,
 				"the legend runs into the month doors at %s" % vp)
 			assert_lte(rect.end.x, vp.x - 24.0, "the legend runs off the sheet at %s" % vp)
+			var cut := LeagueCalendarView.body_top({"touch": touch})
+			assert_gt(cut, rect.end.y, "the calendar body still starts inside the legend at %s" % vp)
+			for door in LeagueCalendarView.month_door_rects(vp, touch):
+				assert_lte((door as Rect2).end.y, cut,
+					"a month door drops into the scrolling calendar body at %s" % vp)
 
 
 func test_a_mixed_uefa_month_explains_its_day_marks() -> void:
