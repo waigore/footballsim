@@ -28,6 +28,9 @@ func reset_hub_state() -> void:
 	screen.state.roundup = []
 	screen.state.report_back = screen.MODE_HUB
 	screen.state.stats_return = {}
+	screen.state.news_return = {}
+	screen.state.news_article_id = 0
+	LeagueNewsFilters.reset(screen.state)
 	LeagueReportActions.reset(screen)
 	screen.nav.clear()
 
@@ -50,7 +53,8 @@ func open_season(target: LeagueSeason, show_podium: bool = false) -> void:
 	reset_hub_state()
 	screen.state.stats_return = {}
 	LeagueHubFilters.reset(screen.state)
-
+	LeagueNewsFilters.reset(screen.state)
+	LeagueNewsBadge.sync(screen)
 
 	screen.season_opened.emit(target)
 	if show_podium or (target != null and str(target.state().get("status", "")) == "complete"):

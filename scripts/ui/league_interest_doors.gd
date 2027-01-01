@@ -10,9 +10,7 @@ static func press(screen: Object, id: String) -> bool:
 			or id.begins_with("interest:alertreset:") or id.begins_with("interest:alert:"):
 		return _alerts(screen, id)
 	if id == "interest:news":
-		LeagueDoors.go(screen, "interest_news")
-		screen.refresh()
-		return true
+		return LeagueNewsDoors.open_hub(screen, {"lens": "following"})
 	if id.begins_with("inews:filter:") or id.begins_with("inews:club:"):
 		return _news(screen, id)
 	return false

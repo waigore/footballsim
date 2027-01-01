@@ -145,6 +145,15 @@ func _prepare_league(mode: String) -> void:
 		screen.job_id = _job_id()
 	elif mode == LeagueScreen.MODE_JOB_PICK:
 		screen.job_pick_club = _job_club()
+	elif mode == LeagueScreen.MODE_NEWS_ARTICLE:
+		screen.state.news_article_id = _news_article_id()
+
+
+func _news_article_id() -> int:
+	if season == null or season.save == null or not season.save.ensure_open():
+		return 0
+	var row := PLDatabase.row("SELECT id FROM news_article ORDER BY date DESC, id DESC LIMIT 1;")
+	return int(row.get("id", 0)) if not row.is_empty() else 0
 
 
 func _sweep_wiki() -> void:

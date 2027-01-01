@@ -147,10 +147,7 @@ func refresh() -> void:
 	screen.body.scroll_locked = screen.pinned.list_open()
 	screen.body.frozen = screen.delete_confirm_open() or LeagueBusy.busy(screen)
 	screen.panel.active = pose.reading()
-	var save: LeagueSave = screen.season.save if screen.season != null else null
-	screen.panel.europe_on = LeagueEurope.runs(save)
-	screen.panel.conmebol_on = LeagueConmebol.runs(save)
-	screen.panel.afc_on = LeagueAfc.runs(save)
+	_sync_panel_flags()
 
 
 	if screen.panel.active == "":
@@ -170,6 +167,14 @@ func refresh() -> void:
 	_sync_bar(bar, vp, header_shows)
 	paint(vp, view)
 	QueryMeter.end(surface)
+
+
+func _sync_panel_flags() -> void:
+	LeagueNewsBadge.apply(screen)
+	var save: LeagueSave = screen.season.save if screen.season != null else null
+	screen.panel.europe_on = LeagueEurope.runs(save)
+	screen.panel.conmebol_on = LeagueConmebol.runs(save)
+	screen.panel.afc_on = LeagueAfc.runs(save)
 
 
 static func _floor_open(screen: LeagueScreen, view: Dictionary) -> String:
