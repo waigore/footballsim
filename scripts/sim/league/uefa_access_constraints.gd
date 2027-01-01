@@ -325,7 +325,7 @@ static func context(save: LeagueSave, played_season: int) -> Dictionary:
 	"""The readings the access, lag and ledger scopes check after a rollover."""
 	if save == null or not save.ensure_open():
 		return {}
-	if str(save.meta.get("uefa", "off")) != "on":
+	if LeagueUefa.active_ids(save).is_empty():
 		return {}
 	var bound := LeagueUefaAccess.binding(save, played_season + 1)
 	if bound.is_empty():

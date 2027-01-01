@@ -6,14 +6,18 @@ const BUTTON_W := 88.0
 const GAP := 8.0
 
 
+static func chip_h(touch: bool) -> float:
+	return UiChrome.tap_h(ChromeRhythm.pitch(CHIP_H, UiTheme.bold(),
+		StatsBoard.CHIP_SIZE), touch)
+
+
 static func items(view: Dictionary, width: float, y: float, touch: bool) -> Array:
 	var pages := int(view.get("hub_total_pages", 0))
 	if pages <= 1:
 		return []
 	var page := clampi(int(view.get("hub_page", 0)), 0, pages - 1)
 	var total := int(view.get("hub_total", 0))
-	var h: float = UiChrome.tap_h(ChromeRhythm.pitch(CHIP_H, UiTheme.bold(),
-		StatsBoard.CHIP_SIZE), touch)
+	var h: float = chip_h(touch)
 	var door_w: float = UiChrome.tap_h(BUTTON_W, touch)
 	var prev_id := "statspage:-1" if page > 0 else ""
 	var next_id := "statspage:1" if page < pages - 1 else ""
