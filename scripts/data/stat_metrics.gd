@@ -49,6 +49,13 @@ const CLUB_METRICS := {
 	"club.season_gf": {"label": "GOALS FOR", "family": "season", "direction": HIGHER, "default_scope": LEAGUE, "source": "league_table.gf"},
 	"club.season_ga": {"label": "GOALS AGAINST", "family": "season", "direction": NEUTRAL, "default_scope": LEAGUE, "source": "league_table.ga"},
 	"club.season_gd": {"label": "GOAL DIFFERENCE", "family": "season", "direction": HIGHER, "default_scope": LEAGUE, "source": "league_table.gf-ga"},
+	"club.transfer_spend": {"label": "TRANSFER SPEND", "family": "finances", "direction": HIGHER, "default_scope": LEAGUE, "source": "club_ledger.fee_spend"},
+	"club.transfer_income": {"label": "TRANSFER INCOME", "family": "finances", "direction": HIGHER, "default_scope": LEAGUE, "source": "club_ledger.fee_income"},
+	"club.net_spend": {"label": "NET SPEND", "family": "finances", "direction": NEUTRAL, "default_scope": LEAGUE, "source": "club_ledger.net_spend"},
+	"club.wage_vs_position": {"label": "WAGE VS POSITION", "family": "finances", "direction": HIGHER, "default_scope": LEAGUE, "source": "wage_rank-position"},
+	"club.clean_sheets": {"label": "CLEAN SHEETS", "family": "season", "direction": HIGHER, "default_scope": LEAGUE, "source": "league_fixture.clean_sheets"},
+	"club.win_streak": {"label": "WIN STREAK", "family": "season", "direction": HIGHER, "default_scope": LEAGUE, "source": "league_fixture.win_streak"},
+	"club.unbeaten_streak": {"label": "UNBEATEN STREAK", "family": "season", "direction": HIGHER, "default_scope": LEAGUE, "source": "league_fixture.unbeaten_streak"},
 }
 
 const PLAYER_METRICS := {
@@ -78,6 +85,11 @@ const PLAYER_METRICS := {
 	"player.career_goals": {"label": "GOALS", "family": "career", "direction": HIGHER, "default_scope": POSITION_LEAGUE, "source": "career.goals"},
 	"player.career_assists": {"label": "ASSISTS", "family": "career", "direction": HIGHER, "default_scope": POSITION_LEAGUE, "source": "career.assists"},
 	"player.career_cards": {"label": "CARDS", "family": "career", "direction": LOWER, "default_scope": POSITION_LEAGUE, "source": "career.cards"},
+	"player.season_goal_contributions": {"label": "GOAL CONTRIBUTIONS", "family": "season", "direction": HIGHER, "default_scope": POSITION_LEAGUE, "source": "season.goals+assists"},
+	"player.season_clean_sheets": {"label": "CLEAN SHEETS", "family": "season", "direction": HIGHER, "default_scope": POSITION_LEAGUE, "source": "season.clean_sheets"},
+	"player.career_goal_contributions": {"label": "GOAL CONTRIBUTIONS", "family": "career", "direction": HIGHER, "default_scope": POSITION_LEAGUE, "source": "career.goals+assists"},
+	"player.career_clean_sheets": {"label": "CLEAN SHEETS", "family": "career", "direction": HIGHER, "default_scope": POSITION_LEAGUE, "source": "career.clean_sheets"},
+	"player.ovr_change": {"label": "OVR CHANGE", "family": "overall", "direction": HIGHER, "default_scope": POSITION_LEAGUE, "source": "player.ovr-season_start_ovr"},
 }
 
 const DETAIL_KEYS := [

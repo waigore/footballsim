@@ -39,21 +39,23 @@ static func check_row_containment(screen_id: String, root_control: Control) -> A
 		var ir: Rect2 = ink["rect"]
 		if ir.position.y < plate_rect.position.y - BOUNDS_EPS \
 				or ir.end.y > plate_rect.end.y + BOUNDS_EPS:
-			out.append(UiRobotAudit.make_finding(
+			out.append(UiRobotAudit.spatial_finding(
 				screen_id, "label_overflows_parent",
 				"%s/%s" % [str(plate.name), str(lbl.name)],
 				"label '%s' vertical ink [%.1f..%.1f] exceeds '%s' [%.1f..%.1f]" % [
 					lbl.text.left(32), ir.position.y, ir.end.y, str(plate.name),
-					plate_rect.position.y, plate_rect.end.y]))
+					plate_rect.position.y, plate_rect.end.y],
+				ir, plate_rect, "parent_outer"))
 			continue
 		if ir.position.x < plate_rect.position.x - BOUNDS_EPS \
 				or ir.end.x > plate_rect.end.x + BOUNDS_EPS:
-			out.append(UiRobotAudit.make_finding(
+			out.append(UiRobotAudit.spatial_finding(
 				screen_id, "label_overflows_parent",
 				"%s/%s" % [str(plate.name), str(lbl.name)],
 				"label '%s' horizontal ink [%.1f..%.1f] exceeds '%s' [%.1f..%.1f]" % [
 					lbl.text.left(32), ir.position.x, ir.end.x, str(plate.name),
-					plate_rect.position.x, plate_rect.end.x]))
+					plate_rect.position.x, plate_rect.end.x],
+				ir, plate_rect, "parent_outer"))
 	for raw in controls:
 		if not _is_row_node(raw):
 			continue
@@ -73,11 +75,12 @@ static func check_row_containment(screen_id: String, root_control: Control) -> A
 		if rr.position.y < br.position.y - BOUNDS_EPS or rr.end.y > br.end.y + BOUNDS_EPS \
 				or rr.position.x < br.position.x - BOUNDS_EPS \
 				or rr.end.x > br.end.x + BOUNDS_EPS:
-			out.append(UiRobotAudit.make_finding(
+			out.append(UiRobotAudit.spatial_finding(
 				screen_id, "row_overflows_parent",
 				"%s/%s" % [str(band_ctrl.name), str(row.name)],
 				"row %s escapes parent '%s' %s" % [
-					str(rr), str(band_ctrl.name), str(br)]))
+					str(rr), str(band_ctrl.name), str(br)],
+				rr, br, "parent_outer"))
 	return out
 
 
@@ -88,10 +91,16 @@ static func check_outer_margins(screen_id: String, root_control: Control) -> Arr
 	var vp := root_control.get_global_rect()
 	if vp.size.x <= 0.5 or vp.size.y <= 0.5:
 		return out
+	var margin_rect := Rect2(
+		vp.position + Vector2(OUTER_MARGIN, OUTER_MARGIN),
+		Vector2(maxf(vp.size.x - 2.0 * OUTER_MARGIN, 0.0),
+			maxf(vp.size.y - 2.0 * OUTER_MARGIN, 0.0)))
 	var left := INF
 	var right := -INF
 	var left_id := ""
 	var right_id := ""
+	var left_rect := Rect2()
+	var right_rect := Rect2()
 	for raw in UiRobotAuditGeom.visible_controls(root_control):
 		if raw == root_control:
 			continue
@@ -101,21 +110,25 @@ static func check_outer_margins(screen_id: String, root_control: Control) -> Arr
 		if rect.position.x < left:
 			left = rect.position.x
 			left_id = str((raw as Control).name)
+			left_rect = rect
 		if rect.end.x > right:
 			right = rect.end.x
 			right_id = str((raw as Control).name)
+			right_rect = rect
 	if left == INF:
 		return out
 	if left - vp.position.x < OUTER_MARGIN - BOUNDS_EPS:
-		out.append(UiRobotAudit.make_finding(
+		out.append(UiRobotAudit.spatial_finding(
 			screen_id, "outer_margin", left_id,
 			"leftmost content '%.32s' leaves %.1f units from the left edge, floor %.1f" % [
-				left_id, left - vp.position.x, OUTER_MARGIN]))
+				left_id, left - vp.position.x, OUTER_MARGIN],
+			left_rect, margin_rect, "viewport"))
 	if vp.end.x - right < OUTER_MARGIN - BOUNDS_EPS:
-		out.append(UiRobotAudit.make_finding(
+		out.append(UiRobotAudit.spatial_finding(
 			screen_id, "outer_margin", right_id,
 			"rightmost content '%.32s' leaves %.1f units from the right edge, floor %.1f" % [
-				right_id, vp.end.x - right, OUTER_MARGIN]))
+				right_id, vp.end.x - right, OUTER_MARGIN],
+			right_rect, margin_rect, "viewport"))
 	return out
 
 
@@ -172,10 +185,11 @@ static func _band_parent_findings(screen_id: String, parent: Control) -> Array:
 		var gap := rb.position.y - ra.end.y
 		if gap >= BAND_CLEARANCE - BOUNDS_EPS:
 			continue
-		out.append(UiRobotAudit.make_finding(
+		out.append(UiRobotAudit.spatial_finding(
 			screen_id, "band_clearance",
 			"%s/%s+%s" % [str(parent.name), str(a.name), str(b.name)],
-			"bands sit %.1f apart vertically, floor %.1f" % [gap, BAND_CLEARANCE]))
+			"bands sit %.1f apart vertically, floor %.1f" % [gap, BAND_CLEARANCE],
+			rb, ra, "sibling"))
 	return out
 
 

@@ -49,15 +49,31 @@ const LEAGUE_MODE_MAP := {
 
 
 static func make_finding(screen_id: String, rule: String, locator: String, detail: String,
-		viewport: String = "", seed_val: int = 0) -> Dictionary:
+		viewport: String = "", seed_val: int = 0,
+		actual_rect: Rect2 = Rect2(), allowed_rect: Rect2 = Rect2(),
+		allowed_kind: String = "none") -> Dictionary:
 	return {
 		"viewport": viewport,
+		"viewport_size": "",
 		"seed": seed_val,
 		"screen_id": screen_id,
+		"parent_screen_id": screen_id,
 		"rule": rule,
 		"locator": locator,
 		"detail": detail,
+		"density": "",
+		"actual_rect": UiRobotAuditReport.rect_dict(actual_rect),
+		"allowed_rect": UiRobotAuditReport.rect_dict(allowed_rect),
+		"allowed_kind": allowed_kind if allowed_kind != "" else "none",
+		"crop_path": "",
+		"replay_cmd": "",
 	}
+
+
+static func spatial_finding(screen_id: String, rule: String, locator: String, detail: String,
+		actual_rect: Rect2, allowed_rect: Rect2, allowed_kind: String) -> Dictionary:
+	return make_finding(screen_id, rule, locator, detail, "", 0,
+		actual_rect, allowed_rect, allowed_kind)
 
 
 static func load_screens_yaml(path: String = "res://tools/ux_vlm/screens.yaml") -> Dictionary:
@@ -304,18 +320,20 @@ static func check_occlusion(screen_id: String, doors: Array, hit_fn: Callable,
 								nested = true
 								break
 				if not nested:
-					out.append(make_finding(
+					out.append(spatial_finding(
 						screen_id, "occluded_control", id,
-						"hit router at %s returned '%s' instead of '%s'" % [str(center), got, id]))
+						"hit router at %s returned '%s' instead of '%s'" % [str(center), got, id],
+						rect, Rect2(), "none"))
 					continue
 		if root_control != null:
 			var door_node: Control = d.get("node", null)
 			var screen_pt := center * maxf(scale, 0.001)
 			var blocker := _find_opaque_blocker(root_control, screen_pt, door_node)
 			if blocker != null:
-				out.append(make_finding(
+				out.append(spatial_finding(
 					screen_id, "occluded_control", id,
-					"opaque sibling control '%s' covers center %s" % [blocker.name, str(center)]))
+					"opaque sibling control '%s' covers center %s" % [blocker.name, str(center)],
+					rect, blocker.get_global_rect(), "sibling"))
 	return out
 
 
@@ -474,45 +492,54 @@ static func check_wizard_band_clearance(screen_id: String, wizard: Control) -> A
 	var r := rail.get_global_rect()
 	var f := form.get_global_rect()
 	var foot_top := minf(prev.get_global_rect().position.y, next.get_global_rect().position.y)
+	var foot_rect := prev.get_global_rect().merge(next.get_global_rect())
 	var rail_gap := s.position.y - r.end.y
 	if rail_gap < BAND_CLEARANCE_FLOOR - 0.5:
-		out.append(make_finding(screen_id, "band_clearance", "sheet_rail",
+		out.append(spatial_finding(screen_id, "band_clearance", "sheet_rail",
 			"form sheet sits %.1f below the step rail, floor %.1f" % [
-				rail_gap, BAND_CLEARANCE_FLOOR]))
+				rail_gap, BAND_CLEARANCE_FLOOR],
+			s, r, "sibling"))
 	var foot_gap := foot_top - s.end.y
 	if foot_gap < BAND_CLEARANCE_FLOOR - 0.5:
-		out.append(make_finding(screen_id, "band_clearance", "sheet_footer",
+		out.append(spatial_finding(screen_id, "band_clearance", "sheet_footer",
 			"form sheet ends %.1f above the footer doors, floor %.1f" % [
-				foot_gap, BAND_CLEARANCE_FLOOR]))
+				foot_gap, BAND_CLEARANCE_FLOOR],
+			s, foot_rect, "sibling"))
 	var wide := bool(wizard.call("wide_layout"))
 	if pane != null and pane.visible:
 		var p := pane.get_global_rect()
 		if not wide and s.position.y - p.end.y < BAND_CLEARANCE_FLOOR - 0.5:
-			out.append(make_finding(screen_id, "band_clearance", "sheet_preview",
+			out.append(spatial_finding(screen_id, "band_clearance", "sheet_preview",
 				"form sheet sits %.1f below the preview strip, floor %.1f" % [
-					s.position.y - p.end.y, BAND_CLEARANCE_FLOOR]))
+					s.position.y - p.end.y, BAND_CLEARANCE_FLOOR],
+				s, p, "sibling"))
 		if wide and absf(s.position.y - p.position.y) > 1.0:
-			out.append(make_finding(screen_id, "band_clearance", "pane_top",
+			out.append(spatial_finding(screen_id, "band_clearance", "pane_top",
 				"form sheet top %.1f does not align with preview pane top %.1f" % [
-					s.position.y, p.position.y]))
+					s.position.y, p.position.y],
+				s, p, "sibling"))
 		if wide and absf(s.end.y - p.end.y) > 1.0:
-			out.append(make_finding(screen_id, "band_clearance", "pane_bottom",
+			out.append(spatial_finding(screen_id, "band_clearance", "pane_bottom",
 				"form sheet bottom %.1f does not align with preview pane bottom %.1f" % [
-					s.end.y, p.end.y]))
+					s.end.y, p.end.y],
+				s, p, "sibling"))
 	if s.position.x < 24.0 - 0.5 or s.end.x > wizard.size.x - 24.0 + 0.5:
-		out.append(make_finding(screen_id, "band_clearance", "sheet_margin",
+		out.append(spatial_finding(screen_id, "band_clearance", "sheet_margin",
 			"form sheet %.1f..%.1f escapes the 24-unit outer margin on %.1f" % [
-				s.position.x, s.end.x, wizard.size.x]))
+				s.position.x, s.end.x, wizard.size.x],
+			s, Rect2(Vector2.ZERO, wizard.size), "viewport"))
 	var side_gap := minf(f.position.x - s.position.x, s.end.x - f.end.x)
 	if side_gap < INNER_INSET_SIDE - 0.5:
-		out.append(make_finding(screen_id, "band_clearance", "form_inset_side",
+		out.append(spatial_finding(screen_id, "band_clearance", "form_inset_side",
 			"form sits %.1f inside the sheet left/right, floor %.1f" % [
-				side_gap, INNER_INSET_SIDE]))
+				side_gap, INNER_INSET_SIDE],
+			f, s, "parent_outer"))
 	var vert_gap := minf(f.position.y - s.position.y, s.end.y - f.end.y)
 	if vert_gap < INNER_INSET_VERTICAL - 0.5:
-		out.append(make_finding(screen_id, "band_clearance", "form_inset_vertical",
+		out.append(spatial_finding(screen_id, "band_clearance", "form_inset_vertical",
 			"form sits %.1f inside the sheet top/bottom, floor %.1f" % [
-				vert_gap, INNER_INSET_VERTICAL]))
+				vert_gap, INNER_INSET_VERTICAL],
+			f, s, "parent_outer"))
 	return out
 
 
@@ -589,20 +616,23 @@ static func check_clipped_controls(screen_id: String, doors: Array, bounds: Rect
 		var id := str(d.get("id", ""))
 		var rect: Rect2 = d.get("rect", Rect2())
 		if rect.size.x <= 0.5 or rect.size.y <= 0.5:
-			out.append(make_finding(
+			out.append(spatial_finding(
 				screen_id, "clipped_control", id,
-				"interactive control collapsed to %s" % str(rect.size)))
+				"interactive control collapsed to %s" % str(rect.size),
+				rect, bounds, "viewport"))
 			continue
 		if not scrollable_h and (rect.position.x < bounds.position.x - 2.0
 				or rect.end.x > bounds.end.x + 2.0):
-			out.append(make_finding(
+			out.append(spatial_finding(
 				screen_id, "clipped_control", id,
-				"control %s overflows horizontal bounds %s" % [str(rect), str(bounds)]))
+				"control %s overflows horizontal bounds %s" % [str(rect), str(bounds)],
+				rect, bounds, "viewport"))
 		if not scrollable_v and (rect.position.y < bounds.position.y - 2.0
 				or rect.end.y > bounds.end.y + 2.0):
-			out.append(make_finding(
+			out.append(spatial_finding(
 				screen_id, "clipped_control", id,
-				"control %s overflows vertical bounds %s" % [str(rect), str(bounds)]))
+				"control %s overflows vertical bounds %s" % [str(rect), str(bounds)],
+				rect, bounds, "viewport"))
 	return out
 
 
@@ -673,6 +703,7 @@ static func check_clipped_labels(screen_id: String, root_control: Control) -> Ar
 			continue
 		if lbl.size.x <= 0.0:
 			continue
+		var box := lbl.get_global_rect()
 		var min_w := lbl.get_minimum_size().x
 		var font := lbl.get_theme_font("font")
 		if font != null:
@@ -683,15 +714,19 @@ static func check_clipped_labels(screen_id: String, root_control: Control) -> Ar
 			if lbl.size.y > 0.5:
 				var font_h := font.get_height(fsize)
 				if font_h > lbl.size.y + OVERLAP_EPS:
-					out.append(make_finding(
+					var need_h := Rect2(box.position, Vector2(box.size.x, font_h))
+					out.append(spatial_finding(
 						screen_id, "clipped_text", str(lbl.name),
 						"label '%s' needs %.1fpx height but box is %.1fpx" % [
-							lbl.text.left(32), font_h, lbl.size.y]))
+							lbl.text.left(32), font_h, lbl.size.y],
+						need_h, box, "control_box"))
 		if min_w > lbl.size.x + 2.0:
-			out.append(make_finding(
+			var need_w := Rect2(box.position, Vector2(min_w, box.size.y))
+			out.append(spatial_finding(
 				screen_id, "clipped_text", str(lbl.name),
 				"label '%s' needs %.1fpx width but box is %.1fpx" % [
-					lbl.text.left(32), min_w, lbl.size.x]))
+					lbl.text.left(32), min_w, lbl.size.x],
+				need_w, box, "control_box"))
 	return out
 
 
@@ -728,17 +763,19 @@ static func check_label_containment(screen_id: String, root_control: Control) ->
 			continue
 		var loc := "%s/%s" % [str(parent.name), str(lbl.name)]
 		if ir.position.y < pr.position.y - OVERLAP_EPS or ir.end.y > pr.end.y + OVERLAP_EPS:
-			out.append(make_finding(
+			out.append(spatial_finding(
 				screen_id, "label_overflows_parent", loc,
 				"label '%s' vertical ink [%.1f..%.1f] exceeds parent '%s' [%.1f..%.1f]" % [
 					lbl.text.left(32), ir.position.y, ir.end.y,
-					str(parent.name), pr.position.y, pr.end.y]))
+					str(parent.name), pr.position.y, pr.end.y],
+				ir, pr, "parent_outer"))
 		elif ir.position.x < pr.position.x - OVERLAP_EPS or ir.end.x > pr.end.x + OVERLAP_EPS:
-			out.append(make_finding(
+			out.append(spatial_finding(
 				screen_id, "label_overflows_parent", loc,
 				"label '%s' horizontal ink [%.1f..%.1f] exceeds parent '%s' [%.1f..%.1f]" % [
 					lbl.text.left(32), ir.position.x, ir.end.x,
-					str(parent.name), pr.position.x, pr.end.x]))
+					str(parent.name), pr.position.x, pr.end.x],
+				ir, pr, "parent_outer"))
 	return out
 
 
@@ -776,10 +813,11 @@ static func check_overlaps(screen_id: String, doors: Array, labels: Array = []) 
 				continue
 			var inter := ra.intersection(rb)
 			if inter.size.x > OVERLAP_EPS and inter.size.y > OVERLAP_EPS:
-				out.append(make_finding(
+				out.append(spatial_finding(
 					screen_id, "overlapping_controls",
 					"%s+%s" % [str(a.get("id", "")), str(b.get("id", ""))],
-					"doors intersect by %s" % str(inter.size)))
+					"doors intersect by %s" % str(inter.size),
+					ra, rb, "sibling"))
 	for i in range(labels.size()):
 		var la: Dictionary = labels[i]
 		var ra: Rect2 = la.get("rect", Rect2())
@@ -797,10 +835,11 @@ static func check_overlaps(screen_id: String, doors: Array, labels: Array = []) 
 			var rb: Rect2 = lb.get("rect", Rect2())
 			var inter := ra.intersection(rb)
 			if inter.size.x > OVERLAP_EPS and inter.size.y > OVERLAP_EPS:
-				out.append(make_finding(
+				out.append(spatial_finding(
 					screen_id, "overlapping_labels",
 					"%s+%s" % [str(la.get("id", "")), str(lb.get("id", ""))],
-					"sibling labels collide by %s" % str(inter.size)))
+					"sibling labels collide by %s" % str(inter.size),
+					ra, rb, "sibling"))
 	return out
 
 
@@ -818,19 +857,22 @@ static func check_touch_ergonomics(screen_id: String, doors: Array, is_touch: bo
 		if is_match_hud:
 			if id == "hud_toggle" or id == "hide_hud" or id == "show_hud":
 				if raw.size.y < TAP_H - 0.5:
-					out.append(make_finding(
+					out.append(spatial_finding(
 						screen_id, "touch_target_small", id,
-						"HUD toggle height %.1f < %.1f" % [raw.size.y, TAP_H]))
+						"HUD toggle height %.1f < %.1f" % [raw.size.y, TAP_H],
+						raw, Rect2(), "none"))
 			continue
 		if raw.size.y < TAP_H - 0.5:
-			out.append(make_finding(
+			out.append(spatial_finding(
 				screen_id, "touch_target_small", id,
-				"touch target height %.1f < %.1f" % [raw.size.y, TAP_H]))
+				"touch target height %.1f < %.1f" % [raw.size.y, TAP_H],
+				raw, Rect2(), "none"))
 		var is_cal := bool(d.get("calendar_cell", false)) or id.begins_with("cal:")
 		if not is_cal and raw.size.x < MIN_BTN_W - 0.5:
-			out.append(make_finding(
+			out.append(spatial_finding(
 				screen_id, "touch_target_small", id,
-				"standalone button width %.1f < %.1f" % [raw.size.x, MIN_BTN_W]))
+				"standalone button width %.1f < %.1f" % [raw.size.x, MIN_BTN_W],
+				raw, Rect2(), "none"))
 	return out
 
 
@@ -994,16 +1036,18 @@ static func check_typography(screen_id: String, root_control: Control,
 			if ir.position.x < cr.position.x - OVERLAP_EPS or ir.end.x > cr.end.x + OVERLAP_EPS \
 					or ir.position.y < cr.position.y - OVERLAP_EPS \
 					or ir.end.y > cr.end.y + OVERLAP_EPS:
-				out.append(make_finding(screen_id, "typography_clipped", loc,
-					"text ink %s leaves its control box %s" % [str(ir), str(cr)]))
+				out.append(spatial_finding(screen_id, "typography_clipped", loc,
+					"text ink %s leaves its control box %s" % [str(ir), str(cr)],
+					ir, cr, "control_box"))
 			var pr := _nearest_panel_rect(ctrl)
 			if pr.size.x > 0.5 and pr.size.y > 0.5:
 				if ir.position.x < pr.position.x - OVERLAP_EPS \
 						or ir.end.x > pr.end.x + OVERLAP_EPS \
 						or ir.position.y < pr.position.y - OVERLAP_EPS \
 						or ir.end.y > pr.end.y + OVERLAP_EPS:
-					out.append(make_finding(screen_id, "typography_clipped", loc,
-						"text ink %s leaves its panel %s" % [str(ir), str(pr)]))
+					out.append(spatial_finding(screen_id, "typography_clipped", loc,
+						"text ink %s leaves its panel %s" % [str(ir), str(pr)],
+						ir, pr, "parent_outer"))
 			ink_rows.append({"loc": loc, "rect": ir, "parent": ctrl.get_parent()})
 	for pid in pairs.keys():
 		var group: Dictionary = pairs[pid]
@@ -1029,9 +1073,10 @@ static func check_typography(screen_id: String, root_control: Control,
 			var rb: Rect2 = b["rect"]
 			var inter := ra.intersection(rb)
 			if inter.size.x > OVERLAP_EPS and inter.size.y > OVERLAP_EPS:
-				out.append(make_finding(screen_id, "typography_overlap",
+				out.append(spatial_finding(screen_id, "typography_overlap",
 					"%s+%s" % [str(a["loc"]), str(b["loc"])],
-					"sibling text controls overlap by %s" % str(inter.size)))
+					"sibling text controls overlap by %s" % str(inter.size),
+					ra, rb, "sibling"))
 	return out
 
 
@@ -1068,16 +1113,18 @@ static func check_typography_records(screen_id: String, viewport: Rect2,
 		if rect.position.x < -OVERLAP_EPS or rect.position.y < -OVERLAP_EPS \
 				or rect.end.x > viewport.end.x + OVERLAP_EPS \
 				or rect.end.y > viewport.end.y + OVERLAP_EPS:
-			out.append(make_finding(screen_id, clip_rule, str(role),
-				"painted text rect %s leaves the viewport %s" % [str(rect), str(viewport)]))
+			out.append(spatial_finding(screen_id, clip_rule, str(role),
+				"painted text rect %s leaves the viewport %s" % [str(rect), str(viewport)],
+				rect, viewport, "viewport"))
 	for i in range(recs.size()):
 		var ra: Rect2 = (recs[i] as Dictionary).get("rect", Rect2())
 		for j in range(i + 1, recs.size()):
 			var rb: Rect2 = (recs[j] as Dictionary).get("rect", Rect2())
 			var inter := ra.intersection(rb)
 			if inter.size.x > OVERLAP_EPS and inter.size.y > OVERLAP_EPS:
-				out.append(make_finding(screen_id, overlap_rule,
+				out.append(spatial_finding(screen_id, overlap_rule,
 					"%s+%s" % [str((recs[i] as Dictionary).get("role", "")),
 						str((recs[j] as Dictionary).get("role", ""))],
-					"painted text rects overlap by %s" % str(inter.size)))
+					"painted text rects overlap by %s" % str(inter.size),
+					ra, rb, "sibling"))
 	return out

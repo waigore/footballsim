@@ -121,22 +121,32 @@ jobs:
       - run: godot --headless --path . --import --quit
       - run: python tools/sim/match_movement_eval.py --final
 
+  e2e-plan:
+    name: e2e-plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Plan nightly E2E legs from the manifest
+        id: plan
+        run: |
+          set -euo pipefail
+          echo "matrix=$(python tools/ci/select_e2e.py --tier tier2 --all --format matrix)" >> "$GITHUB_OUTPUT"
+
   e2e-nightly:
     name: e2e (${{ matrix.name }})
+    needs: e2e-plan
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: toi-august
-            script: tools/e2e/toi_august.gd
-          - name: custom-clubs
-            script: tools/e2e/custom_clubs_e2e.gd
-          - name: custom-competitions
-            script: tools/e2e/custom_competitions_e2e.gd
-          - name: ui-playtest
-            script: tools/e2e/ui_playtest.gd
+        include: ${{ fromJSON(needs.e2e-plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
       - uses: chickensoft-games/setup-godot@v2
@@ -146,21 +156,24 @@ jobs:
           include-templates: false
       - run: godot --headless --path . --import --quit
       - name: Run E2E
+        timeout-minutes: ${{ matrix.budget_minutes }}
         run: |
           set -euo pipefail
           mkdir -p .gd-tools
+          fail_file=".gd-tools/e2e-${{ matrix.name }}-failures.json"
           if [ "${{ matrix.name }}" = "ui-playtest" ]; then
-            godot --headless --path . --script "res://${{ matrix.script }}" \
-              -- --fail-file=.gd-tools/ui-playtest-failures.json
-          else
-            godot --headless --path . --script "res://${{ matrix.script }}"
+            fail_file=".gd-tools/ui-playtest-failures.json"
           fi
-      - name: Upload UI playtest failures
-        if: failure() && !cancelled() && matrix.name == 'ui-playtest'
+          godot --headless --path . --script "res://${{ matrix.script }}" \
+            -- --fail-file="$fail_file"
+      - name: Upload E2E failure report
+        if: failure() && !cancelled()
         uses: actions/upload-artifact@v7
         with:
-          name: ui-playtest-failures
-          path: .gd-tools/ui-playtest-failures.json
+          name: e2e-${{ matrix.name }}-failures
+          path: |
+            .gd-tools/e2e-${{ matrix.name }}-failures.json
+            .gd-tools/ui-playtest-failures.json
           if-no-files-found: ignore
 
   ux-vlm-catalogue:
@@ -211,6 +224,7 @@ jobs:
           path: |
             .gd-tools/ux_vlm_failures.json
             .gd-tools/layout-audit.json
+            .gd-tools/layout-audit-crops/
             shots/ux_vlm/
           if-no-files-found: ignore
 
@@ -233,7 +247,7 @@ jobs:
 
   sticky:
     name: sticky ci-tier2 issue (tier 3)
-    needs: [alloy, census, movement-final, e2e-nightly, ux-vlm-catalogue]
+    needs: [alloy, census, movement-final, e2e-plan, e2e-nightly, ux-vlm-catalogue]
     if: ${{ failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -255,19 +269,20 @@ jobs:
         with:
           name: ux-vlm-failures
           path: .gd-tools
-      - name: Download UI playtest failures
+      - name: Download E2E failure reports
         continue-on-error: true
         uses: actions/download-artifact@v8
         with:
-          name: ui-playtest-failures
+          pattern: "e2e-*-failures"
           path: .gd-tools
+          merge-multiple: true
       - name: Open or refresh shared sticky ci-tier2 issue
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SHA: ${{ github.sha }}
           FAILED_JOBS: >-
-            {"alloy":"${{ needs.alloy.result }}","census":"${{ needs.census.result }}","movement-final":"${{ needs.movement-final.result }}","e2e-nightly":"${{ needs.e2e-nightly.result }}","ux-vlm-catalogue":"${{ needs.ux-vlm-catalogue.result }}"}
+            {"alloy":"${{ needs.alloy.result }}","census":"${{ needs.census.result }}","movement-final":"${{ needs.movement-final.result }}","e2e-plan":"${{ needs.e2e-plan.result }}","e2e-nightly":"${{ needs.e2e-nightly.result }}","ux-vlm-catalogue":"${{ needs.ux-vlm-catalogue.result }}"}
         run: |
           python tools/ci/report_trunk_failure.py \
             --tier tier3 \
