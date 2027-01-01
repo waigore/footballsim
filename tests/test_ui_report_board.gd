@@ -429,3 +429,153 @@ func test_a_summary_scoreline_names_extra_time_and_penalties() -> void:
 	_open(DESKTOP, view)
 	assert_eq(sheet.board._score.text, "1 – 1  (4–3 PENS)",
 		"a penalty summary lost its shootout score")
+
+
+func _named_fixture() -> Dictionary:
+	var fx := _fixture(true)
+	fx["home_club_id"] = "ENG-MUN1"
+	fx["away_club_id"] = "ENG-BRE1"
+	fx["home_name"] = "Manchester City"
+	fx["away_name"] = "Brentford"
+	fx["home_abbr"] = "MCI"
+	fx["away_abbr"] = "BRE"
+	return fx
+
+
+func _zones_of(club: String) -> Array:
+	var out: Array = []
+	for zone in sheet.names.zones:
+		if str(zone.get("club_id", "")) == club:
+			out.append(zone["rect"])
+	return out
+
+
+func test_the_report_header_leads_with_full_names_muted_codes_and_spaced_flags() -> void:
+	var fx := _named_fixture()
+	var view := _single_view()
+	view["fixture"] = fx
+	_open(DESKTOP, view)
+	var board := sheet.board
+	assert_eq(board._home.text, "Manchester City", "the header lost the full home name")
+	assert_eq(board._away.text, "Brentford", "the header lost the full away name")
+	assert_true(board._home_code.visible, "the wide header lost its muted home code")
+	assert_eq(board._home_code.text, "MCI", "the muted home code read wrong")
+	assert_true(board._away_code.visible, "the wide header lost its muted away code")
+	assert_eq(board._away_code.text, "BRE", "the muted away code read wrong")
+	assert_eq(board._home_code.get_meta(&"typography_role"), &"label",
+		"the muted home code left the closed label role")
+	var bold: Font = UiTheme.bold()
+	var px: int = board._home.get_theme_font_size("font_size")
+	assert_eq(px, UiTypography.pair(ReportChrome.HEAD_SIZE, &"label").x,
+		"the header heading ignored the title role pair")
+	var home_name_end: float = board._home.position.x \
+		+ bold.get_string_size(board._home.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	assert_almost_eq(board._home_code.position.x, home_name_end + 8.0, 0.01,
+		"the muted home code lost its 8-unit gap after the name")
+	var home_flag := board.get_node_or_null("Flag0") as TextureRect
+	var away_flag := board.get_node_or_null("Flag1") as TextureRect
+	assert_not_null(home_flag, "the header lost its home country flag")
+	assert_not_null(away_flag, "the header lost its away country flag")
+	assert_almost_eq(home_flag.size.y, EntityLabel.heading_flag_size(float(px)).y, 0.01,
+		"the home flag ignored the shared heading flag sizing")
+	assert_almost_eq(home_flag.position.x + home_flag.size.x + 8.0, board._home.position.x,
+		0.01, "the home flag left an 8-unit gap before the name")
+	var head_y: float = ReportChrome.head_y()
+	assert_almost_eq(home_flag.position.y + home_flag.size.y * 0.5,
+		head_y - bold.get_ascent(px) * 0.5, 0.01,
+		"the home flag left the heading cap box centre")
+	var score_x: float = board._score.position.x
+	var code_end: float = board._home_code.position.x \
+		+ bold.get_string_size(board._home_code.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			board._home_code.get_theme_font_size("font_size")).x
+	assert_almost_eq(score_x, code_end + 12.0, 0.01,
+		"the scoreline lost its 12-unit air after the home block")
+	var score_w: float = bold.get_string_size(board._score.text, HORIZONTAL_ALIGNMENT_LEFT,
+		-1, px).x
+	assert_almost_eq(away_flag.position.x, score_x + score_w + 12.0, 0.01,
+		"the away flag lost its 12-unit air after the scoreline")
+	var home_zones := _zones_of("ENG-MUN1")
+	assert_true(not home_zones.is_empty(), "the home club lost its follow hit strip")
+	var strip: Rect2 = home_zones[0]
+	assert_almost_eq(strip.position.x, board._home.position.x, 0.01,
+		"the home hit strip missed the post-gap text")
+	var code_px: int = board._home_code.get_theme_font_size("font_size")
+	var code_w: float = bold.get_string_size(board._home_code.text,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, code_px).x
+	assert_almost_eq(strip.end.x, board._home_code.position.x + code_w, 0.51,
+		"the home hit strip did not span the inline muted code")
+
+
+func test_the_report_header_drops_codes_together_and_never_duplicates_them() -> void:
+	var bold: Font = UiTheme.bold()
+	var fx := {"home_club_id": "", "away_club_id": "",
+		"home_name": "Wolverhampton Wanderers", "away_name": "Nottingham Forest",
+		"home_abbr": "WOL", "away_abbr": "NFO", "home_goals": 1, "away_goals": 1,
+		"pens_home": 4, "pens_away": 3}
+	var seen: Array = []
+	for i in range(130):
+		var width: float = 1600.0 - float(i) * 10.0
+		var plan: Dictionary = ReportChrome.head_plan(fx, width, bold)
+		var step: int = int(plan["step"])
+		if seen.is_empty() or int(seen[seen.size() - 1]) != step:
+			seen.append(step)
+		var lane: float = width - 48.0
+		var px: int = int(plan["px"])
+		var total: float = float(plan["score_w"]) + ReportChrome.SCORE_AIR * 2.0 \
+			+ float(plan["home_w"]) + float(plan["away_w"]) \
+			+ EntityLabel.heading_flag_advance(float(px), plan["home_flag"]) \
+			+ EntityLabel.heading_flag_advance(float(px), plan["away_flag"])
+		if step == 1:
+			total += ReportChrome.CODE_GAP * 2.0 + float(plan["home_muted_w"]) \
+				+ float(plan["away_muted_w"])
+			assert_eq(str(plan["home_muted"]), "WOL", "step 1 dropped a muted code")
+			assert_eq(str(plan["away_muted"]), "NFO", "step 1 dropped a muted code")
+		elif step == 2:
+			assert_eq(str(plan["home_muted"]), "", "step 2 kept a muted code")
+			assert_eq(str(plan["away_muted"]), "", "step 2 kept a muted code")
+			assert_eq(str(plan["home_text"]), "Wolverhampton Wanderers",
+				"step 2 lost the full home name")
+		else:
+			assert_eq(str(plan["home_muted"]), "", "step 3 kept a muted code")
+			assert_eq(str(plan["away_muted"]), "", "step 3 kept a muted code")
+			assert_eq(str(plan["home_text"]), "WOL",
+				"step 3 did not switch both sides to codes")
+			assert_eq(str(plan["away_text"]), "NFO",
+				"step 3 mixed a full name with a 3-letter code")
+		assert_lte(total, lane + 0.5,
+			"the header plan clipped its lane at width %s" % width)
+	assert_true(seen.has(1), "the report header never showed full names with codes")
+	assert_true(seen.has(2), "the report header never dropped muted codes")
+	assert_true(seen.has(3), "the report header never stepped to codes")
+	assert_eq(seen[0], 1, "the wide header did not start at step 1")
+	assert_eq(seen[seen.size() - 1], 3, "the narrow header did not settle on codes")
+
+
+func test_event_caption_flags_use_a_six_unit_gap_and_the_cap_box() -> void:
+	var fx := _named_fixture()
+	var view := _single_view()
+	view["fixture"] = fx
+	_open(DESKTOP, view)
+	var board := sheet.board
+	var cap_px := float(UiTypography.size(ReportChrome.CAPTION_SIZE))
+	var box: Vector2 = EntityLabel.flag_box(clampf(cap_px, 10.0, 13.0))
+	var caption_y: float = ReportChrome.caption_y()
+	for i in range(2):
+		var flag := board.get_node_or_null("Flag%d" % (2 + i)) as TextureRect
+		var cap := board._captions[i] as Label
+		assert_not_null(flag, "the caption %d lost its club flag" % i)
+		assert_almost_eq(flag.size.y, box.y, 0.01, "the caption flag ignored caption text")
+		assert_almost_eq(flag.position.x + flag.size.x + 6.0, cap.position.x, 0.01,
+			"the caption flag lost its 6-unit gap")
+		assert_almost_eq(flag.position.y + flag.size.y * 0.5,
+			caption_y - UiTheme.bold().get_ascent(cap_px) * 0.5, 0.01,
+			"the caption flag left the caption cap box")
+	var cap_strips := _zones_of("ENG-MUN1")
+	var caption_strip := false
+	for rect in cap_strips:
+		if (rect as Rect2).position.y > caption_y - 24.0:
+			caption_strip = true
+			assert_almost_eq((rect as Rect2).position.x,
+				(board._captions[0] as Label).position.x, 0.01,
+				"the caption hit strip missed the post-gap text")
+	assert_true(caption_strip, "the home caption lost its follow hit strip")

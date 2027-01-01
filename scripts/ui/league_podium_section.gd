@@ -157,7 +157,7 @@ func _hero(stack: VBoxContainer, section: Dictionary) -> void:
 	left.add_child(_body.text_slot("CHAMPIONS · GRAND FINAL" if series else "CHAMPIONS", 10,
 		UiChrome.C_DIM, true, ROW_H))
 	left.add_child(_body.club_line(str(champion.get("club", "")),
-		str(champion.get("club_id", "")), 30, UiChrome.C_GOLD, true, 36.0))
+		str(champion.get("club_id", "")), 30, UiChrome.C_GOLD, true, 36.0, true))
 	_body.track(strip_slot, str(champion.get("club_id", "")), 0.0, 320.0)
 	strip.add_child(gap_box())
 	var right := VBoxContainer.new()

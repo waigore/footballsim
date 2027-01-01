@@ -144,13 +144,13 @@ func _resolve(stack: VBoxContainer) -> void:
 		y += (child as Control).custom_minimum_size.y
 
 
-func club_flag(club_id: String) -> TextureRect:
+func club_flag(club_id: String, height: float = 11.0) -> TextureRect:
 	var tex: Texture2D = EntityLabel.club_flag(club_id)
 	if tex == null:
 		return null
 	var icon := TextureRect.new()
 	icon.texture = tex
-	icon.custom_minimum_size = EntityLabel.flag_box(11.0)
+	icon.custom_minimum_size = EntityLabel.flag_box(height)
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -159,12 +159,16 @@ func club_flag(club_id: String) -> TextureRect:
 
 
 func club_line(text: String, club_id: String, px: Variant, ink: Color, bold: bool,
-		height: float) -> Control:
+		height: float, heading: bool = false) -> Control:
 	var out := slot(height)
 	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 7)
+	var px_num: float = float(UiTypography.size(px)) if px is StringName \
+		else float(UiTypography.resolve(px))
+	var gap: float = EntityLabel.heading_flag_gap(px_num) if heading else 7.0
+	line.add_theme_constant_override("separation", int(round(gap)))
 	fill(out, line)
-	var icon := club_flag(club_id)
+	var icon_h: float = EntityLabel.heading_flag_size(px_num).y if heading else 11.0
+	var icon := club_flag(club_id, icon_h)
 	if icon != null:
 		line.add_child(icon)
 	var name := _label(text, px, ink, bold, HORIZONTAL_ALIGNMENT_LEFT,

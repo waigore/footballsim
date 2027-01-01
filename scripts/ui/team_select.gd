@@ -266,6 +266,12 @@ func button_at(p: Vector2) -> String:
 	return view.hit(p)
 
 
+func refresh() -> void:
+	_last_vp = Vector2(-1, -1)
+	_dirty = true
+	_sync_view()
+
+
 func _process(d: float) -> void:
 	if interest.tick(d):
 		_dirty = true
