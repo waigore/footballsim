@@ -11,6 +11,20 @@ const PROFILES := [
 const LOAD_ROW_H := {"desktop": 45.0, "touch": 52.0, "high-dpi": 56.0,
 	"touch-high-dpi": 56.0, "readable-20": 64.0}
 var focus: Control = null
+var CHROME_CACHE := TestScratch.dir("cache_test_non_match_chrome_centering")
+
+
+func before_all() -> void:
+	PLDatabase.cache_dir = CHROME_CACHE
+	TestScratch.clear(CHROME_CACHE)
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
+func after_all() -> void:
+	PLDatabase.reset()
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	TestScratch.clear(CHROME_CACHE)
 
 
 func after_each() -> void:
