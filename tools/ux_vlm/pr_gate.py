@@ -63,6 +63,8 @@ def main() -> int:
         help="Live capture dir; each affected screen needs a non-empty PNG",
     )
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--deterministic-only", action="store_true",
+                        help="Validate catalogue completeness and affected mapping without calling live VLM.")
     parser.add_argument("--fail-file", type=Path)
     parser.add_argument(
         "--list-affected",
@@ -118,6 +120,9 @@ def main() -> int:
         return 1
 
     ids = [str(screen["id"]) for screen in affected]
+    if args.deterministic_only:
+        print(f"ux-vlm deterministic gate OK ({len(ids)} affected screen(s): {', '.join(ids)})")
+        return 0
     png_errors = live_png_errors(ids, args.shots_dir)
     if png_errors:
         print(

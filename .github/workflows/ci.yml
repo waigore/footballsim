@@ -57,6 +57,7 @@ jobs:
               - 'tools/ci/run_test_shard.py'
               - 'tools/ci/run_batched_tests.py'
               - 'tools/ci/check_gd_compile.gd'
+              - 'tools/ci/select_e2e.py'
               - 'tools/ci/dep_graph.py'
               - 'tools/ci/merge_coverage_shards.py'
             e2e:
@@ -201,6 +202,8 @@ jobs:
           python tools/ci/run_batched_tests.py --self-test
           python tools/ci/update_suite_durations.py --self-test
           python tools/lint/lint_tools_hygiene.py --self-test
+          python tools/lint/lint_e2e_manifest.py --self-test
+          python tools/ci/select_e2e.py --self-test
           python tools/lint/lint_dupes.py --self-test
           python tools/ci/merge_coverage_shards.py --self-test
           python tools/lint/lint_arch.py --self-test
@@ -240,6 +243,7 @@ jobs:
           run_bg docs-words python tools/lint/lint_docs_words.py
           run_bg no-comments python tools/lint/lint_no_comments.py
           run_bg tools-hygiene python tools/lint/lint_tools_hygiene.py
+          run_bg e2e-manifest python tools/lint/lint_e2e_manifest.py
           run_bg arch python tools/lint/lint_arch.py --require-rules-tests
           run_bg palette python tools/ui/make.py palette --check
           run_bg ui python tools/lint/lint_ui.py
@@ -620,9 +624,35 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          fetch-depth: 1
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Select path-scoped PR E2E legs
+        id: select
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch --no-tags origin "${{ github.base_ref }}"
+            mapfile -t LEGS < <(python tools/ci/select_e2e.py --tier pr --base "origin/${{ github.base_ref }}")
+          else
+            mapfile -t LEGS < <(python tools/ci/select_e2e.py --tier pr --all)
+          fi
+          if [ "${#LEGS[@]}" -eq 0 ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No PR E2E legs triggered by diff — skip."
+            exit 0
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+          echo "legs=${LEGS[*]}" >> "$GITHUB_OUTPUT"
+          echo "Selected PR E2E legs: ${LEGS[*]}"
 
       - name: Setup Godot
+        if: steps.select.outputs.run == 'true'
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.8.0
@@ -630,6 +660,7 @@ jobs:
           include-templates: false
 
       - name: Cache Godot import
+        if: steps.select.outputs.run == 'true'
         uses: actions/cache@v6
         with:
           path: .godot/imported
@@ -638,21 +669,34 @@ jobs:
             godot-imported-${{ runner.os }}-4.8.0-
 
       - name: Import / compile project
+        if: steps.select.outputs.run == 'true'
         run: godot --headless --path . --import --quit
 
-      - name: Run headless e2e smoke legs (derby + all-league, concurrent)
+      - name: Run selected headless PR E2E legs (concurrent)
+        if: steps.select.outputs.run == 'true'
         shell: bash
         run: |
-          ( set -o pipefail; godot --headless --path . --script res://tools/e2e/e2e_smoke.gd 2>&1 | sed -u 's/^/[derby] /' ) &
-          derby=$!
-          ( set -o pipefail; godot --headless --path . --script res://tools/e2e/all_leagues.gd 2>&1 | sed -u 's/^/[leagues] /' ) &
-          leagues=$!
+          set -euo pipefail
+          pids=()
+          names=()
+          for script in ${{ steps.select.outputs.legs }}; do
+            label="$(basename "$script" .gd)"
+            ( set -o pipefail; godot --headless --path . --script "res://${script}" 2>&1 | sed -u "s/^/[${label}] /" ) &
+            pids+=("$!")
+            names+=("$label")
+          done
           status=0
-          wait "$derby" || { echo "::error::derby smoke leg failed"; status=1; }
-          wait "$leagues" || { echo "::error::all-league smoke leg failed"; status=1; }
+          for i in "${!pids[@]}"; do
+            if ! wait "${pids[$i]}"; then
+              echo "::error::${names[$i]} E2E leg failed"
+              status=1
+            fi
+          done
           exit "$status"
 
-  # UX visual VLM gate: completeness + live Godot capture + live PNG grading.
+  # Deterministic PR UI gate: catalogue completeness + geometry audit (desktop
+  # and phone portrait) + scoped headless ui_playtest. Live VLM grading runs in
+  # Tier 2 and Tier 3.
   ux-vlm:
     name: ux-vlm
     needs: [changes, compile-check]
@@ -663,7 +707,7 @@ jobs:
       (needs.compile-check.result == 'success' || needs.compile-check.result == 'skipped') &&
       (needs.changes.outputs.ui == 'true' || needs.changes.outputs.ux_tool == 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -681,6 +725,15 @@ jobs:
 
       - name: Catalogue unit checks
         run: python tools/ux_vlm/test_catalogue.py
+
+      - name: Deterministic catalogue PR gate
+        if: needs.changes.outputs.ui == 'true'
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          python tools/ux_vlm/pr_gate.py \
+            --base "origin/${{ github.base_ref }}" \
+            --deterministic-only
 
       - name: Setup Godot
         if: needs.changes.outputs.ui == 'true'
@@ -707,64 +760,47 @@ jobs:
           sudo apt-get install -y -qq xvfb
           godot --headless --path . --import --quit
 
-      - name: Live-capture affected screens
+      - name: Deterministic layout audit (desktop + phone portrait)
         if: needs.changes.outputs.ui == 'true'
         run: |
           set -euo pipefail
           git fetch --no-tags origin "${{ github.base_ref }}"
-          mkdir -p shots/ux_vlm
           AFFECTED="$(python tools/ux_vlm/pr_gate.py \
             --base "origin/${{ github.base_ref }}" \
             --list-affected)"
           if [ -z "${AFFECTED}" ]; then
-            echo "No gradeable screens — skip capture."
+            echo "No gradeable screens — skip geometry audit."
             exit 0
           fi
-          echo "Capturing: ${AFFECTED}"
+          echo "Auditing desktop: ${AFFECTED}"
           xvfb-run -a --server-args="-screen 0 1920x1080x24" \
             godot --path . --resolution 1600x900 \
               --script res://tools/shots/run.gd \
-              -- --theme=ux_catalogue_shots --screens="${AFFECTED}" --audit-geometry
-
-      - name: Deterministic layout audit (phone portrait)
-        if: needs.changes.outputs.ui == 'true'
-        run: |
-          set -euo pipefail
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          AFFECTED="$(python tools/ux_vlm/pr_gate.py \
-            --base "origin/${{ github.base_ref }}" \
-            --list-affected)"
-          if [ -z "${AFFECTED}" ]; then
-            echo "No gradeable screens — skip phone audit."
-            exit 0
-          fi
+              -- --theme=ux_catalogue_shots --screens="${AFFECTED}" \
+                --audit-only --audit-diff-local
           echo "Auditing phone portrait: ${AFFECTED}"
           xvfb-run -a --server-args="-screen 0 1920x1080x24" \
             godot --path . --resolution 1600x900 \
               --script res://tools/shots/run.gd \
               -- --theme=ux_catalogue_shots --screens="${AFFECTED}" \
-                --audit-only --audit-viewport=phone_portrait
+                --audit-only --audit-viewport=phone_portrait --audit-diff-local
 
-      - name: Upload live captures
-        if: always() && needs.changes.outputs.ui == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: ux-vlm-shots
-          path: shots/ux_vlm/
-          if-no-files-found: ignore
-
-      - name: Run UX VLM PR gate
+      - name: Scoped headless UI playtest (desktop + phone portrait)
         if: needs.changes.outputs.ui == 'true'
-        env:
-          CHEAPER_INFERENCE_API_KEY: ${{ secrets.CHEAPER_INFERENCE_API_KEY }}
-          CHEAPER_INFERENCE_BASE_URL: ${{ vars.CHEAPER_INFERENCE_BASE_URL }}
-          CHEAPER_INFERENCE_MODEL: ${{ vars.CHEAPER_INFERENCE_MODEL }}
         run: |
           set -euo pipefail
           git fetch --no-tags origin "${{ github.base_ref }}"
-          python tools/ux_vlm/pr_gate.py \
+          AFFECTED="$(python tools/ux_vlm/pr_gate.py \
             --base "origin/${{ github.base_ref }}" \
-            --shots-dir shots/ux_vlm
+            --list-affected)"
+          if [ -z "${AFFECTED}" ]; then
+            echo "No gradeable screens — skip scoped UI playtest."
+            exit 0
+          fi
+          godot --headless --path . --script res://tools/e2e/ui_playtest.gd \
+            -- --viewport=desktop --screens="${AFFECTED}" --diff-local
+          godot --headless --path . --script res://tools/e2e/ui_playtest.gd \
+            -- --viewport=phone_portrait --screens="${AFFECTED}" --diff-local
 
   push-main-alert:
     name: push-main-alert

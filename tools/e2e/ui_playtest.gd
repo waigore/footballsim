@@ -19,6 +19,8 @@ var started_msec := 0
 var wall_budget_sec := DEFAULT_WALL_BUDGET_SEC
 var fail_file := DEFAULT_FAIL_FILE
 var only_viewport := ""
+var only_screens: Dictionary = {}
+var diff_local := false
 var seed_override := -1
 var save_dir := ""
 var save_dirs: Array = []
@@ -41,6 +43,14 @@ func _parse_args() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--viewport="):
 			only_viewport = arg.substr(11).strip_edges()
+		elif arg.begins_with("--screens="):
+			only_screens.clear()
+			for tok in arg.substr(10).split(","):
+				var sid := tok.strip_edges()
+				if not sid.is_empty() and sid != "*":
+					only_screens[sid] = true
+		elif arg == "--diff-local":
+			diff_local = true
 		elif arg.begins_with("--seed="):
 			seed_override = int(arg.substr(7))
 		elif arg.begins_with("--fail-file="):
@@ -119,13 +129,26 @@ func _run() -> void:
 			str(vp["name"]), s, route.visited.size(), route.findings.size(),
 			float(Time.get_ticks_msec() - started_msec) / 1000.0])
 
-	var cov_findings := UiRobotAudit.reconcile_coverage(cat["ids"], all_visited, off_main)
-	all_findings.append_array(cov_findings)
+	if only_screens.is_empty():
+		var cov_findings := UiRobotAudit.reconcile_coverage(cat["ids"], all_visited, off_main)
+		all_findings.append_array(cov_findings)
+	else:
+		var filtered: Array = []
+		for f in all_findings:
+			var fsid := str(f.get("screen_id", ""))
+			if fsid.is_empty() or fsid == "wall-budget" or fsid == "viewport" or only_screens.has(fsid):
+				filtered.append(f)
+		all_findings = filtered
 
 	var reconciled := UiRobotAudit.reconcile_baseline(all_findings, baseline)
 	var failures: Array = []
 	failures.append_array(reconciled["new_findings"])
-	failures.append_array(reconciled["stale_baseline"])
+	if diff_local:
+		var stale_count: int = (reconciled["stale_baseline"] as Array).size()
+		if stale_count > 0:
+			print("UI_ROBOT WARN stale_baseline=%d" % stale_count)
+	else:
+		failures.append_array(reconciled["stale_baseline"])
 
 	var elapsed := float(Time.get_ticks_msec() - started_msec) / 1000.0
 	if elapsed > wall_budget_sec:
