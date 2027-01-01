@@ -216,7 +216,7 @@ func test_the_desktop_drawer_door_sits_in_the_header_band_over_no_row() -> void:
 			"the body climbed under the desktop drawer door on %s" % pair[1])
 		assert_eq(screen().button_at(door.get_center()), "panel",
 			"the desktop drawer door's press went elsewhere on %s" % pair[1])
-		var bold: Font = UiChrome.fonts()["bold"]
+		var bold: Font = UiTheme.bold()
 		var band := LeagueExtra.header_band(vp(), bold, "TITLE", "", 152.0)
 		assert_gte((band["title_rect"] as Rect2).position.x, door.end.x + LeagueExtra.NAV_LANE,
 			"the desktop title lane sits on the drawer door on %s" % pair[1])
