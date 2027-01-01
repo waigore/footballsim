@@ -136,7 +136,8 @@ static func _value(player_id: String, day: String) -> int:
 	if player.is_empty():
 		return 0
 	var contract := MarketDealRecords.active_contract(player_id)
-	return MarketValuation.value(player, contract, day)
+	var pot := DevelopmentView.potential(player_id, int(player.get("ovr", 0)))
+	return MarketValuation.value(player, contract, day, pot)
 
 
 static func _clamp(value: float, low: float, high: float) -> float:

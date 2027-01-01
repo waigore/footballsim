@@ -34,7 +34,7 @@ static func build(track: String, club_id: String, player_id: String, day: String
 	if pot <= 0:
 		pot = ovr
 	var contract := MarketDealRecords.active_contract(player_id)
-	var value := MarketValuation.value(player, contract, day)
+	var value := MarketValuation.value(player, contract, day, pot)
 	var ask := int(extra.get("ask", -1))
 	if ask < 0:
 		ask = ask_of(player, contract, day)
@@ -127,7 +127,8 @@ static func ask_of(player: Dictionary, contract: Dictionary, day: String) -> int
 	var group := MarketNeeds.group_of(str(player.get("pos", "")))
 	var required := int(MarketNeeds.required().get(group, 0))
 	var rank := MarketNeeds.rank_of(seller, group, int(player.get("ovr", 0)))
-	var worth := MarketValuation.value(player, contract, day)
+	var pot := DevelopmentView.potential(str(player.get("id", "")), int(player.get("ovr", 0)))
+	var worth := MarketValuation.value(player, contract, day, pot)
 	return int(round(float(worth) * MarketNeeds.seller_mult(
 		MarketNeeds.group_depth(seller, group), required, rank)))
 

@@ -519,6 +519,26 @@
     "ST": 0.4
    }
   },
+  "potential": {
+   "max_age": 23,
+   "min_gap": 3,
+   "per_point": 0.04,
+   "age_weights": [
+    {
+     "max": 19,
+     "weight": 1.0
+    },
+    {
+     "max": 21,
+     "weight": 0.75
+    },
+    {
+     "max": 23,
+     "weight": 0.45
+    }
+   ],
+   "cap": 1.65
+  },
   "wage_per_million": 2200,
   "wage_step": 10,
   "wage_uplift": 1.05

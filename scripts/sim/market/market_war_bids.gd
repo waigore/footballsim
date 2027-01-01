@@ -39,7 +39,9 @@ static func open(save: LeagueSave, buyer_id: String, player_id: String, terms: D
 	var group := MarketNeeds.group_of(str(player.get("pos", "")))
 	var required := int(MarketNeeds.required().get(group, 0))
 	var rank := MarketNeeds.rank_of(seller, group, int(player.get("ovr", 0)))
-	var worth := MarketValuation.value(player, MarketDealRecords.active_contract(player_id), date)
+	var pot := DevelopmentView.potential(player_id, int(player.get("ovr", 0)))
+	var worth := MarketValuation.value(player, MarketDealRecords.active_contract(player_id), date,
+		pot)
 	var ask := int(round(float(worth) * MarketNeeds.seller_mult(
 		MarketNeeds.group_depth(seller, group), required, rank)))
 	var count := int(PLDatabase.row("SELECT COUNT(*) AS n FROM market_war;").get("n", 0))

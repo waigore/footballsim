@@ -2465,6 +2465,11 @@
       "id": "C-FRIEND-12",
       "owner": "friendlies",
       "cited_by": []
+    },
+    {
+      "id": "C-VAL-01",
+      "owner": "market",
+      "cited_by": []
     }
   ]
 }

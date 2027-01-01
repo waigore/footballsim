@@ -109,15 +109,17 @@ static func _player_checks(found: Array, index: StatCohortIndex, scope_id: Strin
 	var date := save.current_date() if save != null else ""
 	var player := PLRepository.shared().player(pid)
 	var active := MarketContracts.active_of_player(pid)
+	var pot := DevelopmentView.potential(pid, int(player.get("ovr", 0)))
 	var market := index.reading("player.market_value", pid, "league")
 	if not market.is_empty():
-		var worth := float(MarketValuation.value(player, active, date))
+		var worth := float(MarketValuation.value(player, active, date, pot))
 		_same(found, "player.market_value", float(market.get("value", -1.0)), worth)
 		var ask := index.reading("player.wage_ask", pid, "league")
 		if not ask.is_empty():
 			var wage := int(active.get("wage", 0))
+			var base := float(MarketValuation.base_value(player, active, date))
 			_same(found, "player.wage_ask", float(ask.get("value", -1.0)),
-				float(MarketValuation.weekly_wage(int(worth), wage)))
+				float(MarketValuation.weekly_wage(int(base), wage)))
 	if not active.is_empty():
 		var wage_reading := index.reading("player.wage", pid, "league")
 		if not wage_reading.is_empty():

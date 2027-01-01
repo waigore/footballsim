@@ -100,6 +100,8 @@ static func run(options: Dictionary) -> Dictionary:
 		ai_probe = _ai_rationale(season)
 		if bool(ai_probe.get("covered", false)):
 			covered["ai_rationale"] = true
+		if bool(ai_probe.get("valuation", false)):
+			covered["valuation"] = true
 		if not bool(ai_probe.get("ok", false)):
 			ai_failure = "the AI rationale probe failed: %s" % ", ".join(PackedStringArray(
 				ai_probe.get("problems", [])))
@@ -184,7 +186,7 @@ static func _replay(seed_value: int, clubs: int, days: int, deals: int,
 static func _coverage_missing(covered: Dictionary, days: int) -> bool:
 	var required := ["window_edge", "clearance_pass", "clearance_fail", "force", "block",
 		"obligation", "wage_budget", "wage_override", "arrears_refuse",
-		"arrears_completeness", "cup_settle", "uefa_win", "clause"]
+		"arrears_completeness", "cup_settle", "uefa_win", "clause", "valuation"]
 	if days >= 30:
 		required.append("month_tick")
 	required.append("ai_rationale")
@@ -234,9 +236,12 @@ static func _ai_rationale(season: LeagueSeason) -> Dictionary:
 		_check_row(row, "loan", problems)
 	if clause_rows == 0:
 		problems.append("no AI bid or deal recorded a release clause block")
+	var valuation_ok := true
 	for item in MarketConstraints.scan("world").get("breaches", []):
 		var raw_id := str((item as Dictionary).get("id", ""))
-		if raw_id.begins_with("C-RAT"):
+		if raw_id.begins_with("C-RAT") or raw_id == "C-VAL-01":
+			if raw_id == "C-VAL-01":
+				valuation_ok = false
 			problems.append("%s: %s" % [raw_id, str((item as Dictionary).get("detail", ""))])
 	if new_bids.is_empty() or new_deals.is_empty() or new_loans.is_empty():
 		problems.append("the AI created %d bids, %d deals and %d loans" % [new_bids.size(),
@@ -244,6 +249,7 @@ static func _ai_rationale(season: LeagueSeason) -> Dictionary:
 	return {"ok": problems.is_empty(),
 		"covered": problems.is_empty() and not new_bids.is_empty() and not new_deals.is_empty()
 			and not new_loans.is_empty(),
+		"valuation": valuation_ok and problems.is_empty(),
 		"bids": new_bids.size(), "deals": new_deals.size(), "loans": new_loans.size(),
 		"clause_rows": clause_rows, "problems": problems}
 

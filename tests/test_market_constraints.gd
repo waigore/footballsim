@@ -336,6 +336,23 @@ func test_prize_shape_and_scope_guards() -> void:
 	assert_true(named, "a malformed prize line named no club")
 
 
+func test_valuation_scope_guards() -> void:
+	var season = _fresh("valuation_shape")
+	assert_eq(ConstraintValuation.check({"scope": "deal"}), [], "deal scope still scanned valuation")
+	assert_true(ConstraintValuation.ids().has("C-VAL-01"), "C-VAL-01 is not registered")
+	var clean := ConstraintValuation.check({"scope": "world"})
+	assert_eq(clean, [], "the valuation sample reported %s" % JSON.stringify(clean))
+	var ignored := ConstraintValuation.check({"scope": "world", "valuation_probe": {
+		"age": 18, "ovr": 81, "potential": 99, "base_value": 1000, "value": 1000,
+		"potential_mult": 1.0}})
+	assert_true(not ignored.is_empty(), "an ignored potential gap was not reported")
+	assert_eq(str(ignored[0].get("id", "")), "C-VAL-01", "the probe named another id")
+	var inflated := ConstraintValuation.check({"scope": "world", "valuation_wage_probe": {
+		"base_value": 10000000, "value": 16500000, "weekly_wage": 36300, "current_wage": 0}})
+	assert_true(not inflated.is_empty(), "a potential-inflated wage was not reported")
+	assert_true(season != null, "the valuation season was not restored")
+
+
 func test_a_gap_place_and_split_settle_day_are_reported() -> void:
 	var season = _fresh("prize_gap")
 	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 2, "

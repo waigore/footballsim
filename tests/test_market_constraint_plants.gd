@@ -128,6 +128,11 @@ func test_clause_plants() -> void:
 	_probe("clause_met_stale")
 
 
+func test_valuation_plants() -> void:
+	_probe("valuation_potential_ignored")
+	_probe("valuation_wage_from_potential")
+
+
 func test_registration_and_eligibility_plants() -> void:
 	_probe("reg_club_stale")
 	_probe("elig_ineligible")

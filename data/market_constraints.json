@@ -399,7 +399,7 @@
     },
     {
       "id": "C-ELIG-20",
-      "text": "A-League Men lists obey the A$3.0m salary cap: registered players' annual wages, net of one marquee (the god-pinned registered player, else the highest-paid registered player), stay at or under £1,500,000; seeded clubs open under the cap; an over-cap signing lands unregistered with the reason salary_cap rather than being refused, a list over the cap reads provisional rather than registered, repair sheds non-marquee registered players highest wage first after both visa cures, and a club still provisional over the cap at the season settle books a six-point season_penalty with the reason salary_cap for the next season.",
+      "text": "A-League Men lists obey the A$3.0m salary cap: registered players' annual wages, net of one marquee (the god-pinned registered player, else the highest-paid registered player), stay at or under \u00a31,500,000; seeded clubs open under the cap; an over-cap signing lands unregistered with the reason salary_cap rather than being refused, a list over the cap reads provisional rather than registered, repair sheds non-marquee registered players highest wage first after both visa cures, and a club still provisional over the cap at the season settle books a six-point season_penalty with the reason salary_cap for the next season.",
       "tiers": [
         "A",
         "B"
@@ -747,7 +747,7 @@
     },
     {
       "id": "C-NEWS-03",
-      "text": "One move per saga: every event of one saga describes the same seller, buyer and player move (per-row perspective may permute the two clubs); the rendered direction is seller → buyer.",
+      "text": "One move per saga: every event of one saga describes the same seller, buyer and player move (per-row perspective may permute the two clubs); the rendered direction is seller \u2192 buyer.",
       "tiers": [
         "A",
         "B"
@@ -756,7 +756,7 @@
     },
     {
       "id": "C-NEWS-04",
-      "text": "Null-safe render: no rendered Interest News detail contains `<null>`, an empty counterparty arrow, or a lone `→`; club-only events render club-only prose.",
+      "text": "Null-safe render: no rendered Interest News detail contains `<null>`, an empty counterparty arrow, or a lone `\u2192`; club-only events render club-only prose.",
       "tiers": [
         "A"
       ],
@@ -804,6 +804,15 @@
         "B"
       ],
       "scope": "rationale"
+    },
+    {
+      "id": "C-VAL-01",
+      "text": "For every evaluated player, market value >= base value; a positive-value player aged at most valuation.potential.max_age whose potential exceeds current overall by at least valuation.potential.min_gap is worth more than base value and no more than round(base value * valuation.potential.cap); any other player is worth exactly base value; and weekly_wage derives solely from base value, never inflated by the potential multiplier.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "valuation"
     }
   ]
 }

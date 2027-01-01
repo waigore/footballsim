@@ -105,8 +105,8 @@ static func _sign(club_id: String, player: Dictionary, day: String) -> bool:
 	var player_id := str(player.get("id", ""))
 	if player_id == "":
 		return false
-	var worth := MarketValuation.value(player, {}, day)
-	var wage := MarketValuation.weekly_wage(worth, 0)
+	var base := MarketValuation.base_value(player, {}, day)
+	var wage := MarketValuation.weekly_wage(base, 0)
 	var terms := {
 		"fee": 0, "wage": wage, "years": 1,
 		"agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0,

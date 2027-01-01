@@ -112,6 +112,7 @@ deferred table may only name them.
 | C-RAT-02 | Every AI-created bid, non-god AI deal and AI loan records a non-empty valid rationale at creation; legacy pre-migration rows and direct god creations are exempt. | A, B |
 | C-RAT-03 | When a bidding war settles into a deal or loan, the resulting record's rationale matches the winning bid's frozen rationale verbatim. | A, B |
 | C-FAST-01 | Fast transfer-window checkpoints are idempotent per association and window marker, deterministic for the save seed, association and window id, only move players between Fast clubs and free agents (never from Full clubs or players in a live deal, war or loan), leave every moved player at one club with a unique 1..99 shirt number, an active contract at the destination and the prior contract marked moved, write zero deal, ledger, war or bid rows, and leave every selling Fast club with at least 18 senior players and 2 senior goalkeepers. | A |
+| C-VAL-01 | For every evaluated player, market value `>=` base value; a positive-value player aged at most `valuation.potential.max_age` whose potential exceeds current overall by at least `valuation.potential.min_gap` is worth more than base value and no more than `round(base value × valuation.potential.cap)`; any other player is worth exactly base value; and `weekly_wage` derives solely from base value, never inflated by the potential multiplier. | A, B |
 
 ## Tier A: the runtime oracle
 
@@ -143,7 +144,7 @@ sandbox and the suite turn off so a planted breach is reported, not fatal.
 **Proving it is not vacuous.** `tests/test_market_constraints.gd` plants a
 breach for every tiered ID and asserts the ID is reported; without the plant
 the same scan is clean. Every plant lives once in `data/market_plants.json`
-(83 plants) and is loaded by `MarketPlants`, so the sandbox, the fuzz verb, the
+(85 plants) and is loaded by `MarketPlants`, so the sandbox, the fuzz verb, the
 suite and the Alloy gate share one name per defect. One plant, `control_noop`,
 is flagged `miss`: its SQL touches only `deal.war_id`, a column no family
 reads, so it must never report its id — the must-miss control that proves the
@@ -235,6 +236,16 @@ permanent bid above the clause with no earlier rival at the clause (a raised
 bid is exempt); `C-CLAUSE-02` catches a stale `clause_met`. The seeded fuzz
 runs one clause war, and the plants `clause_open_above` and `clause_met_stale`
 prove each predicate is caught.
+
+### Valuation scope
+
+The `world` oracle samples up to 400 players with `player_development` rows and
+checks the value split: market value never sits below base value, an eligible
+young player with a potential gap is worth more than base value and at most the
+configured cap, any other player is worth exactly base value, and weekly wages
+anchor to base value. The plants `valuation_potential_ignored` and
+`valuation_wage_from_potential` prove the predicate catches an ignored
+potential gap and a potential-inflated wage.
 
 ## Tier C: the Alloy model
 

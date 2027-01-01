@@ -120,7 +120,11 @@ static func _pick_from(wanted: Array, day: String, club_id: String, budget: int)
 		if seller == "" or seller == club_id:
 			continue
 		var contract := MarketDealRecords.active_contract(str(player_id))
-		var worth := MarketValuation.value(player, contract, day)
+		var pot := MarketShortlist.potential_of(str(player_id))
+		if pot <= 0:
+			pot = DevelopmentView.potential(str(player_id), int(player.get("ovr", 0)))
+		var breakdown := MarketValuation.breakdown(player, contract, day, pot)
+		var worth := int(breakdown.get("value", 0))
 		if worth <= 0 or worth > int(float(budget) * 1.2):
 			continue
 		if not MarketAustralia.admissible(room, str(player_id), player,
@@ -129,6 +133,7 @@ static func _pick_from(wanted: Array, day: String, club_id: String, budget: int)
 		return {
 			"player": player, "player_id": str(player_id), "seller": seller,
 			"contract": contract, "value": worth,
+			"base_value": int(breakdown.get("base_value", worth)), "potential": pot,
 			"willing": marks.has(str(player_id)),
 		}
 	return {}
@@ -150,6 +155,7 @@ static func _deal(save: LeagueSave, day: String, club_id: String, pick: Dictiona
 	var player_id := str(pick["player_id"])
 	var seller := str(pick["seller"])
 	var worth := int(pick["value"])
+	var base_value := int(pick.get("base_value", worth))
 	var contract: Dictionary = pick["contract"]
 	var group := MarketNeeds.group_of(str(player.get("pos", "")))
 	var seller_depth := MarketNeeds.group_depth(seller, group)
@@ -174,7 +180,7 @@ static func _deal(save: LeagueSave, day: String, club_id: String, pick: Dictiona
 	if fee < MarketRules.count("deal", "fee_min", 0):
 		return {}
 	var current_wage := int(contract.get("wage", 0))
-	var wage := MarketValuation.weekly_wage(worth, current_wage)
+	var wage := MarketValuation.weekly_wage(base_value, current_wage)
 	var room := MarketDealRules.wage_headroom(club_id, player_id)
 	if room >= 0:
 		var step := maxi(MarketRules.count("wage", "round_to", 10), 1)
