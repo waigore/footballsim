@@ -19,11 +19,11 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var base := LeagueSeason.create("Chunked Base", "generated", "fixture_days", CHUNK_SEED + 1)
+	var base := TestWorldCache.open("Chunked Base", "generated", "fixture_days", CHUNK_SEED + 1)
 	assert_not_null(base, "the chunked base season was not created")
 	TestSeasonMint.snapshot(base, SAVE_DIR, BASE_SNAP)
 	base.close()
-	season = LeagueSeason.create("Busy Season", "generated", "", SEED)
+	season = TestWorldCache.open("Busy Season", "generated", "", SEED)
 	screen = LeagueScreen.new()
 	add_child(screen)
 

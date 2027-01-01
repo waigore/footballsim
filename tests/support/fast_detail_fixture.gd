@@ -22,7 +22,7 @@ var ok := false
 
 func setup() -> void:
 	_prepare()
-	var base = LeagueSeason.create("Fast Detail Base", "generated", "", SEED, ["PL", "CH"])
+	var base = TestWorldCache.open("Fast Detail Base", "generated", "", SEED, ["PL", "CH"])
 	if base == null:
 		ok = false
 		return
@@ -159,7 +159,7 @@ func _build_world() -> void:
 	PLDatabase.cache_dir = world_cache
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var base = LeagueSeason.create("Fast Rollover World", "generated", "", WORLD_SEED,
+	var base = TestWorldCache.open("Fast Rollover World", "generated", "", WORLD_SEED,
 		["PL", "CH", "BSA"])
 	if base == null:
 		TestScratch.save_dir = save_dir
@@ -309,7 +309,7 @@ func execute(sql: String, binds: Array = []) -> bool:
 func create_season(name: String, comps: Array, seed: int):
 	TestScratch.save_dir = save_dir
 	PLDatabase.cache_dir = cache_dir
-	var made = LeagueSeason.create(name, "generated", "", seed, comps)
+	var made = TestWorldCache.open(name, "generated", "", seed, comps)
 	if made != null:
 		opened.append(made)
 	return made

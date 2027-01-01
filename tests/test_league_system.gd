@@ -16,11 +16,11 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_system_pristine", "generated", "", SEED)
+	var built := TestWorldCache.open("_system_pristine", "generated", "", SEED)
 	assert_not_null(built, "the system pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
-	var detail = LeagueSeason.create("_detail_ui_pristine", "generated", "", SEED, ["PL", "LL"])
+	var detail = TestWorldCache.open("_detail_ui_pristine", "generated", "", SEED, ["PL", "LL"])
 	assert_not_null(detail, "the detail UI pristine was not created")
 	PLDatabase.execute(
 		"UPDATE save_competition SET detail = 'fast' WHERE competition_id = 'LL';")

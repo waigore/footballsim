@@ -15,7 +15,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("Two Leagues", "generated", "", SEED, ["PL", "LL"])
+	season = TestWorldCache.open("Two Leagues", "generated", "", SEED, ["PL", "LL"])
 	assert_not_null(season, "the multi-league season was not created")
 	var first_league := str(PLDatabase.row(
 		"SELECT MIN(kickoff) AS d FROM league_fixture WHERE competition_id IN ('PL', 'LL');").get(
@@ -23,7 +23,7 @@ func before_all() -> void:
 	assert_true(first_league != "", "the multi-league calendar has no opening day")
 	LeagueSeasonAdvance.to_date(season, first_league).run_to_end()
 	TestSeasonMint.snapshot(season, SAVE_DIR, PRISTINE)
-	var solo := LeagueSeason.create("Old World", "generated", "", SEED + 1)
+	var solo := TestWorldCache.open("Old World", "generated", "", SEED + 1)
 	assert_not_null(solo, "the PL-only calendar was not minted")
 	FriendliesMint._clear()
 	PLRepository.shared().invalidate()

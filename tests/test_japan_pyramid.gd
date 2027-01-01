@@ -23,7 +23,7 @@ func before_all() -> void:
 	TestSeasonMint.mark_finished(solo)
 	TestSeasonMint.snapshot(solo, save_path, SOLO_SNAP)
 	solo.close()
-	var mixed = LeagueSeasonBoot.create("_jpn_mixed_base", "generated", "", 2284,
+	var mixed = TestWorldCache.open("_jpn_mixed_base", "generated", "", 2284,
 		["PL", "J1L", "J2L"])
 	assert_not_null(mixed, "the England and Japan pristine was not created")
 	TestSeasonMint.mark_finished(mixed)

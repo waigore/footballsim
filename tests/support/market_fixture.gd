@@ -38,7 +38,7 @@ static func open(name: String, seed_value: int = SEED, funded: bool = true) -> v
 	var stem := CACHE_STEM if funded else UNFUNDED_STEM
 	if seed_value != SEED or not _adopt(stem):
 		TestScratch.clear(_cache_dir)
-		var built := LeagueSeasonCore.create("_%s_pristine" % name, "generated", "fixture_days",
+		var built := TestWorldCache.open("_%s_pristine" % name, "generated", "fixture_days",
 			seed_value, ["PL"], false)
 		if built == null:
 			_ready = false

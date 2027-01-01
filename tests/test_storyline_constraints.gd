@@ -16,7 +16,7 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeasonReport.create("Storyline Constraints", "generated", "fixture_days", SEED)
+	season = TestWorldCache.open("Storyline Constraints", "generated", "fixture_days", SEED)
 	assert_not_null(season, "the storyline constraints season was not created")
 	var guard := 0
 	while season.record.fixtures.played() < 20 and guard < 80:

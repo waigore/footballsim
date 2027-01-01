@@ -12,7 +12,7 @@ static func windows_reset() -> void:
 
 static func boot_season(name: String, seed: int, competitions: Array,
 		countries: Array):
-	return LeagueSeasonBoot.create(name, "generated", "", seed, competitions, true,
+	return TestWorldCache.open(name, "generated", "", seed, competitions, true,
 		countries, false)
 
 

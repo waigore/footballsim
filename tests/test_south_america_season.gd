@@ -29,7 +29,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var season := LeagueSeasonReport.create("_sa_pairs_base", "generated", "", SEED,
+	var season := TestWorldCache.open("_sa_pairs_base", "generated", "", SEED,
 		LEAGUES, true, COUNTRIES, false, true)
 	assert_not_null(season, "the four-nation pristine was not created")
 	TestSeasonMint.snapshot(season, save_path, SNAP)
@@ -160,7 +160,7 @@ func _epoch_save(name: String, comps: Array, seed: int):
 	TestScratch.save_dir = save_path
 	PLDatabase.cache_dir = TestScratch.dir(CACHE_DIR)
 	FriendliesWindowFixture.reset_database()
-	var season := LeagueSeasonReport.create(name, "generated", "", seed, comps, false, [],
+	var season := TestWorldCache.open(name, "generated", "", seed, comps, false, [],
 		false, false, "south_america")
 	assert_not_null(season, "%s was not created" % name)
 	if season != null:

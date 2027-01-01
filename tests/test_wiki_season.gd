@@ -45,7 +45,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeasonReport.create("_wiki_pristine", "generated", "", SEED)
+	var built := TestWorldCache.open("_wiki_pristine", "generated", "", SEED)
 	assert_not_null(built, "the wiki pristine season was not created")
 	FriendliesMint._clear()
 	PLRepository.shared().invalidate()
@@ -65,12 +65,12 @@ func before_all() -> void:
 	built.close()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var academy := LeagueSeasonReport.create("_academy_pristine", "generated", "fixture_days",
+	var academy := TestWorldCache.open("_academy_pristine", "generated", "fixture_days",
 		ACADEMY_SEED, ["PL"], false)
 	assert_not_null(academy, "the academy UI pristine was not created")
 	TestSeasonMint.snapshot(academy, SAVE_DIR, ACADEMY_STAGE)
 	academy.close()
-	var fast = LeagueSeasonReport.create("_wiki_fast_pristine", "generated", "", SEED,
+	var fast = TestWorldCache.open("_wiki_fast_pristine", "generated", "", SEED,
 		["PL", "LL"])
 	assert_not_null(fast, "the wiki fast pristine was not created")
 	PLDatabase.execute(

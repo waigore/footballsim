@@ -17,7 +17,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeasonBoot.create("_jpn_geometry", "generated", "", SEED, JAPAN, true,
+	season = TestWorldCache.open("_jpn_geometry", "generated", "", SEED, JAPAN, true,
 		["Japan"])
 	assert_not_null(season, "the Japanese cup save was not created")
 
