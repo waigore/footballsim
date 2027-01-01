@@ -10,6 +10,9 @@
     {"name": "radar_profile_axes_drift", "expected": ["C-STAT-06"], "scope": "profile", "sql": [], "overrides": {"bad_profile": "axes"}},
     {"name": "radar_average_drift", "expected": ["C-STAT-07"], "scope": "average", "sql": [], "overrides": {"bad_average": true}},
     {"name": "radar_average_count_drift", "expected": ["C-STAT-07"], "scope": "average", "sql": [], "overrides": {"bad_average": "count"}},
+    {"name": "clean_sheets_credit_drifts", "expected": ["C-STAT-08"], "scope": "clean_sheets", "sql": [], "overrides": {"bad_clean_sheets": true}},
+    {"name": "clean_sheets_exceed_apps", "expected": ["C-STAT-08"], "scope": "clean_sheets", "sql": ["INSERT INTO league_player_stat (player_id, competition_id, club_id, season_index, apps, clean_sheets) SELECT p.id, c.competition_id, p.club_id, 0, 1, 5 FROM player p JOIN club c ON c.id = p.club_id WHERE c.competition_id = 'PL' AND (p.role = 'GK' OR p.pos = 'GK') ORDER BY p.id LIMIT 1;"]},
+    {"name": "curated_board_breaks_invariant", "expected": ["C-STAT-09"], "scope": "curated", "sql": [], "overrides": {"bad_curated": true}},
     {"name": "control_valid_position_family", "expected": ["C-STAT-04"], "scope": "cohorts", "miss": true, "sql": ["UPDATE player SET pos = 'ST' WHERE id = (SELECT id FROM player ORDER BY id LIMIT 1);"]}
   ]
 }
