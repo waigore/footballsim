@@ -29,6 +29,7 @@ static func advance(season: LeagueSeason, hemisphere: String, from_date: String)
 	LeagueCupState.start(season)
 	steps.append("cup_state")
 	LeagueUefaState.start(season)
+	LeagueConmebolState.start(season)
 	steps.append("uefa_state")
 	if hemisphere == "":
 		FriendliesMint.run(season)
