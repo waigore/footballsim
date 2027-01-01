@@ -65,6 +65,8 @@ static func grid_top(touch: bool, filters: bool = false) -> float:
 	var ink_half: float = (WEEKDAY_BAND + ChromeRhythm.box_h(UiTheme.medium(),
 		LeagueCalendarBoard.WEEKDAY_SIZE)) * 0.5
 	out = maxf(out, door_bottom + 2.0 + ink_half)
+	var month_bottom: float = HEADER + 25.0 + ChromeRhythm.descent(UiTheme.bold(), MONTH_SIZE)
+	out = maxf(out, month_bottom + 2.0 + WEEKDAY_BAND)
 	if filters:
 		out = maxf(out, chips_top(touch) + chip_h(touch) + WEEKDAY_BAND)
 	return out

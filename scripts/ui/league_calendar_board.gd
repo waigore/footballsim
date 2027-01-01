@@ -78,11 +78,17 @@ func settle(items: Array) -> void:
 	results.settle(results_items)
 	BoardPool.hide_tail(_chips, chips)
 	for i in range(heads, _heads.size()):
-		(_heads[i] as Label).visible = false
+		var spare := _heads[i] as Label
+		spare.visible = false
+		spare.set_meta("shown", false)
 	for i in range(heads, _head_hovers.size()):
 		(_head_hovers[i] as Control).visible = false
 	for i in range(cells, _cells.size()):
 		((_cells[i] as Dictionary)["panel"] as Panel).visible = false
+	var scrolled := 0.0
+	if get_parent() != null and "scroll" in get_parent():
+		scrolled = float(get_parent().get("scroll"))
+	sync_sticky(scrolled, 0.0)
 
 
 func set_mouse(p: Vector2) -> void:
@@ -109,37 +115,63 @@ func _weekdays_at(cell: Rect2, shown: bool) -> void:
 func sync_sticky(_scroll: float, _hscroll: float) -> void:
 	for node in _sticky_hidden:
 		if is_instance_valid(node):
-			node.visible = bool(node.get_meta("shown", true))
+			node.visible = bool(node.get_meta("sticky_was", node.visible))
 	_sticky_hidden.clear()
-	var parent := get_parent()
-	if parent == null or parent.get_parent() == null:
-		return
-	var strip := parent.get_parent().find_child("PinnedStrip", true, false) as Control
-	if strip == null:
-		return
-	var blockers: Array = []
-	_collect_blockers(strip, blockers)
-	if blockers.is_empty():
-		return
-	for label in _weekdays:
-		var weekday := label as Label
-		if weekday == null or not weekday.visible:
+	var blockers: Array = _pin_inks()
+	for raw in _board_labels():
+		var label := raw as Label
+		if label == null or not label.visible:
 			continue
-		var ink := _text_ink(weekday)
-		for blocker in blockers:
-			if ink.intersects(blocker):
-				weekday.visible = false
-				_sticky_hidden.append(weekday)
-				break
+		var ink := _text_ink(label)
+		if ink.size.x <= 0.0 or ink.size.y <= 0.0:
+			continue
+		if ink.position.y >= LeagueChrome.HEADER and not _ink_hits(ink, blockers):
+			continue
+		label.set_meta("sticky_was", true)
+		label.visible = false
+		_sticky_hidden.append(label)
 
 
-func _collect_blockers(node: Node, out: Array) -> void:
+func _board_labels() -> Array:
+	var out: Array = []
+	_collect_labels(self, out)
+	return out
+
+
+func _collect_labels(node: Node, out: Array) -> void:
+	if node is Label:
+		out.append(node)
 	for child in node.get_children():
-		if child is Control and child.visible:
-			var rect := (child as Control).get_global_rect()
-			if rect.size.x > 0.0 and rect.size.y > 0.0:
-				out.append(rect)
-		_collect_blockers(child, out)
+		_collect_labels(child, out)
+
+
+func _pin_inks() -> Array:
+	var out: Array = []
+	var root: Node = self
+	while root.get_parent() != null:
+		root = root.get_parent()
+	var pinned := root.find_child("Pinned", true, false)
+	if pinned != null:
+		_collect_label_inks(pinned, out)
+	return out
+
+
+func _collect_label_inks(node: Node, out: Array) -> void:
+	if node is Label and (node as Label).visible:
+		var ink := _text_ink(node as Label)
+		if ink.size.x > 0.0 and ink.size.y > 0.0:
+			out.append(ink)
+	for child in node.get_children():
+		if child is CanvasItem and not (child as CanvasItem).visible:
+			continue
+		_collect_label_inks(child, out)
+
+
+func _ink_hits(ink: Rect2, blockers: Array) -> bool:
+	for blocker in blockers:
+		if ink.intersects(blocker as Rect2):
+			return true
+	return false
 
 
 func _text_ink(label: Label) -> Rect2:
@@ -204,6 +236,7 @@ func _cell_at(cell: Dictionary, rect: Rect2, item: Dictionary) -> void:
 		ChromeRhythm.row_baseline(rect.size.y * 0.5, UiTheme.medium(), DAY_SIZE)),
 		maxf(rect.size.x - 8.0, 0.0))
 	WikiText.fill_color(day, ink)
+	day.set_meta("shown", true)
 	var count := cell["count"] as Label
 	var done := int(info.get("played", 0))
 	var count_ink: Color = ink if selected else (
@@ -211,6 +244,7 @@ func _cell_at(cell: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	WikiText.right(count, "%d/%d" % [done, total], rect.size.x - 3.0, rect.size.y - 4.0)
 	WikiText.fill_color(count, count_ink)
 	count.visible = has
+	count.set_meta("shown", has)
 	_marks_at(cell, rect, info, ink, selected)
 
 
@@ -248,7 +282,9 @@ func _marks_at(cell: Dictionary, rect: Rect2, info: Dictionary, ink: Color,
 		shown = 1
 	var marks: Array = cell["marks"]
 	for i in range(shown, marks.size()):
-		(marks[i] as Label).visible = false
+		var spare := marks[i] as Label
+		spare.visible = false
+		spare.set_meta("shown", false)
 
 
 func _mark_room(cell: Dictionary, rect: Rect2) -> float:
@@ -262,6 +298,7 @@ func _mark_at(cell: Dictionary, index: int, rect: Rect2, text: String, ink: Colo
 		room: float) -> void:
 	var label := _mark(cell, index)
 	label.visible = true
+	label.set_meta("shown", true)
 	var fitted := WikiText.fit(label.get_theme_font("font"), text, MARK_SIZE, room)
 	WikiText.fill(label, fitted, Vector2(4.0, rect.size.y - 4.0), room)
 	WikiText.fill_color(label, ink)
@@ -306,6 +343,7 @@ static func mark_legend(days: Dictionary) -> String:
 
 func _head_at(label: Label, rect: Rect2, item: Dictionary) -> void:
 	label.visible = true
+	label.set_meta("shown", true)
 	var competition := str(item.get("competition", ""))
 	var stage := str(item.get("stage", ""))
 	var name := PLRepository.shared().competition_name(competition)
