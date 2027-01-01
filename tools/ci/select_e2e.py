@@ -83,6 +83,21 @@ def select_entries(
     return selected
 
 
+def matrix_rows(entries: list[dict]) -> list[dict]:
+    rows: list[dict] = []
+    for entry in entries:
+        budget = float(entry.get("budget_seconds") or 0)
+        rows.append(
+            {
+                "name": str(entry.get("name", "")),
+                "script": str(entry.get("script", "")),
+                "budget_seconds": int(budget),
+                "budget_minutes": int((budget + 59) // 60) + 4,
+            }
+        )
+    return rows
+
+
 def git_changed_paths(root: Path, base_ref: str) -> list[str]:
     try:
         out = subprocess.check_output(
@@ -116,6 +131,14 @@ def self_test() -> int:
         problems.append("recursive ** glob match failed")
     if match_glob("scripts/ui/a.gd", "scripts/sim/match/**"):
         problems.append("recursive ** glob overmatched")
+    rows = matrix_rows(
+        [
+            {"name": "clubs", "script": "tools/e2e/custom_clubs_e2e.gd", "tier": "tier2", "budget_seconds": 180},
+            {"name": "big", "script": "tools/e2e/big.gd", "tier": "tier2", "budget_seconds": 900},
+        ]
+    )
+    if not rows or rows[0].get("budget_minutes") != 7 or rows[1].get("budget_minutes") != 19:
+        problems.append(f"matrix rows wrong: {rows}")
     if problems:
         print("select-e2e self-test FAILED:", file=sys.stderr)
         for line in problems:
@@ -132,7 +155,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--base", default="origin/main")
     parser.add_argument("--name", default="")
     parser.add_argument("--all", action="store_true", dest="select_all")
-    parser.add_argument("--format", choices=("lines", "json"), default="lines")
+    parser.add_argument("--format", choices=("lines", "json", "matrix"), default="lines")
     args = parser.parse_args(argv)
     if args.self_test:
         return self_test()
@@ -142,6 +165,8 @@ def main(argv: list[str] | None = None) -> int:
     selected = select_entries(entries, changed, args.tier, args.select_all, args.name)
     if args.format == "json":
         print(json.dumps(selected, indent=2))
+    elif args.format == "matrix":
+        print(json.dumps(matrix_rows(selected), separators=(",", ":")))
     else:
         for e in selected:
             print(str(e["script"]))

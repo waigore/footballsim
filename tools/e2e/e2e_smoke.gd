@@ -19,7 +19,11 @@ const WALL_BUDGET_SEC := 130.0
 ## Checking the wall clock every simulated half-minute keeps the tick loop hot.
 const WALL_CHECK_EVERY := 1800
 
+var gate: E2ERuntimeGate = null
+
 func _init() -> void:
+	gate = E2ERuntimeGate.new()
+	gate.attach("e2e-smoke")
 	var started := Time.get_ticks_msec()
 	var eng := MatchEngine.new(SEED, HOME, AWAY)
 	eng.verbose = false
@@ -61,10 +65,17 @@ func _init() -> void:
 			billing.chrome_name(), billing.matchday])
 		return
 
+	if not gate.check("full_time"):
+		gate.detach()
+		quit(1)
+		return
+	gate.detach()
+
 	print("SMOKE OK %s %d-%d %s seed=%d ticks=%d wall=%.1fs" % [
 		HOME, eng.score[0], eng.score[1], AWAY, SEED, ticks, elapsed_total])
 	quit(0)
 
 func _fail(reason: String) -> void:
+	gate.detach()
 	printerr("SMOKE FAIL " + reason)
 	quit(1)

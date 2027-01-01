@@ -5,8 +5,11 @@ const BOUNDS_EPS := 1.5
 const OUTER_MARGIN := 24.0
 const BAND_CLEARANCE := 8.0
 const BAND_WIDTH_SHARE := 0.6
+const CROWD_EPS := 0.5
+const CROWD_PAD_SINGLE := 2.0
+const CROWD_PAD_MULTI := 4.0
+const BASELINE_TOL := 4.0
 const HUD_SCREENS := ["match-hud", "match-hud-hidden"]
-const BG_NAMES := ["Bg", "Plate", "Zebra", "Fill", "Backdrop", "Scrim"]
 
 
 static func check_row_containment(screen_id: String, root_control: Control) -> Array:
@@ -18,14 +21,11 @@ static func check_row_containment(screen_id: String, root_control: Control) -> A
 		if not (raw is Label):
 			continue
 		var lbl := raw as Label
-		if lbl.text.strip_edges().is_empty():
+		if not UiRobotAuditGeom.label_auditable(root_control, lbl):
 			continue
-		if lbl.size.x <= 0.5 or lbl.size.y <= 0.5:
+		var plate := UiRobotAuditGeom.nearest_plate(lbl)
+		if plate == null:
 			continue
-		var parent := lbl.get_parent()
-		if not (parent is Control):
-			continue
-		var plate := parent as Control
 		if plate is Panel or plate is PanelContainer:
 			continue
 		if not _is_row_plate(plate):
@@ -211,32 +211,148 @@ static func _content_rect(root_control: Control, node: Control) -> Rect2:
 	return Rect2()
 
 
-static func _is_row_plate(plate: Control) -> bool:
-	if _is_row_node(plate) or plate is ColorRect:
-		return true
-	for child in plate.get_children():
-		if not (child is Control):
+static func check_label_border_crowded(screen_id: String, root_control: Control) -> Array:
+	var out: Array = []
+	if root_control == null:
+		return out
+	var pad_cache: Dictionary = {}
+	for raw in UiRobotAuditGeom.visible_controls(root_control):
+		if not (raw is Label):
 			continue
-		if not (child is ColorRect or child is Panel or child is PanelContainer):
+		var lbl := raw as Label
+		if not UiRobotAuditGeom.label_auditable(root_control, lbl):
 			continue
-		if BG_NAMES.has(str(child.name)):
+		var plate := UiRobotAuditGeom.nearest_plate(lbl)
+		if plate == null:
+			continue
+		var pr := plate.get_global_rect()
+		if pr.size.x <= 0.5 or pr.size.y <= 0.5:
+			continue
+		var ink := UiRobotAuditGeom.label_ink_rect(lbl)
+		if not bool(ink.get("ok", false)):
+			continue
+		var ir: Rect2 = ink["rect"]
+		if UiRobotAuditGeom.floats_above(ir, pr, plate):
+			continue
+		if _escapes_outer(ir, pr):
+			continue
+		var key := plate.get_instance_id()
+		if not pad_cache.has(key):
+			pad_cache[key] = _pad_floor(plate)
+		var pad := float(pad_cache[key])
+		var inner := _inset_rect(plate, pr, pad)
+		var too_small := inner.size.x <= 0.0 or inner.size.y <= 0.0
+		var past := too_small \
+			or ir.position.x < inner.position.x - CROWD_EPS \
+			or ir.end.x > inner.end.x + CROWD_EPS \
+			or ir.position.y < inner.position.y - CROWD_EPS \
+			or ir.end.y > inner.end.y + CROWD_EPS
+		if not past:
+			continue
+		out.append(UiRobotAudit.make_finding(
+			screen_id, "label_border_crowded",
+			"%s/%s" % [str(plate.name), str(lbl.name)],
+			"label '%s' ink %s crowds '%s' inner %s (pad %.1f)" % [
+				lbl.text.left(32), str(ir), str(plate.name), str(inner), pad]))
+	return out
+
+
+static func check_label_box_overflow(screen_id: String, root_control: Control) -> Array:
+	var out: Array = []
+	if root_control == null:
+		return out
+	for raw in UiRobotAuditGeom.visible_controls(root_control):
+		if not (raw is Label):
+			continue
+		var lbl := raw as Label
+		if not UiRobotAuditGeom.label_auditable(root_control, lbl):
+			continue
+		var plate := UiRobotAuditGeom.nearest_plate(lbl)
+		if plate == null:
+			continue
+		var pr := plate.get_global_rect()
+		if pr.size.x <= 0.5 or pr.size.y <= 0.5:
+			continue
+		var ink := UiRobotAuditGeom.label_ink_rect(lbl)
+		if not bool(ink.get("ok", false)):
+			continue
+		if UiRobotAuditGeom.floats_above(ink["rect"] as Rect2, pr, plate):
+			continue
+		if plate.clip_contents or _intermediate_clip(lbl, plate):
+			continue
+		var lr := lbl.get_global_rect()
+		if lr.position.x >= pr.position.x - BOUNDS_EPS \
+				and lr.end.x <= pr.end.x + BOUNDS_EPS \
+				and lr.position.y >= pr.position.y - BOUNDS_EPS \
+				and lr.end.y <= pr.end.y + BOUNDS_EPS:
+			continue
+		out.append(UiRobotAudit.make_finding(
+			screen_id, "label_box_overflows_parent",
+			"%s/%s" % [str(plate.name), str(lbl.name)],
+			"label '%s' box %s protrudes beyond '%s' %s" % [
+				lbl.text.left(32), str(lr), str(plate.name), str(pr)]))
+	return out
+
+
+static func _escapes_outer(ink: Rect2, pr: Rect2) -> bool:
+	return ink.position.x < pr.position.x - BOUNDS_EPS \
+		or ink.end.x > pr.end.x + BOUNDS_EPS \
+		or ink.position.y < pr.position.y - BOUNDS_EPS \
+		or ink.end.y > pr.end.y + BOUNDS_EPS
+
+
+static func _inset_rect(plate: Control, pr: Rect2, pad: float) -> Rect2:
+	var bw := UiRobotAuditGeom.plate_border_widths(plate)
+	var left := float(bw["left"]) + pad
+	var top := float(bw["top"]) + pad
+	var right := float(bw["right"]) + pad
+	var bottom := float(bw["bottom"]) + pad
+	return Rect2(pr.position + Vector2(left, top),
+		Vector2(pr.size.x - left - right, pr.size.y - top - bottom))
+
+
+static func _pad_floor(plate: Control) -> float:
+	var centers: Array = []
+	for raw in UiRobotAuditGeom.visible_controls(plate):
+		if not (raw is Label):
+			continue
+		var lbl := raw as Label
+		if lbl.text.strip_edges().is_empty():
+			continue
+		if lbl.size.x <= 0.5 or lbl.size.y <= 0.5:
+			continue
+		if UiRobotAuditGeom.effective_alpha(lbl) <= UiRobotAuditGeom.ALPHA_FLOOR:
+			continue
+		var ink := UiRobotAuditGeom.label_ink_rect(lbl)
+		if bool(ink.get("ok", false)):
+			centers.append((ink["rect"] as Rect2).get_center().y)
+		else:
+			centers.append(lbl.get_global_rect().get_center().y)
+	if centers.size() <= 1:
+		return CROWD_PAD_SINGLE
+	centers.sort()
+	var anchor := float(centers[0])
+	for i in range(1, centers.size()):
+		if float(centers[i]) - anchor > BASELINE_TOL:
+			return CROWD_PAD_MULTI
+	return CROWD_PAD_SINGLE
+
+
+static func _intermediate_clip(lbl: Label, plate: Control) -> bool:
+	var cur := lbl.get_parent()
+	while cur != null and cur != plate:
+		if cur is Control and (cur as Control).clip_contents:
 			return true
-	var pr := plate.get_global_rect()
-	if pr.size.x <= 0.5 or pr.size.y <= 0.5:
-		return false
-	for child in plate.get_children():
-		if not (child is Control):
-			continue
-		if not (child is ColorRect or child is Panel or child is PanelContainer):
-			continue
-		var cr := (child as Control).get_global_rect()
-		if cr.size.x >= pr.size.x * 0.8 and cr.size.y >= pr.size.y * 0.8:
-			return true
+		cur = cur.get_parent()
 	return false
 
 
+static func _is_row_plate(plate: Control) -> bool:
+	return UiRobotAuditGeom.is_row_plate(plate)
+
+
 static func _is_row_node(node: Node) -> bool:
-	return node is WikiRow or node is TableRow or node is SheetRow
+	return UiRobotAuditGeom.is_row_node(node)
 
 
 static func _skip_band_node(node: Control) -> bool:
