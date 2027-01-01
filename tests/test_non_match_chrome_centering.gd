@@ -81,7 +81,7 @@ func test_global_search_field_centres_its_placeholder_query_and_caret() -> void:
 		assert_eq(field.hint.size.y, field_rect.size.y,
 			"the placeholder box does not span the bar at %s" % profile["name"])
 		assert_eq(field.hint.get_theme_font_size("font_size"),
-			ChromeDensity.read_size(11),
+			UiTypography.resolve(11),
 			"the placeholder font ignored display density at %s" % profile["name"])
 		state.query = "manchester"
 		state.rows = [_hit()]
@@ -93,7 +93,7 @@ func test_global_search_field_centres_its_placeholder_query_and_caret() -> void:
 		assert_eq(field.text.size.y, field_rect.size.y,
 			"the query box does not span the bar at %s" % profile["name"])
 		assert_eq(field.text.get_theme_font_size("font_size"),
-			ChromeDensity.read_size(12),
+			UiTypography.resolve(12),
 			"the query font ignored display density at %s" % profile["name"])
 		var caret_h: float = clampf(ChromeRhythm.box_h(UiTheme.medium(), 12), 1.0,
 			maxf(field_rect.size.y - 8.0, 1.0))
@@ -152,10 +152,10 @@ func test_global_search_rows_centre_name_and_caption_across_the_full_row() -> vo
 			assert_eq(label.size.y, row.skin.size.y,
 				"a search row label does not span the row at %s" % profile["name"])
 		assert_eq(row.name.get_theme_font_size("font_size"),
-			ChromeDensity.read_size(12),
+			UiTypography.resolve(12),
 			"the result name ignored display density at %s" % profile["name"])
 		assert_eq(row.caption.get_theme_font_size("font_size"),
-			ChromeDensity.read_size(10),
+			UiTypography.resolve(10),
 			"the result caption ignored display density at %s" % profile["name"])
 
 
@@ -185,7 +185,7 @@ func test_global_search_empty_note_and_rule_use_panel_local_coordinates() -> voi
 		assert_eq(list.note.vertical_alignment, VERTICAL_ALIGNMENT_CENTER,
 			"the empty-state note is not vertically centred at %s" % profile["name"])
 		assert_eq(list.note.get_theme_font_size("font_size"),
-			ChromeDensity.read_size(11),
+			UiTypography.resolve(11),
 			"the empty-state note ignored display density at %s" % profile["name"])
 		assert_eq(list.rule.position, Vector2(12.0, 4.0),
 			"the divider is not panel-local at %s" % profile["name"])
@@ -204,7 +204,7 @@ func test_market_field_and_outcome_body_use_the_shared_rhythm() -> void:
 		assert_eq(value.text, "£12.0M",
 			"the market field lost its value at %s" % profile["name"])
 		assert_eq(value.get_theme_font_size("font_size"),
-			ChromeDensity.read_size(12),
+			UiTypography.resolve(12),
 			"the market field ignored display density at %s" % profile["name"])
 		assert_almost_eq(_baseline(value, UiTheme.bold(), 12),
 			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), 12), 0.01,
@@ -217,7 +217,7 @@ func test_market_field_and_outcome_body_use_the_shared_rhythm() -> void:
 		assert_true(body.visible,
 			"the fallback outcome body hid at %s" % profile["name"])
 		assert_eq(body.get_theme_font_size("font_size"),
-			ChromeDensity.read_size(12),
+			UiTypography.resolve(12),
 			"the fallback outcome body ignored display density at %s" % profile["name"])
 		assert_almost_eq(_baseline(body, UiTheme.medium(), 12),
 			ChromeRhythm.row_baseline(card.size.y, UiTheme.medium(), 12), 0.01,
@@ -239,7 +239,7 @@ func test_new_league_save_name_field_centres_on_the_row_baseline() -> void:
 			assert_eq(value.text, "Premier League 2026",
 				"the save-name field lost its value at %s" % profile["name"])
 			assert_eq(value.get_theme_font_size("font_size"),
-				ChromeDensity.read_size(StartBoard.FIELD_SIZE),
+				UiTypography.resolve(StartBoard.FIELD_SIZE),
 				"the save-name field ignored display density at %s" % profile["name"])
 			assert_almost_eq(_baseline(value, UiTheme.bold(), StartBoard.FIELD_SIZE),
 				ChromeRhythm.row_baseline(height, UiTheme.bold(), StartBoard.FIELD_SIZE), 0.01,
@@ -270,7 +270,7 @@ func test_cup_draw_pot_chips_and_pair_rows_use_the_shared_rhythm() -> void:
 			for chip_label in chip_labels:
 				var label := chip_label as Label
 				assert_eq(label.get_theme_font_size("font_size"),
-					ChromeDensity.read_size(CupDrawBoard.CHIP_SIZE),
+					UiTypography.resolve(CupDrawBoard.CHIP_SIZE),
 					"a pot chip ignored display density at %s" % profile["name"])
 				assert_almost_eq(_baseline(label, UiTheme.bold(), CupDrawBoard.CHIP_SIZE),
 					ChromeRhythm.row_baseline(CupDrawBoard.POT_H, UiTheme.bold(),
@@ -289,7 +289,7 @@ func test_cup_draw_pot_chips_and_pair_rows_use_the_shared_rhythm() -> void:
 				0.01, "the pair versus left its baseline at %s" % profile["name"])
 			for name_label in [home, away]:
 				assert_eq(name_label.get_theme_font_size("font_size"),
-					ChromeDensity.read_size(CupDrawBoard.NAME_SIZE),
+					UiTypography.resolve(CupDrawBoard.NAME_SIZE),
 					"a pair club name ignored display density at %s" % profile["name"])
 				assert_almost_eq(_baseline(name_label, UiTheme.bold(),
 					CupDrawBoard.NAME_SIZE),
@@ -318,7 +318,7 @@ func test_cup_draw_pots_placeholder_and_europe_draw_rows_use_the_shared_rhythm()
 			"rect": cup_note_rect}], Vector2(1200.0, 800.0), "")
 		var cup_note := cup._notes[0] as Label
 		assert_eq(cup_note.get_theme_font_size("font_size"),
-			ChromeDensity.read_size(CupDrawBoard.NOTE_SIZE),
+			UiTypography.resolve(CupDrawBoard.NOTE_SIZE),
 			"the cup draw note ignored display density at %s" % profile["name"])
 		assert_almost_eq(cup_note.position.y - cup_note_rect.position.y
 			+ ChromeRhythm.ascent(UiTheme.medium(), CupDrawBoard.NOTE_SIZE),
@@ -337,7 +337,7 @@ func test_cup_draw_pots_placeholder_and_europe_draw_rows_use_the_shared_rhythm()
 				{"kind": "note", "label": "THE DRAW IS SETTLED", "rect": note_rect}])
 			var europe_note := europe._notes[0] as Label
 			assert_eq(europe_note.get_theme_font_size("font_size"),
-				ChromeDensity.read_size(EuropeDrawBoard.NOTE_SIZE),
+				UiTypography.resolve(EuropeDrawBoard.NOTE_SIZE),
 				"the Europe draw note ignored display density at %s" % profile["name"])
 			assert_almost_eq(europe_note.position.y - note_rect.position.y
 				+ ChromeRhythm.ascent(UiTheme.medium(), EuropeDrawBoard.NOTE_SIZE),
@@ -351,7 +351,7 @@ func test_cup_draw_pots_placeholder_and_europe_draw_rows_use_the_shared_rhythm()
 			var md := panel.get_node("MD") as Label
 			for label in [home, away]:
 				assert_eq(label.get_theme_font_size("font_size"),
-					ChromeDensity.read_size(EuropeDrawBoard.ROW_SIZE),
+					UiTypography.resolve(EuropeDrawBoard.ROW_SIZE),
 					"a Europe draw club ignored display density at %s" % profile["name"])
 				assert_almost_eq(_baseline(label, UiTheme.bold(),
 					EuropeDrawBoard.ROW_SIZE),
@@ -387,7 +387,7 @@ func test_europe_stage_table_rows_and_header_centre_every_column() -> void:
 			var club := row_panel.get_node("Club") as Label
 			var col := row_panel.get_node("Col0") as Label
 			assert_eq(pos.get_theme_font_size("font_size"),
-				ChromeDensity.read_size(EuropeChromeParts.TABLE_ROW_SIZE),
+				UiTypography.resolve(EuropeChromeParts.TABLE_ROW_SIZE),
 				"the Europe row position ignored display density at %s" % profile["name"])
 			assert_almost_eq(_baseline(pos, UiTheme.medium(),
 				EuropeChromeParts.TABLE_ROW_SIZE),
@@ -395,7 +395,7 @@ func test_europe_stage_table_rows_and_header_centre_every_column() -> void:
 					EuropeChromeParts.TABLE_ROW_SIZE), 0.01,
 				"the Europe row position left its baseline at %s" % profile["name"])
 			assert_eq(club.get_theme_font_size("font_size"),
-				ChromeDensity.read_size(EuropeChromeParts.TABLE_NAME_SIZE),
+				UiTypography.resolve(EuropeChromeParts.TABLE_NAME_SIZE),
 				"the Europe row club ignored display density at %s" % profile["name"])
 			assert_almost_eq(_baseline(club, UiTheme.bold(),
 				EuropeChromeParts.TABLE_NAME_SIZE),
@@ -753,7 +753,7 @@ func test_hub_plan_suggest_chips_use_the_shared_rhythm() -> void:
 			var label := (strip._suggests[0] as Panel).get_node("Text") as Label
 			var design: int = 10 if size <= 0 else size
 			assert_eq(label.get_theme_font_size("font_size"),
-				ChromeDensity.read_size(design),
+				UiTypography.resolve(design),
 				"the suggest chip ignored display density at %s" % profile["name"])
 			assert_almost_eq(_baseline(label, UiTheme.bold(), design),
 				ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), design), 0.01,
@@ -768,7 +768,7 @@ func _visible(pool: Array) -> Array:
 	return out
 
 
-func _glyph_box(label: Label, font: Font, size: int) -> Rect2:
+func _glyph_box(label: Label, font: Font, size: Variant) -> Rect2:
 	var base: float = label.position.y + ChromeRhythm.ascent(font, size)
 	var asc := ChromeRhythm.ascent(font, size)
 	return Rect2(label.position.x, base - asc, ChromeRhythm.width(font, label.text, size),
@@ -810,10 +810,10 @@ func test_load_league_save_rows_follow_the_shared_rhythm() -> void:
 		var name_label := row.get_node("Name") as Label
 		var line_label := row.get_node("Line") as Label
 		assert_eq(name_label.get_theme_font_size("font_size"),
-			ChromeDensity.read_size(StartSaveRows.SAVE_NAME_SIZE),
+			UiTypography.resolve(StartSaveRows.SAVE_NAME_SIZE),
 			"the save name ignored display density at %s" % tag)
 		assert_eq(line_label.get_theme_font_size("font_size"),
-			ChromeDensity.read_size(StartSaveRows.SAVE_LINE_SIZE),
+			UiTypography.resolve(StartSaveRows.SAVE_LINE_SIZE),
 			"the save subtitle ignored display density at %s" % tag)
 		var bases: Array = ChromeRhythm.stack_baselines(row.size.y, ChromeRhythm.INSET_Y,
 			UiTheme.bold(), StartSaveRows.SAVE_NAME_SIZE, StartSaveRows.SAVE_LINE_SIZE,
@@ -859,7 +859,7 @@ func test_load_league_save_rows_follow_the_shared_rhythm() -> void:
 			"the delete plate did not grow with its row at %s" % tag)
 		var x := delete.get_node("Text") as Label
 		assert_eq(x.get_theme_font_size("font_size"),
-			ChromeDensity.read_size(StartSaveRows.FIELD_SIZE),
+			UiTypography.resolve(StartSaveRows.FIELD_SIZE),
 			"the delete glyph ignored display density at %s" % tag)
 		assert_almost_eq(_baseline(x, UiTheme.bold(), StartSaveRows.FIELD_SIZE),
 			ChromeRhythm.row_baseline(delete_rect.size.y, UiTheme.bold(),
@@ -990,7 +990,7 @@ func test_war_sheet_captions_and_bid_cards_hold_their_bands_at_every_readable_fl
 			var bands := [
 				{"item": header_item,
 					"label": _board_label(board, "LIVE BIDS · 1 LIVE — SOLE BIDDER"),
-					"font": UiTheme.bold(), "name": "LIVE BIDS header",
+					"font": UiTypography.font(&"caption"), "name": "LIVE BIDS header",
 					"next": bubble_rect.position.y},
 			]
 			for band in bands:
@@ -1003,10 +1003,10 @@ func test_war_sheet_captions_and_bid_cards_hold_their_bands_at_every_readable_fl
 				if band_label == null:
 					continue
 				assert_eq(band_label.get_theme_font_size("font_size"),
-					ChromeDensity.read_size(10),
+					UiTypography.resolve(&"caption"),
 					"a caption ignored the readable floor at %s" % profile["name"])
 				var band_rect: Rect2 = band_item["rect"]
-				var glyph := _glyph_box(band_label, font, 10)
+				var glyph := _glyph_box(band_label, font, &"caption")
 				assert_gte(glyph.position.x, band_rect.position.x - 0.01,
 					"%s started left of its band at %s" % [band_name, profile["name"]])
 				assert_lte(glyph.end.x, band_rect.end.x + 0.01,
@@ -1033,13 +1033,13 @@ func test_war_sheet_captions_and_bid_cards_hold_their_bands_at_every_readable_fl
 				]
 				for spec in specs:
 					var callout: Label = spec[0]
-					var size: int = spec[1]
+					var size: Variant = spec[1]
 					if not callout.visible:
 						continue
 					assert_eq(callout.get_theme_font_size("font_size"),
-						ChromeDensity.read_size(size),
+						UiTypography.resolve(size),
 						"a card label ignored the readable floor at %s" % profile["name"])
-					var box := _glyph_box(callout, UiTheme.bold(), size)
+					var box := _glyph_box(callout, UiTypography.font(StringName(size)), size)
 					assert_gte(box.position.x, -0.01,
 						"a card label started outside its card at %s" % profile["name"])
 					assert_lte(box.end.x, panel.size.x + 0.01,
@@ -1055,24 +1055,26 @@ func test_war_sheet_captions_and_bid_cards_hold_their_bands_at_every_readable_fl
 func test_market_captions_align_opt_in_and_headers_stay_at_the_lane_edge_after_relayout() -> void:
 	for profile in PROFILES:
 		_sync(profile)
-		var band_h: float = ChromeRhythm.pitch(18.0, UiTheme.bold(), 10)
+		var caption_role := &"caption"
+		var caption_font: Font = UiTypography.font(caption_role)
+		var band_h: float = ChromeRhythm.pitch(18.0, caption_font, caption_role)
 		var rect := Rect2(40.0, 20.0, 300.0, band_h)
-		var left_label := WikiText.new_label(10, true, UiTheme.color(&"dim"))
+		var left_label := WikiText.new_label(caption_role, true, UiTheme.color(&"dim"))
 		focus.add_child(left_label)
 		MarketBoardChrome.text_at(left_label, rect, "caption",
-			{"label": "LIVE BIDS · 2 LIVE"}, 10)
+			{"label": "LIVE BIDS · 2 LIVE"}, caption_role)
 		assert_almost_eq(left_label.position.x, rect.position.x, 0.01,
 			"the default caption moved off its left edge at %s" % profile["name"])
-		var left_box := _glyph_box(left_label, UiTheme.bold(), 10)
+		var left_box := _glyph_box(left_label, caption_font, caption_role)
 		assert_gte(left_box.position.y, rect.position.y - 0.01,
 			"a default caption rose above its band at %s" % profile["name"])
 		assert_lte(left_box.end.y, rect.end.y + 0.01,
 			"a default caption crossed its band bottom at %s" % profile["name"])
-		var right_label := WikiText.new_label(10, true, UiTheme.color(&"dim"))
+		var right_label := WikiText.new_label(caption_role, true, UiTheme.color(&"dim"))
 		focus.add_child(right_label)
 		MarketBoardChrome.text_at(right_label, rect, "caption",
-			{"label": "LIVE BIDS · 2 LIVE", "align": "right"}, 10)
-		var width: float = ChromeRhythm.width(UiTheme.bold(), "LIVE BIDS · 2 LIVE", 10)
+			{"label": "LIVE BIDS · 2 LIVE", "align": "right"}, caption_role)
+		var width: float = ChromeRhythm.width(caption_font, "LIVE BIDS · 2 LIVE", caption_role)
 		assert_almost_eq(right_label.position.x, rect.end.x - width, 0.01,
 			"a right caption is not flush with its band right edge at %s" % profile["name"])
 		assert_almost_eq(right_label.position.x + width, rect.end.x, 0.01,
@@ -1098,7 +1100,7 @@ func test_market_captions_align_opt_in_and_headers_stay_at_the_lane_edge_after_r
 		assert_almost_eq(header_label.position.x, lane_x, 0.01,
 			"the relaid live-bids header left the bid lane edge at %s" % str(config[0]))
 		assert_eq(header_label.get_theme_font_size("font_size"),
-			ChromeDensity.read_size(10),
+			UiTypography.resolve(10),
 			"the relaid header ignored the readable floor at %s" % str(config[0]))
 	board.queue_free()
 
@@ -1142,7 +1144,7 @@ func test_long_load_league_save_text_ellipsizes_before_the_delete_plate() -> voi
 			"the save subtitle reserved room behind the delete plate at %s" % tag)
 
 
-func _check_box(label: Label, font: Font, size: int, rect: Rect2, tag: String,
+func _check_box(label: Label, font: Font, size: Variant, rect: Rect2, tag: String,
 		what: String) -> void:
 	var box := _glyph_box(label, font, size)
 	assert_gte(box.position.y, rect.position.y - 0.01,
@@ -1209,41 +1211,43 @@ func test_market_cards_scale_type_fit_names_and_contain_flags() -> void:
 			MarketBoardChrome.card_at(card, rect, {"name": long_name, "value": "£123.4M",
 				"note": "LEAD · +£1.4M (+6%) · SELECTED", "flag": flag,
 				"lead": bool(spec["lead"]), "selected": true, "live": true})
-			var bold := UiTheme.bold()
+			var name_font: Font = UiTypography.font(MarketBoardLayout.NAME_SIZE)
+			var value_font: Font = UiTypography.font(MarketBoardLayout.VALUE_SIZE)
+			var note_font: Font = UiTypography.font(MarketBoardLayout.NOTE_SIZE)
 			var name := card["name"] as Label
 			var value := card["value"] as Label
 			var note := card["note"] as Label
 			var icon := card["icon"] as TextureRect
 			assert_eq(name.get_theme_font_size("font_size"),
-				ChromeDensity.read_size(MarketBoardLayout.NAME_SIZE),
+				UiTypography.resolve(MarketBoardLayout.NAME_SIZE),
 				"the %s name ignored density at %s" % [kind, tag])
 			assert_eq(value.get_theme_font_size("font_size"),
-				ChromeDensity.read_size(MarketBoardLayout.VALUE_SIZE),
+				UiTypography.resolve(MarketBoardLayout.VALUE_SIZE),
 				"the %s value ignored density at %s" % [kind, tag])
 			assert_eq(note.get_theme_font_size("font_size"),
-				ChromeDensity.read_size(MarketBoardLayout.NOTE_SIZE),
+				UiTypography.resolve(MarketBoardLayout.NOTE_SIZE),
 				"the %s note ignored density at %s" % [kind, tag])
 			var bases: Array = ChromeRhythm.stack_baselines(rect.size.y, MarketBoardLayout.PAD_Y,
-				bold, MarketBoardLayout.NAME_SIZE, MarketBoardLayout.NOTE_SIZE)
-			assert_almost_eq(_baseline(name, bold, MarketBoardLayout.NAME_SIZE),
+				name_font, MarketBoardLayout.NAME_SIZE, MarketBoardLayout.NOTE_SIZE)
+			assert_almost_eq(_baseline(name, name_font, MarketBoardLayout.NAME_SIZE),
 				float(bases[0]), 0.01,
 				"the %s name left its stacked baseline at %s" % [kind, tag])
-			assert_almost_eq(_baseline(value, bold, MarketBoardLayout.VALUE_SIZE),
+			assert_almost_eq(_baseline(value, value_font, MarketBoardLayout.VALUE_SIZE),
 				float(bases[0]), 0.01,
 				"the %s value left the name baseline at %s" % [kind, tag])
-			assert_almost_eq(_baseline(note, bold, MarketBoardLayout.NOTE_SIZE),
+			assert_almost_eq(_baseline(note, note_font, MarketBoardLayout.NOTE_SIZE),
 				float(bases[1]), 0.01,
 				"the %s note left its stacked baseline at %s" % [kind, tag])
 			assert_true(name.text.ends_with(ChromeRhythm.ELLIPSIS),
 				"the long %s name did not ellipsize at %s" % [kind, tag])
-			_check_box(name, bold, MarketBoardLayout.NAME_SIZE, Rect2(Vector2.ZERO, rect.size),
+			_check_box(name, name_font, MarketBoardLayout.NAME_SIZE, Rect2(Vector2.ZERO, rect.size),
 				tag, "%s name" % kind)
-			_check_box(value, bold, MarketBoardLayout.VALUE_SIZE,
+			_check_box(value, value_font, MarketBoardLayout.VALUE_SIZE,
 				Rect2(Vector2.ZERO, rect.size), tag, "%s value" % kind)
-			_check_box(note, bold, MarketBoardLayout.NOTE_SIZE, Rect2(Vector2.ZERO, rect.size),
+			_check_box(note, note_font, MarketBoardLayout.NOTE_SIZE, Rect2(Vector2.ZERO, rect.size),
 				tag, "%s note" % kind)
-			var name_box := _glyph_box(name, bold, MarketBoardLayout.NAME_SIZE)
-			var value_box := _glyph_box(value, bold, MarketBoardLayout.VALUE_SIZE)
+			var name_box := _glyph_box(name, name_font, MarketBoardLayout.NAME_SIZE)
+			var value_box := _glyph_box(value, value_font, MarketBoardLayout.VALUE_SIZE)
 			assert_lte(name_box.end.x, value_box.position.x - MarketBoardLayout.FEE_GAP + 0.01,
 				"the %s name ran under the fee at %s" % [kind, tag])
 			assert_almost_eq(value_box.end.x, rect.size.x - MarketBoardLayout.PAD_X, 0.01,
@@ -1251,12 +1255,12 @@ func test_market_cards_scale_type_fit_names_and_contain_flags() -> void:
 			assert_true(icon.visible, "the %s lost its club flag at %s" % [kind, tag])
 			assert_almost_eq(icon.position.x, MarketBoardLayout.PAD_X, 0.01,
 				"the %s flag left the card left padding at %s" % [kind, tag])
-			assert_almost_eq(icon.size.y, minf(float(ChromeDensity.read_size(
+			assert_almost_eq(icon.size.y, minf(float(UiTypography.resolve(
 				MarketBoardLayout.NAME_SIZE)), MarketBoardLayout.FLAG_CAP), 0.01,
 				"the %s flag ignored the name size at %s" % [kind, tag])
-			var name_top: float = float(bases[0]) - ChromeRhythm.ascent(bold,
+			var name_top: float = float(bases[0]) - ChromeRhythm.ascent(name_font,
 				MarketBoardLayout.NAME_SIZE)
-			var name_center: float = name_top + ChromeRhythm.box_h(bold,
+			var name_center: float = name_top + ChromeRhythm.box_h(name_font,
 				MarketBoardLayout.NAME_SIZE) * 0.5
 			assert_almost_eq(icon.position.y + icon.size.y * 0.5, name_center, 0.01,
 				"the %s flag left the name line at %s" % [kind, tag])
@@ -1290,42 +1294,44 @@ func test_sold_outcome_card_scales_metrics_and_contains_its_labels() -> void:
 			"seller_flag": seller_flag, "buyer_flag": buyer_flag,
 			"metrics": "ASK £123.4M   FEE £123.4M", "delta": "−£0.6M (−3%)",
 			"route_rect": route, "metrics_rect": metrics})
-		var bold := UiTheme.bold()
+		var route_font: Font = UiTypography.font(MarketBoardLayout.ROUTE_SIZE)
+		var metrics_font: Font = UiTypography.font(MarketBoardLayout.METRICS_SIZE)
 		var route_y := 12.0
-		var route_base: float = route_y + ChromeRhythm.row_baseline(route.size.y, bold,
+		var route_base: float = route_y + ChromeRhythm.row_baseline(route.size.y, route_font,
 			MarketBoardLayout.ROUTE_SIZE)
 		var metrics_y: float = route_y + route.size.y + 2.0
-		var metrics_base: float = metrics_y + ChromeRhythm.row_baseline(metrics.size.y, bold,
-			MarketBoardLayout.METRICS_SIZE)
+		var metrics_base: float = metrics_y + ChromeRhythm.row_baseline(metrics.size.y,
+			metrics_font, MarketBoardLayout.METRICS_SIZE)
 		var local := Rect2(Vector2.ZERO, card.size)
 		var seller := panel.get_node("Seller") as Label
 		var buyer := panel.get_node("Buyer") as Label
 		var arrow := panel.get_node("Arrow") as Label
 		var band := panel.get_node("Metrics") as Label
 		var delta := panel.get_node("Delta") as Label
-		for entry in [[seller, MarketBoardLayout.ROUTE_SIZE, route_base, "seller"],
-				[buyer, MarketBoardLayout.ROUTE_SIZE, route_base, "buyer"],
-				[arrow, MarketBoardLayout.ROUTE_SIZE, route_base, "arrow"],
-				[band, MarketBoardLayout.METRICS_SIZE, metrics_base, "metrics"],
-				[delta, MarketBoardLayout.METRICS_SIZE, metrics_base, "delta"]]:
+		for entry in [[seller, MarketBoardLayout.ROUTE_SIZE, route_font, route_base, "seller"],
+				[buyer, MarketBoardLayout.ROUTE_SIZE, route_font, route_base, "buyer"],
+				[arrow, MarketBoardLayout.ROUTE_SIZE, route_font, route_base, "arrow"],
+				[band, MarketBoardLayout.METRICS_SIZE, metrics_font, metrics_base, "metrics"],
+				[delta, MarketBoardLayout.METRICS_SIZE, metrics_font, metrics_base, "delta"]]:
 			var label := entry[0] as Label
-			var size := int(entry[1])
-			var what := "outcome %s" % str(entry[3])
+			var role: Variant = entry[1]
+			var font: Font = entry[2] as Font
+			var what := "outcome %s" % str(entry[4])
 			assert_true(label.visible, "the %s hid at %s" % [what, tag])
-			assert_eq(label.get_theme_font_size("font_size"), ChromeDensity.read_size(size),
+			assert_eq(label.get_theme_font_size("font_size"), UiTypography.resolve(role),
 				"the %s ignored density at %s" % [what, tag])
-			assert_almost_eq(_baseline(label, bold, size), float(entry[2]), 0.01,
+			assert_almost_eq(_baseline(label, font, role), float(entry[3]), 0.01,
 				"the %s left its band baseline at %s" % [what, tag])
-			_check_box(label, bold, size, local, tag, what)
+			_check_box(label, font, role, local, tag, what)
 		assert_true(seller.text.ends_with(ChromeRhythm.ELLIPSIS),
 			"the long seller name did not ellipsize at %s" % tag)
 		assert_true(buyer.text.ends_with(ChromeRhythm.ELLIPSIS),
 			"the long buyer name did not ellipsize at %s" % tag)
-		var seller_box := _glyph_box(seller, bold, MarketBoardLayout.ROUTE_SIZE)
-		var buyer_box := _glyph_box(buyer, bold, MarketBoardLayout.ROUTE_SIZE)
-		var arrow_box := _glyph_box(arrow, bold, MarketBoardLayout.ROUTE_SIZE)
-		var band_box := _glyph_box(band, bold, MarketBoardLayout.METRICS_SIZE)
-		var delta_box := _glyph_box(delta, bold, MarketBoardLayout.METRICS_SIZE)
+		var seller_box := _glyph_box(seller, route_font, MarketBoardLayout.ROUTE_SIZE)
+		var buyer_box := _glyph_box(buyer, route_font, MarketBoardLayout.ROUTE_SIZE)
+		var arrow_box := _glyph_box(arrow, route_font, MarketBoardLayout.ROUTE_SIZE)
+		var band_box := _glyph_box(band, metrics_font, MarketBoardLayout.METRICS_SIZE)
+		var delta_box := _glyph_box(delta, metrics_font, MarketBoardLayout.METRICS_SIZE)
 		var mid_x: float = pad + route.size.x * 0.5
 		assert_lte(seller_box.end.x, mid_x + 0.01,
 			"the outcome seller name crossed the middle at %s" % tag)
@@ -1342,7 +1348,7 @@ func test_sold_outcome_card_scales_metrics_and_contains_its_labels() -> void:
 			"the outcome delta left the metrics right edge at %s" % tag)
 		var seller_icon := panel.get_node("SellerFlag") as TextureRect
 		var buyer_icon := panel.get_node("BuyerFlag") as TextureRect
-		var flag_h: float = minf(float(ChromeDensity.read_size(MarketBoardLayout.ROUTE_SIZE)),
+		var flag_h: float = minf(float(UiTypography.resolve(MarketBoardLayout.ROUTE_SIZE)),
 			MarketBoardLayout.FLAG_CAP)
 		for pair in [[seller_icon, "seller"], [buyer_icon, "buyer"]]:
 			var icon := pair[0] as TextureRect
@@ -1378,7 +1384,6 @@ func test_package_card_scales_centres_and_fits_every_line() -> void:
 			var panel := MarketBoardOutcome.make_package(focus, 0)
 			MarketBoardOutcome.package_at(panel, rect, {"caption": "FEE",
 				"fee": "£123,456,789", "line": long_line, "foot": long_foot})
-			var bold := UiTheme.bold()
 			var bases: Array = MarketBoardLayout.package_baselines(rect.size.y)
 			var local := Rect2(Vector2.ZERO, rect.size)
 			var room := maxf(rect.size.x - MarketBoardLayout.PAD_X * 2.0, 0.0)
@@ -1391,13 +1396,14 @@ func test_package_card_scales_centres_and_fits_every_line() -> void:
 			]
 			for i in range(entries.size()):
 				var label := entries[i][0] as Label
-				var size := int(entries[i][1])
+				var role: Variant = entries[i][1]
+				var font: Font = UiTypography.font(StringName(role))
 				var what := "package %s at %s (+%s)" % [str(entries[i][2]), tag, str(extra)]
-				assert_eq(label.get_theme_font_size("font_size"), ChromeDensity.read_size(size),
+				assert_eq(label.get_theme_font_size("font_size"), UiTypography.resolve(role),
 					"the %s ignored density" % what)
-				assert_almost_eq(_baseline(label, bold, size), float(bases[i]), 0.01,
+				assert_almost_eq(_baseline(label, font, role), float(bases[i]), 0.01,
 					"the %s left its stack baseline" % what)
-				_check_box(label, bold, size, local, tag, what)
+				_check_box(label, font, role, local, tag, what)
 				assert_almost_eq(label.position.x, MarketBoardLayout.PAD_X, 0.01,
 					"the %s left the card left padding" % what)
 				assert_almost_eq(label.size.x, room, 0.01,
@@ -1408,9 +1414,10 @@ func test_package_card_scales_centres_and_fits_every_line() -> void:
 				"the long package line did not ellipsize at %s" % tag)
 			assert_true(foot.text.ends_with(ChromeRhythm.ELLIPSIS),
 				"the long package foot did not ellipsize at %s" % tag)
-			var first_box := _glyph_box(entries[0][0] as Label, bold,
+			var caption_font: Font = UiTypography.font(MarketBoardLayout.PACKAGE_CAPTION_SIZE)
+			var first_box := _glyph_box(entries[0][0] as Label, caption_font,
 				MarketBoardLayout.PACKAGE_CAPTION_SIZE)
-			var last_box := _glyph_box(foot, bold, MarketBoardLayout.PACKAGE_FOOT_SIZE)
+			var last_box := _glyph_box(foot, caption_font, MarketBoardLayout.PACKAGE_FOOT_SIZE)
 			assert_gte(first_box.position.y, 8.0 - 0.01,
 				"the package stack clipped the top padding at %s" % tag)
 			assert_lte(last_box.end.y, rect.size.y - 8.0 + 0.01,
@@ -1762,16 +1769,13 @@ func test_market_sheet_lines_scale_with_the_readable_text_floor() -> void:
 		holder.theme = UiTheme.theme()
 		add_child(holder)
 		for kind in ["note", "caption", "title"]:
-			var label := WikiText.label(holder, "L_" + str(kind), 10, kind != "note",
+			var role: Variant = &"subhead" if kind == "title" else &"caption"
+			var label := WikiText.label(holder, "L_" + str(kind), role, kind != "note",
 				UiTheme.color(&"text"))
 			var r := Rect2(24.0, 100.0, 300.0, 24.0)
-			MarketBoardChrome.text_at(label, r, str(kind), {"label": "Probe"}, 10)
-			var font: Font = UiTheme.bold() if kind != "note" else UiTheme.medium()
-			var size: int = SheetLane.TITLE_SIZE if kind == "title" \
-				else (SheetLane.CAPTION_SIZE if kind == "caption" \
-				else SheetLane.NOTE_TEXT_SIZE)
+			MarketBoardChrome.text_at(label, r, str(kind), {"label": "Probe"}, role)
 			var want: float = maxf(16.0 if kind == "title" else 14.0,
-				ChromeRhythm.ascent(font, size))
+				ChromeRhythm.ascent(UiTypography.font(StringName(role)), role))
 			assert_almost_eq(_label_baseline(label), r.position.y + want, 0.01,
 				"the %s baseline ignored the readable text at %s" % [str(kind), tag])
 		holder.free()

@@ -58,6 +58,7 @@ CENSUS_REQUIRE=1 gd-tools test playtests/census/test_census_aggregate.gd
 ## Local
 
 ```bash
+python tools/ci/check_gd_tools_version.py
 python tools/ci/select_impacted_tests.py --check-complete
 python tools/ci/select_impacted_tests.py --base origin/main --print-command
 gd-tools test --coverage --timeout 240 --parallel 4 $(

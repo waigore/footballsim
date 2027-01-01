@@ -12,7 +12,7 @@ static func begin(save: LeagueSave) -> Dictionary:
 	var state := {"done": false, "save": save, "phase": "index", "seed": 0, "full": [],
 		"clubs": 0, "players": 0, "academy_rows": [], "academy_index": 0,
 		"academy_out": [], "grades": {}, "comp_index": 0, "page": [], "page_index": 0,
-		"development": [], "history": [], "ok": true,
+		"development": [], "history": [], "ok": true, "academy_only": false,
 		"result": {"ok": false, "reason": "no_save", "clubs": 0, "players": 0}}
 	if save == null or not save.ensure_open():
 		state["done"] = true
@@ -30,6 +30,13 @@ static func begin(save: LeagueSave) -> Dictionary:
 	return state
 
 
+static func begin_academy(save: LeagueSave) -> Dictionary:
+	var state := begin(save)
+	if not bool(state.get("done", false)):
+		state["academy_only"] = true
+	return state
+
+
 static func step(state: Dictionary, budget_usec: int = STEP_BUDGET_USEC) -> bool:
 	if bool(state.get("done", false)):
 		return true
@@ -43,6 +50,9 @@ static func step(state: Dictionary, budget_usec: int = STEP_BUDGET_USEC) -> bool
 		return false
 	if phase == "academy":
 		_academy(state, budget_usec)
+		if bool(state["academy_only"]) and str(state["phase"]) != "academy":
+			_commit(state)
+			return true
 		return false
 	if phase == "grades":
 		state["grades"] = DevelopmentBootstrap._grades_map()
@@ -51,11 +61,15 @@ static func step(state: Dictionary, budget_usec: int = STEP_BUDGET_USEC) -> bool
 	if phase == "players":
 		_players(state, budget_usec)
 		return false
+	_commit(state)
+	return true
+
+
+static func _commit(state: Dictionary) -> void:
 	PLDatabase.transaction("COMMIT;")
 	state["result"] = {"ok": bool(state["ok"]), "clubs": int(state["clubs"]),
 		"players": int(state["players"])}
 	state["done"] = true
-	return true
 
 
 static func _academy(state: Dictionary, budget_usec: int) -> void:

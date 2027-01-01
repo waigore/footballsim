@@ -82,11 +82,25 @@ func test_conmebol_youth_names_and_potential_profiles() -> void:
 		var entry: Dictionary = pool[nation]
 		assert_gte((entry.get("first", []) as Array).size(), 10)
 		assert_gte((entry.get("last", []) as Array).size(), 10)
-	var pot_arg := DevelopmentSeed.youth_potential(58, 2, 2, 42, "Y1-ARG-01", "Argentina")
-	assert_gte(pot_arg, 80, "Argentine youth potential should reach 80+")
-	assert_lte(pot_arg, 92, "Argentine youth potential should stay within 92 ceiling")
-	var pot_bra := DevelopmentSeed.youth_potential(58, 2, 2, 42, "Y1-BRA-01", "Brazil")
-	assert_gte(pot_bra, 80, "Brazilian youth potential should reach 80+")
+	var neutral_total := 0
+	var arg_total := 0
+	var bra_total := 0
+	var samples := 0
+	var below_eighty := false
+	for seed_value in range(1, 61):
+		for i in range(16):
+			var player_id := "Y%d-ARG-%02d" % [seed_value, i]
+			neutral_total += DevelopmentSeed.youth_potential(60, 4, 4, seed_value, player_id)
+			arg_total += DevelopmentSeed.youth_potential(60, 4, 4, seed_value, player_id, "Argentina")
+			bra_total += DevelopmentSeed.youth_potential(60, 4, 4, seed_value, player_id, "Brazil")
+			if DevelopmentSeed.youth_potential(48, 1, 1, seed_value, player_id, "Argentina") < 80:
+				below_eighty = true
+			samples += 1
+	assert_gt(arg_total, neutral_total, "Argentine youth should lift above neutral")
+	assert_gt(bra_total, neutral_total, "Brazilian youth should lift above neutral")
+	assert_lte(arg_total - neutral_total, samples * 6, "Argentine uplift should stay modest")
+	assert_lte(bra_total - neutral_total, samples * 6, "Brazilian uplift should stay modest")
+	assert_true(below_eighty, "CONMEBOL youth should be able to land below 80")
 
 
 func test_seed_has_no_missing_ages_in_brazil_or_argentina() -> void:

@@ -74,7 +74,7 @@ func _pill(pool: Array, index: int, prefix: String) -> PulsePill:
 
 func _note(index: int) -> Label:
 	return WikiNodePool.borrow(_notes, self, "Note", index, func() -> Control:
-		var label := WikiText.new_label(10, false, UiTheme.color(&"soft"))
+		var label := WikiText.new_label(&"caption", false, UiTheme.color(&"soft"))
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		return label) as Label
