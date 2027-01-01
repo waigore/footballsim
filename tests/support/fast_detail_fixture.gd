@@ -21,19 +21,7 @@ var ok := false
 
 
 func setup() -> void:
-	save_dir = TestScratch.dir("saves_fast_detail_2884")
-	cache_dir = TestScratch.dir("cache_fast_detail_2884")
-	world_dir = TestScratch.dir("saves_fast_world_2884")
-	world_cache = TestScratch.dir("cache_fast_world_2884")
-	true_world_dir = TestScratch.dir("saves_world_cups_2886")
-	true_world_cache = TestScratch.dir("cache_world_cups_2886")
-	SeasonAdvanceConstraints.assert_on_breach = false
-	ConstraintOracles.assert_on_breach = false
-	PLDatabase.cache_dir = cache_dir
-	TestScratch.save_dir = save_dir
-	_clean()
-	PLDatabase.reset()
-	PLDatabase.invalidate_caches()
+	_prepare()
 	var base = LeagueSeason.create("Fast Detail Base", "generated", "", SEED, ["PL", "CH"])
 	if base == null:
 		ok = false
@@ -47,6 +35,27 @@ func setup() -> void:
 	base.close()
 	ok = true
 	_build_world()
+
+
+func setup_world() -> void:
+	_prepare()
+	ok = true
+
+
+func _prepare() -> void:
+	save_dir = TestScratch.dir("saves_fast_detail_2884")
+	cache_dir = TestScratch.dir("cache_fast_detail_2884")
+	world_dir = TestScratch.dir("saves_fast_world_2884")
+	world_cache = TestScratch.dir("cache_fast_world_2884")
+	true_world_dir = TestScratch.dir("saves_world_cups_2886")
+	true_world_cache = TestScratch.dir("cache_world_cups_2886")
+	SeasonAdvanceConstraints.assert_on_breach = false
+	ConstraintOracles.assert_on_breach = false
+	PLDatabase.cache_dir = cache_dir
+	TestScratch.save_dir = save_dir
+	_clean()
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
 
 
 func teardown() -> void:

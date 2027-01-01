@@ -5,7 +5,7 @@ var fx := FastDetailFixture.new()
 
 
 func before_all() -> void:
-	fx.setup()
+	fx.setup_world()
 	assert_true(fx.ok, "world cups fixture setup failed")
 
 
