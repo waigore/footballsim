@@ -23,13 +23,14 @@ const PERMIT := preload("res://scripts/sim/market/constraints/constraint_permit.
 const CLEARANCE := preload("res://scripts/sim/market/constraints/constraint_clearance.gd")
 const CLAUSE := preload("res://scripts/sim/market/constraints/constraint_clause.gd")
 const NEWS := preload("res://scripts/sim/market/constraints/constraint_news.gd")
+const RATIONAL := preload("res://scripts/sim/market/constraints/constraint_rationale.gd")
 const FAST := preload("res://scripts/sim/market/constraints/constraint_fast.gd")
 
 const FAMILIES := {
 	"deal": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, LISTING, FORCE, CASH, LOAN, PERMIT,
-		CLEARANCE],
+		CLEARANCE, RATIONAL],
 	"world": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, LISTING, FORCE, LOAN, WAGE, ARREARS,
-		PRIZE, PERMIT, CLEARANCE, FAST, CLAUSE],
+		PRIZE, PERMIT, CLEARANCE, RATIONAL, FAST, CLAUSE],
 	"month": [WAGE, ARREARS, PRIZE],
 	"rollback": [MONEY],
 	"boot": [BOOT, MONEY],

@@ -59,6 +59,9 @@ func _briefing(items: Array, lane: SheetLane, view: Dictionary) -> void:
 	if line == "":
 		line = MarketDealCopy.briefing(view)
 	lane.note(items, line, 22.0, 8.0)
+	var why := str(view.get("briefing_rationale", ""))
+	if why != "":
+		lane.note(items, why, 22.0, 8.0)
 
 
 func _route_package(items: Array, lane: SheetLane, view: Dictionary, vp: Vector2,
@@ -136,13 +139,22 @@ func _compliance(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -
 			warnings.append(row)
 		else:
 			passes.append(row)
-	if blockers.is_empty() and warnings.is_empty() and passes.is_empty():
+	var has_checks: bool = not (blockers.is_empty() and warnings.is_empty() and passes.is_empty())
+	var raw := str(view.get("rationale_raw", ""))
+	var has_rationale := MarketRationaleCopy.valid(raw)
+	if not has_checks and not has_rationale:
 		return
 	lane.caption(items, "COMPLIANCE")
 	for row in blockers:
 		lane.row(items, {"id": "", "kind": "check", "row": row}, lane.row_h, 2.0)
 	for row in warnings:
 		lane.row(items, {"id": "", "kind": "check", "row": row}, lane.row_h, 2.0)
+	if has_rationale:
+		var rationale_open := bool(view.get("rationale_open", false))
+		_toggle(items, lane, "deal:rationale",
+			"HIDE SCOUTING BREAKDOWN" if rationale_open else "SCOUTING BREAKDOWN", touch)
+		if rationale_open:
+			_rationale_panel(items, lane, raw)
 	var details_open := bool(view.get("details", false))
 	_toggle(items, lane, "deal:details", "HIDE DETAILS" if details_open else "DETAILS", touch)
 	if details_open:
@@ -159,6 +171,14 @@ func _compliance(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -
 	for step in steps:
 		var row: Dictionary = step
 		lane.row(items, {"id": "", "kind": "step", "row": row}, lane.row_h, 2.0)
+
+
+func _rationale_panel(items: Array, lane: SheetLane, raw: String) -> void:
+	var item := MarketRationalePanel.item(SheetLane.MARGIN, lane.y, lane.width(), raw)
+	if item.is_empty():
+		return
+	items.append(item)
+	lane.skip((item["rect"] as Rect2).size.y + 4.0)
 
 
 func _toggle(items: Array, lane: SheetLane, id: String, label: String, touch: bool) -> void:

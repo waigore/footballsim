@@ -19,8 +19,13 @@ static func regions(records: Array) -> Array:
 	return found
 
 
-static func payload(floors: Dictionary, competitions: Array, cups: Array) -> Array:
+static func payload(ctx: Dictionary) -> Array:
 	var found: Array = []
+	if bool(ctx.get("world", false)):
+		return _world_payload(ctx)
+	var floors: Dictionary = ctx.get("floors", {})
+	var competitions: Array = ctx.get("competitions", [])
+	var cups: Array = ctx.get("cups", [])
 	if floors.is_empty() and competitions.is_empty() and cups.is_empty():
 		return found
 	var derived := LeagueFloors.floor_set(floors)
@@ -36,6 +41,99 @@ static func payload(floors: Dictionary, competitions: Array, cups: Array) -> Arr
 	if (competitions as Array).is_empty():
 		found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CUPS, "the payload carries no competition"))
 	return found
+
+
+static func _world_payload(ctx: Dictionary) -> Array:
+	var found: Array = []
+	var floors: Dictionary = ctx.get("floors", {})
+	var competitions: Array = ctx.get("competitions", [])
+	var full: Array = ctx.get("full", [])
+	var replaced := _as_ids(ctx.get("replaced", []))
+	var customs := _as_ids(ctx.get("custom_leagues", []))
+	var shipped := LeagueWorld.shipped_leagues()
+	var duplicated := _duplicates(competitions)
+	for cid in duplicated:
+		found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_FLOOR, "%s appears twice in a world payload" % str(cid)))
+	var expected_full: Array = []
+	for raw in LeagueFloors.floor_set(floors):
+		var cid := str(raw)
+		if replaced.has(cid):
+			continue
+		if shipped.has(cid) or customs.has(cid):
+			if not expected_full.has(cid):
+				expected_full.append(cid)
+	for cid in customs:
+		if not expected_full.has(cid):
+			expected_full.append(cid)
+	if expected_full.is_empty():
+		found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_FLOOR, "a world payload needs at least one Full league"))
+	if _as_ids(full) != expected_full:
+		found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_FLOOR, "the Full leagues %s do not equal the floor close-up %s" % [_as_ids(full), expected_full]))
+	for cid in full:
+		if not competitions.has(cid):
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_FLOOR, "Full league %s is missing from the world payload" % str(cid)))
+	var expected_world := _world_ids(shipped, replaced, customs)
+	for cid in expected_world:
+		if not competitions.has(cid):
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_FLOOR, "%s is an active shipped league but is missing from the world payload" % str(cid)))
+	for cid in competitions:
+		if not expected_world.has(cid):
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_FLOOR, "%s is in the world payload but is not an active league" % str(cid)))
+	if competitions.size() >= full.size() and full.size() > 0 \
+			and _as_ids(competitions.slice(0, full.size())) != _as_ids(full):
+		found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_FLOOR, "Full leagues do not come first in the world payload order"))
+	var raw_details: Variant = ctx.get("details", null)
+	if raw_details is Dictionary:
+		var details: Dictionary = raw_details
+		for cid in competitions:
+			var key := str(cid)
+			if not details.has(key):
+				found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_FLOOR, "%s has no detail in the world payload" % key))
+				continue
+			var detail := str(details[key])
+			if detail != "full" and detail != "fast":
+				found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_FLOOR, "%s has invalid detail %s" % [key, detail]))
+				continue
+			var wanted := "full" if full.has(cid) else "fast"
+			if detail != wanted:
+				found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_FLOOR, "%s carries detail %s but belongs in %s" % [key, detail, wanted]))
+	for country in ctx.get("cups", []):
+		if str(floors.get(str(country), LeagueFloors.OFF)) == LeagueFloors.OFF:
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CUPS, "%s runs cups with no floor" % str(country)))
+	if competitions.is_empty():
+		found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CUPS, "the payload carries no competition"))
+	return found
+
+
+static func _world_ids(shipped: Array, replaced: Array, customs: Array) -> Array:
+	var out: Array = []
+	for cid in shipped:
+		if not replaced.has(cid):
+			out.append(cid)
+	for cid in customs:
+		if not out.has(cid):
+			out.append(cid)
+	return out
+
+
+static func _as_ids(raw: Variant) -> Array:
+	var out: Array = []
+	if raw is Array:
+		for item in raw:
+			out.append(str(item))
+	return out
+
+
+static func _duplicates(raw: Array) -> Array:
+	var out: Array = []
+	var seen := {}
+	for item in raw:
+		var key := str(item)
+		if seen.has(key):
+			if not out.has(key):
+				out.append(key)
+		seen[key] = true
+	return out
 
 
 static func season_start(ctx: Dictionary) -> Array:

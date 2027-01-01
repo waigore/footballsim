@@ -15,7 +15,7 @@
     },
     {
       "id": "C-SETUP-02",
-      "text": "A create payload's competitions equal the close-up of the chosen floors, so a floor means that league and every league above it.",
+      "text": "In a world save, the create payload carries every shipped league (less any custom-replaced tiers) plus any custom leagues, each with detail either full or fast and no duplicates; the Full leagues equal the upward close-up of the chosen floors (less replaced tiers, plus custom Full leagues), contain at least one league, and precede every Fast league in payload order. A non-world league-only payload still equals the close-up of its chosen floors.",
       "tiers": [
         "A"
       ],
@@ -33,7 +33,7 @@
     },
     {
       "id": "C-SETUP-04",
-      "text": "The Season Start default equals south_america if and only if active calendar-year domestic league tiers (South America, South Korea, Norway, Sweden) strictly outnumber active split-year domestic league tiers (rest of Europe including Denmark, Japan, Australia); it equals europe on a tie or when split-year tiers are more, and an explicit player override is always honoured and persisted, including in a single-cycle save.",
+      "text": "The Season Start default equals south_america if and only if active calendar-year Full domestic league tiers (South America, South Korea, Norway, Sweden) strictly outnumber active Full split-year domestic league tiers (rest of Europe including Denmark, Japan, Australia); Fast-only tiers never count; it equals europe on a tie or when split-year tiers are more, and an explicit player override is always honoured and persisted, including in a single-cycle save.",
       "tiers": [
         "A",
         "B"
@@ -153,7 +153,7 @@
     },
     {
       "id": "C-SETUP-16",
-      "text": "Every active competition (domestic league, domestic cup, supercup, continental competition and custom competition) is classified against epoch E as mid-season with offset 0 when start <= E <= end, as mid-season with offset -1 when start > E and start - 1 year <= E <= end - 1 year, and otherwise as opening with the smallest offset >= 0 making start >= E; every date-bearing field in the rules and any imported real fixtures shift by that offset, and no opening competition is dated before E.",
+      "text": "Every active competition (Full or Fast; domestic league, domestic cup, supercup, continental competition and custom competition) is classified against epoch E as mid-season with offset 0 when start <= E <= end, as mid-season with offset -1 when start > E and start - 1 year <= E <= end - 1 year, and otherwise as opening with the smallest offset >= 0 making start >= E; every date-bearing field in the rules and any imported real fixtures shift by that offset, and no opening competition is dated before E.",
       "tiers": [
         "A",
         "B"
@@ -163,7 +163,7 @@
     },
     {
       "id": "C-SETUP-17",
-      "text": "The mid-season kickoff-note helper is pure (zero SQL queries per refresh), names only active mid-season region tokens in the order EUROPE, SOUTH AMERICA, AUS, JPN, KOR, NORDICS with the correct season label (YYYY for offset 0, YYYY–YY for offset -1), uses LAND for multiple tokens and LANDS for one, and returns empty when no active competition lands mid-season.",
+      "text": "The mid-season kickoff-note helper is pure (zero SQL queries per refresh), names only region tokens whose active Full tiers land mid-season at the chosen start (Fast-only tiers never count) in the order EUROPE, SOUTH AMERICA, AUS, JPN, KOR, NORDICS with the correct season label (YYYY for offset 0, YYYY–YY for offset -1), uses LAND for multiple tokens and LANDS for one, and returns empty when no active Full competition lands mid-season.",
       "tiers": [
         "A",
         "B"
@@ -173,7 +173,7 @@
     },
     {
       "id": "C-SETUP-18",
-      "text": "After New League creation, every fixture of a mid-season competition with kickoff < save_meta.opening_date is status = 'played' with summary_only = 1 and has zero match_event rows and zero goal_highlight rows; no unplayed fixture in any competition has kickoff < save_meta.opening_date; every league table row equals the results of its played fixtures; every played cup/continental tie with a round date before opening_date is settled and every next round drawn before opening_date has its ties; league_player_stat.goals equals the attributed goals including summary_goals; every player has at most five player_form rows; and results are identical under different frame slice budgets.",
+      "text": "After New League creation, every fixture of a mid-season competition (Full or Fast) with kickoff < save_meta.opening_date is status = 'played' with summary_only = 1 and has zero match_event rows and zero goal_highlight rows; no unplayed fixture in any competition has kickoff < save_meta.opening_date; every league table row equals the results of its played fixtures; every played cup/continental tie with a round date before opening_date is settled and every next round drawn before opening_date has its ties; league_player_stat.goals equals the attributed goals including summary_goals; every player has at most five player_form rows; and results are identical under different frame slice budgets across all Full and Fast leagues.",
       "tiers": [
         "A",
         "B"

@@ -854,6 +854,25 @@ func test_a_player_cannot_join_a_club_whose_generated_manager_shares_his_name() 
 		"a non-generated manager blocked the transfer: %s" % str(allowed))
 
 
+func test_a_deal_rationale_is_write_once() -> void:
+	var season = _fresh("Deal Rationale Write Once")
+	var seller := _club_in("PL", 0)
+	var buyer := _club_in("PL", 1)
+	var player := _player_at(seller)
+	var frozen := '{"v":1,"track":"squad_depth"}'
+	var deal := _propose(season, seller, buyer, player, _terms(player, {"rationale": frozen}))
+	assert_eq(str(MarketDealRecords.load(deal).get("rationale", "")), frozen,
+		"the proposed deal lost its rationale")
+	assert_false(MarketDealRecords.update(deal, {"rationale": "{}"}),
+		"the deal update accepted a rationale write")
+	assert_eq(str(MarketDealRecords.load(deal).get("rationale", "")), frozen,
+		"the deal update overwrote the rationale")
+	var terms: Variant = JSON.parse_string(
+		str(MarketDealRecords.load(deal).get("deal_terms", "{}")))
+	assert_false(terms is Dictionary and (terms as Dictionary).has("rationale"),
+		"the terms stored the rationale twice")
+
+
 func _transfer_items(page: Dictionary) -> Dictionary:
 	var wanted := false
 	for block in page.get("blocks", []):

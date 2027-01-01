@@ -13,7 +13,7 @@ static func drain(season: LeagueSeason) -> Array:
 	var guard := 0
 	while guard < SeasonHemisphere.CYCLES.size() * 2:
 		guard += 1
-		var cycle := SeasonHemisphere.finished_cycle(season, true)
+		var cycle := SeasonCycleState.finished_cycle(season, true)
 		if cycle == "":
 			break
 		var result := run(season, cycle)
@@ -30,19 +30,19 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 	season.save.reload()
 	season.rules_by = season.save.rules_by
 	season.rules = season.save.rules
-	var comps := SeasonHemisphere.competitions(season, hemisphere)
+	var comps := SeasonCycleState.competitions(season, hemisphere)
 	var played_index := SeasonHemisphere.index_of(season.save, hemisphere)
 	var played_label := SeasonHemisphere.label(season.save, hemisphere)
 	var index := played_index + 1
-	var label := _next_label(hemisphere, played_label)
+	var label := SeasonHemisphere.next_rollover_label(hemisphere, played_label)
 	var from_date := str(season.save.current_date())
 	var others_before := _other_cycles(season, hemisphere)
 	var outcome := {}
 	var trace := _apply_steps(season, hemisphere, comps, index, played_index, from_date, label,
 		outcome)
 	var switched: Dictionary = outcome.get("detail_switch", {})
-	_seal(season, hemisphere, played_index, index, played_label, label, others_before, trace,
-		switched)
+	_seal(season, hemisphere, played_index, index, played_label, label, others_before,
+		from_date, trace, switched)
 	_reload(season)
 	return _result(season, hemisphere, index, label, outcome)
 
@@ -54,9 +54,9 @@ static func _blocked_reason(season: LeagueSeason, hemisphere: String) -> String:
 		return "no_cycle"
 	if not season.save.ensure_open():
 		return "no_save"
-	if not SeasonHemisphere.fast_only(season, hemisphere):
+	if not SeasonCycleState.fast_only(season, hemisphere):
 		return "full_cycle"
-	if not SeasonHemisphere.finished(season, hemisphere):
+	if not SeasonCycleState.finished(season, hemisphere):
 		return "cycle_open"
 	return ""
 
@@ -206,14 +206,15 @@ static func _install_fixtures(season: LeagueSeason, comps: Array, index: int) ->
 
 
 static func _seal(season: LeagueSeason, hemisphere: String, played_index: int, index: int,
-		played_label: String, label: String, others_before: Dictionary, trace: Array,
-		detail_switch: Dictionary = {}) -> void:
+		played_label: String, label: String, others_before: Dictionary, before_date: String,
+		trace: Array, detail_switch: Dictionary = {}) -> void:
 	season.save.put_meta(SeasonHemisphere.trace_key(hemisphere), JSON.stringify(trace))
 	season.save.put_meta(ConstraintOracles.TRACE_KEY, JSON.stringify(trace))
 	RolloverConstraints.scan("rollover", {
 		"played_index": played_index, "index": index,
 		"played_label": played_label, "label": label,
 		"expected_label": label,
+		"before_date": before_date, "after_date": str(season.save.current_date()),
 		"others_before": others_before,
 		"others_after": _other_cycles(season, hemisphere),
 		"trace": trace, "fast": true,
@@ -237,9 +238,3 @@ static func _other_cycles(season: LeagueSeason, hemisphere: String) -> Dictionar
 			SeasonHemisphere.index_of(season.save, str(cycle)),
 			SeasonHemisphere.label(season.save, str(cycle))]
 	return out
-
-
-static func _next_label(hemisphere: String, played_label: String) -> String:
-	if SeasonHemisphere.split_year(hemisphere) or played_label.length() < 4:
-		return SeasonCalendar.next_label(played_label)
-	return str(int(played_label.left(4)) + 1)

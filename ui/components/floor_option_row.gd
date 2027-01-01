@@ -3,7 +3,7 @@ extends Panel
 
 const PAD := 5.0
 const MARK_W := 3.0
-const LABEL_SIZE := 11
+const LABEL_SIZE := &"label"
 const ROW_RADIUS := 5
 const FLAG_GAP := 6.0
 const INSET := 4.0
@@ -34,8 +34,7 @@ func _init() -> void:
 	_label.clip_text = true
 	_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label.add_theme_font_override("font", UiTheme.bold())
-	_label.add_theme_font_size_override("font_size", ChromeDensity.read_size(LABEL_SIZE))
+	UiTypography.apply(_label, LABEL_SIZE)
 	add_child(_label)
 
 

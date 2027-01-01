@@ -105,6 +105,8 @@ static func _finish(state: Dictionary) -> void:
 			rules = JSON.parse_string(rules as String)
 		if not rules is Dictionary:
 			continue
+		if str((rules as Dictionary).get("kind", "")) == "friendly":
+			continue
 		for entry in (rules as Dictionary).get("rounds", []):
 			if not entry is Dictionary:
 				continue
@@ -122,6 +124,8 @@ static func _finish(state: Dictionary) -> void:
 	state["ctx"] = {"season": state["season"], "season_index": int(state["season_index"]),
 		"seed": int(state["seed"]), "clubs": clubs, "club_by": partial["club_by"],
 		"club_windows": partial["club_windows"], "ties": partial["ties"],
+		"demand_clubs": state.get("demand_clubs", clubs),
+		"demand_ids": state.get("demand_ids", {}),
 		"occupied": state["ctx_occupied"], "blocked": state["ctx_blocked"], "dates": [],
 		"venues": venues, "all_venues": all_venues, "day_counts": {},
 		"start": partial["min_start"], "end": partial["max_end"],

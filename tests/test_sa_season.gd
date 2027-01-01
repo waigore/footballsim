@@ -351,19 +351,35 @@ func test_a_july_save_aligns_the_continental_rules_and_writes_its_epoch() -> voi
 
 func test_a_mixed_save_is_two_continent() -> void:
 	var season = _fresh("two_continent")
-	assert_true(SeasonHemisphere.multi_cycle(season), "the save is not two-continent")
-	assert_eq(SeasonHemisphere.competitions(season, SeasonHemisphere.EUROPE), ["PL"],
+	assert_true(SeasonCycleState.multi_cycle(season), "the save is not two-continent")
+	assert_eq(SeasonCycleState.competitions(season, SeasonHemisphere.EUROPE), ["PL"],
 		"Europe's competition list is wrong")
-	var south := SeasonHemisphere.competitions(season, SeasonHemisphere.SOUTH_AMERICA)
+	var south := SeasonCycleState.competitions(season, SeasonHemisphere.SOUTH_AMERICA)
 	assert_eq(south, ["BSA", "APD"], "South America's competition list is wrong")
+
+
+func test_cycle_state_alone_owns_the_cycle_queries() -> void:
+	var hemisphere := SeasonHemisphere.new()
+	var state := SeasonCycleState.new()
+	for query in ["competitions", "multi_cycle", "finished_cycle", "scoped"]:
+		assert_true(state.has_method(query), "SeasonCycleState lost %s" % query)
+		assert_false(hemisphere.has_method(query), "SeasonHemisphere still forwards %s" % query)
+	var season = _fresh("cycle_owner")
+	var actives: Array = season.save.actives.duplicate()
+	var south := SeasonCycleState.competitions(season, SeasonHemisphere.SOUTH_AMERICA)
+	var inside: Array = SeasonCycleState.scoped(season, south, func() -> Array:
+		return season.save.actives.duplicate())
+	assert_eq(inside, south, "the scoped call saw competitions outside its cycle")
+	assert_eq(season.save.actives, actives, "the scoped call did not restore the actives")
+	assert_true(season.record.fixtures.scope.is_empty(), "the scoped call left a fixture scope")
 
 
 func test_rolling_one_hemisphere_leaves_the_other_live() -> void:
 	var season = _fresh("two_continent_roll")
-	for cid in SeasonHemisphere.competitions(season, SeasonHemisphere.SOUTH_AMERICA):
+	for cid in SeasonCycleState.competitions(season, SeasonHemisphere.SOUTH_AMERICA):
 		_finish_only(season, str(cid))
-	assert_eq(SeasonHemisphere.unplayed(season, "south_america"), 0, "South America is not finished")
-	assert_gte(SeasonHemisphere.unplayed(season, "europe"), 1, "Europe should still be live")
+	assert_eq(SeasonCycleState.unplayed(season, "south_america"), 0, "South America is not finished")
+	assert_gte(SeasonCycleState.unplayed(season, "europe"), 1, "Europe should still be live")
 	var europe_clock := str(season.save.current_date())
 	var result := SeasonRollover.apply(season)
 	assert_true(bool(result.get("ok", false)), "the hemisphere rollover failed")
@@ -377,11 +393,11 @@ func test_rolling_one_hemisphere_leaves_the_other_live() -> void:
 
 func test_rolling_finished_europe_leaves_south_america_live() -> void:
 	var season = _fresh("two_continent_europe_roll")
-	for cid in SeasonHemisphere.competitions(season, SeasonHemisphere.EUROPE):
+	for cid in SeasonCycleState.competitions(season, SeasonHemisphere.EUROPE):
 		_finish_only(season, str(cid))
-	assert_eq(SeasonHemisphere.unplayed(season, SeasonHemisphere.EUROPE), 0,
+	assert_eq(SeasonCycleState.unplayed(season, SeasonHemisphere.EUROPE), 0,
 		"Europe is not finished")
-	assert_gte(SeasonHemisphere.unplayed(season, SeasonHemisphere.SOUTH_AMERICA), 1,
+	assert_gte(SeasonCycleState.unplayed(season, SeasonHemisphere.SOUTH_AMERICA), 1,
 		"South America should still be live")
 	var south_clock := str(season.save.current_date())
 	var result := SeasonRollover.apply(season)
@@ -405,7 +421,7 @@ func _finished_pl(name: String):
 
 func test_rolling_a_finished_single_continent_save_opens_the_next_season() -> void:
 	var season = _finished_pl("one_continent_roll")
-	assert_false(SeasonHemisphere.multi_cycle(season), "the save is not single-continent")
+	assert_false(SeasonCycleState.multi_cycle(season), "the save is not single-continent")
 	var result := SeasonRollover.apply(season)
 	assert_true(bool(result.get("ok", false)), "the full rollover failed")
 	assert_false(result.has("hemisphere"), "the full rollover claimed a hemisphere")

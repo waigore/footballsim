@@ -6,6 +6,37 @@ const BANDS := LeagueTableBands.BANDS
 const ASIA_BANDS := LeagueTableBands.ASIA_BANDS
 const RULES_W := 96.0
 const SEARCH_RIGHT_W := 140.0
+const ACTION_GAP := 8.0
+const ACTION_MIN := 44.0
+const ACTION_EDGE := 24.0
+
+
+static func header_actions(vp: Vector2, touch: bool, has_finals: bool) -> Dictionary:
+	var count := 3 if has_finals else 2
+	var right: float = vp.x - ACTION_EDGE
+	var guard := 0.0
+	if touch:
+		guard = LeagueExtra.back_rect(true).end.x
+		var nav: Rect2 = LeagueExtra.nav_rect(vp)
+		if nav.size.x > 0.0:
+			guard = maxf(guard, nav.end.x)
+		var search: Rect2 = LeagueExtra.search_door_rect(vp)
+		if search.size.x > 0.0:
+			guard = maxf(guard, search.end.x)
+		guard += ACTION_GAP
+	var width := RULES_W
+	if guard > 0.0:
+		var room: float = right - guard
+		var fit: float = (room - ACTION_GAP * float(count - 1)) / float(count)
+		width = clampf(fit, ACTION_MIN, RULES_W)
+	var total: float = width * float(count) + ACTION_GAP * float(count - 1)
+	var left: float = maxf(right - total, guard)
+	var y: float = LeagueExtra.back_rect(touch).position.y
+	var h: float = LeagueExtra.back_rect(touch).size.y
+	var rules := Rect2(left + total - width, y, width, h)
+	var detail := Rect2(rules.position.x - ACTION_GAP - width, y, width, h)
+	var finals := Rect2(detail.position.x - ACTION_GAP - width, y, width, h)
+	return {"rules": rules, "detail": detail, "finals": finals}
 const SHORT_LABELS := ["UCL", "UEL", "UECL", "REL"]
 const WIDE_LABELS := ["UCL", "UEL", "UECL", "RELEGATION"]
 
@@ -24,8 +55,6 @@ static func asia_places(rules: Dictionary) -> Array:
 
 static func labels_for(bands: Array, short: bool, competition_id: String = "") -> Array:
 	return LeagueTableBands.labels_for(bands, short, competition_id)
-
-const NARROW_VP := 620.0
 
 const SENTENCE_VP := 760.0
 const GAP := 8.0
@@ -104,7 +133,7 @@ static func notice_reserve(text: String, font: Font, vp: Vector2, touch := false
 
 
 static func narrow(vp: Vector2) -> bool:
-	return vp.x < NARROW_VP
+	return vp.x < LeagueTableStrips.NARROW_VP
 
 
 static func caption(view: Dictionary, label: String) -> String:
@@ -139,7 +168,9 @@ static func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 		right += LeagueExtra.primary_right(vp, RULES_W, touch)
 	var band: Dictionary = LeagueExtra.header(c, vp, fonts, "LEAGUE TABLE", caption(view, label),
 		right, true, touch, true, hairline_y(vp))
-	var rules_box: Rect2 = LeagueExtra.primary_rect(vp, RULES_W, touch)
+	var actions: Dictionary = header_actions(vp, touch,
+		(view.get("rules", {}) as Dictionary).has("finals"))
+	var rules_box: Rect2 = actions["rules"]
 	UiChrome.panel(c, {}, rules_box, UiChrome.C_PANEL_LIGHT, 7)
 	UiChrome.text_c(c, rules_box.get_center().x, rules_box.position.y + rules_box.size.y * 0.5 + 5.0,
 		"RULES", 12, UiChrome.C_TEXT, fonts["bold"])
@@ -147,11 +178,11 @@ static func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	if date != "" and caption_box != Rect2():
 		hints.add(DateHints.strip_right(fonts["bold"], label, caption_box.end.x, 34.0, 10), date)
 	var comps: Array = view.get("competitions", [])
-	if comps.size() > 1 or LeagueTableLayout.has_fast(comps):
+	if comps.size() > 1 or LeagueTableStrips.has_fast(comps):
 		var filter := str(view.get("filter", "all"))
-		var shown := LeagueTableLayout.visible_comps(comps, filter)
-		var current := LeagueTableLayout.current_tab(shown, str(view.get("league_tab", "")))
-		var tabs := LeagueTableLayout.tabs(comps, current, vp,
+		var shown := LeagueTableStrips.visible_comps(comps, filter)
+		var current := LeagueTableStrips.current_tab(shown, str(view.get("league_tab", "")))
+		var tabs := LeagueTableStrips.tabs(comps, current, vp,
 			float(view.get("tab_scroll", 0.0)), false, filter, touch)
 		var tab_view: Rect2 = tabs["view"]
 		for item in tabs["items"] as Array:

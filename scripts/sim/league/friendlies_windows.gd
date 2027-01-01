@@ -58,15 +58,20 @@ static func _alignment_map(save: LeagueSave) -> Dictionary:
 
 static func opening_leagues(save: LeagueSave, cycle: String = "") -> Array:
 	var align := _alignment_map(save)
+	var start_token := SeasonStart.normalize_start(
+		str(save.meta.get("season_start_epoch", "")))
 	var out: Array = []
 	for raw in save.full_actives():
 		var cid := str(raw)
 		if CompetitionRules.kind(cid) != "league":
 			continue
-		var info := align.get(cid, {})
+		var info: Variant = align.get(cid, null)
 		var midseason := false
 		if info is Dictionary:
 			midseason = str((info as Dictionary).get("mode", "")) == "midseason"
+		elif cycle == "":
+			var classified := SeasonStart.classify_rules(CompetitionRules.rules(cid), start_token)
+			midseason = str(classified.get("mode", "")) == "midseason"
 		if cycle == "":
 			if not midseason:
 				out.append(cid)
@@ -156,7 +161,7 @@ static func tour_anchor(league_ids: Array, windows: Dictionary, t_cycle: String)
 
 
 static func clubs_with_windows(save: LeagueSave, league_ids: Array,
-		windows: Dictionary) -> Array:
+		windows: Dictionary, demand_ids: Dictionary = {}) -> Array:
 	if league_ids.is_empty():
 		return []
 	var marks := ConstraintCommon.marks(league_ids.size())
@@ -174,13 +179,16 @@ static func clubs_with_windows(save: LeagueSave, league_ids: Array,
 		var nation := LeagueTiers.country_of(comp)
 		if nation == "":
 			nation = str(row.get("country", ""))
+		var club_id := str(row["id"])
 		out.append({
-			"id": str(row["id"]), "competition_id": comp, "name": str(row["name"]),
+			"id": club_id, "competition_id": comp, "name": str(row["name"]),
 			"abbr": str(row["abbr"]), "nation": nation,
 			"stadium": str(row.get("stadium", "")), "city": str(row.get("city", "")),
 			"capacity": int(row.get("capacity", 0)),
 			"window_start": str(win["start"]), "window_end": str(win["end"]),
 			"mw1": str(win.get("mw1", "")),
+			"demand": demand_ids.is_empty() or demand_ids.has(club_id),
+			"tier_band": maxi(LeagueTiers.tier_of(comp), 0),
 		})
 	return out
 

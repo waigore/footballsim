@@ -45,25 +45,25 @@ func entity_at(p: Vector2) -> Dictionary:
 	return {}
 
 
-static func width(font: Font, s: String, size: int) -> float:
-	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, ChromeDensity.read_size(size)).x
+static func width(font: Font, s: String, size: Variant) -> float:
+	return ChromeRhythm.width(font, s, size)
 
 
-static func lead(rect: Rect2, font: Font, text: String, size: int,
+static func lead(rect: Rect2, font: Font, text: String, size: Variant,
 		inset: float = 0.0) -> Rect2:
 	var room: float = maxf(rect.size.x - inset, 0.0)
 	return Rect2(rect.position.x + inset, rect.position.y,
 		clampf(width(font, text, size), 0.0, room), rect.size.y)
 
 
-static func trail(rect: Rect2, font: Font, text: String, size: int,
+static func trail(rect: Rect2, font: Font, text: String, size: Variant,
 		inset: float = 0.0) -> Rect2:
 	var w: float = minf(width(font, text, size), maxf(rect.size.x - inset, 0.0))
 	return Rect2(rect.end.x - inset - w, rect.position.y, maxf(w, 0.0), rect.size.y)
 
 
 static func run(c: CanvasItem, names: InterestNames, club_id: String, s: String,
-		at: Vector2, size: int, ink: Color, font: Font) -> float:
+		at: Vector2, size: Variant, ink: Color, font: Font) -> float:
 	UiChrome.text(c, at, s, size, ink, font)
 	if names != null:
 		names.add(strip(font, s, at.x, at.y, size), club_id)
@@ -71,13 +71,13 @@ static func run(c: CanvasItem, names: InterestNames, club_id: String, s: String,
 
 
 static func run_player(c: CanvasItem, names: InterestNames, player_id: String, s: String,
-		at: Vector2, size: int, ink: Color, font: Font) -> float:
+		at: Vector2, size: Variant, ink: Color, font: Font) -> float:
 	UiChrome.text(c, at, s, size, ink, font)
 	if names != null:
 		names.add_player(strip(font, s, at.x, at.y, size), player_id)
 	return width(font, s, size)
 
 
-static func strip(font: Font, s: String, x: float, baseline: float, size: int) -> Rect2:
-	var px := float(ChromeDensity.read_size(size))
+static func strip(font: Font, s: String, x: float, baseline: float, size: Variant) -> Rect2:
+	var px := float(UiTypography.resolve(size))
 	return Rect2(x, baseline - px, maxf(width(font, s, size), 12.0), px + 4.0)

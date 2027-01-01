@@ -21,8 +21,20 @@ static func begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 		return {"ok": false, "error": str(custom.get("error", ""))}
 	NewsIngest.quiet = true
 	var wanted: Array = known_competitions(custom["shipped"])
+	var full: Array = wanted
+	if bool(ctx.get("world", false)):
+		var world := LeagueWorld.resolve(custom["shipped"], ctx.get("custom_docs", []))
+		if (world["full"] as Array).is_empty() \
+				and (ctx.get("custom_leagues", []) as Array).is_empty():
+			return {"ok": false,
+				"error": "Pick at least one nation for Full Simulation."}
+		full = known_ordered(world["full"])
+		wanted = known_ordered(world["world"])
+	if full.is_empty() and not wanted.is_empty():
+		full = wanted
+	ctx["full"] = full
 	ctx["wanted"] = wanted
-	var regions := regions_of(wanted)
+	var regions := regions_of(full)
 	ctx["uefa"] = bool(ctx["uefa"]) and regions.has("europe")
 	ctx["conmebol"] = bool(ctx["conmebol"]) and regions.has("south_america")
 	ctx["afc"] = bool(ctx["afc"]) and regions.has("asia_oceania")
@@ -46,7 +58,8 @@ static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	var boot: Dictionary = ctx.get("bootstrap_state", {})
 	if boot.is_empty():
 		boot = SeasonBootstrapRun.begin(str(ctx["name"]), ctx["rules_map"], int(ctx["seed"]),
-			ctx["wanted"], "building", ctx["placements"], ctx["custom_competitions"])
+			ctx["wanted"], "building", ctx["placements"], ctx["custom_competitions"],
+			ctx.get("full", null))
 		ctx["bootstrap_state"] = boot
 		return {"ok": true, "again": true}
 	if not SeasonBootstrapRun.step(boot, LeagueBusyJob.BUDGET_USEC):
@@ -63,6 +76,9 @@ static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 		ctx["alignment"] = SeasonAlignment.align_stored(save, start,
 			(ctx["rules_map"] as Dictionary).keys())
 		save.reload()
+	var repaired := repair_claimed_fixtures(ctx)
+	if not bool(repaired.get("ok", true)):
+		return _fail(ctx, str(repaired.get("error", "")))
 	var built_custom := LeagueSeasonFixtureSteps.custom_fixtures(ctx, save)
 	if not bool(built_custom.get("ok", true)):
 		return _fail(ctx, str(built_custom.get("error", "the custom fixtures could not be built")))
@@ -92,6 +108,33 @@ static func _install(ctx: Dictionary, index: int) -> Dictionary:
 	if not bool(out.get("ok", true)):
 		return _fail(ctx, str(out.get("error", "the fixtures could not be installed")))
 	return out
+
+
+static func repair_claimed_fixtures(ctx: Dictionary) -> Dictionary:
+	var built: Array = ctx["built"]
+	for i in range(built.size()):
+		var entry: Dictionary = built[i]
+		var cid := str(entry["competition_id"])
+		var clubs := {}
+		for raw in (entry["fixtures"] as Array):
+			var fx: Dictionary = raw
+			clubs[str(fx["home"])] = true
+			clubs[str(fx["away"])] = true
+		var now: Array = TeamData.team_ids(cid)
+		if now.size() == clubs.size():
+			var same := true
+			for raw in now:
+				if not clubs.has(str(raw)):
+					same = false
+					break
+			if same:
+				continue
+		var rebuilt := LeagueSeasonFixtureSteps.build_for_context(ctx, cid, i)
+		if not bool(rebuilt.get("ok", true)):
+			return {"ok": false, "error": str(rebuilt.get("error", ""))}
+		built[i] = built[built.size() - 1]
+		built.pop_back()
+	return {"ok": true}
 
 
 static func _reload(season: LeagueSeason) -> void:
@@ -256,6 +299,18 @@ static func regions_of(competitions: Array) -> Dictionary:
 		var region := LeagueRegions.region_id(LeagueTiers.country_of(str(entry)))
 		if region != "":
 			out[region] = true
+	return out
+
+
+static func known_ordered(wanted: Array) -> Array:
+	var known: Array = []
+	for row in PLDatabase.rows("SELECT id FROM competition ORDER BY rowid;"):
+		known.append(str(row["id"]))
+	var out: Array = []
+	for raw in wanted:
+		var cid := str(raw)
+		if known.has(cid) and not out.has(cid):
+			out.append(cid)
 	return out
 
 

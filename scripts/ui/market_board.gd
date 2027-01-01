@@ -11,6 +11,7 @@ var _fields: Array = []
 var _cards: Array = []
 var _outcomes: Array = []
 var _packages: Array = []
+var _rationales: Array = []
 
 
 func _init() -> void:
@@ -23,7 +24,7 @@ func _init() -> void:
 func settle(items: Array, vp: Vector2) -> void:
 	size = Vector2(maxf(vp.x, 1.0), maxf(vp.y, 1.0))
 	var used := {"row": 0, "label": 0, "door": 0, "field": 0, "card": 0, "outcome": 0,
-		"package": 0}
+		"package": 0, "rationale": 0}
 	for item in items:
 		var rect: Rect2 = item["rect"]
 		var kind := str(item.get("kind", ""))
@@ -46,6 +47,9 @@ func settle(items: Array, vp: Vector2) -> void:
 			"package":
 				MarketBoardOutcome.package_at(_package(used["package"]), rect, item)
 				used["package"] += 1
+			"rationale":
+				_rationale(used["rationale"]).apply(rect, item)
+				used["rationale"] += 1
 			"window", "market_row", "war", "war_closed", "free_agent", "loan", "mover", \
 					"bid", "term", "verdict", "check", "step", "link_row":
 				MarketBoardRows.paint(_row(used["row"]), rect, kind, item)
@@ -57,6 +61,7 @@ func settle(items: Array, vp: Vector2) -> void:
 	_hide_dicts(_cards, used["card"], "panel")
 	BoardPool.hide_tail(_outcomes, used["outcome"])
 	BoardPool.hide_tail(_packages, used["package"])
+	BoardPool.hide_tail(_rationales, used["rationale"])
 
 
 func _hide_dicts(pool: Array, used: int, key: String) -> void:
@@ -109,3 +114,8 @@ func _package(index: int) -> Panel:
 	while _packages.size() <= index:
 		_packages.append(MarketBoardOutcome.make_package(self, _packages.size()))
 	return _packages[index] as Panel
+
+
+func _rationale(index: int) -> MarketRationalePanel:
+	return WikiNodePool.borrow(_rationales, self, "Rationale", index,
+		func() -> Control: return MarketRationalePanel.new()) as MarketRationalePanel

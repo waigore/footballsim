@@ -21,7 +21,7 @@ func _init() -> void:
 	chip.add_theme_stylebox_override("panel", UiTheme.style(&"Panel", &"chip"))
 	add_child(chip)
 	label = Label.new()
-	label.theme_type_variation = &"Caption"
+	UiTypography.apply(label, &"caption")
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	chip.add_child(label)
@@ -50,8 +50,8 @@ func apply_safe(vp: Vector2) -> void:
 
 func rect_for(vp: Vector2) -> Rect2:
 	var safe := DisplayCaps.safe_area_margins(vp)
-	var font: Font = UiTheme.font(&"Caption")
-	var px: int = UiTheme.font_size(&"Caption")
+	var font: Font = UiTypography.font(&"caption")
+	var px: int = UiTypography.size(&"caption")
 	if px <= 0:
 		px = 10
 	var text := label.text if label != null else ""

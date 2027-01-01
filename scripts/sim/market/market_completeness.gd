@@ -106,9 +106,13 @@ static func _sign(club_id: String, player: Dictionary, day: String) -> bool:
 	if player_id == "":
 		return false
 	var worth := MarketValuation.value(player, {}, day)
+	var wage := MarketValuation.weekly_wage(worth, 0)
 	var terms := {
-		"fee": 0, "wage": MarketValuation.weekly_wage(worth, 0), "years": 1,
+		"fee": 0, "wage": wage, "years": 1,
 		"agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0,
+		"rationale": MarketRationale.build(MarketRationale.FREE_AGENT_TOPUP, club_id,
+			player_id, day, 0, wage, {"ask": 0}),
+		"ai": true,
 	}
 	var opened := MarketDeals.propose(null, "", club_id, player_id, terms, day)
 	var deal_id := str(opened.get("deal", ""))

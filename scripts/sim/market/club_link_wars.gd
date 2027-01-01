@@ -22,6 +22,9 @@ static func invoke(war_id: String, buyer_id: String, date: String) -> String:
 		return ""
 	var terms: Dictionary = MarketWarRecords.active_bid(war_id, buyer_id).duplicate()
 	terms["fee"] = lead
+	terms["rationale"] = MarketRationale.build(MarketRationale.FIRST_OPTION, parent,
+		str(war.get("player_id", "")), date, lead, int(terms.get("wage", 0)),
+		{"ask": int(war.get("ask", -1))})
 	var bid_id := MarketWarRecords.add_bid(war_id, parent, terms, date)
 	if bid_id == "":
 		return ""

@@ -34,8 +34,7 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 		return {"ok": false, "reason": "unknown_scope", "scope": scope}
 	var found: Array = []
 	found.append_array(LeagueSetupPayloadScopes.regions(LeagueRegions.regions()))
-	found.append_array(LeagueSetupPayloadScopes.payload(ctx.get("floors", {}),
-		ctx.get("competitions", []), ctx.get("cups", [])))
+	found.append_array(LeagueSetupPayloadScopes.payload(ctx))
 	found.append_array(LeagueSetupPayloadScopes.season_start(ctx))
 	found.append_array(LeagueSetupPayloadScopes.season_alignment(ctx))
 	found.append_array(LeagueSetupPayloadScopes.midseason_notes(ctx))

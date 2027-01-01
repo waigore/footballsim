@@ -12,7 +12,7 @@ const TABLES := [
 	+ "reason TEXT NOT NULL DEFAULT '', god TEXT NOT NULL DEFAULT '', "
 	+ "opened_on TEXT NOT NULL DEFAULT '', signed_on TEXT NOT NULL DEFAULT '', "
 	+ "clears_on TEXT NOT NULL DEFAULT '', deal_terms TEXT NOT NULL DEFAULT '{}', "
-	+ "war_id TEXT NOT NULL DEFAULT '');",
+	+ "war_id TEXT NOT NULL DEFAULT '', rationale TEXT NOT NULL DEFAULT '{}');",
 	"CREATE TABLE IF NOT EXISTS deal_event (id INTEGER PRIMARY KEY AUTOINCREMENT, "
 	+ "deal_id TEXT NOT NULL, date TEXT NOT NULL DEFAULT '', state TEXT NOT NULL, "
 	+ "reason TEXT NOT NULL DEFAULT '');",
@@ -34,7 +34,7 @@ const TABLES := [
 	+ "trigger_value TEXT NOT NULL DEFAULT '', years INTEGER NOT NULL DEFAULT 3, "
 	+ "status TEXT NOT NULL DEFAULT 'active', "
 	+ "deal_id TEXT NOT NULL DEFAULT '', returned_on TEXT NOT NULL DEFAULT '', "
-	+ "return_reason TEXT NOT NULL DEFAULT '');",
+	+ "return_reason TEXT NOT NULL DEFAULT '', rationale TEXT NOT NULL DEFAULT '{}');",
 	"CREATE TABLE IF NOT EXISTS market_news (id INTEGER PRIMARY KEY AUTOINCREMENT, "
 	+ "season_index INTEGER NOT NULL DEFAULT 0, date TEXT NOT NULL DEFAULT '', "
 	+ "kind TEXT NOT NULL, deal_id TEXT NOT NULL DEFAULT '', "
@@ -59,7 +59,7 @@ const TABLES := [
 	+ "obligation_kind TEXT NOT NULL DEFAULT 'none', buy_fee INTEGER NOT NULL DEFAULT 0, "
 	+ "clause_met INTEGER NOT NULL DEFAULT 0, state TEXT NOT NULL DEFAULT 'active', "
 	+ "reason TEXT NOT NULL DEFAULT '', opened_on TEXT NOT NULL DEFAULT '', "
-	+ "updated_on TEXT NOT NULL DEFAULT '');",
+	+ "updated_on TEXT NOT NULL DEFAULT '', rationale TEXT NOT NULL DEFAULT '{}');",
 	"CREATE TABLE IF NOT EXISTS market_war_event (id INTEGER PRIMARY KEY AUTOINCREMENT, "
 	+ "war_id TEXT NOT NULL, date TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL, "
 	+ "bidder_id TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '');",

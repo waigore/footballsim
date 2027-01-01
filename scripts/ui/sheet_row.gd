@@ -17,9 +17,23 @@ func _init() -> void:
 	name = "Row"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
-	_left = WikiText.label(self, "Left", 11, true, UiTheme.color(&"text"))
-	_right = WikiText.label(self, "Right", 9, false, UiTheme.color(&"dim"))
+	_left = WikiText.label(self, "Left", &"label", true, UiTheme.color(&"text"))
+	_right = WikiText.label(self, "Right", &"caption", false, UiTheme.color(&"dim"))
 	_right.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+
+
+static func _apply_style(label: Label, px: Variant, bold: bool, ink: Color) -> void:
+	if px is StringName or px is String:
+		UiTypography.apply(label, StringName(px))
+	else:
+		label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
+		label.add_theme_font_size_override("font_size", UiTypography.resolve(px))
+	label.add_theme_color_override("font_color", ink)
+
+
+static func empty_panel_style() -> StyleBox:
+	var box := UiTheme.style(&"Panel", &"empty")
+	return box if box != null else StyleBoxEmpty.new()
 
 
 func show_row(rect: Rect2, left: String, right: String, style: Dictionary) -> void:
@@ -30,20 +44,21 @@ func show_row(rect: Rect2, left: String, right: String, style: Dictionary) -> vo
 	if body:
 		_paint_body(style)
 	else:
-		remove_theme_stylebox_override("panel")
+		add_theme_stylebox_override("panel", empty_panel_style())
 	var left_bold := bool(style.get("left_bold", true))
-	var left_font: Font = UiTheme.bold() if left_bold else UiTheme.medium()
-	_left.add_theme_font_override("font", left_font)
-	var left_size := int(style.get("left_size", 11))
-	_left.add_theme_font_size_override("font_size", ChromeDensity.read_size(left_size))
-	_left.add_theme_color_override("font_color", style.get("left_ink", UiTheme.color(&"text")))
+	var left_size: Variant = style.get("left_size", &"label")
+	_apply_style(_left, left_size, left_bold,
+		style.get("left_ink", UiTheme.color(&"text")))
+	var left_font: Font = _left.get_theme_font("font")
 	var left_inset := float(style.get("left_inset", ChromeRhythm.INSET_X if body else 0.0))
 	var sub_left_text := str(style.get("sub_left", ""))
 	var sub_right_text := str(style.get("sub_right", ""))
 	var has_sub := sub_left_text != "" or sub_right_text != ""
-	var sub_size := int(style.get("sub_size", 9))
-	var sub_font: Font = UiTheme.bold() if bool(style.get("sub_bold", false)) \
-		else UiTheme.medium()
+	var sub_bold := bool(style.get("sub_bold", false))
+	var sub_size: Variant = style.get("sub_size", &"caption")
+	var sub_font: Font = UiTypography.font(StringName(sub_size)) \
+		if sub_size is StringName or sub_size is String \
+		else (UiTheme.bold() if sub_bold else UiTheme.medium())
 	var base := 0.0
 	var sub_base := 0.0
 	if has_sub:
@@ -56,14 +71,13 @@ func show_row(rect: Rect2, left: String, right: String, style: Dictionary) -> vo
 		base = top + ChromeRhythm.ascent(left_font, left_size)
 		sub_base = top + main_box + ChromeRhythm.CLEAR + ChromeRhythm.ascent(sub_font, sub_size)
 	else:
-		base = ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), left_size)
+		base = ChromeRhythm.row_baseline(rect.size.y, left_font, left_size)
 	var mark_lead := _mark_at(rect, style, left_inset)
 	var lead := _lead_in(style, rect, left_inset + mark_lead)
-	_right.add_theme_font_override("font", UiTheme.bold() if bool(style.get("right_bold", false))
-		else UiTheme.medium())
-	var right_size := int(style.get("right_size", 9))
-	_right.add_theme_font_size_override("font_size", ChromeDensity.read_size(right_size))
-	_right.add_theme_color_override("font_color", style.get("right_ink", UiTheme.color(&"dim")))
+	var right_bold := bool(style.get("right_bold", false))
+	var right_size: Variant = style.get("right_size", &"caption")
+	_apply_style(_right, right_size, right_bold,
+		style.get("right_ink", UiTheme.color(&"dim")))
 	var right_x: float = rect.size.x - float(style.get("right_inset",
 		ChromeRhythm.INSET_X if body else 0.0))
 	WikiText.right(_right, right, right_x, base)
@@ -76,13 +90,13 @@ func show_row(rect: Rect2, left: String, right: String, style: Dictionary) -> vo
 	var shown := ChromeRhythm.fit(left, _left.get_theme_font("font"), left_size, room)
 	WikiText.fill(_left, shown, Vector2(lead, base), room)
 	_left.visible = left != ""
-	_place_sub(rect, style, lead, right_x, sub_base, sub_size, sub_font, sub_left_text,
-		sub_right_text)
+	_place_sub(rect, style, lead, right_x, sub_base, sub_size, sub_bold, sub_font,
+		sub_left_text, sub_right_text)
 
 
 func _place_sub(rect: Rect2, style: Dictionary, lead: float, right_x: float,
-		sub_base: float, sub_size: int, sub_font: Font, left_text: String,
-		right_text: String) -> void:
+		sub_base: float, sub_size: Variant, sub_bold: bool, sub_font: Font,
+		left_text: String, right_text: String) -> void:
 	if left_text == "" and right_text == "":
 		if _sub_left != null:
 			_sub_left.visible = false
@@ -93,14 +107,10 @@ func _place_sub(rect: Rect2, style: Dictionary, lead: float, right_x: float,
 		_sub_left = WikiText.label(self, "SubLeft", sub_size, false, UiTheme.color(&"dim"))
 	if _sub_right == null:
 		_sub_right = WikiText.label(self, "SubRight", sub_size, false, UiTheme.color(&"dim"))
-	_sub_left.add_theme_font_override("font", sub_font)
-	_sub_left.add_theme_font_size_override("font_size", ChromeDensity.read_size(sub_size))
-	_sub_left.add_theme_color_override("font_color",
-		style.get("sub_left_ink", UiTheme.color(&"dim")))
-	_sub_right.add_theme_font_override("font", sub_font)
-	_sub_right.add_theme_font_size_override("font_size", ChromeDensity.read_size(sub_size))
-	_sub_right.add_theme_color_override("font_color",
-		style.get("sub_right_ink", UiTheme.color(&"dim")))
+	_apply_style(_sub_left, sub_size, sub_bold, style.get("sub_left_ink",
+		UiTheme.color(&"dim")))
+	_apply_style(_sub_right, sub_size, sub_bold, style.get("sub_right_ink",
+		UiTheme.color(&"dim")))
 	var wrap := bool(style.get("sub_wrap", false))
 	if wrap:
 		var top := sub_base - ChromeRhythm.ascent(sub_font, sub_size)

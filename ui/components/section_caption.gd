@@ -2,7 +2,7 @@ class_name SectionCaption
 extends Control
 
 
-const SIZE := 10
+const SIZE := &"caption"
 
 var text := ""
 
@@ -22,8 +22,7 @@ func _build() -> void:
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_label.clip_text = true
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label.add_theme_font_override("font", UiTheme.bold())
-	_label.add_theme_font_size_override("font_size", ChromeDensity.read_size(SIZE))
+	UiTypography.apply(_label, SIZE)
 	_label.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_label)
 	_rule = ColorRect.new()

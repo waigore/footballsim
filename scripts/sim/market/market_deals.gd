@@ -22,6 +22,8 @@ static func propose(save: LeagueSave, from_club_id: String, to_club_id: String,
 			day = save.current_date()
 	if day == "":
 		return {"ok": false, "reason": "no_date"}
+	var stored := terms.duplicate()
+	stored.erase("rationale")
 	var row := {
 		"id": MarketDealRecords.next_id(player_id, day),
 		"kind": str(terms.get("kind", PERMANENT)),
@@ -37,8 +39,9 @@ static func propose(save: LeagueSave, from_club_id: String, to_club_id: String,
 		"years": int(terms.get("years", 1)),
 		"sell_on": float(terms.get("sell_on", 0.0)),
 		"opened_on": day,
-		"deal_terms": JSON.stringify(terms),
+		"deal_terms": JSON.stringify(stored),
 		"war_id": str(terms.get("war_id", "")),
+		"rationale": MarketRationale.normalize(terms.get("rationale", "")),
 	}
 	if not MarketDealRecords.create(row):
 		return {"ok": false, "reason": "could_not_write"}
@@ -177,8 +180,10 @@ static func rewrite(deal_id: String, terms: Dictionary, date: String) -> Diction
 		return {"ok": false, "reason": "no_deal"}
 	if str(deal.get("state", "")) == MarketDealRecords.SIGNED:
 		return answer(deal_id)
+	var stored := terms.duplicate()
+	stored.erase("rationale")
 	var fields := {"state": MarketDealRecords.PROPOSED, "reason": "", "god": "rewrite",
-		"deal_terms": JSON.stringify(terms)}
+		"deal_terms": JSON.stringify(stored)}
 	for key in ["fee", "wage", "signing_bonus", "agent_fee", "years"]:
 		if terms.has(key):
 			fields[key] = int(terms[key])

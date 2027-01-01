@@ -1,11 +1,28 @@
 #!/bin/sh
-# Exit 0 when an open GitHub issue has label todo and is not ci-tier2 (print numbers).
+# Exit 0 when an open GitHub issue has label todo, is not ci-tier2, and is not
+# already referenced by an open same-repo PR (print numbers).
 # Exit 1 when none — agent-orc skips the continuous tick.
 set -eu
 
-json=$(gh issue list --label todo --state open --limit 50 --json number,labels)
+issues_json=$(gh issue list --label todo --state open --limit 50 --json number,labels)
+prs_json=$(gh pr list --state open --limit 50 --json isCrossRepository,title,body)
 
-nums=$(printf '%s\n' "$json" | jq -r '.[] | select([.labels[].name] | index("ci-tier2") | not) | .number')
+nums=$(
+  jq -rn --argjson issues "$issues_json" --argjson prs "$prs_json" '
+    def ref_nums:
+      [ $prs[]
+        | select(.isCrossRepository == false)
+        | ((.title // "") + "\n" + (.body // ""))
+        | scan("(?i)(?:refs|part of|links)\\s+#([0-9]+)")[0]
+        | tonumber
+      ] | unique;
+    (ref_nums) as $busy
+    | $issues[]
+    | select([.labels[].name] | index("ci-tier2") | not)
+    | select((.number as $n | $busy | index($n)) | not)
+    | .number
+  '
+)
 
 if [ -n "$nums" ]; then
   printf '%s\n' "$nums"

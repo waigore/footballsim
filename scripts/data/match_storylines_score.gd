@@ -23,6 +23,30 @@ static func played_competitive(fixture: Dictionary) -> bool:
 	return str(fixture.get("result_kind", "")) == ""
 
 
+static func round_rule(cid: String, stage: String, ctx: Dictionary) -> Dictionary:
+	var rules_by: Variant = ctx.get("rules_by", {})
+	if rules_by is Dictionary and (rules_by as Dictionary).has(cid):
+		var comp_rules: Variant = (rules_by as Dictionary).get(cid, {})
+		if comp_rules is Dictionary and (comp_rules as Dictionary).has("rounds"):
+			for raw in (comp_rules as Dictionary).get("rounds", []):
+				if raw is Dictionary \
+						and str((raw as Dictionary).get("id", "")) == stage:
+					return raw as Dictionary
+			return {}
+	return CompetitionRules.round_rule(cid, stage)
+
+
+static func tie_legs(fixture: Dictionary, ctx: Dictionary) -> Dictionary:
+	var cid := str(fixture.get("competition_id", ""))
+	var stage := str(fixture.get("stage", ""))
+	var raw_leg := int(fixture.get("leg", 0))
+	var rule := round_rule(cid, stage, ctx)
+	var rule_legs := int(rule.get("legs", 1))
+	if rule_legs <= 0:
+		rule_legs = 1
+	return {"leg": raw_leg, "legs": maxi(rule_legs, maxi(raw_leg, 1))}
+
+
 static func pre(fixture: Dictionary, ctx: Dictionary) -> Dictionary:
 	if str(fixture.get("status", "")) == "played" or not competitive(fixture):
 		return {}
@@ -33,18 +57,19 @@ static func pre(fixture: Dictionary, ctx: Dictionary) -> Dictionary:
 	var kind := CompetitionRules.kind(cid)
 	var knockout := (CompetitionRules.is_cup(cid) or kind == "continental") \
 		and stage != "" and stage != CompetitionRules.LEAGUE_STAGE
-	if knockout and stage == "F":
-		return {"tag": "FINAL", "weight": 100.0, "facts": {}}
-	if knockout and stage == "SF":
-		return {"tag": "SEMI-FINAL", "weight": 95.0, "facts": {}}
 	if knockout:
+		var tie := tie_legs(fixture, ctx)
+		if stage == "F":
+			return {"tag": "FINAL", "weight": 100.0, "facts": tie}
+		if stage == "SF":
+			return {"tag": "SEMI-FINAL", "weight": 95.0, "facts": tie}
 		var clubs: Dictionary = (ctx.get("clubs", {}) as Dictionary)
-		var ht := int((clubs.get(home, {}) as Dictionary).get("tier", 9))
-		var at := int((clubs.get(away, {}) as Dictionary).get("tier", 9))
-		if ht > at:
+		var ht := int((clubs.get(home, {}) as Dictionary).get("tier", 0))
+		var at := int((clubs.get(away, {}) as Dictionary).get("tier", 0))
+		if ht > 0 and at > 0 and ht > at:
 			return {"tag": "GIANT-KILLING", "weight": 50.0 + float(ht - at) * 2.0,
 				"facts": {"home_tier": ht, "away_tier": at}}
-		return {"tag": "KNOCKOUT", "weight": 90.0, "facts": {}}
+		return {"tag": "KNOCKOUT", "weight": 90.0, "facts": tie}
 	var rules: Dictionary = (ctx.get("rules_by", {}) as Dictionary).get(cid, {})
 	var table: Dictionary = (ctx.get("tables", {}) as Dictionary).get(cid, {})
 	var by_club: Dictionary = table.get("by_club", {})
@@ -188,12 +213,12 @@ static func _post_drama(fixture: Dictionary, events: Array, ctx: Dictionary,
 	if winner != "":
 		var wrep := int(reps.get(winner, 0))
 		var lrep := int(reps.get(loser, 0))
-		var wt := int((clubs.get(winner, {}) as Dictionary).get("tier", 9))
-		var lt := int((clubs.get(loser, {}) as Dictionary).get("tier", 9))
-		var tier_gap := wt > lt and lt < 9
+		var wt := int((clubs.get(winner, {}) as Dictionary).get("tier", 0))
+		var lt := int((clubs.get(loser, {}) as Dictionary).get("tier", 0))
+		var tier_gap := wt > 0 and lt > 0 and wt > lt
 		if lrep - wrep >= UPSET_REP_GAP or tier_gap:
 			var facts := base.duplicate()
-			facts["gap"] = maxi(lrep - wrep, (wt - lt) * 50)
+			facts["gap"] = maxi(lrep - wrep, (wt - lt) * 50 if tier_gap else 0)
 			return {"tag": "UPSET", "weight": 80.0 + float(int(facts["gap"])), "facts": facts}
 		var decisive := _decisive_goal(flow, winner, home)
 		if not decisive.is_empty() and int(decisive.get("minute", 0)) >= LATE_MINUTE:

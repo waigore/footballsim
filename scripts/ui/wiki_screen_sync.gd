@@ -72,7 +72,7 @@ func refresh() -> void:
 	if screen.body != null:
 		screen.body.followed = WikiInterest.followed_set(screen.current_season())
 	if screen.chrome != null and screen.is_open():
-		WikiHeader.paint(screen)
+		WikiHeaderPaint.paint(screen)
 	screen.queue_redraw()
 	QueryMeter.end(surface)
 

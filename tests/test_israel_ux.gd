@@ -210,14 +210,14 @@ func test_the_israeli_table_bands_legend_and_split_dividers_read_the_design() ->
 		ipl_rows.append({"club_id": "I%d" % i, "position": i + 1, "club_name": "I%d" % i})
 	var ipl_view := {"rules": LeagueRulesStore.normalize({"competition_id": "IPL"}),
 		"league_tab": "IPL"}
-	var marks := LeagueTableView._split_dividers(ipl_view, LeagueTableSort.new(), ipl_rows)
+	var marks := LeagueTableSplits.dividers(ipl_view, LeagueTableSort.new(), ipl_rows)
 	assert_eq(marks.size(), 1, "the Ligat Ha'Al table lost its divider")
 	assert_eq(int((marks[0] as Dictionary).get("after", -1)), 6, "the divider is not after six")
 	assert_eq(str((marks[0] as Dictionary).get("label", "")),
 		"CHAMPIONSHIP / RELEGATION SPLIT AFTER MD 26",
 		"the unlocked Ligat Ha'Al divider label moved")
 	current.save.put_meta("ipl_split_lock", "{\"settled\":true}")
-	marks = LeagueTableView._split_dividers(ipl_view, LeagueTableSort.new(), ipl_rows)
+	marks = LeagueTableSplits.dividers(ipl_view, LeagueTableSort.new(), ipl_rows)
 	assert_true(bool((marks[0] as Dictionary).get("locked", false)),
 		"the Ligat Ha'Al divider did not read its lock")
 	assert_true(str((marks[0] as Dictionary).get("label", "")).contains("CHAMPIONSHIP 1–6"),
@@ -232,14 +232,14 @@ func test_the_israeli_table_bands_legend_and_split_dividers_read_the_design() ->
 		il2_rows.append({"club_id": "L%d" % i, "position": i + 1, "club_name": "L%d" % i})
 	var il2_view := {"rules": LeagueRulesStore.normalize({"competition_id": "IL2"}),
 		"league_tab": "IL2"}
-	marks = LeagueTableView._split_dividers(il2_view, LeagueTableSort.new(), il2_rows)
+	marks = LeagueTableSplits.dividers(il2_view, LeagueTableSort.new(), il2_rows)
 	assert_eq(marks.size(), 1, "the Liga Leumit table lost its divider")
 	assert_eq(int((marks[0] as Dictionary).get("after", -1)), 8, "the divider is not after eight")
 	assert_eq(str((marks[0] as Dictionary).get("label", "")),
 		"PROMOTION / RELEGATION SPLIT AFTER MD 30",
 		"the unlocked Liga Leumit divider label moved")
 	current.save.put_meta("il2_split_lock", "{\"settled\":true}")
-	marks = LeagueTableView._split_dividers(il2_view, LeagueTableSort.new(), il2_rows)
+	marks = LeagueTableSplits.dividers(il2_view, LeagueTableSort.new(), il2_rows)
 	assert_true(bool((marks[0] as Dictionary).get("locked", false)),
 		"the Liga Leumit divider did not read its lock")
 	assert_true(str((marks[0] as Dictionary).get("label", "")).contains("PROMOTION 1–8"),

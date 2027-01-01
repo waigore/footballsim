@@ -17,7 +17,7 @@ Canonical skill bodies live here (one folder per skill). Native facades and auth
 | [`export-android-debug`](export-android-debug/SKILL.md) | Publish debug APK via Actions + `android-debug/` release; report download URL |
 | [`export-ios-debug`](export-ios-debug/SKILL.md) | Publish debug IPA via Actions + `ios-debug/` release; report download URL |
 | [`file-github-issue`](file-github-issue/SKILL.md) | Interview bug/feature reports; duplicate check; analyze; file GitHub issue (`help wanted` + `bug`/`enhancement`) |
-| [`fix-tests-agent`](fix-tests-agent/SKILL.md) | Hourly (gated on open `ci-tier2`); fix full-suite failure; PR; babysit; close issue |
+| [`fix-tests-agent`](fix-tests-agent/SKILL.md) | Hourly (gated on open `ci-tier2` without an in-flight fix PR); fix full-suite failure; PR; arm auto-merge; close issue once merged |
 | [`launch-game`](launch-game/SKILL.md) | Desktop launch via `tools/e2e/launch_game.sh` (LaunchServices detach; optional clear-cache/restart) |
 | [`implement-feature-agent`](implement-feature-agent/SKILL.md) | Implement next (or cited) feature vs REQ/wiki/RUB; largest playable change; self-score; PR; stop |
 | [`optimize-tests-agent`](optimize-tests-agent/SKILL.md) | Profile and cut suite time; keep ≤8 min coverage / ≤2 min e2e; PR; stop |

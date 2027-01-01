@@ -87,10 +87,8 @@ func _advance_calendar() -> void:
 		SeasonCalendar.shift(season, 1)
 		label = SeasonHemisphere.next_label(season, played_label)
 		start = _start_date()
-	elif SeasonHemisphere.split_year(hemisphere):
-		label = SeasonCalendar.next_label(played_label)
 	else:
-		label = str(int(played_label.left(4)) + 1)
+		label = SeasonHemisphere.next_rollover_label(hemisphere, played_label)
 	trace.append("calendar")
 
 
@@ -151,7 +149,7 @@ func _apply_market() -> void:
 		return MarketFFPSanctions.sync_state(season.save, index, season.save.current_date()))
 	trace.append("ffp_apply")
 	var lists: Variant = _scoped_full(func() -> Variant:
-		return MarketLists.submit_all(start))
+		return MarketListsSubmitAll.submit_all(start))
 	trace.append("lists")
 	season.record.standings.recompute()
 	trace.append("standings")
@@ -183,6 +181,7 @@ func _seal() -> void:
 		"played_index": played_index, "index": index,
 		"played_label": played_label, "label": label,
 		"expected_label": _expected_label(),
+		"before_date": from_date, "after_date": clock,
 		"others_before": others_before, "others_after": _other_cycles(),
 		"trace": trace,
 		"detail_switch": outcome.get("detail_switch", {}),
@@ -228,7 +227,7 @@ func full_competitions() -> Array:
 func _scoped_full(fn: Callable) -> Variant:
 	if not _scoped():
 		return fn.call()
-	return SeasonHemisphere.scoped(season, full_competitions(), fn)
+	return SeasonCycleState.scoped(season, full_competitions(), fn)
 
 
 func _other_cycles() -> Dictionary:
@@ -269,6 +268,4 @@ func _install_fixtures() -> int:
 func _expected_label() -> String:
 	if not _scoped():
 		return SeasonHemisphere.next_label(season, played_label)
-	if SeasonHemisphere.split_year(hemisphere):
-		return SeasonCalendar.next_label(played_label)
-	return str(int(played_label.left(4)) + 1)
+	return SeasonHemisphere.next_rollover_label(hemisphere, played_label)

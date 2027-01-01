@@ -815,6 +815,67 @@ func test_the_payload_rule_cups_follow_a_nation_that_is_on() -> void:
 		"a payload that dropped the league above did not breach the floor rule")
 
 
+func test_a_world_payload_partitions_every_shipped_league_full_first() -> void:
+	var shipped := LeagueWorld.shipped_leagues()
+	var full := LeagueFloors.floor_set({"England": "CH"})
+	var competitions: Array = full.duplicate()
+	var details := {}
+	for cid in shipped:
+		if full.has(cid):
+			details[str(cid)] = "full"
+		else:
+			competitions.append(str(cid))
+			details[str(cid)] = "fast"
+	var floors := {"England": "CH", "Spain": "", "Germany": "", "Italy": ""}
+	var ctx := {"world": true, "floors": floors, "competitions": competitions,
+		"full": full, "details": details, "cups": ["England"]}
+	var report := LeagueSetupConstraints.scan("league_setup", ctx)
+	assert_true(bool(report.get("ok", false)),
+		"a full world payload breached the setup rules: %s" % JSON.stringify(report.get("breaches")))
+	var missing := ctx.duplicate(true)
+	(missing["competitions"] as Array).erase("L2")
+	if (missing["details"] as Dictionary).has("L2"):
+		(missing["details"] as Dictionary).erase("L2")
+	assert_true(_ids(LeagueSetupConstraints.scan("league_setup", missing)).has("C-SETUP-02"),
+		"a world payload missing a shipped league did not breach the floor rule")
+	var unordered := ctx.duplicate(true)
+	var first_fast := ""
+	for cid in competitions:
+		if not full.has(cid):
+			first_fast = str(cid)
+			break
+	(unordered["competitions"] as Array).erase(first_fast)
+	(unordered["competitions"] as Array).insert(0, first_fast)
+	assert_true(_ids(LeagueSetupConstraints.scan("league_setup", unordered)).has("C-SETUP-02"),
+		"a Fast league ahead of a Full league did not breach the floor rule")
+	var invalid := ctx.duplicate(true)
+	(invalid["details"] as Dictionary)[first_fast] = "medium"
+	assert_true(_ids(LeagueSetupConstraints.scan("league_setup", invalid)).has("C-SETUP-02"),
+		"an invalid detail did not breach the floor rule")
+	var empty_full := ctx.duplicate(true)
+	empty_full["full"] = []
+	assert_true(_ids(LeagueSetupConstraints.scan("league_setup", empty_full)).has("C-SETUP-02"),
+		"a world payload with no Full league did not breach the floor rule")
+	var custom_ctx := {"world": true, "floors": {"England": "CH"}, "replaced": ["L2"],
+		"custom_leagues": ["custom:00000000-0000-4000-8000-000000000000"],
+		"cups": ["England"]}
+	var custom_full := ["PL", "CH", "custom:00000000-0000-4000-8000-000000000000"]
+	var custom_world: Array = custom_full.duplicate()
+	custom_ctx["full"] = custom_full
+	custom_ctx["competitions"] = custom_world
+	var custom_details := {}
+	for cid in custom_full:
+		custom_details[str(cid)] = "full"
+	for cid in shipped:
+		if cid == "L2" or custom_full.has(cid):
+			continue
+		custom_world.append(str(cid))
+		custom_details[str(cid)] = "fast"
+	assert_true(bool(LeagueSetupConstraints.scan("league_setup", custom_ctx).get("ok", false)),
+		"a custom-replaced world payload breached the setup rules: %s"
+		% JSON.stringify(LeagueSetupConstraints.scan("league_setup", custom_ctx).get("breaches")))
+
+
 func test_zero_nations_is_a_breach_not_a_default() -> void:
 	var floors := {"England": "", "Spain": "", "Germany": "", "Italy": ""}
 	var payload := _payload(floors)
@@ -888,11 +949,17 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 			LeagueRegions.install(overrides["regions"])
 			found.append_array(_ids(LeagueSetupConstraints.scan("league_setup", {})))
 			LeagueRegions.install()
-		if overrides.has("competitions") or overrides.has("floors") or overrides.has("cups"):
-			found.append_array(_ids(LeagueSetupConstraints.scan("league_setup",
-				{"floors": overrides.get("floors", {}),
-					"competitions": overrides.get("competitions", []),
-					"cups": overrides.get("cups", [])})))
+		if overrides.has("competitions") or overrides.has("floors") or overrides.has("cups") \
+				or overrides.has("world") or overrides.has("full"):
+			var setup_ctx := {
+				"floors": overrides.get("floors", {}),
+				"competitions": overrides.get("competitions", []),
+				"cups": overrides.get("cups", []),
+			}
+			for key in ["world", "full", "details", "replaced", "custom_leagues"]:
+				if overrides.has(key):
+					setup_ctx[key] = overrides[key]
+			found.append_array(_ids(LeagueSetupConstraints.scan("league_setup", setup_ctx)))
 		if overrides.has("custom_club"):
 			found.append_array(_club_plant_ids(overrides["custom_club"]))
 		if overrides.has("custom_competition"):

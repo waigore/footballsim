@@ -8,9 +8,12 @@ static func collect() -> Array:
 	found.append_array(_tie_band())
 	found.append_array(_non_effects())
 	found.append_array(FriendliesFormatScopes.cup_formats())
-	found.append_array(FriendliesCalendarScopes.pairing())
+	found.append_array(FriendliesOneoffScopes.pairing())
+	found.append_array(FriendliesOneoffScopes.balance())
 	found.append_array(FriendliesCalendarScopes.no_clash())
 	found.append_array(FriendliesCalendarScopes.coverage())
+	found.append_array(FriendliesGuestScopes.eligibility())
+	found.append_array(FriendliesGuestScopes.quality())
 	found.append_array(_midseason_clean())
 	found.append_array(_scoped_tags())
 	found.append_array(_opening_clock())
@@ -60,6 +63,9 @@ static func _tie_band() -> Array:
 		if LeagueCup.kind(str(row.get("competition_id", ""))) == "supercup":
 			supercup[str(row["kickoff"])] = true
 	var leagues := FriendliesCalendarScopes.club_leagues()
+	var demand_leagues := {}
+	for cid in FriendliesScopeQueries.active_leagues():
+		demand_leagues[str(cid)] = true
 	for club in FriendliesScopeQueries.active_clubs():
 		var league := str(leagues.get(str(club), ""))
 		var win: Dictionary = windows.get(league, {})
@@ -82,6 +88,21 @@ static func _tie_band() -> Array:
 			found.append(_breach(FriendliesConstraints.ID_BAND,
 				"%s plays %d pre-season ties, outside %d-%d"
 				% [str(club), n, Friendlies.MIN_TIES, Friendlies.MAX_TIES]))
+	var pool := FriendliesScopeQueries.non_stub_clubs()
+	for raw in pool.keys():
+		var club_id := str(raw)
+		var league := str(pool[raw])
+		if demand_leagues.has(league):
+			continue
+		if not windows.has(league):
+			continue
+		if not LeaguePyramidLinks.is_shipped(league):
+			continue
+		var n := int(counts.get(club_id, 0))
+		if n > Friendlies.GUEST_MAX_TIES:
+			found.append(_breach(FriendliesConstraints.ID_BAND,
+				"%s plays %d pre-season ties, above the guest cap %d"
+				% [club_id, n, Friendlies.GUEST_MAX_TIES]))
 	return found
 
 
@@ -142,10 +163,6 @@ static func _midseason_clean() -> Array:
 			if info is Dictionary and str((info as Dictionary).get("mode", "")) == "midseason":
 				mid[str(cid)] = true
 	var leagues := FriendliesCalendarScopes.club_leagues()
-	var season_index := 0
-	var si := PLDatabase.row("SELECT value FROM save_meta WHERE key = 'season_index';")
-	if not si.is_empty():
-		season_index = int(str(si.get("value", "0")))
 	for raw in FriendliesScopeQueries.friendly_fixtures():
 		var fx: Dictionary = raw
 		var date := str(fx.get("kickoff", ""))
@@ -153,7 +170,7 @@ static func _midseason_clean() -> Array:
 			var club := str(fx.get(key, ""))
 			var league := str(leagues.get(club, ""))
 			if not opening.has(league):
-				if mid.has(league) and season_index == 0:
+				if mid.has(league):
 					found.append(_breach(FriendliesConstraints.ID_MIDSEASON,
 						"%s is a mid-season club with friendly %s"
 						% [club, str(fx.get("id", ""))]))

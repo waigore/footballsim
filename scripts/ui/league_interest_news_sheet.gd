@@ -81,9 +81,10 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var events: Array = view.get("events", [])
 	if events.is_empty():
 		items.append({"id": "", "kind": "note", "label": empty_note(view),
-			"rect": Rect2(24.0, y, vp.x - 48.0, 24.0)})
+			"rect": Rect2(24.0, y, vp.x - 48.0, InterestBoard.note_h())})
 		return items
-	var card_h: float = UiChrome.tap_h(CARD_H, touch) if not touch else CARD_TOUCH_H
+	var flat_h := InterestNewsGeometry.flat_height(CARD_H)
+	var card_h: float = maxf(CARD_TOUCH_H, flat_h) if touch else flat_h
 	var grid := ResponsiveGrid.layout(vp, ResponsiveGrid.MIN_COL_W, ResponsiveGrid.MAX_COLS,
 		ResponsiveGrid.GUTTER)
 	var cols := int(grid["cols"])
@@ -96,7 +97,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	for event in events:
 		var card_h_event: float = card_h
 		if bool((event as Dictionary).get("saga", false)):
-			card_h_event = InterestNewsCard.measure_saga(event as Dictionary, card_w)
+			card_h_event = InterestNewsGeometry.measure_saga(event as Dictionary, card_w)
 		var card_x: float = float(xs[col])
 		var door := str((event as Dictionary).get("door", ""))
 		if door == "":

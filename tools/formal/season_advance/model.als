@@ -13,6 +13,16 @@ sig Fixture {
   played: one Bool
 }
 
+sig Cycle {
+  full: one Bool,
+  fixtures: set Fixture
+}
+
+sig Save {
+  cycles: set Cycle,
+  complete: one Bool
+}
+
 sig Step {
   from: one Date,
   to: one Date
@@ -44,6 +54,12 @@ fact exclusive_landed {
   all r: Run, f: Fixture | f in r.resolved implies lt[f.date, r.end]
 }
 
+fact complete_needs_drained_full {
+  all s: Save | s.complete = Yes implies (
+    some c: s.cycles | c.full = Yes and all f: c.fixtures | f.played = Yes
+  )
+}
+
 // C-ADV-01
 assert C_ADV_01 {
   all s: Step | s.to = s.from.next
@@ -62,12 +78,20 @@ assert C_ADV_03 {
     (all f: Fixture | f in r.resolved implies lt[f.date, r.end])
 }
 
-check C_ADV_01 for 3 Step, 3 Date, 3 Fixture, 3 Run
-check C_ADV_02 for 3 Run, 3 Fixture, 4 Date, 3 Step
-check C_ADV_03 for 3 Run, 4 Fixture, 5 Date, 3 Step
+// C-ADV-05
+assert C_ADV_05 {
+  all s: Save | s.complete = Yes implies (
+    some c: s.cycles | c.full = Yes and all f: c.fixtures | f.played = Yes
+  )
+}
+
+check C_ADV_01 for 3 Step, 3 Date, 3 Fixture, 3 Run, 2 Cycle, 2 Save
+check C_ADV_02 for 3 Run, 3 Fixture, 4 Date, 3 Step, 2 Cycle, 2 Save
+check C_ADV_03 for 3 Run, 4 Fixture, 5 Date, 3 Step, 2 Cycle, 2 Save
+check C_ADV_05 for 3 Save, 3 Cycle, 4 Fixture, 3 Date, 2 Step, 2 Run
 
 run sanity {
   some s: Step | lt[s.from, s.to]
   some r: Run | lt[first, r.target]
   some f: Fixture | f.played = Yes
-} for 3 Step, 3 Run, 4 Fixture, 5 Date
+} for 3 Step, 3 Run, 4 Fixture, 5 Date, 2 Cycle, 2 Save

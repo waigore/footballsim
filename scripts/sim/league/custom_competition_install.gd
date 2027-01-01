@@ -65,7 +65,7 @@ static func write_rules(cid: String, rules: Dictionary) -> void:
 static func apply(save: LeagueSave, selections: Array, rules_map: Dictionary = {}) -> Dictionary:
 	if save == null or not save.ensure_open():
 		return {"ok": false, "error": "no save is open"}
-	var prepared := CustomCompetitionSelection.prepare(selections, save.actives)
+	var prepared := CustomCompetitionSelection.prepare(selections, save.full_actives())
 	if not prepared.get("ok", false):
 		return {"ok": false, "error": str(prepared.get("error", "")),
 			"errors": prepared.get("errors", []), "installed": []}
@@ -287,9 +287,32 @@ static func _update_actives(save: LeagueSave, docs: Array) -> void:
 		PLDatabase.update_many("DELETE FROM save_competition WHERE competition_id = ?;", deletes)
 	if not upserts.is_empty():
 		PLDatabase.update_many("INSERT OR REPLACE INTO save_competition (competition_id, active, "
-			+ "position) VALUES (?, 1, ?);", upserts)
-	save.actives = active
-	save.put_meta("competitions", ",".join(PackedStringArray(active)))
+			+ "position, detail, pending_detail) VALUES (?, 1, ?, 'full', '');", upserts)
+	_order_full_first(save)
+
+
+static func _order_full_first(save: LeagueSave) -> void:
+	var rows: Array = PLDatabase.rows(
+		"SELECT competition_id, detail FROM save_competition WHERE active = 1 "
+		+ "ORDER BY position, competition_id;")
+	var full: Array = []
+	var fast: Array = []
+	for raw in rows:
+		var row: Dictionary = raw
+		var cid := str(row["competition_id"])
+		if str(row.get("detail", "full")) == "fast":
+			fast.append(cid)
+		else:
+			full.append(cid)
+	var ordered: Array = full + fast
+	var binds: Array = []
+	for i in range(ordered.size()):
+		binds.append([i, str(ordered[i])])
+	if not binds.is_empty():
+		PLDatabase.update_many(
+			"UPDATE save_competition SET position = ? WHERE competition_id = ?;", binds)
+	save.actives = ordered
+	save.put_meta("competitions", ",".join(PackedStringArray(ordered)))
 
 
 static func _couplings(save: LeagueSave) -> Array:
