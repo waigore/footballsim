@@ -19,7 +19,6 @@ const CONTROL_EXCEPTIONS := {
 	"sheet_row_link|label_border_crowded": {"count": 32, "issue": 3163},
 	"sheet_row_link|label_box_overflows_parent": {"count": 32, "issue": 3163},
 	"league_jobs_sheet|label_border_crowded": {"count": 96, "issue": 3163},
-	"pulse_arc_card|font_metric_mismatch": {"count": 66, "issue": 3163},
 	"interest_news_flat|clipped_text": {"count": 4, "issue": 3163},
 }
 
