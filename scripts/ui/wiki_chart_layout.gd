@@ -2,6 +2,10 @@ class_name WikiChartLayout
 extends RefCounted
 
 
+static func curve_legend_line() -> float:
+	return ChromeRhythm.pitch(15.0, UiTheme.bold(), &"caption", 3.0)
+
+
 static func append_radar(rows: Array, block: Dictionary, width: float, y: float) -> float:
 	var h: float = float(block.get("height", WikiAttrsLayout.RADAR_H))
 	var row: Dictionary = block.duplicate(true)

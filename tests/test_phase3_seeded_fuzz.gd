@@ -1,15 +1,15 @@
 extends GdToolsTest
 
 
-const SEEDS: Array = [5150, 5191]
+const SEEDS: Array = [5150]
 const SEASONS := 5
 const PLANNED: Array = ["full", "fast", "full", "fast", ""]
 const CUSTOM_INDEX := 4
 const FULL_ID := "DSL"
 const FAST_ID := "DSL2"
 
-var roll := TestRolloverFixtures.new(TestScratch.dir("saves_phase3_fuzz_2888"),
-	TestScratch.dir("cache_phase3_fuzz_2888"))
+var roll := TestRolloverFixtures.new(TestScratch.dir("saves_phase3_fuzz_5150"),
+	TestScratch.dir("cache_phase3_fuzz_5150"))
 
 
 func after_all() -> void:

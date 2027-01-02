@@ -2,6 +2,10 @@ class_name HudPlayerCard
 extends RefCounted
 
 
+const W := HudPlayerCardGeometry.W
+const W_TOUCH := HudPlayerCardGeometry.W_TOUCH
+const H := HudPlayerCardGeometry.H
+
 var panel_col := Color.BLACK
 var gold := Color.WHITE
 var ink := Color.WHITE
@@ -10,7 +14,7 @@ var touch := false
 var mode := "SIMPLIFIED"
 var stats_open := true
 var chevrons_drawn := 0
-var label_weight: StringName = HudPlayerCardGeometry.LABEL_ROLE
+var label_weight := 8
 var _sheets := {}
 var _tokens: HudPlayerCardInk = null
 var _strip: HudPlayerCardStrip = null

@@ -74,7 +74,8 @@ static func interest_view(state: Dictionary) -> Dictionary:
 
 func _plan_lane(vp: Vector2, touch := false, can_suggest := false) -> Dictionary:
 	var top: float = HEADER + (14.0 if not compact(vp) else 8.0)
-	var suggest_h: float = UiChrome.tap_h(20.0, touch)
+	var suggest_h: float = maxf(UiChrome.tap_h(20.0, touch),
+		ChromeRhythm.box_h(UiTheme.bold(), &"caption") + 4.0)
 	var drop: float = 24.0
 	if touch:
 		drop = 24.0 + suggest_h + 8.0 if can_suggest else 16.0
@@ -144,21 +145,26 @@ func hub_layout(vp: Vector2, state: Dictionary) -> Array:
 	return items
 
 
+static func drift_line() -> float:
+	return maxf(DRIFT_LINE, ChromeRhythm.box_h(UiTheme.bold(), &"label") + 2.0)
+
+
 static func drift_height(touch: bool) -> float:
-	return maxf(DRIFT_LINE * 2.0, UiChrome.tap_h(28.0, touch)) + 14.0
+	return maxf(drift_line() * 2.0, UiChrome.tap_h(28.0, touch)) + 14.0
 
 
 static func drift_items(notice: String, vp: Vector2, top: float, touch: bool) -> Array:
 	var out: Array = []
 	if notice == "":
 		return out
+	var line_h := drift_line()
 	var w: float = vp.x - 48.0 - DISMISS_W - 12.0
 	var lines := notice.split(". ", true, 1)
 	out.append({"id": "", "kind": "hint", "label": "i  " + str(lines[0]) + ("." if lines.size() > 1 else ""),
-		"rect": Rect2(24.0, top + 6.0, w, DRIFT_LINE)})
+		"rect": Rect2(24.0, top + 6.0, w, line_h)})
 	if lines.size() > 1:
 		out.append({"id": "", "kind": "hint", "label": "   " + str(lines[1]),
-			"rect": Rect2(24.0, top + 6.0 + DRIFT_LINE, w, DRIFT_LINE)})
+			"rect": Rect2(24.0, top + 6.0 + line_h, w, line_h)})
 	var chip_h: float = UiChrome.tap_h(28.0, touch)
 	out.append({"id": "drift:dismiss", "kind": "chip", "label": "DISMISS  ×",
 		"text_size": ChipPill.READ_SIZE,

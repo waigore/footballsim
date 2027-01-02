@@ -40,7 +40,7 @@ func test_spain_reuses_the_supercopa_four_in_the_copa() -> void:
 	var winner := str(places[5])
 	var runner := str(places[6])
 	_pin_cup_final("CDR", winner, runner)
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the Spanish cup rollover refused a finished season")
 	var four := _sorted([str(places[0]), str(places[1]), winner, runner])
 	assert_eq(_sorted(_cup_members("SCE", "SF")), four, "the Supercopa four is wrong")
@@ -50,7 +50,7 @@ func test_spain_reuses_the_supercopa_four_in_the_copa() -> void:
 	for row in overlap.record.standings.table("LL"):
 		places.append(str(row["club_id"]))
 	_pin_cup_final("CDR", str(places[0]), str(places[1]))
-	result = SeasonRollover.apply(overlap)
+	result = TestRolloverFixtures.apply_cached(overlap)
 	assert_true(bool(result.get("ok", false)), "the overlap rollover refused a finished season")
 	assert_eq(_cup_members("SCE", "SF").size(), 4, "an overlap did not fill the Supercopa four")
 	assert_true(_cup_members("SCE", "SF").has(str(places[2])),

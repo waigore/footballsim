@@ -4,14 +4,7 @@ extends RefCounted
 const HEADER := 58.0
 const NEWS_H := 42.0
 const ROW := 15.0
-const ROW_ROLE := &"caption"
-const QUOTE_ROLE := &"label"
-const QUOTE_BY_ROLE := &"caption"
-const QUOTE_LINES := 2
-const QUOTE_TAIL := 6.0
-const QUOTE_TOP_PAD := 6.0
-const QUOTE_LINE_GAP := 1.0
-const QUOTE_PITCH_PAD := 1.0
+const QUOTE_H := 46.0
 const ROWS_MAX := 4
 const NEWS_LINES_MIN := 2
 const NEWS_LINES_MAX := 4
@@ -32,31 +25,6 @@ const NEWS_STACK_MIN := 220.0
 const NEWS_STACK_GAP := 4.0
 const NEWS_LINE_FLOOR := 14.0
 const NEWS_PREFIX := "◈ "
-
-
-static func row_h() -> float:
-	return ChromeRhythm.pitch(ROW, UiTheme.medium(), ROW_ROLE, 0.0)
-
-
-static func out_head_baseline() -> float:
-	return 2.0
-
-
-static func out_row_baseline() -> float:
-	return row_h() + 6.0
-
-
-static func quote_by_baseline() -> float:
-	return QUOTE_TOP_PAD + ChromeRhythm.ascent(UiTheme.medium(), QUOTE_BY_ROLE)
-
-
-static func quote_first_baseline() -> float:
-	return quote_by_baseline() + ChromeRhythm.descent(UiTheme.medium(), QUOTE_BY_ROLE) \
-		+ QUOTE_LINE_GAP + ChromeRhythm.ascent(UiTheme.medium(), QUOTE_ROLE)
-
-
-static func quote_line_pitch() -> float:
-	return ChromeRhythm.box_h(UiTheme.medium(), QUOTE_ROLE) - QUOTE_PITCH_PAD
 
 
 static func news_title_px() -> int:
@@ -140,7 +108,7 @@ static func skip_rect(vp: Vector2, touch: bool) -> Rect2:
 
 static func _prematch_room(news_y: float, pitch_y: float, gap_po: float, gap_oq: float,
 		rows: int, quote_h: float, sub_h: float) -> float:
-	var need: float = gap_po + float(rows) * row_h() + gap_oq + quote_h
+	var need: float = gap_po + float(rows) * ROW + gap_oq + quote_h
 	if sub_h > 0.0:
 		need += GAP_QUOTE_SUB + sub_h + GAP_SUB_NEWS
 	return news_y - pitch_y - need
@@ -161,8 +129,7 @@ static func geometry(vp: Vector2, touch: bool, offers_skip := true,
 	var gap_oq: float = GAP_OUT_QUOTE_COMPACT if compact else GAP_OUT_QUOTE
 	var rows := 3 if compact else 4
 	var sub_h := maxf(subplot_h, 0.0)
-	var quote_h: float = quote_first_baseline() + float(QUOTE_LINES - 1) * quote_line_pitch() \
-		+ ChromeRhythm.descent(UiTheme.medium(), QUOTE_ROLE)
+	var quote_h := QUOTE_H
 	var pitch_y := top + lead
 	var room: float = _prematch_room(news_y, pitch_y, gap_po, gap_oq, rows, quote_h, sub_h)
 	while room < pitch_min and rows > 1:
@@ -180,9 +147,8 @@ static func geometry(vp: Vector2, touch: bool, offers_skip := true,
 		room = _prematch_room(news_y, pitch_y, gap_po, gap_oq, rows, quote_h, sub_h)
 	var pitch_h: float = clampf(minf(col_w * 0.56, room), pitch_min, 268.0) \
 		if room >= pitch_min else maxf(room, 0.0)
-	var out_h := float(rows) * row_h()
 	var out_y := pitch_y + pitch_h + gap_po
-	var quote_y: float = out_y + out_h + gap_oq
+	var quote_y: float = out_y + float(rows) * ROW + gap_oq
 	var sub_rect := Rect2(GUTTER, news_y - GAP_SUB_NEWS - sub_h, vp.x - 2.0 * GUTTER, sub_h) \
 		if sub_h > 0.0 else Rect2(GUTTER, news_y - GAP_SUB_NEWS, vp.x - 2.0 * GUTTER, 0.0)
 	var kick := kick_rect(vp, touch)
@@ -194,8 +160,8 @@ static func geometry(vp: Vector2, touch: bool, offers_skip := true,
 		"compact": compact,
 		"home_pitch": Rect2(GUTTER, pitch_y, col_w, pitch_h),
 		"away_pitch": Rect2(GUTTER + col_w + GUTTER, pitch_y, col_w, pitch_h),
-		"home_out": Rect2(GUTTER, out_y, col_w, out_h),
-		"away_out": Rect2(GUTTER + col_w + GUTTER, out_y, col_w, out_h),
+		"home_out": Rect2(GUTTER, out_y, col_w, rows * ROW),
+		"away_out": Rect2(GUTTER + col_w + GUTTER, out_y, col_w, rows * ROW),
 		"home_quote": Rect2(GUTTER, quote_y, col_w, quote_h),
 		"away_quote": Rect2(GUTTER + col_w + GUTTER, quote_y, col_w, quote_h),
 		"subplots": sub_rect,
@@ -221,8 +187,7 @@ static func club_door_h(touch: bool) -> float:
 	return UiChrome.tap_h(band, touch)
 
 
-static func wrap_text(text: String, width: float, max_lines: int,
-		role: Variant = QUOTE_ROLE) -> Array:
+static func wrap_text(text: String, width: float, max_lines: int, px: int) -> Array:
 	var out: Array = []
 	var font := UiTheme.medium()
 	if font == null or width <= 0.0:
@@ -230,7 +195,7 @@ static func wrap_text(text: String, width: float, max_lines: int,
 	var line := ""
 	for word in text.split(" ", false):
 		var trial := word if line == "" else line + " " + word
-		if ChromeRhythm.width(font, trial, role) <= width:
+		if font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= width:
 			line = trial
 			continue
 		out.append(line)

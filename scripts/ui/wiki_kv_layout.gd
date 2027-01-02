@@ -42,11 +42,16 @@ static func _item_height(item: Variant, col_w: float, stack: bool,
 	var big: bool = parts.size() > 2 and bool(parts[2])
 	var desc := str(parts[3]) if parts.size() > 3 else ""
 	var extra := WikiStatCues.kv_extra(item, col_w)
-	var room := WikiStatCues.kv_value_room(item, col_w, open_stat)
+	var pad_x := WikiText.grow_pad(&"caption")
+	var stat := WikiStatCues.kv_stat(item)
+	var room := maxf(WikiStatCues.kv_value_room(item, col_w, open_stat) - pad_x, 1.0)
+	if stat.is_empty() or col_w < WikiStatCues.NARROW_CELL:
+		room = maxf(col_w - pad_x * 2.0, 1.0)
+	var desc_room := maxf(col_w - pad_x * 2.0, 1.0)
 	if stack:
 		var title_lines := WikiWrap.lines(UiTheme.bold(), "%s · %s" % [label, value],
 			&"caption", room)
-		var title_desc_lines := WikiWrap.lines(UiTheme.medium(), desc, &"caption", col_w) \
+		var title_desc_lines := WikiWrap.lines(UiTheme.medium(), desc, &"caption", desc_room) \
 			if desc != "" else 0
 		return maxf(WikiBodyLayout.KV_H, float(title_lines) * WikiBodyLayout.kv_label_h()
 			+ float(title_desc_lines) * WikiBodyLayout.kv_desc_line()
@@ -57,7 +62,7 @@ static func _item_height(item: Variant, col_w: float, stack: bool,
 			&"subhead" if big else &"body", room)
 	var desc_lines := 0
 	if wrap and desc != "":
-		desc_lines = WikiWrap.lines(UiTheme.medium(), desc, &"caption", col_w)
+		desc_lines = WikiWrap.lines(UiTheme.medium(), desc, &"caption", desc_room)
 	return maxf(WikiBodyLayout.KV_H, WikiBodyLayout.kv_label_h()
 		+ float(value_lines) * WikiBodyLayout.kv_value_line()
 		+ float(desc_lines) * WikiBodyLayout.kv_desc_line()

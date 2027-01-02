@@ -283,7 +283,7 @@ func test_the_rollover_runs_a_list_submission_step() -> void:
 	season.record.standings.recompute()
 	season.save.set_status("complete")
 	season.save.reload()
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the rollover refused")
 	var lists: Dictionary = result.get("lists", {})
 	assert_true(bool(lists.get("ok", false)), "the rollover ran no list submission")

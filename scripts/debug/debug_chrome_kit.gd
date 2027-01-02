@@ -5,6 +5,10 @@ extends RefCounted
 const EDGE := 20
 const GAP := 10
 const WIDE := 460.0
+const LEGACY_ROLES := {
+	&"Body": &"body", &"Band": &"section", &"Dim": &"meta", &"Caption": &"caption",
+	&"Gold": &"lead", &"Title": &"hero",
+}
 
 
 static func sheet(node_name: String) -> Array:
@@ -27,9 +31,12 @@ static func sheet(node_name: String) -> Array:
 
 
 static func label(text: String, role: StringName = &"body", wrap: bool = true) -> Label:
+	var mapped: StringName = LEGACY_ROLES.get(role, role)
 	var out := Label.new()
 	out.text = text
-	UiTypography.apply(out, role)
+	UiTypography.apply(out, mapped)
+	if role == &"Gold":
+		out.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	out.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
 	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return out

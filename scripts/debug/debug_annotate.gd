@@ -35,11 +35,11 @@ func _init() -> void:
 	add_child(panel)
 	pad = panel.get_child(0) as MarginContainer
 	rows = parts[1]
-	rows.add_child(DebugChromeKit.label("Annotate incident", &"section"))
+	rows.add_child(DebugChromeKit.label("Annotate incident", &"Band"))
 	bug_door = DebugChromeKit.door("Bug", set_tag.bind("bug"))
 	idea_door = DebugChromeKit.door("Enhancement", set_tag.bind("enhancement"))
-	rows.add_child(DebugChromeKit.row([DebugChromeKit.label("Tag", &"meta", false), bug_door, idea_door]))
-	rows.add_child(DebugChromeKit.label("Comment (required):", &"meta"))
+	rows.add_child(DebugChromeKit.row([DebugChromeKit.label("Tag", &"Dim", false), bug_door, idea_door]))
+	rows.add_child(DebugChromeKit.label("Comment (required):", &"Dim"))
 	comment = TextEdit.new()
 	comment.name = "Comment"
 	comment.custom_minimum_size = Vector2(0.0, COMMENT_H)
@@ -47,7 +47,7 @@ func _init() -> void:
 	comment.text_changed.connect(_sync)
 	comment.focus_entered.connect(_show_keyboard)
 	rows.add_child(comment)
-	context = DebugChromeKit.label("", &"caption")
+	context = DebugChromeKit.label("", &"Caption")
 	rows.add_child(context)
 	submit_door = DebugChromeKit.door("Submit", submit, DoorButton.DANGER)
 	rows.add_child(DebugChromeKit.row([DebugChromeKit.door("Redraw", redraw.emit),

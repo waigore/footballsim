@@ -22,8 +22,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	custom_minimum_size = Vector2(SIDE, SIDE)
 	add_theme_stylebox_override("panel", UiTheme.style(&"Panel", &"chip"))
-	var text := DebugChromeKit.label("DBG", &"lead")
-	text.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+	var text := DebugChromeKit.label("DBG", &"Gold")
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	text.autowrap_mode = TextServer.AUTOWRAP_OFF

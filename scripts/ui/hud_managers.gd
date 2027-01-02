@@ -6,6 +6,9 @@ const HOLD_TACTICS := 7.5
 const HOLD_SUB := 6.0
 const HOLD_INJURY := 8.0
 const PAD := HudManagersLayout.PAD
+const LINE_H := HudManagersLayout.LINE_H
+const COMPACT_LINE_H := HudManagersLayout.COMPACT_LINE_H
+const TEXT_PX := HudManagersLayout.TEXT_PX
 
 var card: Dictionary = {}
 var hold := 0.0
@@ -113,40 +116,23 @@ func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, engine) -> void
 	if subject == "" and str(card.get("type", "")) == "injury":
 		subject = str(engine.teams[team]["data"]["name"])
 	if HudLayout.is_compact(vp):
-		_label(c, Vector2(box.position.x + PAD,
-			box.position.y + HudManagersLayout.compact_header_baseline()),
-			"%s  ·  %d'  ·  %s" % [short, minute, kind], HudManagersLayout.HEADER_ROLE,
-			gold, f_bold)
-		_label(c, Vector2(box.position.x + PAD,
-			box.position.y + HudManagersLayout.compact_name_baseline()),
-			subject.to_upper(), HudManagersLayout.NAME_ROLE, ink, f_bold)
-		var y := box.position.y + HudManagersLayout.compact_rows_offset()
+		_label(c, Vector2(box.position.x + PAD, box.position.y + 13), "%s  ·  %d'  ·  %s" % [short, minute, kind], 9, gold, f_bold)
+		_label(c, Vector2(box.position.x + PAD, box.position.y + 26), subject.to_upper(), 12, ink, f_bold)
+		var y := box.position.y + 40.0
 		for i in range(rows.size()):
-			_label(c, Vector2(box.position.x + PAD, y), str(rows[i]),
-				HudManagersLayout.ROW_ROLE,
+			_label(c, Vector2(box.position.x + PAD, y), str(rows[i]), 11,
 				ink if i < rows.size() - 1 else dim, f_med)
-			y += HudManagersLayout.line_h()
-		_label(c, Vector2(box.position.x + PAD, box.position.y + h - 4),
-			"TAP FOR DUGOUT", HudManagersLayout.HINT_ROLE, dim, f_med)
+			y += COMPACT_LINE_H
+		_label(c, Vector2(box.position.x + PAD, box.position.y + h - 4), "TAP FOR DUGOUT", 8, dim, f_med)
 		return
-	_label(c, Vector2(box.position.x + PAD, box.position.y + HudManagersLayout.header_baseline()),
-		"%s  ·  %d'  ·  %s" % [short, minute, kind], HudManagersLayout.HEADER_ROLE, gold,
-		f_bold)
-	_label(c, Vector2(box.position.x + PAD, box.position.y + HudManagersLayout.name_baseline()),
-		subject.to_upper(), HudManagersLayout.NAME_ROLE, ink, f_bold)
-	var y := box.position.y + HudManagersLayout.rows_offset()
+	_label(c, Vector2(box.position.x + PAD, box.position.y + 20), "%s  ·  %d'  ·  %s" % [short, minute, kind], 10, gold, f_bold)
+	_label(c, Vector2(box.position.x + PAD, box.position.y + 38), subject.to_upper(), 15, ink, f_bold)
+	var y := box.position.y + 56.0
 	for i in range(rows.size()):
-		_label(c, Vector2(box.position.x + PAD, y), str(rows[i]),
-			HudManagersLayout.ROW_ROLE,
+		_label(c, Vector2(box.position.x + PAD, y), str(rows[i]), TEXT_PX,
 			ink if i < rows.size() - 1 else dim, f_med)
-		y += HudManagersLayout.line_h()
-	_label(c, Vector2(box.position.x + PAD, box.position.y + h - 8), "TAP FOR DUGOUT",
-		HudManagersLayout.HINT_ROLE, dim, f_med)
+		y += LINE_H
+	_label(c, Vector2(box.position.x + PAD, box.position.y + h - 8), "TAP FOR DUGOUT", 9, dim, f_med)
 
-
-func _label(c: CanvasItem, pos: Vector2, s: String, role: StringName, color: Color,
-		font: Font) -> void:
-	var px: int = UiTypography.hud_size(role)
-	c.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
-	UiTypography.record(&"hud", role, px, Rect2(pos.x, pos.y - font.get_ascent(px),
-		font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, font.get_height(px)))
+func _label(c: CanvasItem, pos: Vector2, s: String, size: int, color: Color, font: Font) -> void:
+	c.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)

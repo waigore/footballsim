@@ -9,6 +9,7 @@
     "scripts/ui/custom_club_wizard_layout.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 7, "issue": 3163},
     "scripts/ui/custom_clubs_screen_layout.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 12, "issue": 3163},
     "scripts/ui/headline_strip.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 1, "issue": 3163},
+    "scripts/ui/hud_managers_layout.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 1, "issue": 3163},
     "scripts/ui/league_afc_stage.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 2, "issue": 3163},
     "scripts/ui/league_cups_sheet.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 1, "issue": 3163},
     "scripts/ui/league_friendly_sheet.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 2, "issue": 3163},
