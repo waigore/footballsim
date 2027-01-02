@@ -53,7 +53,7 @@ func test_a_cup_winner_takes_its_slot_and_a_taken_one_passes_down() -> void:
 	var league_cup_winner := str(places[1])
 	_pin_cup_final("FAC", cup_winner, str(places[13]))
 	_pin_cup_final("EFLC", league_cup_winner, str(places[14]))
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the cup rollover refused a finished season")
 	assert_true(_members("UEL", "LP", "ENG").has(cup_winner),
 		"the FA Cup winner is not in the Europa League")
@@ -72,7 +72,7 @@ func test_a_double_or_missing_cup_sends_the_league_runner_up() -> void:
 	var champion := str(places[0])
 	var runner := str(places[1])
 	_pin_cup_final("FAC", champion, str(places[3]))
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the double rollover refused a finished season")
 	assert_eq(_sorted(_cup_members("CS", "F")), _sorted([champion, runner]),
 		"a double did not send the league runner-up")
@@ -83,7 +83,7 @@ func test_a_double_or_missing_cup_sends_the_league_runner_up() -> void:
 	places = _finish_places(season)
 	champion = str(places[0])
 	runner = str(places[1])
-	result = SeasonRollover.apply(season)
+	result = TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the missing-cup rollover refused a finished season")
 	assert_eq(_sorted(_cup_members("CS", "F")), _sorted([champion, runner]),
 		"a missing cup winner did not send the next league place")
@@ -103,7 +103,7 @@ func test_germany_and_italy_pair_their_supercups() -> void:
 	for row in pair.record.standings.table("SA"):
 		sa.append(str(row["club_id"]))
 	_pin_cup_final("CI", str(sa[4]), str(sa[5]))
-	var result := SeasonRollover.apply(pair)
+	var result := TestRolloverFixtures.apply_cached(pair)
 	assert_true(bool(result.get("ok", false)),
 		"the two-country cup rollover refused a finished season")
 	assert_eq(_sorted(_cup_members("DFLS", "F")), _sorted([str(bl[0]), str(bl[3])]),
