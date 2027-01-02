@@ -46,6 +46,8 @@ func _build() -> void:
 func show_event(line_event: Dictionary, room: float) -> void:
 	event = line_event
 	mark.show_event(event)
+	UiTypography.apply(minute, MINUTE_SIZE)
+	UiTypography.apply(detail, NAME_SIZE)
 	minute.text = "%d'" % int(event.get("minute", 0))
 	var bold := UiTheme.bold()
 	var minute_w: float = minf(
