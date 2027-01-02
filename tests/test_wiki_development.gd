@@ -11,6 +11,7 @@ var open_ready := false
 
 
 func before_all() -> void:
+	Prefs.path_override = TestScratch.file("wiki_development_prefs.cfg")
 	PLDatabase.cache_dir = CACHE_DIR
 	TestScratch.save_dir = SAVE_DIR
 	_clean()
@@ -34,6 +35,7 @@ func after_all() -> void:
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
+	Prefs.path_override = ""
 
 
 func _clean() -> void:

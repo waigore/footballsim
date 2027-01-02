@@ -6,6 +6,20 @@ const PATH := "user://prefs.cfg"
 const SECTION_UI := "ui"
 const KEY_TABLE_SORTS := "wiki_table_sorts"
 
+static var path_override := ""
+
+
+static func current_path() -> String:
+	if path_override != "":
+		return path_override
+	return PATH
+
+
+static func _path(path: String) -> String:
+	if path == PATH:
+		return current_path()
+	return path
+
 
 static func load_table_sorts(path: String = PATH) -> Dictionary:
 	var raw = _read(path).get_value(SECTION_UI, KEY_TABLE_SORTS, "")
@@ -43,10 +57,10 @@ static func load_table_sorts(path: String = PATH) -> Dictionary:
 static func save_table_sorts(sorts: Dictionary, path: String = PATH) -> bool:
 	var cfg := _read(path)
 	cfg.set_value(SECTION_UI, KEY_TABLE_SORTS, JSON.stringify(sorts))
-	return cfg.save(path) == OK
+	return cfg.save(_path(path)) == OK
 
 
 static func _read(path: String) -> ConfigFile:
 	var cfg := ConfigFile.new()
-	cfg.load(path)
+	cfg.load(_path(path))
 	return cfg

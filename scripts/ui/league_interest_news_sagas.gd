@@ -61,13 +61,19 @@ static func _card(key: String, rows: Array, context: Dictionary) -> Dictionary:
 	var first: Dictionary = rows[0]
 	var card_id := int(first.get("id", 0))
 	var rationale_raw := ""
+	var fee := 0
+	var clause_met := false
 	if kind == "war":
-		rationale_raw = str(((context.get("wars", {}) as Dictionary).get(ref_id, {})
-			as Dictionary).get("rationale", ""))
+		var war: Dictionary = (context.get("wars", {}) as Dictionary).get(ref_id, {})
+		rationale_raw = str(war.get("rationale", ""))
+		fee = int(war.get("fee", 0))
+		clause_met = int(war.get("clause_met", 0)) == 1
 	elif kind == "deal":
-		rationale_raw = str(((context.get("deals", {}) as Dictionary).get(ref_id, {})
-			as Dictionary).get("rationale", ""))
-	var rationale := MarketRationaleCopy.compact(rationale_raw)
+		var deal: Dictionary = (context.get("deals", {}) as Dictionary).get(ref_id, {})
+		rationale_raw = str(deal.get("rationale", ""))
+		fee = int(deal.get("fee", 0))
+		clause_met = int(deal.get("clause_met", 0)) == 1
+	var rationale := MarketRationaleCopy.compact(rationale_raw, buyer_name, fee, clause_met)
 	for row in rows:
 		card_id = mini(card_id, int((row as Dictionary).get("id", 0)))
 	var door := ""

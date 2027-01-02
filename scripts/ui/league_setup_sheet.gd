@@ -72,6 +72,18 @@ static func caption(view: Dictionary) -> String:
 	return "%d SELECTED" % count if count > 0 else "OPTIONAL · SKIP FOR ALL CLUBS"
 
 
+static func chip_height(touch: bool, base_h: float = CHIP_H) -> float:
+	var role := ChipPill.SIZE
+	var pitch := ChromeRhythm.pitch(base_h, UiTypography.font(role), role, 6.0)
+	return UiChrome.tap_h(pitch, touch)
+
+
+static func remove_height(touch: bool) -> float:
+	var role := InterestRows.REMOVE_SIZE
+	var pitch := ChromeRhythm.pitch(ROW_H - 8.0, UiTypography.font(role), role, 6.0)
+	return UiChrome.tap_h(pitch, touch)
+
+
 func layout(vp: Vector2, view: Dictionary) -> Array:
 	confirm.sync()
 	var touch := bool(view.get("touch", false))
@@ -97,7 +109,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		_right(items, Rect2(ResponsiveGrid.MARGIN + left_w + gutter, content_top,
 			right_w, vp.y), view, touch, vp)
 		return items
-	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
+	var chip_h: float = chip_height(touch)
 	var tab_w: float = (usable - CHIP_GAP) * 0.5
 	var picked := str(view.get("tab", "pick")) == "pick"
 	items.append({"id": "setup:tab:pick", "kind": "chip", "label": "PICK CLUBS",
@@ -153,11 +165,11 @@ func _left(items: Array, box: Rect2, view: Dictionary, touch: bool) -> void:
 			y, cell_w, row_h)
 		items.append({"id": EntityLabel.club_door(cid), "kind": "club", "club": club,
 			"right_reserve": ROW_RESERVE, "rect": cell})
-		var rem: float = UiChrome.tap_h(ROW_H - 8.0, touch)
+		var rem: float = remove_height(touch)
 		items.append({"id": "setup:remove:" + cid, "kind": "remove",
 			"rect": Rect2(cell.end.x - REMOVE_W, cell.position.y + (row_h - rem) * 0.5,
 				REMOVE_W, rem)})
-		var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
+		var chip_h: float = chip_height(touch)
 		items.append({"id": "setup:alerts:" + cid, "kind": "chip",
 			"label": "ALERTS ▴" if open == cid else "ALERTS ▾",
 			"rect": Rect2(cell.end.x - REMOVE_W - ALERT_W - 8.0,
@@ -204,7 +216,7 @@ func _right(items: Array, box: Rect2, view: Dictionary, touch: bool, vp: Vector2
 		var door: String = ("setup:remove:" if bool(pick.get("followed", false)) else "setup:add:") + cid
 		items.append({"id": door, "kind": "result", "club": pick, "rect": cell})
 		if bool(pick.get("followed", false)):
-			var mark_h: float = UiChrome.tap_h(24.0, touch)
+			var mark_h: float = chip_height(touch, 24.0)
 			items.append({"id": "", "kind": "chip", "label": "FOLLOWING",
 				"rect": Rect2(cell.end.x - 96.0, cell.position.y + (row_h - mark_h) * 0.5,
 					88.0, mark_h)})
@@ -225,7 +237,7 @@ func _alerts_panel(items: Array, cid: String, x: float, y: float, w: float, touc
 			"label": str(category["label"]), "checked": LeagueInterestAlerts.has(mask, bit),
 			"rect": Rect2(x, y, w, tick_h)})
 		y += tick_h + 4.0
-	var reset_h: float = UiChrome.tap_h(CHIP_H, touch)
+	var reset_h: float = chip_height(touch)
 	items.append({"id": "setup:alertreset:" + cid, "kind": "chip",
 		"label": "RESET DEFAULTS", "rect": Rect2(x, y, 180.0, reset_h)})
 	return y + reset_h + GAP

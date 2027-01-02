@@ -34,13 +34,20 @@ static func build() -> Array:
 
 
 static func player_rows(out: Array, abbrs: Dictionary) -> void:
-	for row in PLDatabase.rows("SELECT id, name, club_id, pos FROM player ORDER BY id;"):
+	var columns := "id, name, full_name, club_id, pos"
+	if not LeagueSaveSchema.columns("player").has("full_name"):
+		columns = "id, name, club_id, pos"
+	for row in PLDatabase.rows("SELECT %s FROM player ORDER BY id;" % columns):
 		var club_id := str(row.get("club_id", ""))
 		var abbr := str(abbrs.get(club_id, ""))
 		var caption: String = EntitySearch.FREE_AGENT if club_id == "" else \
 			"%s · %s" % [abbr, str(row.get("pos", ""))]
-		out.append(row_of(EntitySearch.PLAYER, str(row.get("id", "")), str(row.get("name", "")),
-			abbr, str(row.get("pos", "")), "", caption))
+		var name := str(row.get("name", ""))
+		var full := str(row.get("full_name", "")).strip_edges()
+		if full == "":
+			full = name
+		out.append(row_of(EntitySearch.PLAYER, str(row.get("id", "")), name,
+			abbr, str(row.get("pos", "")), "", caption, full))
 
 
 static func manager_rows(out: Array, abbrs: Dictionary) -> void:
@@ -66,12 +73,17 @@ static func manager_rows(out: Array, abbrs: Dictionary) -> void:
 
 
 static func row_of(type: String, id: String, name: String, short: String, abbr: String,
-		nickname: String, caption: String) -> Dictionary:
+		nickname: String, caption: String, full_name: String = "") -> Dictionary:
+	var f_name := EntitySearchText.fold(name)
+	var f_full := EntitySearchText.fold(full_name)
+	var hay := "%s %s %s" % [name, short, abbr]
+	if full_name != "" and f_full != f_name:
+		hay += " " + full_name
 	return {"type": type, "id": id, "name": name, "short": short, "abbr": abbr,
-		"nickname": nickname, "label": name, "caption": caption,
-		"f_name": EntitySearchText.fold(name), "f_short": EntitySearchText.fold(short),
-		"f_abbr": EntitySearchText.fold(abbr),
-		"f_hay": EntitySearchText.fold("%s %s %s" % [name, short, abbr]),
+		"nickname": nickname, "label": name, "caption": caption, "full_name": full_name,
+		"f_name": f_name, "f_short": EntitySearchText.fold(short),
+		"f_abbr": EntitySearchText.fold(abbr), "f_full_name": f_full,
+		"f_hay": EntitySearchText.fold(hay),
 		"type_rank": EntitySearch.TYPES.find(type)}
 
 

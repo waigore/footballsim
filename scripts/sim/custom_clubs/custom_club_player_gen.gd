@@ -54,10 +54,13 @@ static func generate(club: Dictionary, seed: int) -> Dictionary:
 	var home := CustomClubSquad.home_nation(str(identity.get("nation", "")))
 	var nationality := _roll_nation(home, seed, key)
 	var age_block := _fresh_age(seed, key)
+	var pair := PlayerNameGen.generate(nationality, seed, key, SALT_NAME,
+		_taken_names(players, -1))
 	var player := {
 		"id": _new_id(players, seed, key),
-		"name": _roll_name(nationality, _taken(players, -1, "name"), "", seed, key),
-		"number": _roll_shirt(_taken(players, -1, "number"), -1, seed, key),
+		"name": str(pair["name"]),
+		"full_name": str(pair["full_name"]),
+		"number": _roll_shirt(_taken_numbers(players, -1), -1, seed, key),
 		"role": role,
 		"pos": FCRatings.position_for(role),
 		"nationality": nationality,
@@ -96,9 +99,17 @@ static func randomize(player: Dictionary, club: Dictionary, index: int,
 	if not locked(locks, "nationality"):
 		nationality = _roll_nation(home, seed, key)
 		out["nationality"] = nationality
-	if not locked(locks, "name"):
-		out["name"] = _roll_name(nationality, _taken(players, index, "name"),
-			str(before.get("name", "")), seed, key)
+	if locked(locks, "name"):
+		out["name"] = str(before.get("name", ""))
+		out["full_name"] = _full_name(before)
+	else:
+		var avoid := {}
+		avoid[JobPeople.normalise_name(str(before.get("name", "")))] = true
+		avoid[JobPeople.normalise_name(_full_name(before))] = true
+		var pair := PlayerNameGen.generate(nationality, seed, key, SALT_NAME,
+			_taken_names(players, index), avoid)
+		out["name"] = str(pair["name"])
+		out["full_name"] = str(pair["full_name"])
 	if not locked(locks, "age"):
 		var age_block := _fresh_age(seed, key)
 		out["age"] = int(age_block["age"])
@@ -106,7 +117,7 @@ static func randomize(player: Dictionary, club: Dictionary, index: int,
 	if not locked(locks, "height"):
 		out["height"] = _roll_height(role, seed, key)
 	if not locked(locks, "number"):
-		out["number"] = _roll_shirt(_taken(players, index, "number"),
+		out["number"] = _roll_shirt(_taken_numbers(players, index),
 			int(before.get("number", 1)), seed, key)
 	var strength := CustomClubStature.strength(str(club.get("stature", "")))
 	var target := int(before.get("ovr", 74))
@@ -246,32 +257,6 @@ static func _roll_nation(home: String, seed: int, key: String) -> String:
 	return str(options[MarketSeed.mix(seed, key, SALT_NATION + 1) % options.size()])
 
 
-static func _roll_name(nationality: String, taken: Dictionary, avoid: String,
-		seed: int, key: String) -> String:
-	var pool := CustomClubSquad.name_pool(nationality)
-	var firsts: Array = pool.get("first", ["Alex"])
-	var lasts: Array = pool.get("last", ["Novak"])
-	if firsts.is_empty() or lasts.is_empty():
-		return "A. Novak"
-	var total := firsts.size() * lasts.size()
-	var offset := MarketSeed.mix(seed, key, SALT_NAME) % total
-	var fallback := ""
-	for pass_index in range(2):
-		for step in range(total):
-			var at := (offset + step) % total
-			var first := str(firsts[at % firsts.size()])
-			var last := str(lasts[int(floor(float(at) / float(firsts.size())))])
-			var out := "%s. %s" % [first.substr(0, 1), last]
-			if fallback == "":
-				fallback = out
-			if taken.has(out):
-				continue
-			if pass_index == 0 and avoid != "" and out == avoid:
-				continue
-			return out
-	return fallback
-
-
 static func _fresh_age(seed: int, key: String) -> Dictionary:
 	var roll := MarketSeed.unit(seed, key, SALT_AGE)
 	var band: Array = [18, 21]
@@ -327,15 +312,29 @@ static func _roll_subs(base: Dictionary, locked_mask: Dictionary, locked_values:
 	return out
 
 
-static func _taken(players: Array, skip_index: int, field: String) -> Dictionary:
+static func _taken_names(players: Array, skip_index: int) -> Dictionary:
 	var out := {}
 	for i in range(players.size()):
 		if i == skip_index or not players[i] is Dictionary:
 			continue
-		var value: Variant = (players[i] as Dictionary).get(field, "")
-		var key_text := str(value) if field == "name" else str(int(value))
-		out[key_text] = true
+		var row: Dictionary = players[i]
+		out[JobPeople.normalise_name(str(row.get("name", "")))] = true
+		out[JobPeople.normalise_name(_full_name(row))] = true
 	return out
+
+
+static func _taken_numbers(players: Array, skip_index: int) -> Dictionary:
+	var out := {}
+	for i in range(players.size()):
+		if i == skip_index or not players[i] is Dictionary:
+			continue
+		out[str(int((players[i] as Dictionary).get("number", 0)))] = true
+	return out
+
+
+static func _full_name(player: Dictionary) -> String:
+	var full := str(player.get("full_name", ""))
+	return full if full != "" else str(player.get("name", ""))
 
 
 static func _new_id(players: Array, seed: int, key: String) -> String:

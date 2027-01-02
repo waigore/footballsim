@@ -9,7 +9,6 @@
     "scripts/ui/custom_club_wizard_layout.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 7, "issue": 3163},
     "scripts/ui/custom_clubs_screen_layout.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 12, "issue": 3163},
     "scripts/ui/headline_strip.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 1, "issue": 3163},
-    "scripts/ui/hud_managers_layout.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 1, "issue": 3163},
     "scripts/ui/league_afc_stage.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 2, "issue": 3163},
     "scripts/ui/league_cups_sheet.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 1, "issue": 3163},
     "scripts/ui/league_friendly_sheet.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 2, "issue": 3163},
@@ -17,17 +16,11 @@
     "scripts/ui/league_interest_sheet.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 3, "issue": 3163},
     "scripts/ui/league_networks_sheet.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 1, "issue": 3163},
     "scripts/ui/league_place_sheet.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 7, "issue": 3163},
-    "scripts/ui/league_podium_body.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 0, "issue": 3163},
-    "scripts/ui/league_pulse_sheet.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 2, "issue": 3163},
-    "scripts/ui/league_reason_layer.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 0, "issue": 3163},
     "scripts/ui/league_report_filters.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 1, "issue": 3163},
     "scripts/ui/league_rules_sheet.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 6, "issue": 3163},
-    "scripts/ui/league_setup_sheet.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 4, "issue": 3163},
     "scripts/ui/league_side_table.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 2, "issue": 3163},
     "scripts/ui/league_stats_sheet.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 2, "issue": 3163},
-    "scripts/ui/league_watch_confirm_view.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 1, "issue": 3163},
     "scripts/ui/settings_prefs_layout.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 10, "issue": 3163},
-    "scripts/ui/settings_screen.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 1, "issue": 3163},
-    "ui/components/dev_examples_layout.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 3, "issue": 3163}
+    "scripts/ui/settings_screen.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 1, "issue": 3163}
   }
 }

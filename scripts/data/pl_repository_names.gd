@@ -4,6 +4,7 @@ extends "res://scripts/data/pl_repository_season.gd"
 static var _names_shared: PLRepositoryNames = null
 
 var _player_names := {}
+var _player_full_names := {}
 var _club_names := {}
 var _club_abbrs := {}
 var _club_shorts := {}
@@ -29,6 +30,7 @@ func _sync_epoch() -> void:
 
 func invalidate() -> void:
 	_player_names.clear()
+	_player_full_names.clear()
 	_club_names.clear()
 	_club_abbrs.clear()
 	_club_shorts.clear()
@@ -53,6 +55,24 @@ func player_name(player_id: String) -> String:
 		"SELECT name FROM player WHERE id = ?;", [player_id]).get("name", ""))
 	if found != "":
 		_player_names[player_id] = found
+	return found
+
+
+func player_full_name(player_id: String) -> String:
+	if player_id == "":
+		return ""
+	_sync_epoch()
+	if _player_full_names.has(player_id):
+		return str(_player_full_names[player_id])
+	var found := ""
+	if LeagueSaveSchema.columns("player").has("full_name"):
+		found = _resolved_full_name(PLDatabase.row(
+			"SELECT name, full_name FROM player WHERE id = ?;", [player_id]))
+	else:
+		found = str(PLDatabase.row(
+			"SELECT name FROM player WHERE id = ?;", [player_id]).get("name", ""))
+	if found != "":
+		_player_full_names[player_id] = found
 	return found
 
 
@@ -213,6 +233,26 @@ func player_names_by_ids(ids: Array) -> Dictionary:
 		_player_names[id] = name
 		out[id] = name
 	return out
+
+
+func player_full_names_by_ids(ids: Array) -> Dictionary:
+	_sync_epoch()
+	var out := {}
+	var columns := "id, name, full_name" if LeagueSaveSchema.columns("player").has("full_name") \
+		else "id, name"
+	for row in PLDatabase.select_in(
+			"SELECT %s FROM player WHERE" % columns, "id", _unique_ids(ids)):
+		var id := str(row["id"])
+		var full := _resolved_full_name(row)
+		_player_full_names[id] = full
+		out[id] = full
+	return out
+
+
+static func _resolved_full_name(row: Dictionary) -> String:
+	var name := str(row.get("name", ""))
+	var full := str(row.get("full_name", "")).strip_edges()
+	return full if full != "" else name
 
 
 func manager_names_by_ids(ids: Array) -> Dictionary:
