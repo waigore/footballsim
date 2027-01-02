@@ -42,9 +42,7 @@ static func hook_upset(entry: Dictionary) -> String:
 		return "Tier-%d %s stun Tier-%d %s" % [
 			int(up["underdog_tier"]), dog, int(up["giant_tier"]), giant]
 	if dog != "" and giant != "":
-		if reason == "strength_gap":
-			return "Underdogs %s stun %s" % [dog, giant]
-		return "%s %s stun %s" % [dog, str(up["verb"]), giant]
+		return "Underdogs %s stun %s" % [dog, giant]
 	return "%s stun %s" % [str(up["winner"]), str(up["loser"])]
 
 

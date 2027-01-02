@@ -1622,6 +1622,53 @@ func test_the_collapse_preference_is_stored_and_read_back() -> void:
 	s.search.expand()
 	assert_true(Prefs.load_search(false, PREFS), "the expand preference was not stored")
 
+func test_the_table_search_lane_clears_its_header_actions_and_caption() -> void:
+	search_hub()
+	var s := _search_screen()
+	s.search.load_prefs()
+	s.mode = LeagueScreen.MODE_TABLE
+	s.refresh()
+	var has_finals := LeagueTableViewBuilder.has_finals(s)
+	assert_almost_eq(s.search_right(),
+		LeagueTableChrome.header_right(s.design_vp(), s.touch, has_finals), 0.01,
+		"the table search lane ignores its header actions")
+	var bold: Font = UiChrome.fonts()["bold"]
+	for finals in [false, true]:
+		for touch in [false, true]:
+			for width in [700.0, 800.0, 900.0, 960.0, 1000.0, 1100.0, 1280.0, 1600.0]:
+				var vp := Vector2(width, 900.0)
+				var right := LeagueTableChrome.header_right(vp, touch, finals)
+				var field := SearchBand.field_rect(vp, touch, right, true, 0.0, true)
+				var actions: Dictionary = LeagueTableChrome.header_actions(vp, touch, finals)
+				var buttons: Array = [actions["detail"], actions["rules"]]
+				if finals:
+					buttons.append(actions["finals"])
+				for button in buttons:
+					assert_false(field.intersects(button as Rect2),
+						"the table search field covers a header action at %s finals=%s touch=%s: %s and %s" % [
+							str(vp), str(finals), str(touch), str(field), str(button)])
+				LeagueExtra.band_field = field if not touch else Rect2()
+				LeagueExtra.band_door = SearchBand.door_rect(vp, false) if touch else Rect2()
+				var band: Dictionary = LeagueExtra.search_lanes(vp, bold, "LEAGUE TABLE",
+					"Premier League · 15/AUG/2026", right, touch, true)
+				var title: Rect2 = band["title_rect"]
+				var caption: Rect2 = band["caption_rect"]
+				for button in buttons:
+					assert_lte(title.end.x, (button as Rect2).position.x,
+						"the table title runs under a header action at %s finals=%s touch=%s" % [
+							str(vp), str(finals), str(touch)])
+					if caption != Rect2():
+						assert_lte(caption.end.x, (button as Rect2).position.x,
+							"the table caption runs under a header action at %s finals=%s touch=%s" % [
+								str(vp), str(finals), str(touch)])
+				if caption != Rect2() and field != Rect2():
+					assert_false(caption.intersects(field),
+						"the table caption sits under the search field at %s" % str(vp))
+					assert_false(title.intersects(field),
+						"the table title sits under the search field at %s" % str(vp))
+	LeagueExtra.release()
+
+
 func test_the_field_clears_every_header_door_on_every_sheet() -> void:
 	search_hub()
 	var s := _search_screen()

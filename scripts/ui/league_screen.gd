@@ -280,6 +280,8 @@ func search_right() -> float:
 	if mode == MODE_WIZARD:
 		var view := {"custom_club_count": int(state.wizard.get("custom_club_count", 0))}
 		return LeagueExtra.primary_right(vp, LeagueStartSheet.create_width(view, vp), touch)
+	if mode == MODE_TABLE:
+		return LeagueTableChrome.header_right(vp, touch, LeagueTableViewBuilder.has_finals(self))
 	return LeagueExtra.primary_right(vp, 140.0, touch)
 
 

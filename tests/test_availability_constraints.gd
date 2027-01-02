@@ -874,6 +874,29 @@ func test_scans_without_a_club_walk_the_save() -> void:
 			% [str(scope), JSON.stringify(report.get("breaches"))])
 
 
+func test_a_scoped_boundary_audit_reads_only_its_competitions() -> void:
+	var season = _fresh("scoped_boundary")
+	var club := _club()
+	var player := _bench_player(club)
+	assert_true(player != "", "the squad has no bench player")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_discipline (player_id, competition_id, club_id, yellows, "
+		+ "yellow_mark) VALUES (?, ?, ?, 5, 0);", [player, COMP, club])
+	ConstraintBreaches.clear_domain(AvailabilityConstraints.DOMAIN)
+	AvailabilityConstraints.audit_enabled = true
+	var outside := AvailabilityConstraints.after_boundary(["CH"])
+	assert_true(bool(outside.get("ok", false)),
+		"an out-of-scope competition reported %s" % JSON.stringify(outside.get("breaches")))
+	var inside := AvailabilityConstraints.after_boundary([COMP])
+	assert_false(bool(inside.get("ok", true)),
+		"the scoped boundary missed its own discipline")
+	assert_true(_ids(inside).has(AvailabilityConstraints.ID_BOUNDARY),
+		"the scoped boundary named %s" % str(_ids(inside)))
+	AvailabilityConstraints.audit_enabled = false
+	ConstraintBreaches.clear_domain(AvailabilityConstraints.DOMAIN)
+	PLDatabase.execute("DELETE FROM league_discipline WHERE player_id = ?;", [player])
+
+
 func test_stale_and_orphan_rows_are_reported() -> void:
 	var season = _fresh("stale")
 	var club := _club()
