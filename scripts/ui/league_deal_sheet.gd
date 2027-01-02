@@ -21,6 +21,9 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 	var title := lane.row(items, {"id": "player:" + pid if pid != "" else "", "kind": "title",
 		"label": player}, title_h)
 	name_lead(title, player, pid, 16)
+	var subtitle := str(view.get("player_subtitle", ""))
+	if subtitle != "":
+		lane.note(items, subtitle, 18.0, 4.0)
 	_verdict(items, lane, view)
 	if str(view.get("loan_back_text", "")) != "":
 		lane.note(items, str(view["loan_back_text"]), 22.0, 4.0)
@@ -165,7 +168,8 @@ func _compliance(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -
 		_toggle(items, lane, "deal:rationale",
 			"HIDE SCOUTING BREAKDOWN" if rationale_open else "SCOUTING BREAKDOWN", touch)
 		if rationale_open:
-			_rationale_panel(items, lane, raw)
+			_rationale_panel(items, lane, raw, int(view.get("fee", 0)),
+				str(view.get("to_name", "")))
 	var details_open := bool(view.get("details", false))
 	_toggle(items, lane, "deal:details", "HIDE DETAILS" if details_open else "DETAILS", touch)
 	if details_open:
@@ -184,8 +188,10 @@ func _compliance(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -
 		lane.row(items, {"id": "", "kind": "step", "row": row}, lane.row_h, 2.0)
 
 
-func _rationale_panel(items: Array, lane: SheetLane, raw: String) -> void:
-	var item := MarketRationalePanel.item(SheetLane.MARGIN, lane.y, lane.width(), raw)
+func _rationale_panel(items: Array, lane: SheetLane, raw: String, fee: int,
+		club_name: String) -> void:
+	var item := MarketRationalePanel.item(SheetLane.MARGIN, lane.y, lane.width(), raw, fee,
+		club_name)
 	if item.is_empty():
 		return
 	items.append(item)

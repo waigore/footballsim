@@ -29,13 +29,19 @@ static func card_height(min_h: float, touch: bool, extra: float = 0.0) -> float:
 		NAME_SIZE, NOTE_SIZE) + maxf(extra, 0.0), touch)
 
 
-static func card_extra(text: String, width: float, pickable: bool = false) -> float:
-	if text.strip_edges() == "":
-		return 0.0
+static func card_extra(text: String, width: float, pickable: bool = false,
+		note: String = "") -> float:
 	var mark := BoardPool.MARK_SIZE + ChromeRhythm.CLEAR if pickable else 0.0
 	var room := maxf(width - PAD_X * 2.0 - mark, 1.0)
-	return ChromeRhythm.CLEAR + rationale_band(text, room,
-		UiTypography.font(&"caption"), UiTypography.size(&"caption"))
+	var note_font: Font = UiTypography.font(&"caption")
+	var extra := 0.0
+	if note.strip_edges() != "":
+		var lines := maxi(WikiWrap.lines(note_font, note, UiTypography.size(&"caption"), room), 1)
+		extra += float(lines - 1) * ChromeRhythm.box_h(note_font, &"caption")
+	if text.strip_edges() != "":
+		extra += ChromeRhythm.CLEAR + rationale_band(text, room, note_font,
+			UiTypography.size(&"caption"))
+	return extra
 
 
 static func rationale_band(text: String, room: float, font: Font, size: int) -> float:
@@ -70,9 +76,9 @@ static func outcome_route_h(touch: bool) -> float:
 
 
 static func outcome_metrics_h(touch: bool) -> float:
-	return UiChrome.tap_h(maxf(METRICS_MIN_H,
-		ChromeRhythm.box_h(UiTypography.font(METRICS_SIZE), METRICS_SIZE)
-		+ ChromeRhythm.CLEAR), touch)
+	var font: Font = UiTypography.font(METRICS_SIZE)
+	var span := ChromeRhythm.box_h(font, METRICS_SIZE) * 2.0 + OUTCOME_GAP
+	return UiChrome.tap_h(maxf(METRICS_MIN_H, span), touch)
 
 
 static func outcome_height(sold: bool, touch: bool, deal_h: float, extra: float = 0.0) -> float:

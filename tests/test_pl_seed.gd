@@ -14,7 +14,7 @@ func after_all() -> void:
 func test_seed_asset_is_versioned() -> void:
 	assert_true(FileAccess.file_exists(PLDatabase.SEED_PATH), "the seed database is not in the repo")
 	var version := PLDatabase.seed_version()
-	assert_gte(version, 1, "the seed carries no db_version")
+	assert_gte(version, 85, "the seed carries no db_version 85 full-name backfill")
 	var meta := PLDatabase.row("SELECT value FROM metadata WHERE key = 'season_label';")
 	assert_eq(str(meta.get("value", "")), "2026-27", "the snapshot season drifted")
 	var source := PLDatabase.row("SELECT value FROM metadata WHERE key = 'source';")
@@ -1184,4 +1184,112 @@ func test_no_unmatched_non_stub_player_keeps_the_premier_league_default() -> voi
 		total += int(line["ovr"])
 	assert_almost_eq(float(total) / 9.0, 66.0, 0.0001,
 		"Oxford United's unmatched players should average 66.0")
+
+
+func test_seed_players_carry_clean_full_names() -> void:
+	var rows := PLDatabase.rows("SELECT id, name, full_name FROM player;")
+	assert_gt(rows.size(), 50000, "the seed lost its players")
+	var checked := 0
+	for row in rows:
+		var short := str(row["name"])
+		var full := str(row["full_name"])
+		assert_true(_seed_name_clean(short, 32),
+			"%s carries an unclean short name: %s" % [row["id"], short])
+		assert_true(_seed_name_clean(full, 1024),
+			"%s carries an unclean full name: %s" % [row["id"], full])
+		checked += 1
+	assert_eq(checked, rows.size(), "not every seed player was checked")
+
+
+func test_seed_real_players_carry_their_clean_full_name() -> void:
+	var cases := {
+		"ENG-MUN1|B. Fernandes": "Bruno Miguel Borges Fernandes",
+		"ENG-ARS1|B. Saka": "Bukayo Saka",
+		"FRA-PSG2|A. Hakimi": "Achraf Hakimi Mouh",
+		"ENG-LIV1|M. Salah": "Mohamed Salah Hamed Ghaly",
+		"FRA-PSG2|K. Kvaratskhelia": "Khvicha Kvaratskhelia",
+		"ENG-BHA1|K. Mitoma": "Kaoru Mitoma",
+		"GER-FCB1|K. Min-Jae": "Min-jae Kim",
+	}
+	for key in cases:
+		var parts := str(key).split("|")
+		var row := PLDatabase.row(
+			"SELECT full_name FROM player WHERE club_id = ? AND name = ?;",
+			[parts[0], parts[1]])
+		assert_eq(str(row.get("full_name", "")), str(cases[key]),
+			"%s lost its clean full name" % key)
+
+
+func test_synthesized_seed_squads_carry_distinct_full_names() -> void:
+	var clubs := _seed_synthesized_clubs()
+	assert_gt(clubs.size(), 2000, "the seed lost its synthesized clubs")
+	var comps := {}
+	for row in PLDatabase.rows("SELECT id, competition_id FROM club;"):
+		if clubs.has(str(row["id"])):
+			var cid := str(row["competition_id"])
+			comps[cid] = int(comps.get(cid, 0)) + 1
+	for cid in ["LL3", "SD", "CZ1", "TSL", "CDB", "UCL", "UEL", "UECL"]:
+		assert_gt(int(comps.get(cid, 0)), 0, "%s ships no synthesized club" % cid)
+	var names := {}
+	var full_names := {}
+	var checked := 0
+	for row in PLDatabase.rows("SELECT club_id, name, full_name FROM player;"):
+		var club_id := str(row["club_id"])
+		if not clubs.has(club_id):
+			continue
+		var short := str(row["name"])
+		var full := str(row["full_name"])
+		assert_false(_seed_initial_only(full),
+			"%s %s carries an initial-only full name" % [club_id, short])
+		assert_true(_seed_name_clean(full, 64),
+			"%s %s carries an over-long full name" % [club_id, short])
+		var nkey := club_id + "|" + short
+		var fkey := club_id + "|" + full
+		names[nkey] = int(names.get(nkey, 0)) + 1
+		full_names[fkey] = int(full_names.get(fkey, 0)) + 1
+		checked += 1
+	assert_gt(checked, 30000, "the synthesized squads lost their players")
+	for key in names:
+		assert_eq(int(names[key]), 1, "%s collides on its club name" % key)
+	for key in full_names:
+		assert_eq(int(full_names[key]), 1, "%s collides on its club full name" % key)
+
+
+func _seed_synthesized_clubs() -> Dictionary:
+	var clubs := {}
+	for row in PLDatabase.rows(
+			"SELECT c.id AS club_id, " +
+			"SUM(CASE WHEN p.ratings_matched = 1 THEN 1 ELSE 0 END) AS matched, " +
+			"SUM(CASE WHEN TRIM(COALESCE(p.espn_id, '')) != '' THEN 1 ELSE 0 END) AS ids, " +
+			"SUM(CASE WHEN TRIM(COALESCE(p.date_of_birth, '')) != '' THEN 1 ELSE 0 END) AS dobs " +
+			"FROM club c LEFT JOIN player p ON p.club_id = c.id GROUP BY c.id;"):
+		if int(row["matched"]) == 0 and int(row["ids"]) == 0 and int(row["dobs"]) == 0:
+			clubs[str(row["club_id"])] = true
+	return clubs
+
+
+func _seed_name_clean(text: String, cap: int) -> bool:
+	if text.is_empty() or text != text.strip_edges() or text.find("  ") >= 0:
+		return false
+	if text.length() > cap:
+		return false
+	for i in text.length():
+		var code := text.unicode_at(i)
+		var allowed := code >= 0x20 and code <= 0x7e
+		if code >= 0xa1 and code <= 0x024f and code != 0xad:
+			allowed = true
+		if code >= 0x0250 and code <= 0x02af:
+			allowed = true
+		if (code >= 0x0300 and code <= 0x036f) or code == 0x2019:
+			allowed = true
+		if not allowed:
+			return false
+	return true
+
+
+func _seed_initial_only(full_name: String) -> bool:
+	var head := full_name.split(" ", true, 1)[0]
+	if not head.ends_with("."):
+		return false
+	return head.replace(".", "").length() <= 3
 

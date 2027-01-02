@@ -28,6 +28,13 @@
       "tiers": ["A"],
       "scope": "seed_ratings",
       "owner": "seed-ratings"
+    },
+    {
+      "id": "C-SEED-05",
+      "text": "Every player row in data/pl_snapshot.json and data/pl_seed.sqlite carries a non-empty trimmed name (<= 32 characters) and non-empty trimmed full_name with no leading/trailing whitespace, no repeated internal spaces, no Unicode control or format characters and no non-Latin script characters; every real player matched to data/fc_sheet.csv (ratings_matched = 1, including _sheet_squad and AFC sheet_club rows) carries the exact sanitized long_name from its matched sheet row or a clean fallback; every synthesized seed player (stub = 1 non-sheet clubs, UEFA reserve stubs and synthesized non-stub leagues) carries a full masculine nationality-conforming name and full_name pair (full_name <= 64 characters, never an initial-only full_name, no intra-club duplicate name or full_name), no seed pool file under tools/seed/ retains single-letter initial arrays, and re-running remap_ratings is deterministic and idempotent on full_name as well as ratings.",
+      "tiers": ["A"],
+      "scope": "seed_ratings",
+      "owner": "seed-ratings"
     }
   ]
 }

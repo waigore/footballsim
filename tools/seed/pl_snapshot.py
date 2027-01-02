@@ -48,8 +48,9 @@ from pathlib import Path
 import sys as _sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import seed_player_names  # noqa: E402
 from cup_seed_data import (  # noqa: E402
-    CUPS, NAME_POOLS, NORTH_CITIES, PL_EUROPE, PRIORS, SPANISH_NORTH,
+    CUPS, NORTH_CITIES, PL_EUROPE, PRIORS, SPANISH_NORTH,
     CI_PRELIMINARY, CI_PRELIMINARY_C, CI_SEEDS, ENGLISH_STUBS, GERMAN_STUBS,
     SPANISH_STUBS, DUTCH_STUBS, DUTCH_NORTH_CITIES, FRENCH_STUBS,
     FRENCH_NORTH_CITIES,
@@ -58,7 +59,7 @@ from uefa_seed_data import (  # noqa: E402
     ACCESS as UEFA_ACCESS,
     ASSOCIATIONS, ASSOCIATION_LEAGUE as UEFA_ASSOCIATION_LEAGUE,
     CLUB_ALIASES as UEFA_ALIASES, COMPETITIONS as UEFA_COMPETITIONS,
-    ENTRANTS as UEFA_ENTRANTS, STUB_NAMES, STUBS as UEFA_STUBS, TIER as UEFA_TIER,
+    ENTRANTS as UEFA_ENTRANTS, STUBS as UEFA_STUBS, TIER as UEFA_TIER,
 )
 from conmebol_seed_data import (  # noqa: E402
     ASSOCIATIONS as CONMEBOL_ASSOCIATIONS,
@@ -67,12 +68,11 @@ from conmebol_seed_data import (  # noqa: E402
     CUPS as CONMEBOL_CUPS,
     ASSOCIATION_LEAGUE as CONMEBOL_ASSOCIATION_LEAGUE,
     BRA_CUP_STUBS, ARG_CUP_STUBS,
-    STUB_NAMES as CONMEBOL_STUB_NAMES,
     entrants as conmebol_entrants, stubs as conmebol_stubs,
 )
 from afc_seed_data import (  # noqa: E402
     COMPETITIONS as AFC_COMPETITIONS, FOREIGN as AFC_FOREIGN, HOLDERS as AFC_HOLDERS,
-    NAME_POOLS as AFC_NAME_POOLS, NATIONALITY as AFC_NATIONALITY,
+    NATIONALITY as AFC_NATIONALITY,
     SHEET_CLUBS as AFC_SHEET_CLUBS, SLOT_ENTRY as AFC_SLOT_ENTRY,
     afc_problems, afc_slots, afc_stub_rows, zone_of as afc_zone_of,
 )
@@ -2213,6 +2213,7 @@ CREATE TABLE competition_member (
 );
 CREATE TABLE player (
     id TEXT PRIMARY KEY, club_id TEXT NOT NULL, name TEXT NOT NULL,
+    full_name TEXT NOT NULL DEFAULT '',
     number INTEGER NOT NULL, role TEXT NOT NULL, pos TEXT NOT NULL,
     ovr INTEGER NOT NULL, pac INTEGER NOT NULL, sho INTEGER NOT NULL,
     pas INTEGER NOT NULL, dri INTEGER NOT NULL, def INTEGER NOT NULL,
@@ -2318,6 +2319,96 @@ def surname_key(name: str) -> str:
 def initial_key(name: str) -> str:
     words = [w for w in name.replace(".", " ").split() if w]
     return words[0][0].lower() if len(words) > 1 else ""
+
+
+_NAME_PUNCTUATION = "-'\u2019\u00b7."
+_STRIP_LEADING = "-'\u2019\u00b7.,"
+_STRIP_TRAILING = "-'\u2019\u00b7,"
+
+
+def sanitize_full_name(raw: str) -> str:
+    """A clean Latin full name: drop control/format and non-Latin script runs."""
+    text = unicodedata.normalize("NFC", str(raw or ""))
+    out: list[str] = []
+    prev_latin = False
+    for ch in text:
+        category = unicodedata.category(ch)
+        if category in ("Cc", "Cf", "Cs"):
+            continue
+        if category.startswith("L"):
+            if "LATIN" in unicodedata.name(ch, ""):
+                out.append(ch)
+                prev_latin = True
+            else:
+                out.append(" ")
+                prev_latin = False
+            continue
+        if category.startswith("M"):
+            if prev_latin:
+                out.append(ch)
+            continue
+        prev_latin = False
+        if category.startswith("N") or ch.isdigit():
+            out.append(ch)
+        elif ch in _NAME_PUNCTUATION:
+            out.append(ch)
+        else:
+            out.append(" ")
+    cleaned = " ".join("".join(out).split())
+    while cleaned and cleaned[0] in _STRIP_LEADING:
+        cleaned = cleaned[1:].lstrip()
+    while cleaned and (
+        cleaned[-1] in _STRIP_TRAILING
+        or (cleaned[-1] == "." and len(cleaned) > 1 and cleaned[-2].isspace())
+    ):
+        cleaned = cleaned[:-1].rstrip()
+    return cleaned
+
+
+def is_synthesized_club(club: dict) -> bool:
+    """A club with no licensed sheet row or ESPN identity is synthesized."""
+    if str(club.get("sheet_club") or "").strip():
+        return False
+    for player in club.get("players", []):
+        if str(player.get("espn_id") or "").strip() \
+                or str(player.get("date_of_birth") or "").strip():
+            return False
+    return True
+
+
+def _preferred_full_name(player: dict) -> str:
+    for key in ("espn_full_name", "full_name"):
+        value = sanitize_full_name(str(player.get(key) or ""))
+        if value:
+            return value
+    name = str(player.get("name") or "")
+    return sanitize_full_name(name) or name
+
+
+def _matched_full_name(row: dict, player: dict) -> str:
+    sheet_name = sanitize_full_name(str(row.get("long_name") or ""))
+    if sheet_name:
+        return sheet_name
+    espn_name = sanitize_full_name(str(player.get("espn_full_name") or ""))
+    if espn_name:
+        return espn_name
+    name = str(player.get("name") or "")
+    return sanitize_full_name(name) or name
+
+
+def _apply_synthesized_names(club: dict) -> None:
+    """Regenerate a synthesized squad's names deterministically from its club key."""
+    taken_names: set[str] = set()
+    taken_full: set[str] = set()
+    club_key = str(club.get("name") or club.get("id") or "")
+    for slot, player in enumerate(club.get("players", [])):
+        nationality = str(player.get("nationality") or club.get("country") or "")
+        pair = seed_player_names.generate_pair(
+            nationality, club_key, slot, 0, taken_names, taken_full)
+        player["name"] = pair["name"]
+        player["full_name"] = pair["full_name"]
+        taken_names.add(seed_player_names.normalise(pair["name"]))
+        taken_full.add(seed_player_names.normalise(pair["full_name"]))
 
 
 def load(path: Path) -> dict:
@@ -2684,6 +2775,11 @@ def fetch_players(competition_id: str, season: int, snapshot: dict, espn_ids: di
                 player["age"] = int(athlete.get("age", 0) or 0)
                 player["nationality"] = str(athlete.get("citizenship") or "")
                 player["date_of_birth"] = str(athlete.get("dateOfBirth", ""))[:10]
+                full_name = sanitize_full_name(str(
+                    athlete.get("fullName") or athlete.get("displayName")
+                    or player["name"])) or str(player["name"])
+                player["espn_full_name"] = full_name
+                player["full_name"] = full_name
                 matched.append((player, str(athlete["id"])))
                 break
 
@@ -2893,8 +2989,11 @@ def seed_competition(competition_id: str, season: int, snapshot: dict) -> None:
             attrs = _attributes(club_base, role, name + club_id)
             height = athlete.get("height")
             cm = int(round(float(height) * 2.54)) if height else 180
+            full_name = sanitize_full_name(str(
+                athlete.get("fullName") or athlete.get("displayName") or name)) or name
             player = {
-                "id": "", "name": name,
+                "id": "", "name": name, "full_name": full_name,
+                "espn_full_name": full_name,
                 "number": int(str(athlete.get("jersey") or 0).replace("'", "") or 0) or len(players) + 1,
                 "role": role, "pos": role,
                 **{k: attrs[k] for k in PLAYER_ATTRS},
@@ -3412,8 +3511,11 @@ def _espn_roster_players(roster: list, club_base: int, club_id: str,
         attrs = _attributes(float(club_base), role, name + club_id)
         height = athlete.get("height")
         cm = int(round(float(height) * 2.54)) if height else 180
+        full_name = sanitize_full_name(str(
+            athlete.get("longName") or athlete.get("fullName")
+            or athlete.get("displayName") or "")) or name
         player = {
-            "id": "", "name": name,
+            "id": "", "name": name, "full_name": full_name,
             "number": int(str(athlete.get("jersey") or 0).replace("'", "") or 0) or len(players) + 1,
             "role": role, "pos": role,
             **{k: attrs[k] for k in PLAYER_ATTRS},
@@ -3425,6 +3527,8 @@ def _espn_roster_players(roster: list, club_base: int, club_id: str,
             "date_of_birth": str(athlete.get("dateOfBirth", ""))[:10],
             "ratings_matched": 0,
         }
+        if athlete.get("fullName"):
+            player["espn_full_name"] = full_name
         if role == "GK":
             player["gk"] = attrs["gk"]
         players.append(player)
@@ -3920,6 +4024,7 @@ def _sheet_squad(sheet: list[dict], sheet_club: str, club_base: int, club_id: st
         rank[name] = _sheet_int(row, "overall") or 0
         athletes.append({
             "shortName": name, "id": "", "jersey": i + 1,
+            "longName": sanitize_full_name(str(row.get("long_name") or "")) or name,
             "position": {"abbreviation": group(row)},
             "citizenship": nationality.get(str(row.get("long_name") or "").strip(), default),
             "dateOfBirth": dob,
@@ -4196,7 +4301,7 @@ STUB_COLORS = [
 
 
 def _stub_club(cup_id: str, country: str, name: str, abbr: str, city: str,
-               tier: int, region: str, band: int, pool: dict | None = None) -> dict:
+               tier: int, region: str, band: int) -> dict:
     digest = hashlib.sha1(name.encode("utf-8")).hexdigest()
     h = int(digest[:8], 16)
     color = STUB_COLORS[h % len(STUB_COLORS)]
@@ -4211,36 +4316,31 @@ def _stub_club(cup_id: str, country: str, name: str, abbr: str, city: str,
         "color": color, "color_dark": _shade(color, 0.62), "color_light": _shade(color, 1.35),
         "shorts": "#ffffff", "gk_color": "#1a1a1a", "text": _ink(color),
         "style": style,
-        "players": _stub_squad(country, name, band, pool),
+        "players": _stub_squad(country, name, band),
         "competition_id": cup_id, "country": country,
         "stub": 1, "tier": tier, "region": region,
     }
 
 
-def _stub_squad(country: str, club_name: str, band: int,
-                pool: dict | None = None) -> list[dict]:
-    pool = pool or NAME_POOLS[country]
+def _stub_squad(country: str, club_name: str, band: int) -> list[dict]:
     player_country = "Türkiye" if country == "Turkey" else country
     players: list[dict] = []
-    used: set[str] = set()
+    taken_names: set[str] = set()
+    taken_full: set[str] = set()
     for i, (role, pos) in enumerate(STUB_ROLES):
-        first = pool["first"][(i * 5 + len(club_name)) % len(pool["first"])]
-        last_index = (i * 7 + len(club_name)) % len(pool["last"])
-        player_name = f"{first} {pool['last'][last_index]}"
-        step = 1
-        while player_name in used:
-            last_index = (last_index + 1) % len(pool["last"])
-            player_name = f"{first} {pool['last'][last_index]}"
-            step += 1
-            if step > len(pool["last"]):
-                player_name = f"{first} {pool['last'][last_index]}-{i}"
-        used.add(player_name)
+        pair = seed_player_names.generate_pair(
+            player_country, club_name, i, 0, taken_names, taken_full)
+        player_name = pair["name"]
+        full_name = pair["full_name"]
+        taken_names.add(seed_player_names.normalise(player_name))
+        taken_full.add(seed_player_names.normalise(full_name))
         base = band + (1.5 if i < 11 else -3.0)
         subs = fc_ratings.synthesize(base, role, _wobble(player_name + club_name))
         attrs = _card_from_subs(subs, role)
         players.append({
             "id": f"{club_name}-{i + 1}-{player_name}",
-            "name": player_name, "number": i + 1, "role": role, "pos": pos,
+            "name": player_name, "full_name": full_name,
+            "number": i + 1, "role": role, "pos": pos,
             "height": 172 + _jitter(club_name + player_name, 8),
             "squad": "starter" if i < 11 else "bench",
             "age": 19 + (int(hashlib.sha1(f"{club_name}{player_name}".encode()).hexdigest()[:4], 16) % 16),
@@ -4903,10 +5003,9 @@ def uefa_prior_problems(snapshot: dict, con: sqlite3.Connection) -> list[str]:
 
 
 def _uefa_stub_club(competition_id: str, iso: str, name: str, abbr: str, city: str,
-                    band: int, pool: dict | None = None) -> dict:
+                    band: int) -> dict:
     """A continental entrant's identity: no licensed squad, a playable band."""
-    club = _stub_club(competition_id, "England", name, abbr, city, 1, "", band,
-                      pool=pool or STUB_NAMES)
+    club = _stub_club(competition_id, iso, name, abbr, city, 1, "", band)
     club["id"] = f"STUB-{name}"
     club["competition_id"] = competition_id
     club["country"] = iso
@@ -5286,7 +5385,7 @@ def _ensure_afc_clubs(snapshot: dict) -> None:
     on = str(AFC_COMPETITIONS["ACLE"]["rules"]["season_start"])
     taken = {str(p["id"]) for c in snapshot["clubs"] for p in c.get("players", [])}
     for name, abbr, city, colour, band, iso, cid in rows:
-        club = _uefa_stub_club(cid, iso, name, abbr, city, band, pool=AFC_NAME_POOLS[iso])
+        club = _uefa_stub_club(cid, iso, name, abbr, city, band)
         club["region"] = iso
         club["color"] = colour
         club["color_dark"] = _shade(colour, 0.62)
@@ -5392,8 +5491,7 @@ def _ensure_sa_cup_stubs(snapshot: dict) -> None:
         for name, abbr, city, band in rows:
             if name in by_name:
                 continue
-            club = _stub_club(cup_id, country, name, abbr, city, 3, "south", band,
-                              pool=CONMEBOL_STUB_NAMES)
+            club = _stub_club(cup_id, country, name, abbr, city, 3, "south", band)
             club["id"] = f"STUB-{name}"
             snapshot["clubs"].append(club)
             by_name[name] = club
@@ -5732,35 +5830,44 @@ def remap_ratings(snapshot: dict, sheet: list[dict]) -> dict:
     if not parsed:
         raise SystemExit("the ratings sheet carried no usable player row")
 
+    for club in snapshot["clubs"]:
+        if is_synthesized_club(club):
+            _apply_synthesized_names(club)
+        for player in club["players"]:
+            player["name"] = " ".join(str(player.get("name") or "").split())
+
     taken: set[str] = set()
     assigned: dict[str, dict] = {}
     matched: dict[str, int] = {}
     totals: dict[str, int] = {}
     xi_matched: dict[str, int] = {}
     xi_totals: dict[str, int] = {}
-    squad_rows: list[tuple[dict, list[dict]]] = []
+    squad_rows: list[tuple[dict, list[dict], bool]] = []
     for club in snapshot["clubs"]:
         competition_id = str(club.get("competition_id", "PL"))
+        synthesized = is_synthesized_club(club)
         key = match_club(club, by_club)
         options = by_club.get(key, []) if key else []
-        if int(club.get("stub", 0)):
+        if int(club.get("stub", 0)) or synthesized:
             options = []
         if club.get("sheet_club"):
             continue
-        squad_rows.append((club, options))
+        squad_rows.append((club, options, synthesized))
         for player in club["players"]:
             starter = str(player.get("squad")) != "bench"
             totals[competition_id] = totals.get(competition_id, 0) + 1
             if starter:
                 xi_totals[competition_id] = xi_totals.get(competition_id, 0) + 1
-    for club, options in squad_rows:
+    for club, options, synthesized in squad_rows:
+        if synthesized:
+            continue
         for player in club["players"]:
             row = _lookup_local(player, options, taken)
             if row is not None:
                 taken.add(row["player_id"])
                 assigned[str(player["id"])] = row
-    for club, options in squad_rows:
-        if int(club.get("stub", 0)):
+    for club, options, synthesized in squad_rows:
+        if synthesized or int(club.get("stub", 0)):
             continue
         for player in club["players"]:
             if str(player["id"]) in assigned:
@@ -5773,7 +5880,7 @@ def remap_ratings(snapshot: dict, sheet: list[dict]) -> dict:
         if not int(club.get("stub", 0)):
             _rating_band(str(club.get("competition_id", "PL")))
     derived: dict[str, list[int]] = {}
-    for club, options in squad_rows:
+    for club, options, synthesized in squad_rows:
         competition_id = str(club.get("competition_id", "PL"))
         stub = bool(int(club.get("stub", 0)))
         for player in club["players"]:
@@ -5783,6 +5890,8 @@ def remap_ratings(snapshot: dict, sheet: list[dict]) -> dict:
             if row is not None:
                 player["subs"] = row["subs"]
                 player["extras"] = row["extras"]
+                player["name"] = str(player.get("name") or "")
+                player["full_name"] = _matched_full_name(row, player)
                 player["ratings_matched"] = 1
                 intl_rep = int(row["extras"]["international_reputation"])
                 matched[competition_id] = matched.get(competition_id, 0) + 1
@@ -5807,11 +5916,13 @@ def remap_ratings(snapshot: dict, sheet: list[dict]) -> dict:
                     "play_styles": "", "traits": "", "international_reputation": 1,
                 }
                 player["ratings_matched"] = 0
+                if not str(player.get("full_name") or "").strip():
+                    player["full_name"] = _preferred_full_name(player)
                 card = _card_from_subs(player["subs"], role, 1)
                 for attr in PLAYER_ATTRS:
                     player[attr] = int(card[attr])
                 player["gk"] = card["gk"]
-    for club, options in squad_rows:
+    for club, options, synthesized in squad_rows:
         if int(club.get("stub", 0)):
             continue
         competition_id = str(club.get("competition_id", "PL"))
@@ -5830,10 +5941,16 @@ def remap_ratings(snapshot: dict, sheet: list[dict]) -> dict:
                 "play_styles": "", "traits": "", "international_reputation": 1,
             }
             player["ratings_matched"] = 0
+            if not str(player.get("full_name") or "").strip():
+                player["full_name"] = _preferred_full_name(player)
             card = _card_from_subs(player["subs"], role, 1)
             for attr in PLAYER_ATTRS:
                 player[attr] = int(card[attr])
             player["gk"] = card["gk"]
+    for club in snapshot["clubs"]:
+        for player in club.get("players", []):
+            if not str(player.get("full_name") or "").strip():
+                player["full_name"] = _preferred_full_name(player)
     return {
         "matched": matched,
         "totals": totals,
@@ -6044,6 +6161,38 @@ def cmd_ratings(args: argparse.Namespace) -> int:
     return 0
 
 
+def backfill_names(snapshot: dict, sheet: list[dict]) -> dict:
+    """Re-synthesize synthesized squads and backfill real players' full names."""
+    report = remap_ratings(snapshot, sheet)
+    for club in snapshot["clubs"]:
+        for player in club.get("players", []):
+            if not str(player.get("full_name") or "").strip():
+                player["full_name"] = _preferred_full_name(player)
+    return report
+
+
+def cmd_backfill_names(args: argparse.Namespace) -> int:
+    snapshot = load(args.snapshot)
+    sheet = sheet_rows(Path(args.sheet))
+    report = backfill_names(snapshot, sheet)
+    snapshot["db_version"] = int(snapshot.get("db_version", 1)) + (1 if args.bump_version else 0)
+    snapshot["schema_version"] = SCHEMA_VERSION
+    save(args.snapshot, snapshot)
+    if args.build:
+        summary = build_db(snapshot)
+        print(
+            f"seed {SEED_DB.relative_to(ROOT)}: {summary['competitions']} competitions, "
+            f"{summary['clubs']} clubs, {summary['players']} players, {summary['bytes']} bytes, "
+            f"db_version {snapshot['db_version']}"
+        )
+    players = sum(len(club.get("players", [])) for club in snapshot["clubs"])
+    print(
+        f"backfill-names: {report['matched'].get('PL', 0)} PL matches, "
+        f"{players} players, db_version {snapshot['db_version']}"
+    )
+    return 0
+
+
 # -------------------------------------------------------------------- build --
 
 
@@ -6192,9 +6341,11 @@ def build_db(snapshot: dict) -> dict:
         for ord, p in enumerate(club["players"]):
             gk = p.get("gk") or {}
             con.execute(
-                "INSERT INTO player VALUES (" + ",".join("?" * 28) + ")",
+                "INSERT INTO player VALUES (" + ",".join("?" * 29) + ")",
                 (
-                    p["id"], club["id"], p["name"], int(p["number"]), p["role"], p["pos"],
+                    p["id"], club["id"], p["name"],
+                    str(p.get("full_name") or p["name"]).strip() or p["name"],
+                    int(p["number"]), p["role"], p["pos"],
                     *[int(p[a]) for a in PLAYER_ATTRS], int(p.get("height", 180)),
                     *[int(gk.get(a, 30)) if gk else None for a in GK_ATTRS],
                     p["squad"], ord, p.get("espn_id"), int(p.get("age", 0) or 0),
@@ -6683,6 +6834,14 @@ def main(argv: list[str] | None = None) -> int:
     ratings.add_argument("--sheet", default=str(RATINGS_SHEET))
     ratings.add_argument("--bump-version", action="store_true")
     ratings.set_defaults(func=cmd_ratings)
+    backfill = sub.add_parser(
+        "backfill-names",
+        help="re-synthesize synthesized squads and backfill real full names",
+    )
+    backfill.add_argument("--sheet", default=str(RATINGS_SHEET))
+    backfill.add_argument("--bump-version", action="store_true")
+    backfill.add_argument("--build", action="store_true")
+    backfill.set_defaults(func=cmd_backfill_names)
     args = parser.parse_args(argv)
     return args.func(args)
 
