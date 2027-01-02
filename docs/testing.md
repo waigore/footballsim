@@ -5,7 +5,7 @@
 | Tier | When | Scope / gate | Budget |
 |------|------|--------------|--------|
 | **0 (preflight)** | PR push | `changes`, diff-local `static-lints`, `compile-check` | **≤1 min** |
-| **1 (PR)** | Code/UI PRs | Batched impacted suites (heavy DB deferred), **diff-scoped 80% patch**, path-scoped `e2e-smoke`, deterministic `ux-vlm` (geometry + scoped `ui_playtest`) | tests **≤4 min**; smoke **≤4 min**; ux-vlm **≤10 min** |
+| **1 (PR)** | Code/UI PRs | Batched impacted suites (heavy DB deferred), **diff-scoped 80% patch**, path-scoped `e2e-leg` matrix (`e2e-smoke` gate), deterministic `ux-vlm` (geometry + scoped `ui_playtest`) | tests **≤4 min**; e2e **≤10 min**; ux-vlm **≤10 min** |
 | **2 (trunk)** | Every **4h** if `main` moved | Batched full suite + **90%**, live `ux-vlm-catalogue`, `ui-playtest-e2e`, query gates, change-gated Alloy/census/E2Es | shard **≤20 min**; UX **≤15 min** |
 | **3 (nightly)** | Daily **18:00 UTC** (+ manual) | Unconditional Alloy (22), census, `movement-final`, full E2E matrix, live VLM, telemetry, `auto-ratchet` PR | Async |
 
@@ -31,7 +31,7 @@ Push-main, Tier-2, and Tier-3 failures report to sticky `ci-tier2` + `todo` via 
 
 ## E2E manifest & layout audits
 
-All `SceneTree` runners under `tools/e2e/` (including `god_actions_e2e.gd`, the god-action UI-flow suite) register in [`e2e_manifest.toml`](../tools/e2e/e2e_manifest.toml) (enforced by [`lint_e2e_manifest.py`](../tools/lint/lint_e2e_manifest.py)). [`select_e2e.py`](../tools/ci/select_e2e.py) path-scopes PR legs and drives Tier-2 matrix and nightly Tier-3 legs. Per-leg details: [E2E Test Suite](https://github.com/waigore/footballsim/wiki/e2e-test-suite).
+All `SceneTree` runners under `tools/e2e/` register in [`e2e_manifest.toml`](../tools/e2e/e2e_manifest.toml) ([`lint_e2e_manifest.py`](../tools/lint/lint_e2e_manifest.py)). [`select_e2e.py`](../tools/ci/select_e2e.py) drives parallel Tier-1 `e2e-leg` runners (narrow `pr_paths` on `pr_and_tier2`), Tier-2 matrix, and nightly Tier-3. Details: [E2E Test Suite](https://github.com/waigore/footballsim/wiki/e2e-test-suite).
 
 Every leg attaches [`e2e_runtime_gate.gd`](../tools/e2e/e2e_runtime_gate.gd) (fails on unexpected engine errors; intentional ones use `allow_next` / `expect_error`) and [`e2e_scratch.gd`](../tools/e2e/e2e_scratch.gd) (per-PID saves/custom content, cleaned on exit). Pass `-- --fail-file=<path>` for the JSON failure payload.
 

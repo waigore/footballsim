@@ -51,8 +51,25 @@ paths = [
 [[e2e]]
 name = "toi-august"
 script = "tools/e2e/toi_august.gd"
-tier = "tier2"
+tier = "pr_and_tier2"
 budget_seconds = 900
+pr_paths = [
+  "scripts/sim/shared/league_busy_job.gd",
+  "scripts/sim/league/league_season_advance.gd",
+  "scripts/sim/league/league_season_watch.gd",
+  "scripts/sim/league/league_season_steps.gd",
+  "scripts/sim/league/league_season_fixture_steps.gd",
+  "scripts/sim/league/league_season_clock.gd",
+  "scripts/sim/league/season_advance_constraints.gd",
+  "scripts/ui/league_busy.gd",
+  "scripts/ui/league_calendar.gd",
+  "scripts/ui/league_calendar_board.gd",
+  "scripts/ui/league_watch.gd",
+  "scripts/ui/league_watch_confirm.gd",
+  "tools/e2e/toi_august.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
+]
 paths = [
   "scenes/main.tscn",
   "scripts/main.gd",
@@ -74,12 +91,13 @@ paths = [
 [[e2e]]
 name = "custom-clubs"
 script = "tools/e2e/custom_clubs_e2e.gd"
-tier = "tier2"
+tier = "pr_and_tier2"
 budget_seconds = 180
 paths = [
   "scripts/sim/custom_clubs/**",
   "scripts/data/custom_club*",
   "scripts/ui/custom_club*",
+  "data/custom_club_example.json",
   "tools/custom_club/**",
   "tools/e2e/custom_clubs_e2e.gd",
   "tools/e2e/e2e_runtime_gate.gd",
@@ -89,8 +107,34 @@ paths = [
 [[e2e]]
 name = "god-actions"
 script = "tools/e2e/god_actions_e2e.gd"
-tier = "tier2"
+tier = "pr_and_tier2"
 budget_seconds = 900
+pr_paths = [
+  "scripts/ui/action_authority.gd",
+  "scripts/ui/confirm_flow.gd",
+  "scripts/ui/league_deal_sheet.gd",
+  "scripts/ui/league_market_doors.gd",
+  "scripts/ui/league_market_deal_view.gd",
+  "scripts/ui/league_market_war_view.gd",
+  "scripts/ui/league_job_doors.gd",
+  "scripts/ui/league_job_sheet.gd",
+  "scripts/ui/league_job_pick_sheet.gd",
+  "scripts/ui/league_jobs_sheet.gd",
+  "scripts/ui/league_interest_doors.gd",
+  "scripts/ui/league_interest_mark.gd",
+  "scripts/ui/wiki_player_deals.gd",
+  "scripts/ui/wiki_ffp_clear.gd",
+  "scripts/ui/wiki_promote.gd",
+  "scripts/ui/wiki_registration.gd",
+  "scripts/ui/wiki_interest.gd",
+  "scripts/sim/market/market_deal*.gd",
+  "scripts/sim/market/market_war*.gd",
+  "scripts/sim/jobs/job_appoint.gd",
+  "scripts/sim/jobs/job_doors.gd",
+  "tools/e2e/god_actions_e2e.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
+]
 paths = [
   "scenes/**",
   "scripts/main.gd",
@@ -122,8 +166,29 @@ paths = [
 [[e2e]]
 name = "mobile-input"
 script = "tools/e2e/mobile_input_e2e.gd"
-tier = "tier2"
+tier = "pr_and_tier2"
 budget_seconds = 900
+pr_paths = [
+  "scripts/back_press.gd",
+  "scripts/overlay_frame.gd",
+  "scripts/view/match_gestures.gd",
+  "scripts/view/match_input.gd",
+  "scripts/view/match_camera.gd",
+  "scripts/ui/sheet_pointer.gd",
+  "scripts/ui/interest_hold.gd",
+  "scripts/ui/interest_press.gd",
+  "scripts/ui/search_hold.gd",
+  "scripts/ui/search_press.gd",
+  "scripts/ui/app_shell_input.gd",
+  "scripts/ui/league_screen_input.gd",
+  "scripts/ui/league_nav_stack.gd",
+  "scripts/ui/menu_host_input.gd",
+  "scripts/ui/wiki_screen_input.gd",
+  "tools/e2e/mobile_input_e2e.gd",
+  "tools/e2e/ui_robot/driver.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
+]
 paths = [
   "scenes/main.tscn",
   "scripts/main.gd",
@@ -152,8 +217,22 @@ paths = [
 [[e2e]]
 name = "save-lifecycle"
 script = "tools/e2e/save_lifecycle_e2e.gd"
-tier = "tier2"
+tier = "pr_and_tier2"
 budget_seconds = 900
+pr_paths = [
+  "scripts/data/league_save*.gd",
+  "scripts/ui/league_save_doors.gd",
+  "scripts/ui/league_load_sheet.gd",
+  "scripts/ui/league_delete.gd",
+  "scripts/ui/league_overwrite.gd",
+  "scripts/ui/start_save_rows.gd",
+  "scripts/ui/league_wizard_actions.gd",
+  "scripts/ui/menu_host_actions.gd",
+  "scripts/ui/league_screen_boot.gd",
+  "tools/e2e/save_lifecycle_e2e.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
+]
 paths = [
   "scenes/main.tscn",
   "scripts/main.gd",
