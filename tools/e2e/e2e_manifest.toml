@@ -172,3 +172,35 @@ paths = [
   "tools/e2e/e2e_runtime_gate.gd",
   "tools/e2e/e2e_scratch.gd",
 ]
+
+[[e2e]]
+name = "custom-cups"
+script = "tools/e2e/custom_cups_e2e.gd"
+tier = "tier2"
+budget_seconds = 900
+paths = [
+  "scenes/main.tscn",
+  "scripts/main.gd",
+  "scripts/sim/custom_clubs/**",
+  "scripts/sim/custom_competitions/**",
+  "scripts/data/custom_club*",
+  "scripts/data/custom_competition*",
+  "scripts/sim/league/custom_competition*",
+  "scripts/sim/league/league_cup*",
+  "scripts/sim/league/league_season_boot*",
+  "scripts/sim/league/season_rollover*",
+  "scripts/sim/season_bridge/season_rollover*",
+  "scripts/data/league_save*.gd",
+  "scripts/data/entity_search*.gd",
+  "scripts/ui/custom_*",
+  "scripts/ui/app_shell*.gd",
+  "scripts/ui/league_wizard*",
+  "scripts/ui/league_cup*",
+  "scripts/ui/league_place*",
+  "scripts/ui/league_save_doors.gd",
+  "scripts/ui/wiki_cup.gd",
+  "scripts/ui/wiki_competitions.gd",
+  "tools/e2e/custom_cups_e2e.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
+]
