@@ -145,15 +145,16 @@ func settle(holder: Control, wide: float, tall: float, narrow_form: bool) -> voi
 	_put(view._month_panel, Vector2(month_x, y), Vector2(month_w, ROW_H))
 	_put(view._month_label, Vector2.ZERO, Vector2(month_w, ROW_H))
 	y += ROW_H + CELL_GAP
-	var cell_w := maxf((inner_w - CELL_GAP * 6.0) / 7.0, 1.0)
+	var day_gap: float = minf(CELL_GAP, maxf((inner_w - 7.0 * 44.0) / 6.0, 0.0))
+	var cell_w := maxf((inner_w - day_gap * 6.0) / 7.0, 1.0)
 	for index in range(view._week_labels.size()):
 		var weekday := view._week_labels[index] as Label
-		_put(weekday, Vector2(inner_x + float(index) * (cell_w + CELL_GAP), y),
+		_put(weekday, Vector2(inner_x + float(index) * (cell_w + day_gap), y),
 			Vector2(cell_w, HEADER_H))
 	y += HEADER_H + 4.0
 	for raw_day in view._days:
 		var row_data: Dictionary = raw_day
-		var at := Vector2(inner_x + float(int(row_data["col"])) * (cell_w + CELL_GAP),
+		var at := Vector2(inner_x + float(int(row_data["col"])) * (cell_w + day_gap),
 			y + float(int(row_data["row"])) * (ROW_H + CELL_GAP))
 		_put(row_data["node"] as Control, at, Vector2(cell_w, ROW_H))
 	y += float(GRID_ROWS) * ROW_H + float(GRID_ROWS - 1) * CELL_GAP + CELL_GAP
