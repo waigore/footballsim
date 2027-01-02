@@ -1678,6 +1678,68 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		league.screen.refresh()
 		return club
 
+	func _season_club(save: LeagueSave, index: int) -> String:
+		var teams: Array = TeamData.team_ids(str(save.actives[0]))
+		if index < 0 or index >= teams.size():
+			return ""
+		return str(teams[index])
+
+	func _club_player(club: String) -> String:
+		if club == "":
+			return ""
+		return str(PLDatabase.row(
+			"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC LIMIT 1;",
+			[club]).get("id", ""))
+
+	func _catalogue_story(save: LeagueSave, date: String, si: int,
+			spec: Dictionary) -> int:
+		var comp := str(save.actives[0])
+		var club := _season_club(save, int(spec.get("club", 0)))
+		if club == "":
+			return 0
+		var other := _season_club(save, int(spec.get("other", 1)))
+		var category := str(spec.get("category", "transfers"))
+		var kind := str(spec.get("kind", "signed"))
+		var facts := NewsIngestFacts.blank()
+		facts["club_id"] = club
+		NewsIngestFacts.club(facts, "club_", club)
+		NewsIngestFacts.competition(facts, comp)
+		var player := _club_player(_season_club(save, int(spec.get("player_club", 0))))
+		if player != "":
+			NewsIngestFacts.player(facts, player)
+		match category:
+			"transfers":
+				facts["from_club_id"] = other
+				NewsIngestFacts.club(facts, "from_club_", other)
+				facts["to_club_id"] = club
+				NewsIngestFacts.club(facts, "to_club_", club)
+				facts["fee"] = int(spec.get("fee", 25000000))
+				facts["ask"] = int(spec.get("ask", 0))
+				facts["bid"] = int(spec.get("bid", 0))
+				facts["state"] = str(spec.get("state", "signed"))
+			"competitions":
+				var fx := {"id": str(spec.get("fixture", "catalogue-fx")), "stage": "",
+					"matchday": 12, "competition_id": comp, "home_club_id": club,
+					"away_club_id": other,
+					"home_goals": int(spec.get("home_goals", 2)),
+					"away_goals": int(spec.get("away_goals", 1)),
+					"summary_only": 1 if bool(spec.get("summary_only", false)) else 0}
+				NewsIngestFacts.fixture(facts, fx)
+			"managers":
+				facts["manager_name"] = str(spec.get("manager", "Probe Manager"))
+				facts["trophy"] = str(spec.get("trophy", ""))
+			"players":
+				facts["days"] = int(spec.get("days", 0))
+				facts["matches"] = int(spec.get("matches", 0))
+				facts["grade"] = str(spec.get("grade", ""))
+				facts["milestone_label"] = str(spec.get("milestone", ""))
+		NewsIngestFacts.seal(facts, category, kind, date)
+		return NewsStore.ingest({"category": category, "kind": kind, "date": date,
+			"dedupe": "catalogue|news-%s" % str(spec.get("id", kind)),
+			"saga_key": str(spec.get("saga", "")), "facts": facts,
+			"ref_kind": "club", "ref_id": club,
+			"visual_kind": str(spec.get("visual", "")), "season_index": si}, save)
+
 	func _ensure_catalogue_news() -> int:
 		if league.screen == null or league.screen.season == null:
 			return 0
@@ -1685,32 +1747,56 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		if save == null:
 			return 0
 		var existing := PLDatabase.row(
-			"SELECT id FROM news_article ORDER BY date DESC, id DESC LIMIT 1;")
+			"SELECT id FROM news_article WHERE dedupe_key = 'catalogue|news-hero' LIMIT 1;")
+		if existing.is_empty():
+			var date := save.current_date()
+			var si := save.season_index()
+			var specs: Array = [
+				{"id": "hero", "category": "transfers", "kind": "signed", "visual": "transfer",
+					"club": 0, "other": 1, "fee": 85000000, "ask": 90000000,
+					"state": "signed", "saga": "catalogue|news-hub"},
+				{"id": "open", "category": "transfers", "kind": "interest_open",
+					"visual": "transfer", "club": 2, "other": 0, "state": "open",
+					"player_club": 2, "saga": "catalogue|news-hub"},
+				{"id": "bid", "category": "transfers", "kind": "bid_raised",
+					"visual": "transfer", "club": 1, "other": 2, "bid": 42000000,
+					"state": "open", "player_club": 1},
+				{"id": "match-a", "category": "competitions", "kind": "match_result",
+					"visual": "match", "club": 2, "other": 3, "home_goals": 3,
+					"away_goals": 2, "fixture": "catalogue-fx-a"},
+				{"id": "match-b", "category": "competitions", "kind": "match_result",
+					"visual": "match", "club": 4, "other": 5, "home_goals": 1,
+					"away_goals": 1, "summary_only": true, "fixture": "catalogue-fx-b"},
+				{"id": "appoint", "category": "managers", "kind": "appoint",
+					"visual": "manager", "club": 3, "other": 4},
+				{"id": "trophy", "category": "managers", "kind": "trophy",
+					"visual": "trophy", "club": 5, "other": 0, "trophy": "MANAGER OF THE MONTH"},
+				{"id": "injury", "category": "players", "kind": "injury", "visual": "medical",
+					"club": 4, "other": 4, "player_club": 4, "days": 28, "grade": "moderate"},
+				{"id": "milestone", "category": "players", "kind": "milestone",
+					"visual": "milestone", "club": 2, "other": 2, "player_club": 2,
+					"milestone": "HAT-TRICK"},
+				{"id": "promotion", "category": "players", "kind": "youth_promotion",
+					"visual": "milestone", "club": 1, "other": 1, "player_club": 1},
+				{"id": "suspension", "category": "players", "kind": "suspension",
+					"visual": "medical", "club": 0, "other": 0, "player_club": 0, "matches": 2},
+				{"id": "editorial", "category": "competitions", "kind": "editorial",
+					"visual": "editorial", "club": 2, "other": 1},
+			]
+			for raw in specs:
+				_catalogue_story(save, date, si, raw as Dictionary)
+			var hero_club := _season_club(save, 0)
+			if hero_club != "":
+				league.screen.season.set_interest(hero_club, true)
+			existing = PLDatabase.row(
+				"SELECT id FROM news_article WHERE dedupe_key = 'catalogue|news-hero' LIMIT 1;")
+			if not existing.is_empty():
+				league.screen.refresh()
 		if not existing.is_empty():
 			return int(existing.get("id", 0))
-		var teams: Array = TeamData.team_ids(str(save.actives[0]))
-		if teams.is_empty():
-			return 0
-		var club := str(teams[0])
-		var other := str(teams[1]) if teams.size() > 1 else club
-		var player := PLDatabase.row(
-			"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC LIMIT 1;", [other])
-		var facts := NewsIngestFacts.blank()
-		facts["club_id"] = club
-		NewsIngestFacts.club(facts, "club_", club)
-		facts["from_club_id"] = other
-		NewsIngestFacts.club(facts, "from_club_", other)
-		facts["to_club_id"] = club
-		NewsIngestFacts.club(facts, "to_club_", club)
-		NewsIngestFacts.player(facts, str(player.get("id", "")))
-		facts["fee"] = 25000000
-		facts["state"] = "signed"
-		var date := save.current_date()
-		NewsIngestFacts.seal(facts, "transfers", "signed", date)
-		return NewsStore.ingest({"category": "transfers", "kind": "signed", "date": date,
-			"dedupe": "catalogue|news-hub", "saga_key": "catalogue|news-hub",
-			"facts": facts, "ref_kind": "club", "ref_id": club,
-			"visual_kind": "transfer", "season_index": save.season_index()}, save)
+		var newest := PLDatabase.row(
+			"SELECT id FROM news_article ORDER BY date DESC, id DESC LIMIT 1;")
+		return int(newest.get("id", 0))
 
 	func _season_block() -> void:
 		var need_season := false

@@ -75,7 +75,7 @@ class league_shots extends "res://tools/shots/scenario.gd":
 		LeagueBusy.tick(league.screen)
 		# Finish the season for the podium.
 		guard = 0
-		while season.matches_remaining() > 0 and guard < 60:
+		while season.save.status() != "complete" and guard < 400:
 			season.advance()
 			guard += 1
 		league.show_season(season)

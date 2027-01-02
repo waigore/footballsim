@@ -573,7 +573,9 @@ func test_hero_card_variants_measure_buckets_and_layout() -> void:
 		NewsHeroCard.measure(411.0, NewsHeroCard.VARIANT_LEAD, copy, false),
 		"wide lead should be taller than phone lead")
 	assert_almost_eq(NewsHeroCard.visual_height(1600.0, NewsHeroCard.VARIANT_LEAD),
-		1600.0 * 9.0 / 16.0, 0.01)
+		NewsHeroCard.LEAD_CAP_WIDE, 0.01)
+	assert_almost_eq(NewsHeroCard.visual_height(1280.0, NewsHeroCard.VARIANT_LEAD),
+		NewsHeroCard.LEAD_CAP_WIDE, 0.01)
 	assert_almost_eq(NewsHeroCard.visual_height(411.0, NewsHeroCard.VARIANT_LEAD),
 		411.0 * 10.0 / 16.0, 0.01)
 	var long_copy := {"headline": "Arsenal close in on Palace captain after second bid ".repeat(8),
@@ -671,3 +673,30 @@ func test_hero_card_empty_copy_fallbacks() -> void:
 	assert_eq(NewsHeroVisual.bucket_for_width(700.0), "hero_wide")
 	assert_eq(NewsHeroVisual.bucket_for_width(420.0), "hero_narrow")
 	assert_eq(NewsHeroVisual.bucket_for_width(200.0), "thumb")
+
+
+func test_hero_card_name_zones_map_club_labels_and_the_player_copy() -> void:
+	var sample := _transfer()
+	var facts: Dictionary = sample["facts"]
+	facts["player_id"] = "P-9"
+	facts["player_name"] = "Palace Captain"
+	var copy: Dictionary = sample["copy"]
+	copy["headline"] = "Arsenal close in on Palace Captain"
+	var card := _make_card(sample, "hero", 900.0)
+	var zones: Array = card.name_zones()
+	var clubs := {}
+	var players: Array = []
+	for raw in zones:
+		var zone: Dictionary = raw as Dictionary
+		var rect: Rect2 = zone["rect"] as Rect2
+		assert_gt(rect.size.x, 0.0, "a name zone lost its width")
+		assert_true(rect.position.x >= -0.5 and rect.position.y >= -0.5
+			and rect.end.x <= card.size.x + 0.5 and rect.end.y <= card.size.y + 0.5,
+			"a name zone left the card: %s vs %s" % [rect, card.size])
+		if str(zone.get("kind", "")) == InterestNames.PLAYER:
+			players.append(str(zone.get("id", "")))
+		else:
+			clubs[str(zone.get("id", ""))] = true
+	assert_true(clubs.has("ENG-CRY1"), "the seller club name was not registered")
+	assert_true(clubs.has("ENG-ARS1"), "the buyer club name was not registered")
+	assert_eq(players, ["P-9"], "the player copy name zone was not registered")

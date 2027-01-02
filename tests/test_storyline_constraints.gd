@@ -639,6 +639,13 @@ func test_grounded_story_cues_hooks_and_briefings_cover_legacy_and_thresholds() 
 	assert_false(MatchStoryCopy.row_cue(missing).contains("Tier 0"),
 		"a missing tier leaked division wording")
 	assert_true(MatchStoryCopy.hook(missing) != "", "a missing tier dropped the hook")
+	var missing_upset := {"tag": "UPSET", "fixture": {"id": "fx-missing",
+		"home_goals": 0, "away_goals": 1}, "home_name": "Arsenal", "away_name": "Wrexham",
+		"facts": {"underdog_name": "Wrexham", "giant_name": "Arsenal",
+			"underdog_side": "away", "reason": "tier_gap", "underdog_tier": 0,
+			"giant_tier": 1}}
+	assert_eq(MatchStoryCopy.hook(missing_upset), "Underdogs Wrexham stun Arsenal",
+		"a missing-tier upset hook broke its grammar")
 	var halved := tier.duplicate(true)
 	var half_facts: Dictionary = halved["facts"]
 	half_facts["reason"] = "strength_gap"

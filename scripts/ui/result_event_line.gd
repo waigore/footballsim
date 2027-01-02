@@ -8,6 +8,10 @@ const EDGE := 4.0
 const MARK_GAP := 4.0
 
 
+static func line_h() -> float:
+	return maxf(MARK_BOX * 1.4, ChromeRhythm.box_h(UiTheme.bold(), NAME_SIZE))
+
+
 var mark: ResultMark = null
 var minute: Label = null
 var detail: Label = null
@@ -46,8 +50,7 @@ func show_event(line_event: Dictionary, room: float) -> void:
 	var bold := UiTheme.bold()
 	var minute_w: float = minf(
 		InterestNames.width(bold, minute.text + " ", MINUTE_SIZE), maxf(room, 0.0))
-	minute.custom_minimum_size = Vector2(minute_w, maxf(MARK_BOX * 1.4,
-		float(UiTypography.size(MINUTE_SIZE)) * 1.4))
+	minute.custom_minimum_size = Vector2(minute_w, line_h())
 	detail.text = fitted(event, room - MARK_BOX - MARK_GAP - minute_w - MARK_GAP)
 	settle(room)
 
@@ -73,9 +76,7 @@ func name_zone(player_id: String, line_event: Dictionary) -> Dictionary:
 
 
 func settle(room: float) -> void:
-	var height: float = maxf(maxf(MARK_BOX * 1.4,
-		float(UiTypography.size(MINUTE_SIZE)) * 1.4), MARK_BOX)
-	size = Vector2(maxf(room, 0.0) + EDGE * 2.0, height)
+	size = Vector2(maxf(room, 0.0) + EDGE * 2.0, line_h())
 	detail.size = Vector2(maxf(size.x - EDGE * 2.0 - MARK_BOX - minute.custom_minimum_size.x
 		- MARK_GAP * 2.0, 0.0), detail.size.y)
 

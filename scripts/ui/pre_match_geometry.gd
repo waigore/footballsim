@@ -6,7 +6,8 @@ const NEWS_H := 42.0
 const ROW := 15.0
 const QUOTE_H := 46.0
 const ROWS_MAX := 4
-const NEWS_LINES := 2
+const NEWS_LINES_MIN := 2
+const NEWS_LINES_MAX := 4
 const EDGE := 24.0
 const GUTTER := 24.0
 const PITCH_MIN := 76.0
@@ -51,12 +52,32 @@ static func news_stacked(rect: Rect2, title: String) -> bool:
 	return rect.end.x - body_x - NEWS_PAD_X < NEWS_STACK_MIN
 
 
-static func news_height(rect_w: float, title: String) -> float:
+static func news_stacked_width(rect_w: float, title: String) -> bool:
+	return rect_w - NEWS_PAD_X * 3.0 - news_title_w(title) < NEWS_STACK_MIN
+
+
+static func news_body_room(rect_w: float, title: String) -> float:
+	if news_stacked_width(rect_w, title):
+		return maxf(rect_w - NEWS_PAD_X * 2.0, 0.0)
+	return maxf(rect_w - NEWS_PAD_X * 3.0 - news_title_w(title), 0.0)
+
+
+static func news_lines(rect_w: float, title: String, body: String) -> Array:
+	if body.strip_edges() == "":
+		return []
+	return wrap_text(body, news_body_room(rect_w, title), NEWS_LINES_MAX,
+		news_line_px())
+
+
+static func news_height(rect_w: float, title: String, body := "") -> float:
 	var width := maxf(rect_w, 0.0)
-	var stacked := width - NEWS_PAD_X * 3.0 - news_title_w(title) < NEWS_STACK_MIN
-	var h := NEWS_PAD_Y * 2.0 + maxf(news_title_box(), news_line_box() * 2.0)
+	var stacked := news_stacked_width(width, title)
+	var count: int = clampi(news_lines(width, title, body).size(), NEWS_LINES_MIN,
+		NEWS_LINES_MAX)
+	var h := NEWS_PAD_Y * 2.0 + maxf(news_title_box(), news_line_box() * float(count))
 	if stacked:
-		h = NEWS_PAD_Y * 2.0 + news_title_box() + NEWS_STACK_GAP + news_line_box() * 2.0
+		h = NEWS_PAD_Y * 2.0 + news_title_box() + NEWS_STACK_GAP \
+			+ news_line_box() * float(count)
 	return maxf(NEWS_H, h)
 
 
@@ -94,13 +115,13 @@ static func _prematch_room(news_y: float, pitch_y: float, gap_po: float, gap_oq:
 
 
 static func geometry(vp: Vector2, touch: bool, offers_skip := true,
-		subplot_h := 0.0, news_title := "") -> Dictionary:
+		subplot_h := 0.0, news_title := "", news_body := "") -> Dictionary:
 	var compact := vp.y < 620.0 or vp.x < 860.0
 	var top := HEADER + 8.0
 	var lead := head_lead(vp, touch, top)
 	var col_w := (vp.x - 72.0) * 0.5
 	var news_w: float = maxf(vp.x - 2.0 * GUTTER, 0.0)
-	var news_h := news_height(news_w, news_title)
+	var news_h := news_height(news_w, news_title, news_body)
 	var news_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) \
 		- 12.0 - news_h
 	var pitch_min: float = PITCH_MIN_COMPACT if compact else PITCH_MIN
