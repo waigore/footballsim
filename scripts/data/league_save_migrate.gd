@@ -64,6 +64,7 @@ static func ensure(save: LeagueSave) -> void:
 	LeagueSaveSchema.add_column("club", "reserve_of", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("club", "away_kits", "TEXT NOT NULL DEFAULT '[]'")
 	LeagueSaveSchema.add_column("player", "roster", "TEXT NOT NULL DEFAULT 'senior'")
+	LeagueSaveSchema.add_column("player", "full_name", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("uefa_access_binding", "slot_kind", "TEXT NOT NULL DEFAULT 'place'")
 	LeagueSaveSchema.add_column("deal", "rationale", "TEXT NOT NULL DEFAULT '{}'")
 	LeagueSaveSchema.add_column("market_bid", "rationale", "TEXT NOT NULL DEFAULT '{}'")

@@ -59,6 +59,6 @@ static func club_item(club_id: String, rect: Rect2) -> Dictionary:
 static func toggle_item(bid_id: String, open: bool, wide: bool, rect: Rect2) -> Dictionary:
 	var label := "SCOUTING" if wide else "SCOUTING BREAKDOWN"
 	if open:
-		label = "HIDE" if wide else "HIDE SCOUTING BREAKDOWN"
+		label = "HIDE SCOUTING" if wide else "HIDE SCOUTING BREAKDOWN"
 	return {"id": "war:rationale:" + bid_id, "kind": "button", "primary": false,
 		"label": label, "rect": rect}

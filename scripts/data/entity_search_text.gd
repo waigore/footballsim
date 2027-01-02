@@ -59,44 +59,60 @@ static func parse(query: String) -> Dictionary:
 	return {"type": "", "text": text}
 
 
-static func band_of(query: String, name: String, short: String, abbr: String) -> int:
+static func band_of(query: String, name: String, short: String, abbr: String,
+		full_name: String = "") -> int:
 	var q := fold(collapse(query))
 	if q == "":
 		return BAND_NONE
 	var wide: Array = [fold(name), fold(short)]
-	if wide.has(q) or fold(abbr) == q:
+	var full := fold(full_name)
+	if wide.has(q) or fold(abbr) == q or full == q:
 		return BAND_EXACT
-	if str(wide[0]).begins_with(q) or str(wide[1]).begins_with(q):
+	if str(wide[0]).begins_with(q) or str(wide[1]).begins_with(q) or full.begins_with(q):
 		return BAND_PREFIX
 	if fold(abbr).begins_with(q):
 		return BAND_SHORT
-	for field in [wide[0], wide[1], fold(abbr)]:
+	for field in [wide[0], wide[1], fold(abbr), full]:
 		if str(field).find(q) >= 0:
 			return BAND_ANY
 	return BAND_NONE
 
 
-static func band_prefold(q: String, name: String, short: String, abbr: String) -> int:
+static func band_prefold(q: String, name: String, short: String, abbr: String,
+		full_name: String = "") -> int:
 	if q == "":
 		return BAND_NONE
-	if name == q or short == q or abbr == q:
+	if name == q or short == q or abbr == q or full_name == q:
 		return BAND_EXACT
-	if name.begins_with(q) or short.begins_with(q):
+	if name.begins_with(q) or short.begins_with(q) or full_name.begins_with(q):
 		return BAND_PREFIX
 	if abbr.begins_with(q):
 		return BAND_SHORT
-	if name.find(q) >= 0 or short.find(q) >= 0 or abbr.find(q) >= 0:
+	if name.find(q) >= 0 or short.find(q) >= 0 or abbr.find(q) >= 0 \
+			or full_name.find(q) >= 0:
 		return BAND_ANY
 	return BAND_NONE
 
 
 static func band_hay(q: String, hay: String, name: String, short: String,
-		abbr: String) -> int:
+		abbr: String, full_name: String = "") -> int:
 	if q == "":
 		return BAND_NONE
 	if hay.find(q) < 0:
 		return BAND_NONE
-	return band_prefold(q, name, short, abbr)
+	return band_prefold(q, name, short, abbr, full_name)
+
+
+static func field_band(q: String, field: String) -> int:
+	if q == "" or field == "":
+		return BAND_NONE
+	if field == q:
+		return BAND_EXACT
+	if field.begins_with(q):
+		return BAND_PREFIX
+	if field.find(q) >= 0:
+		return BAND_ANY
+	return BAND_NONE
 
 
 static func matches(haystacks: Array, query: String) -> bool:

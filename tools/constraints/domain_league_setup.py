@@ -43,11 +43,23 @@ FACE_COLUMNS = {"pace": "pac", "shooting": "sho", "passing": "pas",
 KEEPER_COLUMNS = {"div": "gk_div", "han": "gk_han", "kic": "gk_kic", "ref": "gk_ref",
                   "spd": "gk_spd"}
 LOCK_KEYS = {"lock", "locks", "locked", "lock_state"}
-POOL_ALIASES = {"TUR": "Turkey"}
+NAME_CAP = 32
+FULL_CAP = 64
+PROFILE_WESTERN = "western_single"
+PROFILE_HISPANIC = "hispanic_dual"
+PROFILE_LUSOPHONE = "lusophone"
+PROFILE_EAST_WESTERN = "east_asian_western_order"
+PROFILE_EAST_FAMILY = "east_asian_family_first"
+PROFILES = (PROFILE_WESTERN, PROFILE_HISPANIC, PROFILE_LUSOPHONE, PROFILE_EAST_WESTERN,
+            PROFILE_EAST_FAMILY)
+NATION_ALIASES = {"french guiana": "guyana", "comoros islands": "comoros",
+                  "turkey": "türkiye"}
 REFERENCE_DATE = (2026, 7, 1)
 _MIRROR_CACHE: dict = {}
 CLUB_FORMAT = "footballsim.custom_club"
 CLUB_VERSION = 2
+MAX_PLAYER_NAME = 32
+MAX_PLAYER_FULL_NAME = 64
 FINANCE_KEYS = ("cash", "revenue_base", "wage_budget", "reputation")
 AWAY_PATTERNS = ("solid", "halves", "stripes", "hoops", "sash")
 HEX_RE = re.compile(r"^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
@@ -817,6 +829,22 @@ def custom_club_problems(doc: object, stem: str) -> list[str]:
         if not isinstance(player, dict):
             problems.append(f"{tag}: {label} is not an object")
             continue
+        name = player.get("name")
+        if not isinstance(name, str):
+            problems.append(f"{tag}: {label}.name: must be text")
+        elif not name.strip():
+            problems.append(f"{tag}: {label}.name: must not be empty")
+        elif len(name.strip()) > MAX_PLAYER_NAME:
+            problems.append(f"{tag}: {label}.name: must be at most {MAX_PLAYER_NAME} characters")
+        if "full_name" in player:
+            full_name = player.get("full_name")
+            if not isinstance(full_name, str):
+                problems.append(f"{tag}: {label}.full_name: must be text")
+            elif not full_name.strip():
+                problems.append(f"{tag}: {label}.full_name: must not be empty")
+            elif len(full_name.strip()) > MAX_PLAYER_FULL_NAME:
+                problems.append(
+                    f"{tag}: {label}.full_name: must be at most {MAX_PLAYER_FULL_NAME} characters")
         number = player.get("number")
         if not whole_in(number, 1, 99) or int(number) in numbers:
             problems.append(f"{tag}: {label} shirt number {number} is invalid or repeated")
@@ -1405,6 +1433,9 @@ def mirror_nationalities() -> tuple[dict, dict]:
     if "nations" not in _MIRROR_CACHE:
         rows = json.loads(NATIONS_PATH.read_text(encoding="utf-8")).get("rows", [])
         by_name = {str(row.get("name", "")).lower(): row for row in rows if isinstance(row, dict)}
+        for alias, target in NATION_ALIASES.items():
+            if target in by_name:
+                by_name[alias] = by_name[target]
         by_code = {str(row.get("code", "")).lower(): row for row in rows
                    if isinstance(row, dict) and row.get("code")}
         _MIRROR_CACHE["nations"] = (by_name, by_code)
@@ -1425,13 +1456,211 @@ def mirror_known_nation(nationality: object) -> bool:
 
 def mirror_name_pool(nationality: str) -> dict:
     youth = mirror_youth()
-    if nationality in youth:
-        return youth[nationality]
-    code = str(mirror_nation_row(nationality).get("code", ""))
-    alias = POOL_ALIASES.get(code, "")
-    if alias and alias in youth:
-        return youth[alias]
+    if not youth:
+        return {}
+    key = str(nationality or "").strip()
+    if key in youth:
+        return youth[key]
+    lowered = key.lower()
+    for name, pool in youth.items():
+        if str(name).lower() == lowered:
+            return pool
+    display = str(mirror_nation_row(key).get("name", ""))
+    if display and display in youth:
+        return youth[display]
+    for code in (str(mirror_nation_row(key).get("code", "")), key.upper()):
+        if not code:
+            continue
+        for _name, pool in youth.items():
+            if isinstance(pool, dict) and code in [str(c) for c in pool.get("codes", [])]:
+                return pool
     return youth.get("Default", {})
+
+
+def mirror_profile_of(pool: dict) -> str:
+    value = str(pool.get("profile", ""))
+    return value if value in PROFILES else PROFILE_WESTERN
+
+
+def mirror_tidy(text: str) -> str:
+    return " ".join(str(text).strip().split())
+
+
+def _western_valid(name: str, full_name: str, firsts: set, lasts: set) -> bool:
+    for first in firsts:
+        lead = first + " "
+        if not full_name.startswith(lead):
+            continue
+        last = full_name[len(lead):]
+        if last in lasts and name == f"{first[:1]}. {last}":
+            return True
+    return False
+
+
+def _family_first_valid(name: str, full_name: str, firsts: set, lasts: set) -> bool:
+    for last in lasts:
+        lead = last + " "
+        if not full_name.startswith(lead):
+            continue
+        given = full_name[len(lead):]
+        if given in firsts and name == f"{last[:1]}. {given}":
+            return True
+    return False
+
+
+def _hispanic_valid(name: str, full_name: str, firsts: set, lasts: set,
+                    dual_share: float) -> bool:
+    for first in firsts:
+        lead = first + " "
+        if not full_name.startswith(lead):
+            continue
+        rest = full_name[len(lead):]
+        initial = first[:1]
+        if dual_share < 1.0 and rest in lasts and name == f"{initial}. {rest}":
+            return True
+        if dual_share <= 0.0:
+            continue
+        for paternal in lasts:
+            if not rest.startswith(paternal + " "):
+                continue
+            maternal = rest[len(paternal) + 1:]
+            if maternal in lasts and maternal != paternal \
+                    and name == f"{initial}. {paternal}":
+                return True
+    return False
+
+
+def _lusophone_valid(name: str, full_name: str, firsts: set, lasts: set, pool: dict) -> bool:
+    two_word_share = float(pool.get("two_word_share", 0.0))
+    for first in firsts:
+        lead = first + " "
+        if not full_name.startswith(lead):
+            continue
+        rest = full_name[len(lead):]
+        initial = first[:1]
+        for surname in lasts:
+            if not rest.startswith(surname + " "):
+                continue
+            second = rest[len(surname) + 1:]
+            if second not in lasts or second == surname:
+                continue
+            if name == f"{initial}. {second}":
+                return True
+            if two_word_share > 0.0 and name == f"{first} {second}":
+                return True
+    return False
+
+
+def _dual_surnames_valid(rest: str, lasts: set) -> bool:
+    for first in lasts:
+        if not rest.startswith(first + " "):
+            continue
+        second = rest[len(first) + 1:]
+        if second in lasts and second != first:
+            return True
+    return False
+
+
+def _mononym_surnames_valid(rest: str, lasts: set, profile: str, pool: dict) -> bool:
+    if profile == PROFILE_LUSOPHONE:
+        return _dual_surnames_valid(rest, lasts)
+    if profile == PROFILE_HISPANIC:
+        dual_share = float(pool.get("dual_share", 1.0))
+        if dual_share < 1.0 and rest in lasts:
+            return True
+        return dual_share > 0.0 and _dual_surnames_valid(rest, lasts)
+    if rest in lasts:
+        return True
+    return _dual_surnames_valid(rest, lasts)
+
+
+def _mononym_pair_valid(name: str, full_name: str, pool: dict, profile: str,
+                        firsts: set, lasts: set) -> bool:
+    if float(pool.get("mononym_share", 0.0)) <= 0.0:
+        return False
+    mononyms = pool.get("mononyms", [])
+    if not isinstance(mononyms, list):
+        return False
+    for raw in mononyms:
+        if not isinstance(raw, dict):
+            continue
+        if str(raw.get("name", "")) != name:
+            continue
+        first = str(raw.get("first", ""))
+        if not first or first not in firsts or not full_name.startswith(first + " "):
+            continue
+        if _mononym_surnames_valid(full_name[len(first) + 1:], lasts, profile, pool):
+            return True
+    return False
+
+
+def mirror_pair_valid_for_pool(name: str, full_name: str, nationality: str) -> bool:
+    name = str(name or "")
+    full_name = str(full_name or "")
+    if not name or not full_name:
+        return False
+    if name != mirror_tidy(name) or full_name != mirror_tidy(full_name):
+        return False
+    if len(name) > NAME_CAP or len(full_name) > FULL_CAP:
+        return False
+    pool = mirror_name_pool(nationality)
+    profile = mirror_profile_of(pool)
+    firsts = {str(value) for value in pool.get("first", []) or []}
+    lasts = {str(value) for value in pool.get("last", []) or []}
+    if not firsts or not lasts:
+        return False
+    if _mononym_pair_valid(name, full_name, pool, profile, firsts, lasts):
+        return True
+    if profile == PROFILE_EAST_FAMILY:
+        return _family_first_valid(name, full_name, firsts, lasts)
+    if profile == PROFILE_HISPANIC:
+        return _hispanic_valid(name, full_name, firsts, lasts,
+                               float(pool.get("dual_share", 1.0)))
+    if profile == PROFILE_LUSOPHONE:
+        return _lusophone_valid(name, full_name, firsts, lasts, pool)
+    return _western_valid(name, full_name, firsts, lasts)
+
+
+def mirror_space_size(nationality: str) -> int:
+    pool = mirror_name_pool(nationality)
+    firsts = pool.get("first", []) if isinstance(pool.get("first"), list) else []
+    lasts = pool.get("last", []) if isinstance(pool.get("last"), list) else []
+    if not firsts or not lasts:
+        return 0
+    first_count, last_count = len(firsts), len(lasts)
+    mononyms = pool.get("mononyms", []) if isinstance(pool.get("mononyms"), list) else []
+    mononym_count = len(mononyms) if float(pool.get("mononym_share", 0.0)) > 0.0 else 0
+    profile = mirror_profile_of(pool)
+    single = 0
+    dual = 0
+    if profile == PROFILE_LUSOPHONE:
+        dual = first_count * last_count * max(last_count - 1, 0)
+    elif profile == PROFILE_HISPANIC:
+        share = float(pool.get("dual_share", 1.0))
+        if share < 1.0:
+            single = first_count * last_count
+        if share > 0.0:
+            dual = first_count * last_count * max(last_count - 1, 0)
+    else:
+        single = first_count * last_count
+    extra = 0
+    if mononym_count > 0:
+        if profile == PROFILE_LUSOPHONE:
+            extra = mononym_count * last_count * max(last_count - 1, 0)
+        elif profile == PROFILE_HISPANIC:
+            share = float(pool.get("dual_share", 1.0))
+            if share < 1.0:
+                extra += mononym_count * last_count
+            if share > 0.0:
+                extra += mononym_count * last_count * max(last_count - 1, 0)
+        else:
+            extra = mononym_count * last_count
+    return max(single + dual + extra, 1)
+
+
+def mirror_resolved_full(player: dict) -> str:
+    full = str(player.get("full_name", ""))
+    return full if full else str(player.get("name", ""))
 
 
 def mirror_half_up(value: float) -> int:
@@ -1513,29 +1742,22 @@ def mirror_has_lock_keys(value: object) -> bool:
     return False
 
 
-def mirror_pool_name(text: str, initials: set, lasts: set) -> bool:
-    if len(text) < 4 or text[1:3] != ". ":
-        return False
-    return text[0] in initials and text[3:] in lasts
-
-
-def mirror_name_problems(name: str, nationality: str, taken: dict, avoid: str) -> list[str]:
-    pool = mirror_name_pool(nationality)
-    initials = {str(first)[:1] for first in pool.get("first", ["Alex"])}
-    lasts = {str(last) for last in pool.get("last", ["Novak"])}
-    if not mirror_pool_name(name, initials, lasts):
-        return ["name is not from the effective nation's pool"]
-    total = len(initials) * len(lasts)
-    used = {str(other) for other in taken if mirror_pool_name(str(other), initials, lasts)}
-    if len(used) < total and taken.get(name):
-        return ["name duplicates another squad player while a free pool name exists"]
-    if avoid and name == avoid and len(used) < total:
-        free = total - len(used)
-        if mirror_pool_name(avoid, initials, lasts) and not taken.get(avoid):
-            free -= 1
-        if free > 0:
-            return ["name kept the current name while a free different name exists"]
-    return []
+def mirror_name_problems(name: str, full_name: str, nationality: str,
+                         taken: dict, avoid: dict) -> list[str]:
+    if not mirror_pair_valid_for_pool(name, full_name, nationality):
+        return ["name or full name is not from the effective nation's pool"]
+    problems: list[str] = []
+    free_space = mirror_space_size(nationality)
+    key_name = name.strip().lower()
+    key_full = full_name.strip().lower()
+    if (taken.get(key_name) or taken.get(key_full)) and len(taken) < free_space:
+        problems.append("name duplicates another squad player while a free pool name exists")
+    avoid_name = str(avoid.get("name", "")).strip().lower()
+    avoid_full = str(avoid.get("full_name", "")).strip().lower()
+    if avoid_name and key_name == avoid_name and key_full == avoid_full \
+            and len(taken) < free_space:
+        problems.append("name kept the current name while a free different name exists")
+    return problems
 
 
 def mirror_height_band(role: str) -> tuple[int, int]:
@@ -1568,6 +1790,12 @@ def mirror_player_detail(player: dict) -> list[str]:
         problems.append("date of birth is not synced to age on the reference date")
     if not mirror_known_nation(player.get("nationality", "")):
         problems.append("nationality is not known")
+    name = str(player.get("name", ""))
+    if not name or name != mirror_tidy(name) or len(name) > NAME_CAP:
+        problems.append("name is empty, untidy or too long")
+    full_name = str(player.get("full_name", ""))
+    if not full_name or full_name != mirror_tidy(full_name) or len(full_name) > FULL_CAP:
+        problems.append("full name is empty, untidy or too long")
     height = player.get("height")
     if not whole_in(height, 160, 210):
         problems.append("height is outside 160 to 210")
@@ -1610,7 +1838,7 @@ def mirror_squad_problems(squad: list) -> list[str]:
 
 def mirror_sub_only_problems(before: dict, after: dict) -> list[str]:
     problems: list[str] = []
-    for field in ("id", "name", "role", "nationality", "date_of_birth", "pos"):
+    for field in ("id", "name", "full_name", "role", "nationality", "date_of_birth", "pos"):
         if str(before.get(field, "")) != str(after.get(field, "")):
             problems.append(f"sub-stats-only mode changed {field}")
     for field in ("number", "age", "height"):
@@ -1643,6 +1871,9 @@ def mirror_lock_problems(before: dict, after: dict, locks: dict, kind: str) -> l
     for field in ("name", "role", "nationality"):
         if mirror_lock(locks, field) and str(before.get(field, "")) != str(after.get(field, "")):
             problems.append(f"locked {field} changed")
+    if mirror_lock(locks, "name") \
+            and mirror_resolved_full(before) != str(after.get("full_name", "")):
+        problems.append("locked name changed the full name")
     for field in ("number", "age", "height"):
         if mirror_lock(locks, field) and int(before.get(field, -1)) != int(after.get(field, -2)):
             problems.append(f"locked {field} changed")
@@ -1725,9 +1956,16 @@ def mirror_coupling_problems(kind: str, club: dict, before: dict, after: dict,
     if shirt_unlocked and int(after.get("number", 0)) == int(before.get("number", -1)):
         problems.append("unlocked shirt number did not change")
     if name_unlocked:
-        taken = {str(row.get("name", "")): True for row in others}
-        avoid = "" if kind == "generate" else str(before.get("name", ""))
+        taken: dict = {}
+        for row in others:
+            taken[str(row.get("name", "")).strip().lower()] = True
+            taken[mirror_resolved_full(row).strip().lower()] = True
+        avoid: dict = {}
+        if kind != "generate":
+            avoid["name"] = str(before.get("name", ""))
+            avoid["full_name"] = mirror_resolved_full(before)
         problems.extend(mirror_name_problems(str(after.get("name", "")),
+                                             str(after.get("full_name", "")),
                                              str(after.get("nationality", "")), taken, avoid))
     if kind != "generate" and str(after.get("id", "")) != str(before.get("id", "")):
         problems.append("the player id changed")

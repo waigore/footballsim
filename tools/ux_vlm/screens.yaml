@@ -529,6 +529,8 @@ screens:
   - scripts/ui/stats_board_rows.gd
   - scripts/ui/league_stats_view.gd
   - scripts/ui/league_stats_actions.gd
+  - scripts/ui/league_stats_bar.gd
+  - scripts/ui/league_stats_overview_layout.gd
   - scripts/ui/league_stats_pager.gd
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd

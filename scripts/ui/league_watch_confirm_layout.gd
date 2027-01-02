@@ -7,11 +7,7 @@ const PAD_TOP := LeagueWatchConfirmView.PAD_TOP
 const PAD_BOTTOM := LeagueWatchConfirmView.PAD_BOTTOM
 const ACCENT_H := LeagueWatchConfirmView.ACCENT_H
 const GAP := LeagueWatchConfirmView.GAP
-const ROW_H := LeagueWatchConfirmView.ROW_H
 const ROW_GAP := LeagueWatchConfirmView.ROW_GAP
-const DOOR_H := LeagueWatchConfirmView.DOOR_H
-const TITLE_H := LeagueWatchConfirmView.TITLE_H
-const BODY_H := LeagueWatchConfirmView.BODY_H
 const TITLE_SIZE := LeagueWatchConfirmView.TITLE_SIZE
 const BODY_SIZE := LeagueWatchConfirmView.BODY_SIZE
 const OPTION_MAX := LeagueWatchConfirmView.OPTION_MAX
@@ -94,12 +90,14 @@ func _sync_focus() -> void:
 	_no.set_hover(_hover == "watch:cancel")
 
 
+func _touch() -> bool:
+	return _screen != null and bool(_screen.touch)
+
+
 func _settle() -> void:
 	if _screen == null:
 		return
 	_vp = _screen.design_vp()
-	_ok.custom_minimum_size = Vector2(0.0, DOOR_H)
-	_no.custom_minimum_size = Vector2(0.0, DOOR_H)
 	_fit(minf(WIDE, maxf(_vp.x - 2.0 * EDGE, 1.0)))
 	size = _vp
 	position = Vector2.ZERO
@@ -112,17 +110,22 @@ func _settle() -> void:
 
 func _fit(wide: float) -> void:
 	var inner: float = maxf(wide - 2.0 * EDGE, 1.0)
-	var title_h: float = maxf(TITLE_H,
-		LeagueWatchConfirmView.text_height(_title_label.text, TITLE_SIZE, inner))
-	var body_h: float = maxf(BODY_H,
-		LeagueWatchConfirmView.text_height(_body_label.text, BODY_SIZE, inner))
+	var touch := _touch()
+	var row_h := LeagueWatchConfirmView.row_height(touch)
+	var door_h := LeagueWatchConfirmView.door_height(touch)
+	var title_h := LeagueWatchConfirmView.title_height(_title_label.text, inner)
+	var body_h := LeagueWatchConfirmView.body_height(_body_label.text, inner)
 	_title_label.custom_minimum_size = Vector2(inner, title_h)
 	_body_label.custom_minimum_size = Vector2(inner, body_h)
 	_title_label.size.x = inner
 	_body_label.size.x = inner
+	for raw in _options:
+		(raw as TickButton).custom_minimum_size = Vector2(0.0, row_h)
+	_ok.custom_minimum_size = Vector2(0.0, door_h)
+	_no.custom_minimum_size = Vector2(0.0, door_h)
 	var count := _option_ids().size()
-	var height: float = ACCENT_H + PAD_TOP + PAD_BOTTOM + title_h + body_h + DOOR_H \
-		+ float(count) * ROW_H + float(maxi(count - 1, 0)) * ROW_GAP + float(3 * GAP)
+	var height: float = ACCENT_H + PAD_TOP + PAD_BOTTOM + title_h + body_h + door_h \
+		+ float(count) * row_h + float(maxi(count - 1, 0)) * ROW_GAP + float(3 * GAP)
 	_panel.custom_minimum_size = Vector2(wide, height)
 	_title_label.update_minimum_size()
 	_body_label.update_minimum_size()

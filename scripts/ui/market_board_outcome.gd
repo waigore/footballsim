@@ -95,20 +95,16 @@ static func _paint_metrics(panel: Panel, item: Dictionary, metrics: Rect2,
 	if not sold:
 		return
 	var metrics_font: Font = UiTypography.font(MarketBoardLayout.METRICS_SIZE)
-	var metrics_baseline: float = metrics.position.y \
-		+ ChromeRhythm.row_baseline(metrics.size.y, metrics_font,
-			MarketBoardLayout.METRICS_SIZE)
+	var bases := ChromeRhythm.stack_baselines(metrics.size.y, 0.0, metrics_font,
+		MarketBoardLayout.METRICS_SIZE, MarketBoardLayout.METRICS_SIZE,
+		MarketBoardLayout.OUTCOME_GAP)
 	WikiText.style(band, MarketBoardLayout.METRICS_SIZE, true, UiTheme.color(&"text"))
-	var delta_w := 0.0
-	if delta_text != "":
-		delta_w = UiChrome.text_width(metrics_font, delta_text,
-			MarketBoardLayout.METRICS_SIZE) + ChromeRhythm.CLEAR
-	var band_room := maxf(metrics.size.x - delta_w, 0.0)
 	WikiText.fill(band, ChromeRhythm.fit(metrics_text, metrics_font,
-		MarketBoardLayout.METRICS_SIZE, band_room),
-		Vector2(metrics.position.x, metrics_baseline), band_room)
+		MarketBoardLayout.METRICS_SIZE, metrics.size.x),
+		Vector2(metrics.position.x, metrics.position.y + float(bases[0])), metrics.size.x)
 	WikiText.style(delta, MarketBoardLayout.METRICS_SIZE, true, UiTheme.color(&"gold"))
-	WikiText.right(delta, delta_text, metrics.end.x, metrics_baseline)
+	WikiText.fill(delta, delta_text,
+		Vector2(metrics.position.x, metrics.position.y + float(bases[1])), metrics.size.x)
 
 
 static func _paint_body(panel: Panel, rect: Rect2, item: Dictionary, sold: bool) -> void:
