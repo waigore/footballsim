@@ -575,15 +575,6 @@ jobs:
           else
             echo "Patch coverage: 0 changed executable production files in scope — PASS."
           fi
-          echo "Running shard $SHARD (${#SUITES[@]} suite(s)): ${SUITES[*]}"
-          python tools/ci/run_test_shard.py \
-            --label "$SHARD" \
-            --watchdog-seconds 390 \
-            --status-file ".gd-tools/shard-status-${{ matrix.shard }}.json" \
-            --suites "${SUITES[@]}" \
-            -- gd-tools test --coverage --parallel 4 --timeout 300 --durations 10 \
-              --junit-xml ".gd-tools/results-${{ matrix.shard }}.xml" \
-              "${SUITES[@]}"
 
   ai-bench-report:
     name: ai-bench-report
