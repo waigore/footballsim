@@ -38,10 +38,6 @@ static func row_h() -> float:
 	return ChromeRhythm.pitch(ROW, UiTheme.medium(), ROW_ROLE, 0.0)
 
 
-static func out_head_baseline() -> float:
-	return 2.0
-
-
 static func out_row_baseline() -> float:
 	return row_h() + 6.0
 
@@ -93,12 +89,8 @@ static func news_stacked(rect: Rect2, title: String) -> bool:
 	return rect.end.x - body_x - NEWS_PAD_X < NEWS_STACK_MIN
 
 
-static func news_stacked_width(rect_w: float, title: String) -> bool:
-	return rect_w - NEWS_PAD_X * 3.0 - news_title_w(title) < NEWS_STACK_MIN
-
-
 static func news_body_room(rect_w: float, title: String) -> float:
-	if news_stacked_width(rect_w, title):
+	if rect_w - NEWS_PAD_X * 3.0 - news_title_w(title) < NEWS_STACK_MIN:
 		return maxf(rect_w - NEWS_PAD_X * 2.0, 0.0)
 	return maxf(rect_w - NEWS_PAD_X * 3.0 - news_title_w(title), 0.0)
 
@@ -112,7 +104,7 @@ static func news_lines(rect_w: float, title: String, body: String) -> Array:
 
 static func news_height(rect_w: float, title: String, body := "") -> float:
 	var width := maxf(rect_w, 0.0)
-	var stacked := news_stacked_width(width, title)
+	var stacked := width - NEWS_PAD_X * 3.0 - news_title_w(title) < NEWS_STACK_MIN
 	var count: int = clampi(news_lines(width, title, body).size(), NEWS_LINES_MIN,
 		NEWS_LINES_MAX)
 	var h := NEWS_PAD_Y * 2.0 + maxf(news_title_box(), news_line_box() * float(count))

@@ -106,7 +106,6 @@ jobs:
               - 'tools/constraints/**'
               - 'tools/arch/**'
               - 'tools/ui/make.py'
-              - 'data/typography_allowlist.json'
               - '.github/workflows/**'
             seed:
               - 'tools/seed/**'

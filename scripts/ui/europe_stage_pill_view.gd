@@ -35,6 +35,6 @@ static func _paint(panel: Panel, rect: Rect2, item: Dictionary, fill: Color,
 	var asc: float = font.get_ascent(fsize) if font != null else float(fsize)
 	var desc: float = font.get_descent(fsize) if font != null else float(fsize) * 0.2
 	var high := maxf(rect.size.y - desc, asc)
-	var base := clampf(rect.size.y * 0.5 + EuropeChromeParts.RISE, asc, high)
+	var base := clampf(rect.size.y * 0.5 + (asc - desc) * 0.5, asc, high)
 	WikiText.center(label, str(item.get("label", "")), rect.size.x * 0.5, base)
 	panel.visible = true

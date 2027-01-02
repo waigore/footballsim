@@ -32,7 +32,7 @@ func _ready() -> void:
 
 
 func _glyph(node_name: String, glyph: String) -> Label:
-	var label := WikiText.label(self, node_name, ChromeDensity.read_size(14), true,
+	var label := WikiText.label(self, node_name, &"lead", true,
 		UiTheme.color(&"gold"))
 	label.text = glyph
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

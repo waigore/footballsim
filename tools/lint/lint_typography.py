@@ -3,26 +3,22 @@
 
 Enforces one closed set of 11 named typography roles served through
 `UiTypography`. UI scripts and scenes may not declare raw numeric font sizes,
-bypass the canonical API, or name a role outside the closed set. A temporary
-shrink-only allowlist records the pre-migration violations; every migrated file
-must drop to zero before its entry is deleted.
+bypass the canonical API, or name a role outside the closed set. There is no
+allowlist: every UI file must pass with zero violations, and the only
+exclusions are the closed art and painter exemptions below.
 
 Usage:
     python tools/lint/lint_typography.py
     python tools/lint/lint_typography.py --base origin/main
     python tools/lint/lint_typography.py --self-test
-    python tools/lint/lint_typography.py --generate-allowlist
 """
 
 from __future__ import annotations
 
 import argparse
-import io
-import json
 import re
 import subprocess
 import sys
-import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -40,7 +36,6 @@ BOLD_FONT = "BarlowCondensed-SemiBold"
 MED_FONT = "BarlowCondensed-Medium"
 
 THEME_REL = "ui/themes/footballsim.tres"
-ALLOWLIST_REL = "data/typography_allowlist.json"
 SCREENS_YAML = "tools/ux_vlm/screens.yaml"
 GD_SCOPE_PREFIXES = ("scripts/ui/", "scripts/debug/", "ui/")
 SCENE_SCOPE_PREFIXES = ("scenes/", "ui/")
@@ -459,90 +454,6 @@ def check_theme(text: str) -> list[str]:
     return fails
 
 
-def validate_allowlist(data: object) -> list[str]:
-    if not isinstance(data, dict):
-        return ["allowlist is not a JSON object"]
-    fails: list[str] = []
-    for key in data:
-        if key not in {"version", "entries", "runtime_screens"}:
-            fails.append(f"unknown top-level key {key!r}")
-    if data.get("version") != 1:
-        fails.append("version is not 1")
-    entries = data.get("entries")
-    if not isinstance(entries, dict):
-        fails.append("entries must be an object")
-        entries = {}
-    runtime = data.get("runtime_screens", [])
-    if not isinstance(runtime, list):
-        fails.append("runtime_screens must be a list")
-    for path, counts in entries.items():
-        if not isinstance(counts, dict):
-            fails.append(f"{path}: counts must be an object")
-            continue
-        for key in counts:
-            if key not in RULE_KEYS:
-                fails.append(f"{path}: unknown key {key!r}")
-        for key in RULE_KEYS:
-            if key not in counts:
-                fails.append(f"{path}: missing key {key!r}")
-            elif not isinstance(counts[key], int) or isinstance(counts[key], bool) \
-                    or counts[key] < 0:
-                fails.append(f"{path}: {key} must be a non-negative int")
-    return fails
-
-
-def check_tree(tree_counts: dict[str, dict[str, int]], allowlist: object,
-               valid_paths: set[str], base_allowlist: object | None = None) -> list[str]:
-    fails = validate_allowlist(allowlist)
-    if base_allowlist is not None:
-        fails.extend(f"base allowlist: {f}" for f in validate_allowlist(base_allowlist))
-    if not isinstance(allowlist, dict):
-        return fails
-    entries = allowlist.get("entries") if isinstance(allowlist.get("entries"), dict) else {}
-    for path, counts in entries.items():
-        if path not in valid_paths:
-            fails.append(f"{path}: allowlist names a missing or out-of-scope file")
-            continue
-        if isinstance(counts, dict) and all(counts.get(k, 0) == 0 for k in RULE_KEYS):
-            fails.append(f"{path}: stale all-zero allowlist entry — delete it")
-    for path, counts in tree_counts.items():
-        if not any(counts.get(k, 0) > 0 for k in RULE_KEYS):
-            continue
-        if path not in entries:
-            summary = ", ".join(f"{k}={counts.get(k, 0)}" for k in RULE_KEYS if counts.get(k, 0))
-            fails.append(f"{path}: typography violation outside the allowlist ({summary})")
-            continue
-        allowed_counts = entries[path] if isinstance(entries[path], dict) else {}
-        for key in RULE_KEYS:
-            if counts.get(key, 0) > allowed_counts.get(key, 0):
-                fails.append(
-                    f"{path}: {key} count {counts.get(key, 0)} exceeds allowlist "
-                    f"{allowed_counts.get(key, 0)}"
-                )
-    if isinstance(base_allowlist, dict):
-        base_entries = base_allowlist.get("entries")
-        base_entries = base_entries if isinstance(base_entries, dict) else {}
-        for path, counts in entries.items():
-            if path not in base_entries:
-                fails.append(f"{path}: allowlist entry is new relative to the base ref")
-                continue
-            base_counts = base_entries[path] if isinstance(base_entries[path], dict) else {}
-            for key in RULE_KEYS:
-                here = counts.get(key, 0) if isinstance(counts, dict) else 0
-                if here > base_counts.get(key, 0):
-                    fails.append(
-                        f"{path}: allowlist {key} grew from {base_counts.get(key, 0)} "
-                        f"to {here} relative to the base ref"
-                    )
-        base_runtime = base_allowlist.get("runtime_screens")
-        here_runtime = allowlist.get("runtime_screens")
-        if isinstance(base_runtime, list) and isinstance(here_runtime, list):
-            grew = sorted(set(here_runtime) - set(base_runtime))
-            if grew:
-                fails.append(f"runtime_screens grew relative to the base ref: {', '.join(map(str, grew))}")
-    return fails
-
-
 def iter_scope_files() -> list[str]:
     paths: list[str] = []
     for prefix in GD_SCOPE_PREFIXES:
@@ -572,39 +483,13 @@ def in_scope_path(rel: str) -> bool:
     return False
 
 
-def base_tree_counts(base_ref: str) -> dict[str, dict[str, int]] | None:
-    roots = sorted(set(GD_SCOPE_PREFIXES + SCENE_SCOPE_PREFIXES + (THEME_REL,)))
-    try:
-        archive = subprocess.check_output(
-            ["git", "archive", base_ref, "--", *roots],
-            cwd=ROOT, stderr=subprocess.DEVNULL, timeout=60,
-        )
-        files: dict[str, str] = {}
-        with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as tar:
-            for member in tar.getmembers():
-                if not member.isfile() or not in_scope_path(member.name):
-                    continue
-                handle = tar.extractfile(member)
-                if handle is not None:
-                    files[member.name] = handle.read().decode("utf-8", errors="replace")
-    except (OSError, subprocess.SubprocessError, tarfile.TarError):
-        return None
-    if not files:
-        return None
-    counts, _theme_fails = scan_files(files)
-    return counts
-
-
-def effective_base_allowlist(base_ref: str) -> object:
-    base = base_allowlist(base_ref)
-    if not isinstance(base, dict) or "entries" not in base:
-        return base
-    scanned = base_tree_counts(base_ref)
-    if scanned is None:
-        return base
-    effective = dict(base)
-    effective["entries"] = {path: dict(counts) for path, counts in scanned.items()}
-    return effective
+def check_tree(tree_counts: dict[str, dict[str, int]]) -> list[str]:
+    fails: list[str] = []
+    for path, counts in sorted(tree_counts.items()):
+        summary = ", ".join(f"{k}={counts.get(k, 0)}" for k in RULE_KEYS if counts.get(k, 0))
+        if summary:
+            fails.append(f"{path}: typography violation ({summary})")
+    return fails
 
 
 def scan_files(files: dict[str, str]) -> tuple[dict[str, dict[str, int]], list[str]]:
@@ -626,18 +511,6 @@ def scan_files(files: dict[str, str]) -> tuple[dict[str, dict[str, int]], list[s
     return counts, theme_fails
 
 
-def load_screen_ids() -> list[str]:
-    path = ROOT / SCREENS_YAML
-    ids: list[str] = []
-    if not path.is_file():
-        return ids
-    for line in path.read_text(encoding="utf-8").splitlines():
-        m = re.match(r"^-\s+id:\s*(\S+)\s*$", line)
-        if m and m.group(1) not in ids:
-            ids.append(m.group(1))
-    return sorted(ids)
-
-
 def read_tree() -> dict[str, str]:
     files: dict[str, str] = {}
     for rel in iter_scope_files():
@@ -645,57 +518,6 @@ def read_tree() -> dict[str, str]:
         if path.is_file():
             files[rel] = path.read_text(encoding="utf-8")
     return files
-
-
-def load_allowlist_file(path: Path) -> object:
-    text = path.read_text(encoding="utf-8")
-    return json.loads(text)
-
-
-def base_allowlist(base_ref: str) -> object | None:
-    try:
-        out = subprocess.check_output(
-            ["git", "show", f"{base_ref}:{ALLOWLIST_REL}"],
-            cwd=ROOT, text=True, stderr=subprocess.DEVNULL,
-        )
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        return None
-    try:
-        return json.loads(out)
-    except json.JSONDecodeError as error:
-        return {"error": str(error)}
-
-
-def format_allowlist(entries: dict[str, dict[str, int]], runtime_screens: list[str]) -> str:
-    lines = ["{", '  "version": 1,', '  "entries": {']
-    keys = sorted(entries)
-    for idx, rel in enumerate(keys):
-        c = entries[rel]
-        tail = "," if idx < len(keys) - 1 else ""
-        lines.append(
-            f'    "{rel}": {{"raw_size": {c["raw_size"]}, "bypass": {c["bypass"]}, '
-            f'"unknown_role": {c["unknown_role"]}, "scene_size": {c["scene_size"]}}}{tail}'
-        )
-    lines.append("  },")
-    runtime = json.dumps(runtime_screens)
-    lines.append(f'  "runtime_screens": {runtime}')
-    lines.append("}")
-    return "\n".join(lines) + "\n"
-
-
-def generate_allowlist() -> int:
-    target = ROOT / ALLOWLIST_REL
-    if target.exists():
-        print(f"{ALLOWLIST_REL} already exists; refusing to overwrite", file=sys.stderr)
-        return 1
-    files = read_tree()
-    counts, _theme_fails = scan_files(files)
-    entries = {path: dict(c) for path, c in counts.items()}
-    text = format_allowlist(entries, load_screen_ids())
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(text, encoding="utf-8")
-    print(f"wrote {ALLOWLIST_REL} ({len(entries)} entries)")
-    return 0
 
 
 def self_test() -> int:
@@ -804,36 +626,8 @@ def self_test() -> int:
 
     c1 = {"raw_size": 1, "bypass": 0, "unknown_role": 0, "scene_size": 0}
     tree = {"scripts/ui/a.gd": dict(c1)}
-    valid = {"scripts/ui/a.gd", "scripts/ui/b.gd", "scripts/ui/c.gd"}
-    allow = {"version": 1, "entries": {"scripts/ui/a.gd": dict(c1)}, "runtime_screens": ["x"]}
-    expect("valid allowlist rejected", not check_tree(tree, allow, valid))
-    expect("new violation not caught", bool(check_tree({"scripts/ui/b.gd": dict(c1)}, allow, valid)))
-    over = {"version": 1, "entries": {"scripts/ui/a.gd": {"raw_size": 0, "bypass": 0, "unknown_role": 0, "scene_size": 0}}, "runtime_screens": ["x"]}
-    expect("exceeded count not caught", bool(check_tree(tree, over, valid)))
-    stale = {"version": 1, "entries": {"scripts/ui/a.gd": dict(c1), "scripts/ui/c.gd": {"raw_size": 0, "bypass": 0, "unknown_role": 0, "scene_size": 0}}, "runtime_screens": ["x"]}
-    expect("stale all-zero entry not caught", bool(check_tree(tree, stale, valid)))
-    missing = {"version": 1, "entries": {"scripts/ui/zz.gd": dict(c1)}, "runtime_screens": ["x"]}
-    expect("missing file entry not caught", bool(check_tree(tree, missing, valid)))
-    bad_key = {"version": 1, "entries": {"scripts/ui/a.gd": {"raw_size": 1, "bypass": 0, "unknown_role": 0, "scene_size": 0, "oops": 1}}}
-    expect("unknown key not caught", bool(validate_allowlist(bad_key)))
-    expect("bad version not caught", bool(validate_allowlist({"version": 2, "entries": {}, "runtime_screens": []})))
-    base = {"version": 1, "entries": {"scripts/ui/a.gd": dict(c1)}, "runtime_screens": ["x", "y"]}
-    raised_tree = {"scripts/ui/a.gd": {"raw_size": 2, "bypass": 0, "unknown_role": 0, "scene_size": 0}}
-    raised_allow = {"version": 1, "entries": {"scripts/ui/a.gd": {"raw_size": 2, "bypass": 0, "unknown_role": 0, "scene_size": 0}}, "runtime_screens": ["x"]}
-    expect("base-ref raise not caught", bool(check_tree(raised_tree, raised_allow, valid, base)))
-    new_allow = {"version": 1, "entries": {"scripts/ui/a.gd": dict(c1), "scripts/ui/b.gd": dict(c1)}, "runtime_screens": ["x"]}
-    expect("base-ref new entry not caught", bool(check_tree(tree, new_allow, valid, base)))
-    grow_runtime = {"version": 1, "entries": {"scripts/ui/a.gd": dict(c1)}, "runtime_screens": ["x", "z"]}
-    expect("base-ref runtime_screens growth not caught", bool(check_tree(tree, grow_runtime, valid, base)))
-    shrink = {"version": 1, "entries": {"scripts/ui/a.gd": dict(c1)}, "runtime_screens": ["x"]}
-    expect("base-ref shrink rejected", not check_tree(tree, shrink, valid, base))
-    formatted = format_allowlist({"scripts/ui/a.gd": dict(c1)}, ["x"])
-    try:
-        parsed = json.loads(formatted)
-        ok = validate_allowlist(parsed) == []
-    except json.JSONDecodeError:
-        ok = False
-    expect("generated allowlist invalid", ok)
+    expect("clean tree rejected", not check_tree({}))
+    expect("violation not caught", bool(check_tree(tree)))
 
     base_counts = dict(c1)
     head_counts = dict(c1)
@@ -848,7 +642,7 @@ def self_test() -> int:
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
-    print("self-test: typography rules, allowlist growth, theme and art exemptions proven")
+    print("self-test: typography rules, diff-local regressions, theme and art exemptions proven")
     return 0
 
 
@@ -917,12 +711,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", default="", help="Git ref for diff-local PR comparison.")
     parser.add_argument("--self-test", action="store_true")
-    parser.add_argument("--generate-allowlist", action="store_true")
     args = parser.parse_args(argv)
     if args.self_test:
         return self_test()
-    if args.generate_allowlist:
-        return generate_allowlist()
 
     if args.base:
         changed, added = _git_changed_paths(args.base)
@@ -939,25 +730,6 @@ def main(argv: list[str] | None = None) -> int:
                 base_files[rel] = prev
         base_counts, _ = scan_files(base_files)
         fails.extend(check_diff_local(head_counts, base_counts))
-        if ALLOWLIST_REL in changed and (ROOT / ALLOWLIST_REL).is_file():
-            try:
-                allow = load_allowlist_file(ROOT / ALLOWLIST_REL)
-                fails.extend(validate_allowlist(allow))
-                base_al = base_allowlist(args.base)
-                if isinstance(allow, dict) and isinstance(base_al, dict):
-                    a_entries = allow.get("entries") or {}
-                    b_entries = base_al.get("entries") or {}
-                    for path, counts in sorted(a_entries.items()):
-                        if path not in changed or not isinstance(counts, dict):
-                            continue
-                        prev_c = b_entries.get(path) if isinstance(b_entries.get(path), dict) else {}
-                        for key in RULE_KEYS:
-                            if counts.get(key, 0) > prev_c.get(key, 0):
-                                fails.append(
-                                    f"{ALLOWLIST_REL}: {path} {key} grew from {prev_c.get(key, 0)} to {counts.get(key, 0)}"
-                                )
-            except json.JSONDecodeError as error:
-                fails.append(f"{ALLOWLIST_REL}: invalid JSON ({error})")
         if fails:
             print("typography lint failures (diff-local):", file=sys.stderr)
             for line in fails:
@@ -971,15 +743,7 @@ def main(argv: list[str] | None = None) -> int:
     files = read_tree()
     counts, theme_fails = scan_files(files)
     fails = [f"{THEME_REL}: {line}" for line in theme_fails]
-    allow_path = ROOT / ALLOWLIST_REL
-    if allow_path.is_file():
-        try:
-            allow = load_allowlist_file(allow_path)
-        except json.JSONDecodeError as error:
-            allow = {"error": str(error)}
-    else:
-        allow = {"version": 1, "entries": {}, "runtime_screens": []}
-    fails.extend(check_tree(counts, allow, set(files.keys()), None))
+    fails.extend(check_tree(counts))
     if fails:
         print("typography lint failures:", file=sys.stderr)
         for line in fails:
@@ -987,8 +751,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Use UiTypography roles; see docs/requirements.md REQ-P1-07 and the wiki UX page.",
               file=sys.stderr)
         return 1
-    total = sum(sum(c.values()) for c in counts.values())
-    print(f"typography: OK ({len(counts)} allowlisted file(s), {total} outstanding violation(s))")
+    print(f"typography: OK ({len(files)} UI file(s), zero violations)")
     return 0
 
 

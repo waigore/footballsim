@@ -92,7 +92,7 @@ func _clubs_grid(items: Array, lane: SheetLane, clubs: Array, view: Dictionary,
 	var xs: Array = grid["xs"]
 	var cell_w := float(grid["cell_w"])
 	var usable := float(grid["usable_w"])
-	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
+	var chip_h: float = UiChrome.tap_h(ChipPill.height(CHIP_H), touch)
 	var y := lane.y
 	var row_top := y
 	var col := 0
@@ -142,7 +142,7 @@ func _alerts_panel(items: Array, cid: String, y: float, usable: float, touch: bo
 			"checked": LeagueInterestAlerts.has(mask, int(category["bit"])),
 			"rect": Rect2(24.0, y, usable, tick_h)})
 		y += tick_h + 4.0
-	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
+	var chip_h: float = UiChrome.tap_h(ChipPill.height(CHIP_H), touch)
 	items.append({"id": "interest:alertreset:" + cid, "kind": "chip",
 		"label": "RESET DEFAULTS", "rect": Rect2(24.0, y, usable, chip_h)})
 	return y + chip_h + 6.0

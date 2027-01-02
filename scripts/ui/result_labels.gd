@@ -16,8 +16,10 @@ static func label(node_name: String, px: Variant, bold: bool, ink: Color) -> Lab
 
 
 static func place(label: Label, baseline: Vector2, px: Variant, width: float = 0.0) -> void:
-	var resolved: int = UiTypography.size(StringName(px)) if (px is StringName or px is String) else int(px)
-	label.add_theme_font_size_override("font_size", resolved)
+	if px is StringName or px is String:
+		UiTypography.apply(label, StringName(px))
+	else:
+		label.add_theme_font_size_override("font_size", UiTypography.resolve(int(px)))
 	WikiText.place(label, baseline, maxf(width, 0.0))
 
 
@@ -26,9 +28,11 @@ static func place_right(label: Label, end: Vector2, px: Variant) -> void:
 
 
 static func set_kind(label: Label, px: Variant, font: Font) -> void:
+	if px is StringName or px is String:
+		UiTypography.apply(label, StringName(px))
+	else:
+		label.add_theme_font_size_override("font_size", UiTypography.resolve(int(px)))
 	label.add_theme_font_override("font", font)
-	var resolved: int = UiTypography.size(StringName(px)) if (px is StringName or px is String) else int(px)
-	label.add_theme_font_size_override("font_size", resolved)
 
 
 static func fitted(name: String, font: Font, px: Variant, room: float) -> String:

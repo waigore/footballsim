@@ -10,6 +10,11 @@ const HEAD_H := 24.0
 const CHIP_H := 28.0
 const STEP_W := 44.0
 
+
+static func chip_h(touch: bool) -> float:
+	return UiChrome.tap_h(maxf(CHIP_H,
+		ceilf(ChromeRhythm.box_h(UiTheme.bold(), RulesBoard.CHIP_SIZE)) + 8.0), touch)
+
 var hints := DateHints.new()
 var board := RulesBoard.new()
 var names := InterestNames.new()
@@ -238,7 +243,7 @@ func _what_if(items: Array, view_data: Dictionary, width: float, y: float,
 		label = "AS IT STANDS · FOCUS %s" % LeagueUefa.club_name(focus)
 	items.append(_caption(label, 24.0, width, y))
 	y += RulesBoard.caption_pitch(CAPTION_H)
-	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
+	var chip_h: float = chip_h(touch)
 	var rows: Array = (view_data.get("projected", {}) as Dictionary).get("rows", [])
 	var span := rank_limits(rows, focus)
 	var at_down: bool = rank <= span.x
@@ -290,7 +295,7 @@ func _cup_chips(items: Array, view_data: Dictionary, width: float, y: float,
 	if iso == "":
 		return y
 	var cups: Dictionary = view_data.get("cups", {})
-	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
+	var chip_h: float = chip_h(touch)
 	var per_iso: Dictionary = LeagueEuropePicks.CUP_BY_ASSOCIATION.get(iso, {})
 	var x := 24.0
 	for key in per_iso.keys():

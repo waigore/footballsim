@@ -60,7 +60,8 @@ func _build() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_RESIZED and _box != null and _text != null and _hint != null:
+	if (what == NOTIFICATION_RESIZED or what == NOTIFICATION_THEME_CHANGED) \
+			and _box != null and _text != null and _hint != null:
 		_layout()
 
 
