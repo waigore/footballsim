@@ -30,9 +30,13 @@ static func _roundup(screen: Object, state: Dictionary) -> Dictionary:
 			last = kick
 		var entry: Dictionary = (stories.get("entries", {}) as Dictionary).get(
 			str(fx.get("id", "")), {})
+		fx["storyline_cue"] = ""
+		fx["storyline_cue_compact"] = ""
 		if not entry.is_empty():
 			fx["storyline_tag"] = str(entry.get("tag", ""))
 			fx["storyline_hook"] = str(entry.get("hook", ""))
+			fx["storyline_cue"] = MatchStoryCopy.row_cue(entry, false)
+			fx["storyline_cue_compact"] = MatchStoryCopy.row_cue(entry, true)
 		report["fixture"] = fx
 		reports.append(report)
 	return {"roundup": reports, "storylines": stories,

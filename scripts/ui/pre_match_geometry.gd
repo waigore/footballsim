@@ -17,6 +17,47 @@ const GAP_OUT_QUOTE := 10.0
 const GAP_OUT_QUOTE_COMPACT := 6.0
 const GAP_QUOTE_SUB := 8.0
 const GAP_SUB_NEWS := 8.0
+const NEWS_PAD_X := 12.0
+const NEWS_PAD_Y := 6.0
+const NEWS_TITLE_GAP := 12.0
+const NEWS_STACK_MIN := 220.0
+const NEWS_STACK_GAP := 4.0
+const NEWS_LINE_FLOOR := 14.0
+const NEWS_PREFIX := "◈ "
+
+
+static func news_title_px() -> int:
+	return UiTypography.size(&"caption")
+
+
+static func news_line_px() -> int:
+	return UiTypography.size(&"label")
+
+
+static func news_title_w(title: String) -> float:
+	return InterestNames.width(UiTheme.bold(), NEWS_PREFIX + title, &"caption")
+
+
+static func news_title_box() -> float:
+	return ceilf(ChromeRhythm.box_h(UiTheme.bold(), &"caption"))
+
+
+static func news_line_box() -> float:
+	return maxf(NEWS_LINE_FLOOR, ceilf(ChromeRhythm.box_h(UiTheme.medium(), &"label")))
+
+
+static func news_stacked(rect: Rect2, title: String) -> bool:
+	var body_x := rect.position.x + NEWS_PAD_X + news_title_w(title) + NEWS_TITLE_GAP
+	return rect.end.x - body_x - NEWS_PAD_X < NEWS_STACK_MIN
+
+
+static func news_height(rect_w: float, title: String) -> float:
+	var width := maxf(rect_w, 0.0)
+	var stacked := width - NEWS_PAD_X * 3.0 - news_title_w(title) < NEWS_STACK_MIN
+	var h := NEWS_PAD_Y * 2.0 + maxf(news_title_box(), news_line_box() * 2.0)
+	if stacked:
+		h = NEWS_PAD_Y * 2.0 + news_title_box() + NEWS_STACK_GAP + news_line_box() * 2.0
+	return maxf(NEWS_H, h)
 
 
 static func kick_width(vp: Vector2) -> float:
@@ -53,13 +94,15 @@ static func _prematch_room(news_y: float, pitch_y: float, gap_po: float, gap_oq:
 
 
 static func geometry(vp: Vector2, touch: bool, offers_skip := true,
-		subplot_h := 0.0) -> Dictionary:
+		subplot_h := 0.0, news_title := "") -> Dictionary:
 	var compact := vp.y < 620.0 or vp.x < 860.0
 	var top := HEADER + 8.0
 	var lead := head_lead(vp, touch, top)
 	var col_w := (vp.x - 72.0) * 0.5
+	var news_w: float = maxf(vp.x - 2.0 * GUTTER, 0.0)
+	var news_h := news_height(news_w, news_title)
 	var news_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) \
-		- 12.0 - NEWS_H
+		- 12.0 - news_h
 	var pitch_min: float = PITCH_MIN_COMPACT if compact else PITCH_MIN
 	var gap_po: float = GAP_PITCH_OUT_COMPACT if compact else GAP_PITCH_OUT
 	var gap_oq: float = GAP_OUT_QUOTE_COMPACT if compact else GAP_OUT_QUOTE
@@ -102,7 +145,7 @@ static func geometry(vp: Vector2, touch: bool, offers_skip := true,
 		"away_quote": Rect2(GUTTER + col_w + GUTTER, quote_y, col_w, quote_h),
 		"subplots": sub_rect,
 		"subplot_h": sub_h,
-		"news": Rect2(GUTTER, news_y, vp.x - 2.0 * GUTTER, NEWS_H),
+		"news": Rect2(GUTTER, news_y, news_w, news_h),
 		"rows": rows,
 		"buttons": buttons,
 	}

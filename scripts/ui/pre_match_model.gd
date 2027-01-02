@@ -121,6 +121,7 @@ static func _copy(home_id: String, away_id: String, home: Dictionary, away: Dict
 		"venue": MatchVenue.name_of(fixture, home_id),
 		"storyline_tag": str(narrative.get("news_tag", "")),
 		"storyline_detail": str(narrative.get("news_detail", "")),
+		"giant_killing": narrative.get("giant_killing", {}),
 	}
 	var home_ctx := ctx.duplicate(true)
 	home_ctx["form"] = home_form

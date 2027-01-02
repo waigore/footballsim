@@ -191,22 +191,29 @@ func _attach_row_tag(row: PlanRow, fx: Dictionary, base_h: float) -> void:
 	var pill := _pill(row, "StoryTag", tag)
 	var auto_pill := _pill(row, "AutoTag", auto)
 	if pill == null and auto_pill == null:
+		var stale := row.get_node_or_null("StoryCue") as StoryCue
+		if stale != null:
+			stale.hide_cue()
 		return
 	var name_font := UiTypography.font(PlanRow.NAME_SIZE)
-	var name_px := UiTypography.size(PlanRow.NAME_SIZE)
+	var played := str(fx.get("status", "")) == "played"
 	var line_h: float = base_h if base_h > 0.0 else row.size.y
-	if str(fx.get("status", "")) == "played":
+	if played:
 		line_h = minf(line_h, LeagueBlock.BASE)
-	var baseline: float = ChromeRhythm.row_baseline(line_h, name_font, PlanRow.NAME_SIZE) \
-		if line_h > 0.0 else 0.0
+	var y := StoryCue.subline_y(base_h, line_h, played, name_font, PlanRow.NAME_SIZE)
 	var places := row.bands()
 	var x := float(places["home_x"])
-	var y := baseline + ChromeRhythm.descent(name_font, name_px) + 8.0
+	var last_end := x
 	if pill != null:
 		pill.position = Vector2(x, y)
-		x += StoryPill.width_for(tag) + 6.0
+		last_end = x + StoryPill.width_for(tag)
+		x = last_end + 6.0
 	if auto_pill != null:
 		auto_pill.position = Vector2(x, y)
+		last_end = x + StoryPill.width_for(auto)
+	x = last_end + StoryCue.GAP
+	var right := row.size.x - LeagueReportCompact.NAME_INSET
+	StoryCue.show_on(row, fx, x, y, right)
 
 
 func _pill(row: PlanRow, node_name: String, tag: String) -> StoryPill:

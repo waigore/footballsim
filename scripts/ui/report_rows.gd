@@ -84,14 +84,19 @@ static func result(panel: Panel, rect: Rect2, item: Dictionary, interest: Dictio
 	if tag == "":
 		if pill != null:
 			pill.visible = false
+		var stale := panel.get_node_or_null("StoryCue") as StoryCue
+		if stale != null:
+			stale.hide_cue()
 		return
 	if pill == null:
 		pill = StoryPill.new()
 		pill.name = "StoryTag"
 		panel.add_child(pill)
 	pill.show_tag(tag)
-	pill.position = Vector2(float(place["home"]["x"]) - rect.position.x,
-		base + ChromeRhythm.descent(bold, name_px) + 8.0)
+	var sub_y := StoryCue.subline_y(line_h, line_h, true, bold, name_px)
+	pill.position = Vector2(float(place["home"]["x"]) - rect.position.x, sub_y)
+	var right := rect.size.x - LeagueReportCompact.NAME_INSET
+	StoryCue.show_on(panel, fx, pill.position.x + pill.size.x + StoryCue.GAP, sub_y, right)
 
 
 static func play(panel: Panel, rect: Rect2, item: Dictionary) -> void:

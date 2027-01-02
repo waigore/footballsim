@@ -84,7 +84,8 @@ func layout(vp: Vector2) -> Dictionary:
 	position = Vector2.ZERO
 	var items: Array = (sheet.view.get("narrative", {}) as Dictionary).get("subplots", [])
 	var plan_h: float = PreMatchSubplots.height(vp, bool(sheet.touch), items)
-	_geo = PreMatchGeometry.geometry(vp, bool(sheet.touch), _offers_skip(), plan_h)
+	_geo = PreMatchGeometry.geometry(vp, bool(sheet.touch), _offers_skip(), plan_h,
+		str((sheet.view.get("news", {}) as Dictionary).get("title", "")))
 	_backdrop.position = Vector2.ZERO
 	_backdrop.size = vp
 	_place_header(vp)
@@ -219,15 +220,35 @@ func _place_news(geo: Dictionary) -> void:
 	var rect: Rect2 = geo["news"]
 	_news.position = rect.position
 	_news.size = rect.size
-	_news_title.text = "◈ " + str((sheet.view.get("news", {}) as Dictionary).get("title", ""))
+	var title := str((sheet.view.get("news", {}) as Dictionary).get("title", ""))
+	_news_title.text = PreMatchGeometry.NEWS_PREFIX + title
+	var title_px := PreMatchGeometry.news_title_px()
+	var line_px := PreMatchGeometry.news_line_px()
+	var title_w := PreMatchGeometry.news_title_w(title)
+	var title_base := rect.position.y + PreMatchGeometry.NEWS_PAD_Y \
+		+ ChromeRhythm.ascent(UiTheme.bold(), &"caption")
 	LeafText.place(
 		_news_title,
-		Vector2(rect.position.x + 12.0, rect.position.y + 16.0),
-		10,
-		maxf(rect.size.x - 130.0, 0.0)
+		Vector2(rect.position.x + PreMatchGeometry.NEWS_PAD_X, title_base),
+		title_px,
+		maxf(rect.size.x - PreMatchGeometry.NEWS_PAD_X * 2.0, 0.0)
 	)
-	var lines := PreMatchGeometry.wrap_text(_news_body(), rect.size.x - 190.0,
-		PreMatchGeometry.NEWS_LINES, 11)
+	var stacked := PreMatchGeometry.news_stacked(rect, title)
+	var body_x := rect.position.x + PreMatchGeometry.NEWS_PAD_X
+	var body_base := rect.position.y + PreMatchGeometry.NEWS_PAD_Y \
+		+ ChromeRhythm.ascent(UiTheme.medium(), &"label")
+	if stacked:
+		body_base = title_base + PreMatchGeometry.news_title_box() \
+			- ChromeRhythm.ascent(UiTheme.bold(), &"caption") \
+			+ PreMatchGeometry.NEWS_STACK_GAP \
+			+ ChromeRhythm.ascent(UiTheme.medium(), &"label")
+	else:
+		body_x = rect.position.x + PreMatchGeometry.NEWS_PAD_X + title_w \
+			+ PreMatchGeometry.NEWS_TITLE_GAP
+	var line_room := maxf(rect.end.x - body_x - PreMatchGeometry.NEWS_PAD_X, 0.0)
+	var line_step := PreMatchGeometry.news_line_box()
+	var lines := PreMatchGeometry.wrap_text(_news_body(), line_room,
+		PreMatchGeometry.NEWS_LINES, line_px)
 	for i in range(PreMatchGeometry.NEWS_LINES):
 		var line := _news_lines[i] as Label
 		line.visible = i < lines.size()
@@ -235,9 +256,9 @@ func _place_news(geo: Dictionary) -> void:
 			line.text = str(lines[i])
 			LeafText.place(
 				line,
-				Vector2(rect.position.x + 118.0, rect.position.y + 16.0 + float(i) * 14.0),
-				11,
-				maxf(rect.end.x - (rect.position.x + 118.0) - 12.0, 0.0)
+				Vector2(body_x, body_base + float(i) * line_step),
+				line_px,
+				line_room
 			)
 
 

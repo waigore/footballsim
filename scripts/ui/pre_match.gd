@@ -136,7 +136,8 @@ func settle() -> void:
 func layout(vp: Vector2) -> Dictionary:
 	if screen != null:
 		buttons = screen.layout(vp)["buttons"]
-	return PreMatchGeometry.geometry(vp, touch, bool(view.get("skip", false)))
+	return PreMatchGeometry.geometry(vp, touch, bool(view.get("skip", false)), 0.0,
+		str((view.get("news", {}) as Dictionary).get("title", "")))
 
 
 func button_at(p: Vector2) -> String:

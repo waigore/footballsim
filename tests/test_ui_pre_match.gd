@@ -318,6 +318,54 @@ func test_the_news_strip_and_quote_read_the_view() -> void:
 	assert_eq((side._quote_lines[0] as Label).text, "We are ready.", "the quote lost its line")
 
 
+func test_giant_killing_news_measures_its_title_and_clears_the_panel_at_density() -> void:
+	var line := "Tier-3 Wrexham host Tier-1 Arsenal at Racecourse Ground — Arsenal sit 2 divisions higher."
+	for density in [1.0, 2.0]:
+		TestTypographyProbe.sync_view(DESKTOP, density)
+		_open(DESKTOP)
+		screen.view["news"] = {"title": "GIANT-KILLING", "line": line}
+		screen.layout(DESKTOP)
+		var rect: Rect2 = screen.screen._geo["news"]
+		var title := screen.screen._news_title as Label
+		var body := screen.screen._news_lines[0] as Label
+		var title_w := PreMatchGeometry.news_title_w("GIANT-KILLING")
+		assert_eq(title.text, "◈ GIANT-KILLING", "the giant-killing title drifted")
+		assert_almost_eq(body.position.x,
+			title.position.x + title_w + PreMatchGeometry.NEWS_TITLE_GAP, 0.01,
+			"the inline body ignored the measured title width at %s" % density)
+		assert_lte(title.position.x + title_w,
+			body.position.x - PreMatchGeometry.NEWS_TITLE_GAP + 0.01,
+			"the inline news body collides with the title at %s" % density)
+		var line_box := PreMatchGeometry.news_line_box()
+		for raw in screen.screen._news_lines:
+			var line_label := raw as Label
+			if line_label.visible:
+				assert_lte(line_label.position.y + line_box, rect.end.y
+					- PreMatchGeometry.NEWS_PAD_Y + 0.01,
+					"a news line crosses the panel bottom at %s" % density)
+		var narrow_vp := Vector2(340.0, 760.0)
+		_open(narrow_vp, true)
+		screen.view["news"] = {"title": "GIANT-KILLING", "line": line}
+		screen.layout(narrow_vp)
+		var narrow: Rect2 = screen.screen._geo["news"]
+		assert_true(PreMatchGeometry.news_stacked(narrow, "GIANT-KILLING"),
+			"a narrow news strip did not stack its title at %s" % density)
+		var narrow_title := screen.screen._news_title as Label
+		var narrow_body := screen.screen._news_lines[0] as Label
+		assert_almost_eq(narrow_body.position.x,
+			narrow.position.x + PreMatchGeometry.NEWS_PAD_X, 0.01,
+			"a stacked body did not return to the left edge at %s" % density)
+		assert_gte(narrow_body.position.y,
+			narrow_title.position.y
+			+ ChromeRhythm.box_h(UiTheme.bold(), &"caption")
+			+ PreMatchGeometry.NEWS_STACK_GAP - 0.5,
+			"a stacked body crowds the title at %s" % density)
+		assert_lte(narrow_body.position.y + PreMatchGeometry.news_line_box(),
+			narrow.end.y - PreMatchGeometry.NEWS_PAD_Y + 0.01,
+			"a stacked news line clears nothing at %s" % density)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
 func test_a_long_quote_wraps_instead_of_running_out() -> void:
 	_open(PHONE, true)
 	screen.view["home_quote"] = {"by": "THE BOSS", "line": LONG_QUOTE}
