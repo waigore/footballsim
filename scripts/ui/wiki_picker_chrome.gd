@@ -28,8 +28,11 @@ static func body_rect(screen: Object, vp: Vector2, bar_shown: bool,
 	if screen != null and screen.get("strip") != null:
 		has_strip = not (screen.strip as WikiPageStrip).chips.is_empty()
 	var nav_h: float = WikiNavBand.height_at(screen, vp) if screen != null else 0.0
+	var full_name := ""
+	if screen != null and screen.get("page_data") is Dictionary:
+		full_name = str((screen.get("page_data") as Dictionary).get("full_name", ""))
 	return WikiHeader.body_rect(vp, compact, touch, has_strip, nav_h, bar_shown,
-		has_crumbs)
+		has_crumbs, full_name)
 
 
 static func body_top(screen: Object, body: Rect2, vp: Vector2) -> float:

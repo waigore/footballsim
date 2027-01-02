@@ -2637,8 +2637,9 @@ func test_the_encyclopedia_header_paints_separate_bands_on_desktop() -> void:
 		_assert_header_bands(wiki, vp, m_team, true)
 		wiki.push(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
 		WikiHeaderPaint.paint(wiki)
-		var m2: Dictionary = WikiHeader.metrics(vp, false, false, false, true)
-		var want_head: float = 182.0 if density == 1.0 else 195.0
+		var m2: Dictionary = WikiHeader.metrics(vp, false, false, false, true,
+			str(wiki.page_data.get("full_name", "")))
+		var want_head: float = 211.0 if density == 1.0 else 224.0
 		assert_almost_eq(float(m2["head"]), want_head, 0.01,
 			"the depth-2 desktop header height moved at density %s" % density)
 		var doors: Array = _crumb_doors(wiki)
@@ -2664,8 +2665,9 @@ func test_the_portrait_touch_header_keeps_44_unit_crumb_pills() -> void:
 	WikiHeaderPaint.paint(screen)
 	assert_almost_eq(screen.design_vp().x, 411.0, 0.5, "the portrait viewport moved")
 	assert_false(WikiHeader.compact(screen), "the portrait phone fell into compact mode")
-	var m: Dictionary = WikiHeader.metrics(vp, false, true, false, true)
-	assert_almost_eq(float(m["head"]), 210.0, 0.01, "the portrait touch header moved")
+	var m: Dictionary = WikiHeader.metrics(vp, false, true, false, true,
+		str(screen.page_data.get("full_name", "")))
+	assert_almost_eq(float(m["head"]), 239.0, 0.01, "the portrait touch header moved")
 	assert_almost_eq(float(m["crumb_h"]), 44.0, 0.01,
 		"the portrait touch crumb row is not 44 units")
 	_assert_header_bands(screen, vp, m, true)
@@ -2762,8 +2764,9 @@ func test_the_nav_band_picker_and_jump_start_under_the_measured_header() -> void
 	wiki.push(WikiModel.TEAM, "ENG-MUN1")
 	wiki.push(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
 	WikiHeaderPaint.paint(wiki)
-	var m: Dictionary = WikiHeader.metrics(vp, false, false, false, true)
-	assert_almost_eq(float(m["head"]), 182.0, 0.01, "the depth-2 header height moved")
+	var m: Dictionary = WikiHeader.metrics(vp, false, false, false, true,
+		str(wiki.page_data.get("full_name", "")))
+	assert_almost_eq(float(m["head"]), 211.0, 0.01, "the depth-2 header height moved")
 	_assert_nav_aligned(wiki, vp, float(m["head"]))
 	wiki.open(WikiModel.LEAGUE, "")
 	wiki.touch = false
