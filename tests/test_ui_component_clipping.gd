@@ -28,7 +28,7 @@ const HUD_PLATE_EXCEPTIONS := {
 
 const HUD_LAYOUT_EXCEPTIONS := {
 	"hud_layout|clipped_control": {"count": 2, "issue": 3163},
-	"hud_layout|overlapping_plates": {"count": 4, "issue": 3163},
+	"hud_layout|overlapping_plates": {"count": 2, "issue": 3163},
 }
 
 class HudCanvas extends Control:
