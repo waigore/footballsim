@@ -1077,8 +1077,10 @@ func test_the_stat_jump_door_opens_the_hub_from_europe() -> void:
 	assert_eq(screen.mode, LeagueScreen.MODE_STATS, "the leaderboard door did not open the hub")
 	var filters: Dictionary = screen.state.stats_filter
 	assert_eq(str(filters["tab"]), "clubs", "the jump left the clubs tab")
-	assert_eq(str(filters["club_family"]), "coefficients", "the jump lost the metric family")
-	assert_eq(str(filters["club_metric"]), "club.uefa_five_year", "the jump lost the metric")
+	var clubs_state: Dictionary = filters["clubs"]
+	assert_eq(str(clubs_state["category"]), "continental",
+		"the jump did not open the continental board")
+	assert_eq(str(clubs_state["sub"]), "uefa_five_year", "the jump lost UEFA five year")
 	assert_eq(str(filters["scope"]), "continent", "the jump lost the continent scope")
 	assert_eq(str(filters["scope_id"]), "europe", "the UEFA jump did not pick Europe")
 	assert_eq(str(filters["query"]), "", "the jump kept a query")
@@ -1152,12 +1154,11 @@ func test_stat_hub_tabs_keep_independent_defaults_and_state() -> void:
 	var clubs_view := LeagueStatsView.build(screen, season.state())
 	assert_eq(str(clubs_view["hub"]), "clubs", "the hub did not switch to clubs")
 	var cstate: Dictionary = filters["clubs"]
-	assert_eq(str(clubs_view["hub_family"]), "coefficients", "fresh clubs family drifted")
-	assert_eq(str(clubs_view["hub_metric"]), "club.uefa_five_year", "fresh clubs metric drifted")
+	assert_eq(str(cstate["category"]), "table_form", "fresh clubs category drifted")
+	assert_eq(str(cstate["sub"]), "table", "fresh clubs sub drifted")
 	assert_eq(str(clubs_view["hub_scope"]), "league", "fresh clubs scope drifted")
 	assert_eq(str(clubs_view["hub_scope_id"]), str(leagues[0]),
 		"clubs did not open on the first active league")
-	assert_eq(bool(clubs_view["hub_sort_desc"]), true, "fresh clubs sort drifted")
 	assert_eq(int(cstate["page"]), 0, "the players page leaked into clubs")
 	assert_eq(str(pstate["position"]), "ST", "players lost its position filter")
 	assert_eq(bool(pstate["sort_desc"]), false, "players lost its sort order")
@@ -1233,10 +1234,10 @@ func test_stat_hub_jump_leaves_the_other_tab_untouched() -> void:
 	assert_true(LeagueStatsActions.press(screen, "statjump:club.uefa_five_year:continent"),
 		"the leaderboard jump refused")
 	assert_eq(str(filters["tab"]), "clubs", "the jump opened the wrong tab")
-	assert_eq(str((filters["clubs"] as Dictionary)["metric"]), "club.uefa_five_year",
-		"the jump lost its metric")
-	assert_eq(str((filters["clubs"] as Dictionary)["family"]), "coefficients",
-		"the jump lost its metric family")
+	assert_eq(str((filters["clubs"] as Dictionary)["category"]), "continental",
+		"the jump lost its continental category")
+	assert_eq(str((filters["clubs"] as Dictionary)["sub"]), "uefa_five_year",
+		"the jump lost its UEFA sub-view")
 	assert_eq(str(players["category"]), "career", "the jump changed the players family")
 	assert_eq(str(players["sub"]), "assists", "the jump changed the players sub-view")
 	assert_eq(str(players["scope"]), "country", "the jump changed the players scope")
