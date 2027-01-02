@@ -1,7 +1,6 @@
 class_name PreMatchSide
 extends Control
 
-const ROW := 15.0
 const ROWS_MAX := 4
 const QUOTE_H := 46.0
 const QUOTE_LINES := 2
@@ -50,31 +49,30 @@ func _build() -> void:
 	_abbr = LeafText.label(tag + "Abbr", &"label", HORIZONTAL_ALIGNMENT_LEFT, true)
 	_abbr.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_abbr)
-	var strip_px: int = UiTypography.size(&"caption")
-	_strip = LeafText.label(tag + "Strip", strip_px, HORIZONTAL_ALIGNMENT_RIGHT, true)
+	_strip = LeafText.label(tag + "Strip", &"caption", HORIZONTAL_ALIGNMENT_RIGHT, true)
 	_strip.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_strip)
 	_pitch = PreMatchPitch.Pitch.new()
 	_pitch.name = tag + "Pitch"
 	_pitch.fonts = UiTheme.fonts()
 	add_child(_pitch)
-	_gk_note = LeafText.label(tag + "GkNote", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_gk_note = LeafText.label(tag + "GkNote", &"caption", HORIZONTAL_ALIGNMENT_LEFT, true)
 	_gk_note.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_gk_note)
-	_out_head = LeafText.label(tag + "OutHead", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_out_head = LeafText.label(tag + "OutHead", &"caption", HORIZONTAL_ALIGNMENT_LEFT, true)
 	_out_head.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_out_head)
-	_tired_note = LeafText.label(tag + "Tired", 10, HORIZONTAL_ALIGNMENT_RIGHT, true)
+	_tired_note = LeafText.label(tag + "Tired", &"caption", HORIZONTAL_ALIGNMENT_RIGHT, true)
 	_tired_note.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_tired_note)
 	for i in range(ROWS_MAX):
-		var left := LeafText.label("%sOut%d" % [tag, i], 10, HORIZONTAL_ALIGNMENT_LEFT, false)
-		var right := LeafText.label("%sOutRight%d" % [tag, i], 10, HORIZONTAL_ALIGNMENT_RIGHT, true)
+		var left := LeafText.label("%sOut%d" % [tag, i], &"caption", HORIZONTAL_ALIGNMENT_LEFT, false)
+		var right := LeafText.label("%sOutRight%d" % [tag, i], &"caption", HORIZONTAL_ALIGNMENT_RIGHT, true)
 		right.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 		add_child(left)
 		add_child(right)
 		_rows.append({"left": left, "right": right})
-	_more = LeafText.label(tag + "OutMore", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_more = LeafText.label(tag + "OutMore", &"caption", HORIZONTAL_ALIGNMENT_LEFT, true)
 	_more.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_more)
 	_quote = Panel.new()
@@ -86,11 +84,11 @@ func _build() -> void:
 		box.border_color = Color(0.96, 0.78, 0.30, 0.22)
 		_quote.add_theme_stylebox_override("panel", box)
 	add_child(_quote)
-	_quote_by = LeafText.label(tag + "QuoteBy", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_quote_by = LeafText.label(tag + "QuoteBy", &"caption", HORIZONTAL_ALIGNMENT_LEFT, true)
 	_quote_by.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_quote_by)
 	for i in range(QUOTE_LINES):
-		var line := LeafText.label("%sQuoteLine%d" % [tag, i], 11, HORIZONTAL_ALIGNMENT_LEFT, false)
+		var line := LeafText.label("%sQuoteLine%d" % [tag, i], &"label", HORIZONTAL_ALIGNMENT_LEFT, false)
 		line.add_theme_color_override("font_color", UiTheme.color(&"soft"))
 		add_child(line)
 		_quote_lines.append(line)
@@ -119,9 +117,9 @@ func _settle_header(key: String, team: Dictionary, pitch_rect: Rect2, bold: Font
 	var code := str(team.get("abbr", "")).to_upper()
 	var base: Vector2i = UiTypography.pair(&"section", &"label")
 	var code_px: int = base.y
-	var strip_px: int = UiTypography.size(&"caption")
+	var strip_role: StringName = &"caption"
 	var flag: Texture2D = EntityLabel.club_flag(club_id)
-	var strip := _strip_state(key, team, bold, strip_px)
+	var strip := _strip_state(key, team, bold, strip_role)
 	var inner_x: float = pitch_rect.position.x + 10.0
 	var pick := _pick_header({
 		"choices": _heading_choices(), "bold": bold,
@@ -163,9 +161,10 @@ func _settle_header(key: String, team: Dictionary, pitch_rect: Rect2, bold: Font
 	var strip_x: float = identity_end + 8.0
 	var strip_room: float = maxf(pitch_rect.end.x - strip_x, 0.0)
 	_strip.text = PreMatchScreen.strip_fit(str(strip["preferred"]), str(strip["today"]),
-		int(strip["position"]), str(strip["form"]), bold, strip_px, strip_room)
+		int(strip["position"]), str(strip["form"]), bold, strip_role, strip_room)
+	var strip_px: int = UiTypography.size(strip_role)
 	LeafText.place(_strip, Vector2(strip_x, mid + bold.get_ascent(strip_px) * 0.5),
-		strip_px, strip_room)
+		strip_role, strip_room)
 
 
 func _heading_choices() -> Array:
@@ -180,11 +179,11 @@ func _heading_choices() -> Array:
 	return out
 
 
-func _strip_state(key: String, team: Dictionary, bold: Font, strip_px: int) -> Dictionary:
+func _strip_state(key: String, team: Dictionary, bold: Font, strip_role: StringName) -> Dictionary:
 	var preferred := str(data.get(key + "_preferred", team.get("formation", "")))
 	var today := str(data.get(key + "_formation", team.get("formation", "")))
 	var compact := PreMatchScreen.shapes_line(preferred, today, 0, "", false)
-	var min_w: float = bold.get_string_size(compact, HORIZONTAL_ALIGNMENT_LEFT, -1, strip_px).x \
+	var min_w: float = ChromeRhythm.width(bold, compact, strip_role) \
 		if compact != "" else 0.0
 	return {"preferred": preferred, "today": today,
 		"position": int(data.get(key + "_position", 0)),
@@ -268,12 +267,14 @@ func player_zones() -> Array:
 
 func _settle_out(key: String, out_rect: Rect2, rows: int) -> void:
 	out_zones.clear()
+	var row_h: float = PreMatchGeometry.row_h()
 	var stand_in := str(data.get(key + "_stand_in", ""))
 	_gk_note.visible = stand_in != ""
 	if _gk_note.visible:
 		_gk_note.text = "IN GOAL · %s · STAND-IN" % stand_in.to_upper()
-		LeafText.place(_gk_note, Vector2(out_rect.position.x, out_rect.position.y - 12.0),
-			10, out_rect.size.x)
+		LeafText.place(_gk_note, Vector2(out_rect.position.x, out_rect.position.y
+			- ChromeRhythm.ascent(UiTheme.medium(), &"caption") - 2.0),
+			&"caption", out_rect.size.x)
 	var absences: Array = data.get(key + "_absences", [])
 	var tired: Array = data.get(key + "_tired", [])
 	_tired_note.visible = not tired.is_empty()
@@ -281,12 +282,14 @@ func _settle_out(key: String, out_rect: Rect2, rows: int) -> void:
 	if _tired_note.visible:
 		_tired_note.text = "TIRED · %d" % tired.size()
 		LeafText.place_right(_tired_note,
-			Vector2(out_rect.end.x, out_rect.position.y + 11.0), 10)
+			Vector2(out_rect.end.x, out_rect.position.y + PreMatchGeometry.out_head_baseline()),
+			&"caption")
 	_out_head.text = "OUT · %d" % absences.size()
 	var short_label := str(data.get(key + "_short_label", ""))
 	if short_label != "":
 		_out_head.text += " · " + short_label
-	LeafText.place(_out_head, Vector2(out_rect.position.x, out_rect.position.y + 2.0), 10, out_rect.size.x)
+	var head_y: float = out_rect.position.y + PreMatchGeometry.out_head_baseline()
+	LeafText.place(_out_head, Vector2(out_rect.position.x, head_y), &"caption", out_rect.size.x)
 	var shown := mini(absences.size(), rows)
 	for i in range(ROWS_MAX):
 		var row: Dictionary = _rows[i]
@@ -310,28 +313,31 @@ func _settle_out(key: String, out_rect: Rect2, rows: int) -> void:
 		var label := str(entry.get("label", ""))
 		var competition := str(entry.get("competition", ""))
 		right.text = ("%s · %s" % [competition, label]) if competition != "" else label
-		var y: float = out_rect.position.y + ROW + 6.0 + float(i) * ROW
+		var y: float = out_rect.position.y + PreMatchGeometry.out_row_baseline() \
+			+ float(i) * row_h
 		var absent := str(entry.get("player_id", entry.get("id", "")))
 		if absent != "":
 			out_zones.append({"player_id": absent,
-				"rect": Rect2(out_rect.position.x, y, maxf(out_rect.size.x - 6.0, 0.0), ROW)})
-		LeafText.place(left, Vector2(out_rect.position.x, y), 10, maxf(out_rect.size.x - 6.0, 0.0))
-		LeafText.place(right, Vector2(out_rect.position.x, y), 10, out_rect.size.x)
+				"rect": Rect2(out_rect.position.x, y, maxf(out_rect.size.x - 6.0, 0.0), row_h)})
+		LeafText.place(left, Vector2(out_rect.position.x, y), &"caption", maxf(out_rect.size.x - 6.0, 0.0))
+		LeafText.place(right, Vector2(out_rect.position.x, y), &"caption", out_rect.size.x)
 	_more.visible = true
 	if absences.size() > shown:
 		_more.text = "+%d MORE" % (absences.size() - shown)
 		LeafText.place(
 			_more,
-			Vector2(out_rect.position.x, out_rect.position.y + ROW * (shown + 1) + 6.0),
-			10,
+			Vector2(out_rect.position.x, out_rect.position.y
+				+ PreMatchGeometry.out_row_baseline() + float(shown) * row_h),
+			&"caption",
 			out_rect.size.x
 		)
 	elif absences.is_empty():
 		_more.text = "NO ABSENCES"
 		LeafText.place(
 			_more,
-			Vector2(out_rect.position.x, out_rect.position.y + ROW + 6.0),
-			10,
+			Vector2(out_rect.position.x, out_rect.position.y
+				+ PreMatchGeometry.out_row_baseline()),
+			&"caption",
 			out_rect.size.x
 		)
 	else:
@@ -345,13 +351,15 @@ func _settle_quote(key: String, quote_rect: Rect2) -> void:
 	_quote_by.text = str(quote.get("by", ""))
 	LeafText.place(
 		_quote_by,
-		Vector2(quote_rect.position.x + 10.0, quote_rect.position.y + 16.0),
-		10,
+		Vector2(quote_rect.position.x + 10.0,
+			quote_rect.position.y + PreMatchGeometry.quote_by_baseline()),
+		&"caption",
 		maxf(quote_rect.size.x - 20.0, 0.0)
 	)
 	var lines := PreMatchGeometry.wrap_text(
-		str(quote.get("line", "")), quote_rect.size.x - 20.0, QUOTE_LINES, 11
+		str(quote.get("line", "")), quote_rect.size.x - 20.0, QUOTE_LINES, &"label"
 	)
+	var pitch: float = PreMatchGeometry.quote_line_pitch()
 	for i in range(QUOTE_LINES):
 		var line: Label = _quote_lines[i]
 		line.visible = i < lines.size()
@@ -360,8 +368,9 @@ func _settle_quote(key: String, quote_rect: Rect2) -> void:
 			LeafText.place(
 				line,
 				Vector2(
-					quote_rect.position.x + 10.0, quote_rect.position.y + 30.0 + float(i) * 13.0
+					quote_rect.position.x + 10.0,
+					quote_rect.position.y + PreMatchGeometry.quote_first_baseline() + float(i) * pitch
 				),
-				11,
+				&"label",
 				maxf(quote_rect.size.x - 20.0, 0.0)
 			)
