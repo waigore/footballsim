@@ -2385,10 +2385,19 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			if bool(day.get("has_suggestions", false)) \
 					and not (day.get("headlines", []) as Array).is_empty():
 				break
+			_clear_watched_day(season)
 			season.advance()
 			guard += 1
 		league.screen.refresh()
 		await _frames(3)
+
+	func _clear_watched_day(season: LeagueSeason) -> void:
+		var date := str(season.save.current_date())
+		PLDatabase.execute("UPDATE league_fixture SET watched = 0, "
+			+ "watch_choice = 'unset', suggested = 0 WHERE kickoff = ? "
+			+ "AND status <> 'played';", [date])
+		season.record.save.touch()
+		season.state_changed.emit()
 
 	func _match_report_audit_subposes(season: LeagueSeason) -> void:
 		var screen = league.screen
