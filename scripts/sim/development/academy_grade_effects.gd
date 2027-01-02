@@ -15,6 +15,7 @@ const DESCRIPTIONS := {
 }
 const MENTOR_RULE := "A mentor is another teammate aged 26+ in the same position group (GK, FB, CB, CM/DM, Wing, CAM or ST) rated 75+, or 3+ above him."
 const MENTOR_ESTIMATE_NOTE := "Developing count uses average peak ages until a save starts."
+const STATURE_NOTE := "Grades run 1 (Poor) to 5 (Elite). Facilities and Coaching shape youth intake ratings, potential and whole-squad growth or decline; Mentoring boosts developing players with a senior mentor. Edit each grade on Step 8 (Academy)."
 const EFFECT_LABELS := ["Growth speed", "Decline after peak", "New youth potential",
 	"Mentor boost", "Players with a mentor now"]
 
@@ -28,6 +29,14 @@ static func grade(grades: Dictionary, key: String) -> int:
 static func word(value: int) -> String:
 	var clamped := clampi(value, MIN_GRADE, MAX_GRADE)
 	return str(WORDS.get(clamped, "Average"))
+
+
+static func summary(grades: Dictionary) -> String:
+	var parts: Array = []
+	for key in AXES:
+		var value := grade(grades, key)
+		parts.append("%s %d/%d (%s)" % [str(key).capitalize(), value, MAX_GRADE, word(value)])
+	return " · ".join(parts)
 
 
 static func description(key: String) -> String:
