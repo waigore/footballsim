@@ -37,18 +37,33 @@ static func overlay_scale() -> float:
 	return scale_for(float(mini(px.x, px.y)) / density)
 
 
+static func commentary_content_height() -> float:
+	var bold: Font = UiTypography.font(&"lead")
+	return ChromeRhythm.box_h(bold, &"lead", &"hud") + 2.0 \
+		+ ChromeRhythm.box_h(bold, &"body", &"hud")
+
+
+static func commentary_height(compact: bool) -> float:
+	var floor_h: float = 40.0 if compact else 52.0
+	return maxf(floor_h, commentary_content_height() + 4.0)
+
+
+static func sim_chip_height() -> float:
+	return ChromeRhythm.box_h(UiTypography.font(&"label"), &"label", &"hud") + 12.0
+
+
 static func _commentary_top(vp: Vector2) -> float:
 	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 	var bar: Rect2 = HudControlsPage.rect(vp, is_compact(vp))
 	var compact: bool = is_compact(vp)
 	var gap: float = 4.0 if compact else 8.0
-	var h: float = 40.0 if compact else 52.0
+	var h: float = commentary_height(compact)
 	return minf(bar.position.y - gap - h, floor_y - 8.0 - h)
 
 
 static func commentary_rect(vp: Vector2) -> Rect2:
 	var compact: bool = is_compact(vp)
-	var h: float = 40.0 if compact else 52.0
+	var h: float = commentary_height(compact)
 	var top := _commentary_top(vp)
 	var w: float = minf(620.0, vp.x - 2.0 * PANEL_MARGIN)
 	if _camera_pill_fallback(vp, compact):
@@ -81,9 +96,14 @@ static func camera_pill_rect(vp: Vector2, touch := false) -> Rect2:
 static func sim_chip_rect(vp: Vector2, touch := false) -> Rect2:
 	var band := pitch_band(vp, touch)
 	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
-	var y: float = band.position.y + 6.0 if is_compact(vp) else floor_y - 156.0
+	var h: float = sim_chip_height()
+	var compact: bool = is_compact(vp)
+	var y: float = band.position.y + 6.0 if compact else floor_y - 130.0 - h
 	var w := 226.0
-	var r := Rect2(vp.x * 0.5 - w * 0.5, y, w, 26.0)
+	var r := Rect2(vp.x * 0.5 - w * 0.5, y, w, h)
+	var ticker := commentary_rect(vp)
+	if not compact and r.intersects(ticker):
+		r.position.y = ticker.position.y - 4.0 - r.size.y
 	var pill := camera_pill_rect(vp, touch)
 	var toggle := hud_toggle_rect(vp, touch)
 	if r.intersects(pill):
@@ -99,10 +119,11 @@ static func hud_toggle_rect(vp: Vector2, touch := false) -> Rect2:
 
 
 static func scoreboard_rect(vp: Vector2) -> Rect2:
+	var h: float = HudTopBand.scoreboard_height()
 	if is_compact(vp):
 		var w: float = maxf(vp.x - (2.0 * PANEL_MARGIN + HudStatsPage.COMPACT_W + 10.0), 320.0)
-		return Rect2(PANEL_MARGIN, 12.0, w, 86.0)
-	return Rect2(vp.x * 0.5 - 320.0, 14.0, 640.0, 86.0)
+		return Rect2(PANEL_MARGIN, 12.0, w, h)
+	return Rect2(vp.x * 0.5 - 320.0, 14.0, 640.0, h)
 
 
 static func pitch_band(vp: Vector2, touch := false) -> Rect2:
