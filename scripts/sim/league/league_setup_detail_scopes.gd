@@ -200,15 +200,11 @@ static func _stored(state: Dictionary, cid: String) -> String:
 	return "fast" if value == "fast" else "full"
 
 
-static func _pending_value(state: Dictionary, cid: String) -> String:
+static func _effective(state: Dictionary, cid: String) -> String:
 	var pending: Dictionary = state["pending"]
 	var value := str(pending.get(cid, ""))
-	return value if value == "full" or value == "fast" else ""
-
-
-static func _effective(state: Dictionary, cid: String) -> String:
-	var pending := _pending_value(state, cid)
-	return pending if pending != "" else _stored(state, cid)
+	var picked := value if value == "full" or value == "fast" else ""
+	return picked if picked != "" else _stored(state, cid)
 
 
 static func _base(state: Dictionary) -> Dictionary:
@@ -231,7 +227,11 @@ static func _expected(state: Dictionary, request: Dictionary) -> Dictionary:
 	if kind == "cancel_competition":
 		return _expect_cancel_competition(state, str(request.get("competition_id", "")))
 	if kind == "cancel_all":
-		return _expect_cancel_all(state)
+		var cancel_all := {}
+		for raw in state["actives"]:
+			var active_id := str(raw)
+			cancel_all[active_id] = _stored(state, active_id)
+		return _settle(state, _verdict(state, cancel_all))
 	return _settle(state, {"code": "bad_request", "desired": _base(state)})
 
 
@@ -296,14 +296,6 @@ static func _expect_cancel_competition(state: Dictionary, cid: String) -> Dictio
 		return _settle(state, {"code": SimulationDetailQueue.CODE_UNKNOWN_COMPETITION})
 	var desired := _base(state)
 	desired[cid] = _stored(state, cid)
-	return _settle(state, _verdict(state, desired))
-
-
-static func _expect_cancel_all(state: Dictionary) -> Dictionary:
-	var desired := {}
-	for raw in state["actives"]:
-		var cid := str(raw)
-		desired[cid] = _stored(state, cid)
 	return _settle(state, _verdict(state, desired))
 
 
