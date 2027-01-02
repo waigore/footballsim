@@ -47,7 +47,7 @@ static func row_span() -> float:
 
 
 static func row_pitch(design_h: float) -> float:
-	return maxf(design_h, row_span() + ChromeRhythm.INSET_Y + 2.0)
+	return maxf(design_h, row_span() + (ChromeRhythm.INSET_Y + 1.0) * 2.0 + 2.0)
 
 
 static func row_bases(rect_h: float) -> Array:
@@ -58,7 +58,7 @@ static func row_bases(rect_h: float) -> Array:
 			ChromeRhythm.box_h(UiTypography.font(DEST_SIZE), DEST_SIZE)))
 	var low_asc: float = maxf(ChromeRhythm.ascent(UiTypography.font(TAG_SIZE), TAG_SIZE),
 		ChromeRhythm.ascent(low_font, WHY_SIZE))
-	var top: float = maxf((rect_h - row_span()) * 0.5, ChromeRhythm.INSET_Y)
+	var top: float = maxf((rect_h - row_span()) * 0.5, ChromeRhythm.INSET_Y + 1.0)
 	return [top + ChromeRhythm.ascent(top_font, CLUB_SIZE),
 		top + top_box + ChromeRhythm.CLEAR + low_asc]
 

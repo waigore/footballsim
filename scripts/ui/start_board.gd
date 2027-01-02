@@ -248,7 +248,7 @@ func _nation_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var label := _seat("nation", index, "Nation",
 		func() -> Control: return NationLabel.new()) as NationLabel
 	label.settle(rect, str(item.get("country", "")), bool(item.get("compact", false)),
-		UiTypography.size(COUNTRY_SIZE))
+		COUNTRY_SIZE)
 
 
 func _floor_at(index: int, rect: Rect2, item: Dictionary) -> void:

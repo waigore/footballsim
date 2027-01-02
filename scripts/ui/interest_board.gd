@@ -98,7 +98,8 @@ func settle(items: Array, live: bool) -> void:
 			"note":
 				notes += _note_at(notes, rect, item)
 			"result":
-				_rows.result_at(_back, results, rect, item["club"] as Dictionary)
+				_rows.result_at(_back, results, rect, item["club"] as Dictionary,
+					float(item.get("right_reserve", InterestRows.RESULT_DOOR_W)))
 				results += 1
 			"player_result":
 				_rows.player_result_at(_back, results, rect, item["player"] as Dictionary)

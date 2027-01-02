@@ -53,8 +53,8 @@ static func lay_controls(holder: Control, kind: String, wide: float, tall: float
 			node.position = Vector2.ZERO
 			var lw: float = wide - CustomClubForm.TAG_W - GAP if kind == "slider" and narrow \
 				else (x0 - GAP if x0 > 0.0 else wide)
-			node.size = Vector2(lw,
-				CAPTION_H if y0 > 0.0 or kind == "segments" or kind == "info" else ROW_H)
+			node.size = Vector2(lw, CustomClubFormRows.caption_h()
+				if y0 > 0.0 or kind == "segments" or kind == "info" else ROW_H)
 		elif node.name in ["Head", "Note", "Pick", "Action"]:
 			node.position = Vector2.ZERO
 			node.size = Vector2(minf(wide, 360.0) if node.name == "Action" else wide, tall)
@@ -80,7 +80,7 @@ static func lay_controls(holder: Control, kind: String, wide: float, tall: float
 			var slider := kind == "slider"
 			var vx: float = wide - CustomClubForm.TAG_W if slider else x0
 			var vy: float = 0.0 if slider and narrow else y0
-			var vh: float = (CAPTION_H if narrow else ROW_H) if slider else \
+			var vh: float = (CustomClubFormRows.caption_h() if narrow else ROW_H) if slider else \
 				(maxf(tall - y0, ROW_H) if kind == "info" else ROW_H)
 			CustomClubFormLayout.place(node, Vector2(vx, vy),
 				Vector2(CustomClubForm.TAG_W if slider else cw, vh))
@@ -99,5 +99,6 @@ static func lay_controls(holder: Control, kind: String, wide: float, tall: float
 			var at := int(node.name.trim_prefix("Seg"))
 			var each := (wide - GAP * float(per - 1)) / float(per)
 			var line := floorf(float(at) / float(per))
-			CustomClubFormLayout.place(node, Vector2(float(at % per) * (each + GAP), CAPTION_H
-				+ line * (ROW_H + GAP)), Vector2(each, ROW_H))
+			CustomClubFormLayout.place(node, Vector2(float(at % per) * (each + GAP),
+				CustomClubFormRows.caption_h() + line * (ROW_H + GAP)),
+				Vector2(each, ROW_H))

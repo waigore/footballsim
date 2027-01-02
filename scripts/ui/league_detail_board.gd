@@ -57,8 +57,7 @@ func settle(items: Array) -> void:
 				used["chip"] = int(used["chip"]) + 1
 			"nation":
 				_nation(int(used["nation"])).settle(rect, str(item.get("country", "")),
-					bool(item.get("compact", false)),
-					UiTypography.resolve(TITLE_SIZE))
+					bool(item.get("compact", false)), TITLE_SIZE)
 				used["nation"] = int(used["nation"]) + 1
 			"note":
 				var ink: Color = UiTheme.color(&"danger") \

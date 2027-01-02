@@ -96,7 +96,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		_right(items, Rect2(ResponsiveGrid.MARGIN + left_w + gutter, y, right_w, vp.y),
 			view, touch, vp)
 		return items
-	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
+	var chip_h: float = UiChrome.tap_h(ChipPill.height(CHIP_H), touch)
 	var tab_w: float = (usable - CHIP_GAP) * 0.5
 	var mine := str(view.get("tab", "customs")) == "customs"
 	items.append(chip("place:tab:customs",
@@ -135,7 +135,7 @@ func _swaps(items: Array, box: Rect2, view: Dictionary, touch: bool) -> float:
 			"label": "No swaps yet. Choose a custom club, then the league club it replaces.",
 			"rect": Rect2(x, y, w, note_h)})
 		return y + note_h + InterestBoard.BAND_GAP
-	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
+	var chip_h: float = UiChrome.tap_h(ChipPill.height(CHIP_H), touch)
 	for raw in swaps:
 		var swap: Dictionary = raw
 		var slot := str(swap["slot_id"])
@@ -205,7 +205,7 @@ func _finances(items: Array, swap: Dictionary, x: float, y: float, w: float,
 		items.append({"id": "", "kind": "note", "tone": &"danger",
 			"label": str(line), "rect": Rect2(x, y, inner_w, note_h)})
 		y += note_h + InterestBoard.BAND_GAP
-	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
+	var chip_h: float = UiChrome.tap_h(ChipPill.height(CHIP_H), touch)
 	items.append(chip("place:reset:" + slot, "RESET TO DEFAULTS",
 		Rect2(x, y, minf(200.0, inner_w), chip_h)))
 	items.append(chip("place:done:" + slot, "DONE",
@@ -306,7 +306,7 @@ static func chip(id: String, label: String, rect: Rect2) -> Dictionary:
 
 
 func _door_chip(items: Array, label: String, row: Rect2, touch: bool) -> void:
-	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
+	var chip_h: float = UiChrome.tap_h(ChipPill.height(CHIP_H), touch)
 	items.append(chip("", label, Rect2(row.end.x - DOOR_W - 8.0,
 		row.position.y + (row.size.y - chip_h) * 0.5, DOOR_W, chip_h)))
 

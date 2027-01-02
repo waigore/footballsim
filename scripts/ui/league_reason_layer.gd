@@ -84,8 +84,9 @@ func sync(vp: Vector2) -> void:
 	var bold := UiTheme.bold()
 	var pill_w: float = bold.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTypography.size(PILL_SIZE)).x \
 		+ PILL_PAD * 2.0
+	var pill_h: float = maxf(PILL_H, ceilf(ChromeRhythm.box_h(bold, PILL_SIZE)) + 6.0)
 	var top := _top(size_vp)
-	pill_rect = Rect2(size_vp.x - EDGE - pill_w, top, pill_w, PILL_H)
+	pill_rect = Rect2(size_vp.x - EDGE - pill_w, top, pill_w, pill_h)
 	_pill.position = pill_rect.position
 	_pill.size = pill_rect.size
 	_pill.add_theme_stylebox_override("panel",
@@ -102,7 +103,8 @@ func sync(vp: Vector2) -> void:
 		_hide_rows()
 		return
 	var tray_w: float = minf(MAX_TRAY_W, maxf(size_vp.x - EDGE * 2.0, 1.0))
-	var content_h: float = TRAY_PAD * 2.0 + LINE_H * float(maxi(rows.size() + lines.size(), 1))
+	var line_h: float = maxf(LINE_H, ceilf(ChromeRhythm.box_h(UiTheme.medium(), ROW_SIZE)) + 2.0)
+	var content_h: float = TRAY_PAD * 2.0 + line_h * float(maxi(rows.size() + lines.size(), 1))
 	tray_rect = Rect2(size_vp.x - EDGE - tray_w, pill_rect.end.y + 6.0, tray_w, content_h)
 	_tray.visible = true
 	_tray.position = tray_rect.position
@@ -128,39 +130,43 @@ func _paint_rows(box: Rect2, rows: Array, lines: Array) -> void:
 	var x: float = box.position.x + TRAY_PAD
 	var y: float = box.position.y + TRAY_PAD
 	var width: float = box.size.x - TRAY_PAD * 2.0
+	var text_box: float = ChromeRhythm.box_h(UiTheme.medium(), ROW_SIZE)
+	var line_h: float = maxf(LINE_H, ceilf(text_box) + 2.0)
+	var base_off: float = (line_h - text_box) * 0.5 + ChromeRhythm.ascent(UiTheme.medium(), ROW_SIZE)
 	var used := 0
 	var flags := 0
 	_zones.clear()
 	for text in lines:
 		var label := _label(used)
 		used += 1
-		WikiText.fill(label, str(text), Vector2(x, y + 13.0), width)
+		WikiText.fill(label, str(text), Vector2(x, y + base_off), width)
 		label.add_theme_color_override("font_color", UiTheme.color(&"dim"))
-		y += LINE_H
+		y += line_h
 	for row in rows:
 		var club_id := str((row as Dictionary).get("club_id", ""))
 		var found: String = PLRepository.shared().club_name(club_id)
 		var shown: String = found if found != "" else club_id
 		var name := shown.to_upper()
 		var flag: Texture2D = EntityLabel.club_flag(club_id)
-		var lead: float = EntityLabel.flag_at(self, flags, Vector2(x, y + 2.0), FLAG_H, flag)
+		var lead: float = EntityLabel.flag_at(self, flags,
+			Vector2(x, y + maxf(2.0, (line_h - FLAG_H) * 0.5)), FLAG_H, flag)
 		flags += 1
 		var club := _label(used)
 		used += 1
-		WikiText.fill(club, name, Vector2(x + lead, y + 13.0),
+		WikiText.fill(club, name, Vector2(x + lead, y + base_off),
 			maxf(width - lead, 40.0))
 		club.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 		var name_w: float = InterestNames.width(bold, name, ROW_SIZE)
 		_zones.append({"id": "club:" + club_id,
-			"rect": Rect2(x + lead, y, maxf(name_w, 20.0), LINE_H)})
+			"rect": Rect2(x + lead, y, maxf(name_w, 20.0), line_h)})
 		var rest := str((row as Dictionary).get("text", ""))
 		if rest != "":
 			var text := _label(used)
 			used += 1
-			WikiText.fill(text, rest, Vector2(x + lead + name_w + 6.0, y + 13.0),
+			WikiText.fill(text, rest, Vector2(x + lead + name_w + 6.0, y + base_off),
 				maxf(width - lead - name_w - 6.0, 40.0))
 			text.add_theme_color_override("font_color", UiTheme.color(&"dim"))
-		y += LINE_H
+		y += line_h
 	EntityLabel.settle_flags(self, flags)
 	BoardPool.hide_tail(_labels, used)
 
