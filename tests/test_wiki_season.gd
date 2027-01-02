@@ -1075,6 +1075,7 @@ func test_a_curve_row_and_promote_badge_paint() -> void:
 
 
 func test_the_body_lays_out_a_curve_and_hits_a_promote_action() -> void:
+	Prefs.save_dev_view("OVERVIEW")
 	_fresh("Body Curve", ACADEMY_STAGE)
 	var youth := _youth()
 	PLDatabase.execute("UPDATE player SET age = 18, date_of_birth = '' WHERE id = ?;",
