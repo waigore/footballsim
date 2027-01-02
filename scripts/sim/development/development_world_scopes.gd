@@ -68,7 +68,7 @@ static func intakes() -> Array:
 	var found: Array = []
 	var has_full := LeagueSaveSchema.columns("player").has("full_name")
 	var extra := "p.full_name, " if has_full else ""
-	var select := "SELECT p.id, p.club_id, p.roster, p.homegrown_club_id, p.name, " \
+	var select: String = "SELECT p.id, p.club_id, p.roster, p.homegrown_club_id, p.name, " \
 		+ "p.nationality, " + extra \
 		+ "d.player_id AS dev FROM player p " \
 		+ "LEFT JOIN player_development d ON d.player_id = p.id " \
