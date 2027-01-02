@@ -91,12 +91,16 @@ static func _grid(width: float) -> Dictionary:
 	return {"cols": cols, "cell_w": cell_w}
 
 
+static func heading_h(design_h: float) -> float:
+	return ChromeRhythm.pitch(design_h, UiTypography.font(&"caption"), &"caption", 0.0)
+
+
 func _cups(stack: VBoxContainer, cups: Array, width: float, touch: bool = false) -> void:
 	if cups.is_empty():
 		return
 	stack.add_child(LeaguePodiumBody.slot(8.0))
 	stack.add_child(_body.text_slot("DOMESTIC HONOURS", &"caption", UiChrome.C_DIM, true,
-		LeaguePodiumBody.ROW_H))
+		heading_h(LeaguePodiumBody.ROW_H)))
 	var grid := _grid(width)
 	var cols := int(grid["cols"])
 	var cell_w := float(grid["cell_w"])
@@ -168,7 +172,7 @@ func _continental(stack: VBoxContainer, honours: Array, width: float,
 		return
 	stack.add_child(LeaguePodiumBody.slot(10.0))
 	stack.add_child(_body.text_slot("CONTINENTAL HONOURS", &"caption", UiChrome.C_DIM, true,
-		20.0))
+		heading_h(20.0)))
 	stack.add_child(LeaguePodiumBody.rule())
 	var grid := _grid(width)
 	var cols := int(grid["cols"])

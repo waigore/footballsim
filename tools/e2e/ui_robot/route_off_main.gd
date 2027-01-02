@@ -52,8 +52,6 @@ static func needs_main_visit(only: Dictionary) -> bool:
 
 
 func run_off_main() -> bool:
-	if not only_screens.is_empty() and driver.viewport_name == "phone_landscape":
-		return true
 	var routes := routes_for(only_screens)
 	if routes.is_empty():
 		return true
