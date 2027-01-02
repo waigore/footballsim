@@ -103,6 +103,17 @@ REQUIRED_ENCYCLOPEDIA_SUBPOSES = (
     "encyclopedia-drawer",
 )
 
+REQUIRED_POPULATED_SUBPOSES = {
+    "league-hub": (
+        "league-hub-headlines",
+        "league-hub-banner",
+        "league-hub-drawer",
+        "league-hub-modal",
+    ),
+    "match-report": ("match-report-stories",),
+    "match-hud": ("match-hud-active",),
+}
+
 
 def _audit_subposes(source: str) -> dict[str, list[str]]:
     block = re.search(r"const AUDIT_SUBPOSES := \{(.*?)\}", source, re.S)
@@ -111,6 +122,23 @@ def _audit_subposes(source: str) -> dict[str, list[str]]:
     out: dict[str, list[str]] = {}
     for key, values in re.findall(r'"([^"]+)":\s*\[(.*?)\]', block.group(1), re.S):
         out[key] = re.findall(r'"([^"]+)"', values)
+    return out
+
+
+def _audit_subpose_manifests(source: str) -> dict[str, str]:
+    block = re.search(r"const AUDIT_SUBPOSE_MANIFESTS := \{(.*?)\n\t\}", source, re.S)
+    if not block:
+        return {}
+    out: dict[str, str] = {}
+    current = None
+    for line in block.group(1).splitlines():
+        match = re.match(r'^\t\t"([^"]+)":\s*\[(.*)$', line)
+        if match:
+            current = match.group(1)
+            out[current] = match.group(2)
+            continue
+        if current is not None:
+            out[current] += "\n" + line
     return out
 
 
@@ -143,6 +171,28 @@ def _check_geometry_poses(screens: list[dict]) -> None:
         _assert(
             required in subposes.get("encyclopedia", []),
             f"required encyclopedia geometry sub-pose {required} is missing",
+        )
+    for parent, required_subs in REQUIRED_POPULATED_SUBPOSES.items():
+        _assert(parent in ids, f"populated sub-pose parent {parent} is not a catalogue screen")
+        for required in required_subs:
+            _assert(
+                required in subposes.get(parent, []),
+                f"required populated geometry sub-pose {required} is missing under {parent}",
+            )
+    manifests = _audit_subpose_manifests(source)
+    all_subs = {sub for subs in subposes.values() for sub in subs}
+    _assert(bool(manifests), "AUDIT_SUBPOSE_MANIFESTS is missing or empty")
+    _assert(
+        set(manifests) == all_subs,
+        "AUDIT_SUBPOSE_MANIFESTS must match AUDIT_SUBPOSES 1-to-1: "
+        f"missing={sorted(all_subs - set(manifests))} "
+        f"orphans={sorted(set(manifests) - all_subs)}",
+    )
+    for sub in sorted(all_subs):
+        body = manifests.get(sub, "")
+        _assert(
+            '"label"' in body and ('"min"' in body or '"kind"' in body),
+            f"sub-pose {sub} manifest has no requirement entries",
         )
     exemptions = _geometry_exemptions(source)
     for exempt, reason in exemptions.items():
@@ -847,6 +897,24 @@ def main() -> int:
 
     hub = screens_for_paths(["scripts/ui/league_sheet.gd"], screens, shared, support)
     _assert([s["id"] for s in hub] == ["league-hub"], f"hub sheet map: {hub}")
+
+    for script in (
+        "scripts/ui/headline_strip.gd",
+        "scripts/ui/headline_card.gd",
+        "scripts/ui/story_pill.gd",
+    ):
+        hit_ids = {
+            str(s["id"]) for s in screens_for_paths([script], screens, shared, support)
+        }
+        _assert(
+            {"league-hub", "match-report"} <= hit_ids,
+            f"{script} must select league-hub and match-report: {sorted(hit_ids)}",
+        )
+    row_hit_ids = {
+        str(s["id"])
+        for s in screens_for_paths(["ui/components/plan_row.gd"], screens, shared, support)
+    }
+    _assert("league-hub" in row_hit_ids, "plan_row.gd must select league-hub")
 
     all_hit = screens_for_paths(["fonts/Inter-Regular.ttf"], screens, shared, support)
     _assert(len(all_hit) == len(screens), "fonts should hit all screens")

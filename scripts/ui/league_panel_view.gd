@@ -183,17 +183,22 @@ func _show_drawer(vp: Vector2, panel: LeaguePanel, active_pose: String) -> void:
 	_accent.size = Vector2(ACCENT, vp.y)
 
 	var head: float = float(panel.metrics(vp, panel.items().size())["head"])
+	var meta_h: float = ChromeRhythm.box_h(UiTypography.font(&"meta"), &"meta") + 2.0
+	var cap_h: float = ChromeRhythm.box_h(UiTypography.font(&"caption"), &"caption") + 2.0
+	var rule_y: float = head - 18.0
+	var nav_y: float = rule_y - 8.0 - cap_h
+	var league_y: float = nav_y - 2.0 - meta_h
 	_league.visible = true
-	_league.position = Vector2(rect.position.x + 22.0, head - 62.0)
-	_league.size = Vector2(rect.size.x - 44.0, 16.0)
+	_league.position = Vector2(rect.position.x + 24.0, league_y)
+	_league.size = Vector2(rect.size.x - 48.0, meta_h)
 	_league.text = "LEAGUE"
 	_navigation.visible = true
-	_navigation.position = Vector2(rect.position.x + 22.0, head - 44.0)
-	_navigation.size = Vector2(rect.size.x - 44.0, 16.0)
+	_navigation.position = Vector2(rect.position.x + 24.0, nav_y)
+	_navigation.size = Vector2(rect.size.x - 48.0, cap_h)
 	_navigation.text = "NAVIGATION"
 	_rule.visible = true
-	_rule.position = Vector2(rect.position.x + 22.0, head - 18.0)
-	_rule.size = Vector2(maxf(rect.size.x - 46.0, 0.0), 1.0)
+	_rule.position = Vector2(rect.position.x + 24.0, rule_y)
+	_rule.size = Vector2(maxf(rect.size.x - 50.0, 0.0), 1.0)
 
 	var list: Array = panel.items()
 	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))

@@ -225,15 +225,26 @@ static func baseline_row_applies(row: Dictionary, tool: String,
 	return true
 
 
+static func check_pose_manifest(screen_id: String, root: Control, manifest: Array,
+		context: Dictionary = {}) -> Array:
+	return UiRobotAuditManifest.check(screen_id, root, manifest, context)
+
+
 static func reconcile_baseline(findings: Array, baseline: Array, tool: String = "",
 		viewport: String = "") -> Dictionary:
 	var base_keys: Dictionary = {}
 	for b in baseline:
-		if b is Dictionary and baseline_row_applies(b, tool, viewport):
-			base_keys[finding_key(b)] = b
+		if not (b is Dictionary) or not baseline_row_applies(b, tool, viewport):
+			continue
+		if str((b as Dictionary).get("rule", "")) == UiRobotAuditManifest.RULE:
+			continue
+		base_keys[finding_key(b)] = b
 	var seen_base: Dictionary = {}
 	var new_findings: Array = []
 	for f in findings:
+		if str((f as Dictionary).get("rule", "")) == UiRobotAuditManifest.RULE:
+			new_findings.append(f)
+			continue
 		var k := finding_key(f)
 		if base_keys.has(k):
 			seen_base[k] = true

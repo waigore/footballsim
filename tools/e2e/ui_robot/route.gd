@@ -2,6 +2,7 @@ class_name UiRobotRoute
 extends RefCounted
 
 const MAX_CONTINUE_STEPS := 14
+const MATCH_SCENARIO := preload("res://tools/shots/scenarios/match.gd")
 
 var driver: UiRobotDriver = null
 var script_to_ids: Dictionary = {}
@@ -662,6 +663,7 @@ func _run_league_loop() -> bool:
 			await _audit_current_surface()
 			break
 	var ls = driver._league_screen()
+	var drawer_audited := false
 	if ls != null and ls.get("panel") != null:
 		var items: Array = ls.panel.items()
 		for idx in range(items.size()):
@@ -674,6 +676,9 @@ func _run_league_loop() -> bool:
 			ls.panel.settle()
 			ls.queue_redraw()
 			await driver.frames(2)
+			if only_screens.is_empty() and not drawer_audited:
+				drawer_audited = true
+				await _audit_populated("league-hub-drawer", ls)
 			var prect: Rect2 = ls.panel.item_rect(ls.design_vp(), idx)
 			await driver.click_design(prect.get_center())
 			ls.panel.close()
@@ -709,6 +714,8 @@ func _run_league_loop() -> bool:
 				if await _click_door_by_id("transfer:networks") or await _click_door_by_id("", "transfer:networks"):
 					await _audit_current_surface()
 					await _click_door_by_id("back")
+	if only_screens.is_empty() and ls != null:
+		await _run_populated_league(ls)
 	return true
 
 
@@ -722,6 +729,242 @@ func _scroll_league_door_into_view(ls, target_id: String) -> void:
 			var target_y := maxf(0.0, rect.position.y - ls.body.position.y - ls.body.size.y * 0.4)
 			ls.body.scroll_to(target_y)
 			return
+
+
+func _pose_manifest(subpose_id: String) -> Array:
+	var specs: Variant = MATCH_SCENARIO.ux_catalogue_shots.AUDIT_SUBPOSE_MANIFESTS
+	if specs is Dictionary:
+		var found: Variant = (specs as Dictionary).get(subpose_id, [])
+		if found is Array:
+			return found as Array
+	return []
+
+
+func _audit_populated(subpose_id: String, root: Control, context: Dictionary = {}) -> void:
+	if root == null or not _wall_ok():
+		return
+	var manifest := _pose_manifest(subpose_id)
+	var prev_audit := UiTypography.audit_enabled()
+	if subpose_id == "match-hud-active":
+		UiTypography.set_audit(true)
+		UiTypography.clear_records()
+		if driver.scene.hud != null:
+			driver.scene.hud.queue_redraw()
+		await driver.frames(1)
+		RenderingServer.force_draw(false)
+	_record(UiRobotAudit.check_pose_manifest(subpose_id, root, manifest, context))
+	if subpose_id == "match-hud-active":
+		UiTypography.set_audit(prev_audit)
+	if subpose_id != "league-hub-headlines":
+		return
+	_record(_layout_findings(subpose_id, root))
+	if not _wall_ok():
+		return
+	var base_scale := driver.active_scale()
+	await _density_pass(subpose_id, base_scale, 2.0, "2x_retina")
+	await _restore_density(base_scale, 1.0)
+
+
+func _clear_day_watch(season) -> void:
+	if season == null or season.save == null:
+		return
+	var date := str(season.save.current_date())
+	PLDatabase.execute("UPDATE league_fixture SET watched = 0, "
+		+ "watch_choice = 'unset', suggested = 0 WHERE kickoff = ? "
+		+ "AND status <> 'played';", [date])
+	season.record.save.touch()
+	season.state_changed.emit()
+
+
+func _headline_day_ready(season) -> bool:
+	if season == null or season.save == null:
+		return false
+	var date := str(season.save.current_date())
+	var day := MatchStorylines.day(date)
+	if day.is_empty() or not bool(day.get("has_suggestions", false)):
+		return false
+	if (day.get("headlines", []) as Array).is_empty():
+		return false
+	var entries: Dictionary = day.get("entries", {})
+	if entries.is_empty():
+		return false
+	for raw in season.plan():
+		var fx: Dictionary = raw
+		var fid := str(fx.get("id", ""))
+		if entries.has(fid) and str((entries[fid] as Dictionary).get("tag", "")) != "":
+			return true
+	return false
+
+
+func _advance_to_headline_day(season, budget: Array) -> bool:
+	while int(budget[0]) < 80 and not _headline_day_ready(season):
+		_clear_day_watch(season)
+		var adv: Dictionary = season.advance()
+		budget[0] = int(budget[0]) + 1
+		if bool(adv.get("complete", false)):
+			break
+	return _headline_day_ready(season)
+
+
+func _settle_route_roundup(ls, season) -> bool:
+	_clear_day_watch(season)
+	ls.pages.land_hub()
+	await driver.frames(2)
+	ls.set("busy_finish", func(job: LeagueBusyJob) -> void:
+		LeagueSeasonAdvanceFlow.finish_continue(ls, job))
+	if not LeagueBusy.next(ls, LeagueBusy.CONTINUE,
+			func() -> LeagueBusyJob: return LeagueSeasonAdvance.begin(season)):
+		return false
+	LeagueBusy.run_to_end(ls)
+	await driver.frames(4)
+	return str(ls.mode) == LeagueScreen.MODE_REPORT
+
+
+func _audit_league_stories(ls, season) -> void:
+	var budget := [0]
+	var attempts := 0
+	while attempts < 24 and int(budget[0]) < 80 and _wall_ok():
+		if not _headline_day_ready(season):
+			if not _advance_to_headline_day(season, budget):
+				break
+		budget[0] = int(budget[0]) + 1
+		if await _settle_route_roundup(ls, season):
+			var state = ls.get("state")
+			var roundup: Array = state.roundup if state != null else []
+			var stories := MatchStorylines.roundup(roundup)
+			if not (stories.get("headlines", []) as Array).is_empty():
+				await driver.frames(3)
+				await _audit_populated("match-report-stories", ls)
+				return
+		if str(season.save.status()) == "complete":
+			break
+		ls.pages.land_hub()
+		await driver.frames(2)
+		attempts += 1
+
+
+func _audit_league_modal(ls, season) -> void:
+	ls.pages.land_hub()
+	await driver.frames(2)
+	var fx := {}
+	for raw in season.plan():
+		var row: Dictionary = raw
+		if str(row.get("status", "")) != "played":
+			fx = row
+			break
+	if fx.is_empty():
+		return
+	var sides: Array = []
+	for keys in [["home", "home_abbr", "home_name"], ["away", "away_abbr", "away_name"]]:
+		var cid := str(fx.get(str(keys[0]) + "_club_id", ""))
+		sides.append({"id": cid, "abbr": str(fx.get(str(keys[1]), "")),
+			"name": str(fx.get(str(keys[2]), "")), "watch": true})
+	var input = ls.get("input")
+	if input == null or input.watch_confirm == null:
+		return
+	var confirm: LeagueWatchConfirm = input.watch_confirm
+	confirm.ask(ls, fx, sides)
+	await driver.frames(4)
+	await _audit_populated("league-hub-modal", ls)
+	confirm.clear()
+	ls.refresh()
+	await driver.frames(2)
+
+
+func _run_populated_league(ls) -> void:
+	if not _wall_ok():
+		return
+	var season = ls.get("season")
+	if season == null:
+		return
+	ls.pages.land_hub()
+	await driver.frames(3)
+	var budget := [0]
+	if _advance_to_headline_day(season, budget):
+		ls.pages.land_hub()
+		await driver.frames(2)
+		var date := str(season.save.current_date())
+		var day := MatchStorylines.day(date)
+		var entries: Dictionary = day.get("entries", {})
+		var any_watched := false
+		var pick := ""
+		for raw in season.plan():
+			var fx: Dictionary = raw
+			var fid := str(fx.get("id", ""))
+			if int(fx.get("watched", 0)) == 1:
+				any_watched = true
+			if pick == "" and entries.has(fid) \
+					and str((entries[fid] as Dictionary).get("tag", "")) != "":
+				pick = fid
+		if not any_watched and pick != "":
+			season.set_watch(pick, true)
+		ls.refresh()
+		await driver.frames(3)
+		await _audit_populated("league-hub-headlines", ls)
+		if not _wall_ok():
+			return
+		ls.pages.land_hub()
+		await driver.frames(2)
+		CustomClubLoadCheck.remember(season.save, ["Harbour Rovers"])
+		ls.refresh()
+		await driver.frames(3)
+		await _audit_populated("league-hub-banner", ls)
+		CustomClubLoadCheck.dismiss(season.save)
+		ls.refresh()
+		await driver.frames(2)
+		if not _wall_ok():
+			return
+		await _audit_league_modal(ls, season)
+		if not _wall_ok():
+			return
+		await _audit_league_stories(ls, season)
+	ls.pages.land_hub()
+	await driver.frames(2)
+
+
+func _set_active_hud() -> void:
+	var hud = driver.scene.get("hud")
+	var eng = driver.scene.get("engine")
+	if eng != null:
+		eng.half = 2
+		eng.clock = 5585.0
+		if eng.manager != null:
+			MatchManagerTactics.apply(eng.manager, 0,
+				{"opposition": {"press": "high", "marking": "man"}, "line_delta": 0.05},
+				"chasing")
+			MatchManagerTactics.apply(eng.manager, 1,
+				{"opposition": {"press": "standard", "marking": "zonal"},
+					"press_delta": -0.05}, "fatigue")
+	if hud != null:
+		var tk = hud.get("ticker")
+		if tk != null:
+			tk.label = "ADDED TIME"
+			tk.text = "Manchester United hold on as added time ticks away."
+			tk.minute = 90
+			tk.hold = 99.0
+			tk.ev_id = 9002
+			tk.last_clock = 5585.0
+		hud.set_hud_visible(true, true)
+		if hud.get("dugout") != null:
+			hud.dugout.show()
+		hud.set("slide", 1.0)
+		hud.set("hud_visible", true)
+		hud.queue_redraw()
+
+
+func _hud_context() -> Dictionary:
+	var hud = driver.scene.get("hud")
+	var eng = driver.scene.get("engine")
+	var h_vis: bool = hud != null and bool(hud.get("hud_visible")) \
+		and float(hud.get("slide")) >= 0.99
+	var dg = hud.get("dugout") if hud != null else null
+	var dug: bool = dg != null and bool(dg.visible())
+	var tk = hud.get("ticker") if hud != null else null
+	var comm: bool = tk != null and float(tk.get("hold")) > 0.0 \
+		and str(tk.get("text")).strip_edges() != ""
+	var added: bool = eng != null and str(eng.call("display_clock")).contains("+")
+	return {"hud_visible": h_vis, "dugout_open": dug, "commentary_active": comm,
+		"added_time_clock": added}
 
 
 func _run_encyclopedia() -> bool:
@@ -770,7 +1013,15 @@ func _run_match_loop() -> bool:
 		if driver.scene.hud != null and driver.scene.hud.get("dugout") != null:
 			var dg = driver.scene.hud.dugout
 			dg.show()
+			if only_screens.is_empty():
+				_set_active_hud()
 			await driver.frames(2)
+			if only_screens.is_empty():
+				await _audit_populated("match-hud-active", driver.scene.hud, _hud_context())
+				if driver.scene.get("engine") != null:
+					driver.scene.engine.clock = 63.0 * 60.0
+					driver.scene.engine.half = 2
+				await driver.frames(2)
 			var dg_rect := HudDugout.rect(driver.active_design_vp(), driver.is_touch)
 			if driver.is_touch:
 				await driver.drag_design(dg_rect.get_center() + Vector2(0, 40), dg_rect.get_center() - Vector2(0, 40))

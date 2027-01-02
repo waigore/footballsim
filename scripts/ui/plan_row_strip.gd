@@ -106,7 +106,10 @@ func _note_at(label: Label, rect: Rect2, kind: String, text: String) -> void:
 	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(px))
 	label.add_theme_color_override("font_color",
 		UiTheme.color(&"dim") if kind == "hint" else UiTheme.color(&"soft"))
-	WikiText.fill(label, text, Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	label.position = rect.position
 	label.size = rect.size
 
 
@@ -137,15 +140,14 @@ func _suggest_at(panel: Panel, rect: Rect2, text: String, text_size: int = 0) ->
 	panel.add_theme_stylebox_override("panel", box)
 	var label := panel.get_node("Text") as Label
 	if text_size <= 0:
-		text_size = ChromeDensity.read_size(10)
-		label.add_theme_font_size_override("font_size", text_size)
-		WikiText.center(label, text, rect.size.x * 0.5,
-			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), 10))
-		return
+		text_size = 10
 	text_size = ChromeDensity.read_size(text_size)
 	label.add_theme_font_size_override("font_size", text_size)
-	WikiText.center(label, text, rect.size.x * 0.5,
-		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), text_size))
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.position = Vector2.ZERO
+	label.size = rect.size
 
 
 func _suggest_box(index: int) -> Panel:
