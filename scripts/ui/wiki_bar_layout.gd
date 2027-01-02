@@ -33,26 +33,63 @@ const PLAIN_BAR_SHARE := 0.30
 const PLAIN_LABEL_GAP := 8.0
 const PLAIN_TRACK_GAP := 10.0
 const LEGACY_RIGHT := 46.0
-const LINE_AIR := 2.0
-const TRACK_TOP_GAP := 3.0
-const TRACK_BOTTOM_GAP := 2.0
 
 
 static func is_wide(width: float, compact: bool) -> bool:
 	return width >= WIDE_MIN and not compact
 
 
+static func inner_inset() -> float:
+	return 4.0
+
+
+static func plain_inset() -> float:
+	return 2.0
+
+
+static func plain_metrics(height: float) -> Dictionary:
+	var box: float = ChromeRhythm.box_h(UiTheme.medium(), &"body")
+	var asc: float = ChromeRhythm.ascent(UiTheme.medium(), &"body")
+	return {
+		"base": maxf(0.0, (height - box) * 0.5) + asc,
+		"track": maxf(0.0, (height - TRACK_H) * 0.5),
+	}
+
+
+static func plain_height() -> float:
+	var label_h: float = float(UiTypography.size(&"body")) * 1.4
+	return maxf(24.0, label_h + 4.0)
+
+
+static func wide_metrics() -> Dictionary:
+	var body_box: float = ChromeRhythm.box_h(UiTheme.bold(), &"body")
+	return {
+		"label": 4.0 + ChromeRhythm.ascent(UiTheme.bold(), &"body"),
+		"low": 4.0 + body_box + ChromeRhythm.ascent(UiTheme.bold(), &"caption"),
+		"track": 4.0 + (body_box - TRACK_H) * 0.5,
+	}
+
+
+static func stack_metrics() -> Dictionary:
+	var track: float = 4.0 + ChromeRhythm.box_h(UiTheme.bold(), &"body") + 2.0
+	return {
+		"label": 4.0 + ChromeRhythm.ascent(UiTheme.bold(), &"body"),
+		"track": track,
+		"low": track + TRACK_H + 2.0 + ChromeRhythm.ascent(UiTheme.bold(), &"caption"),
+	}
+
+
 static func wide_height(touch: bool) -> float:
-	var design: float = SCALE_TOUCH_H if touch else SCALE_H
-	return ChromeRhythm.stack_pitch(design, ChromeRhythm.INSET_Y, UiTheme.medium(),
-		&"body", &"caption", LINE_AIR)
+	var floor_h: float = SCALE_TOUCH_H if touch else SCALE_H
+	var pad: float = 16.0 if touch else 10.0
+	return maxf(floor_h, ChromeRhythm.box_h(UiTheme.bold(), &"body")
+		+ ChromeRhythm.box_h(UiTheme.bold(), &"caption") + pad)
 
 
 static func stack_height() -> float:
-	return maxf(STACK_H, ChromeRhythm.INSET_Y * 2.0
-		+ ChromeRhythm.box_h(UiTheme.medium(), &"body")
-		+ TRACK_TOP_GAP + TRACK_H + TRACK_BOTTOM_GAP
-		+ ChromeRhythm.box_h(UiTheme.medium(), &"caption"))
+	var sm := stack_metrics()
+	return maxf(STACK_H, float(sm["low"])
+		+ ChromeRhythm.descent(UiTheme.bold(), &"caption") + 4.0)
 
 
 static func bar_height(width: float, compact: bool, touch: bool) -> float:
@@ -61,52 +98,12 @@ static func bar_height(width: float, compact: bool, touch: bool) -> float:
 	return stack_height()
 
 
-static func wide_baselines(height: float) -> Array:
-	return ChromeRhythm.stack_baselines(height, ChromeRhythm.INSET_Y, UiTheme.medium(),
-		&"body", &"caption", LINE_AIR)
-
-
-static func wide_track_y(height: float) -> float:
-	var font: Font = UiTheme.medium()
-	var base: float = float(wide_baselines(height)[0])
-	var box: float = ChromeRhythm.box_h(font, &"body")
-	return base - ChromeRhythm.ascent(font, &"body") + (box - TRACK_H) * 0.5
-
-
-static func stack_geometry(height: float) -> Dictionary:
-	var font: Font = UiTheme.medium()
-	var box_body: float = ChromeRhythm.box_h(font, &"body")
-	var box_cap: float = ChromeRhythm.box_h(font, &"caption")
-	var content: float = box_body + TRACK_TOP_GAP + TRACK_H + TRACK_BOTTOM_GAP + box_cap
-	var top: float = maxf((height - content) * 0.5, ChromeRhythm.INSET_Y)
-	var track_y: float = top + box_body + TRACK_TOP_GAP
-	return {"first": top + ChromeRhythm.ascent(font, &"body"),
-		"second": track_y + TRACK_H + TRACK_BOTTOM_GAP
-			+ ChromeRhythm.ascent(font, &"caption"),
-		"track_y": track_y}
-
-
-static func plain_height(touch: bool) -> float:
-	var base: float = WikiBodyLayout.TAP_ROW_H if touch else WikiBodyLayout.BAR_H
-	return ChromeRhythm.pitch(base, UiTheme.medium(), &"body")
-
-
-static func plain_baseline(height: float) -> float:
-	return ChromeRhythm.row_baseline(height, UiTheme.medium(), &"body")
-
-
-static func plain_track_y(height: float) -> float:
-	var font: Font = UiTheme.medium()
-	return plain_baseline(height) - ChromeRhythm.ascent(font, &"body") \
-		+ (ChromeRhythm.box_h(font, &"body") - TRACK_H) * 0.5
-
-
 static func header_line() -> float:
-	return ChromeRhythm.pitch(HEADER_LINE, UiTheme.bold(), HEADER_PX, 0.0)
+	return maxf(HEADER_LINE, ChromeRhythm.box_h(UiTheme.bold(), HEADER_PX))
 
 
 static func detail_line() -> float:
-	return ChromeRhythm.pitch(DETAIL_LINE, UiTheme.medium(), DETAIL_PX, 0.0)
+	return maxf(DETAIL_LINE, ChromeRhythm.box_h(UiTheme.medium(), DETAIL_PX))
 
 
 static func text_width(font: Font, text: String, px: Variant) -> float:

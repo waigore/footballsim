@@ -12,34 +12,17 @@ const ROW_LEAD := 6.0
 const OPEN_PAD := 16.0
 
 
+static func header_line() -> float:
+	return maxf(HEAD_LINE, ChromeRhythm.box_h(UiTheme.bold(), HEAD_PX))
+
+
+static func header_height(touch: bool) -> float:
+	return maxf(TOUCH_HEADER if touch else HEADER_ROW,
+		ChromeRhythm.box_h(UiTheme.bold(), HEAD_PX) + 8.0)
+
+
 static func open_space(row: Dictionary) -> float:
 	return OPEN_PAD if bool(row.get("open_pad", false)) else 0.0
-
-
-static func row_height(base: float) -> float:
-	return ChromeRhythm.pitch(base, UiTheme.medium(), &"body")
-
-
-static func head_height(touch: bool, arrow_below: bool) -> float:
-	var font: Font = UiTheme.bold()
-	var role: StringName = HEAD_PX
-	var single: float = TOUCH_HEADER if touch else ChromeRhythm.pitch(HEADER_ROW, font, role)
-	if not arrow_below:
-		return single
-	return maxf(single, ChromeRhythm.stack_pitch(HEADER_ROW, ChromeRhythm.INSET_Y,
-		font, role, role, 0.0))
-
-
-static func head_baselines(height: float, arrow_below: bool) -> Array:
-	var font: Font = UiTheme.bold()
-	var role: StringName = HEAD_PX
-	if arrow_below:
-		return ChromeRhythm.stack_baselines(height, ChromeRhythm.INSET_Y, font, role, role, 0.0)
-	return [ChromeRhythm.row_baseline(height, font, role)]
-
-
-static func cell_baseline(height: float) -> float:
-	return ChromeRhythm.row_baseline(height, UiTheme.medium(), &"body")
 
 
 static func inner_width(row: Dictionary, rect: Rect2) -> float:
@@ -75,14 +58,14 @@ static func append_table(rows: Array, block: Dictionary, width: float,
 	var sort_dir := str(block.get("sort_dir", ""))
 	var col_ids: Array = block.get("col_ids", [])
 	var sortable: Array = block.get("sortable", [])
+	var head_h: float = header_height(touch)
 	var active := col_ids.find(sort_col) if sort_col != "" else -1
-	var below := false
 	if not touch and active >= 0 and active < cols.size() and active < sortable.size() \
 			and bool(sortable[active]) and (sort_dir == WikiTableSort.DIR_ASC
 				or sort_dir == WikiTableSort.DIR_DESC):
 		var cw := _column_width(fixed, widths, active, view_w)
-		below = head_arrow_below(str(cols[active]), cw, sort_dir)
-	var head_h: float = head_height(touch, below)
+		if head_arrow_below(str(cols[active]), cw, sort_dir):
+			head_h += header_line()
 	var head_index := rows.size()
 	rows.append({
 		"k": "thead", "rect": Rect2(0.0, y, width, head_h), "cols": cols,

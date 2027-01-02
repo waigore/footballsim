@@ -3312,11 +3312,13 @@ func test_kv_cues_sit_beside_values_and_drop_to_their_own_line_when_narrow() -> 
 	var block := {"k": "kv", "items": [["CAPACITY", "60,704", false, "", stat]]}
 	var wide := WikiBodyLayout.build([block], 400.0, false, false)
 	var wide_row: Dictionary = wide["rows"][0]
-	assert_almost_eq((wide_row["rect"] as Rect2).size.y, 48.0, 0.01,
+	assert_almost_eq((wide_row["rect"] as Rect2).size.y,
+		WikiBodyLayout.kv_label_h() + WikiBodyLayout.kv_value_line()
+		+ WikiBodyLayout.KV_BOTTOM, 0.01,
 		"a wide kv cue changed the row height")
 	var node := WikiRow.new()
 	add_child(node)
-	node.size = Vector2(400.0, 48.0)
+	node.size = (wide_row["rect"] as Rect2).size
 	node.show_row(wide_row, false)
 	var key := node.get_node("Key0") as Label
 	var val := node.get_node("Val0") as Label
@@ -3333,11 +3335,13 @@ func test_kv_cues_sit_beside_values_and_drop_to_their_own_line_when_narrow() -> 
 	node.queue_free()
 	var narrow := WikiBodyLayout.build([block], 100.0, false, false)
 	var narrow_row: Dictionary = narrow["rows"][0]
-	assert_almost_eq((narrow_row["rect"] as Rect2).size.y, 62.0, 0.01,
-		"a narrow kv cue did not add its 14-unit line")
+	assert_almost_eq((narrow_row["rect"] as Rect2).size.y,
+		WikiBodyLayout.kv_label_h() + WikiBodyLayout.kv_value_line()
+		+ WikiBodyLayout.kv_desc_line() + WikiBodyLayout.KV_BOTTOM, 0.01,
+		"a narrow kv cue did not add its measured line")
 	var narrow_node := WikiRow.new()
 	add_child(narrow_node)
-	narrow_node.size = Vector2(100.0, 62.0)
+	narrow_node.size = (narrow_row["rect"] as Rect2).size
 	narrow_node.show_row(narrow_row, false)
 	var narrow_val := narrow_node.get_node("Val0") as Label
 	var narrow_cue := narrow_node.get_node_or_null("Cue0") as Label

@@ -2,47 +2,6 @@ class_name WikiKvLayout
 extends RefCounted
 
 
-static func _box(font: Font, role: StringName) -> float:
-	var px: int = UiTypography.size(role)
-	return maxf(font.get_height(px), font.get_ascent(px) + font.get_descent(px))
-
-
-static func _base_box(font: Font, role: StringName) -> float:
-	var px: int = UiTypography.base_size(role)
-	return maxf(font.get_height(px), font.get_ascent(px) + font.get_descent(px))
-
-
-static func label_band() -> float:
-	var font: Font = UiTheme.medium()
-	return WikiBodyLayout.KV_LABEL_H * _box(font, &"caption") / _base_box(font, &"caption")
-
-
-static func key_baseline() -> float:
-	return label_band() - ChromeRhythm.descent(UiTheme.medium(), &"caption") \
-		- ChromeRhythm.INSET_Y
-
-
-static func value_role(big: bool) -> StringName:
-	return &"subhead" if big else &"body"
-
-
-static func value_line() -> float:
-	return ChromeRhythm.pitch(WikiBodyLayout.KV_VALUE_LINE, UiTheme.bold(), &"body")
-
-
-static func desc_line() -> float:
-	return ChromeRhythm.pitch(WikiBodyLayout.KV_DESC_LINE, UiTheme.medium(), &"caption", 2.0)
-
-
-static func value_baseline() -> float:
-	return label_band() + ChromeRhythm.ascent(UiTheme.bold(), &"body") + 1.0
-
-
-static func cue_baseline() -> float:
-	return label_band() + value_line() \
-		+ ChromeRhythm.ascent(UiTheme.medium(), &"caption")
-
-
 static func append_kv(rows: Array, block: Dictionary, width: float, compact: bool,
 		y: float, open_stat: String = "") -> float:
 	var stack := compact and bool(block.get("stack_compact", false))
@@ -94,27 +53,20 @@ static func _item_height(item: Variant, col_w: float, stack: bool,
 			&"caption", room)
 		var title_desc_lines := WikiWrap.lines(UiTheme.medium(), desc, &"caption", desc_room) \
 			if desc != "" else 0
-		return maxf(WikiBodyLayout.KV_H, float(title_lines) * label_band()
-			+ float(title_desc_lines) * desc_line()
+		return maxf(WikiBodyLayout.KV_H, float(title_lines) * WikiBodyLayout.kv_label_h()
+			+ float(title_desc_lines) * WikiBodyLayout.kv_desc_line()
 			+ WikiBodyLayout.KV_BOTTOM) + extra
 	var value_lines := 1
 	if wrap:
-		value_lines = WikiWrap.lines(UiTheme.bold(), value, value_role(big), room)
+		value_lines = WikiWrap.lines(UiTheme.bold(), value,
+			&"subhead" if big else &"body", room)
 	var desc_lines := 0
 	if wrap and desc != "":
 		desc_lines = WikiWrap.lines(UiTheme.medium(), desc, &"caption", desc_room)
-	return maxf(WikiBodyLayout.KV_H, label_band()
-		+ float(value_lines) * value_line()
-		+ float(desc_lines) * desc_line()
+	return maxf(WikiBodyLayout.KV_H, WikiBodyLayout.kv_label_h()
+		+ float(value_lines) * WikiBodyLayout.kv_value_line()
+		+ float(desc_lines) * WikiBodyLayout.kv_desc_line()
 		+ WikiBodyLayout.KV_BOTTOM) + extra
-
-
-static func fact_label_line() -> float:
-	return ChromeRhythm.pitch(WikiBodyLayout.FACT_LABEL_H, UiTheme.bold(), &"caption", 3.0)
-
-
-static func fact_value_line() -> float:
-	return ChromeRhythm.pitch(WikiBodyLayout.FACT_VALUE_LINE, UiTheme.bold(), &"meta", 2.0)
 
 
 static func append_facts(rows: Array, block: Dictionary, width: float,
@@ -129,14 +81,14 @@ static func append_facts(rows: Array, block: Dictionary, width: float,
 		var label_lines := WikiWrap.lines(UiTheme.bold(), label, &"caption",
 			width if compact else maxf(label_w, 1.0))
 		var value_lines := WikiWrap.lines(UiTheme.bold(), value, &"meta", value_w)
-		var label_h := fact_label_line()
-		var value_h := fact_value_line()
 		var h := 0.0
 		if compact:
-			h = float(label_lines) * label_h + float(value_lines) * value_h \
+			h = float(label_lines) * WikiBodyLayout.FACT_LABEL_H \
+				+ float(value_lines) * WikiBodyLayout.FACT_VALUE_LINE \
 				+ WikiBodyLayout.FACT_BOTTOM
 		else:
-			h = maxf(float(label_lines) * label_h, float(value_lines) * value_h) \
+			h = maxf(float(label_lines) * WikiBodyLayout.FACT_LABEL_H,
+				float(value_lines) * WikiBodyLayout.FACT_VALUE_LINE) \
 				+ WikiBodyLayout.FACT_BOTTOM
 		rows.append({"k": "fact", "rect": Rect2(0.0, y, width, maxf(h, WikiBodyLayout.KV_H)),
 			"label": label, "value": value, "stack": compact, "label_w": label_w})

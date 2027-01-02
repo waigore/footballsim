@@ -174,9 +174,10 @@ static func _badge(parent: Control, action: Dictionary, reserve: float = 0.0) ->
 		WikiText.panel(parent, "ActionBg", Color(accent.r, accent.g, accent.b, 0.16),
 			box.position, box.size, 6, Color(accent.r, accent.g, accent.b, 0.5), 1)
 	WikiRowPaint.text(parent, "Action", &"label", true, ink, text,
-		Vector2(box.position.x + pad, box.position.y
-			+ ChromeRhythm.row_baseline(h, font, &"label")), w)
+		Vector2(box.position.x + pad, box.position.y + h * 0.5 + 4.0), w)
 
 
 static func _baseline(height: float) -> float:
-	return WikiTableLayout.cell_baseline(height)
+	var box: float = ChromeRhythm.box_h(UiTheme.medium(), &"body")
+	var asc: float = ChromeRhythm.ascent(UiTheme.medium(), &"body")
+	return maxf(0.0, (height - box) * 0.5) + asc

@@ -745,9 +745,10 @@ func test_the_kv_painter_places_columns_on_the_grid() -> void:
 		var key := row.get_node_or_null("Key%d" % i) as Label
 		assert_not_null(key, "the kv painter lost column %d" % i)
 		if key != null:
-			assert_almost_eq(key.position.x, float(i) * (cell_w + 12.0), 0.01,
+			var lead: float = 4.0 if i == 0 else 0.0
+			assert_almost_eq(key.position.x, float(i) * (cell_w + 12.0) + lead, 0.01,
 				"a kv column left its grid edge")
-			assert_almost_eq(key.size.x, cell_w - 4.0, 0.01,
+			assert_almost_eq(key.size.x, cell_w - 4.0 - lead, 0.01,
 				"a kv column lost its cell width")
 	row.queue_free()
 	var build := WikiBodyLayout.build([{"k": "kv", "wrap": true, "items": [
@@ -765,7 +766,9 @@ func test_the_kv_painter_places_columns_on_the_grid() -> void:
 		var label := wrap.get_node_or_null("Key%d" % i) as Label
 		assert_not_null(label, "the wrapped kv painter lost column %d" % i)
 		if label != null:
-			assert_almost_eq(label.position.x, float(i) * (wrap_cell + 12.0), 0.01,
+			var lead: float = 4.0 if i == 0 else 0.0
+			assert_almost_eq(label.position.x,
+				float(i) * (wrap_cell + 12.0) + lead, 0.01,
 				"a wrapped kv column left its grid edge")
 	wrap.queue_free()
 
@@ -820,8 +823,9 @@ func _assert_kv_lines(vp: Vector2, wrap: bool) -> void:
 	for raw in rows:
 		var row: Dictionary = raw
 		var rect: Rect2 = row["rect"]
-		assert_almost_eq(rect.size.y, 48.0, 0.01,
-			"a single-line kv line lost its 48-unit height at %s" % tag)
+		assert_almost_eq(rect.size.y, WikiBodyLayout.kv_label_h()
+			+ WikiBodyLayout.kv_value_line() + WikiBodyLayout.KV_BOTTOM, 0.01,
+			"a single-line kv line lost its measured height at %s" % tag)
 		painted.append(_paint_kv_row(row))
 	var summaries: Array = []
 	for i in range(rows.size()):
@@ -903,8 +907,10 @@ func test_kv_item_heights_follow_the_measured_bands() -> void:
 	var plain_rows := _kv_rows(plain)
 	assert_eq(plain_rows.size(), 2, "the non-wrapping kv probe lost a line")
 	for raw in plain_rows:
-		assert_almost_eq(((raw as Dictionary)["rect"] as Rect2).size.y, 48.0, 0.01,
-			"a single-line non-wrapping kv item left its 48-unit height")
+		assert_almost_eq(((raw as Dictionary)["rect"] as Rect2).size.y,
+			WikiBodyLayout.kv_label_h() + WikiBodyLayout.kv_value_line()
+			+ WikiBodyLayout.KV_BOTTOM, 0.01,
+			"a single-line non-wrapping kv item left its measured height")
 	var long_value := "20 / 25 · REGISTERED · FULL LIST · AN EXTRA LONG VALUE THAT WRAPS"
 	var cell := 260.0
 	var value_lines := WikiWrap.lines(UiTheme.bold(), long_value, 17, cell)
@@ -913,7 +919,7 @@ func test_kv_item_heights_follow_the_measured_bands() -> void:
 		"items": [["STATE", long_value, true]]}], cell, false, false)
 	var wrapped_row: Dictionary = wrapped["rows"][0]
 	assert_almost_eq((wrapped_row["rect"] as Rect2).size.y,
-		WikiBodyLayout.KV_LABEL_H + float(value_lines) * WikiBodyLayout.KV_VALUE_LINE
+		WikiBodyLayout.kv_label_h() + float(value_lines) * WikiBodyLayout.kv_value_line()
 		+ WikiBodyLayout.KV_BOTTOM, 0.01,
 		"a wrapped kv value did not grow by its measured lines")
 	var desc := "A description that wraps across more than one line inside its cell"
@@ -923,8 +929,8 @@ func test_kv_item_heights_follow_the_measured_bands() -> void:
 	var described_row: Dictionary = described["rows"][0]
 	assert_almost_eq((described_row["rect"] as Rect2).size.y,
 		(wrapped_row["rect"] as Rect2).size.y
-		+ float(desc_lines) * WikiBodyLayout.KV_DESC_LINE, 0.01,
-		"a kv description did not add 14 units per measured line")
+		+ float(desc_lines) * WikiBodyLayout.kv_desc_line(), 0.01,
+		"a kv description did not grow by its measured lines")
 	var stack_cell := 200.0
 	var stack_desc := "A description that wraps across more than one line on a compact phone"
 	var stacked := WikiBodyLayout.build([{"k": "kv", "wrap": true, "stack_compact": true,
@@ -935,8 +941,8 @@ func test_kv_item_heights_follow_the_measured_bands() -> void:
 	var title_lines := WikiWrap.lines(UiTheme.bold(), title, 10, stack_cell)
 	var stack_desc_lines := WikiWrap.lines(UiTheme.medium(), stack_desc, 10, stack_cell)
 	assert_almost_eq((stacked_row["rect"] as Rect2).size.y,
-		maxf(WikiBodyLayout.KV_H, float(title_lines) * WikiBodyLayout.KV_LABEL_H
-			+ float(stack_desc_lines) * WikiBodyLayout.KV_DESC_LINE
+		maxf(WikiBodyLayout.KV_H, float(title_lines) * WikiBodyLayout.kv_label_h()
+			+ float(stack_desc_lines) * WikiBodyLayout.kv_desc_line()
 			+ WikiBodyLayout.KV_BOTTOM), 0.01,
 		"a stacked compact kv item lost its measured title or description height")
 	var facts := WikiBodyLayout.build([{"k": "facts", "items": [
@@ -1201,14 +1207,14 @@ func test_scale_bar_and_drawer_paint_tags_ends_and_controls() -> void:
 	assert_eq(_label_in(stacked, "Tag").get_theme_font_size("font_size"), 11,
 		"the stacked readout size drifted")
 	var stack_track := stacked.get_node("Track") as ColorRect
-	assert_almost_eq(stack_track.size.x, 400.0, 0.01,
+	assert_almost_eq(stack_track.size.x, 400.0 - WikiBarLayout.inner_inset() * 2.0, 0.01,
 		"the stacked track did not span its row")
 	var stack_low := _label_in(stacked, "Low")
 	var stack_high := _label_in(stacked, "High")
 	assert_true(stack_low.position.y > stack_track.position.y + stack_track.size.y,
 		"the stacked end labels overlapped their track")
 	assert_almost_eq(stack_high.position.x + stack_high.size.x,
-		400.0 - ChromeRhythm.ROW_PAD, 0.6,
+		400.0 - WikiBarLayout.inner_inset(), 0.6,
 		"the stacked high end label lost its right edge")
 	stacked.queue_free()
 	var cue_item := _sample_bar()
@@ -1290,7 +1296,8 @@ func test_scale_bar_blocks_share_tracks_readout_columns_and_cue_slot() -> void:
 		assert_almost_eq(high.position.x + high.size.x, end, 0.6,
 			"a high pole did not end at its track")
 		assert_almost_eq(glyph.position.x + glyph.size.x,
-			640.0 - ChromeRhythm.ROW_PAD, 0.6, "a glyph did not sit flush right")
+			640.0 - WikiBarLayout.inner_inset(), 0.6,
+			"a glyph did not sit flush right")
 		var meta: Variant = row.get("meta", null)
 		if meta is Dictionary and str((meta as Dictionary).get("cue", "")) != "":
 			assert_not_null(cue, "a cued row lost its cue")
@@ -1391,7 +1398,7 @@ func test_opening_a_bar_drawer_keeps_wide_bar_geometry_fixed() -> void:
 	assert_eq(closed_glyph.text, "▾", "the closed drawer glyph drifted")
 	assert_eq(open_glyph.text, "▴", "the open drawer glyph drifted")
 	assert_almost_eq(open_glyph.position.x + open_glyph.size.x,
-		640.0 - ChromeRhythm.ROW_PAD, 0.6,
+		640.0 - WikiBarLayout.inner_inset(), 0.6,
 		"the open glyph lost its right edge")
 	closed_row.queue_free()
 	open_row.queue_free()
@@ -1418,10 +1425,10 @@ func test_manager_temperament_block_reserves_no_cue_slot() -> void:
 		var tag := _label_in(painted, "Tag")
 		var track := painted.get_node("Track") as ColorRect
 		assert_almost_eq(tag.position.x + tag.size.x,
-			640.0 - ChromeRhythm.ROW_PAD - glyph_w - 6.0, 0.6,
+			640.0 - WikiBarLayout.inner_inset() - glyph_w - 6.0, 0.6,
 			"the tag did not sit beside the glyph slot")
 		assert_almost_eq(track.position.x + track.size.x + 12.0,
-			640.0 - ChromeRhythm.ROW_PAD - float(cols["readout_w"]), 0.6,
+			640.0 - WikiBarLayout.inner_inset() - float(cols["readout_w"]), 0.6,
 			"the uncued block did not keep symmetric track gaps")
 	for node in nodes:
 		node.queue_free()
@@ -1439,11 +1446,14 @@ func test_stacked_scale_bar_drawer_toggle_keeps_the_top_line_fixed() -> void:
 		Vector2(400.0, WikiBarLayout.STACK_H))
 	var closed_track := closed_row.get_node("Track") as ColorRect
 	var open_track := open_row.get_node("Track") as ColorRect
-	assert_almost_eq(open_track.position.x, 0.0, 0.01, "the stacked track left its row")
-	assert_almost_eq(open_track.size.x, 400.0, 0.01, "the stacked track lost its width")
-	assert_almost_eq(closed_track.position.x, 0.0, 0.01,
+	var inset: float = WikiBarLayout.inner_inset()
+	assert_almost_eq(open_track.position.x, inset, 0.01,
+		"the stacked track left its row")
+	assert_almost_eq(open_track.size.x, 400.0 - inset * 2.0, 0.01,
+		"the stacked track lost its width")
+	assert_almost_eq(closed_track.position.x, inset, 0.01,
 		"the closed stacked track left its row")
-	assert_almost_eq(closed_track.size.x, 400.0, 0.01,
+	assert_almost_eq(closed_track.size.x, 400.0 - inset * 2.0, 0.01,
 		"the closed stacked track lost its width")
 	var open_tag := _label_in(open_row, "Tag")
 	var closed_tag := _label_in(closed_row, "Tag")
@@ -1457,19 +1467,15 @@ func test_stacked_scale_bar_drawer_toggle_keeps_the_top_line_fixed() -> void:
 	var closed_glyph := _label_in(closed_row, "Glyph")
 	assert_eq(open_glyph.text, "▴", "the stacked open glyph drifted")
 	assert_eq(closed_glyph.text, "▾", "the stacked closed glyph drifted")
-	assert_almost_eq(open_glyph.position.x + open_glyph.size.x,
-		400.0 - ChromeRhythm.ROW_PAD, 0.6,
+	assert_almost_eq(open_glyph.position.x + open_glyph.size.x, 400.0 - inset, 0.6,
 		"the stacked glyph lost its right edge")
-	assert_almost_eq(closed_glyph.position.x + closed_glyph.size.x,
-		400.0 - ChromeRhythm.ROW_PAD, 0.6,
+	assert_almost_eq(closed_glyph.position.x + closed_glyph.size.x, 400.0 - inset, 0.6,
 		"the closed stacked glyph lost its right edge")
 	var open_high := _label_in(open_row, "High")
 	var closed_high := _label_in(closed_row, "High")
-	assert_almost_eq(open_high.position.x + open_high.size.x,
-		400.0 - ChromeRhythm.ROW_PAD, 0.6,
+	assert_almost_eq(open_high.position.x + open_high.size.x, 400.0 - inset, 0.6,
 		"the stacked high pole lost its right edge")
-	assert_almost_eq(closed_high.position.x + closed_high.size.x,
-		400.0 - ChromeRhythm.ROW_PAD, 0.6,
+	assert_almost_eq(closed_high.position.x + closed_high.size.x, 400.0 - inset, 0.6,
 		"the closed stacked high pole lost its right edge")
 	open_row.queue_free()
 	closed_row.queue_free()
