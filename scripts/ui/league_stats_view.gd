@@ -2,11 +2,20 @@ class_name LeagueStatsView
 extends RefCounted
 
 
+const RECORD_SECTIONS := ["matchdays", "records", "best_xi"]
+const RECORD_LABELS := {"matchdays": "MATCHDAYS", "records": "RECORDS", "best_xi": "BEST XI"}
+
+
 static func build(screen: Object, state: Dictionary) -> Dictionary:
 	var season = screen.season
 	var filters: Dictionary = screen.state.stats_filter
 	var tab := LeagueStatsTabs.active(filters)
-	var legacy := tab == LeagueStatsTabs.MATCHDAYS
+	var rec_sec := ""
+	var mstate: Dictionary = {}
+	if tab == LeagueStatsTabs.MATCHDAYS:
+		mstate = LeagueUiState.stats_tab_of(filters, tab)
+		rec_sec = _rec_section(mstate)
+	var legacy := tab == LeagueStatsTabs.MATCHDAYS and rec_sec == "matchdays"
 	var days: Array = LeagueStatsMatchdayModel.days(season, filters) if legacy else []
 	var view := {"name": state.get("name", ""), "complete": bool(state.get("complete", false)),
 		"reports": days, "interests": state.get("interests", []),
@@ -17,19 +26,44 @@ static func build(screen: Object, state: Dictionary) -> Dictionary:
 		"touch": bool(screen.touch), "hub": tab, "tab": tab}
 	if tab == LeagueStatsTabs.OVERVIEW:
 		_fill_overview(view, filters)
-	elif tab == LeagueStatsTabs.CLUBS:
-		_fill_hub(view, filters, LeagueUiState.stats_tab_of(filters, tab), StatMetrics.CLUB)
-	elif tab == LeagueStatsTabs.PLAYERS:
+	elif tab == LeagueStatsTabs.CLUBS or tab == LeagueStatsTabs.PLAYERS:
 		_fill_curated(view, filters, tab)
+	elif tab == LeagueStatsTabs.MATCHDAYS:
+		view["rec_section"] = rec_sec
+		view["rec_subs"] = _rec_subs(rec_sec)
+		if rec_sec == "records":
+			view["records"] = LeagueStatsRecordsModel.build(mstate, filters, view)
+		elif rec_sec == "best_xi":
+			view["best_xi"] = LeagueStatsBestXiModel.build(mstate, filters, view)
 	elif tab == LeagueStatsTabs.EXPLORER:
 		_fill_explorer(view, filters)
 	LeagueUiState.stats_project(filters)
 	return view
 
 
+static func _rec_section(state: Dictionary) -> String:
+	var sec := str(state.get("sec", "matchdays"))
+	if not RECORD_SECTIONS.has(sec):
+		sec = "matchdays"
+		state["sec"] = sec
+	return sec
+
+
+static func _rec_subs(selected: String) -> Array:
+	var out: Array = []
+	for raw in RECORD_SECTIONS:
+		var key := str(raw)
+		out.append({"id": key, "label": str(RECORD_LABELS.get(key, key.to_upper())),
+			"selected": key == selected})
+	return out
+
+
 static func _fill_curated(view: Dictionary, filters: Dictionary, tab: String) -> void:
 	var state := LeagueUiState.stats_tab_of(filters, tab)
-	view["table"] = LeagueStatsPlayersModel.build(state, filters, view)
+	if tab == LeagueStatsTabs.PLAYERS:
+		view["table"] = LeagueStatsPlayersModel.build(state, filters, view)
+	else:
+		view["table"] = LeagueStatsClubsModel.build(state, filters, view)
 
 
 static func _fill_overview(view: Dictionary, filters: Dictionary) -> void:
