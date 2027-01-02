@@ -242,10 +242,8 @@ func _seed_breaches() -> Array:
 func test_the_checks_short_circuit_without_a_database() -> void:
 	_fresh("no_database")
 	PLDatabase.close()
-	var version := PLDatabase.seed_version()
-	var target := PLDatabase.cache_directory().path_join(
-		"%s%d.sqlite" % [PLDatabase.CACHE_PREFIX, version]
-	)
+	var target := PLDatabase.ensure_cache()
+	assert_true(target != "", "the seed cache did not materialize")
 	var backup := PLDatabase.cache_directory().path_join("blocked_seed_backup.sqlite")
 	var target_abs := ProjectSettings.globalize_path(target)
 	var backup_abs := ProjectSettings.globalize_path(backup)
