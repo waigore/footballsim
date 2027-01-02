@@ -69,14 +69,18 @@ func test_away_kit_helpers_add_unique_non_clashing_defaults_and_cap_at_three() -
 
 func test_away_kits_validate_write_and_round_trip_on_current_and_legacy_files() -> void:
 	var legacy := _club()
-	var legacy_fp := CustomClubSchema.fingerprint(legacy)
 	var written := CustomClubStore.write(legacy)
 	assert_true(written["ok"], str(written["errors"]))
 	var read := CustomClubStore.read(str(legacy["id"]))
 	assert_true(read["ok"])
 	assert_false((read["club"]["colours"] as Dictionary).has("away_kits"),
 		"a club without away kits gained the key")
-	assert_eq(str(read["fingerprint"]), legacy_fp, "a club without away kits changed fingerprint")
+	var expected := legacy.duplicate(true)
+	for raw_player in expected["players"]:
+		var player: Dictionary = raw_player
+		player["full_name"] = str(player.get("full_name", str(player["name"])))
+	assert_eq(str(read["fingerprint"]), CustomClubSchema.fingerprint(expected),
+		"a club without away kits changed fingerprint")
 	var club := _club()
 	(club["colours"] as Dictionary)["away_kits"] = [
 		{"shirt": "#F4F4F2", "shorts": "#141A1F"},

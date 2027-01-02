@@ -71,8 +71,12 @@ func _player_row(row: Dictionary) -> Dictionary:
 	var sta := int(subs.get("stamina", phy))
 	if sta <= 0:
 		sta = maxi(phy, 1)
+	var full := str(row.get("full_name", "")).strip_edges()
+	if full == "":
+		full = str(row["name"])
 	return {
 		"id": str(row["id"]), "club_id": str(row["club_id"]), "name": str(row["name"]),
+		"full_name": full,
 		"number": int(row["number"]), "role": str(row["role"]), "pos": str(row["pos"]),
 		"ovr": int(row["ovr"]), "pac": int(row["pac"]), "sho": int(row["sho"]),
 		"pas": int(row["pas"]), "dri": int(row["dri"]), "def": int(row["def"]),

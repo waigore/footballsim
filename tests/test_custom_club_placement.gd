@@ -33,6 +33,7 @@ func before_all() -> void:
 		{"shirt": "#f4f4f2", "shorts": "#141a1f", "pattern": "solid"},
 		{"shirt": "#6cabdd", "shorts": "#ffffff", "pattern": "hoops"},
 	]
+	(seed_club["players"][0] as Dictionary)["full_name"] = "Dominique André Brooks"
 	club_a = CustomClubStore.write(seed_club)["club"]
 	club_b = CustomClubStore.write(CustomClubDefaults.build("Harbour Rovers", "modest"))["club"]
 	save = TestCustomClubFixture.create("Placed", 7, ["PL"])
@@ -128,6 +129,28 @@ func test_the_rewrite_keeps_the_slot_and_swaps_the_identity() -> void:
 			[removed_player]).get("n", 0))
 		assert_eq(left, 0, "%s kept the replaced player's row" % table)
 	assert_eq(before, after, "a competition changed size")
+
+
+func test_the_rewrite_persists_player_full_names() -> void:
+	save.ensure_open()
+	var rows := PLDatabase.rows(
+		"SELECT name, full_name FROM player WHERE club_id = ? AND roster = 'senior';", [SLOT_A])
+	assert_eq(rows.size(), (club_a["players"] as Array).size(), "the placed squad changed size")
+	var custom := false
+	for row in rows:
+		assert_true(str(row["full_name"]).strip_edges() != "",
+			"a placed player lost his full name")
+		if str(row["name"]) == "D. Brooks" \
+				and str(row["full_name"]) == "Dominique André Brooks":
+			custom = true
+	assert_true(custom, "the placement lost the player's full name")
+	var players := PLDatabase.rows(
+		"SELECT name, full_name FROM player WHERE club_id = ? AND roster = 'senior';", [SLOT_B])
+	assert_eq(players.size(), (club_b["players"] as Array).size(),
+		"the default-club squad changed size")
+	for row in players:
+		assert_true(str(row["full_name"]).strip_edges() != "",
+			"a default-club player lost his full name")
 
 
 func test_the_slot_carries_the_custom_manager_money_and_academy() -> void:

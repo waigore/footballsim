@@ -685,6 +685,19 @@ func test_the_intake_plant_trips_the_intake_predicate() -> void:
 		"an intake youth without a development row was not reported")
 
 
+func test_the_intake_name_plants_trip_the_intake_predicate() -> void:
+	if not LeagueSaveSchema.columns("player").has("full_name"):
+		return
+	for name in ["intake_full_name_blank", "intake_full_name_initial_only",
+			"intake_name_clashes_with_manager", "intake_full_name_clashes_with_manager"]:
+		_dev_fresh("Dev " + name)
+		assert_false(_dev_ids(DevelopmentConstraints.scan("world", {})).has("C-DEV-07"),
+			"the clean save already reports the intake before %s" % name)
+		_dev_apply(name)
+		assert_true(_dev_ids(DevelopmentConstraints.scan("world", {})).has("C-DEV-07"),
+			"%s did not report C-DEV-07" % name)
+
+
 func test_the_control_plant_is_never_mistaken_for_a_catch() -> void:
 	_dev_fresh("Dev Control Plant")
 	_dev_apply("control_noop")

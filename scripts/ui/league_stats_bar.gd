@@ -126,7 +126,7 @@ static func compact(items: Array, vp: Vector2, top: float, view: Dictionary,
 			"rect": Rect2(step_x + arrow + STEP_GAP, step_y, read_w, h)})
 		items.append({"id": "statscycle:1", "kind": "chip", "label": ">",
 			"disabled": disabled,
-			"rect": Rect2(step_x + arrow * 2.0 + STEP_GAP * 2.0 + read_w, step_y, arrow, h)})
+			"rect": Rect2(step_x + arrow + read_w + STEP_GAP * 2.0, step_y, arrow, h)})
 	if tab == LeagueStatsTabs.OVERVIEW:
 		return _status(items, vp, view, pills_y, pills_end, inline_step, step_end, y, h)
 	var placeholder := _placeholder(view, tab)

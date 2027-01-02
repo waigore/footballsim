@@ -45,6 +45,7 @@ static func _player_rows(club_ids: Array, season_key: String) -> Array:
 	var binds: Array = club_ids.duplicate()
 	binds.append(season_key + "%")
 	var columns := "id, club_id, name, number, role, ovr, ord"
+	if LeagueSaveSchema.columns("player").has("full_name"): columns += ", full_name"
 	if PlayerRoster.available(): columns += ", roster"
 	return PLDatabase.rows(
 		"SELECT " + columns + " FROM player WHERE club_id IN (" + marks + ") OR id LIKE ? "
@@ -69,6 +70,9 @@ static func _rosters(players: Array, clubs: Array) -> Dictionary:
 		var player_name := str(row.get("name", ""))
 		if player_name != "":
 			(names[club_id] as Array).append(player_name)
+		var player_full := str(row.get("full_name", ""))
+		if player_full != "" and player_full != player_name:
+			(names[club_id] as Array).append(player_full)
 		if not numbers.has(club_id):
 			numbers[club_id] = {}
 		var number := int(row.get("number", 0))
