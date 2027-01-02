@@ -12,10 +12,6 @@ const COMPACT_MIN_H := 96.0
 const COMPACT_MAX_H := 132.0
 const COMPACT_STATS_MIN_H := 108.0
 const SHEET_COLS := 4
-const SHEET_ROW_H := 11.0
-const SHEET_SLACK := 6.0
-const SIMPLE_ROW_H := 15.0
-const SIMPLE_SLACK := 8.0
 
 
 static func wide_box(vp: Vector2) -> Rect2:
@@ -62,9 +58,9 @@ static func rect_for(vp: Vector2) -> Rect2:
 static func stats_y(mode: String) -> float:
 	var ay := TOP + ATTRIBUTES_TOP + ATTRIBUTES_HEADER
 	if mode == "FULL":
-		ay += float(SHEET_COLS + 5) * SHEET_ROW_H + SHEET_SLACK
+		ay += float(SHEET_COLS + 5) * sheet_row_h() + sheet_slack()
 	else:
-		ay += 6.0 * SIMPLE_ROW_H + SIMPLE_SLACK
+		ay += 6.0 * simple_row_h() + simple_slack()
 	return ay
 
 
@@ -96,25 +92,43 @@ static func attrs_rect(vp: Vector2) -> Rect2:
 	return Rect2(box.position.x + 14.0, box.position.y + box.size.y - 56.0, box.size.x - 28.0, 18.0)
 
 static func card_row_h(compact: bool) -> float:
+	var label_px: float = float(UiTypography.hud_size(card_label_role(compact)))
+	var value_px: float = float(UiTypography.hud_size(card_value_role(compact)))
 	if compact:
-		return 17.0
-	return 34.0
+		return card_value_lead(true) + label_px * 0.5
+	return card_value_lead(false) + value_px * 1.2
 
 
-static func card_label_px(compact: bool) -> int:
-	return 7 if compact else 8
+static func card_label_role(_compact: bool) -> StringName:
+	return &"caption"
 
 
-static func card_value_px(compact: bool) -> int:
-	return 11 if compact else 15
+static func card_value_role(compact: bool) -> StringName:
+	return &"label" if compact else &"lead"
 
 
 static func card_value_lead(compact: bool) -> float:
-	return 12.0 if compact else 16.0
+	return float(UiTypography.hud_size(card_value_role(compact))) + 1.0
+
+
+static func sheet_row_h() -> float:
+	return ceilf(float(UiTypography.hud_size(&"caption")) * 0.9) + 2.0
+
+
+static func simple_row_h() -> float:
+	return ceilf(float(UiTypography.hud_size(&"caption")) * 1.2) + 3.0
+
+
+static func sheet_slack() -> float:
+	return ceilf(float(UiTypography.hud_size(&"caption")) * 0.5) + 1.0
+
+
+static func simple_slack() -> float:
+	return ceilf(float(UiTypography.hud_size(&"caption")) * 0.6) + 2.0
 
 
 static func column_involvement_top(stats_y: float, rows: int) -> float:
-	return stats_y + 22.0 + (34.0 * float(rows) + 8.0 if rows > 0 else 0.0)
+	return stats_y + 22.0 + (card_row_h(false) * float(rows) + 8.0 if rows > 0 else 0.0)
 
 
 static func half_rect(box: Rect2, half: int) -> Rect2:

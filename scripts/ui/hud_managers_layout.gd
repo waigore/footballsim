@@ -13,7 +13,7 @@ const COMPACT_GAP := 4.0
 const COMPACT_HEAD_H := 40.0
 const COMPACT_EMPTY_H := 38.0
 const COMPACT_LINE_H := 14.0
-const TEXT_PX := 12
+const TEXT_PX := &"body"
 
 
 static func _slot_rows(slot: Rect2) -> int:
@@ -53,7 +53,7 @@ static func _clear_pill(slot: Rect2, pill: Rect2) -> Rect2:
 static func compact_height(rows: int) -> float:
 	if rows <= 0:
 		return COMPACT_EMPTY_H
-	return COMPACT_HEAD_H + float(rows) * COMPACT_LINE_H
+	return maxf(COMPACT_HEAD_H, COMPACT_HEAD_H + float(rows) * COMPACT_LINE_H)
 
 
 static func origin(vp: Vector2) -> Vector2:
@@ -77,7 +77,8 @@ static func card_rect(rows: int, vp: Vector2) -> Rect2:
 	return Rect2(at.x, at.y, width_for(vp), HEAD_H + float(rows) * LINE_H)
 
 
-static func wrap_text(text: String, font: Font, width: float, px: int) -> Array:
+static func wrap_text(text: String, font: Font, width: float, px: Variant) -> Array:
+	var size: int = UiTypography.resolve(px, &"hud")
 	var out: Array = []
 	if text == "":
 		return out
@@ -87,7 +88,7 @@ static func wrap_text(text: String, font: Font, width: float, px: int) -> Array:
 	var line := ""
 	for word in text.split(" ", false):
 		var trial := word if line == "" else line + " " + word
-		if font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= width:
+		if font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width:
 			line = trial
 			continue
 		if line != "":

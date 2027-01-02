@@ -25,14 +25,14 @@ func _goal(p: HudPaint, c: CanvasItem, engine, f_bold: Font, f_med: Font) -> voi
 	p.panel(c, Color(0.02, 0.03, 0.04, 0.92), Rect2(x, y, bw, bh), 14, Color(1, 1, 1, 0.12))
 	c.draw_rect(Rect2(x + 1, y + 1, 8, bh - 2), engine.teams[t]["data"]["color"])
 	var gx: float = x + minf(200.0, bw * 0.28)
-	p.text(c, Vector2(x + 32, y + 64), "GOAL", 64, Color(1, 1, 1), f_bold)
+	p.text(c, Vector2(x + 32, y + 64), "GOAL", &"hero", Color(1, 1, 1), f_bold)
 	var scorer_line := str(gk.get("scorer", ""))
 	if bool(gk.get("own_goal", false)):
 		scorer_line += " (OG)"
-	p.text(c, Vector2(gx, y + 48), scorer_line, 22, Color(1, 1, 1), f_bold)
+	p.text(c, Vector2(gx, y + 48), scorer_line, &"title", Color(1, 1, 1), f_bold)
 	var team_name: String = engine.teams[t]["data"]["name"].to_upper()
-	p.text(c, Vector2(gx, y + 72), "%s  ·  %d'" % [team_name, int(gk.get("minute", 0))], 12, Color(0.8, 0.85, 0.88), f_med)
-	p.text(c, Vector2(gx, y + 98), "%s %d  –  %d %s" % [engine.teams[0]["data"]["abbr"], engine.score[0], engine.score[1], engine.teams[1]["data"]["abbr"]], 14, UiChrome.C_GOLD, f_bold)
+	p.text(c, Vector2(gx, y + 72), "%s  ·  %d'" % [team_name, int(gk.get("minute", 0))], &"meta", Color(0.8, 0.85, 0.88), f_med)
+	p.text(c, Vector2(gx, y + 98), "%s %d  –  %d %s" % [engine.teams[0]["data"]["abbr"], engine.score[0], engine.score[1], engine.teams[1]["data"]["abbr"]], &"lead", UiChrome.C_GOLD, f_bold)
 
 func _break(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMatchContext, f_bold: Font, f_med: Font) -> void:
 	var sheet: Array = engine.goal_sheet
@@ -56,21 +56,21 @@ func _break(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMatchCont
 	p.panel(c, Color(0.02, 0.03, 0.04, 0.94), r, 14, Color(1, 1, 1, 0.12))
 	var cx: float = r.position.x + r.size.x * 0.5
 	var title := break_title(str(engine.phase), str(engine.abandon_reason))
-	p.text_c(c, cx, r.position.y + float(m["title_y"]), title, int(m["title_size"]), UiChrome.C_GOLD, f_bold)
+	p.text_c(c, cx, r.position.y + float(m["title_y"]), title, m["title_size"], UiChrome.C_GOLD, f_bold)
 	var shown: Array = engine.shootout_score if engine.phase == "shootout" else engine.score
-	p.text_c(c, cx, r.position.y + float(m["score_y"]), "%d  –  %d" % [shown[0], shown[1]], int(m["score_size"]), UiChrome.C_TEXT, f_bold)
+	p.text_c(c, cx, r.position.y + float(m["score_y"]), "%d  –  %d" % [shown[0], shown[1]], m["score_size"], UiChrome.C_TEXT, f_bold)
 	var compact := bool(m["compact"])
 	if not compact and r.size.y >= HudBreakPage.BASE_H:
-		p.text_c(c, cx, r.position.y + float(m["abbr_y"]), "%s  ·  %s" % [engine.teams[0]["data"]["abbr"], engine.teams[1]["data"]["abbr"]], int(m["abbr_size"]), UiChrome.C_DIM, f_med)
+		p.text_c(c, cx, r.position.y + float(m["abbr_y"]), "%s  ·  %s" % [engine.teams[0]["data"]["abbr"], engine.teams[1]["data"]["abbr"]], m["abbr_size"], UiChrome.C_DIM, f_med)
 
 	if engine.phase != "shootout":
 		_goals(p, c, engine, r, m, f_med)
 
 	if bool(m.get("consequence", false)):
-		var fitted := LeagueColumns.fit_name(consequence, f_bold, int(m["conseq_size"]),
-			r.size.x - 32.0)
+		var fitted := LeagueColumns.fit_name(consequence, f_bold, m["conseq_size"],
+			r.size.x - 32.0, &"hud")
 		p.text_c(c, cx, r.position.y + float(m["conseq_y"]), fitted,
-			int(m["conseq_size"]), UiChrome.C_GOLD, f_bold)
+			m["conseq_size"], UiChrome.C_GOLD, f_bold)
 
 
 	var held: bool = engine.phase == "full_time" and model.result_hold
@@ -79,7 +79,7 @@ func _break(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMatchCont
 	if engine.phase == "full_time" and pens != "":
 		sub = "%s  ·  %s" % [pens, sub]
 	if float(m["sub_y"]) <= r.size.y - 4.0:
-		p.text_c(c, cx, r.position.y + float(m["sub_y"]), sub, int(m["sub_size"]), UiChrome.C_DIM, f_med)
+		p.text_c(c, cx, r.position.y + float(m["sub_y"]), sub, m["sub_size"], UiChrome.C_DIM, f_med)
 	if break_restarts(str(engine.phase), touch, chrome_hidden, held):
 		p.add_button("restart", r, sub, "")
 
@@ -129,7 +129,7 @@ func _goals(p: HudPaint, c: CanvasItem, engine, r: Rect2, m: Dictionary, f_med: 
 	var rows: int = int(m["rows"])
 	if rows <= 0:
 		return
-	var size: int = int(m["line_size"])
+	var size: Variant = m["line_size"]
 	var y0: float = r.position.y + float(m["rows_y"])
 	var step: float = float(m["step"])
 	if bool(m["compact"]):
@@ -199,6 +199,21 @@ static func _entry(engine, g: Dictionary, with_club: bool) -> String:
 	return "%d'  %s" % [minute, name]
 
 
+static func intro_metrics(w: float) -> Dictionary:
+	var name_role: StringName = &"section" if w < 540.0 else &"title"
+	var eyebrow_y := 24.0
+	var names_y: float = maxf(54.0, eyebrow_y + HudLayout.descent(&"label")
+		+ 2.0 + HudLayout.px(name_role))
+	var rows_y: float = maxf(76.0, names_y + HudLayout.descent(name_role)
+		+ 2.0 + HudLayout.px(&"caption"))
+	var stakes_y: float = maxf(102.0, rows_y + HudLayout.descent(&"caption")
+		+ 2.0 + HudLayout.px(&"body"))
+	var plain_h: float = maxf(96.0, rows_y + HudLayout.line_h(&"caption"))
+	var stakes_h: float = maxf(118.0, stakes_y + HudLayout.line_h(&"body"))
+	return {"name_role": name_role, "eyebrow": eyebrow_y, "names": names_y, "rows": rows_y,
+		"stakes": stakes_y, "plain_h": plain_h, "stakes_h": stakes_h}
+
+
 static func intro_layout(vp: Vector2, touch: bool, match_time: float, stakes: String,
 		skip_armed: bool, replay_banner: float, in_highlight: bool,
 		phase: String) -> Dictionary:
@@ -206,15 +221,19 @@ static func intro_layout(vp: Vector2, touch: bool, match_time: float, stakes: St
 	var band_top: float = HudLayout.scoreboard_rect(vp).end.y + 34.0
 	var band_bottom: float = HudLayout.hud_toggle_rect(vp, touch).position.y - 8.0
 	var band_h: float = maxf(band_bottom - band_top, 0.0)
-	var show_stakes: bool = stakes != "" and band_h >= 118.0
-	var h: float = 118.0 if show_stakes else 96.0
+	var w: float = minf(690.0, vp.x - 48.0)
+	var metrics := intro_metrics(w)
+	var stakes_h: float = float(metrics["stakes_h"])
+	var plain_h: float = float(metrics["plain_h"])
+	var show_stakes: bool = stakes != "" and band_h >= stakes_h
+	var h: float = stakes_h if show_stakes else plain_h
 	var y: float = clampf(vp.y - 300.0, band_top, maxf(band_top, band_bottom - h))
 	var blocked: bool = skip_armed or replay_banner > 0.0 or in_highlight \
 		or phase in ["full_time", "half_time", "et_break", "shootout", "goal"]
 	var show: bool = not blocked and alpha > 0.01
 	return {
 		"show": show, "alpha": alpha, "h": h, "y": y, "show_stakes": show_stakes,
-		"x": 24.0 - (1.0 - alpha) * 30.0, "w": minf(690.0, vp.x - 48.0),
+		"x": 24.0 - (1.0 - alpha) * 30.0, "w": w,
 		"band_top": band_top, "band_bottom": band_bottom,
 	}
 
@@ -239,28 +258,33 @@ func intro(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMatchConte
 	c.draw_rect(Rect2(x + w - 7, y + 1, 6, h - 2), _alpha(away["color"], a))
 	var eyebrow := LeagueColumns.fit_name("FOOTBALL SIM  ·  %s  ·  %s  ·  %s" % [
 		HudTopBand.billing_name(model.billing, engine), engine.venue().to_upper(),
-		engine.venue_city().to_upper()], f_bold, 11, w - 44.0)
-	p.text(c, Vector2(x + 22, y + 24), eyebrow, 11, _alpha(UiChrome.C_GOLD, a), f_bold)
-	var name_size := 20 if w < 540.0 else 26
+		engine.venue_city().to_upper()], f_bold, &"label", w - 44.0, &"hud")
+	var metrics := intro_metrics(w)
+	var name_role: StringName = metrics["name_role"]
+	p.text(c, Vector2(x + 22, y + float(metrics["eyebrow"])), eyebrow, &"label",
+		_alpha(UiChrome.C_GOLD, a), f_bold)
+	var name_y: float = y + float(metrics["names"])
 	var name_room: float = maxf(w * 0.5 - 42.0, 0.0)
 	var home_name := LeagueColumns.fit_name(str(home["name"]).to_upper(), f_bold,
-		name_size, name_room)
+		name_role, name_room, &"hud")
 	var away_name := LeagueColumns.fit_name(str(away["name"]).to_upper(), f_bold,
-		name_size, name_room)
-	p.text(c, Vector2(x + 22, y + 54), home_name, name_size,
+		name_role, name_room, &"hud")
+	p.text(c, Vector2(x + 22, name_y), home_name, name_role,
 		_alpha(UiChrome.C_TEXT, a), f_bold)
-	p.text_c(c, x + w * 0.5, y + 54, "v", 16, _alpha(UiChrome.C_DIM, a), f_med)
-	p.text_r(c, x + w - 22, y + 54, away_name, name_size,
+	p.text_c(c, x + w * 0.5, name_y, "v", &"subhead", _alpha(UiChrome.C_DIM, a), f_med)
+	p.text_r(c, x + w - 22, name_y, away_name, name_role,
 		_alpha(UiChrome.C_TEXT, a), f_bold)
+	var rows_y: float = y + float(metrics["rows"])
 	var home_row := LeagueColumns.fit_name("%s  ·  %s" % [home["formation"],
-		str(home["manager"]).to_upper()], f_med, 10, name_room)
+		str(home["manager"]).to_upper()], f_med, &"caption", name_room, &"hud")
 	var away_row := LeagueColumns.fit_name("%s  ·  %s" % [away["formation"],
-		str(away["manager"]).to_upper()], f_med, 10, name_room)
-	p.text(c, Vector2(x + 22, y + 76), home_row, 10, _alpha(UiChrome.C_DIM, a), f_med)
-	p.text_r(c, x + w - 22, y + 76, away_row, 10, _alpha(UiChrome.C_DIM, a), f_med)
+		str(away["manager"]).to_upper()], f_med, &"caption", name_room, &"hud")
+	p.text(c, Vector2(x + 22, rows_y), home_row, &"caption", _alpha(UiChrome.C_DIM, a), f_med)
+	p.text_r(c, x + w - 22, rows_y, away_row, &"caption", _alpha(UiChrome.C_DIM, a), f_med)
 	if bool(lay["show_stakes"]):
-		var sub := LeagueColumns.fit_name(stakes, f_bold, 12, w - 44.0)
-		p.text_c(c, x + w * 0.5, y + 102.0, sub, 12, _alpha(UiChrome.C_GOLD, a), f_bold)
+		var sub := LeagueColumns.fit_name(stakes, f_bold, &"body", w - 44.0, &"hud")
+		p.text_c(c, x + w * 0.5, y + float(metrics["stakes"]), sub, &"body",
+			_alpha(UiChrome.C_GOLD, a), f_bold)
 
 func paused(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMatchContext, f_bold: Font, f_med: Font) -> void:
 	if not model.paused:
@@ -277,17 +301,29 @@ func paused(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMatchCont
 	var y := p.vp.y * 0.5 - h * 0.5
 	if engine.phase in ["goal", "half_time", "et_break", "shootout"]:
 		y = 116.0
+	var section_px: float = HudLayout.px(&"section")
+	var caption_px: float = HudLayout.px(&"caption")
+	var section_base: float = y + 5.0 + section_px
+	var hint_base: float = section_base + HudLayout.descent(&"section") + 2.0 + caption_px
+	if not docked:
+		h = maxf(h, (hint_base - y) + HudLayout.descent(&"caption") + 3.0)
+		if engine.phase not in ["goal", "half_time", "et_break", "shootout"]:
+			y = p.vp.y * 0.5 - h * 0.5
+		section_base = y + 5.0 + section_px
+		hint_base = section_base + HudLayout.descent(&"section") + 2.0 + caption_px
 	var r := Rect2(x, y, w, h)
 	p.panel(c, Color(0.02, 0.03, 0.04, 0.88), r, 12, Color(0.96, 0.78, 0.30, 0.55))
 	if docked:
-		p.text(c, Vector2(x + 26, y + 33), "PAUSED", 19, UiChrome.C_GOLD, f_bold)
+		p.text(c, Vector2(x + 26, y + 33), "PAUSED", &"section", UiChrome.C_GOLD, f_bold)
 		var door := Rect2(x + w - 140.0, y + 13.0, 116.0, 28.0)
 		p.panel(c, Color(0.96, 0.78, 0.30, 0.16), door, 8, Color(0.96, 0.78, 0.30, 0.80))
-		p.text_c(c, door.position.x + door.size.x * 0.5, door.position.y + 19.0, "RESUME", 14, UiChrome.C_GOLD, f_bold)
+		var resume_y: float = door.position.y + door.size.y * 0.5 \
+			+ HudLayout.px(&"lead") * 0.36
+		p.text_c(c, door.position.x + door.size.x * 0.5, resume_y, "RESUME", &"lead", UiChrome.C_GOLD, f_bold)
 		p.add_button("pause", r, "RESUME", hint)
 		return
-	p.text_c(c, p.vp.x * 0.5, y + 25, "PAUSED", 20, UiChrome.C_GOLD, f_bold)
-	p.text_c(c, p.vp.x * 0.5, y + 42, hint, 9, UiChrome.C_DIM, f_med)
+	p.text_c(c, p.vp.x * 0.5, section_base, "PAUSED", &"section", UiChrome.C_GOLD, f_bold)
+	p.text_c(c, p.vp.x * 0.5, hint_base, hint, &"caption", UiChrome.C_DIM, f_med)
 
 func vignette(p: HudPaint, c: CanvasItem) -> void:
 

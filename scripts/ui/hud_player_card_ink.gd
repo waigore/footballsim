@@ -13,15 +13,17 @@ func _init(text_col: Color, muted: Color, accent: Color) -> void:
 	gold = accent
 
 
-func label(c: CanvasItem, pos: Vector2, s: String, size: int, color: Color,
+func label(c: CanvasItem, pos: Vector2, s: String, size: Variant, color: Color,
 		font: Font) -> void:
-	c.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+	var px: int = UiTypography.resolve(size, &"hud")
+	c.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 
 
-func label_right(c: CanvasItem, right_x: float, y: float, s: String, size: int,
+func label_right(c: CanvasItem, right_x: float, y: float, s: String, size: Variant,
 		color: Color, font: Font) -> void:
-	var w: float = font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	c.draw_string(font, Vector2(right_x - w, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+	var px: int = UiTypography.resolve(size, &"hud")
+	var w: float = font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	c.draw_string(font, Vector2(right_x - w, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 
 
 static func value(p: Object, key: String) -> float:
@@ -50,8 +52,8 @@ func header(c: CanvasItem, x: float, y: float, w: float, compact: bool, p: Objec
 		c.draw_rect(Rect2(x + 22.0, y + 11, 3, 20), gold)
 	var lead: float = 22.0 if compact else 14.0
 	var shift: float = 30.0 if compact else 44.0
-	label(c, Vector2(x + shift, y + 26), p.name.to_upper(), 16, ink, f_bold)
+	label(c, Vector2(x + shift, y + 26), p.name.to_upper(), &"subhead", ink, f_bold)
 	label(c, Vector2(x + lead, y + 41), "%s  ·  %s" % [team["name"].to_upper(), p.pos_label],
-		9, dim, f_med)
-	label_right(c, x + w - 14, y + 27, str(p.attr["ovr"]), 20, ink, f_bold)
-	label_right(c, x + w - 14, y + 41, "OVR", 8, dim, f_bold)
+		&"caption", dim, f_med)
+	label_right(c, x + w - 14, y + 27, str(p.attr["ovr"]), &"section", ink, f_bold)
+	label_right(c, x + w - 14, y + 41, "OVR", &"caption", dim, f_bold)

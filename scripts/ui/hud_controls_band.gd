@@ -7,6 +7,7 @@ func controls(p: HudPaint, c: CanvasItem, game, touch: bool, mouse: Vector2, f_b
 	var bw: float = HudControlsPage.width(p.vp, touch)
 	var gap: float = HudControlsPage.GAP
 	var per: int = HudControlsPage.per_row(p.vp, touch)
+	var row_h: float = HudControlsPage.height()
 	var over: bool = phase == "full_time"
 
 
@@ -20,7 +21,7 @@ func controls(p: HudPaint, c: CanvasItem, game, touch: bool, mouse: Vector2, f_b
 		var dead: bool = not bool(spec[3])
 		var row := i / per
 		var r := Rect2(bar.position.x + float(i % per) * (bw + gap),
-			bar.position.y + float(row) * (HudControlsPage.H + gap), bw, HudControlsPage.H)
+			bar.position.y + float(row) * (row_h + gap), bw, row_h)
 		var hovered := not dead and r.has_point(mouse)
 
 
@@ -39,12 +40,21 @@ func controls(p: HudPaint, c: CanvasItem, game, touch: bool, mouse: Vector2, f_b
 		var ink: Color = UiChrome.C_TEXT if hovered else Color(0.85, 0.90, 0.92)
 		if dead:
 			ink = Color(UiChrome.C_DIM.r, UiChrome.C_DIM.g, UiChrome.C_DIM.b, 0.55)
-		var cap_y: float = r.position.y + (r.size.y * 0.5 + 5.0 if touch else 22.0)
-		p.text_c(c, r.position.x + r.size.x * 0.5, cap_y, spec[1], 13, ink, f_bold)
+		var label_px: float = HudLayout.px(&"label")
+		var hint_px: float = HudLayout.px(&"caption")
+		var base_y: float
+		if touch or p.compact():
+			base_y = r.position.y + r.size.y * 0.5 + label_px * 0.36
+		else:
+			var content: float = HudLayout.line_h(&"label") + 2.0 + HudLayout.line_h(&"caption")
+			var pad: float = (r.size.y - content) * 0.5
+			base_y = r.position.y + pad + label_px
+		p.text_c(c, r.position.x + r.size.x * 0.5, base_y, spec[1], &"label", ink, f_bold)
 
 
 		if not touch and not (dead and (held or watch)):
-			p.text_c(c, r.position.x + r.size.x * 0.5, r.position.y + 36, spec[2], 9, UiChrome.C_DIM if not dead else Color(UiChrome.C_DIM.r, UiChrome.C_DIM.g, UiChrome.C_DIM.b, 0.35), f_med)
+			var hint_y: float = base_y + HudLayout.descent(&"label") + 2.0 + hint_px
+			p.text_c(c, r.position.x + r.size.x * 0.5, hint_y, spec[2], &"caption", UiChrome.C_DIM if not dead else Color(UiChrome.C_DIM.r, UiChrome.C_DIM.g, UiChrome.C_DIM.b, 0.35), f_med)
 		if not dead:
 			p.add_button(spec[0], r, spec[1], spec[2])
 

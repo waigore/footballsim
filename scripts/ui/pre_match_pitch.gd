@@ -63,11 +63,17 @@ static func draw(c: CanvasItem, rect: Rect2, team: Dictionary, xi: Array,
 			c.draw_circle(at, planted + 2.5, UiChrome.C_GOLD)
 		c.draw_circle(at, planted, shirt)
 		c.draw_arc(at, planted, 0.0, TAU, 20, Color(0, 0, 0, 0.45), 1.0)
-		UiChrome.text_c(c, at.x, at.y + 3.5, str(int(p.get("number", 0))), 10, ink, bold)
+		var num_text := str(int(p.get("number", 0)))
+		var num_w: float = bold.get_string_size(num_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		UiChrome.text_px(c, Vector2(at.x - num_w * 0.5, at.y + 3.5), num_text, 10, ink, bold)
 		if named:
 			var ink_name: Color = UiChrome.C_GOLD if followed.has(str(p.get("id", ""))) \
 				else UiChrome.C_TEXT
-			UiChrome.text_c(c, at.x, at.y + planted + 11.0, str(entry["label"]), 10, ink_name, bold)
+			var name_text := str(entry["label"])
+			var name_w: float = bold.get_string_size(name_text,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+			UiChrome.text_px(c, Vector2(at.x - name_w * 0.5, at.y + planted + 11.0),
+				name_text, 10, ink_name, bold)
 			if str(p.get("id", "")) != "":
 				zones.append({"player_id": str(p.get("id", "")),
 					"rect": entry["zone"] as Rect2})

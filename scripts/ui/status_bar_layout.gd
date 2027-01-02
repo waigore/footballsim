@@ -2,7 +2,7 @@ class_name StatusBarLayout
 extends RefCounted
 
 
-const TEXT_SIZE := 10
+const TEXT_SIZE := &"caption"
 const CLEAR := ChromeRhythm.CLEAR
 const BAR_H := 24.0
 const TEXT_PAD := 8.0
@@ -16,7 +16,7 @@ const SNAPSHOT := "SNAPSHOT"
 
 
 static func font_size() -> int:
-	return ChromeDensity.read_size(TEXT_SIZE)
+	return UiTypography.size(StringName(TEXT_SIZE))
 
 
 static func text_h(font: Font) -> float:

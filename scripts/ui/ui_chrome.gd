@@ -18,6 +18,12 @@ const PRODUCT := UiTokens.PRODUCT
 const PRODUCT_TAIL := UiTokens.PRODUCT_TAIL
 const PRODUCT_FULL := UiTokens.PRODUCT_FULL
 
+const FALLBACK_FONTS := {
+	"bold": "res://fonts/BarlowCondensed-SemiBold.ttf",
+	"med": "res://fonts/BarlowCondensed-Medium.ttf",
+	"body": "res://fonts/Inter-Regular.ttf",
+}
+
 
 const RISE := UiTokens.RISE
 
@@ -74,11 +80,10 @@ static func fonts() -> Dictionary:
 	if from_theme.get("bold") != null and from_theme.get("med") != null \
 			and from_theme.get("body") != null:
 		return from_theme
-	return {
-		"bold": load("res://fonts/BarlowCondensed-SemiBold.ttf"),
-		"med": load("res://fonts/BarlowCondensed-Medium.ttf"),
-		"body": load("res://fonts/Inter-Regular.ttf"),
-	}
+	var out := {}
+	for key in FALLBACK_FONTS:
+		out[key] = ResourceLoader.load(str(FALLBACK_FONTS[key]))
+	return out
 
 
 static func theme() -> Theme:

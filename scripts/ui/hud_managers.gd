@@ -116,23 +116,24 @@ func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, engine) -> void
 	if subject == "" and str(card.get("type", "")) == "injury":
 		subject = str(engine.teams[team]["data"]["name"])
 	if HudLayout.is_compact(vp):
-		_label(c, Vector2(box.position.x + PAD, box.position.y + 13), "%s  ·  %d'  ·  %s" % [short, minute, kind], 9, gold, f_bold)
-		_label(c, Vector2(box.position.x + PAD, box.position.y + 26), subject.to_upper(), 12, ink, f_bold)
+		_label(c, Vector2(box.position.x + PAD, box.position.y + 13), "%s  ·  %d'  ·  %s" % [short, minute, kind], &"caption", gold, f_bold)
+		_label(c, Vector2(box.position.x + PAD, box.position.y + 26), subject.to_upper(), &"body", ink, f_bold)
 		var y := box.position.y + 40.0
 		for i in range(rows.size()):
-			_label(c, Vector2(box.position.x + PAD, y), str(rows[i]), 11,
+			_label(c, Vector2(box.position.x + PAD, y), str(rows[i]), &"body",
 				ink if i < rows.size() - 1 else dim, f_med)
 			y += COMPACT_LINE_H
-		_label(c, Vector2(box.position.x + PAD, box.position.y + h - 4), "TAP FOR DUGOUT", 8, dim, f_med)
+		_label(c, Vector2(box.position.x + PAD, box.position.y + h - 4), "TAP FOR DUGOUT", &"caption", dim, f_med)
 		return
-	_label(c, Vector2(box.position.x + PAD, box.position.y + 20), "%s  ·  %d'  ·  %s" % [short, minute, kind], 10, gold, f_bold)
-	_label(c, Vector2(box.position.x + PAD, box.position.y + 38), subject.to_upper(), 15, ink, f_bold)
+	_label(c, Vector2(box.position.x + PAD, box.position.y + 20), "%s  ·  %d'  ·  %s" % [short, minute, kind], &"caption", gold, f_bold)
+	_label(c, Vector2(box.position.x + PAD, box.position.y + 38), subject.to_upper(), &"body", ink, f_bold)
 	var y := box.position.y + 56.0
 	for i in range(rows.size()):
 		_label(c, Vector2(box.position.x + PAD, y), str(rows[i]), TEXT_PX,
 			ink if i < rows.size() - 1 else dim, f_med)
 		y += LINE_H
-	_label(c, Vector2(box.position.x + PAD, box.position.y + h - 8), "TAP FOR DUGOUT", 9, dim, f_med)
+	_label(c, Vector2(box.position.x + PAD, box.position.y + h - 8), "TAP FOR DUGOUT", &"caption", dim, f_med)
 
-func _label(c: CanvasItem, pos: Vector2, s: String, size: int, color: Color, font: Font) -> void:
-	c.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+func _label(c: CanvasItem, pos: Vector2, s: String, size: Variant, color: Color, font: Font) -> void:
+	var px: int = UiTypography.resolve(size, &"hud")
+	c.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)

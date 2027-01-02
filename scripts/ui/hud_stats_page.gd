@@ -17,11 +17,13 @@ const COMPACT_W := 240.0
 
 
 static func rect(vp: Vector2) -> Rect2:
+	var step_px: float = step(vp)
 	if HudLayout.is_compact(vp):
 		return Rect2(vp.x - HudLayout.PANEL_MARGIN - COMPACT_W, 12.0, COMPACT_W,
-			row_limit(vp) * 16.0 + 45.0 + MOMENTUM_H)
+			float(row_limit(vp)) * step_px + 45.0 + MOMENTUM_H)
+	var rows: int = maxi(row_limit(vp) - 1, 0)
 	return Rect2(vp.x - HudLayout.PANEL_MARGIN - 300.0, HudLayout.PANEL_MARGIN, 300.0,
-		132.0 + MOMENTUM_H)
+		45.0 + float(rows) * step_px + 15.0 + MOMENTUM_H)
 
 
 static func row_limit(vp: Vector2) -> int:
@@ -32,7 +34,10 @@ static func row_limit(vp: Vector2) -> int:
 
 
 static func step(vp: Vector2) -> float:
-	return STEP_COMPACT if HudLayout.is_compact(vp) else STEP_TALL
+	var body_h: float = HudLayout.line_h(&"body")
+	if HudLayout.is_compact(vp):
+		return maxf(STEP_COMPACT, body_h)
+	return maxf(STEP_TALL, body_h + 2.0)
 
 
 static func scroll_max(vp: Vector2) -> int:

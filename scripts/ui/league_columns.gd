@@ -173,10 +173,11 @@ static func text(row: Dictionary, key: String) -> String:
 	return "%d" % int(row.get(key, 0))
 
 
-static func fit_name(s: String, font: Font, size: Variant, max_w: float) -> String:
+static func fit_name(s: String, font: Font, size: Variant, max_w: float,
+		surface: StringName = &"chrome") -> String:
 	if font == null or max_w <= 0.0:
 		return s
-	var px := UiTypography.resolve(size)
+	var px := UiTypography.resolve(size, surface)
 	if font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= max_w:
 		return s
 	var cut := s
@@ -188,7 +189,8 @@ static func fit_name(s: String, font: Font, size: Variant, max_w: float) -> Stri
 	return "…"
 
 
-static func fit_caption(s: String, font: Font, size: Variant, room: float) -> String:
+static func fit_caption(s: String, font: Font, size: Variant, room: float,
+		surface: StringName = &"chrome") -> String:
 	if s == "" or room <= 0.0:
 		return ""
-	return fit_name(s, font, size, room)
+	return fit_name(s, font, size, room, surface)

@@ -78,16 +78,17 @@ func _freshness(kind: String) -> float:
 			h = 2.6
 	return h
 
-static func fit_text(s: String, font: Font, max_width: float, px: int = 13) -> String:
+static func fit_text(s: String, font: Font, max_width: float, px: Variant = &"body") -> String:
+	var size: int = UiTypography.resolve(px, &"hud")
 	if s == "" or font == null or max_width <= 0.0:
 		return s
-	if font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= max_width:
+	if font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= max_width:
 		return s
 	var n := s.length()
 	while n > 1:
 		var cut := s.substr(0, n).strip_edges()
 		var probe := cut + "…"
-		if font.get_string_size(probe, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= max_width:
+		if font.get_string_size(probe, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= max_width:
 			var space := cut.rfind(" ")
 			if space > 0 and space >= cut.length() - 18:
 				probe = cut.substr(0, space).strip_edges() + "…"
@@ -104,18 +105,27 @@ func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, game) -> void:
 	var y := box.position.y
 	c.draw_style_box(_box, Rect2(x, y, w, h))
 	c.draw_rect(Rect2(x + 1, y + 8, 3, maxf(h - 16, 0.0)), gold)
+	var top: float = y + 3.0
+	var lead_px: float = HudLayout.px(&"lead")
+	var body_px: float = HudLayout.px(&"body")
+	var cap_px: float = HudLayout.px(&"caption")
 	if text == "":
 		var home: Dictionary = game.engine.teams[0]["data"]
 		var away: Dictionary = game.engine.teams[1]["data"]
-		_text(c, Vector2(x + 16, y + 21), "%s IS READY" % game.engine.venue().to_upper(), 13, text_col, f_bold)
-		_text(c, Vector2(x + 16, minf(y + 37, y + h - 3)), "%s v %s" % [home["name"], away["name"]], 10, dim, f_med)
+		var ready_base: float = top + body_px
+		var venue_base: float = ready_base + HudLayout.descent(&"body") + 2.0 + cap_px
+		_text(c, Vector2(x + 16, ready_base), "%s IS READY" % game.engine.venue().to_upper(), &"body", text_col, f_bold)
+		_text(c, Vector2(x + 16, minf(venue_base, y + h - 3)), "%s v %s" % [home["name"], away["name"]], &"caption", dim, f_med)
 		return
 	var tag: String = label
 	if game.in_highlight:
 		tag = "◀ " + tag
 	var col := gold if label == "GOAL" else text_col
-	_text(c, Vector2(x + 16, y + 18), "%d'  %s" % [minute, tag], 10, gold, f_bold)
-	_text(c, Vector2(x + 16, minf(y + 36, y + h - 3)), fit_text(text, f_med, w - 32.0, 13), 13, col, f_med)
+	var first: float = top + lead_px
+	var second: float = first + HudLayout.descent(&"lead") + 2.0 + body_px
+	_text(c, Vector2(x + 16, first), "%d'  %s" % [minute, tag], &"lead", gold, f_bold)
+	_text(c, Vector2(x + 16, minf(second, y + h - 3)), fit_text(text, f_med, w - 32.0), &"body", col, f_med)
 
-func _text(c: CanvasItem, pos: Vector2, s: String, size: int, color: Color, font: Font) -> void:
-	c.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+func _text(c: CanvasItem, pos: Vector2, s: String, size: Variant, color: Color, font: Font) -> void:
+	var px: int = UiTypography.resolve(size, &"hud")
+	c.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)

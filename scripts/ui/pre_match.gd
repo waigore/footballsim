@@ -133,6 +133,10 @@ func settle() -> void:
 	_sync()
 
 
+func refresh() -> void:
+	settle()
+
+
 func layout(vp: Vector2) -> Dictionary:
 	if screen != null:
 		buttons = screen.layout(vp)["buttons"]

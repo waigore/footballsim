@@ -596,6 +596,7 @@ func test_the_fixture_card_brand_line_keeps_the_design_size_at_a_lifted_density(
 		var seen := {}
 		var brand: Array = []
 		var venue := {}
+		var brand_px: int = UiTypography.hud_size(HudTopBand.META_BRAND_ROLE)
 		for t in surface.texts:
 			var pos: Vector2 = t["pos"]
 			if not card.grow(4.0).has_point(pos):
@@ -607,18 +608,17 @@ func test_the_fixture_card_brand_line_keeps_the_design_size_at_a_lifted_density(
 			var s := str(t["s"])
 			if s in [UiChrome.PRODUCT, UiChrome.PRODUCT_TAIL]:
 				brand.append(t)
-			elif int(t["size"]) == HudTopBand.META_VENUE_SIZE:
+			elif t["size"] == HudTopBand.META_VENUE_ROLE:
 				venue = t
 		assert_eq(brand.size(), 2,
 			"the fixture card's brand line left the band painter at density %.3f" % density)
 		assert_false(venue.is_empty(), "the fixture card lost its venue row at density %.3f" % density)
 		for t in brand:
-			var size: int = int(t["size"])
-			assert_eq(size, HudTopBand.META_BRAND_SIZE,
-				"the brand line painted at %d units at density %.3f" % [size, density])
-			assert_eq(size, int(venue["size"]),
+			assert_eq(t["size"], HudTopBand.META_BRAND_ROLE,
+				"the brand line left its role at density %.3f" % density)
+			assert_eq(t["size"], venue["size"],
 				"the brand line lifted away from the venue row at density %.3f" % density)
-			var ink_top: float = (t["pos"] as Vector2).y - bold.get_ascent(size)
+			var ink_top: float = (t["pos"] as Vector2).y - bold.get_ascent(brand_px)
 			assert_gte(ink_top, card.position.y,
 				"brand ink starts at %.1f, above the card's top edge %.1f at density %.3f" % [
 					ink_top, card.position.y, density])
@@ -631,7 +631,7 @@ func test_the_fixture_card_brand_line_keeps_the_design_size_at_a_lifted_density(
 				tail = t
 		if head.is_empty() or tail.is_empty():
 			continue
-		var span: Dictionary = HudPrimitives.span_at(HudTopBand.META_BRAND_SIZE, bold)
+		var span: Dictionary = HudPrimitives.span_at(brand_px, bold)
 		var lead: float = (tail["pos"] as Vector2).x - (head["pos"] as Vector2).x
 		assert_almost_eq(lead, float(span["head"]) + float(span["gap"]), 0.01,
 			"SIM sits %.1f from FOOTBALL at density %.3f, not the design span %.1f" % [
@@ -640,7 +640,7 @@ func test_the_fixture_card_brand_line_keeps_the_design_size_at_a_lifted_density(
 		assert_lte(measured, (tail["pos"] as Vector2).x,
 			"the painted FOOTBALL runs under SIM at density %.3f" % density)
 		var tail_w: float = bold.get_string_size(UiChrome.PRODUCT_TAIL,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, int(head["size"])).x
+			HORIZONTAL_ALIGNMENT_LEFT, -1, brand_px).x
 		assert_almost_eq(tail_w, float(span["tail"]), 0.01,
 			"the brand line measured SIM at a size it does not paint at density %.3f" % density)
 	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
@@ -1561,7 +1561,8 @@ func test_the_whistle_card_keeps_its_shipped_desktop_numbers() -> void:
 
 	var m3: Dictionary = HudBreakPage.metrics(vp, 3, 1)
 	assert_eq(int(m3["rows"]), 3, "the card did not grow a row per goal")
-	assert_almost_eq(float(m3["rect"].size.y), 190.0 + 3.0 * 15.0, 0.01, "the card did not grow by its rows")
+	assert_almost_eq(float(m3["rect"].size.y), 190.0 + 3.0 * float(m3["step"]), 0.01,
+		"the card did not grow by its rows")
 
 func test_the_whistle_card_clears_the_band_at_every_size() -> void:
 
@@ -2306,19 +2307,21 @@ func test_the_break_card_keeps_its_ladder_with_a_consequence() -> void:
 	var two: Dictionary = HudBreakPage.metrics(desktop, 2, 1, true)
 	assert_true(bool(two["consequence"]), "a two-goal card lost its consequence")
 	assert_eq(int(two["rows"]), 2, "the desktop card dropped a goal row for the takeaway")
-	assert_eq(float((two["rect"] as Rect2).size.y), 242.0,
+	var desk_step: float = float(bare["step"])
+	assert_eq(float((two["rect"] as Rect2).size.y), 190.0 + 2.0 * desk_step + 22.0,
 		"the desktop card did not grow by rows and consequence")
-	assert_almost_eq(float(two["conseq_y"]), 194.0, 0.01,
+	assert_almost_eq(float(two["conseq_y"]), 164.0 + 2.0 * desk_step, 0.01,
 		"the desktop consequence did not follow the goal rows")
 	var phone := Vector2(1097, 507)
 	var compact: Dictionary = HudBreakPage.metrics(phone, 2, 0, true)
 	assert_true(bool(compact["consequence"]), "a phone card lost its consequence")
 	assert_eq(int(compact["rows"]), 1, "a phone row is not two entries")
-	assert_eq(float((compact["rect"] as Rect2).size.y), 163.0,
+	var phone_step: float = float(compact["step"])
+	assert_eq(float((compact["rect"] as Rect2).size.y), 132.0 + phone_step + 18.0,
 		"the phone card did not grow by its consequence")
-	assert_almost_eq(float(compact["conseq_y"]), 127.0, 0.01,
+	assert_almost_eq(float(compact["conseq_y"]), 114.0 + phone_step, 0.01,
 		"the phone consequence landed off its slot")
-	assert_almost_eq(float(compact["sub_y"]), 147.0, 0.01,
+	assert_almost_eq(float(compact["sub_y"]), 134.0 + phone_step, 0.01,
 		"the phone action hint did not drop below the consequence")
 	var crowded: Dictionary = HudBreakPage.metrics(Vector2(913, 411), 8, 0, true)
 	assert_false(bool(crowded["consequence"]),
@@ -2885,26 +2888,30 @@ func test_the_dugout_shrinks_to_its_content_and_caps() -> void:
 	var eng := MatchEngine.new(8101)
 	var vp := Vector2(1600.0, 900.0)
 	var dugout := HudDugout.new(Color.WHITE, Color.WHITE, Color.GRAY)
-	assert_eq(dugout.content_height(eng, vp), 210.0,
+	var geom: Dictionary = HudDugout.layout(false)
+	var step: float = float(geom["step"])
+	var empty_h: float = HudDugout.HEAD_H + float(geom["board"]) + 6.0 * step \
+		+ float(geom["feed"]) + 2.0 * step + HudDugout.FOOT_H
+	assert_eq(dugout.content_height(eng, vp), empty_h,
 		"the empty desktop content height changed")
 	assert_eq(HudDugout.rect(vp, false, dugout.content_height(eng, vp)),
-		Rect2(420.0, 131.0, 760.0, 210.0), "the empty desktop box changed")
+		Rect2(420.0, 131.0, 760.0, empty_h), "the empty desktop box changed")
 	for i in range(2):
 		eng.manager._record(0, "tactics", "call %d" % i, "chasing")
-	assert_eq(dugout.content_height(eng, vp), 210.0, "two calls should not grow the box")
+	assert_eq(dugout.content_height(eng, vp), empty_h, "two calls should not grow the box")
 	eng.manager._record(0, "tactics", "call 2", "chasing")
-	assert_eq(dugout.content_height(eng, vp), 224.0, "the third call did not add one row")
+	assert_eq(dugout.content_height(eng, vp), empty_h + step, "the third call did not add one row")
 	for i in range(3, 20):
 		eng.manager._record(0, "tactics", "call %d" % i, "chasing")
 	var natural := dugout.content_height(eng, vp)
 	assert_gt(natural, 392.0, "the feed never outgrew the cap")
 	var shifted := MatchEngine.new(8101)
 	MatchManagerTactics.apply(shifted.manager, 0, {"line_delta": 0.05}, "test")
-	assert_eq(dugout.content_height(shifted, vp), 224.0,
+	assert_eq(dugout.content_height(shifted, vp), empty_h + step,
 		"an active SHIFTS row did not add one row")
 	for i in range(2):
 		shifted.manager._record(0, "tactics", "extra %d" % i, "chasing")
-	assert_eq(dugout.content_height(shifted, vp), 238.0,
+	assert_eq(dugout.content_height(shifted, vp), empty_h + 2.0 * step,
 		"the third call with active shifts did not add one row")
 	assert_eq(HudDugout.rect(vp, false, natural),
 		Rect2(420.0, 131.0, 760.0, 392.0), "the capped desktop box changed")
@@ -2966,9 +2973,10 @@ func test_the_narrow_portrait_panel_never_ellipsises() -> void:
 	for raw in lines:
 		var row := str(raw)
 		var width: float = (fonts["med"] as Font).get_string_size(row,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, HudDugout.TEXT_PX).x
+			HORIZONTAL_ALIGNMENT_LEFT, -1, UiTypography.hud_size(HudDugout.COMPACT_TEXT_PX)).x
 		assert_lte(width, inner, "row %s runs past the narrow panel" % row)
-		assert_eq(dugout._clip(row, fonts["med"], inner), row, "row %s was ellipsised" % row)
+		assert_eq(dugout._clip(row, fonts["med"], inner, HudDugout.COMPACT_TEXT_PX), row,
+			"row %s was ellipsised" % row)
 	var painted := _painted(surface)
 	for raw in lines:
 		assert_true(painted.has(str(raw)), "the narrow panel lost row %s" % str(raw))
@@ -2976,7 +2984,7 @@ func test_the_narrow_portrait_panel_never_ellipsises() -> void:
 		eng.live_style[0] = {"line": value, "press": value, "tempo": value, "width": value}
 		for raw in HudDugout.board_lines(eng, 0):
 			var width: float = (fonts["med"] as Font).get_string_size(str(raw),
-				HORIZONTAL_ALIGNMENT_LEFT, -1, HudDugout.TEXT_PX).x
+				HORIZONTAL_ALIGNMENT_LEFT, -1, UiTypography.hud_size(HudDugout.COMPACT_TEXT_PX)).x
 			assert_lte(width, inner, "the tag row %s runs past the narrow panel" % str(raw))
 
 

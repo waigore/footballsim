@@ -27,6 +27,19 @@ const NEWS_LINE_FLOOR := 14.0
 const NEWS_PREFIX := "◈ "
 
 
+static func row_h() -> float:
+	return maxf(ROW, ChromeRhythm.box_h(UiTheme.medium(), &"caption") + 1.0)
+
+
+static func quote_h() -> float:
+	var by_base: float = maxf(16.0, 2.0 + UiTypography.size(&"caption"))
+	var line_h: float = float(UiTypography.size(&"meta")) \
+		+ ChromeRhythm.descent(UiTheme.medium(), &"meta")
+	var total: float = by_base + ChromeRhythm.descent(UiTheme.medium(), &"caption") \
+		+ line_h * 2.0 + 2.0
+	return maxf(QUOTE_H, total)
+
+
 static func news_title_px() -> int:
 	return UiTypography.size(&"caption")
 
@@ -107,8 +120,8 @@ static func skip_rect(vp: Vector2, touch: bool) -> Rect2:
 
 
 static func _prematch_room(news_y: float, pitch_y: float, gap_po: float, gap_oq: float,
-		rows: int, quote_h: float, sub_h: float) -> float:
-	var need: float = gap_po + float(rows) * ROW + gap_oq + quote_h
+		rows: int, quote_box_h: float, sub_h: float) -> float:
+	var need: float = gap_po + float(rows) * row_h() + gap_oq + quote_box_h
 	if sub_h > 0.0:
 		need += GAP_QUOTE_SUB + sub_h + GAP_SUB_NEWS
 	return news_y - pitch_y - need
@@ -129,7 +142,7 @@ static func geometry(vp: Vector2, touch: bool, offers_skip := true,
 	var gap_oq: float = GAP_OUT_QUOTE_COMPACT if compact else GAP_OUT_QUOTE
 	var rows := 3 if compact else 4
 	var sub_h := maxf(subplot_h, 0.0)
-	var quote_h := QUOTE_H
+	var quote_h := quote_h()
 	var pitch_y := top + lead
 	var room: float = _prematch_room(news_y, pitch_y, gap_po, gap_oq, rows, quote_h, sub_h)
 	while room < pitch_min and rows > 1:
@@ -148,7 +161,7 @@ static func geometry(vp: Vector2, touch: bool, offers_skip := true,
 	var pitch_h: float = clampf(minf(col_w * 0.56, room), pitch_min, 268.0) \
 		if room >= pitch_min else maxf(room, 0.0)
 	var out_y := pitch_y + pitch_h + gap_po
-	var quote_y: float = out_y + float(rows) * ROW + gap_oq
+	var quote_y: float = out_y + float(rows) * row_h() + gap_oq
 	var sub_rect := Rect2(GUTTER, news_y - GAP_SUB_NEWS - sub_h, vp.x - 2.0 * GUTTER, sub_h) \
 		if sub_h > 0.0 else Rect2(GUTTER, news_y - GAP_SUB_NEWS, vp.x - 2.0 * GUTTER, 0.0)
 	var kick := kick_rect(vp, touch)
@@ -160,8 +173,8 @@ static func geometry(vp: Vector2, touch: bool, offers_skip := true,
 		"compact": compact,
 		"home_pitch": Rect2(GUTTER, pitch_y, col_w, pitch_h),
 		"away_pitch": Rect2(GUTTER + col_w + GUTTER, pitch_y, col_w, pitch_h),
-		"home_out": Rect2(GUTTER, out_y, col_w, rows * ROW),
-		"away_out": Rect2(GUTTER + col_w + GUTTER, out_y, col_w, rows * ROW),
+		"home_out": Rect2(GUTTER, out_y, col_w, float(rows) * row_h()),
+		"away_out": Rect2(GUTTER + col_w + GUTTER, out_y, col_w, float(rows) * row_h()),
 		"home_quote": Rect2(GUTTER, quote_y, col_w, quote_h),
 		"away_quote": Rect2(GUTTER + col_w + GUTTER, quote_y, col_w, quote_h),
 		"subplots": sub_rect,
@@ -187,7 +200,8 @@ static func club_door_h(touch: bool) -> float:
 	return UiChrome.tap_h(band, touch)
 
 
-static func wrap_text(text: String, width: float, max_lines: int, px: int) -> Array:
+static func wrap_text(text: String, width: float, max_lines: int, px: Variant) -> Array:
+	var size: int = UiTypography.resolve(px)
 	var out: Array = []
 	var font := UiTheme.medium()
 	if font == null or width <= 0.0:
@@ -195,7 +209,7 @@ static func wrap_text(text: String, width: float, max_lines: int, px: int) -> Ar
 	var line := ""
 	for word in text.split(" ", false):
 		var trial := word if line == "" else line + " " + word
-		if font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= width:
+		if font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width:
 			line = trial
 			continue
 		out.append(line)

@@ -47,7 +47,7 @@ class CaptureCommentary extends HudCommentary:
 	func _init(panel: Color, accent: Color, ink: Color, muted: Color) -> void:
 		super(panel, accent, ink, muted)
 
-	func _text(_c: CanvasItem, pos: Vector2, s: String, size: int, color: Color,
+	func _text(_c: CanvasItem, pos: Vector2, s: String, size: Variant, color: Color,
 			font: Font) -> void:
 		lines.append({"pos": pos, "text": s, "size": size, "color": color, "font": font})
 

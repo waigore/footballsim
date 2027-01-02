@@ -238,6 +238,9 @@ class LabelSurface extends HudChrome:
 	func text(c: CanvasItem, pos: Vector2, s: String, size: Variant, color: Color, font: Font, outline: int = 0, outline_col: Color = Color(0, 0, 0, 0.5)) -> void:
 		texts.append({"s": s, "pos": pos, "size": size, "color": color})
 
+	func text_px(c: CanvasItem, pos: Vector2, s: String, px: int, color: Color, font: Font, outline: int = 0, outline_col: Color = Color(0, 0, 0, 0.5)) -> void:
+		texts.append({"s": s, "pos": pos, "size": px, "color": color})
+
 func _paint_through(surface: HudChrome) -> void:
 	var shipped: HudChrome = game.hud.chrome
 	game.hud.chrome = surface

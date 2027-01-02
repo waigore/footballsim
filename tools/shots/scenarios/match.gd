@@ -2317,6 +2317,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		var prev_audit := UiTypography.audit_enabled()
 		UiTypography.set_audit(true)
 		UiTypography.clear_records()
+		if match_screen and ctrl != null:
+			ctrl.queue_redraw()
 		await _frames(1)
 		RenderingServer.force_draw(false)
 		var tag := "1x" if audit_viewport == "desktop" else audit_viewport
@@ -2343,11 +2345,13 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			return
 		ChromeDensity.sync(1.0, null, 2.0, 1.0)
 		_refresh_active_ui()
-		await _frames(2)
-		UiTypography.clear_records()
-		RenderingServer.force_draw(false)
 		ctrl = _active_ui_root()
 		design_vp = _design_vp_for(match_screen)
+		UiTypography.clear_records()
+		if match_screen and ctrl != null:
+			ctrl.queue_redraw()
+		await _frames(2)
+		RenderingServer.force_draw(false)
 		var retina_findings: Array = []
 		retina_findings.append_array(UiRobotAudit.check_typography(type_id, ctrl, surface))
 		retina_findings.append_array(UiRobotAudit.check_typography_records(type_id,

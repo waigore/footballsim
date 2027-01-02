@@ -77,7 +77,7 @@ func settle(items: Array) -> void:
 			"chip":
 				if not (item.get("fixture") is Dictionary):
 					_suggest_at(_suggest_box(used["suggest"]), rect, str(item.get("label", "")),
-						int(item.get("text_size", 0)))
+						item.get("text_size", 0))
 					used["suggest"] += 1
 					continue
 				_place_chip(used, rect, item["fixture"] as Dictionary,
@@ -101,9 +101,8 @@ func settle(items: Array) -> void:
 
 func _note_at(label: Label, rect: Rect2, kind: String, text: String) -> void:
 	label.visible = true
-	var px := 11 if kind == "hint" else 12
-	label.add_theme_font_override("font", UiTheme.bold() if kind == "hint" else UiTheme.medium())
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(px))
+	var role: StringName = &"label" if kind == "hint" else &"meta"
+	UiTypography.apply(label, role)
 	label.add_theme_color_override("font_color",
 		UiTheme.color(&"dim") if kind == "hint" else UiTheme.color(&"soft"))
 	WikiText.fill(label, text, Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
@@ -125,7 +124,7 @@ func _gutter(items: Array) -> float:
 	return LeaguePlanRows.gutter(_plan_rows(items))
 
 
-func _suggest_at(panel: Panel, rect: Rect2, text: String, text_size: int = 0) -> void:
+func _suggest_at(panel: Panel, rect: Rect2, text: String, text_size: Variant = 0) -> void:
 	panel.position = rect.position
 	panel.size = rect.size
 	panel.visible = true
@@ -136,16 +135,13 @@ func _suggest_at(panel: Panel, rect: Rect2, text: String, text_size: int = 0) ->
 	box.set_border_width_all(1)
 	panel.add_theme_stylebox_override("panel", box)
 	var label := panel.get_node("Text") as Label
-	if text_size <= 0:
-		text_size = ChromeDensity.read_size(10)
-		label.add_theme_font_size_override("font_size", text_size)
-		WikiText.center(label, text, rect.size.x * 0.5,
-			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), 10))
-		return
-	text_size = ChromeDensity.read_size(text_size)
-	label.add_theme_font_size_override("font_size", text_size)
+	var role: Variant = text_size
+	if not (role is StringName or role is String) and int(role) <= 0:
+		role = &"caption"
+	label.add_theme_font_override("font", UiTheme.bold())
+	label.add_theme_font_size_override("font_size", UiTypography.resolve(role))
 	WikiText.center(label, text, rect.size.x * 0.5,
-		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), text_size))
+		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), role))
 
 
 func _suggest_box(index: int) -> Panel:
@@ -154,7 +150,7 @@ func _suggest_box(index: int) -> Panel:
 		panel.name = "Suggest" if _suggests.is_empty() else "Suggest%d" % _suggests.size()
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.visible = false
-		var label := WikiText.label(panel, "Text", 10, true, UiTheme.color(&"gold"))
+		var label := WikiText.label(panel, "Text", &"caption", true, UiTheme.color(&"gold"))
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		add_child(panel)
 		_suggests.append(panel)
@@ -163,7 +159,7 @@ func _suggest_box(index: int) -> Panel:
 
 func _note(index: int) -> Label:
 	return WikiNodePool.borrow(_notes, self, "Note", index, func() -> Control:
-		var label := WikiText.new_label(11, true, UiTheme.color(&"dim"))
+		var label := WikiText.new_label(&"label", true, UiTheme.color(&"dim"))
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		return label) as Label
 

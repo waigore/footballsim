@@ -35,12 +35,18 @@ static func width(vp: Vector2, touch := false) -> float:
 	return minf(W, avail / float(per))
 
 
+static func height() -> float:
+	var label_h: float = HudLayout.line_h(&"label")
+	var hint_h: float = HudLayout.line_h(&"caption")
+	return maxf(H, ceilf(label_h + 2.0 + hint_h + 14.0))
+
+
 static func rect(vp: Vector2, touch := false) -> Rect2:
 	var per := per_row(vp, touch)
 	var bw := width(vp, touch)
 	var n := count(vp, touch)
 	var total: float = bw * float(mini(per, n)) + GAP * float(mini(per, n) - 1)
-	var h: float = H * float(rows(vp, touch)) + GAP * float(rows(vp, touch) - 1)
+	var h: float = height() * float(rows(vp, touch)) + GAP * float(rows(vp, touch) - 1)
 	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 	var gap: float = 6.0 if (touch or HudLayout.is_compact(vp)) else 20.0
 	return Rect2(vp.x * 0.5 - total * 0.5, floor_y - gap - h, total, h)
