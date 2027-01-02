@@ -108,6 +108,41 @@ func _all_buttons(screen: Variant) -> Array:
 	return out
 
 
+func _has_note(items: Array, text: String) -> bool:
+	for i in items:
+		var item: Dictionary = i
+		if str(item.get("kind", "")) == "note" and str(item.get("label", "")) == text:
+			return true
+	return false
+
+
+func test_the_war_and_deal_sheets_show_related_news_or_the_empty_note() -> void:
+	var season = _fresh("war_deal_news")
+	var club := _club_of(season)
+	var id := _ingest(season, "wd|1", "signed", "transfers", [club], "", "PL", "WAR-9",
+		"war|WAR-9")
+	var row: Dictionary = NewsQuery.article(season.save, id).get("article", {})
+	assert_false(row.is_empty(), "the related news story was not stored")
+	var war := {"empty": false, "player_id": "", "player_name": "Probe Player",
+		"timeline": [], "news": [row], "state": "settled", "opens_on": "2026-08-01",
+		"fee": 1000000, "ask": 1000000, "can_act": false}
+	var war_items: Array = LeagueWarSheet.new().layout(DESKTOP, war)
+	assert_false(_item(war_items, "news:open:%d" % id).is_empty(),
+		"the war sheet lost its related news row")
+	war["news"] = []
+	assert_true(_has_note(LeagueWarSheet.new().layout(DESKTOP, war), "NO NEWS COVERAGE YET"),
+		"the war sheet lost its empty related-news note")
+	var deal := {"empty": false, "player_id": "", "player": "Probe Player", "state": "signed",
+		"date": "2026-08-01", "terms": [], "checks": [], "timeline": [], "news": [row],
+		"can_act": false, "window": {"open": false}}
+	var deal_items: Array = LeagueDealSheet.new().layout(DESKTOP, deal)
+	assert_false(_item(deal_items, "news:open:%d" % id).is_empty(),
+		"the deal sheet lost its related news row")
+	deal["news"] = []
+	assert_true(_has_note(LeagueDealSheet.new().layout(DESKTOP, deal), "NO NEWS COVERAGE YET"),
+		"the deal sheet lost its empty related-news note")
+
+
 func test_the_hub_view_layers_hero_top_latest_and_story_count() -> void:
 	var season = _fresh("hub_view")
 	var club := _club_of(season)

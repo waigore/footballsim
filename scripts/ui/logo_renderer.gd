@@ -133,7 +133,11 @@ static func _spawn_node(host: Control, item: Dictionary) -> void:
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lbl.add_theme_font_override("font", UiTheme.bold() if bool(item["bold"]) else UiTheme.medium())
-		lbl.add_theme_font_size_override("font_size", int(item["px"]))
+		var px := int(item["px"])
+		lbl.add_theme_font_size_override("font_size", px)
+		var role := UiTypography.role_at(px)
+		if role != &"":
+			lbl.set_meta(&"typography_role", role)
 		lbl.add_theme_color_override("font_color", item["color"])
 		host.add_child(lbl)
 

@@ -37,11 +37,14 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 		var row: Dictionary = step
 		lane.row(items, {"id": "", "kind": "step", "row": row}, row_h, 2.0)
 	lane.skip(8.0)
-	var related: Array = view.get("news", []) as Array
-	if not related.is_empty():
+	if view.has("news"):
 		lane.caption(items, "RELATED NEWS", 18.0)
-		_related_news(items, lane, related, row_h)
-		lane.skip(8.0)
+		var related: Array = view.get("news", []) as Array
+		if related.is_empty():
+			lane.note(items, "NO NEWS COVERAGE YET", 22.0, 6.0)
+		else:
+			_related_news(items, lane, related, row_h)
+			lane.skip(8.0)
 
 	if not bool(view.get("can_act", false)):
 		lane.note(items, _closed_line(view), 20.0, 6.0)

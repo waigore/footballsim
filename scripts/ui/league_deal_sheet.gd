@@ -33,11 +33,14 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 			_verbs(view), 4)
 		lane.y = y + ChromeRhythm.CLEAR
 	_compliance(items, lane, view, touch)
-	var related: Array = view.get("news", []) as Array
-	if not related.is_empty():
+	if view.has("news"):
 		lane.caption(items, "RELATED NEWS", 18.0)
-		_related_news(items, lane, related, row_h)
-		lane.skip(8.0)
+		var related: Array = view.get("news", []) as Array
+		if related.is_empty():
+			lane.note(items, "NO NEWS COVERAGE YET", 22.0, 6.0)
+		else:
+			_related_news(items, lane, related, row_h)
+			lane.skip(8.0)
 	var state := str(view.get("state", ""))
 	var window_open := bool((view.get("window", {}) as Dictionary).get("open", false))
 	if not can_show_strip(view) and state != MarketDealRecords.SIGNED and not window_open:

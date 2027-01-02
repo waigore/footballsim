@@ -1677,6 +1677,40 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		league.screen.refresh()
 		return club
 
+	func _ensure_catalogue_news() -> int:
+		if league.screen == null or league.screen.season == null:
+			return 0
+		var save: LeagueSave = league.screen.season.save
+		if save == null:
+			return 0
+		var existing := PLDatabase.row(
+			"SELECT id FROM news_article ORDER BY date DESC, id DESC LIMIT 1;")
+		if not existing.is_empty():
+			return int(existing.get("id", 0))
+		var teams: Array = TeamData.team_ids(str(save.actives[0]))
+		if teams.is_empty():
+			return 0
+		var club := str(teams[0])
+		var other := str(teams[1]) if teams.size() > 1 else club
+		var player := PLDatabase.row(
+			"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC LIMIT 1;", [other])
+		var facts := NewsIngestFacts.blank()
+		facts["club_id"] = club
+		NewsIngestFacts.club(facts, "club_", club)
+		facts["from_club_id"] = other
+		NewsIngestFacts.club(facts, "from_club_", other)
+		facts["to_club_id"] = club
+		NewsIngestFacts.club(facts, "to_club_", club)
+		NewsIngestFacts.player(facts, str(player.get("id", "")))
+		facts["fee"] = 25000000
+		facts["state"] = "signed"
+		var date := save.current_date()
+		NewsIngestFacts.seal(facts, "transfers", "signed", date)
+		return NewsStore.ingest({"category": "transfers", "kind": "signed", "date": date,
+			"dedupe": "catalogue|news-hub", "saga_key": "catalogue|news-hub",
+			"facts": facts, "ref_kind": "club", "ref_id": club,
+			"visual_kind": "transfer", "season_index": save.season_index()}, save)
+
 	func _season_block() -> void:
 		var need_season := false
 		for id in [
@@ -1684,7 +1718,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			"load-league", "match-report", "league-podium", "league-system", "league-stats",
 			"league-interest", "league-europe", "league-conmebol", "league-cups",
 			"league-transfers", "league-networks", "league-jobs", "league-jobs-pick",
-			"league-news",
+			"league-news", "league-news-hub", "league-news-article",
 			"league-player-interest", "league-interest-news", "league-pulse", "league-setup",
 			"league-placement", "league-afc", "league-afc-stage", "league-detail",
 		]:
@@ -1803,6 +1837,16 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			LeagueDoors.go(league.screen, LeagueScreen.MODE_NEWS)
 			league.screen.refresh()
 			await _catalogue_shot("league-news"))
+		await _maybe("league-news-hub", func() -> void:
+			_ensure_catalogue_news()
+			LeagueNewsDoors.open_hub(league.screen, {})
+			await _catalogue_shot("league-news-hub"))
+		await _maybe("league-news-article", func() -> void:
+			var article := _ensure_catalogue_news()
+			LeagueNewsDoors.open_hub(league.screen, {})
+			if article > 0:
+				LeagueNewsDoors.press(league.screen, "news:open:%d" % article)
+			await _catalogue_shot("league-news-article"))
 		await _maybe("league-pulse", func() -> void:
 			league.screen.mode = LeagueScreen.MODE_PULSE
 			_showcase_pressure(league.screen.season)
