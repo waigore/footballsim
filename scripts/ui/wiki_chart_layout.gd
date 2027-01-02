@@ -10,6 +10,10 @@ static func spark_height(compact: bool) -> float:
 		+ plot + 2.0 + cap)
 
 
+static func curve_legend_line() -> float:
+	return ChromeRhythm.pitch(15.0, UiTheme.bold(), &"caption", 3.0)
+
+
 static func legend_line() -> float:
 	return ChromeRhythm.pitch(16.0, UiTheme.bold(), &"caption", 4.0)
 

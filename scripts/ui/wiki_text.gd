@@ -65,6 +65,27 @@ static func line_box(label: Label) -> float:
 	return maxf(font.get_height(px), font.get_ascent(px) + font.get_descent(px))
 
 
+static func grow_pad(role: StringName, cap: float = 4.0) -> float:
+	return minf(cap, maxf(0.0,
+		float(UiTypography.size(role)) - float(UiTypography.base_size(role))))
+
+
+static func top_baseline(design_baseline: float, font: Font, role: StringName,
+		pad: float = 2.0) -> float:
+	var base_asc: float = font.get_ascent(UiTypography.base_size(role))
+	var rt_asc: float = ChromeRhythm.ascent(font, role)
+	var inset: float = maxf(design_baseline - base_asc, minf(pad, rt_asc - base_asc))
+	return rt_asc + inset
+
+
+static func bottom_baseline(design_baseline: float, row_h: float, font: Font,
+		role: StringName, pad: float = 4.0) -> float:
+	var asc: float = ChromeRhythm.ascent(font, role)
+	var max_ink: float = row_h - pad - ChromeRhythm.box_h(font, role) + asc
+	var max_box: float = row_h - ChromeRhythm.box_h(font, role) + asc
+	return minf(design_baseline, minf(max_ink, max_box))
+
+
 static func place(label: Label, baseline: Vector2, room: float = 2000.0) -> void:
 	var px: int = label.get_theme_font_size("font_size")
 	label.position = Vector2(baseline.x, baseline.y - ascent(label, px))

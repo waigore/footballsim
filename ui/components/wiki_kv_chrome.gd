@@ -27,19 +27,22 @@ static func paint(parent: Control, row: Dictionary, palette: Dictionary) -> void
 	var cw: float = ResponsiveGrid.cell_width(parent.size.x, cols, gutter)
 	var big_ink: Color = palette.get("ink", UiTheme.color(&"text")) if card \
 		else UiTheme.color(&"text")
+	var pad_x: float = WikiText.grow_pad(&"caption")
 	for i in range(items.size()):
 		var item: Array = items[i]
-		var x: float = ResponsiveGrid.cell_x(i, cols, cw, gutter, 0.0)
+		var cell_x: float = ResponsiveGrid.cell_x(i, cols, cw, gutter, 0.0)
+		var x: float = cell_x + pad_x
 		var big: bool = item.size() > 2 and bool(item[2])
 		var spec: Dictionary = WikiStatCues.kv_spec(row, i, cw)
 		var value_role: StringName = &"subhead" if big else &"body"
-		var room: float = cw - 4.0
+		var room: float = maxf(cw - 4.0 - pad_x, 1.0)
 		var value_text := str(item[1])
 		if not spec.is_empty() and not bool(spec["narrow"]):
-			room = maxf(cw - 4.0 - float(spec["width"]) - 8.0, 1.0)
+			room = maxf(cw - 4.0 - float(spec["width"]) - 8.0 - pad_x, 1.0)
 			value_text = WikiChrome.fit(UiTheme.bold(), value_text, value_role, room)
 		WikiRowPaint.text(parent, "Key%d" % i, &"caption", true, UiTheme.color(&"dim"),
-			str(item[0]), Vector2(x, WikiKvLayout.key_baseline()), cw - 4.0)
+			str(item[0]), Vector2(x, WikiKvLayout.key_baseline()),
+			maxf(cw - 4.0 - pad_x, 1.0))
 		WikiRowPaint.text(parent, "Val%d" % i, value_role, true,
 			big_ink if big else UiTheme.color(&"text"), value_text,
 			Vector2(x, WikiKvLayout.value_baseline()), room)
@@ -47,10 +50,10 @@ static func paint(parent: Control, row: Dictionary, palette: Dictionary) -> void
 			if bool(spec["narrow"]):
 				WikiRowPaint.text(parent, "Cue%d" % i, &"caption", true, spec["ink"],
 					str(spec["text"]),
-					Vector2(x, WikiKvLayout.cue_baseline()), cw - 4.0)
+					Vector2(x, WikiKvLayout.cue_baseline()), maxf(cw - 4.0 - pad_x, 1.0))
 			else:
 				WikiRowPaint.text_right(parent, "Cue%d" % i, &"caption", true, spec["ink"],
-					str(spec["text"]), x + cw - 4.0, WikiKvLayout.value_baseline())
+					str(spec["text"]), cell_x + cw - 4.0, WikiKvLayout.value_baseline())
 
 
 static func _wrap(parent: Control, row: Dictionary) -> void:
@@ -64,18 +67,20 @@ static func _wrap(parent: Control, row: Dictionary) -> void:
 	var d_line: float = WikiKvLayout.desc_line()
 	var cue_asc: float = ChromeRhythm.ascent(UiTheme.medium(), &"caption")
 	var cue_advance: float = WikiStatCues.cue_line()
+	var pad_x: float = WikiText.grow_pad(&"caption")
 	for i in range(items.size()):
 		var item: Array = items[i]
 		var label := str(item[0])
 		var value := str(item[1])
 		var big: bool = item.size() > 2 and bool(item[2])
 		var desc := str(item[3]) if item.size() > 3 else ""
-		var x: float = ResponsiveGrid.cell_x(i, cols, cw, gutter, 0.0)
-		var room: float = maxf(cw - 4.0, 1.0)
+		var cell_x: float = ResponsiveGrid.cell_x(i, cols, cw, gutter, 0.0)
+		var x: float = cell_x + pad_x
+		var room: float = maxf(cw - 4.0 - pad_x, 1.0)
 		var spec: Dictionary = WikiStatCues.kv_spec(row, i, cw)
 		var value_room := room
 		if not spec.is_empty() and not bool(spec["narrow"]):
-			value_room = maxf(cw - 4.0 - float(spec["width"]) - 8.0, 1.0)
+			value_room = maxf(cw - 4.0 - float(spec["width"]) - 8.0 - pad_x, 1.0)
 		if stack:
 			var title := "%s · %s" % [label, value]
 			var title_lines := WikiWrap.lines(UiTheme.bold(), title, &"caption", value_room)
@@ -90,7 +95,7 @@ static func _wrap(parent: Control, row: Dictionary) -> void:
 					desc_top += cue_advance
 				else:
 					WikiRowPaint.text_right(parent, "Cue%d" % i, &"caption", true, spec["ink"],
-						str(spec["text"]), x + cw - 4.0,
+						str(spec["text"]), cell_x + cw - 4.0,
 						title_node.position.y + WikiText.ascent(title_node, &"caption"))
 			if desc != "":
 				var desc_lines := WikiWrap.lines(UiTheme.medium(), desc, &"caption", room)
@@ -114,7 +119,7 @@ static func _wrap(parent: Control, row: Dictionary) -> void:
 				desc_top += cue_advance
 			else:
 				WikiRowPaint.text_right(parent, "Cue%d" % i, &"caption", true, spec["ink"],
-					str(spec["text"]), x + cw - 4.0,
+					str(spec["text"]), cell_x + cw - 4.0,
 					val_node.position.y + WikiText.ascent(val_node, value_role))
 		if desc != "":
 			var desc_lines := WikiWrap.lines(UiTheme.medium(), desc, &"caption", room)
