@@ -1318,6 +1318,34 @@ func test_the_stat_catalog_selection_and_scope_id_helpers() -> void:
 		"an unknown scope produced a cohort id")
 
 
+func test_the_stat_cohort_scope_helpers_cover_guard_branches() -> void:
+	assert_not_null(season, "the season fixture did not open")
+	assert_true(season.save.ensure_open(), "the season save did not open")
+	var index := StatCohortIndex.shared()
+	assert_eq(index.scope_ids("world"), [""], "the world scope lost its empty cohort key")
+	assert_eq(index.scope_ids("nope"), [], "an unknown scope returned cohorts")
+	assert_eq(index.scope_id_of("club.nope", "ENG-ARS1", "league"), "",
+		"an unknown metric returned a scope id")
+	assert_eq(index.scope_id_of("club.capacity", "ENG-ARS1", ""), "PL",
+		"an empty scope did not take the metric default")
+	assert_eq(index.scope_id_of("club.capacity", "ENG-ARS1", "world"), "",
+		"the world scope returned a scope id")
+	assert_eq(index.scope_id_of("player.overall", "NOPE-PLAYER", "league"), "",
+		"a missing player returned a scope id")
+	assert_eq(index.scope_id_of("club.capacity", "NOPE-CLUB", "league"), "",
+		"a missing club returned a scope id")
+	assert_eq(index.scope_label("club.capacity", "nope", "PL"), "",
+		"an unknown scope produced a label")
+	assert_eq(index.scope_label("club.capacity", "world", ""), "WORLD",
+		"the world label was not WORLD")
+	assert_eq(index.scope_label("club.capacity", "continent", "nope"), "NOPE",
+		"an unknown region did not echo its id")
+	assert_eq(index.scope_id_of("club.capacity", "ENG-ARS1", "continent"), "europe",
+		"a mapped club lost its continent id")
+	assert_false(index.reading("club.capacity", "ENG-ARS1", "world").is_empty(),
+		"a club has no world reading")
+
+
 func test_the_stat_hub_guards_reject_unknown_choices() -> void:
 	assert_not_null(season, "the season fixture did not open")
 	var screen := FakeStats.new()

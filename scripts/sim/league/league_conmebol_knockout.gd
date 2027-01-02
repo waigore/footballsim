@@ -58,7 +58,7 @@ static func draw(season: LeagueSeason, competition_id: String, round_id: String)
 		return false
 	var position := LeagueConmebol.round_ids(competition_id).find(round_id) + 1
 	LeagueTieStore.install_round(competition_id, round_id, position, pairs, rule, PREFIX,
-		season.save.season_index())
+		LeagueCycles.index_for(season.save, competition_id))
 	season.save.set_status("in_progress")
 	return true
 

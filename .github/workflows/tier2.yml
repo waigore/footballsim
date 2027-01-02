@@ -168,6 +168,7 @@ jobs:
             --timeout 600 \
             --parallel-pure 4 \
             --parallel-db 2 \
+            --stateful-batch-size 16 \
             --status-file ".gd-tools/shard-status-${{ matrix.shard }}.json" \
             --junit-xml ".gd-tools/results-${{ matrix.shard }}.xml" \
             --coverage-out-dir ".gd-tools/coverage" \

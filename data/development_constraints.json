@@ -133,6 +133,16 @@
         "reason": "Tier C Alloy for numeric merit and depth thresholds and running-count caps is deferred, matching C-DEV-03, C-DEV-08, C-DEV-09 and C-DEV-10; the oracle and seeded plants stay on Tiers A and B",
         "unblocked_by": 3115
       }
+    },
+    {
+      "id": "C-DEV-12",
+      "text": "Annual Fast development is idempotent per (cycle, played_index) and deterministic for identical save state and seed; it keeps every developed player's 34 sub-stats as integers in 1..99 with outfield gloves frozen and every upward step inside the effective ceiling (the stored sub_ceiling or the player's seeded potential room), matches FCRatings.card(subs, role, intl_rep) for every updated Fast player with stored sub_exact rounding half-up to the same sub-stats, and keeps C-DEV-01..08 green across FULL, FAST, FULL round-trips.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "fast_dev",
+      "owner": "development"
     }
   ]
 }

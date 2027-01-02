@@ -3,7 +3,8 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["tick", "promote", "world", "archetypes", "projection", "intake"]
+const SCOPES := ["tick", "promote", "world", "archetypes", "projection", "intake",
+	"fast_dev"]
 const DOMAIN := "development"
 
 const ID_DETERMINISM := "C-DEV-01"
@@ -16,6 +17,7 @@ const ID_INTAKE := "C-DEV-07"
 const ID_ARCHETYPES := "C-DEV-08"
 const ID_PROJECTION := "C-DEV-09"
 const ID_AI_PROMOTION := "C-DEV-11"
+const ID_FAST_DEV := "C-DEV-12"
 
 const SUB_KEYS := [
 	"acceleration", "sprint_speed", "agility", "balance", "stamina", "strength", "jumping",
@@ -36,6 +38,8 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 		return _finish(scope, DevelopmentArchetypeScopes.archetypes(ctx))
 	if scope == "projection":
 		return _finish(scope, DevelopmentProjectionScopes.projection(ctx))
+	if scope == "fast_dev":
+		return _finish(scope, DevelopmentFastScopes.fast(ctx))
 	if not PLDatabase.table_exists("player_development"):
 		return _finish(scope, [])
 	var found: Array = []
@@ -56,6 +60,7 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 		found.append_array(DevelopmentArchetypeScopes.archetypes({}))
 		found.append_array(DevelopmentProjectionScopes.projection({}))
 		found.append_array(DevelopmentIntakeScopes.intake({}))
+		found.append_array(DevelopmentFastScopes.fast({}))
 	return _finish(scope, found)
 
 
@@ -66,7 +71,7 @@ static func registry_counts() -> Dictionary:
 static func checked_ids() -> Array:
 	return [ID_DETERMINISM, ID_BOUNDS, ID_CARD, ID_SHAPE, ID_ISOLATION, ID_PROMOTION,
 		ID_INTAKE, ID_ARCHETYPES, ID_PROJECTION, DevelopmentIntakeScopes.ID_INTAKE_CALIBRATION,
-		ID_AI_PROMOTION]
+		ID_AI_PROMOTION, ID_FAST_DEV]
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:

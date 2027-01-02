@@ -1044,6 +1044,14 @@ func test_label_border_crowded_checks_padding_floors_borders_and_tolerance() -> 
 	assert_eq(tight.size(), 1, "a single-line label crowding its border was missed")
 	assert_eq(str(tight[0]["rule"]), "label_border_crowded")
 	assert_eq(str(tight[0]["locator"]), "Single/L")
+	assert_eq(str(tight[0]["allowed_kind"]), "parent_inner")
+	assert_true(UiRobotAuditReport.has_bounds(tight[0]),
+		"label_border_crowded emitted no spatial bounds")
+	var single_ink := UiRobotAuditGeom.label_ink_rect(sl)["rect"] as Rect2
+	assert_eq(tight[0]["actual_rect"], UiRobotAuditReport.rect_dict(single_ink),
+		"label_border_crowded actual_rect did not match the label ink rect")
+	assert_eq(tight[0]["allowed_rect"], {"x": 12.0, "y": 12.0, "w": 236.0, "h": 56.0},
+		"label_border_crowded allowed_rect did not match the parent inner rect")
 	sl.position = Vector2(2.4, 20.0)
 
 	var multi := _flat_panel(root, "Multi", Vector2(10.0, 80.0), Vector2(240.0, 80.0))
@@ -1066,6 +1074,12 @@ func test_label_border_crowded_checks_padding_floors_borders_and_tolerance() -> 
 	assert_eq(border_found.size(), 2, "StyleBoxFlat border widths were ignored")
 	var border_locs := _finding_locators(border_found)
 	assert_true(border_locs.has("Bordered/L"), "the bordered label was not located")
+	for bf in border_found:
+		if str(bf.get("locator", "")) != "Bordered/L":
+			continue
+		assert_eq(str(bf["allowed_kind"]), "parent_inner")
+		assert_eq(bf["allowed_rect"], {"x": 16.0, "y": 265.0, "w": 230.0, "h": 68.0},
+			"label_border_crowded inner bounds ignored the StyleBoxFlat border widths")
 
 	var outer := _flat_panel(root, "Outer", Vector2(10.0, 350.0), Vector2(100.0, 40.0))
 	_single_label(outer, "O", "OUTER", Vector2(8.0, 32.0), Vector2(80.0, box_h), px, font)
@@ -1098,6 +1112,13 @@ func test_label_box_overflow_respects_clip_and_floating_caption() -> void:
 	assert_eq(found.size(), 1, "a label control protruding from its plate was missed")
 	assert_eq(str(found[0]["rule"]), "label_box_overflows_parent")
 	assert_eq(str(found[0]["locator"]), "BoxPanel/Box")
+	assert_eq(str(found[0]["allowed_kind"]), "parent_outer")
+	assert_true(UiRobotAuditReport.has_bounds(found[0]),
+		"label_box_overflows_parent emitted no spatial bounds")
+	assert_eq(found[0]["actual_rect"], UiRobotAuditReport.rect_dict(lbl.get_global_rect()),
+		"label_box_overflows_parent actual_rect did not match the label box")
+	assert_eq(found[0]["allowed_rect"], {"x": 20.0, "y": 20.0, "w": 200.0, "h": 40.0},
+		"label_box_overflows_parent allowed_rect did not match the parent plate")
 	panel.clip_contents = true
 	assert_eq(UiRobotAudit.check_label_box_overflow("league-hub", root).size(), 0,
 		"a clipping plate was still flagged for box overflow")
@@ -1123,6 +1144,9 @@ func test_label_box_overflow_respects_clip_and_floating_caption() -> void:
 	var clip_found := UiRobotAudit.check_label_box_overflow("league-hub", root)
 	assert_eq(clip_found.size(), 1, "a clipped wrapper hid a real box overhang")
 	assert_eq(str(clip_found[0]["locator"]), "ClipWrapper/Box")
+	assert_eq(str(clip_found[0]["allowed_kind"]), "parent_outer")
+	assert_eq(clip_found[0]["allowed_rect"], {"x": 300.0, "y": 20.0, "w": 200.0, "h": 40.0},
+		"label_box_overflows_parent allowed_rect missed the clipping plate bounds")
 	clipper.clip_contents = true
 
 	var floating := _flat_panel(root, "FloatPanel", Vector2(20.0, 100.0), Vector2(200.0, 40.0))
@@ -1148,6 +1172,13 @@ func test_font_metric_mismatch_checks_floors_glyphs_accented_text_records_and_ar
 	assert_eq(small.size(), 1, "a font under the readability floor was missed")
 	assert_eq(str(small[0]["rule"]), "font_metric_mismatch")
 	assert_eq(str(small[0]["locator"]), "Small")
+	assert_eq(str(small[0]["allowed_kind"]), "control_box")
+	assert_true(UiRobotAuditReport.has_bounds(small[0]),
+		"font_metric_mismatch emitted no spatial bounds")
+	assert_eq(small[0]["actual_rect"], {"x": 10.0, "y": 10.0, "w": 120.0, "h": 30.0},
+		"font_metric_mismatch actual_rect did not match the label box")
+	assert_eq(small[0]["allowed_rect"], {"x": 10.0, "y": 10.0, "w": 120.0, "h": 30.0},
+		"font_metric_mismatch allowed_rect did not match the label control box")
 	lbl.add_theme_font_size_override("font_size", 14)
 	assert_eq(UiRobotAudit.check_font_metrics("league-hub", root, &"chrome").size(), 0,
 		"a readable 14px label raised a finding")
@@ -1185,6 +1216,15 @@ func test_font_metric_mismatch_checks_floors_glyphs_accented_text_records_and_ar
 	assert_eq(glyph.size(), 1, "a glyph taller than its box was missed")
 	assert_eq(str(glyph[0]["locator"]), "Squeezed")
 	assert_true(str(glyph[0]["detail"]).contains("glyph height"))
+	assert_eq(str(glyph[0]["allowed_kind"]), "control_box")
+	assert_true(UiRobotAuditReport.has_bounds(glyph[0]),
+		"glyph height mismatch emitted no spatial bounds")
+	var glyph_actual: Dictionary = glyph[0]["actual_rect"]
+	var glyph_allowed: Dictionary = glyph[0]["allowed_rect"]
+	assert_gt(float(glyph_actual.get("h", 0.0)), float(glyph_allowed.get("h", 0.0)),
+		"glyph height mismatch actual_rect did not extend past the label box")
+	assert_eq(float(glyph_allowed.get("h", 0.0)), round((glyph_h - 4.0) * 10.0) / 10.0,
+		"glyph height mismatch allowed_rect did not match the label box height")
 	detached.free()
 
 	var bare := Control.new()
@@ -1197,6 +1237,13 @@ func test_font_metric_mismatch_checks_floors_glyphs_accented_text_records_and_ar
 	var rec := UiRobotAudit.check_font_metrics("match-hud", bare, &"hud")
 	assert_eq(rec.size(), 1, "a painted HUD record under the floor was missed")
 	assert_true(str(rec[0]["locator"]).begins_with("painted/caption/"))
+	assert_eq(str(rec[0]["allowed_kind"]), "control_box")
+	assert_true(UiRobotAuditReport.has_bounds(rec[0]),
+		"painted HUD font metric mismatch emitted no spatial bounds")
+	assert_eq(rec[0]["actual_rect"], {"x": 0.0, "y": 0.0, "w": 20.0, "h": 10.0},
+		"painted HUD font metric mismatch actual_rect did not match the painted rect")
+	assert_eq(rec[0]["allowed_rect"], {"x": 0.0, "y": 0.0, "w": 20.0, "h": 10.0},
+		"painted HUD font metric mismatch allowed_rect did not match the painted rect")
 	assert_eq(UiRobotAudit.check_font_metrics("match-hud", bare, &"chrome").size(), 0,
 		"chrome surface checked painted HUD records")
 	UiTypography.clear_records()

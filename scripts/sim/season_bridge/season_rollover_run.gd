@@ -165,8 +165,9 @@ func _apply_market() -> void:
 	_scoped_full(func() -> Variant:
 		return MarketFFPSanctions.sync_state(season.save, index, season.save.current_date()))
 	trace.append("ffp_apply")
+	var lists_date := _lists_date()
 	var lists: Variant = _scoped_full(func() -> Variant:
-		return MarketListsSubmitAll.submit_all(start))
+		return MarketListsSubmitAll.submit_all(lists_date))
 	trace.append("lists")
 	season.record.standings.recompute()
 	trace.append("standings")
@@ -266,6 +267,20 @@ func _start_date() -> String:
 		return ""
 	var rules := season.save.rules_for(str(season.save.actives[0]))
 	return str(rules.get("season_start", ""))
+
+
+func _lists_date() -> String:
+	if not _scoped():
+		return start
+	var day := from_date
+	var other_next := SeasonCycleState.next_date_outside(season, hemisphere)
+	var own_next := SeasonHemisphere.landing(season, hemisphere,
+		SeasonCycleState.next_date(season, hemisphere))
+	if own_next != "" and own_next > day:
+		day = own_next
+	if other_next != "" and other_next < day:
+		day = other_next
+	return SeasonRolloverClock.maxi_date(day, from_date)
 
 
 func _install_fixtures() -> int:

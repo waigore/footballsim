@@ -709,6 +709,7 @@ def placement_problems(case: dict) -> list[str]:
     tag = "C-SETUP-08"
     clubs = {str(club.get("id", "")): club for club in case.get("clubs", [])}
     actives = case.get("actives", [])
+    fast = [str(x) for x in case.get("fast", [])]
     customs = case.get("customs", [])
     problems: list[str] = []
     slots: set[str] = set()
@@ -727,11 +728,214 @@ def placement_problems(case: dict) -> list[str]:
         for line in finance_problems(entry.get("finance_overrides")):
             problems.append(f"{tag}: slot {slot} {line}")
         club = clubs.get(slot)
-        if club is None or int(club.get("stub", 0)) != 0 \
-                or club.get("competition_id") not in actives:
-            problems.append(f"{tag}: slot {slot} is not a non-stub club in an active league")
+        if club is None:
+            problems.append(f"{tag}: slot {slot} is not a club in this save")
+            continue
+        if int(club.get("stub", 0)) != 0:
+            problems.append(f"{tag}: slot {slot} is a cup or continental stub")
+            continue
+        cid = str(club.get("competition_id", ""))
+        if cid in fast:
+            problems.append(
+                f"{tag}: slot {slot} is in {cid.upper()} (Fast Sim); "
+                "custom clubs can only be placed in Full leagues")
+        elif cid not in actives:
+            problems.append(f"{tag}: slot {slot} is not in an active league")
     if "before" in case and case.get("before") != case.get("after"):
         problems.append(f"{tag}: placement changed a competition's club count")
+    return problems
+
+
+def _detail_lock(cid: str, hosts: dict) -> str:
+    if cid.startswith("custom:"):
+        return "custom_competition"
+    if cid in hosts:
+        return "custom_club"
+    for chain in chains().values():
+        if cid in chain:
+            for lower in chain[chain.index(cid) + 1:]:
+                if lower in hosts:
+                    return "custom_club"
+            break
+    return ""
+
+
+def _detail_cascade_on(chosen: list[str], cid: str) -> list[str]:
+    out = [str(x) for x in chosen]
+    for chain in chains().values():
+        if cid in chain:
+            for tier in chain[:chain.index(cid) + 1]:
+                if tier not in out:
+                    out.append(tier)
+            return out
+    if cid not in out:
+        out.append(cid)
+    return out
+
+
+def _detail_cascade_off(chosen: list[str], cid: str) -> list[str]:
+    doomed = {cid}
+    for chain in chains().values():
+        if cid in chain:
+            doomed.update(chain[chain.index(cid):])
+            break
+    return [str(x) for x in chosen if str(x) not in doomed]
+
+
+def detail_case_problems(case: dict) -> list[str]:
+    tag = "C-SETUP-19"
+    actives = [str(x) for x in case.get("actives", [])]
+    hosts = case.get("hosts", {}) if isinstance(case.get("hosts", {}), dict) else {}
+    request = case.get("request", {}) if isinstance(case.get("request", {}), dict) else {}
+    result = case.get("result", {}) if isinstance(case.get("result", {}), dict) else {}
+    details = case.get("details", {}) if isinstance(case.get("details", {}), dict) else {}
+    pending_before = case.get("pending", {}) \
+        if isinstance(case.get("pending", {}), dict) else {}
+    table = chains()
+
+    def stored(cid: str) -> str:
+        return "fast" if str(details.get(cid, "full")) == "fast" else "full"
+
+    def pending_value(cid: str) -> str:
+        value = str(pending_before.get(cid, ""))
+        return value if value in ("full", "fast") else ""
+
+    def effective(cid: str) -> str:
+        value = pending_value(cid)
+        return value if value else stored(cid)
+
+    def base() -> dict[str, str]:
+        return {cid: effective(cid) for cid in actives}
+
+    def verdict(desired: dict[str, str]) -> str:
+        full_count = 0
+        for cid in actives:
+            target = str(desired.get(cid, effective(cid)))
+            if target == "full":
+                full_count += 1
+                continue
+            locked = _detail_lock(cid, hosts)
+            if locked:
+                return locked
+        return "last_full_league" if full_count == 0 else ""
+
+    def settle(code: str, desired: dict[str, str] | None = None) -> tuple[str, dict[str, str]]:
+        if code:
+            return code, dict(pending_before)
+        out: dict[str, str] = {}
+        for cid in actives:
+            target = str((desired or {}).get(cid, effective(cid)))
+            out[cid] = target if target != stored(cid) else ""
+        return "", out
+
+    kind = str(request.get("kind", ""))
+    code = "bad_request"
+    want_pending: dict[str, str] = dict(pending_before)
+    if kind == "nation_floor":
+        country = str(request.get("country", ""))
+        floor_id = str(request.get("floor_id", ""))
+        chain = [cid for cid in table.get(country, []) if cid in actives]
+        if not chain:
+            code, want_pending = settle("unknown_country")
+        elif floor_id != "" and floor_id not in chain:
+            code, want_pending = settle("invalid_floor")
+        else:
+            floor_index = -1 if floor_id == "" else chain.index(floor_id)
+            desired = base()
+            for i, cid in enumerate(chain):
+                desired[cid] = "full" if i <= floor_index else "fast"
+            code, want_pending = settle(verdict(desired), desired)
+    elif kind == "competition":
+        cid = str(request.get("competition_id", ""))
+        detail = str(request.get("detail", ""))
+        if detail not in ("full", "fast"):
+            code, want_pending = settle("invalid_detail")
+        elif cid not in actives:
+            code, want_pending = settle("unknown_competition")
+        else:
+            full = [c for c in actives if effective(c) == "full"]
+            next_full = _detail_cascade_on(full, cid) if detail == "full" \
+                else _detail_cascade_off(full, cid)
+            desired = {c: ("full" if c in next_full else "fast") for c in actives}
+            code, want_pending = settle(verdict(desired), desired)
+    elif kind == "cancel_nation":
+        country = str(request.get("country", ""))
+        ids = [cid for cid in actives if cid in table.get(country, [])]
+        if not ids:
+            code, want_pending = settle("unknown_country")
+        else:
+            desired = base()
+            for cid in ids:
+                desired[cid] = stored(cid)
+            code, want_pending = settle(verdict(desired), desired)
+    elif kind == "cancel_competition":
+        cid = str(request.get("competition_id", ""))
+        if cid not in actives:
+            code, want_pending = settle("unknown_competition")
+        else:
+            desired = base()
+            desired[cid] = stored(cid)
+            code, want_pending = settle(verdict(desired), desired)
+    elif kind == "cancel_all":
+        desired = {cid: stored(cid) for cid in actives}
+        code, want_pending = settle(verdict(desired), desired)
+    else:
+        code, want_pending = settle("bad_request")
+
+    problems: list[str] = []
+    okay = code == ""
+    if bool(result.get("ok", False)) != okay:
+        problems.append(f"{tag}: request verdict is {bool(result.get('ok', False))} "
+                        f"but should be {okay}")
+    if str(result.get("code", "")) != code:
+        problems.append(f"{tag}: request code {result.get('code', '')} should be {code}")
+    if not okay and str(result.get("reason", "")) == "":
+        problems.append(f"{tag}: a refused transition carries no plain-English reason")
+    after_doc = case.get("after", {}) if isinstance(case.get("after", {}), dict) else {}
+    after_raw = after_doc.get("pending", {}) \
+        if isinstance(after_doc.get("pending", {}), dict) else {}
+    after = {str(k): str(v) for k, v in after_raw.items()}
+    for cid in actives:
+        got = after.get(cid, "")
+        want = want_pending.get(cid, "")
+        if got != want:
+            problems.append(f"{tag}: {cid} pending detail should be '{want}' but is '{got}'")
+        if got and got == stored(cid):
+            problems.append(f"{tag}: no-op target for {cid} "
+                            "was not normalized to an empty pending value")
+    for key, value in after.items():
+        if value and key not in actives:
+            problems.append(f"{tag}: {key} is not an active league "
+                            "but carries a pending detail")
+    full_count = 0
+    effective_after: dict[str, str] = {}
+    for cid in actives:
+        value = after.get(cid, "")
+        if value and value not in ("full", "fast"):
+            problems.append(f"{tag}: {cid} has an invalid pending detail '{value}'")
+        chosen = value if value in ("full", "fast") else stored(cid)
+        effective_after[cid] = chosen
+        if chosen == "full":
+            full_count += 1
+        elif _detail_lock(cid, hosts):
+            problems.append(f"{tag}: {cid} must stay Full but its effective detail is Fast")
+    if full_count == 0:
+        problems.append(f"{tag}: no league stays in Full Simulation across the save")
+    seen: set[str] = set()
+    for cid in actives:
+        country = next((name for name, chain in table.items() if cid in chain), "")
+        if not country or country in seen:
+            continue
+        seen.add(country)
+        saw_fast = False
+        for tier in table.get(country, []):
+            if tier not in actives:
+                continue
+            if effective_after.get(tier) == "fast":
+                saw_fast = True
+            elif saw_fast:
+                problems.append(f"{tag}: {tier} stays Full below a Fast tier in {country}; "
+                                "the nation floor close-up is broken")
     return problems
 
 
@@ -1489,6 +1693,8 @@ def prove(path: Path = PLANTS_PATH) -> int:
         found.extend(alignment_problems(overrides.get("alignment_cases", [])))
         found.extend(note_problems(overrides.get("note_cases", [])))
         found.extend(catchup_problems(overrides.get("catchup_cases", [])))
+        for case in overrides.get("detail_cases", []):
+            found.extend(detail_case_problems(case))
 
         if "custom_competition" in overrides:
             found.extend(custom_competition_proof.plant_problems(

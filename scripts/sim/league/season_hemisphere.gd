@@ -2,59 +2,30 @@ class_name SeasonHemisphere
 extends RefCounted
 
 
-const EUROPE := "europe"
-const SOUTH_AMERICA := "south_america"
-const NORWAY := "norway"
-const SWEDEN := "sweden"
-const AUSTRALIA := "australia"
-const KOREA := "korea"
+const EUROPE := LeagueCycles.EUROPE
+const SOUTH_AMERICA := LeagueCycles.SOUTH_AMERICA
+const NORWAY := LeagueCycles.NORWAY
+const SWEDEN := LeagueCycles.SWEDEN
+const AUSTRALIA := LeagueCycles.AUSTRALIA
+const KOREA := LeagueCycles.KOREA
 
-const CYCLES := [EUROPE, SOUTH_AMERICA, NORWAY, SWEDEN, AUSTRALIA, KOREA]
+const CYCLES := LeagueCycles.CYCLES
 const SPLIT_YEAR := [EUROPE, AUSTRALIA]
 const ROLLOVER_DAY := {AUSTRALIA: "06-15"}
 
-const CALENDAR_LEAGUES := ["ELS", "OBO", "ASV", "SUP"]
-const COUNTRY_CYCLES := {"Norway": NORWAY, "Sweden": SWEDEN}
-const YEAR_LEAGUES := {NORWAY: ["ELS", "OBO"], SWEDEN: ["ASV", "SUP"],
-	KOREA: ["KL1", "KL2"]}
+const CALENDAR_LEAGUES := LeagueCycles.CALENDAR_LEAGUES
+const COUNTRY_CYCLES := LeagueCycles.COUNTRY_CYCLES
+const YEAR_LEAGUES := LeagueCycles.YEAR_LEAGUES
 const KEY_LABEL := "season_label_%s"
-const KEY_INDEX := "season_index_%s"
+const KEY_INDEX := LeagueCycles.KEY_INDEX
 
 
 static func of(competition_id: String) -> String:
-	return _cycle_for(competition_id)
+	return LeagueCycles.of(competition_id)
 
 
 static func cup_cycle(competition_id: String) -> String:
-	return _cycle_for(competition_id)
-
-
-static func _cycle_for(competition_id: String) -> String:
-	var comp := PLRepository.shared().competition(competition_id)
-	var rules: Variant = comp.get("rules", {})
-	if rules is Dictionary:
-		var explicit := str((rules as Dictionary).get("cycle", ""))
-		if CYCLES.has(explicit):
-			return explicit
-		if str((rules as Dictionary).get("confederation", "")) == LeagueContinental.CONMEBOL:
-			return SOUTH_AMERICA
-	if str(comp.get("confederation", "")) == LeagueContinental.CONMEBOL:
-		return SOUTH_AMERICA
-	var country := str(comp.get("country", ""))
-	if country == "":
-		country = LeagueTiers.country_of(competition_id)
-	if country == "South America":
-		return SOUTH_AMERICA
-	if COUNTRY_CYCLES.has(country):
-		var cycle := str(COUNTRY_CYCLES[country])
-		return cycle if PLRepository.shared().competition_kind(competition_id) == "league" \
-			or CALENDAR_LEAGUES.has(competition_id) else EUROPE
-	if country != "":
-		var region := LeagueRegions.region_of(country)
-		var cycle := str(region.get("cycle", region.get("id", "")))
-		if CYCLES.has(cycle):
-			return cycle
-	return EUROPE
+	return LeagueCycles.of(competition_id)
 
 
 static func split_year(hemisphere: String) -> bool:
@@ -136,10 +107,7 @@ static func cycles(season: LeagueSeason) -> Array:
 
 
 static func index_of(save: LeagueSave, hemisphere: String) -> int:
-	var key := KEY_INDEX % hemisphere
-	if save.meta.has(key):
-		return int(str(save.meta[key]))
-	return save.season_index()
+	return LeagueCycles.index_of(save, hemisphere)
 
 
 static func label(save: LeagueSave, hemisphere: String) -> String:
