@@ -60,6 +60,13 @@ static func is_scroll_body(node: Node) -> bool:
 	return has_scroll_metrics(node)
 
 
+static func is_scroll_content(node: Node) -> bool:
+	if node == null:
+		return false
+	var parent := node.get_parent()
+	return parent is Control and is_scroll_body(parent)
+
+
 static func has_scroll_metrics(node: Node) -> bool:
 	for prop in node.get_property_list():
 		if str(prop.get("name", "")) == "scroll_metrics":
@@ -136,6 +143,9 @@ static func nearest_plate(lbl: Control) -> Control:
 			var c := cur as Control
 			if is_scroll_body(c):
 				return null
+			if is_scroll_content(c):
+				cur = cur.get_parent()
+				continue
 			if c.visible and (c is Panel or c is PanelContainer or is_row_plate(c)):
 				return c
 		cur = cur.get_parent()
