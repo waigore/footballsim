@@ -184,6 +184,7 @@ func _hide_header() -> void:
 
 func _show_summary(rect: Rect2, item: Dictionary) -> void:
 	_summary.text = ""
+	UiTypography.apply(_summary, MatchStoryBlock.TEXT_SIZE)
 	_summary.position = rect.position
 	_summary.size = rect.size
 	_summary.text = str(item.get("label", ""))
@@ -229,7 +230,10 @@ func set_mouse(p: Vector2) -> void:
 
 
 func _leaf(kind: String, index: int, node_name: String, px: Variant, ink: StringName) -> Label:
-	return BoardPool.leaf(_pool(kind), self, index, node_name, px, true, ink)
+	var label := BoardPool.leaf(_pool(kind), self, index, node_name, px, true, ink)
+	if px is StringName or px is String:
+		UiTypography.apply(label, StringName(px))
+	return label
 
 
 func _rule(index: int) -> Panel:

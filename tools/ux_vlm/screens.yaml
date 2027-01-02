@@ -532,6 +532,15 @@ screens:
   - scripts/ui/league_stats_bar.gd
   - scripts/ui/league_stats_overview_layout.gd
   - scripts/ui/league_stats_pager.gd
+  - scripts/ui/league_stats_explorer_layout.gd
+  - scripts/ui/league_stats_explorer_spec.gd
+  - scripts/ui/league_stats_matchday_model.gd
+  - scripts/ui/league_stats_players_model.gd
+  - scripts/ui/league_stats_players_spec.gd
+  - scripts/ui/league_stats_table_actions.gd
+  - scripts/ui/league_stats_table_data.gd
+  - scripts/ui/league_stats_table_layout.gd
+  - scripts/ui/stats_table_rows.gd
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
   - scripts/ui/attr_view.gd

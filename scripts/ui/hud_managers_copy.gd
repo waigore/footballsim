@@ -103,5 +103,5 @@ static func wrapped_rows(card: Dictionary, engine: MatchEngine, font: Font,
 	var rows: Array = []
 	for raw in lines(card, engine):
 		rows.append_array(HudManagersLayout.wrap_text(str(raw), font, w - 40.0,
-			HudManagersLayout.TEXT_PX))
+			HudManagersLayout.ROW_ROLE))
 	return HudManagersLayout.fit(rows, vp)

@@ -12,7 +12,7 @@ const POPULATED_MANIFESTS := {
 		"min_labels": 6},
 	"match-report-stories": {"labels": ["TODAY'S STORIES"], "min_labels": 4},
 	"match-hud-active": {"state": ["hud_visible", "dugout_visible", "ticker_active",
-		"added_time", "typography_records"]},
+		"added_time"], "min_hud_records": 4},
 }
 
 var driver: UiRobotDriver = null
@@ -1096,12 +1096,12 @@ func _run_populated_hud_active() -> void:
 	await driver.frames(2)
 	RenderingServer.force_draw(false)
 	var state: Dictionary = {
-		"hud_visible": hud != null and bool(hud.hud_visible),
+		"hud_visible": hud != null and bool(hud.hud_visible) and float(hud.slide) >= 0.99,
 		"dugout_visible": hud != null and hud.dugout != null and bool(hud.dugout.visible()),
 		"ticker_active": hud != null and hud.ticker != null
 			and float(hud.ticker.hold) > 0.0 and str(hud.ticker.text) != "",
 		"added_time": eng != null and str(eng.display_clock()).contains("+"),
-		"typography_records": not UiTypography.records().is_empty(),
+		"hud_records": UiRobotAuditManifest.surface_record_count(&"hud"),
 	}
 	UiTypography.set_audit(prev)
 	await _populated_subpose_audit("match-hud-active", state)
