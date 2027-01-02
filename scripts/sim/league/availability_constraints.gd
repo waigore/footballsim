@@ -52,10 +52,12 @@ static func after_settle() -> Dictionary:
 	return _finish("settle", _collect("settle", ""))
 
 
-static func after_boundary() -> Dictionary:
+static func after_boundary(competitions: Array = []) -> Dictionary:
 	if not audit_enabled:
 		return _skipped("boundary")
-	return _finish("boundary", _collect("boundary", ""))
+	if competitions.is_empty():
+		return _finish("boundary", _collect("boundary", ""))
+	return _finish("boundary", AvailabilityMovementScopes.boundary_breaches(competitions))
 
 
 static func after_move() -> Dictionary:

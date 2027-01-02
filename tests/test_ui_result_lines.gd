@@ -215,6 +215,30 @@ func test_the_strip_settles_every_event_the_layout_names() -> void:
 	assert_eq(_comments(report.strip).size(), 0, "an unclipped event carried a commentary")
 
 
+func test_a_clipped_goal_keeps_its_commentary_clear_of_its_line() -> void:
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		for vp in VIEWPORTS:
+			var view := _report_view(true)
+			view["highlights"] = [{"goal_index": 0, "commentary": "A. Striker sweeps it in"}]
+			var items := report.layout(vp, view)
+			var goal := _lines(report.strip)[0] as Control
+			var comment := _comments(report.strip)[0] as Label
+			var row := Rect2()
+			for rect in _event_rects(items):
+				if absf((rect as Rect2).position.x - goal.position.x) < 0.5 \
+						and (rect as Rect2).position.y <= goal.position.y \
+						and (rect as Rect2).end.y >= goal.position.y:
+					row = rect
+			assert_true(row.encloses(goal.get_rect()),
+				"the goal line left its clip row at density %s %s" % [density, vp])
+			assert_true(row.encloses(comment.get_rect()),
+				"the commentary left its clip row at density %s %s" % [density, vp])
+			assert_gte(comment.position.y - goal.get_rect().end.y, ChromeRhythm.CLEAR,
+				"the commentary touches its goal line at density %s %s" % [density, vp])
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
 func test_a_clipped_goal_carries_its_commentary_and_play_door() -> void:
 	var view := _report_view(true)
 	view["highlights"] = [{"goal_index": 0, "commentary": "A. Striker sweeps it in"}]

@@ -110,8 +110,15 @@ static func _tab(screen: Object, tab: String) -> bool:
 	var filters: Dictionary = screen.state.stats_filter
 	if not LeagueStatsTabs.switch_to(filters, tab):
 		return false
+	_scroll_top(screen)
 	screen.refresh()
 	return true
+
+
+static func _scroll_top(screen: Object) -> void:
+	var body: Variant = screen.get("body")
+	if body != null and body.has_method("scroll_to"):
+		body.scroll_to(0.0)
 
 
 static func _kind(screen: Object, kind: String) -> bool:
@@ -162,9 +169,8 @@ static func _view_all(screen: Object, card_id: String) -> bool:
 		target["sec"] = str(dest.get("sec", ""))
 	target["page"] = 0
 	filters["query"] = ""
-	_commit(screen, filters)
 	_scroll_top(screen)
-	return true
+	return _commit(screen, filters)
 
 
 static func _family(screen: Object, family: String) -> bool:
@@ -294,12 +300,6 @@ static func _page(screen: Object, delta: int) -> bool:
 	return true
 
 
-static func _scroll_top(screen: Object) -> void:
-	var body: Variant = screen.get("body")
-	if body != null and body.has_method("scroll_to"):
-		body.scroll_to(0.0)
-
-
 static func _jump(screen: Object, rest: String) -> bool:
 	var parts := rest.split(":")
 	if parts.is_empty():
@@ -348,6 +348,39 @@ static func _jump(screen: Object, rest: String) -> bool:
 
 static func _active_state(filters: Dictionary) -> Dictionary:
 	return LeagueUiState.stats_tab_of(filters, LeagueStatsTabs.active(filters))
+
+
+static func _last_page(filters: Dictionary, state: Dictionary, tab: String) -> int:
+	var metric := _page_metric(state, tab)
+	if metric == "":
+		return 0
+	var scope := str(state.get("scope", ""))
+	var scope_id := ""
+	if scope != StatMetrics.WORLD:
+		scope_id = str(state.get("scope_id", ""))
+		if scope_id == "":
+			scope_id = StatMetricCatalog.first_scope_id(scope)
+	var pos := _page_position(state, tab)
+	var page := StatCohortIndex.shared().leaderboard_page(metric, scope, scope_id, pos,
+		str(filters.get("query", "")), bool(state.get("sort_desc", true)), 0)
+	return maxi(int(page.get("total_pages", 0)) - 1, 0)
+
+
+static func _page_metric(state: Dictionary, tab: String) -> String:
+	if tab == LeagueStatsTabs.EXPLORER:
+		var kind := str(state.get("explore_kind", "clubs"))
+		return str(state.get("player_metric", "")) if kind == "players" \
+			else str(state.get("club_metric", ""))
+	return str(state.get("metric", ""))
+
+
+static func _page_position(state: Dictionary, tab: String) -> String:
+	if tab == LeagueStatsTabs.PLAYERS:
+		return str(state.get("position", ""))
+	if tab == LeagueStatsTabs.EXPLORER \
+			and str(state.get("explore_kind", "clubs")) == "players":
+		return str(state.get("position", ""))
+	return ""
 
 
 static func _kind_of(filters: Dictionary) -> String:

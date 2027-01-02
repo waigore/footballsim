@@ -111,7 +111,6 @@ static func _xi_order_ok(club: String) -> Array:
 	var order := LeagueShootout.xi_takers(club)
 	if order.is_empty():
 		return found
-	var previous := INF
 	var keeper_at := -1
 	var seen := {}
 	for i in range(order.size()):
@@ -121,19 +120,23 @@ static func _xi_order_ok(club: String) -> Array:
 			found.append(_breach("%s names taker %s twice" % [club, pid]))
 			continue
 		seen[pid] = true
+		if i == order.size() - 1:
+			continue
 		if str(entry.get("pos", "")) == "GK" or str(entry.get("role", "")) == "GK":
 			if keeper_at >= 0:
 				found.append(_breach("%s names two keepers" % club))
 			keeper_at = i
-			continue
+	if keeper_at >= 0:
+		found.append(_breach("%s takes its kicks with the keeper at %d, not last"
+			% [club, keeper_at + 1]))
+	var previous := INF
+	for i in range(order.size() - 1):
+		var entry: Dictionary = order[i]
 		var score := ShootoutLaw.strength(entry)
 		if score > previous:
 			found.append(_breach("%s takes its kicks out of strength order" % club))
 			break
 		previous = score
-	if keeper_at >= 0 and keeper_at != order.size() - 1:
-		found.append(_breach("%s takes its kicks with the keeper at %d, not last"
-			% [club, keeper_at + 1]))
 	return found
 
 

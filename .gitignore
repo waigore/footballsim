@@ -61,6 +61,7 @@ venv/
 .orc/logs/
 .orc/agent-logs/
 .orc/agent-orc.pid
+.orc/daemon.json
 .orc/tmp/
 
 # Command Code local state

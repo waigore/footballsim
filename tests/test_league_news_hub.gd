@@ -87,6 +87,36 @@ func _screen(season: Variant, mode: String) -> Variant:
 	return TestLeagueNewsRig.screen(self, season, mode)
 
 
+func _ingest_named(season: Variant, dedupe: String, kind: String, category: String,
+		club: String, player: String, visual: String) -> int:
+	var facts := NewsIngestFacts.blank()
+	facts["club_id"] = club
+	NewsIngestFacts.club(facts, "club_", club)
+	facts["competition_id"] = "PL"
+	NewsIngestFacts.competition(facts, "PL")
+	NewsIngestFacts.player(facts, player)
+	if visual == "transfer":
+		facts["from_club_id"] = club
+		NewsIngestFacts.club(facts, "from_club_", club)
+		facts["to_club_id"] = club
+		NewsIngestFacts.club(facts, "to_club_", club)
+		facts["fee"] = 25000000
+		facts["state"] = "signed"
+	NewsIngestFacts.seal(facts, category, kind, _date(season))
+	var id := NewsStore.ingest({"category": category, "kind": kind, "date": _date(season),
+		"dedupe": dedupe, "facts": facts, "saga_key": "", "ref_kind": "player",
+		"ref_id": player, "visual_kind": visual, "season_index": season.save.season_index()})
+	assert_gt(id, 0, "the named ingest %s failed" % dedupe)
+	return id
+
+
+func _fold(vp: Vector2) -> float:
+	var usable: float = ChromeRhythm.usable_bottom(vp, 0.0)
+	var content: float = StatusBarLayout.content_bottom(vp, 0.0, UiTheme.medium(), true)
+	var reserved := usable - content
+	return LeagueBody.TOP + maxf(usable - LeagueBody.TOP - reserved, 1.0)
+
+
 func _item(items: Array, id: String) -> Dictionary:
 	for i in items:
 		if str((i as Dictionary).get("id", "")) == id:
@@ -514,4 +544,100 @@ func test_the_article_reader_falls_back_to_its_reference_actions() -> void:
 	screen.state.news_article_id = bare
 	var bare_view := LeagueNewsArticleView.build(screen)
 	assert_true((bare_view["actions"] as Array).is_empty(), "a bare article invented actions")
+	screen.queue_free()
+
+
+func test_the_competition_picker_filters_by_query_and_caps_at_the_limit() -> void:
+	var season = _fresh("hub_comp_query")
+	var screen := _screen(season, TestLeagueNewsRig.MODE_NEWS_HUB)
+	screen.refresh()
+	assert_true(LeagueNewsDoors.press(screen, "news:pick:competition"),
+		"pick:competition was refused")
+	assert_true(TestLeagueNewsRig.typed(screen, 0, "p"), "the competition search refused a type")
+	assert_eq(str(screen.state.news_filter.get("query", "")), "p",
+		"the typed letter did not reach the competition query")
+	var typed_view := LeagueNewsHubView.build(screen)
+	var typed_options: Array = typed_view["picker_options"] as Array
+	assert_gt(typed_options.size(), 0, "the competition search dropped every match")
+	assert_lte(typed_options.size(), LeagueNewsHubView.PICKER_LIMIT,
+		"the competition picker exceeded its cap")
+	for raw in typed_options:
+		var entry: Dictionary = raw as Dictionary
+		var label := str(entry.get("label", "")).to_lower()
+		var entry_id := str(entry.get("id", "")).to_lower()
+		assert_true(label.contains("p") or entry_id.contains("p"),
+			"the competition search kept an unmatched row: %s" % str(entry))
+	screen.state.news_filter["query"] = "premier"
+	screen.refresh()
+	var premier_options: Array = LeagueNewsHubView.build(screen)["picker_options"] as Array
+	var found := false
+	for raw in premier_options:
+		var entry: Dictionary = raw as Dictionary
+		if str(entry.get("id", "")) == "PL":
+			found = true
+		assert_true(str(entry.get("label", "")).to_lower().contains("premier"),
+			"the premier search kept an unmatched row: %s" % str(entry))
+	assert_true(found, "the premier search lost the Premier League")
+	screen.state.news_filter["query"] = "zzzz-no-such"
+	screen.refresh()
+	assert_eq((LeagueNewsHubView.build(screen)["picker_options"] as Array).size(), 0,
+		"the competition search kept rows for a missing name")
+	screen.state.news_filter["query"] = ""
+	screen.refresh()
+	var all_options: Array = LeagueNewsHubView.build(screen)["picker_options"] as Array
+	assert_lte(all_options.size(), LeagueNewsHubView.PICKER_LIMIT,
+		"the full competition picker exceeded its cap")
+	screen.queue_free()
+
+
+func test_the_hub_sheet_registers_hero_and_card_club_and_player_name_zones() -> void:
+	var season = _fresh("hub_names")
+	var club := _club_of(season)
+	var other := _club_of(season, 1)
+	var player := _player_of(club)
+	_ingest_named(season, "names|H", "injury", "players", club, player, "medical")
+	_ingest_named(season, "names|C", "signed", "transfers", other, player, "transfer")
+	var screen := _screen(season, TestLeagueNewsRig.MODE_NEWS_HUB)
+	var view := LeagueNewsHubView.build(screen)
+	assert_false((view["hero"] as Dictionary).is_empty(), "the hub lost its lead hero")
+	assert_eq((view["top"] as Array).size(), 1, "the hub lost its top card")
+	var sheet := LeagueNewsHubSheet.new()
+	var items := sheet.layout(DESKTOP, view)
+	sheet.settle(items, DESKTOP)
+	var kinds := {}
+	var player_zone: Dictionary = {}
+	for raw in sheet.names.zones:
+		var zone: Dictionary = raw as Dictionary
+		var zone_id := str(zone.get("id", ""))
+		kinds[zone_id] = str(zone.get("kind", ""))
+		if zone_id == player and player_zone.is_empty():
+			player_zone = zone
+	assert_eq(str(kinds.get(club, "")), InterestNames.CLUB,
+		"the hero club name zone was missing")
+	assert_eq(str(kinds.get(other, "")), InterestNames.CLUB,
+		"the card club name zone was missing")
+	assert_eq(str(kinds.get(player, "")), InterestNames.PLAYER,
+		"the player name zone was missing")
+	var hit: Dictionary = sheet.names.entity_at((player_zone["rect"] as Rect2).get_center())
+	assert_eq(str(hit.get("id", "")), player, "the player name zone did not hit its player")
+	assert_eq(str(hit.get("kind", "")), InterestNames.PLAYER,
+		"the player name zone lost its kind")
+	(sheet.board as Node).free()
+	screen.queue_free()
+
+
+func test_the_hub_lead_hero_fits_its_headline_and_deck_above_the_fold() -> void:
+	var season = _fresh("hub_fold")
+	var club := _club_of(season)
+	var id := _ingest(season, "fold|1", "signed", "transfers", [club], "", "PL")
+	var screen := _screen(season, TestLeagueNewsRig.MODE_NEWS_HUB)
+	var view := LeagueNewsHubView.build(screen)
+	var sheet := LeagueNewsHubSheet.new()
+	for vp: Vector2 in [DESKTOP, Vector2(1280, 720)]:
+		var hero := _item(sheet.layout(vp, view), "news:open:%d" % id)
+		assert_false(hero.is_empty(), "the hub lost its lead hero at %s" % vp)
+		var rect: Rect2 = hero["rect"] as Rect2
+		assert_lte(rect.end.y, _fold(vp),
+			"the lead hero pushed its headline and deck below the fold at %s" % vp)
+	(sheet.board as Node).free()
 	screen.queue_free()

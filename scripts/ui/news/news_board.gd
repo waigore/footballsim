@@ -191,6 +191,10 @@ func _hero_item(card: NewsHeroCard, rect: Rect2, item: Dictionary) -> void:
 		str(item.get("currency", "")),
 		bool(item.get("unread", false)),
 		bool(item.get("touch", false)))
+	for zone in card.name_zones():
+		var local: Rect2 = zone["rect"] as Rect2
+		names.add_entity(Rect2(card.position + local.position, local.size),
+			str(zone.get("id", "")), str(zone.get("kind", InterestNames.CLUB)))
 
 
 func _chip_item(chip: ChipPill, rect: Rect2, item: Dictionary) -> void:

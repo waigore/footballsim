@@ -205,9 +205,10 @@ static func _generated_names() -> Array:
 static func _clubs() -> Array:
 	if LeagueSave.current == null:
 		return []
+	var full := LeagueSave.current.full_actives()
 	var out: Array = []
 	for row in PLDatabase.rows("SELECT id, competition_id FROM club WHERE stub = 0 ORDER BY id;"):
-		if LeagueSave.current.actives.has(str(row.get("competition_id", ""))):
+		if full.has(str(row.get("competition_id", ""))):
 			out.append(row)
 	return out
 

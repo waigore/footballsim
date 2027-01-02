@@ -15,6 +15,8 @@ const PICKER_PAGE_MIN_W := 56.0
 const PICKER_STEP_W := 44.0
 
 const DOOR_H := 50.0
+const DOOR_ROLE := &"lead"
+const DOOR_HINT_ROLE := &"caption"
 const CONTROL_GAP := 8.0
 const CARD_MAX_H := 250.0
 const CARD_MIN_H := 90.0
@@ -184,10 +186,19 @@ static func arrows_under(vp: Vector2) -> bool:
 		or float(xs[1]) + w + ARROW + ARROW_GAP > vp.x
 
 
+static func door_height(touch := false) -> float:
+	var sizes: Vector2i = UiTypography.pair(DOOR_ROLE, DOOR_HINT_ROLE)
+	var span: float = ChromeRhythm.box_h(UiTypography.font(DOOR_ROLE), sizes.x)
+	if not touch:
+		span += ChromeRhythm.ROW_PAD \
+			+ ChromeRhythm.box_h(UiTypography.font(DOOR_HINT_ROLE), sizes.y)
+	return UiChrome.tap_h(maxf(DOOR_H, span + ChromeRhythm.INSET_Y * 2.0), touch)
+
+
 static func picker_doors(vp: Vector2, card_bottom: float, touch := false,
 		floor_y := -1.0) -> Array:
 	var bw: float = minf(190.0, (vp.x - 32.0) * 0.5 - 4.0)
-	var bh: float = UiChrome.tap_h(DOOR_H, touch)
+	var bh: float = door_height(touch)
 	var lowest: float = winner_bottom(card_bottom, touch) + 10.0
 	var base: float = floor_y if floor_y >= 0.0 \
 		else ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - 8.0
@@ -248,7 +259,7 @@ static func picker_vertical(vp: Vector2, touch: bool, header_bottom: float, floo
 		under: bool) -> Dictionary:
 	var want: float = minf(vp.y * CARD_H_FACTOR, CARD_MAX_H)
 	var winner_h: float = UiChrome.tap_h(WINNER_H, touch)
-	var door_h: float = UiChrome.tap_h(DOOR_H, touch)
+	var door_h: float = door_height(touch)
 	var arrows: float = ARROW + ARROW_BELOW if under else 0.0
 	var extra_two: float = arrows + WINNER_GAP + winner_h + 10.0 + door_h
 	var extra_one: float = arrows + CONTROL_GAP + door_h

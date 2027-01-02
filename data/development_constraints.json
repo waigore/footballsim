@@ -68,7 +68,7 @@
     },
     {
       "id": "C-DEV-07",
-      "text": "Youth intake always writes roster academy, squad academy, homegrown provenance at the generating club, a development row, and no senior registration or contract.",
+      "text": "Youth intake always writes roster academy, squad academy, homegrown provenance at the generating club, a development row, and no senior registration or contract, and every academy intake player (id LIKE 'Y%-%') carries a non-empty display name of at most 32 characters and a non-empty full name of at most 64 characters that conform to its nationality's masculine and cultural naming profile in data/youth_names.json (never a bare-initial full name) with neither field clashing with the generating club's seated or caretaker manager name.",
       "tiers": [
         "A",
         "B",

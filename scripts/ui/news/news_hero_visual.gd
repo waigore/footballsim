@@ -279,3 +279,60 @@ func _layout_club(w: float, h: float, pad_x: float, body_top: float, body_bottom
 		var shown := ChromeRhythm.fit(info, info_font, info_role, info_room)
 		_place(_info, Rect2(pad_x, row_y + abbr_h + 5.0, info_room, info_h), shown,
 			HORIZONTAL_ALIGNMENT_LEFT)
+
+
+func club_zones() -> Array:
+	var out: Array = []
+	match kind:
+		"transfer_route":
+			_append_club_zone(out, _left, _seller_prefix())
+			_append_club_zone(out, _right, _buyer_prefix())
+		"match_shotmap", "match_banner":
+			_append_club_zone(out, _left, "home_club_")
+			_append_club_zone(out, _right, "away_club_")
+		_:
+			var prefix := str(_pal.get("prefix", ""))
+			_append_club_zone(out, _left, prefix)
+			_append_club_zone(out, _info, prefix)
+	return out
+
+
+func _seller_prefix() -> String:
+	return "from_club_" if str(_facts.get("from_club_id", "")) != "" else ""
+
+
+func _buyer_prefix() -> String:
+	if str(_facts.get("to_club_id", "")) != "":
+		return "to_club_"
+	if str(_facts.get("other_club_id", "")) != "":
+		return "other_club_"
+	return ""
+
+
+func _append_club_zone(out: Array, label: Label, prefix: String) -> void:
+	if prefix == "" or label == null or not label.visible or label.text == "":
+		return
+	var club_id := str(_facts.get(prefix + "id", ""))
+	if club_id == "":
+		return
+	var rect := _label_zone(label)
+	if rect.size.x <= 0.0:
+		return
+	out.append({"rect": rect, "id": club_id, "kind": InterestNames.CLUB})
+
+
+static func _label_zone(label: Label) -> Rect2:
+	var text := label.text
+	if text == "":
+		return Rect2()
+	var px := label.get_theme_font_size("font_size")
+	var font: Font = label.get_theme_font("font")
+	var width := 0.0
+	if font != null:
+		width = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var room: float = maxf(label.size.x, 12.0)
+	var zone_w: float = minf(maxf(width, 12.0), room)
+	var x := label.position.x
+	if label.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+		x = label.position.x + label.size.x - zone_w
+	return Rect2(x, label.position.y, zone_w, maxf(label.size.y, float(px) + 4.0))

@@ -2,7 +2,6 @@ class_name YouthIntake
 extends RefCounted
 
 
-const NAMES_PATH := "res://data/youth_names.json"
 const ROLES := ["GK", "RB", "RCB", "LCB", "LB", "RDM", "LDM", "RW", "CAM", "LW", "ST"]
 const ROLE_POOL := ["GK", "RB", "RCB", "LCB", "LB", "RDM", "LDM", "RW", "CAM", "LW", "ST",
 	"RCB", "LCB", "RDM", "LDM", "CAM", "RW", "LW", "ST", "ST"]
@@ -18,21 +17,30 @@ const START_AGE_MAX := 18
 const START_AGE_SPAN := 2.0
 const START_BUCKETS := 10000.0
 const DEFAULT_GRADE := 3
-const PLAYER_COLUMNS := ["id", "club_id", "name", "number", "role", "pos", "ovr", "pac",
-	"sho", "pas", "dri", "def", "phy", "height", "gk_div", "gk_han", "gk_kic", "gk_ref",
+const PLAYER_COLUMNS := ["id", "club_id", "name", "full_name", "number", "role", "pos", "ovr",
+	"pac", "sho", "pas", "dri", "def", "phy", "height", "gk_div", "gk_han", "gk_kic", "gk_ref",
 	"gk_spd", "squad", "ord", "espn_id", "age", "nationality", "date_of_birth", "subs",
 	"extras", "ratings_matched", "homegrown_club_id", "roster"]
 
-static var _names: Dictionary = {}
-
 
 static func names() -> Dictionary:
-	if not _names.is_empty():
-		return _names
-	var text := FileAccess.get_file_as_string(NAMES_PATH)
-	var parsed: Variant = JSON.parse_string(text) if text != "" else null
-	_names = parsed if parsed is Dictionary else {}
-	return _names
+	return PlayerNameGen.pools()
+
+
+static func write_players(rows: Array) -> bool:
+	if rows.is_empty():
+		return true
+	if LeagueSaveSchema.columns("player").has("full_name"):
+		return PLDatabase.insert_many("player", PLAYER_COLUMNS, rows)
+	var at := PLAYER_COLUMNS.find("full_name")
+	var columns: Array = PLAYER_COLUMNS.duplicate()
+	columns.remove_at(at)
+	var trimmed: Array = []
+	for raw in rows:
+		var row: Array = (raw as Array).duplicate()
+		row.remove_at(at)
+		trimmed.append(row)
+	return PLDatabase.insert_many("player", columns, trimmed)
 
 
 static func apply(save: LeagueSave, season_index: int, date: String,
@@ -137,9 +145,6 @@ static func _club(save: LeagueSave, club: Dictionary, count: int, seed: int,
 		season_index: int, date: String, grades: Dictionary = {}) -> int:
 	var club_id := str(club["id"])
 	var nationality := _nationality(club)
-	var pool: Dictionary = names().get(nationality, names().get("Default", {}))
-	var firsts: Array = pool.get("first", ["Alex"])
-	var lasts: Array = pool.get("last", ["Novak"])
 	var club_grades := _grades_for(club_id, grades)
 	var reputation := MarketFinance.reputation(club_id)
 	var ord_row := PLDatabase.row("SELECT COALESCE(MAX(ord), -1) AS n FROM player WHERE club_id = ?;",
@@ -150,7 +155,7 @@ static func _club(save: LeagueSave, club: Dictionary, count: int, seed: int,
 	for n in range(count):
 		candidate_ids.append("Y%d-%s-%02d" % [season_index, club_id, n + 1])
 	var taken := _taken(candidate_ids)
-	var manager_names := JobPeople.club_names(club_id)
+	var name_taken := _club_names_taken(club_id)
 	var values: Array = []
 	for n in range(count):
 		var id := str(candidate_ids[n])
@@ -161,34 +166,35 @@ static func _club(save: LeagueSave, club: Dictionary, count: int, seed: int,
 		var ovr := starting_ovr(seed, id, salt, reputation,
 			int(club_grades["facilities"]), int(club_grades["coaching"]), age)
 		var role: String = ROLE_POOL[MarketSeed.mix(seed, id, salt + 2) % ROLE_POOL.size()]
-		var name := _pick_name(firsts, lasts, seed, id, salt, 0)
-		if JobPeople.clashes(name, manager_names):
-			for attempt in range(1, maxi(firsts.size() * lasts.size(), 1)):
-				var alt := _pick_name(firsts, lasts, seed, id, salt, attempt)
-				if not JobPeople.clashes(alt, manager_names):
-					name = alt
-					break
+		var pair := PlayerNameGen.generate(nationality, seed, id, salt + 3, name_taken)
+		name_taken[JobPeople.normalise_name(str(pair["name"]))] = true
+		name_taken[JobPeople.normalise_name(str(pair["full_name"]))] = true
 		var height := 168 + MarketSeed.mix(seed, id, salt + 5) % 28
 		var attrs := _attributes(ovr, role)
 		var dob := _dob(date, age, seed, id, salt)
 		ord += 1
-		values.append([id, club_id, name, 0, role, role, ovr, attrs["pac"], attrs["sho"],
-			attrs["pas"], attrs["dri"], attrs["def"], attrs["phy"], height,
-			attrs["gk"][0], attrs["gk"][1], attrs["gk"][2], attrs["gk"][3],
-			attrs["gk"][4], "academy", ord, "", age, nationality, dob,
+		values.append([id, club_id, str(pair["name"]), str(pair["full_name"]), 0, role, role,
+			ovr, attrs["pac"], attrs["sho"], attrs["pas"], attrs["dri"], attrs["def"],
+			attrs["phy"], height, attrs["gk"][0], attrs["gk"][1], attrs["gk"][2],
+			attrs["gk"][3], attrs["gk"][4], "academy", ord, "", age, nationality, dob,
 			JSON.stringify(attrs["subs"]), JSON.stringify({"potential": ovr}), 0, club_id,
 			"academy"])
-	if not values.is_empty() and PLDatabase.insert_many("player", PLAYER_COLUMNS, values):
+	if not values.is_empty() and write_players(values):
 		made = values.size()
 	return made
 
 
-static func _pick_name(firsts: Array, lasts: Array, seed: int, id: String, salt: int,
-		attempt: int) -> String:
-	var key: String = id if attempt == 0 else "%s|alt%d" % [id, attempt]
-	var first: String = str(firsts[MarketSeed.mix(seed, key, salt + 3) % firsts.size()])
-	var last: String = str(lasts[MarketSeed.mix(seed, key, salt + 4) % lasts.size()])
-	return "%s %s" % [first.substr(0, 1) + ".", last]
+static func _club_names_taken(club_id: String) -> Dictionary:
+	var out := {}
+	for raw in JobPeople.club_names(club_id):
+		out[JobPeople.normalise_name(str(raw))] = true
+	var select := "name, full_name" if LeagueSaveSchema.columns("player").has("full_name") \
+		else "name"
+	for row in PLDatabase.rows("SELECT %s FROM player WHERE club_id = ?;" % select, [club_id]):
+		out[JobPeople.normalise_name(str(row.get("name", "")))] = true
+		var full := str(row.get("full_name", ""))
+		out[JobPeople.normalise_name(full if full != "" else str(row.get("name", "")))] = true
+	return out
 
 
 static func _taken(ids_in: Array) -> Dictionary:

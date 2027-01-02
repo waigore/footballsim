@@ -268,7 +268,7 @@ static func _row_height(row: Dictionary, touch: bool) -> float:
 
 
 static func _card_height(card: Dictionary, touch: bool) -> float:
-	var h := _header_h() + CARD_PAD
+	var h := _header_h()
 	var rows: Array = card.get("rows", [])
 	if rows.is_empty():
 		return h + _line_h() + CARD_PAD
@@ -310,7 +310,8 @@ static func _place_card(items: Array, card: Dictionary, box: Rect2, touch: bool,
 		minf(DOOR_MAX_W, w))
 	items.append({"id": str(card.get("view_all", "")), "kind": "door",
 		"label": "VIEW ALL " + ChromeRhythm.PLAY, "primary": false,
-		"rect": Rect2(x + w - door_w, y + DOOR_GAP - ROW_GAP, door_w, door_h)})
+		"rect": Rect2(x + w - door_w, box.position.y + box.size.y - CARD_PAD - door_h,
+			door_w, door_h)})
 
 
 static func _add_zone(names: InterestNames, rect: Rect2, row: Dictionary) -> void:

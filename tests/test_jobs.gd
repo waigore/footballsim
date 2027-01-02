@@ -371,6 +371,16 @@ func test_the_close_season_fill_seats_every_vacancy_it_can() -> void:
 		assert_true(false, "%s holds two contracts after the fill" % str(row.get("manager_id", "")))
 
 
+func test_the_world_scan_skips_fast_clubs_without_seats() -> void:
+	var season := _fresh("fast_skip")
+	var seat_club := _club(season, 0)
+	PLDatabase.execute("DELETE FROM club_seat WHERE club_id = ?;", [seat_club])
+	season.save.detail_by["PL"] = CompetitionDetail.DETAIL_FAST
+	var report := JobsConstraints.scan("world", {})
+	assert_true(bool(report.get("ok", false)),
+		"a fast club without a seat reported %s" % JSON.stringify(report.get("breaches")))
+
+
 func test_the_oracle_reads_clean_on_a_fresh_season() -> void:
 	var season := _fresh("oracle")
 	var report := JobsConstraints.scan("world", {})
@@ -603,7 +613,8 @@ func test_seed_twenty_two_czech_managers_avoid_player_names() -> void:
 	assert_not_null(season, "the seed 22 Czech season was not created")
 	var seat := JobSeat.row("CZE-PLZ1")
 	var manager := JobPeople.manager(str(seat.get("manager_id", "")))
-	assert_eq(str(manager.get("name", "")), "A. Horák", "the colliding manager was not stepped")
+	assert_eq(str(manager.get("name", "")), "J. Pospíšil",
+		"the colliding manager was not stepped")
 	assert_eq(int(manager.get("generated", 0)), 1, "the placeholder manager is not generated")
 	for raw in JobBootstrap.active_clubs(season.save):
 		var club: Dictionary = raw
@@ -710,24 +721,25 @@ func test_youth_intake_keeps_the_manager_name_out_of_the_academy() -> void:
 	var club_id := _club(season, 3)
 	var club := PLDatabase.row("SELECT * FROM club WHERE id = ?;", [club_id])
 	var nationality := YouthIntake._nationality(club)
-	var pool: Dictionary = YouthIntake.names().get(nationality,
-		YouthIntake.names().get("Default", {}))
-	var firsts: Array = pool.get("first", ["Alex"])
-	var lasts: Array = pool.get("last", ["Novak"])
 	var seed := int(str(season.save.meta.get("seed", "0")))
 	var candidate_id := "Y1-%s-01" % club_id
-	var salt := 101
-	var first := str(firsts[MarketSeed.mix(seed, candidate_id, salt + 3) % firsts.size()])
-	var last := str(lasts[MarketSeed.mix(seed, candidate_id, salt + 4) % lasts.size()])
-	var clash_name := "%s %s" % [first.substr(0, 1) + ".", last]
+	var predicted := PlayerNameGen.generate(nationality, seed, candidate_id, 101 + 3)
+	var clash_name := str(predicted["name"])
 	var manager_id := str(JobSeat.row(club_id).get("manager_id", ""))
 	JobPeople.update(manager_id, {"name": clash_name})
 	var out := YouthIntake.apply(season.save, 1, season.save.current_date(), season.save.actives)
 	assert_true(bool(out.get("ok", false)), "the intake refused")
-	var youth := PLDatabase.row("SELECT name FROM player WHERE id = ?;", [candidate_id])
+	var select := "name, full_name" if LeagueSaveSchema.columns("player").has("full_name") \
+		else "name"
+	var youth := PLDatabase.row("SELECT %s FROM player WHERE id = ?;" % select, [candidate_id])
 	assert_false(youth.is_empty(), "the first youth was not generated")
 	assert_false(JobMint.clashes(str(youth.get("name", "")), [clash_name]),
 		"the youth kept the manager's name")
+	if youth.has("full_name"):
+		assert_false(JobMint.clashes(str(youth.get("full_name", "")), [clash_name]),
+			"the youth kept the manager's name in his full name")
+		assert_true(PlayerNameGen.pair_valid_for_pool(str(youth["name"]),
+			str(youth["full_name"]), nationality), "the youth pair left his nation pool")
 	assert_eq(str(JobPeople.manager(manager_id).get("name", "")), clash_name,
 		"the manager was renamed")
 
