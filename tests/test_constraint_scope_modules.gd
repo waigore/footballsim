@@ -195,3 +195,161 @@ func test_development_scope_modules_own_their_checks() -> void:
 		"the card projection scope named another predicate")
 	assert_true(DevelopmentTickScopes.determinism({}).is_empty(),
 		"a tick determinism check without a month reported a breach")
+
+
+func test_league_setup_detail_cases_match_the_queue_rules() -> void:
+	var clean: Array = [
+		_detail_case(
+			_detail_state(["PL", "PL", "CH"], {"PL": "full", "CH": "full"}, {}, {}),
+			{"kind": "cancel_all"}, _detail_ok(), {"PL": "", "CH": ""}),
+		_detail_case(
+			_detail_state(["PL", "CH", "L1"], {"PL": "full", "CH": "fast", "L1": "fast"},
+				{}, {}),
+			{"kind": "nation_floor", "country": "England", "floor_id": "CH"},
+			_detail_ok(), {"PL": "", "CH": "full", "L1": ""}),
+		_detail_case(
+			_detail_state(["PL", "CH"], {"PL": "full", "CH": "full"}, {}, {}),
+			{"kind": "nation_floor", "country": "England", "floor_id": ""},
+			_detail_refusal(SimulationDetailQueue.CODE_LAST_FULL), {}),
+		_detail_case(
+			_detail_state(["PL", "CH"], {"PL": "full", "CH": "fast"}, {}, {}),
+			{"kind": "nation_floor", "country": "Narnia", "floor_id": ""},
+			_detail_refusal(SimulationDetailQueue.CODE_UNKNOWN_COUNTRY), {}),
+		_detail_case(
+			_detail_state(["PL", "CH"], {"PL": "full", "CH": "fast"}, {}, {}),
+			{"kind": "nation_floor", "country": "England", "floor_id": "L2"},
+			_detail_refusal(SimulationDetailQueue.CODE_INVALID_FLOOR), {}),
+		_detail_case(
+			_detail_state(["PL", "CH", "L1"], {"PL": "full", "CH": "fast", "L1": "fast"},
+				{}, {}),
+			{"kind": "competition", "competition_id": "CH", "detail": "full"},
+			_detail_ok(), {"PL": "", "CH": "full", "L1": ""}),
+		_detail_case(
+			_detail_state(["PL", "CH", "L1"], {"PL": "full", "CH": "full", "L1": "full"},
+				{}, {}),
+			{"kind": "competition", "competition_id": "L1", "detail": "fast"},
+			_detail_ok(), {"PL": "", "CH": "", "L1": "fast"}),
+		_detail_case(
+			_detail_state(["PL", "CH"], {"PL": "full", "CH": "fast"}, {}, {}),
+			{"kind": "competition", "competition_id": "CH", "detail": "medium"},
+			_detail_refusal(SimulationDetailQueue.CODE_INVALID_DETAIL), {}),
+		_detail_case(
+			_detail_state(["PL", "CH"], {"PL": "full", "CH": "fast"}, {}, {}),
+			{"kind": "competition", "competition_id": "ZZ", "detail": "full"},
+			_detail_refusal(SimulationDetailQueue.CODE_UNKNOWN_COMPETITION), {}),
+		_detail_case(
+			_detail_state(["PL", "CH"], {"PL": "full", "CH": "full"}, {}, {}),
+			{"kind": "competition", "competition_id": "PL", "detail": "fast"},
+			_detail_refusal(SimulationDetailQueue.CODE_LAST_FULL), {}),
+		_detail_case(
+			_detail_state(["PL", "CH"], {"PL": "full", "CH": "full"}, {},
+				{"CH": ["Test FC"]}),
+			{"kind": "competition", "competition_id": "CH", "detail": "fast"},
+			_detail_refusal(SimulationDetailReads.CODE_CUSTOM_CLUB), {}),
+		_detail_case(
+			_detail_state(["PL", "CH", "L1"], {"PL": "full", "CH": "fast", "L1": "fast"},
+				{"CH": "full", "L1": "fast"}, {}),
+			{"kind": "cancel_nation", "country": "England"},
+			_detail_ok(), {"PL": "", "CH": "", "L1": ""}),
+		_detail_case(
+			_detail_state(["PL", "CH"], {"PL": "full", "CH": "fast"}, {}, {}),
+			{"kind": "cancel_nation", "country": "Narnia"},
+			_detail_refusal(SimulationDetailQueue.CODE_UNKNOWN_COUNTRY), {}),
+		_detail_case(
+			_detail_state(["PL", "CH"], {"PL": "full", "CH": "fast"}, {"CH": "full"},
+				{}),
+			{"kind": "cancel_competition", "competition_id": "CH"},
+			_detail_ok(), {"PL": "", "CH": ""}),
+		_detail_case(
+			_detail_state(["PL", "CH"], {"PL": "full", "CH": "fast"}, {}, {}),
+			{"kind": "cancel_competition", "competition_id": "ZZ"},
+			_detail_refusal(SimulationDetailQueue.CODE_UNKNOWN_COMPETITION), {}),
+		_detail_case(
+			_detail_state(["PL", "CH"], {"PL": "full", "CH": "fast"}, {"CH": "full"},
+				{}),
+			{"kind": "cancel_all"}, _detail_ok(), {"PL": "", "CH": ""}),
+		_detail_case(
+			_detail_state(["PL", "CH"], {"PL": "full", "CH": "fast"}, {}, {}),
+			{"kind": "mystery"}, _detail_refusal("bad_request"), {}),
+	]
+	for case in clean:
+		assert_eq(LeagueSetupDetailCases.cases([case]), [], str(case["request"]))
+		var report: Dictionary = LeagueSetupConstraints.scan("detail_switch",
+			{"detail_cases": [case]})
+		assert_eq(report.get("breaches", []), [], str(case["request"]))
+	var broken: Array = [
+		[_detail_case(
+			_detail_state(["PL", "CH"], {"PL": "full", "CH": "full"}, {},
+				{"PL": ["Host FC"]}),
+			{"kind": "competition", "competition_id": "PL", "detail": "fast"},
+			{"ok": false, "code": "", "reason": ""},
+			{"PL": "fast", "CH": "fast", "ZZ": "fast"}), "plain-English reason"],
+		[_detail_case(
+			_detail_state(["PL", "CH", "L1"], {"PL": "full", "CH": "fast", "L1": "full"},
+				{}, {}),
+			{"kind": "cancel_all"}, _detail_ok(), {"PL": "", "CH": "", "L1": ""}),
+			"below a Fast tier"],
+		[_detail_case(
+			_detail_state(["PL"], {"PL": "full"}, {}, {}),
+			{"kind": "cancel_all"}, _detail_ok(), {"PL": "full"}),
+			"no-op target"],
+		[_detail_case(
+			_detail_state(["PL"], {"PL": "full"}, {}, {}),
+			{"kind": "cancel_all"}, _detail_ok(), {"PL": "medium"}),
+			"invalid pending detail"],
+		[_detail_case(
+			_detail_state(["PL"], {"PL": "full"}, {}, {}),
+			{"kind": "nation_floor", "country": "Narnia", "floor_id": ""},
+			{"ok": true, "code": SimulationDetailQueue.CODE_UNKNOWN_COUNTRY,
+				"reason": "Ignored"}, {}),
+			"reported ok=true"],
+	]
+	for entry in broken:
+		var case: Dictionary = entry[0]
+		var direct: Array = LeagueSetupDetailCases.cases([case])
+		assert_false(direct.is_empty(), str(case["request"]))
+		for raw in direct:
+			assert_eq(str((raw as Dictionary).get("id", "")), "C-SETUP-19",
+				"a detail breach named another predicate")
+		assert_true(_detail_has_text(direct, str(entry[1])),
+			"missing detail breach for " + str(case["request"]))
+		var report: Dictionary = LeagueSetupConstraints.scan("detail_switch",
+			{"detail_cases": [case]})
+		assert_eq(_detail_ids(report), _detail_ids({"breaches": direct}),
+			"the detail scope dispatch diverged")
+
+
+func _detail_ok() -> Dictionary:
+	return {"ok": true, "code": "", "reason": ""}
+
+
+func _detail_refusal(code: String) -> Dictionary:
+	return {"ok": false, "code": code, "reason": "Refused by the queue."}
+
+
+func _detail_state(actives: Array, details: Dictionary, pending: Dictionary,
+		hosts: Dictionary) -> Dictionary:
+	return {"actives": actives, "details": details, "pending": pending, "hosts": hosts}
+
+
+func _detail_case(state: Dictionary, request: Dictionary, result: Dictionary,
+		after: Dictionary) -> Dictionary:
+	var out := state.duplicate(true)
+	out["request"] = request
+	out["result"] = result
+	out["after"] = {"pending": after}
+	return out
+
+
+func _detail_ids(report: Dictionary) -> Array:
+	var out: Array = []
+	for raw in report.get("breaches", []):
+		out.append(str((raw as Dictionary).get("id", "")))
+	return out
+
+
+func _detail_has_text(found: Array, part: String) -> bool:
+	for raw in found:
+		if str((raw as Dictionary).get("detail", "")).contains(part):
+			return true
+	return false
