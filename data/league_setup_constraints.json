@@ -73,7 +73,7 @@
     },
     {
       "id": "C-SETUP-08",
-      "text": "Custom club placement keeps every competition's club count, places each custom club and replaces each slot at most once, only replaces non-stub clubs in the save's active domestic leagues, and validates optional finance overrides bounds (whole pounds 0 to 1000000000000; reputation 1 to 99).",
+      "text": "Custom club placement keeps every competition's club count, places each custom club and replaces each slot at most once, only replaces non-stub clubs in the save's detail = 'full' domestic leagues, rejects any detail = 'fast' slot with a plain-English reason (slot <id> is in <league> (Fast Sim); custom clubs can only be placed in Full leagues), and validates optional finance overrides bounds (whole pounds 0 to 1000000000000; reputation 1 to 99).",
       "tiers": [
         "A",
         "B"
@@ -179,6 +179,16 @@
         "B"
       ],
       "scope": "catchup",
+      "owner": "league-setup"
+    },
+    {
+      "id": "C-SETUP-19",
+      "text": "Queued pending_detail transitions normalize any target equal to the stored detail to an empty pending value, preserve nation floor close-up on effective Full tiers (Full tiers form a top prefix of each active nation chain), keep at least one 'full' league across the save, lock custom competitions and custom-club leagues (plus every upper close-up tier above a custom-club league) to 'full' with their plain-English lock reasons, and reject invalid queue or cancel requests atomically without changing any pending value.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "detail_switch",
       "owner": "league-setup"
     }
   ]

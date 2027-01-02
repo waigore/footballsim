@@ -45,7 +45,8 @@ static func placements(cases: Array) -> Array:
 	for raw in cases:
 		var case: Dictionary = raw if raw is Dictionary else {}
 		for problem in CustomClubPlacement.problems(case.get("placements", []),
-				case.get("clubs", []), case.get("actives", []), case.get("customs", [])):
+				case.get("clubs", []), case.get("actives", []), case.get("customs", []),
+				case.get("fast", [])):
 			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_PLACEMENT, str(problem)))
 		if case.has("before") and case.get("before") != case.get("after"):
 			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_PLACEMENT, "placement changed a competition's club count"))
