@@ -11,41 +11,27 @@ static func deal(screen: Object) -> Dictionary:
 	var day := LeagueMarketView.date(screen)
 	var state := str(deal.get("state", ""))
 	var signed := state == MarketDealRecords.SIGNED
-	var mode: Dictionary = {"sealed": true} if signed else {}
 	var buyer := str(deal.get("to_club_id", ""))
 	var buyer_club := MarketDealRules.club_row(buyer)
 	var window: Dictionary = MarketWindows.state(day, MarketWindows.country_of_club(buyer_club)) \
 		if not buyer_club.is_empty() else {"open": true, "opens_on": "", "closes_on": ""}
 	var free := MarketDealRules.is_free_agent(deal)
 	var reason := str(deal.get("reason", ""))
-	var checks: Array = []
-	for name in MarketDealRules.ORDER:
-		if name == "window" and free and not signed:
-			checks.append({"name": "window", "ok": true, "code": "ok",
-				"detail": "free agent", "warning": false})
-			continue
-		var verdict := MarketDealRules.check(str(name), deal, day, mode)
-		var warning: bool = signed and str(name) == "list" and reason == MarketDealRules.LIST
-		checks.append({"name": str(name), "ok": bool(verdict.get("ok", false)),
-			"code": str(verdict.get("code", "")), "detail": str(verdict.get("detail", "")),
-			"warning": warning})
-	var cup_tied := _cup_tied_note(deal)
-	if cup_tied != "":
-		checks.append({"name": MarketDealCopy.REASON_CUP_TIED, "ok": true,
-			"code": MarketDealCopy.REASON_CUP_TIED, "detail": cup_tied, "warning": true})
-	var permit := _permit_preview(deal)
-	if not permit.is_empty():
-		permit["warning"] = true
-		checks.append(permit)
+	var checks := _checks(deal, day, signed, reason)
 	var from_id := str(deal.get("from_club_id", ""))
 	var player_id := str(deal.get("player_id", ""))
 	var panels := MarketDealCopy.session_panels(screen, state)
 	var raw := str(deal.get("rationale", ""))
 	if not MarketRationaleCopy.valid(raw):
 		raw = ""
-	var compact := MarketRationaleCopy.compact(raw)
-	var pricing_reasons := MarketRationaleCopy.pricing_reason_line(raw, true)
 	var buyer_name := LeagueMarketView.club_name(buyer)
+	var deal_fee := int(deal.get("fee", 0))
+	var compact := MarketRationaleCopy.compact(raw, buyer_name, deal_fee,
+		int(deal.get("clause_met", 0)) == 1)
+	var pricing_reasons := MarketRationaleCopy.pricing_reason_line(raw, true)
+	var player_subtitle := MarketRationaleCopy.subtitle(raw)
+	if player_subtitle == "":
+		player_subtitle = MarketRationaleCopy.subtitle(DevelopmentView.card(player_id))
 	var view := {
 		"empty": false, "deal_id": deal_id, "deal": deal, "date": day,
 		"state": state, "god": str(deal.get("god", "")),
@@ -54,8 +40,10 @@ static func deal(screen: Object) -> Dictionary:
 		"timeline": MarketDealRecords.events(deal_id), "window": window,
 		"free_agent": free, "touch": bool(screen.touch),
 		"player_id": player_id, "player_name": LeagueMarketView.player_name(player_id),
+		"player_subtitle": player_subtitle,
 		"from_id": from_id, "from_name": LeagueMarketView.club_name(from_id), "to_id": buyer,
 		"to_name": buyer_name,
+		"fee": deal_fee,
 		"from_country": EntityLabel.club_country(from_id),
 		"to_country": EntityLabel.club_country(buyer),
 		"fee_text": MarketCurrency.format(int(deal.get("fee", 0))),
@@ -81,6 +69,31 @@ static func deal(screen: Object) -> Dictionary:
 	view["briefing"] = MarketDealCopy.briefing(view)
 	view["news"] = _related_news(screen, deal_id, str(deal.get("war_id", "")))
 	return view
+
+
+static func _checks(deal: Dictionary, day: String, signed: bool, reason: String) -> Array:
+	var mode: Dictionary = {"sealed": true} if signed else {}
+	var free := MarketDealRules.is_free_agent(deal)
+	var checks: Array = []
+	for name in MarketDealRules.ORDER:
+		if name == "window" and free and not signed:
+			checks.append({"name": "window", "ok": true, "code": "ok",
+				"detail": "free agent", "warning": false})
+			continue
+		var verdict := MarketDealRules.check(str(name), deal, day, mode)
+		var warning: bool = signed and str(name) == "list" and reason == MarketDealRules.LIST
+		checks.append({"name": str(name), "ok": bool(verdict.get("ok", false)),
+			"code": str(verdict.get("code", "")), "detail": str(verdict.get("detail", "")),
+			"warning": warning})
+	var cup_tied := _cup_tied_note(deal)
+	if cup_tied != "":
+		checks.append({"name": MarketDealCopy.REASON_CUP_TIED, "ok": true,
+			"code": MarketDealCopy.REASON_CUP_TIED, "detail": cup_tied, "warning": true})
+	var permit := _permit_preview(deal)
+	if not permit.is_empty():
+		permit["warning"] = true
+		checks.append(permit)
+	return checks
 
 
 static func _permit_preview(deal: Dictionary) -> Dictionary:

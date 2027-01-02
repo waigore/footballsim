@@ -13,7 +13,6 @@ const BENCH_ROLES := {
 const YOUNGSTERS := 4
 const HOME_SHARE := 0.7
 const REFERENCE_DATE := "2026-07-01"
-const POOL_ALIASES := {"TUR": "Turkey"}
 const DEFAULT_POOL := "Default"
 const MIN_OVR := 40
 const MAX_OVR := 94
@@ -45,15 +44,19 @@ static func generate(strength: int, nation: String, formation: String, seed: int
 	var home := home_nation(nation)
 	var lineup := roles(shape)
 	var players: Array = []
-	var names := {}
+	var taken := {}
 	for i in range(lineup.size()):
 		var tier := _tier(i, lineup.size())
 		var role := str(lineup[i])
 		var nationality: String = home if MarketSeed.unit(seed, key, i * 17 + 1) < HOME_SHARE \
 			else _abroad(seed, key, i, home)
+		var pair := PlayerNameGen.generate(nationality, seed, key, i * 17 + 11, taken)
+		taken[JobPeople.normalise_name(str(pair["name"]))] = true
+		taken[JobPeople.normalise_name(str(pair["full_name"]))] = true
 		var player := {
 			"id": "gen-%08x-%02d" % [MarketSeed.mix(seed, key, 0) & 0xffffffff, i + 1],
-			"name": _name(nationality, seed, key, i, names),
+			"name": str(pair["name"]),
+			"full_name": str(pair["full_name"]),
 			"number": i + 1,
 			"role": role,
 			"pos": FCRatings.position_for(role),
@@ -145,27 +148,4 @@ static func _abroad(seed: int, key: String, index: int, home: String) -> String:
 
 
 static func name_pool(nationality: String) -> Dictionary:
-	var names := YouthIntake.names()
-	if names.has(nationality):
-		return names[nationality]
-	var code := MarketNationalities.code_of(nationality)
-	if POOL_ALIASES.has(code) and names.has(POOL_ALIASES[code]):
-		return names[POOL_ALIASES[code]]
-	return names.get(DEFAULT_POOL, {})
-
-
-static func _name(nationality: String, seed: int, key: String, index: int,
-		taken: Dictionary) -> String:
-	var pool := name_pool(nationality)
-	var firsts: Array = pool.get("first", ["Alex"])
-	var lasts: Array = pool.get("last", ["Novak"])
-	var out := ""
-	for attempt in range(4):
-		var salt := index * 17 + 11 + attempt * 3
-		var first := str(firsts[MarketSeed.mix(seed, key, salt) % firsts.size()])
-		var last := str(lasts[MarketSeed.mix(seed, key, salt + 1) % lasts.size()])
-		out = "%s. %s" % [first.substr(0, 1), last]
-		if not taken.has(out):
-			break
-	taken[out] = true
-	return out
+	return PlayerNameGen.pool_for(nationality)

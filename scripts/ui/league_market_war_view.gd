@@ -26,28 +26,18 @@ static func war(screen: Object) -> Dictionary:
 		if int((a as Dictionary).get("fee", 0)) != int((b as Dictionary).get("fee", 0)):
 			return int((a as Dictionary).get("fee", 0)) > int((b as Dictionary).get("fee", 0))
 		return float((a as Dictionary).get("score", 0.0)) > float((b as Dictionary).get("score", 0.0)))
-	var live := 0
-	var picked := ""
-	var wanted := str(screen.state.war_pick)
-	for item in rows:
-		var row: Dictionary = item
-		if wanted != "" and str(row.get("id", "")) == wanted and bool(row.get("live", false)):
-			picked = wanted
-			break
 	var ask := int(war.get("ask", 0))
-	for i in range(rows.size()):
-		var row: Dictionary = rows[i]
-		row["lead"] = bool(row.get("live", false)) and live == 0
-		row["first_option"] = holder != "" and str(row.get("buyer_id", "")) == holder
-		row["note"] = MarketWarView.bid_note(row, bool(row.get("lead", false)), picked, ask)
-		if bool(row.get("live", false)):
-			live += 1
+	var decorated := _decorate(rows, holder, str(screen.state.war_pick), ask)
+	var live := int(decorated.get("live", 0))
+	var picked := str(decorated.get("picked", ""))
 	var state := str(war.get("state", ""))
 	var closed_at := MarketWarView.closed_date(events, war)
 	var winner := MarketWarView.winner_of(war, rows, events)
-	var winner_raw := str(_winning_bid(rows, war).get("rationale_raw", ""))
+	var winning_bid := _winning_bid(rows, war)
+	var winner_raw := str(winning_bid.get("rationale_raw", ""))
 	var player_subtitle := _subtitle(rows, player)
 	var fee: int = int(winner.get("fee", 0)) if state == MarketWars.SETTLED else 0
+	var winner_clause := int(winning_bid.get("clause_met", 0)) == 1
 	var deal_id: String = str(war.get("winner_deal_id", "")) if state == MarketWars.SETTLED else ""
 	var kind := MarketWarView.outcome_kind(state)
 	var shown_name := LeagueMarketView.player_name(player)
@@ -65,7 +55,8 @@ static func war(screen: Object) -> Dictionary:
 		"winner": winner, "winner_id": str(winner.get("id", "")),
 		"winner_name": str(winner.get("name", "")),
 		"winner_country": str(winner.get("country", "")),
-		"outcome_rationale": MarketRationaleCopy.compact(winner_raw),
+		"outcome_rationale": MarketRationaleCopy.compact(winner_raw,
+			str(winner.get("name", "")), fee, winner_clause),
 		"outcome_rationale_raw": winner_raw,
 		"player_subtitle": player_subtitle,
 		"rationale_open": str(screen.state.war_rationale),
@@ -86,6 +77,25 @@ static func war(screen: Object) -> Dictionary:
 		"more": bool(screen.state.war_more),
 		"notice": LeagueMarketNotice.current(screen, LeagueMarketView.date(screen)),
 	}
+
+
+static func _decorate(rows: Array, holder: String, wanted: String, ask: int) -> Dictionary:
+	var live := 0
+	var picked := ""
+	if wanted != "":
+		for item in rows:
+			var row: Dictionary = item
+			if str(row.get("id", "")) == wanted and bool(row.get("live", false)):
+				picked = wanted
+				break
+	for i in range(rows.size()):
+		var row: Dictionary = rows[i]
+		row["lead"] = bool(row.get("live", false)) and live == 0
+		row["first_option"] = holder != "" and str(row.get("buyer_id", "")) == holder
+		row["note"] = MarketWarView.bid_note(row, bool(row.get("lead", false)), picked, ask)
+		if bool(row.get("live", false)):
+			live += 1
+	return {"live": live, "picked": picked}
 
 
 static func _seller_reasons(rows: Array) -> String:
@@ -161,12 +171,15 @@ static func bid_row(bid: Dictionary, rank: int, lead: bool, live: bool,
 	var raw := str(bid.get("rationale", ""))
 	if not MarketRationaleCopy.valid(raw):
 		raw = ""
+	var buyer_name := LeagueMarketView.club_name(buyer)
+	var clause_met := int(bid.get("clause_met", 0)) == 1
 	return {
 		"id": str(bid.get("id", "")), "state": str(bid.get("state", "")),
-		"buyer_id": buyer, "buyer_name": LeagueMarketView.club_name(buyer),
+		"buyer_id": buyer, "buyer_name": buyer_name,
 		"buyer_country": EntityLabel.club_country(buyer),
 		"fee": fee, "score": score, "rank": rank, "lead": lead, "live": live,
-		"weight": fee_norm, "rationale": MarketRationaleCopy.compact(raw),
+		"weight": fee_norm, "clause_met": 1 if clause_met else 0,
+		"rationale": MarketRationaleCopy.compact(raw, buyer_name, fee, clause_met),
 		"rationale_raw": raw,
 	}
 

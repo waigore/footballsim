@@ -89,6 +89,38 @@
       "alloy": {"broken": "intake_wrong_home"}
     },
     {
+      "name": "intake_full_name_blank",
+      "expected": ["C-DEV-07"],
+      "scope": "world",
+      "sql": [
+        "UPDATE player SET full_name = '' WHERE id = (SELECT id FROM player WHERE roster = 'academy' AND id LIKE 'Y%-%' ORDER BY id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "intake_full_name_initial_only",
+      "expected": ["C-DEV-07"],
+      "scope": "world",
+      "sql": [
+        "UPDATE player SET full_name = substr(name, 1, 2) WHERE id = (SELECT id FROM player WHERE roster = 'academy' AND id LIKE 'Y%-%' ORDER BY id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "intake_name_clashes_with_manager",
+      "expected": ["C-DEV-07"],
+      "scope": "world",
+      "sql": [
+        "UPDATE manager SET name = (SELECT name FROM player WHERE roster = 'academy' AND id LIKE 'Y%-%' ORDER BY id LIMIT 1) WHERE manager_id = (SELECT COALESCE(NULLIF(manager_id, ''), caretaker_id) FROM club_seat WHERE club_id = (SELECT club_id FROM player WHERE roster = 'academy' AND id LIKE 'Y%-%' ORDER BY id LIMIT 1));"
+      ]
+    },
+    {
+      "name": "intake_full_name_clashes_with_manager",
+      "expected": ["C-DEV-07"],
+      "scope": "world",
+      "sql": [
+        "UPDATE manager SET name = (SELECT full_name FROM player WHERE roster = 'academy' AND id LIKE 'Y%-%' ORDER BY id LIMIT 1) WHERE manager_id = (SELECT COALESCE(NULLIF(manager_id, ''), caretaker_id) FROM club_seat WHERE club_id = (SELECT club_id FROM player WHERE roster = 'academy' AND id LIKE 'Y%-%' ORDER BY id LIMIT 1));"
+      ]
+    },
+    {
       "name": "archetype_peak_out_of_band",
       "expected": ["C-DEV-08"],
       "scope": "archetypes",

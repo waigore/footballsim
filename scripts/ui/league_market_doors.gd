@@ -121,7 +121,10 @@ static func live_bid(screen: Object, bid_id: String) -> Dictionary:
 static func pick(screen: Object, bid_id: String) -> void:
 	if bid_id == "" or live_bid(screen, bid_id).is_empty():
 		return
+	var open := str(screen.state.war_rationale)
 	screen.state.war_pick = "" if str(screen.state.war_pick) == bid_id else bid_id
+	if open != "" and open != bid_id:
+		screen.state.war_rationale = ""
 	LeagueMarketNotice.clear(screen)
 	screen.refresh()
 	if str(screen.state.war_pick) != "":

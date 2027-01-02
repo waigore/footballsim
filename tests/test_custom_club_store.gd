@@ -284,6 +284,11 @@ func _breakers() -> Array:
 		func(c): c["colours"]["away_kits"] = [{"shirt": "#fff", "shorts": "red"}],
 		func(c): c["colours"]["away_kits"] = [{"shirt": "#fff", "shorts": "#000",
 			"pattern": "plaid"}],
+		func(c): c["players"][0]["full_name"] = 42,
+		func(c): c["players"][0]["full_name"] = "   ",
+		func(c): c["players"][0]["full_name"] = "A".repeat(65),
+		func(c): c["players"][0]["name"] = 7,
+		func(c): c["players"][0]["name"] = "A".repeat(33),
 	]
 
 
@@ -301,6 +306,7 @@ func _benign() -> Array:
 		func(c): c["colours"]["away_kits"] = [{"shirt": "#f4f4f2", "shorts": "#141a1f"},
 			{"shirt": "#6cabdd", "shorts": "#ffffff", "pattern": "hoops"},
 			{"shirt": "#f2d24b", "shorts": "#141a1f", "pattern": "sash"}],
+		func(c): c["players"][5]["full_name"] = "José María de la Cruz",
 	]
 
 
@@ -322,6 +328,75 @@ func test_seeded_file_mutations_break_or_keep_c_setup_06() -> void:
 		assert_eq(_ids(report).has("C-SETUP-06"), bad,
 			"round %d (%s mutation %d) was misjudged: %s" % [round_index,
 				"breaking" if bad else "benign", pick, str(report.get("breaches", []))])
+
+
+func test_full_name_validation_names_each_bad_field() -> void:
+	var club := _club()
+	club["players"][0]["name"] = 7
+	assert_true(" ".join(CustomClubSchema.validate(club)["errors"]).contains(
+		"players[0].name: must be text"), "non-text name")
+	club = _club()
+	club["players"][0]["name"] = "   "
+	assert_true(" ".join(CustomClubSchema.validate(club)["errors"]).contains(
+		"players[0].name: must not be empty"), "blank name")
+	club = _club()
+	club["players"][0]["name"] = "A".repeat(33)
+	assert_true(" ".join(CustomClubSchema.validate(club)["errors"]).contains(
+		"players[0].name: must be at most 32 characters"), "overlong name")
+	club = _club()
+	club["players"][0]["full_name"] = 42
+	assert_true(" ".join(CustomClubSchema.validate(club)["errors"]).contains(
+		"players[0].full_name: must be text"), "non-text full_name")
+	club = _club()
+	club["players"][0]["full_name"] = "   "
+	assert_true(" ".join(CustomClubSchema.validate(club)["errors"]).contains(
+		"players[0].full_name: must not be empty"), "blank full_name")
+	club = _club()
+	club["players"][0]["full_name"] = "A".repeat(65)
+	assert_true(" ".join(CustomClubSchema.validate(club)["errors"]).contains(
+		"players[0].full_name: must be at most 64 characters"), "overlong full_name")
+
+
+func test_a_legacy_file_without_full_name_keeps_its_fingerprint_and_saves_full_names() -> void:
+	var club := _club()
+	assert_false((club["players"][0] as Dictionary).has("full_name"),
+		"the example unexpectedly carries full_name")
+	var raw := JSON.stringify(club)
+	var id := str(club["id"])
+	_write_raw(id + ".json", raw)
+	var raw_doc: Dictionary = JSON.parse_string(raw)
+	var read := CustomClubStore.read(id)
+	assert_true(read["ok"], str(read["errors"]))
+	assert_eq(str(read["fingerprint"]), CustomClubSchema.fingerprint(raw_doc),
+		"the raw legacy fingerprint changed")
+	var read_players: Array = read["club"]["players"]
+	assert_eq(str((read_players[0] as Dictionary)["full_name"]),
+		str((read_players[0] as Dictionary)["name"]),
+		"a legacy file did not resolve full_name to name in memory")
+	var written := CustomClubStore.write(read["club"])
+	assert_true(written["ok"], str(written["errors"]))
+	var on_disk: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+		CustomClubStore.path_for(id)))
+	for player in on_disk["players"]:
+		assert_eq(str((player as Dictionary)["full_name"]),
+			str((player as Dictionary)["name"]),
+			"saving a legacy club did not persist full_name")
+
+
+func test_a_provided_full_name_is_trimmed_and_saved() -> void:
+	var club := _club()
+	club["players"][0]["full_name"] = "  Dominique André Brooks  "
+	var checked := CustomClubSchema.validate(club)
+	assert_true(checked["ok"], str(checked["errors"]))
+	assert_eq(str(checked["club"]["players"][0]["full_name"]), "Dominique André Brooks",
+		"a provided full name was not trimmed")
+	assert_eq(str(club["players"][0]["full_name"]), "  Dominique André Brooks  ",
+		"validation mutated the raw player")
+	assert_true(CustomClubStore.write(club)["ok"])
+	var on_disk: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+		CustomClubStore.path_for(str(club["id"]))))
+	assert_eq(str(on_disk["players"][0]["full_name"]), "Dominique André Brooks",
+		"saving did not persist the trimmed full name")
 
 
 func test_synthesize_for_lands_near_the_target() -> void:

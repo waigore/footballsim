@@ -8,6 +8,7 @@ const PICKER_SEED := 2772
 var _sort_backup := {}
 
 func before_all() -> void:
+	Prefs.path_override = TestScratch.file("wiki_screen_prefs.cfg")
 	PLDatabase.cache_dir = TestScratch.dir("cache_test_screen")
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -29,6 +30,7 @@ func after_all() -> void:
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
+	Prefs.path_override = ""
 
 func test_the_sheet_opens_on_the_league() -> void:
 	assert_true(wiki.is_open(), "the sheet did not open")
@@ -2136,7 +2138,8 @@ func test_radar_controls_keep_scroll_and_transient_state() -> void:
 	var travel := minf(180.0, sheet.body.max_scroll())
 	sheet.body.scroll_to(travel)
 	var stamp := PLDatabase.write_stamp
-	var prefs_before := FileAccess.get_file_as_string("user://prefs.cfg")
+	Prefs.save_attrs("SIMPLIFIED")
+	var prefs_before := FileAccess.get_file_as_string(Prefs.current_path())
 	sheet.click("radar:GROUPS")
 	assert_eq(str(sheet.radar.mode), WikiRadarState.GROUPS, "the mode door did not switch")
 	assert_almost_eq(sheet.body.scroll, travel, 0.5, "switching mode reset the scroll")
@@ -2177,7 +2180,7 @@ func test_radar_controls_keep_scroll_and_transient_state() -> void:
 	assert_false(_radar_polygon_ids(sheet.page_data).has("compare"),
 		"the compare polygon survived clearing")
 	assert_eq(PLDatabase.write_stamp, stamp, "radar controls wrote to SQLite")
-	assert_eq(FileAccess.get_file_as_string("user://prefs.cfg"), prefs_before,
+	assert_eq(FileAccess.get_file_as_string(Prefs.current_path()), prefs_before,
 		"radar controls wrote to prefs.cfg")
 	sheet.push(WikiModel.TEAM, "ENG-MUN1")
 	sheet.back()

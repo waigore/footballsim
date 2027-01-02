@@ -117,16 +117,27 @@ func _note(items: Array, text: String) -> Dictionary:
 	return {}
 
 
+func _section(sections: Array, heading: String) -> Dictionary:
+	for item in sections:
+		if str((item as Dictionary).get("heading", "")) == heading:
+			return item
+	return {}
+
+
 func test_every_track_reads_in_plain_english_without_raw_codes() -> void:
 	var expected := {
-		"prospect": "Prospect target · POT 84 (+9 vs league median) · Transfer corridor",
-		"squad_depth": "Squad depth needed · 5/6 midfielders (best 72)",
-		"quality_upgrade": "Quality upgrade · Midfielders best 72 vs league median 76",
-		"first_option": "First-option match · Affiliated parent club right",
-		"shed_target": "Listed target · Seller marked available · Buying club has 5 of 6 midfielders",
+		"prospect": "Prospect target · POT 84 (+9 above league median 75)",
+		"squad_depth": "Squad depth needed · Buyer has 5 of 6 midfielders (best 72 OVR)",
+		"quality_upgrade": "Quality upgrade · Best midfielder 72 OVR vs league median 76 OVR",
+		"first_option": "First-option match · Parent club's right to match",
+		"shed_target": "Listed target · Seller marked the player available · Buyer has 5 of 6 midfielders (best 72 OVR)",
 		"dev_loan": "Development loan · Surplus U21 minutes",
 		"option_exercise": "Loan buy-out · Option exercised",
 		"free_agent_topup": "Free-agent cover · Matchday squad floor",
+	}
+	var counts := {
+		"prospect": 4, "squad_depth": 3, "quality_upgrade": 3, "first_option": 3,
+		"shed_target": 3, "dev_loan": 4, "option_exercise": 4, "free_agent_topup": 3,
 	}
 	for track in expected:
 		var raw := _raw_of(_snapshot(track))
@@ -138,27 +149,52 @@ func test_every_track_reads_in_plain_english_without_raw_codes() -> void:
 				"scouting_pact", "appearances_n"]:
 			assert_false(line.contains(code), "%s leaked the raw code %s" % [track, code])
 		var sections := MarketRationaleCopy.sections(raw)
-		assert_eq(sections.size(), 4, "%s did not build four sections" % track)
+		assert_eq(sections.size(), int(counts[track]),
+			"%s built the wrong number of sections" % track)
 	var prospect := MarketRationaleCopy.sections(_raw_of(_snapshot("prospect")))
-	var trigger_lines: Array = (prospect[0] as Dictionary).get("lines", [])
-	assert_true(str(trigger_lines[0]).contains("POT 84 (+9 vs league median 75)"), "the prospect trigger lost the median")
-	assert_true(str(trigger_lines[1]).contains("Transfer corridor (1.5x weight)"), "the prospect trigger lost the scouting source")
-	var player_lines: Array = (prospect[1] as Dictionary).get("lines", [])
-	assert_true(str(player_lines[0]).contains("Val %s" % MarketCurrency.format(45_000_000)), "the player block lost the valuation")
-	assert_true(str(player_lines[0]).contains("Seller Ask %s" % MarketCurrency.format(51_500_000)), "the player block lost the seller ask")
-	var group_lines: Array = (prospect[2] as Dictionary).get("lines", [])
-	assert_true(str(group_lines[0]).contains("Need None"), "the group lost its severity band")
-	assert_true(str(group_lines[1]).contains("Pedri (CM, 23, 88)"), "the incumbents lost their line")
-	var finance_lines: Array = (prospect[3] as Dictionary).get("lines", [])
-	assert_true(str(finance_lines[0]).contains("Offer %s (49%% of budget)" % MarketCurrency.format(59_200_000)), "the finance offer lost its budget share")
-	assert_true(str(finance_lines[1]).contains("Wage room %s/wk" % MarketCurrency.format(355_000)), "the wage room did not read weekly")
-	assert_true(str(finance_lines[1]).contains("Offered %s/wk" % MarketCurrency.format(62_000)), "the offered wage did not read weekly")
+	var why_lines: Array = (_section(prospect, "WHY") as Dictionary).get("lines", [])
+	assert_eq(why_lines.size(), 1, "the prospect WHY section lost its sole scouting source")
+	assert_true(str(why_lines[0]).contains("Scouting source: Transfer corridor (1.5x weight)"),
+		"the prospect WHY lost the scouting source")
+	var player_lines: Array = (_section(prospect, "PLAYER") as Dictionary).get("lines", [])
+	assert_true(str(player_lines[0]).contains("Player value %s" % MarketCurrency.format(45_000_000)),
+		"the player block lost the valuation")
+	assert_true(str(player_lines[0]).contains("Asking price %s" % MarketCurrency.format(51_500_000)),
+		"the player block lost the asking price")
+	var buyer := _section(prospect, "BUYER MIDFIELDERS")
+	assert_false(buyer.is_empty(), "the prospect buyer section lost its spelled-out heading")
+	var group_lines: Array = buyer.get("lines", [])
+	assert_true(str(group_lines[0]).contains("The buyer has 7 of 6 midfielders"),
+		"the buyer count lost its attribution")
+	assert_true(str(group_lines[0]).contains("Best midfielder 72 OVR"),
+		"the buyer block lost the singular best rating")
+	assert_true(str(group_lines[0]).contains("Need: None"), "the group lost its severity band")
+	assert_true(str(group_lines[1]).contains("Pedri (CM, age 23, 88 OVR)"),
+		"the incumbents lost their line")
+	var finance_lines: Array = (_section(prospect, "FINANCES") as Dictionary).get("lines", [])
+	assert_true(str(finance_lines[0]).contains(
+		"Available transfer budget %s" % MarketCurrency.format(120_000_000)),
+		"the finance block lost its labeled budget")
+	assert_true(str(finance_lines[0]).contains(
+		"Offer %s (49%% of budget)" % MarketCurrency.format(59_200_000)),
+		"the finance offer lost its budget share")
+	assert_true(str(finance_lines[1]).contains(
+		"Weekly wage room %s/wk" % MarketCurrency.format(355_000)),
+		"the wage room did not read weekly")
+	assert_true(str(finance_lines[1]).contains(
+		"Offered wage %s/wk" % MarketCurrency.format(62_000)),
+		"the offered wage did not read weekly")
 	var current := MarketRationaleCopy.sections(_raw_of(_snapshot("prospect")), 70_000_000)
-	assert_true(str(((current[3] as Dictionary).get("lines", []) as Array)[0]).contains( "Current bid %s" % MarketCurrency.format(70_000_000)), "the raised bid did not show its current fee")
+	var current_finance: Array = (_section(current, "FINANCES") as Dictionary).get("lines", [])
+	assert_true(str(current_finance[0]).contains(
+		"Current fee %s" % MarketCurrency.format(70_000_000)),
+		"the raised bid did not show its current fee")
 	var uncapped := _snapshot("squad_depth")
 	uncapped["finance"]["wage_room_before"] = -1
-	var uncapped_lines: Array = ( MarketRationaleCopy.sections(_raw_of(uncapped))[3] as Dictionary).get("lines", [])
-	assert_true(str(uncapped_lines[1]).contains("Wage room Uncapped"), "an uncapped wage budget did not read Uncapped")
+	var uncapped_lines: Array = (_section(MarketRationaleCopy.sections(_raw_of(uncapped)),
+		"FINANCES") as Dictionary).get("lines", [])
+	assert_true(str(uncapped_lines[1]).contains("Weekly wage room Uncapped"),
+		"an uncapped wage budget did not read Uncapped")
 
 
 func test_weight_sources_and_severity_bands_read_in_plain_english() -> void:
@@ -169,11 +205,12 @@ func test_weight_sources_and_severity_bands_read_in_plain_english() -> void:
 		assert_eq(MarketRationaleCopy.weight_source(str(kind)), str(sources[kind]), "the %s weight source drifted" % str(kind))
 		var snap := _snapshot("prospect")
 		(snap["prospect"] as Dictionary)["weight_kind"] = kind
-		var line := MarketRationaleCopy.compact(_raw_of(snap))
-		if kind == "base":
-			assert_false(line.contains("General scouting"), "the base source was appended to the compact line")
-		else:
-			assert_true(line.ends_with(str(sources[kind])), "the %s source was not appended" % str(kind))
+		var raw := _raw_of(snap)
+		var line := MarketRationaleCopy.compact(raw)
+		assert_false(line.contains("Scouting source"), "the %s source leaked into the compact line" % str(kind))
+		var why_lines: Array = (_section(MarketRationaleCopy.sections(raw), "WHY") as Dictionary).get("lines", [])
+		assert_true(str(why_lines[0]).contains("Scouting source: %s (1.5x weight)" % str(sources[kind])),
+			"the %s source was not named in WHY" % str(kind))
 	assert_eq(MarketRationaleCopy.severity_band(0.0), "None", "zero severity drifted")
 	assert_eq(MarketRationaleCopy.severity_band(0.24), "Low", "low severity drifted")
 	assert_eq(MarketRationaleCopy.severity_band(0.49), "Moderate", "moderate severity drifted")
@@ -201,6 +238,77 @@ func test_safe_parsing_omits_malformed_and_legacy_rationales() -> void:
 	assert_eq(MarketRationaleCopy.compact(_raw_of(loan)), "Development loan · Non-EU quota relief", "a non-EU loan lost its wording")
 
 
+func test_release_clause_copy_labels_capped_met_live_fee_and_shortfall() -> void:
+	var snapshot := _snapshot("squad_depth")
+	snapshot["finance"]["fee"] = 5_500_000
+	snapshot["release_clause"] = {"amount": 5_500_000, "met": true, "capped": true}
+	var capped := _raw_of(snapshot)
+	assert_eq(MarketRationaleCopy.compact(capped, "Liverpool", 0, false),
+		"Squad depth needed · Liverpool has 5 of 6 midfielders (best 72 OVR) · Capped at £5.5M release clause",
+		"a capped clause did not explain the frozen fee")
+	var capped_sections := MarketRationaleCopy.sections(capped, 0, "Liverpool")
+	var player_lines: Array = (_section(capped_sections, "PLAYER") as Dictionary).get("lines", [])
+	assert_true(str(player_lines[0]).contains(
+		"Release clause %s" % MarketCurrency.format(5_500_000)),
+		"the player block lost its release clause")
+	assert_eq(str((_section(capped_sections, "FINANCES") as Dictionary).get("lines", [])[2]),
+		"Fee was capped at the release clause", "the finance block lost its capped clause line")
+	snapshot["finance"]["fee"] = 6_000_000
+	snapshot["release_clause"] = {"amount": 5_500_000, "met": true, "capped": false}
+	var met := _raw_of(snapshot)
+	assert_true(MarketRationaleCopy.compact(met, "Liverpool", 0, false).ends_with(
+		" · Release clause met (£5.5M)"), "a met clause was not called out")
+	assert_eq(str((_section(MarketRationaleCopy.sections(met, 0, "Liverpool"),
+		"FINANCES") as Dictionary).get("lines", [])[2]), "Fee meets the release clause",
+		"the finance block lost its met clause line")
+	snapshot["finance"]["fee"] = 5_000_000
+	snapshot["release_clause"] = {"amount": 5_500_000, "met": false, "capped": false}
+	var below := _raw_of(snapshot)
+	assert_eq(MarketRationaleCopy.compact(below, "Liverpool", 0, false),
+		"Squad depth needed · Liverpool has 5 of 6 midfielders (best 72 OVR)",
+		"a fee below the clause invented a clause callout")
+	var below_lines: Array = (_section(MarketRationaleCopy.sections(below, 0, "Liverpool"),
+		"FINANCES") as Dictionary).get("lines", [])
+	assert_eq(str(below_lines[2]), "Fee is £500K below the release clause",
+		"the finance block lost its clause shortfall line")
+	assert_eq(MarketRationaleCopy.compact(below, "Liverpool", 7_000_000, false),
+		"Squad depth needed · Liverpool has 5 of 6 midfielders (best 72 OVR) · Release clause met (£5.5M)",
+		"a raised live fee did not meet the frozen clause")
+	var live_lines: Array = (_section(MarketRationaleCopy.sections(below, 7_000_000, "Liverpool"),
+		"FINANCES") as Dictionary).get("lines", [])
+	assert_true(str(live_lines[0]).contains("Current fee £7.0M"), "the raised fee was not labeled")
+	assert_eq(str(live_lines[2]), "Fee meets the release clause",
+		"the raised fee did not update the clause line")
+	assert_eq(MarketRationaleCopy.compact(_raw_of(_snapshot("squad_depth")), "Liverpool", 0, true),
+		"Squad depth needed · Liverpool has 5 of 6 midfielders (best 72 OVR) · Release clause met",
+		"a legacy snapshot on an open war lost its clause callout")
+	assert_eq(MarketRationaleCopy.compact(_raw_of(_snapshot("squad_depth")), "Liverpool", 0, false),
+		"Squad depth needed · Liverpool has 5 of 6 midfielders (best 72 OVR)",
+		"a snapshot without a clause invented clause text")
+
+
+func test_the_war_bid_row_carries_clause_met_and_live_fee() -> void:
+	var snapshot := _snapshot("squad_depth")
+	snapshot["finance"]["fee"] = 5_500_000
+	snapshot["release_clause"] = {"amount": 5_500_000, "met": true, "capped": true}
+	var row := LeagueMarketWarView.bid_row({"id": "bid:c", "state": "active",
+		"buyer_id": "ENG-LIV1", "fee": 7_000_000, "clause_met": 1,
+		"rationale": _raw_of(snapshot)}, 0, true, true, 10_000_000)
+	assert_eq(int(row.get("clause_met", 0)), 1, "the bid row lost its clause flag")
+	assert_true(str(row.get("rationale", "")).ends_with(" · Release clause met (£5.5M)"),
+		"the bid row did not read the live fee and clause flag")
+	var legacy := LeagueMarketWarView.bid_row({"id": "bid:l", "state": "active",
+		"buyer_id": "ENG-LIV1", "fee": 6_000_000, "clause_met": 1,
+		"rationale": _raw_of(_snapshot("squad_depth"))}, 0, false, true, 10_000_000)
+	assert_true(str(legacy.get("rationale", "")).ends_with(" · Release clause met"),
+		"a legacy war bid lost its live clause callout")
+	var cleared := LeagueMarketWarView.bid_row({"id": "bid:m", "state": "active",
+		"buyer_id": "ENG-LIV1", "fee": 6_000_000, "clause_met": 0,
+		"rationale": _raw_of(_snapshot("squad_depth"))}, 0, false, true, 10_000_000)
+	assert_false(str(cleared.get("rationale", "")).contains("Release clause"),
+		"a legacy war bid with no clause still showed clause copy")
+
+
 func test_the_war_view_and_sheet_show_subtitle_rationale_toggle_and_breakdown() -> void:
 	var season = _fresh("war_rationale_ui")
 	var seller := _club(0)
@@ -221,8 +329,12 @@ func test_the_war_view_and_sheet_show_subtitle_rationale_toggle_and_breakdown() 
 	var view := LeagueMarketWarView.war(screen)
 	assert_eq(str(view.get("player_subtitle", "")), MarketRationaleCopy.subtitle(raw_a), "the war lost its player subtitle")
 	assert_false(str(view.get("player_subtitle", "")).contains("POT 0"), "the subtitle printed an unavailable potential")
-	var compact_a := MarketRationaleCopy.compact(raw_a)
-	var compact_b := MarketRationaleCopy.compact(raw_b)
+	var wire_a := MarketWarRecords.active_bid(war_id, buyer)
+	var wire_b := MarketWarRecords.active_bid(war_id, rival)
+	var compact_a := MarketRationaleCopy.compact(raw_a, LeagueMarketView.club_name(buyer),
+		int(wire_a.get("fee", 0)), int(wire_a.get("clause_met", 0)) == 1)
+	var compact_b := MarketRationaleCopy.compact(raw_b, LeagueMarketView.club_name(rival),
+		int(wire_b.get("fee", 0)), int(wire_b.get("clause_met", 0)) == 1)
 	var sheet := LeagueWarSheet.new()
 	var items: Array = sheet.layout(Vector2(1600, 900), view)
 	var subtitle := _note(items, str(view.get("player_subtitle", "")))
@@ -231,7 +343,8 @@ func test_the_war_view_and_sheet_show_subtitle_rationale_toggle_and_breakdown() 
 	assert_false(bubble_a.is_empty(), "the wide sheet lost the buyer bubble")
 	assert_eq(str(bubble_a.get("rationale", "")), compact_a, "the bid bubble lost the compact rationale")
 	var rect_a: Rect2 = bubble_a["rect"]
-	var extra := MarketBoardLayout.card_extra(compact_a, rect_a.size.x, true)
+	var extra := MarketBoardLayout.card_extra(compact_a, rect_a.size.x, true,
+		str(bubble_a.get("note", "")))
 	assert_almost_eq(rect_a.size.y, MarketBoardLayout.card_height(LeagueWarSheet.BUBBLE_H, false, extra), 0.01, "the bid bubble did not grow for its rationale")
 	var toggle := _item_with_id(items, "war:rationale:" + bid_a)
 	assert_false(toggle.is_empty(), "the wide sheet lost the inline scouting toggle")
@@ -252,10 +365,12 @@ func test_the_war_view_and_sheet_show_subtitle_rationale_toggle_and_breakdown() 
 	var panel: Dictionary = panels[0]
 	assert_eq(str(panel.get("raw", "")), raw_a, "the war panel read the wrong snapshot")
 	assert_eq(int(panel.get("current_fee", 0)), 6_000_000, "the panel lost the current fee")
+	assert_eq(str(panel.get("club_name", "")), LeagueMarketView.club_name(buyer),
+		"the panel lost the buyer name")
 	var panel_rect: Rect2 = panel["rect"]
 	assert_almost_eq(panel_rect.size.y, MarketRationalePanel.height_for(panel, panel_rect.size.x), 0.01, "the war panel height drifted from its section content")
 	var expanded_toggle := _item_with_id(expanded, "war:rationale:" + bid_a)
-	assert_eq(str(expanded_toggle.get("label", "")), "HIDE", "the toggle did not say HIDE")
+	assert_eq(str(expanded_toggle.get("label", "")), "HIDE SCOUTING", "the toggle did not say HIDE SCOUTING")
 	var force2 := _item_with_id(expanded, MarketMenu.ACT + "forcewar")
 	var block2 := _item_with_id(expanded, MarketMenu.ACT + "blockwar")
 	assert_false(force2.is_empty(), "FORCE WINNER vanished when the panel expanded")
@@ -270,6 +385,23 @@ func test_the_war_view_and_sheet_show_subtitle_rationale_toggle_and_breakdown() 
 	assert_eq(str((second_panels[0] as Dictionary).get("raw", "")), raw_b, "the second panel read the first bid's snapshot")
 	assert_true(LeagueMarketDoors.press(screen, "war:rationale:" + bid_b), "the second toggle did not close")
 	assert_eq(str(screen.state.war_rationale), "", "the toggle did not collapse")
+	screen.state.war_pick = bid_a
+	screen.state.war_rationale = bid_a
+	screen.refresh()
+	LeagueMarketDoors.press(screen, "war:pick:" + bid_b)
+	assert_eq(str(screen.state.war_rationale), "", "picking another bid left its breakdown open")
+	assert_eq(str(screen.state.war_pick), bid_b, "picking another bid lost its selection")
+	screen.state.war_rationale = bid_b
+	screen.refresh()
+	LeagueMarketDoors.press(screen, "war:pick:" + bid_b)
+	assert_eq(str(screen.state.war_pick), "", "picking the same bid did not deselect it")
+	assert_eq(str(screen.state.war_rationale), bid_b, "pressing the bid with its own breakdown open closed it")
+	screen.state.war_pick = bid_b
+	screen.state.war_rationale = bid_a
+	screen.refresh()
+	LeagueMarketDoors.press(screen, "war:rationale:" + bid_b)
+	assert_eq(str(screen.state.war_pick), bid_b, "toggling a breakdown changed the selected bid")
+	assert_eq(str(screen.state.war_rationale), bid_b, "the toggle did not open the breakdown")
 	screen.state.clear_market()
 	screen.state.war_rationale = bid_a
 	screen.state.clear_market()
@@ -318,23 +450,26 @@ func test_a_settled_war_outcome_mirrors_the_winning_rationale_and_toggle() -> vo
 	assert_true(bool(opened_war.get("ok", false)), "the settled probe war did not open")
 	var war_id := str(opened_war.get("war", ""))
 	var bid_id := str(MarketWarRecords.active_bid(war_id, buyer).get("id", ""))
+	var before := MarketWarRecords.active_bid(war_id, buyer)
+	var expected := MarketRationaleCopy.compact(raw, LeagueMarketView.club_name(buyer),
+		int(before.get("fee", 0)), int(before.get("clause_met", 0)) == 1)
 	PLDatabase.execute("UPDATE market_war SET state = 'settled', winner_bid_id = ? WHERE id = ?;",
 		[bid_id, war_id])
 	PLDatabase.execute("UPDATE market_bid SET state = 'won' WHERE id = ?;", [bid_id])
 	var screen := TestRationaleScreen.new(season)
 	screen.war_id = war_id
 	var view := LeagueMarketWarView.war(screen)
-	assert_eq(str(view.get("outcome_rationale", "")), MarketRationaleCopy.compact(raw), "the sold outcome lost its compact rationale")
+	assert_eq(str(view.get("outcome_rationale", "")), expected, "the sold outcome lost its compact rationale")
 	var sheet := LeagueWarSheet.new()
 	var vp := Vector2(1600, 900)
 	var items: Array = sheet.layout(vp, view)
 	var outcome := _items_of(items, "outcome")
 	assert_eq(outcome.size(), 1, "the sold outcome card vanished")
 	var outcome_item: Dictionary = outcome[0]
-	assert_eq(str(outcome_item.get("rationale", "")), MarketRationaleCopy.compact(raw), "the sold outcome card lost its rationale line")
+	assert_eq(str(outcome_item.get("rationale", "")), expected, "the sold outcome card lost its rationale line")
 	var deal_h: float = LeagueWarSheet.OPEN_DEAL_H
 	var room := vp.x - SheetLane.MARGIN * 2.0 - MarketBoardLayout.PAD_X * 2.0
-	var band := MarketBoardLayout.outcome_rationale_band(MarketRationaleCopy.compact(raw), room)
+	var band := MarketBoardLayout.outcome_rationale_band(expected, room)
 	assert_gt(band, 0.0, "the sold rationale band is empty")
 	assert_almost_eq((outcome_item["rect"] as Rect2).size.y, MarketBoardLayout.outcome_height(true, false, deal_h, band), 0.01, "the sold outcome did not grow for its rationale")
 	var winner_toggle := _item_with_id(items, "war:rationale:winner")
@@ -389,7 +524,12 @@ func test_legacy_wars_fall_back_to_a_player_subtitle_and_keep_legacy_heights() -
 	var bubble := _bubble(items, str(MarketWarRecords.active_bid(war_id, buyer).get("id", "")))
 	assert_false(bubble.is_empty(), "the legacy war lost its bubble")
 	assert_eq(str(bubble.get("rationale", "")), "", "a legacy bid showed rationale copy")
-	assert_almost_eq((bubble["rect"] as Rect2).size.y, MarketBoardLayout.card_height(LeagueWarSheet.BUBBLE_H, false), 0.01, "a legacy bid card changed its height")
+	var bubble_rect: Rect2 = bubble["rect"]
+	var bubble_extra := MarketBoardLayout.card_extra(str(bubble.get("rationale", "")),
+		bubble_rect.size.x, bool(bubble.get("pickable", false)), str(bubble.get("note", "")))
+	assert_almost_eq(bubble_rect.size.y,
+		MarketBoardLayout.card_height(LeagueWarSheet.BUBBLE_H, false, bubble_extra), 0.01,
+		"a legacy bid card changed its height")
 	assert_true(_items_of(items, "rationale").is_empty(), "a legacy war rendered a scouting panel")
 	for item in items:
 		if str((item as Dictionary).get("id", "")).begins_with("war:rationale:"):
@@ -402,7 +542,8 @@ func test_the_deal_inspector_briefing_and_scouting_breakdown_toggle() -> void:
 	var buyer := _club(1)
 	var player := _player_at(seller)
 	var raw := _raw("squad_depth", buyer, player, 5_000_000)
-	var compact := MarketRationaleCopy.compact(raw)
+	var buyer_name := LeagueMarketView.club_name(buyer)
+	var compact := MarketRationaleCopy.compact(raw, buyer_name, 5_000_000, false)
 	var deal_id := TestRationaleScreen.sign_deal(season.save, seller, buyer, player, raw, DATE)
 	assert_true(deal_id != "", "the probe deal did not sign")
 	var screen := TestRationaleScreen.new(season)
@@ -411,11 +552,15 @@ func test_the_deal_inspector_briefing_and_scouting_breakdown_toggle() -> void:
 	assert_eq(str(view.get("state", "")), "signed", "the probe deal did not sign")
 	assert_eq(str(view.get("rationale_raw", "")), raw, "the deal view lost its rationale")
 	assert_eq(str(view.get("rationale", "")), compact, "the deal view lost its compact copy")
-	var buyer_name := str(view.get("to_name", ""))
+	assert_eq(int(view.get("fee", 0)), 5_000_000, "the deal view lost its fee")
+	assert_eq(str(view.get("player_subtitle", "")), MarketRationaleCopy.subtitle(raw),
+		"the deal view lost its player subtitle")
 	assert_eq(str(view.get("briefing_rationale", "")), "Why %s moved: %s." % [buyer_name, compact], "the briefing rationale drifted")
 	var sheet := LeagueDealSheet.new()
 	var vp := Vector2(1600, 900)
 	var items: Array = sheet.layout(vp, view)
+	assert_false(_note(items, str(view.get("player_subtitle", ""))).is_empty(),
+		"the deal inspector lost its player subtitle")
 	assert_false(_note(items, str(view.get("briefing_rationale", ""))).is_empty(), "the deal briefing did not show the buyer rationale")
 	var toggle := _item_with_id(items, "deal:rationale")
 	assert_false(toggle.is_empty(), "the deal inspector lost its scouting toggle")
@@ -428,6 +573,8 @@ func test_the_deal_inspector_briefing_and_scouting_breakdown_toggle() -> void:
 	assert_eq(panels.size(), 1, "the deal inspector did not expand one panel")
 	var panel: Dictionary = panels[0]
 	assert_eq(str(panel.get("raw", "")), raw, "the deal panel read the wrong snapshot")
+	assert_eq(int(panel.get("current_fee", 0)), 5_000_000, "the deal panel lost the deal fee")
+	assert_eq(str(panel.get("club_name", "")), buyer_name, "the deal panel lost the buyer name")
 	var panel_rect: Rect2 = panel["rect"]
 	assert_almost_eq(panel_rect.size.y, MarketRationalePanel.height_for(panel, panel_rect.size.x), 0.01, "the deal panel height drifted from its section content")
 	var open_toggle := _item_with_id(opened, "deal:rationale")
@@ -463,6 +610,8 @@ func test_the_deal_inspector_briefing_and_scouting_breakdown_toggle() -> void:
 	var legacy_view := LeagueMarketDealView.deal(legacy_screen)
 	assert_eq(str(legacy_view.get("rationale_raw", "")), "", "a legacy deal carried a rationale")
 	assert_eq(str(legacy_view.get("briefing_rationale", "")), "", "a legacy deal showed a briefing rationale")
+	assert_false(str(legacy_view.get("player_subtitle", "")).is_empty(),
+		"a legacy deal showed no player subtitle")
 	var legacy_items: Array = sheet.layout(vp, legacy_view)
 	assert_true(_item_with_id(legacy_items, "deal:rationale").is_empty(), "a legacy deal rendered a scouting toggle")
 	assert_true(_items_of(legacy_items, "rationale").is_empty(), "a legacy deal rendered a scouting panel")
@@ -496,6 +645,7 @@ func test_interest_news_saga_context_and_cards_render_the_buyer_rationale() -> v
 	var war_context := LeagueInterestEvent.saga_context(["war|" + war_id])
 	var war_row: Dictionary = (war_context.get("wars", {}) as Dictionary).get(war_id, {})
 	assert_eq(str(war_row.get("rationale", "")), raw_war, "the saga context did not project the active bid rationale")
+	assert_true(war_row.has("fee"), "the saga context war query lost its fee column")
 	var deal_raw := _raw("quality_upgrade", buyer, player, 5_000_000)
 	var deal_id := TestRationaleScreen.sign_deal(season.save, seller, buyer, player, deal_raw, DATE)
 	assert_true(deal_id != "", "the saga probe deal did not sign")
@@ -504,7 +654,7 @@ func test_interest_news_saga_context_and_cards_render_the_buyer_rationale() -> v
 	assert_eq(str(deal_row.get("rationale", "")), deal_raw, "the saga context did not read the deal rationale")
 	var context := {"deals": {deal_id: deal_row},
 		"wars": {war_id: {"from_club_id": seller, "buyer_id": buyer,
-			"resolved_player_id": player, "rationale": raw_war}},
+			"resolved_player_id": player, "rationale": raw_war, "fee": 6_000_000}},
 		"clubs": {seller: "Oxford United", buyer: "Barcelona"},
 		"players": {player: "Alexander Reid"}}
 	var rows := [{"id": 1, "club_id": buyer, "other_club_id": seller, "player_id": player,
@@ -513,9 +663,12 @@ func test_interest_news_saga_context_and_cards_render_the_buyer_rationale() -> v
 	var cards := LeagueInterestNewsSagas.build({"deal|%s" % deal_id: rows}, context)
 	assert_eq(cards.size(), 1, "the saga builder lost the deal card")
 	var card: Dictionary = cards[0]
-	assert_eq(str(card.get("rationale", "")), MarketRationaleCopy.compact(deal_raw), "the transfer saga card lost the buyer rationale line")
+	var deal_expected := MarketRationaleCopy.compact(deal_raw, "Barcelona",
+		int(deal_row.get("fee", 0)), false)
+	assert_eq(str(card.get("rationale", "")), deal_expected, "the transfer saga card lost the buyer rationale line")
 	var war_cards := LeagueInterestNewsSagas.build({"war|%s" % war_id: rows}, context)
-	assert_eq(str((war_cards[0] as Dictionary).get("rationale", "")), MarketRationaleCopy.compact(raw_war), "the war saga card lost the rationale line")
+	var war_expected := MarketRationaleCopy.compact(raw_war, "Barcelona", 6_000_000, false)
+	assert_eq(str((war_cards[0] as Dictionary).get("rationale", "")), war_expected, "the war saga card lost the rationale line")
 	var legacy_context := context.duplicate(true)
 	(legacy_context["deals"] as Dictionary)[deal_id]["rationale"] = ""
 	var legacy_cards := LeagueInterestNewsSagas.build({"deal|%s" % deal_id: rows}, legacy_context)
@@ -556,28 +709,31 @@ func test_a_shed_target_attributes_the_depth_count_to_the_buyer() -> void:
 	group["required"] = 8
 	group["group"] = "DEF"
 	assert_eq(MarketRationaleCopy.compact(_raw_of(snap)),
-		"Listed target · Seller marked available · Buying club has 6 of 8 defenders",
+		"Listed target · Seller marked the player available · Buyer has 6 of 8 defenders (best 72 OVR)",
 		"the shed target attached the buyer's depth to the seller")
 	var sections := MarketRationaleCopy.sections(_raw_of(snap))
-	var trigger_lines: Array = Array((sections[0] as Dictionary).get("lines", []))
-	assert_eq(trigger_lines, ["Listed target · Seller marked available"],
-		"the shed target trigger kept the buyer's depth count")
-	var buyer_lines: Array = (sections[2] as Dictionary).get("lines", [])
-	assert_true(str(buyer_lines[0]).contains("Depth 6/8"), "the buyer section lost its depth count")
+	assert_true(_section(sections, "WHY").is_empty(),
+		"the shed target still repeated its compact line under WHY")
+	var buyer := _section(sections, "BUYER DEFENDERS")
+	assert_false(buyer.is_empty(), "the shed target lost its spelled-out buyer heading")
+	var buyer_lines: Array = buyer.get("lines", [])
+	assert_true(str(buyer_lines[0]).contains("The buyer has 6 of 8 defenders"),
+		"the buyer section lost its depth count")
+	assert_true(str(buyer_lines[0]).contains("Best defender 72 OVR"),
+		"the buyer section lost its singular best rating")
 	group["required"] = 0
 	assert_eq(MarketRationaleCopy.compact(_raw_of(snap)),
-		"Listed target · Seller marked available", "a zero required printed 0 of 0")
+		"Listed target · Seller marked the player available", "a zero required printed 0 of 0")
 	group["required"] = 8
 	group["group"] = "UNKNOWN"
 	assert_eq(MarketRationaleCopy.compact(_raw_of(snap)),
-		"Listed target · Seller marked available · Buying club has 6 of 8 players",
+		"Listed target · Seller marked the player available · Buyer has 6 of 8 players (best 72 OVR)",
 		"an unknown group lost the players fallback")
 	var legacy := "{\"v\":1,\"track\":\"shed_target\",\"player\":{\"pos\":\"CB\",\"group\":\"DEF\",\"age\":24,\"ovr\":74,\"pot\":82,\"value\":12000000,\"ask\":0,\"listed\":true},\"buyer_group\":{\"group\":\"DEF\",\"depth\":6,\"required\":8,\"best_ovr\":78,\"league_median\":78,\"severity\":0.1,\"incumbents\":[]},\"finance\":{\"budget_before\":40000000,\"fee\":5500000,\"budget_share_pct\":14,\"wage_room_before\":6240000,\"weekly_wage\":80000}}"
 	assert_eq(MarketRationaleCopy.compact(legacy),
-		"Listed target · Seller marked available · Buying club has 6 of 8 defenders",
+		"Listed target · Seller marked the player available · Buyer has 6 of 8 defenders (best 78 OVR)",
 		"a legacy v1 shed target rendered the old wording")
-	assert_eq(Array(MarketRationaleCopy.sections(legacy)[0]["lines"]),
-		["Listed target · Seller marked available"],
+	assert_true(_section(MarketRationaleCopy.sections(legacy), "WHY").is_empty(),
 		"a legacy v1 shed target trigger kept the count")
 
 
@@ -586,14 +742,18 @@ func test_a_shed_target_surface_copy_names_the_buying_club() -> void:
 	var seller := _club(0)
 	var buyer := _club(1)
 	var player := _player_at(seller)
+	var buyer_name := LeagueMarketView.club_name(buyer)
 	var raw := _raw("shed_target", buyer, player, 6_000_000)
-	var expected := MarketRationaleCopy.compact(raw)
-	assert_true(expected.begins_with("Listed target · Seller marked available · Buying club has "),
-		"the shed target copy lost the buyer attribution")
 	var opened_war := MarketWars.open(season.save, buyer, player, _terms(player, 6_000_000, raw), DATE)
 	assert_true(bool(opened_war.get("ok", false)), "the shed target probe war did not open")
 	var war_id := str(opened_war.get("war", ""))
-	var bid_id := str(MarketWarRecords.active_bid(war_id, buyer).get("id", ""))
+	var wire := MarketWarRecords.active_bid(war_id, buyer)
+	var bid_id := str(wire.get("id", ""))
+	var expected := MarketRationaleCopy.compact(raw, buyer_name, int(wire.get("fee", 0)),
+		int(wire.get("clause_met", 0)) == 1)
+	assert_true(expected.begins_with(
+		"Listed target · Seller marked the player available · %s has " % buyer_name),
+		"the shed target copy lost the buyer attribution")
 	var screen := TestRationaleScreen.new(season)
 	screen.war_id = war_id
 	var view := LeagueMarketWarView.war(screen)
@@ -620,23 +780,27 @@ func test_a_shed_target_surface_copy_names_the_buying_club() -> void:
 	var deal_screen := TestRationaleScreen.new(season)
 	deal_screen.deal_id = deal_id
 	var deal_view := LeagueMarketDealView.deal(deal_screen)
-	assert_true(str(deal_view.get("briefing_rationale", "")).ends_with(expected + "."),
+	var deal_expected := MarketRationaleCopy.compact(raw, buyer_name, 6_000_000, false)
+	assert_true(str(deal_view.get("briefing_rationale", "")).ends_with(deal_expected + "."),
 		"the deal briefing lost the buyer attribution")
 	var context := {"deals": {}, "wars": {war_id: {"from_club_id": seller, "buyer_id": buyer,
-		"resolved_player_id": player, "rationale": raw}},
+		"resolved_player_id": player, "rationale": raw, "fee": int(wire.get("fee", 0)),
+		"clause_met": int(wire.get("clause_met", 0))}},
 		"clubs": {seller: "Real Betis", buyer: "Liverpool"}, "players": {player: "Natan"}}
 	var rows := [{"id": 1, "club_id": buyer, "other_club_id": seller, "player_id": player,
 		"club_name": "Liverpool", "other_name": "Real Betis", "player_name": "Natan",
 		"subkind": "signed", "date": DATE, "payload": "{\"detail\":\"\"}", "viewed": 0}]
 	var cards := LeagueInterestNewsSagas.build({"war|%s" % war_id: rows}, context)
 	assert_eq(cards.size(), 1, "the shed target saga builder lost the card")
-	assert_eq(str((cards[0] as Dictionary).get("rationale", "")), expected,
+	var saga_expected := MarketRationaleCopy.compact(raw, "Liverpool",
+		int(wire.get("fee", 0)), int(wire.get("clause_met", 0)) == 1)
+	assert_eq(str((cards[0] as Dictionary).get("rationale", "")), saga_expected,
 		"the news saga card lost the buyer attribution")
 
 
 func test_the_scouting_panel_renders_four_sections_as_controls() -> void:
 	var raw := _raw_of(_snapshot("prospect"))
-	var item := {"raw": raw, "current_fee": 70_000_000}
+	var item := {"raw": raw, "current_fee": 70_000_000, "club_name": "Liverpool"}
 	for width in [900.0, 360.0]:
 		var height := MarketRationalePanel.height_for(item, width)
 		assert_gt(height, 0.0, "the scouting panel measured no height at %s" % str(width))
@@ -652,11 +816,14 @@ func test_the_scouting_panel_renders_four_sections_as_controls() -> void:
 				headings.append(label.text)
 			elif str(label.name).begins_with("Body"):
 				bodies.append(label.text)
-		assert_eq(headings, ["TRIGGER", "PLAYER", "BUYER MID", "FINANCES"], "the scouting panel lost a section heading at %s" % str(width))
+		assert_eq(headings, ["WHY", "PLAYER", "BUYER MIDFIELDERS", "FINANCES"], "the scouting panel lost a section heading at %s" % str(width))
 		assert_eq(bodies.size(), 4, "the scouting panel lost a section body at %s" % str(width))
-		assert_true(str(bodies[0]).contains("Transfer corridor (1.5x weight)"), "the panel trigger lost its scouting source")
-		assert_true(str(bodies[2]).contains("Pedri (CM, 23, 88)"), "the panel buyer block lost its incumbents")
-		assert_true(str(bodies[3]).contains("Current bid %s" % MarketCurrency.format(70_000_000)), "the panel lost the raised bid")
+		assert_true(str(bodies[0]).contains("Scouting source: Transfer corridor (1.5x weight)"), "the panel WHY lost its scouting source")
+		assert_true(str(bodies[1]).contains("Player value %s" % MarketCurrency.format(45_000_000)), "the panel PLAYER lost its labeled value")
+		assert_true(str(bodies[1]).contains("Asking price %s" % MarketCurrency.format(51_500_000)), "the panel PLAYER lost its asking price")
+		assert_true(str(bodies[2]).contains("Liverpool has 7 of 6 midfielders"), "the panel buyer block lost its attribution")
+		assert_true(str(bodies[2]).contains("Pedri (CM, age 23, 88 OVR)"), "the panel buyer block lost its incumbents")
+		assert_true(str(bodies[3]).contains("Current fee %s" % MarketCurrency.format(70_000_000)), "the panel lost the raised fee")
 		panel.free()
 	var none := MarketRationalePanel.new()
 	none.apply(Rect2(0, 0, 400, 100), {"raw": "{}", "current_fee": 0})
@@ -771,7 +938,7 @@ func test_scouting_breakdown_player_section_shows_potential_base_and_asking_reas
 		"the second scouting section is not PLAYER")
 	var lines: Array = player_section.get("lines", [])
 	assert_eq(lines.size(), 2, "the scouting PLAYER section lost its pricing line")
-	var expected_value := "Val %s (includes youth potential; base %s)" % [
+	var expected_value := "Player value %s (includes youth potential; base %s)" % [
 		MarketCurrency.format(45_000_000), MarketCurrency.format(30_000_000)]
 	assert_true(str(lines[0]).contains(expected_value),
 		"the scouting PLAYER section lost the potential base value")

@@ -1311,7 +1311,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			if audit_baseline != "":
 				for base_row in UiRobotAudit.load_known_findings(audit_baseline):
 					if base_row is Dictionary and UiRobotAudit.baseline_row_applies(
-							base_row as Dictionary, "shots"):
+							base_row as Dictionary, "shots", audit_viewport):
 						_baseline_keys[UiRobotAudit.finding_key(base_row as Dictionary)] = true
 			_catalogue_ids.clear()
 			for sid in UiRobotAudit.load_screens_yaml()["ids"]:
@@ -1358,7 +1358,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		var findings: Array = _geom_findings.duplicate()
 		if audit_baseline != "":
 			var base := UiRobotAudit.load_known_findings(audit_baseline)
-			var rec := UiRobotAudit.reconcile_baseline(findings, base, "shots")
+			var rec := UiRobotAudit.reconcile_baseline(findings, base, "shots", audit_viewport)
 			findings = []
 			findings.append_array(rec["new_findings"])
 			if audit_diff_local:

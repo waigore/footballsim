@@ -661,8 +661,66 @@ func test_replenish_owners_split_roster_and_mint() -> void:
 	assert_eq(made, need, "the mint planner added the wrong number of players")
 	assert_eq(player_rows.size(), need, "the mint planner filled the wrong player rows")
 	assert_eq(contract_rows.size(), need, "the mint planner filled the wrong contract rows")
+	var name_at := YouthIntake.PLAYER_COLUMNS.find("name")
+	var full_at := YouthIntake.PLAYER_COLUMNS.find("full_name")
+	assert_gt(name_at, 0, "the player columns lost their name slot")
+	assert_eq(full_at, name_at + 1, "the full name does not follow the display name")
+	var nationality := YouthIntake._nationality(club)
+	var minted := {}
+	for raw in player_rows:
+		var row: Array = raw
+		assert_eq(row.size(), YouthIntake.PLAYER_COLUMNS.size(),
+			"a minted row does not match the player columns")
+		var pair_name := str(row[name_at])
+		var pair_full := str(row[full_at])
+		assert_true(PlayerNameGen.pair_valid_for_pool(pair_name, pair_full, nationality),
+			"a minted pair left the club's nationality pool")
+		for key in [pair_name, pair_full]:
+			var normal := JobPeople.normalise_name(str(key))
+			assert_false(minted.has(normal), "the mint planner reused %s" % str(key))
+			assert_false((state["names"] as Dictionary).get(club_id, []).has(str(key)),
+				"a minted pair reused an existing club name")
+			minted[normal] = true
+		assert_false(JobPeople.clashes(pair_name, [str(club.get("manager_name", ""))]),
+			"a minted display name clashed with the manager")
+		assert_false(JobPeople.clashes(pair_full, [str(club.get("caretaker_name", ""))]),
+			"a minted full name clashed with the caretaker")
 	assert_eq(fx.new_players(club_id, 1).size(), 0,
 		"planning wrote replacement players to the save")
+
+
+func test_fast_replenishment_writes_valid_full_names() -> void:
+	if not LeagueSaveSchema.columns("player").has("full_name"):
+		return
+	var season = fx.world("replenish_names")
+	assert_not_null(season, "the replenish names world save did not restore")
+	TestSeasonMint.mark_finished(season)
+	var ch_order: Array = fx.standings_ids(season, "CH")
+	var club_id := str(ch_order[ch_order.size() - 1])
+	fx.thin_club(club_id, 13, 1)
+	var result: Dictionary = fx.rollover(season)
+	assert_true(bool(result.get("ok", false)), "the replenish names rollover refused")
+	var rows: Array = PLDatabase.rows(
+		"SELECT name, full_name, nationality FROM player WHERE club_id = ? "
+		+ "AND id LIKE 'R1-%' ORDER BY id;", [club_id])
+	assert_gt(rows.size(), 0, "the replenish names rollover minted nobody")
+	var managers: Array = JobPeople.club_names(club_id)
+	var seen := {}
+	for raw in rows:
+		var row: Dictionary = raw
+		var player_name := str(row.get("name", ""))
+		var full_name := str(row.get("full_name", ""))
+		var nationality := str(row.get("nationality", ""))
+		assert_true(PlayerNameGen.pair_valid_for_pool(player_name, full_name, nationality),
+			"a replenished pair left the club's nationality pool")
+		for key in [player_name, full_name]:
+			var normal := JobPeople.normalise_name(str(key))
+			assert_false(seen.has(normal), "a replenished pair reused %s" % str(key))
+			seen[normal] = true
+		assert_false(JobPeople.clashes(player_name, managers),
+			"a replenished display name clashed with the club manager")
+		assert_false(JobPeople.clashes(full_name, managers),
+			"a replenished full name clashed with the club manager")
 
 
 func _replenish_probe(season) -> Array:

@@ -28,7 +28,7 @@ static func load_search(touch: bool = false, path: String = PATH) -> bool:
 static func save_search(open: bool, path: String = PATH) -> bool:
 	var cfg := _read(path)
 	cfg.set_value(SECTION_UI, KEY_SEARCH, bool(open))
-	return cfg.save(path) == OK
+	return cfg.save(_path(path)) == OK
 
 
 const MODES := ["highlights", "goals", "full"]
@@ -54,7 +54,7 @@ static func load_bgm(path: String = PATH) -> float:
 static func save_bgm(volume: float, path: String = PATH) -> bool:
 	var cfg := _read(path)
 	cfg.set_value(SECTION, KEY_BGM, clamp_volume(volume))
-	return cfg.save(path) == OK
+	return cfg.save(_path(path)) == OK
 
 
 static func load_hud(path: String = PATH) -> bool:
@@ -66,7 +66,7 @@ static func load_hud(path: String = PATH) -> bool:
 static func save_hud(on: bool, path: String = PATH) -> bool:
 	var cfg := _read(path)
 	cfg.set_value(SECTION_UI, KEY_HUD, bool(on))
-	return cfg.save(path) == OK
+	return cfg.save(_path(path)) == OK
 
 
 static func normalize_mode(mode: String) -> String:
@@ -89,7 +89,7 @@ static func load_mode(path: String = PATH) -> String:
 static func save_mode(mode: String, path: String = PATH) -> bool:
 	var cfg := _read(path)
 	cfg.set_value(SECTION_UI, KEY_MODE, normalize_mode(mode))
-	return cfg.save(path) == OK
+	return cfg.save(_path(path)) == OK
 
 
 const KEY_ATTRS := "attribute_view"
@@ -124,7 +124,7 @@ static func save_currency(code: String, path: String = PATH) -> bool:
 	cfg.set_value(SECTION_UI, KEY_CURRENCY, value)
 	if path == PATH:
 		_currency_cache = value
-	return cfg.save(path) == OK
+	return cfg.save(_path(path)) == OK
 
 
 static func normalize_attrs(mode: String) -> String:
@@ -147,7 +147,7 @@ static func save_attrs(mode: String, path: String = PATH) -> bool:
 	cfg.set_value(SECTION_UI, KEY_ATTRS, value)
 	if path == PATH:
 		_attrs_cache = value
-	return cfg.save(path) == OK
+	return cfg.save(_path(path)) == OK
 
 
 const KEY_SQUAD_COLUMNS := "wiki_squad_columns"
@@ -163,7 +163,7 @@ static func load_squad_columns(path: String = PATH) -> String:
 static func save_squad_columns(json: String, path: String = PATH) -> bool:
 	var cfg := _read(path)
 	cfg.set_value(SECTION_UI, KEY_SQUAD_COLUMNS, json)
-	return cfg.save(path) == OK
+	return cfg.save(_path(path)) == OK
 
 
 const KEY_DEV_VIEW := "development_view"
@@ -188,7 +188,7 @@ static func save_dev_view(mode: String, path: String = PATH) -> bool:
 	cfg.set_value(SECTION_UI, KEY_DEV_VIEW, value)
 	if path == PATH:
 		_dev_view_cache = value
-	return cfg.save(path) == OK
+	return cfg.save(_path(path)) == OK
 
 
 const KEY_PLAYER_STATS := "player_stats_open"
@@ -212,6 +212,6 @@ static func save_player_stats(open: bool, path: String = PATH) -> bool:
 	cfg.set_value(SECTION_UI, KEY_PLAYER_STATS, bool(open))
 	if path == PATH:
 		_stats_cache = 1 if open else 0
-	return cfg.save(path) == OK
+	return cfg.save(_path(path)) == OK
 
 
