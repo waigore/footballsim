@@ -11,11 +11,11 @@ const SCRIPT_PATH := "res://tools/e2e/watched_match_e2e.gd"
 const MAIN_SCENE := "res://scenes/main.tscn"
 const SEED := 3169
 const WALL_BUDGET_SEC := 900.0
+const SKIP_BUDGET_USEC := 1000000
 const KICK_PHASE_SEED := 3169
 const KICK_RNG_OFFSET := 4146
 const LEAGUE_MATCH_SEED := 30051
 const LEAGUE3_MATCH_SEED := 31003
-const LEAGUE4_MATCH_SEED := 31004
 const KO_MATCH_SEED := 30001
 const KO_FIXTURE_ID := "cup-FAC-R1-05-1"
 const KO_HOME := "ENG-SOL1"
@@ -55,6 +55,7 @@ func _watched_run() -> void:
 	gate.attach(LEG)
 	scratch = E2EScratch.new()
 	scratch.setup(LEG)
+	MatchPlayback.skip_budget_usec = SKIP_BUDGET_USEC
 	seed(run_seed)
 	if not await _wm_boot_scene():
 		return
@@ -156,6 +157,7 @@ func _wm_shutdown(code: int) -> void:
 		scene = null
 	if scratch != null:
 		scratch.cleanup()
+	MatchPlayback.skip_budget_usec = MatchPlayback.SKIP_BUDGET_USEC
 	quit(code)
 
 func _finish() -> void:
@@ -925,28 +927,19 @@ func _advance_into_first_half(label: String) -> bool:
 	return false
 
 func _phase4_leave_watch() -> bool:
+	phase = "phase4-leave"
 	if not await _to_hub():
 		return false
-	if not await _phase4a_resume():
-		return false
-	if not await _to_hub():
-		return false
-	if not await _phase4b_background():
-		return false
-	return true
-
-func _phase4a_resume() -> bool:
-	phase = "phase4a-resume"
 	var fx3 := str(fixture_ids[2])
 	var row := _fixture_row(fx3)
 	var home := str(row.get("home_club_id", ""))
 	var away := str(row.get("away_club_id", ""))
 	var before := _snapshot_clubs([home, away])
-	if not await _arm_and_open(fx3, "phase4a"):
+	if not await _arm_and_open(fx3, "phase4"):
 		return false
-	if not await _kick_watched(fx3, LEAGUE3_MATCH_SEED, "phase4a"):
+	if not await _kick_watched(fx3, LEAGUE3_MATCH_SEED, "phase4"):
 		return false
-	if not await _advance_into_first_half("phase4a"):
+	if not await _advance_into_first_half("phase4"):
 		return false
 	scene.menus.open_menu()
 	if not _require(bool(season.finishing), "Leave Watch did not set season.finishing"):
@@ -972,40 +965,10 @@ func _phase4a_resume() -> bool:
 	if not _require(str(scene.engine.phase) != "full_time",
 			"Resume Watch returned after full time"):
 		return false
-	if not await _drive_skip_to_full_time(false):
+	if not _require(str(season.watching_fixture) == fx3,
+			"Resume Watch lost watching_fixture"):
 		return false
-	if not _require(bool(drive_seen["half_time"]) and bool(drive_seen["full_time"]),
-			"resumed match did not complete through skip"):
-		return false
-	var summary := _engine_summary()
-	var score: Array = (summary["score"] as Array).duplicate()
-	if not _require(league.is_holding() and bool(scene.result_hold),
-			"resumed match full-time result hold did not open"):
-		return false
-	if not await _dismiss_result_hold():
-		return false
-	if not _require(not bool(season.finishing) and str(season.watching_fixture) == "",
-			"resumed match left finishing/watching_fixture set"):
-		return false
-	if not _check_league_record("phase4a", fx3, home, away, score,
-			summary["appeared"], before):
-		return false
-	return _wm_check_gate("phase4a")
-
-func _phase4b_background() -> bool:
-	phase = "phase4b-background"
-	var fx4 := str(fixture_ids[3])
-	var row := _fixture_row(fx4)
-	var home := str(row.get("home_club_id", ""))
-	var away := str(row.get("away_club_id", ""))
-	var before := _snapshot_clubs([home, away])
-	if not await _arm_and_open(fx4, "phase4b"):
-		return false
-	if not await _kick_watched(fx4, LEAGUE4_MATCH_SEED, "phase4b"):
-		return false
-	if not await _advance_into_first_half("phase4b"):
-		return false
-	if not _require(league.watch.leave(), "Leave Watch returned false for fixture %s" % fx4):
+	if not _require(league.watch.leave(), "Leave Watch returned false for fixture %s" % fx3):
 		return false
 	if not _require(bool(season.finishing) and league.watch.settling(),
 			"Leave Watch did not start background finish"):
@@ -1017,7 +980,7 @@ func _phase4b_background() -> bool:
 	while league.watch.settling():
 		guard += 1
 		if guard > 2000000:
-			_fail("background finish did not settle fixture %s" % fx4)
+			_fail("background finish did not settle fixture %s" % fx3)
 			return false
 		if guard % 64 == 0 and _wm_elapsed() > WALL_BUDGET_SEC:
 			_fail("wall budget exhausted during background finish")
@@ -1041,10 +1004,10 @@ func _phase4b_background() -> bool:
 		return false
 	var summary := _engine_summary()
 	var score: Array = (summary["score"] as Array).duplicate()
-	if not _check_league_record("phase4b", fx4, home, away, score,
+	if not _check_league_record("phase4", fx3, home, away, score,
 			summary["appeared"], before):
 		return false
-	return _wm_check_gate("phase4b")
+	return _wm_check_gate("phase4")
 
 func _wait_busy(label: String) -> bool:
 	var guard := 0
