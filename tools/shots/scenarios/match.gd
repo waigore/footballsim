@@ -1299,6 +1299,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 	var _catalogue_ids: Dictionary = {}
 	var _geom_checked := 0
 	var _geom_findings: Array = []
+	var _temp_save := ""
 
 	func _initialize() -> void:
 		_parse_want()
@@ -1340,6 +1341,9 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _season_block()
 		await _afc_block()
 		await _maybe("encyclopedia", _wiki)
+		if _temp_save != "":
+			LeagueSaveBoot.discard(_temp_save)
+			_temp_save = ""
 		print("EXIT density=%s window=%s want=%d" % [
 			str(root.oversampling_override), str(DisplayServer.window_get_size()), want.size()])
 		if audit_geometry:
@@ -2008,6 +2012,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		if season == null:
 			print("SKIP afc sheets (no season)")
 			return
+		_temp_save = season.save.path if season.save != null else ""
 		if scene.arena != null:
 			scene.arena.visible = false
 		league.show_season(season)
