@@ -11,6 +11,7 @@ const CLEAR := 8.0
 const WIDE_MIN := 600.0
 const LEAD_WIDE_ASPECT := 9.0 / 16.0
 const LEAD_NARROW_ASPECT := 10.0 / 16.0
+const LEAD_CAP_WIDE := 300.0
 const BANNER_CAP_WIDE := 260.0
 const BANNER_CAP_PHONE := 180.0
 const FALLBACK_HEADLINE := "NEWS UPDATE"
@@ -85,7 +86,10 @@ static func visual_height(width: float, variant_name: String) -> float:
 		var aspect := LEAD_WIDE_ASPECT if w >= WIDE_MIN else LEAD_NARROW_ASPECT
 		return minf(w * aspect, cap)
 	var aspect := LEAD_WIDE_ASPECT if w >= WIDE_MIN else LEAD_NARROW_ASPECT
-	return w * aspect
+	var height := w * aspect
+	if w >= WIDE_MIN:
+		return minf(height, LEAD_CAP_WIDE)
+	return height
 
 
 static func measure(width: float, variant_name: String = VARIANT_GRID,
@@ -106,6 +110,35 @@ static func measure(width: float, variant_name: String = VARIANT_GRID,
 
 func layout_now() -> void:
 	_layout()
+
+
+func name_zones() -> Array:
+	var out: Array = []
+	if _visual == null:
+		return out
+	var offset := _visual.position
+	for zone in _visual.club_zones():
+		var rect: Rect2 = zone["rect"] as Rect2
+		out.append({"rect": Rect2(offset + rect.position, rect.size),
+			"id": str(zone.get("id", "")), "kind": InterestNames.CLUB})
+	var player_id := str(_facts.get("player_id", ""))
+	var player_name := str(_facts.get("player_name", "")).strip_edges().to_lower()
+	if player_id == "" or player_name == "":
+		return out
+	var player_rect := _player_rect(player_name)
+	if player_rect.size.x > 0.0:
+		out.append({"rect": player_rect, "id": player_id, "kind": InterestNames.PLAYER})
+	return out
+
+
+func _player_rect(player_name: String) -> Rect2:
+	for label in [_headline, _deck]:
+		var control: Label = label as Label
+		if control == null or not control.visible or control.text == "":
+			continue
+		if control.text.to_lower().contains(player_name):
+			return Rect2(control.position, control.size)
+	return Rect2()
 
 
 func _ready() -> void:
