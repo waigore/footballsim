@@ -100,8 +100,8 @@ static func change_row(event: Dictionary) -> String:
 static func wrapped_rows(card: Dictionary, engine: MatchEngine, font: Font,
 		vp: Vector2) -> Array:
 	var w := HudManagersLayout.width_for(vp)
+	var px: int = HudManagersLayout.row_px(vp)
 	var rows: Array = []
 	for raw in lines(card, engine):
-		rows.append_array(HudManagersLayout.wrap_text(str(raw), font, w - 40.0,
-			HudManagersLayout.TEXT_PX))
+		rows.append_array(HudManagersLayout.wrap_text(str(raw), font, w - 40.0, px))
 	return HudManagersLayout.fit(rows, vp)

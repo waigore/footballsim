@@ -6,9 +6,6 @@ const HOLD_TACTICS := 7.5
 const HOLD_SUB := 6.0
 const HOLD_INJURY := 8.0
 const PAD := HudManagersLayout.PAD
-const LINE_H := HudManagersLayout.LINE_H
-const COMPACT_LINE_H := HudManagersLayout.COMPACT_LINE_H
-const TEXT_PX := HudManagersLayout.TEXT_PX
 
 var card: Dictionary = {}
 var hold := 0.0
@@ -104,7 +101,6 @@ func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, engine) -> void
 	if box.size.x <= 0.0 or box.size.y <= 0.0:
 		box = Rect2()
 		return
-	var h := box.size.y
 	var team: int = int(card.get("team", 0))
 	var team_col: Color = engine.teams[team]["data"]["color"]
 	c.draw_style_box(_bg, box)
@@ -115,24 +111,36 @@ func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, engine) -> void
 	var subject := str(card.get("manager", ""))
 	if subject == "" and str(card.get("type", "")) == "injury":
 		subject = str(engine.teams[team]["data"]["name"])
+	var at: Dictionary = HudManagersLayout.baseline_layout(rows.size(), vp)
+	var x: float = box.position.x + PAD
+	var eyebrow_y: float = box.position.y + float(at["eyebrow"])
+	var subject_y: float = box.position.y + float(at["subject"])
+	var footer_y: float = box.position.y + float(at["footer"])
+	var first_row_y: float = box.position.y + float(at["rows"]) + float(at["row_baseline"])
+	var step: float = float(at["row_h"])
+	var heading := "%s  ·  %d'  ·  %s" % [short, minute, kind]
 	if HudLayout.is_compact(vp):
-		_label(c, Vector2(box.position.x + PAD, box.position.y + 13), "%s  ·  %d'  ·  %s" % [short, minute, kind], 9, gold, f_bold)
-		_label(c, Vector2(box.position.x + PAD, box.position.y + 26), subject.to_upper(), 12, ink, f_bold)
-		var y := box.position.y + 40.0
+		_label(c, Vector2(x, eyebrow_y), heading, HudManagersLayout.HEAD_ROLE, gold, f_bold)
+		_label(c, Vector2(x, subject_y), subject.to_upper(),
+			HudManagersLayout.COMPACT_SUBJECT_ROLE, ink, f_bold)
 		for i in range(rows.size()):
-			_label(c, Vector2(box.position.x + PAD, y), str(rows[i]), 11,
+			_label(c, Vector2(x, first_row_y + float(i) * step), str(rows[i]),
+				HudManagersLayout.COMPACT_ROW_ROLE,
 				ink if i < rows.size() - 1 else dim, f_med)
-			y += COMPACT_LINE_H
-		_label(c, Vector2(box.position.x + PAD, box.position.y + h - 4), "TAP FOR DUGOUT", 8, dim, f_med)
+		_label(c, Vector2(x, footer_y), "TAP FOR DUGOUT", HudManagersLayout.FOOTER_ROLE,
+			dim, f_med)
 		return
-	_label(c, Vector2(box.position.x + PAD, box.position.y + 20), "%s  ·  %d'  ·  %s" % [short, minute, kind], 10, gold, f_bold)
-	_label(c, Vector2(box.position.x + PAD, box.position.y + 38), subject.to_upper(), 15, ink, f_bold)
-	var y := box.position.y + 56.0
+	_label(c, Vector2(x, eyebrow_y), heading, HudManagersLayout.HEAD_ROLE, gold, f_bold)
+	_label(c, Vector2(x, subject_y), subject.to_upper(), HudManagersLayout.SUBJECT_ROLE,
+		ink, f_bold)
 	for i in range(rows.size()):
-		_label(c, Vector2(box.position.x + PAD, y), str(rows[i]), TEXT_PX,
-			ink if i < rows.size() - 1 else dim, f_med)
-		y += LINE_H
-	_label(c, Vector2(box.position.x + PAD, box.position.y + h - 8), "TAP FOR DUGOUT", 9, dim, f_med)
+		_label(c, Vector2(x, first_row_y + float(i) * step), str(rows[i]),
+			HudManagersLayout.ROW_ROLE, ink if i < rows.size() - 1 else dim, f_med)
+	_label(c, Vector2(x, footer_y), "TAP FOR DUGOUT", HudManagersLayout.FOOTER_ROLE,
+		dim, f_med)
 
-func _label(c: CanvasItem, pos: Vector2, s: String, size: int, color: Color, font: Font) -> void:
-	c.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+func _label(c: CanvasItem, pos: Vector2, s: String, role: StringName, color: Color,
+		font: Font) -> void:
+	var px: int = UiTypography.hud_size(role)
+	c.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
