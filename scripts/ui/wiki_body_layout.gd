@@ -28,7 +28,6 @@ const GRID_LINE_GAP := 12.0
 const DOOR_H := 34.0
 const TAP_ROW_H := 49.0
 const NOTE_TOP := 4.0
-const NOTE_INSET := 4.0
 const NOTE_LINE_H := 14.0
 const NOTE_BOTTOM := 6.0
 const KV_LABEL_H := 16.0
@@ -43,30 +42,57 @@ const FACT_LABEL_SHARE := 0.32
 const FACT_BOTTOM := 4.0
 
 
-static func grid_head_h() -> float:
-	return ChromeRhythm.pitch(GRID_HEAD, UiTheme.bold(), &"caption")
+static func role_box(role: StringName, bold: bool = false) -> float:
+	var font: Font = UiTheme.bold() if bold else UiTheme.medium()
+	return ChromeRhythm.box_h(font, role)
 
 
-static func grid_row_height(compact: bool, touch: bool) -> float:
+static func lifted_roles() -> bool:
+	return role_box(&"caption", true) > 12.0
+
+
+static func kv_top_pad() -> float:
+	return 4.0
+
+
+static func kv_label_h() -> float:
+	return maxf(KV_LABEL_H, kv_top_pad() + role_box(&"caption", true) + 4.0)
+
+
+static func kv_value_line() -> float:
+	return maxf(KV_VALUE_LINE, role_box(&"subhead", true))
+
+
+static func kv_desc_line() -> float:
+	return maxf(KV_DESC_LINE, role_box(&"caption"))
+
+
+static func kv_label_base() -> float:
+	return kv_top_pad() + ChromeRhythm.ascent(UiTheme.bold(), &"caption")
+
+
+static func kv_value_base(role: StringName) -> float:
+	var gap: float = 1.0 if role == &"subhead" else 5.0
+	return kv_label_base() + ChromeRhythm.descent(UiTheme.bold(), &"caption") + gap \
+		+ ChromeRhythm.ascent(UiTheme.bold(), role)
+
+
+static func note_line_h() -> float:
+	return maxf(NOTE_LINE_H, role_box(&"caption"))
+
+
+static func chip_h() -> float:
+	var label_h: float = float(UiTypography.size(&"body")) * 1.4
+	return maxf(CHIP_H, label_h + 10.0)
+
+
+static func grid_header_base() -> float:
+	return GRID_CARD_PAD + 4.0 + ChromeRhythm.ascent(UiTheme.bold(), &"caption")
+
+
+static func grid_row_h(compact: bool, touch: bool) -> float:
 	var base: float = TAP_ROW_H if touch else (GRID_COMPACT_ROW if compact else GRID_ROW)
-	var font: Font = UiTypography.font(&"body")
-	var px: int = UiTypography.size(&"body")
-	var line: float = maxf(font.get_height(px),
-		font.get_ascent(px) + font.get_descent(px))
-	return maxf(base, line + (ChromeRhythm.INSET_Y + 1.0) * 2.0)
-
-
-static func grid_rows_top() -> float:
-	return GRID_CARD_PAD + grid_head_h() + GRID_CARD_RULE + GRID_CARD_GAP
-
-
-static func grid_head_baseline() -> float:
-	return GRID_CARD_PAD + ChromeRhythm.row_baseline(grid_head_h(), UiTheme.bold(),
-		&"caption")
-
-
-static func grid_cell_baseline(row_h: float) -> float:
-	return ChromeRhythm.row_baseline(row_h, UiTheme.medium(), &"body")
+	return maxf(base, role_box(&"body") + 8.0)
 
 
 static func build(blocks: Array, width: float, compact: bool = false,
@@ -76,10 +102,10 @@ static func build(blocks: Array, width: float, compact: bool = false,
 		return WikiAttrsLayout.build(blocks, width, compact, touch, open_slot, open_stat)
 	var rows: Array = []
 	var y := COMPACT_MARGIN if compact else MARGIN
-	var row_h := 24.0 if compact else 22.0
+	var text_h: float = role_box(&"body")
+	var row_h: float = maxf(24.0 if compact else 22.0, text_h + (8.0 if compact else 6.0))
 	if touch:
-		row_h = TAP_ROW_H
-	row_h = WikiTableLayout.row_height(row_h)
+		row_h = maxf(TAP_ROW_H, text_h + 8.0)
 	var index := 0
 	while index < blocks.size():
 		var block: Dictionary = blocks[index]
