@@ -39,7 +39,7 @@ static func fit_cue(fx: Dictionary, room: float) -> String:
 		return full
 	if compact != "" and width_for(compact) <= room + 0.01:
 		return compact
-	var base := compact if compact != "" else full
+	var base: String = compact if compact != "" else full
 	if base == "":
 		return ""
 	var fitted := ChromeRhythm.fit(PREFIX + base, UiTypography.font(PX), PX, room)
@@ -53,8 +53,8 @@ static func fit_cue(fx: Dictionary, room: float) -> String:
 
 static func subline_y(base_h: float, line_h: float, played: bool, font: Font,
 		size: Variant) -> float:
-	var baseline := ChromeRhythm.row_baseline(line_h, font, size) if line_h > 0.0 else 0.0
-	var y := baseline + ChromeRhythm.descent(font, size) + GAP
+	var baseline: float = ChromeRhythm.row_baseline(line_h, font, size) if line_h > 0.0 else 0.0
+	var y: float = baseline + ChromeRhythm.descent(font, size) + GAP
 	if not played:
 		y = maxf(y, base_h + 2.0)
 	return y

@@ -555,6 +555,35 @@ func test_the_first_competition_header_clears_the_headline_strip() -> void:
 			"a Results header sits on the headline cards at %s x%.1f" % [vp, density])
 
 
+func test_story_cue_trims_edges_and_shows_row_entries() -> void:
+	var cue := StoryCue.new()
+	add_child(cue)
+	assert_false(cue.show_cue(""), "an empty cue showed")
+	assert_eq(cue.text, "", "an empty cue kept text")
+	var long_cue := "Wrexham · Tier 3 vs Tier 1 with a long trailing phrase"
+	assert_true(cue.show_cue(long_cue, 120.0), "a trimmed cue failed to show")
+	assert_true(cue.visible, "a trimmed cue hid itself")
+	assert_true(cue.text.begins_with(StoryCue.PREFIX), "a trimmed cue lost its prefix")
+	assert_lte(cue.size.x, 120.0 + 0.01, "a trimmed cue overran its room")
+	assert_false(cue.show_cue("x", 1.0), "an impossible cue showed")
+	assert_false(cue.visible, "an impossible cue stayed visible")
+	var entry := {"tag": "GIANT-KILLING", "facts": {"underdog_name": "Wrexham",
+		"giant_name": "Arsenal", "reason": "tier_gap", "underdog_tier": 3,
+		"giant_tier": 1, "gap": 2.0, "gap_basis": "tier"}}
+	assert_true(cue.show_entry(entry), "a giant-killing entry showed no cue")
+	assert_true(cue.text.contains("Wrexham"), "the entry cue lost the underdog")
+	var full_only := {"storyline_cue": "Wrexham · Tier 3 vs Tier 1"}
+	assert_eq(StoryCue.fit_cue(full_only, 500.0), "Wrexham · Tier 3 vs Tier 1",
+		"a full-only fixture lost its cue")
+	var narrow := StoryCue.fit_cue(full_only, 90.0)
+	assert_true(narrow == "" or narrow.begins_with("Wrexham"),
+		"a narrow full-only fixture printed stray text")
+	assert_eq(StoryCue.fit_cue({"storyline_cue_compact": "Only compact"}, 500.0),
+		"Only compact", "a compact-only fixture lost its cue")
+	assert_eq(StoryCue.fit_cue({}, 500.0), "", "an empty fixture printed a cue")
+	cue.queue_free()
+
+
 func _count(items: Array, kind: String) -> int:
 	var total := 0
 	for item in items:
