@@ -38,7 +38,7 @@ static func _spark(parent: Control, row: Dictionary, palette: Dictionary) -> voi
 	var now_w: float = WikiText.width(UiTheme.bold(), now_text, &"caption")
 	var now_group := 7.0 + 4.0 + now_w
 	var now_x: float = maxf((room.x - now_group) * 0.5, 0.0)
-	WikiText.dot(parent, "NowKey", gold, Vector2(now_x + 3.5, header_y - 3.0), 3.5)
+	WikiText.dot(parent, "NowKey", gold, Vector2(now_x + 3.5, header_y - cap_asc * 0.3), 3.5)
 	WikiRowPaint.text(parent, "NowKeyLabel", &"caption", true, gold, now_text,
 		Vector2(now_x + 11.0, header_y), now_w + 4.0)
 	var pos_y: float = header_y + cap_box + 2.0
@@ -76,11 +76,15 @@ static func _spark(parent: Control, row: Dictionary, palette: Dictionary) -> voi
 	var end: Vector2 = laid[laid.size() - 1]
 	WikiText.dot(parent, "End", gold, end, 4.0)
 	WikiText.dot(parent, "EndInk", Color(0.02, 0.03, 0.04), end, 1.8)
-	WikiRowPaint.text(parent, "Place", &"meta", true, gold,
-		PreMatchCopy.place(int(row.get("place", 0))),
-		Vector2(plot.end.x + 10.0, clampf(end.y + 4.0, plot.position.y + 10.0, plot.end.y)),
-		40.0)
-	var bottom_y: float = room.y - 5.0
+	var meta_font: Font = UiTheme.medium()
+	var meta_asc: float = ChromeRhythm.ascent(meta_font, &"meta")
+	var place_x: float = plot.end.x + 10.0
+	var place_room: float = maxf(room.x - 8.0 - place_x, 1.0)
+	WikiRowPaint.text(parent, "Place", &"meta", true, gold, place_text,
+		Vector2(place_x, clampf(end.y + ChromeRhythm.descent(meta_font, &"meta"),
+			plot.position.y + meta_asc, maxf(plot.position.y + meta_asc, plot.end.y))),
+		place_room)
+	var bottom_y: float = axis_y
 	WikiRowPaint.text(parent, "DayOne", &"caption", true, dim, "DAY 1",
 		Vector2(plot.position.x, bottom_y), 70.0)
 	var mid := "FIXTURE DAYS"
