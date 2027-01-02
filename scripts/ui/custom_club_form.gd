@@ -6,7 +6,7 @@ const GAP := CustomClubFormRows.GAP
 const LABEL_SHARE := CustomClubFormRows.LABEL_SHARE
 const NARROW := 420.0
 const CAPTION_H := CustomClubFormRows.CAPTION_H
-const TAG_W := 108.0
+const TAG_W := CustomClubFormRows.TAG_W
 const PIN_MIN_H := 360.0
 
 var rows: Array = []
@@ -87,8 +87,8 @@ func row_height(row: Dictionary, wide: float) -> float:
 	return layout.row_height(row, wide)
 
 
-static func per_line_segments(wide: float) -> int:
-	return CustomClubFormLayout.per_line_segments(wide)
+static func per_line_segments(wide: float, options: Array = []) -> int:
+	return CustomClubFormLayout.per_line_segments(wide, options)
 
 
 func settle() -> void:

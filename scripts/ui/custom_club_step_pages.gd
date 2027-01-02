@@ -205,7 +205,10 @@ static func manager(draft: CustomClubDraft) -> Array:
 		out.append(CustomWizardRows.slider("manager/" + key, str(key).replace("_", " ").capitalize(),
 			value, 0.0, 1.0, str(ends[0]), str(ends[1]),
 			ManagerProfileCopy.tag(str(key), value)))
-		out.append(CustomWizardRows.note(ManagerProfileCopy.slider_note(str(key), manager)))
+		var slider_note: Dictionary = CustomWizardRows.note(
+			ManagerProfileCopy.slider_note(str(key), manager))
+		slider_note["note_for"] = "manager/" + str(key)
+		out.append(slider_note)
 	out.append(CustomWizardRows.text(draft, "manager/trait", "Trait"))
 	out.append(CustomWizardRows.note(ManagerProfileCopy.explain("trait")))
 	return out

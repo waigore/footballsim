@@ -21,10 +21,17 @@ static func track(form: CustomClubForm, draft: CustomClubDraft, path: String, un
 	if at < 0 or at >= form._holders.size():
 		return
 	var label := (form._holders[at] as Control).get_node_or_null("Value") as Label
-	if label != null:
+	var tag_changed := false
+	if label != null and label.text != text:
 		label.text = text
+		tag_changed = true
+	var changed := false
 	if path.begins_with("tactics/style_"):
-		_sync_style(form, draft, path)
+		changed = _sync_style(form, draft, path)
+	elif path.begins_with("manager/"):
+		changed = _sync_manager(form, draft, path)
+	if tag_changed or changed:
+		form.settle()
 
 
 static func _tag(path: String, value: float) -> String:
@@ -35,7 +42,7 @@ static func _tag(path: String, value: float) -> String:
 	return ""
 
 
-static func _sync_style(form: CustomClubForm, draft: CustomClubDraft, path: String) -> void:
+static func _sync_style(form: CustomClubForm, draft: CustomClubDraft, path: String) -> bool:
 	var rows: Array = form.rows
 	var active := StyleProfileCopy.preset_match(draft)
 	for id in CustomClubPresets.ORDER:
@@ -65,5 +72,24 @@ static func _sync_style(form: CustomClubForm, draft: CustomClubDraft, path: Stri
 			note.set_meta("wrap_text", text)
 			note.add_theme_color_override("font_color", UiTheme.color(tone))
 		changed = true
-	if changed:
-		form.settle()
+	return changed
+
+
+static func _sync_manager(form: CustomClubForm, draft: CustomClubDraft, path: String) -> bool:
+	var manager: Dictionary = draft.club.get("manager", {}) \
+		if draft.club.get("manager") is Dictionary else {}
+	var changed := false
+	for i in range(form.rows.size()):
+		var row: Dictionary = form.rows[i]
+		if str(row.get("note_for", "")) != path:
+			continue
+		var text := ManagerProfileCopy.slider_note(path.trim_prefix("manager/"), manager)
+		if str(row.get("label", "")) == text:
+			continue
+		row["label"] = text
+		var note := (form._holders[i] as Control).get_node_or_null("Note") as Label
+		if note != null:
+			note.text = text
+			note.set_meta("wrap_text", text)
+		changed = true
+	return changed

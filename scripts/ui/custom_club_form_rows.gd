@@ -6,6 +6,7 @@ const GAP := 8.0
 const LABEL_SHARE := 0.34
 const CAPTION_H := 22.0
 const SEG_MIN := 116.0
+const TAG_W := 108.0
 const END_H := 18.0
 const TONES := {&"danger": &"danger", &"ok": &"live", &"dim": &"dim", &"text": &"text"}
 const LABELLED := ["text", "cycle", "stepper", "slider", "toggle", "info", "colour", "nation"]

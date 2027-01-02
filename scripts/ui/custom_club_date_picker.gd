@@ -1,10 +1,8 @@
 class_name CustomClubDatePicker
 extends Control
 
-const ROW_H := CustomClubDatePickerLayout.ROW_H
 const GAP := CustomClubDatePickerLayout.GAP
 const CARD_H := CustomClubDatePickerLayout.CARD_H
-const CAPTION_H := CustomClubDatePickerLayout.CAPTION_H
 
 var form: Control = null
 var raw := ""
@@ -42,7 +40,8 @@ func _init() -> void:
 
 
 static func row_height(row: Dictionary, _wide: float, narrow_form: bool = false) -> float:
-	var base: float = ROW_H + (CAPTION_H if narrow_form else 0.0)
+	var base: float = CustomClubDatePickerLayout.row_h() \
+		+ (CustomClubDatePickerLayout.caption_h() if narrow_form else 0.0)
 	return base + GAP + CARD_H if bool(row.get("expanded", false)) else base
 
 

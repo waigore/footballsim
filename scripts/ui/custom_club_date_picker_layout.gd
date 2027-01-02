@@ -4,7 +4,8 @@ extends RefCounted
 const ROW_H := 44.0
 const GAP := 8.0
 const PAD := 4.0
-const CELL_GAP := 5.0
+const CELL_GAP := 3.0
+const ROW_GAP := 5.0
 const HEADER_H := 18.0
 const GRID_ROWS := 6
 const CARD_H := 466.0
@@ -16,6 +17,15 @@ var view = null
 
 func _init(host: Control) -> void:
 	view = host
+
+
+static func row_h() -> float:
+	return ChromeRhythm.pitch(ROW_H, UiTypography.font(&"body"), &"body")
+
+
+static func caption_h() -> float:
+	return ChromeRhythm.pitch(CAPTION_H, UiTypography.font(&"body"), &"body",
+		ChromeRhythm.CLEAR)
 
 
 func build(trigger: String) -> void:
@@ -91,16 +101,19 @@ func settle(holder: Control, wide: float, tall: float, narrow_form: bool) -> voi
 	var x0 := 0.0
 	var y0 := 0.0
 	var control_w := wide
+	var band := caption_h()
 	if narrow_form:
 		if holder != null and holder.has_node("Label"):
-			var caption := holder.get_node("Label") as Control
+			var caption := holder.get_node("Label") as Label
+			caption.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 			caption.position = Vector2.ZERO
-			caption.size = Vector2(wide, CAPTION_H)
-		y0 = CAPTION_H
+			caption.size = Vector2(wide, band)
+		y0 = band
 	else:
 		x0 = wide * LABEL_SHARE
 		if holder != null and holder.has_node("Label"):
-			var caption := holder.get_node("Label") as Control
+			var caption := holder.get_node("Label") as Label
+			caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			caption.position = Vector2.ZERO
 			caption.size = Vector2(maxf(x0 - GAP, 1.0), ROW_H)
 		control_w = maxf(wide - x0, 1.0)
@@ -136,7 +149,7 @@ func settle(holder: Control, wide: float, tall: float, narrow_form: bool) -> voi
 	var field_w := maxf(next_x - CELL_GAP - x, 1.0)
 	_put(view._year_panel, Vector2(x, y), Vector2(field_w, ROW_H))
 	_put(view._year_label, Vector2.ZERO, Vector2(field_w, ROW_H))
-	y += ROW_H + CELL_GAP
+	y += ROW_H + ROW_GAP
 	_put(view._month_buttons["mprev"], Vector2(inner_x, y), Vector2(arrow_w, ROW_H))
 	_put(view._month_buttons["mnext"], Vector2(inner_x + inner_w - arrow_w, y),
 		Vector2(arrow_w, ROW_H))
@@ -144,7 +157,7 @@ func settle(holder: Control, wide: float, tall: float, narrow_form: bool) -> voi
 	var month_w := maxf(inner_w - 2.0 * (arrow_w + CELL_GAP), 1.0)
 	_put(view._month_panel, Vector2(month_x, y), Vector2(month_w, ROW_H))
 	_put(view._month_label, Vector2.ZERO, Vector2(month_w, ROW_H))
-	y += ROW_H + CELL_GAP
+	y += ROW_H + ROW_GAP
 	var cell_w := maxf((inner_w - CELL_GAP * 6.0) / 7.0, 1.0)
 	for index in range(view._week_labels.size()):
 		var weekday := view._week_labels[index] as Label
@@ -154,9 +167,9 @@ func settle(holder: Control, wide: float, tall: float, narrow_form: bool) -> voi
 	for raw_day in view._days:
 		var row_data: Dictionary = raw_day
 		var at := Vector2(inner_x + float(int(row_data["col"])) * (cell_w + CELL_GAP),
-			y + float(int(row_data["row"])) * (ROW_H + CELL_GAP))
+			y + float(int(row_data["row"])) * (ROW_H + ROW_GAP))
 		_put(row_data["node"] as Control, at, Vector2(cell_w, ROW_H))
-	y += float(GRID_ROWS) * ROW_H + float(GRID_ROWS - 1) * CELL_GAP + CELL_GAP
+	y += float(GRID_ROWS) * ROW_H + float(GRID_ROWS) * ROW_GAP
 	var done_w: float = inner_w if control_w < 440.0 else 140.0
 	var done_x: float = inner_x if wide < 440.0 else inner_x + inner_w - done_w
 	_put(view._done, Vector2(done_x, y), Vector2(done_w, ROW_H))

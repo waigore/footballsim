@@ -41,6 +41,10 @@ func _paint() -> void:
 	var edge: float = 0.45 if chosen else (0.16 if hover else 0.07)
 	box.border_color = Color(gold.r, gold.g, gold.b, edge)
 	box.set_border_width_all(1)
+	box.content_margin_left = ChromeRhythm.INSET_X
+	box.content_margin_right = ChromeRhythm.INSET_X
+	box.content_margin_top = ChromeRhythm.INSET_Y
+	box.content_margin_bottom = ChromeRhythm.INSET_Y
 	add_theme_stylebox_override("normal", box)
 	add_theme_stylebox_override("hover", box)
 	add_theme_stylebox_override("pressed", box)
@@ -50,3 +54,8 @@ func _paint() -> void:
 	add_theme_color_override("font_hover_color", ink)
 	add_theme_color_override("font_pressed_color", ink)
 	UiTypography.apply(self, ROLE)
+	clip_text = true
+	text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var min_h: float = ChromeRhythm.pitch(HEIGHT, UiTypography.font(ROLE), ROLE,
+		ChromeRhythm.INSET_Y * 2.0)
+	custom_minimum_size = Vector2(0.0, min_h)
