@@ -62,7 +62,7 @@ func _build() -> void:
 	_news_title = LeafText.label("NewsTitle", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_news_title.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_news_title)
-	for i in range(PreMatchGeometry.NEWS_LINES):
+	for i in range(PreMatchGeometry.NEWS_LINES_MAX):
 		var line := LeafText.label("NewsLine%d" % i, 11, HORIZONTAL_ALIGNMENT_LEFT, false)
 		line.add_theme_color_override("font_color", UiTheme.color(&"text"))
 		add_child(line)
@@ -85,7 +85,7 @@ func layout(vp: Vector2) -> Dictionary:
 	var items: Array = (sheet.view.get("narrative", {}) as Dictionary).get("subplots", [])
 	var plan_h: float = PreMatchSubplots.height(vp, bool(sheet.touch), items)
 	_geo = PreMatchGeometry.geometry(vp, bool(sheet.touch), _offers_skip(), plan_h,
-		str((sheet.view.get("news", {}) as Dictionary).get("title", "")))
+		str((sheet.view.get("news", {}) as Dictionary).get("title", "")), _news_body())
 	_backdrop.position = Vector2.ZERO
 	_backdrop.size = vp
 	_place_header(vp)
@@ -247,9 +247,8 @@ func _place_news(geo: Dictionary) -> void:
 			+ PreMatchGeometry.NEWS_TITLE_GAP
 	var line_room := maxf(rect.end.x - body_x - PreMatchGeometry.NEWS_PAD_X, 0.0)
 	var line_step := PreMatchGeometry.news_line_box()
-	var lines := PreMatchGeometry.wrap_text(_news_body(), line_room,
-		PreMatchGeometry.NEWS_LINES, line_px)
-	for i in range(PreMatchGeometry.NEWS_LINES):
+	var lines := PreMatchGeometry.news_lines(rect.size.x, title, _news_body())
+	for i in range(PreMatchGeometry.NEWS_LINES_MAX):
 		var line := _news_lines[i] as Label
 		line.visible = i < lines.size()
 		if line.visible:
