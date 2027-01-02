@@ -236,6 +236,77 @@ func test_full_only_bootstrap_and_tick_readers_skip_fast_leagues() -> void:
 	assert_false((report["openings"] as Array).has("CH"), "opening friendlies kept the fast league")
 
 
+func test_full_only_market_and_job_loops_skip_fast_leagues() -> void:
+	var season = fx.restore("full_only_loops")
+	assert_not_null(season, "the full-only loop save did not restore")
+	var save = season.save
+	assert_true(save.is_fast("CH"), "CH did not start Fast")
+	var pl_clubs: Array = fx.club_ids_of("PL")
+	var ch_clubs: Array = fx.club_ids_of("CH")
+	var pl_club := str(pl_clubs[0])
+	var ch_club := str(ch_clubs[0])
+	MarketTick.invalidate()
+	var tick_clubs: Array = MarketTick.clubs()
+	assert_true(tick_clubs.has(pl_club), "MarketTick.clubs dropped a Full club")
+	for raw in ch_clubs:
+		assert_false(tick_clubs.has(str(raw)), "MarketTick.clubs kept a Fast club")
+	var date := str(save.current_date())
+	var ch_finance := JSON.stringify(fx.finance_row(ch_club))
+	var ch_ledger: int = fx.count(
+		"SELECT COUNT(*) AS n FROM club_ledger WHERE club_id = ?;", [ch_club])
+	var pl_ledger: int = fx.count(
+		"SELECT COUNT(*) AS n FROM club_ledger WHERE club_id = ?;", [pl_club])
+	MarketFinanceFlows.month(date)
+	assert_eq(JSON.stringify(fx.finance_row(ch_club)), ch_finance,
+		"the month tick touched a Fast club's finance")
+	assert_eq(fx.count("SELECT COUNT(*) AS n FROM club_ledger WHERE club_id = ?;", [ch_club]),
+		ch_ledger, "the month tick posted a ledger line for a Fast club")
+	assert_gt(fx.count("SELECT COUNT(*) AS n FROM club_ledger WHERE club_id = ?;", [pl_club]),
+		pl_ledger, "the month tick skipped a Full club")
+	fx.finish_competition(season, "PL")
+	fx.finish_competition(season, "CH")
+	var tick_day := str(PLDatabase.row(
+		"SELECT MAX(kickoff) AS d FROM league_fixture WHERE status = 'played';").get("d", ""))
+	assert_ne(tick_day, "", "the finished fixtures carry no kickoff")
+	MarketFinanceFlows.tick_gates(save, tick_day)
+	assert_gt(fx.count("SELECT COUNT(*) AS n FROM club_ledger WHERE kind = 'gate' "
+		+ "AND club_id IN (SELECT id FROM club WHERE competition_id = 'PL');"), 0,
+		"the gate tick skipped a Full league")
+	assert_eq(fx.count("SELECT COUNT(*) AS n FROM club_ledger WHERE kind = 'gate' "
+		+ "AND club_id IN (SELECT id FROM club WHERE competition_id = 'CH');"), 0,
+		"the gate tick posted for a Fast league")
+	MarketFinanceFlows.season_end(save, save.season_index())
+	assert_gt(fx.count("SELECT COUNT(*) AS n FROM club_ledger WHERE kind = 'prize' "
+		+ "AND club_id IN (SELECT id FROM club WHERE competition_id = 'PL');"), 0,
+		"the prize tick skipped a Full league")
+	assert_eq(fx.count("SELECT COUNT(*) AS n FROM club_ledger WHERE kind = 'prize' "
+		+ "AND club_id IN (SELECT id FROM club WHERE competition_id = 'CH');"), 0,
+		"the prize tick paid a Fast league")
+	var roll_day: String = fx.add_days(date, 1)
+	var ch_before_roll := JSON.stringify(fx.finance_row(ch_club))
+	MarketFinanceFlows.roll(save, roll_day)
+	assert_eq(JSON.stringify(fx.finance_row(ch_club)), ch_before_roll,
+		"the finance roll touched a Fast club")
+	assert_eq(str(fx.finance_row(pl_club).get("updated_on", "")), roll_day,
+		"the finance roll skipped a Full club")
+	for club_id in [pl_club, ch_club]:
+		PLDatabase.execute(
+			"UPDATE club_seat SET state = 'vacant', manager_id = '', caretaker_id = '', "
+			+ "vacant_since = ?, appointed_on = ?, desperation = 0 WHERE club_id = ?;",
+			[date, date, club_id])
+	var vacant: Array = JobSeat.all_vacant()
+	var vacant_ids: Array = []
+	for raw in vacant:
+		vacant_ids.append(str((raw as Dictionary).get("club_id", "")))
+	assert_true(vacant_ids.has(pl_club), "JobSeat.all_vacant dropped a Full club")
+	assert_false(vacant_ids.has(ch_club), "JobSeat.all_vacant kept a Fast club")
+	JobTick.advance(save, date, roll_day)
+	assert_eq(JobSeat.desperation(ch_club), 0,
+		"the daily job tick searched a Fast club")
+	assert_true(fx.rows("SELECT club_id FROM job_search WHERE club_id = ?;", [ch_club])
+		.is_empty(), "the daily job tick opened a search for a Fast club")
+
+
 func test_fast_leagues_do_not_activate_cups_or_continental_competitions() -> void:
 	var season = fx.restore("activation")
 	assert_not_null(season, "the activation save did not restore")
