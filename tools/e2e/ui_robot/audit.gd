@@ -1018,6 +1018,8 @@ static func check_typography(screen_id: String, root_control: Control,
 	for c in controls:
 		if not (c is Control) or not _is_text_control(c):
 			continue
+		if c is Label and UiRobotAuditMetrics.is_art_text(c as Label):
+			continue
 		var ctrl: Control = c
 		if _control_text(ctrl).is_empty():
 			continue
