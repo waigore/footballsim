@@ -66,10 +66,15 @@ static func isolations() -> Array:
 
 static func intakes() -> Array:
 	var found: Array = []
-	for row in PLDatabase.rows(
-			"SELECT p.id, p.club_id, p.roster, p.homegrown_club_id, d.player_id AS dev "
-			+ "FROM player p LEFT JOIN player_development d ON d.player_id = p.id "
-			+ "WHERE p.id LIKE 'Y%-%';"):
+	var has_full := LeagueSaveSchema.columns("player").has("full_name")
+	var extra := "p.full_name, " if has_full else ""
+	var select := "SELECT p.id, p.club_id, p.roster, p.homegrown_club_id, p.name, " \
+		+ "p.nationality, " + extra \
+		+ "d.player_id AS dev FROM player p " \
+		+ "LEFT JOIN player_development d ON d.player_id = p.id " \
+		+ "WHERE p.id LIKE 'Y%-%';"
+	var managers := {}
+	for row in PLDatabase.rows(select):
 		var id := str(row.get("id", ""))
 		if str(row.get("roster", "")) != "academy":
 			continue
@@ -84,12 +89,41 @@ static func intakes() -> Array:
 				[id]).is_empty():
 			found.append(DevelopmentConstraints.breach(DevelopmentConstraints.ID_INTAKE,
 				"%s took a senior registration" % id))
+		if has_full:
+			found.append_array(_intake_name_problems(row, managers))
 	var samples := int(PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM player WHERE roster = 'academy' "
 		+ "AND id NOT LIKE 'Y%-%';").get("n", 0))
 	if samples > 0:
 		found.append(DevelopmentConstraints.breach(DevelopmentConstraints.ID_INTAKE,
 			"%d academy rows did not come from intake" % samples))
+	return found
+
+
+static func _intake_name_problems(row: Dictionary, managers: Dictionary) -> Array:
+	var found: Array = []
+	var id := str(row.get("id", ""))
+	var club_id := str(row.get("club_id", ""))
+	var player_name := str(row.get("name", ""))
+	var full_name := str(row.get("full_name", ""))
+	var nationality := str(row.get("nationality", ""))
+	if player_name == "" or player_name.length() > PlayerNameRules.NAME_CAP:
+		found.append(DevelopmentConstraints.breach(DevelopmentConstraints.ID_INTAKE,
+			"%s carries no valid display name" % id))
+	if full_name == "" or full_name.length() > PlayerNameRules.FULL_CAP \
+			or full_name == player_name:
+		found.append(DevelopmentConstraints.breach(DevelopmentConstraints.ID_INTAKE,
+			"%s carries no valid full name" % id))
+	if not PlayerNameGen.pair_valid_for_pool(player_name, full_name, nationality):
+		found.append(DevelopmentConstraints.breach(DevelopmentConstraints.ID_INTAKE,
+			"%s name pair does not fit its nationality pool" % id))
+	if not managers.has(club_id):
+		managers[club_id] = JobPeople.club_names(club_id)
+	var manager_names: Array = managers[club_id]
+	if JobPeople.clashes(player_name, manager_names) \
+			or JobPeople.clashes(full_name, manager_names):
+		found.append(DevelopmentConstraints.breach(DevelopmentConstraints.ID_INTAKE,
+			"%s clashes with his club manager's name" % id))
 	return found
 
 
