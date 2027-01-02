@@ -298,7 +298,8 @@ func test_a_complete_board_offers_the_podium_door() -> void:
 
 func _hub_view(tab: String, extra: Dictionary = {}) -> Dictionary:
 	var view := {
-		"name": "SEASON ONE", "complete": false, "touch": false, "hub": tab,
+		"name": "SEASON ONE", "complete": false, "touch": false, "hub": "explorer",
+		"hub_kind": tab,
 		"filters": {"league": "", "month": "", "team": "", "stat": "goals"},
 		"hub_families": [
 			{"id": "coefficients", "label": "COEFFICIENTS", "selected": false},

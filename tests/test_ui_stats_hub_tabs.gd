@@ -347,9 +347,9 @@ func test_overview_season_cards_and_view_all_drilldown() -> void:
 	assert_eq(str(filters["scope"]), "country", "VIEW ALL did not copy the overview scope")
 	assert_eq(str(filters["scope_id"]), country_id,
 		"VIEW ALL did not copy the overview scope choice")
-	assert_eq(str(filters["player_family"]), "season", "VIEW ALL did not set the season category")
-	assert_eq(str(filters["player_metric"]), "player.season_goals",
-		"VIEW ALL did not set the matching metric")
+	assert_eq(str(filters["category"]), "season_leaders",
+		"VIEW ALL did not set the season category")
+	assert_eq(str(filters["sub"]), "goals", "VIEW ALL did not set the goals sub-view")
 	assert_eq(str(filters.get("query", "")), "", "VIEW ALL left search text behind")
 	assert_eq(int(filters.get("page", 0)), 1, "VIEW ALL left the page off one")
 	assert_true((filters.get("focus", {}) as Dictionary).is_empty(),
