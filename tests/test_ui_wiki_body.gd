@@ -1207,7 +1207,8 @@ func test_scale_bar_and_drawer_paint_tags_ends_and_controls() -> void:
 	var stack_high := _label_in(stacked, "High")
 	assert_true(stack_low.position.y > stack_track.position.y + stack_track.size.y,
 		"the stacked end labels overlapped their track")
-	assert_almost_eq(stack_high.position.x + stack_high.size.x, 400.0, 0.6,
+	assert_almost_eq(stack_high.position.x + stack_high.size.x,
+		400.0 - ChromeRhythm.ROW_PAD, 0.6,
 		"the stacked high end label lost its right edge")
 	stacked.queue_free()
 	var cue_item := _sample_bar()
@@ -1288,8 +1289,8 @@ func test_scale_bar_blocks_share_tracks_readout_columns_and_cue_slot() -> void:
 			"a low pole did not start at its track")
 		assert_almost_eq(high.position.x + high.size.x, end, 0.6,
 			"a high pole did not end at its track")
-		assert_almost_eq(glyph.position.x + glyph.size.x, 640.0, 0.6,
-			"a glyph did not sit flush right")
+		assert_almost_eq(glyph.position.x + glyph.size.x,
+			640.0 - ChromeRhythm.ROW_PAD, 0.6, "a glyph did not sit flush right")
 		var meta: Variant = row.get("meta", null)
 		if meta is Dictionary and str((meta as Dictionary).get("cue", "")) != "":
 			assert_not_null(cue, "a cued row lost its cue")
@@ -1389,7 +1390,8 @@ func test_opening_a_bar_drawer_keeps_wide_bar_geometry_fixed() -> void:
 	var open_glyph := _label_in(open_row, "Glyph")
 	assert_eq(closed_glyph.text, "▾", "the closed drawer glyph drifted")
 	assert_eq(open_glyph.text, "▴", "the open drawer glyph drifted")
-	assert_almost_eq(open_glyph.position.x + open_glyph.size.x, 640.0, 0.6,
+	assert_almost_eq(open_glyph.position.x + open_glyph.size.x,
+		640.0 - ChromeRhythm.ROW_PAD, 0.6,
 		"the open glyph lost its right edge")
 	closed_row.queue_free()
 	open_row.queue_free()
@@ -1415,10 +1417,11 @@ func test_manager_temperament_block_reserves_no_cue_slot() -> void:
 		assert_null(_label_in(painted, "Cue"), "an uncued block painted a cue")
 		var tag := _label_in(painted, "Tag")
 		var track := painted.get_node("Track") as ColorRect
-		assert_almost_eq(tag.position.x + tag.size.x, 640.0 - glyph_w - 6.0, 0.6,
+		assert_almost_eq(tag.position.x + tag.size.x,
+			640.0 - ChromeRhythm.ROW_PAD - glyph_w - 6.0, 0.6,
 			"the tag did not sit beside the glyph slot")
 		assert_almost_eq(track.position.x + track.size.x + 12.0,
-			640.0 - float(cols["readout_w"]), 0.6,
+			640.0 - ChromeRhythm.ROW_PAD - float(cols["readout_w"]), 0.6,
 			"the uncued block did not keep symmetric track gaps")
 	for node in nodes:
 		node.queue_free()
@@ -1454,15 +1457,19 @@ func test_stacked_scale_bar_drawer_toggle_keeps_the_top_line_fixed() -> void:
 	var closed_glyph := _label_in(closed_row, "Glyph")
 	assert_eq(open_glyph.text, "▴", "the stacked open glyph drifted")
 	assert_eq(closed_glyph.text, "▾", "the stacked closed glyph drifted")
-	assert_almost_eq(open_glyph.position.x + open_glyph.size.x, 400.0, 0.6,
+	assert_almost_eq(open_glyph.position.x + open_glyph.size.x,
+		400.0 - ChromeRhythm.ROW_PAD, 0.6,
 		"the stacked glyph lost its right edge")
-	assert_almost_eq(closed_glyph.position.x + closed_glyph.size.x, 400.0, 0.6,
+	assert_almost_eq(closed_glyph.position.x + closed_glyph.size.x,
+		400.0 - ChromeRhythm.ROW_PAD, 0.6,
 		"the closed stacked glyph lost its right edge")
 	var open_high := _label_in(open_row, "High")
 	var closed_high := _label_in(closed_row, "High")
-	assert_almost_eq(open_high.position.x + open_high.size.x, 400.0, 0.6,
+	assert_almost_eq(open_high.position.x + open_high.size.x,
+		400.0 - ChromeRhythm.ROW_PAD, 0.6,
 		"the stacked high pole lost its right edge")
-	assert_almost_eq(closed_high.position.x + closed_high.size.x, 400.0, 0.6,
+	assert_almost_eq(closed_high.position.x + closed_high.size.x,
+		400.0 - ChromeRhythm.ROW_PAD, 0.6,
 		"the closed stacked high pole lost its right edge")
 	open_row.queue_free()
 	closed_row.queue_free()

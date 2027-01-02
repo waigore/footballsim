@@ -58,7 +58,8 @@ static func note_line() -> float:
 
 static func append_note(rows: Array, block: Dictionary, width: float, y: float) -> float:
 	var text := str(block.get("text", ""))
-	var count := WikiWrap.lines(UiTheme.medium(), text, &"caption", width)
+	var room: float = maxf(width - WikiBodyLayout.NOTE_INSET * 2.0, 1.0)
+	var count := WikiWrap.lines(UiTheme.medium(), text, &"caption", room)
 	var h: float = maxf(WikiBodyLayout.NOTE_H, WikiBodyLayout.NOTE_TOP
 		+ float(count) * note_line() + WikiBodyLayout.NOTE_BOTTOM)
 	rows.append({"k": "note", "rect": Rect2(0.0, y, width, h), "text": text})

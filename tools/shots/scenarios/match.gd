@@ -1924,6 +1924,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			LeagueDoors.go(league.screen, LeagueScreen.MODE_NEWS)
 			league.screen.refresh()
 			await _catalogue_shot("league-news"))
+		var prior_interest: Array = LeagueInterest.ids(season.save)
 		await _maybe("league-news-hub", func() -> void:
 			_ensure_catalogue_news()
 			LeagueNewsDoors.open_hub(league.screen, {})
@@ -1934,6 +1935,9 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			if article > 0:
 				LeagueNewsDoors.press(league.screen, "news:open:%d" % article)
 			await _catalogue_shot("league-news-article"))
+		for cid in LeagueInterest.ids(season.save):
+			if not prior_interest.has(cid):
+				season.set_interest(str(cid), false)
 		await _maybe("league-pulse", func() -> void:
 			league.screen.mode = LeagueScreen.MODE_PULSE
 			_showcase_pressure(league.screen.season)

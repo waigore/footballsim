@@ -28,6 +28,7 @@ const GRID_LINE_GAP := 12.0
 const DOOR_H := 34.0
 const TAP_ROW_H := 49.0
 const NOTE_TOP := 4.0
+const NOTE_INSET := 4.0
 const NOTE_LINE_H := 14.0
 const NOTE_BOTTOM := 6.0
 const KV_LABEL_H := 16.0
@@ -48,7 +49,11 @@ static func grid_head_h() -> float:
 
 static func grid_row_height(compact: bool, touch: bool) -> float:
 	var base: float = TAP_ROW_H if touch else (GRID_COMPACT_ROW if compact else GRID_ROW)
-	return ChromeRhythm.pitch(base, UiTheme.medium(), &"body")
+	var font: Font = UiTypography.font(&"body")
+	var px: int = UiTypography.size(&"body")
+	var line: float = maxf(font.get_height(px),
+		font.get_ascent(px) + font.get_descent(px))
+	return maxf(base, line + (ChromeRhythm.INSET_Y + 1.0) * 2.0)
 
 
 static func grid_rows_top() -> float:

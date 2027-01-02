@@ -64,9 +64,10 @@ static func _section(parent: Control, row: Dictionary, palette: Dictionary) -> v
 
 
 static func _note(parent: Control, row: Dictionary) -> void:
+	var inset: float = WikiBodyLayout.NOTE_INSET
 	WikiText.wrapped(parent, "Label", &"caption", false, UiTheme.color(&"dim"),
-		str(row["text"]), Vector2(0.0, 3.0),
-		Vector2(parent.size.x, maxf(parent.size.y - 3.0, 1.0)))
+		str(row["text"]), Vector2(inset, 3.0),
+		Vector2(maxf(parent.size.x - inset * 2.0, 1.0), maxf(parent.size.y - 3.0, 1.0)))
 
 
 static func _facts(parent: Control, row: Dictionary) -> void:
