@@ -333,6 +333,19 @@ func test_coverage_gate_and_baseline_reconciliation() -> void:
 	assert_eq(rec["new_findings"].size(), 1)
 	assert_eq(rec["stale_baseline"].size(), 1)
 
+	var robot_only := [{"screen_id": "settings", "rule": "clipped_text", "locator": "lbl",
+		"issue": "https://github.com/waigore/footballsim/issues/3015", "tool": "robot"}]
+	var shots_only := [{"screen_id": "settings", "rule": "clipped_text", "locator": "lbl",
+		"issue": "https://github.com/waigore/footballsim/issues/3015", "tool": "shots"}]
+	assert_eq(UiRobotAudit.reconcile_baseline([], robot_only, "robot")["stale_baseline"].size(), 1,
+		"a robot baseline row stopped being stale-checked for the robot")
+	assert_eq(UiRobotAudit.reconcile_baseline([], robot_only, "shots")["stale_baseline"].size(), 0,
+		"a robot-only baseline row failed the shots stale check")
+	assert_eq(UiRobotAudit.reconcile_baseline([], shots_only, "robot")["stale_baseline"].size(), 0,
+		"a shots-only baseline row failed the robot stale check")
+	assert_eq(UiRobotAudit.reconcile_baseline(findings, shots_only, "robot")["new_findings"].size(), 1,
+		"a shots-only baseline row swallowed a robot finding")
+
 
 func test_label_containment_catches_parent_panel_overflow_and_vertical_clip() -> void:
 	var root := Control.new()

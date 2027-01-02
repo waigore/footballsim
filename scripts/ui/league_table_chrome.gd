@@ -19,7 +19,7 @@ static func header_actions(vp: Vector2, touch: bool, has_finals: bool) -> Dictio
 	if nav.size.x > 0.0:
 		guard = maxf(guard, nav.end.x)
 	if touch:
-		var search: Rect2 = LeagueExtra.search_door_rect(vp)
+		var search: Rect2 = LeagueExtra.search_door_rect(vp, false)
 		if search.size.x > 0.0:
 			guard = maxf(guard, search.end.x)
 	guard += ACTION_GAP
