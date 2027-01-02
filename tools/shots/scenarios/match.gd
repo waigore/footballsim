@@ -1325,6 +1325,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 	var _catalogue_ids: Dictionary = {}
 	var _geom_checked := 0
 	var _geom_findings: Array = []
+	var _temp_save := ""
 	var _audit_season: LeagueSeason = null
 	var _headline_day_ready := false
 
@@ -1354,6 +1355,9 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			await _apply_audit_viewport()
 			await _frames(2)
 			await _run_audit_theme()
+			if _temp_save != "":
+				LeagueSaveBoot.discard(_temp_save)
+				_temp_save = ""
 			print("EXIT viewport=%s density=%s window=%s want=%d" % [
 				audit_viewport, str(root.oversampling_override),
 				str(DisplayServer.window_get_size()), want.size()])
@@ -2026,6 +2030,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			LeagueDoors.go(league.screen, LeagueScreen.MODE_NEWS)
 			league.screen.refresh()
 			await _catalogue_shot("league-news"))
+		var prior_interest: Array = LeagueInterest.ids(season.save)
 		await _maybe("league-news-hub", func() -> void:
 			_ensure_catalogue_news()
 			LeagueNewsDoors.open_hub(league.screen, {})
@@ -2036,6 +2041,9 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			if article > 0:
 				LeagueNewsDoors.press(league.screen, "news:open:%d" % article)
 			await _catalogue_shot("league-news-article"))
+		for cid in LeagueInterest.ids(season.save):
+			if not prior_interest.has(cid):
+				season.set_interest(str(cid), false)
 		await _maybe("league-pulse", func() -> void:
 			league.screen.mode = LeagueScreen.MODE_PULSE
 			_showcase_pressure(league.screen.season)
@@ -2106,6 +2114,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		if season == null:
 			print("SKIP afc sheets (no season)")
 			return
+		_temp_save = season.save.path if season.save != null else ""
 		if scene.arena != null:
 			scene.arena.visible = false
 		league.show_season(season)

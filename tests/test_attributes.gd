@@ -1748,10 +1748,12 @@ func test_the_simplified_bars_show_banded_values_and_inline_comparisons() -> voi
 	assert_eq(val.text, str(int(first_row["meta"]["value"])), "the bar value text drifted")
 	assert_true(val.get_theme_color("font_color").is_equal_approx(
 		WikiRowPaint.band_colour(int(first_row["meta"]["value"]))), "the bar value lost its band")
-	assert_eq(val.get_theme_font_size("font_size"), 12, "the bar value size drifted")
+	assert_eq(val.get_theme_font_size("font_size"), UiTypography.size(&"body"),
+		"the bar value size drifted")
 	assert_eq(cmp.text, "vs %d" % int(first_row["meta"]["compared"]),
 		"the bar comparison text drifted")
-	assert_eq(cmp.get_theme_font_size("font_size"), 11, "the bar comparison size drifted")
+	assert_eq(cmp.get_theme_font_size("font_size"), UiTypography.size(&"meta"),
+		"the bar comparison size drifted")
 	assert_true(cmp.get_theme_color("font_color").is_equal_approx(UiTheme.color(&"soft")),
 		"the bar comparison colour drifted")
 	assert_eq(delta.text, AttrView.delta_text(int(first_row["meta"]["delta"])),
@@ -1762,7 +1764,8 @@ func test_the_simplified_bars_show_banded_values_and_inline_comparisons() -> voi
 	assert_not_null(page_cue, "the player bar lost its inline percentile cue")
 	assert_eq(page_cue.text, "· " + str(first_row["meta"].get("cue", "")),
 		"the player bar cue text drifted")
-	assert_eq(page_cue.get_theme_font_size("font_size"), 10, "the bar cue size drifted")
+	assert_eq(page_cue.get_theme_font_size("font_size"), UiTypography.size(&"caption"),
+		"the bar cue size drifted")
 	assert_true(page_cue.get_theme_color("font_color").is_equal_approx(
 		UiTheme.color(&"dim")), "a closed bar cue is not dim")
 	var track := painted.get_node("Track") as ColorRect

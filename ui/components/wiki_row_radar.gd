@@ -115,8 +115,8 @@ static func _axis_labels(parent: Control, labels: Array, values: Array, centre: 
 		var value: float = float(values[i])
 		var rounded := FCRatings.half_up(value)
 		var number := str(rounded)
-		var name_w: float = WikiText.width(font, text, 10)
-		var value_w: float = WikiText.width(font, number, 10)
+		var name_w: float = WikiText.width(font, text, &"caption")
+		var value_w: float = WikiText.width(font, number, &"caption")
 		var total := name_w + 4.0 + value_w
 		var angle: float = -PI * 0.5 + TAU * float(i) / float(axes)
 		var dir := Vector2(cos(angle), sin(angle))
@@ -133,9 +133,9 @@ static func _axis_labels(parent: Control, labels: Array, values: Array, centre: 
 			y = anchor.y
 		x = clampf(x, 8.0, maxf(parent.size.x - 8.0 - total, 8.0))
 		y = clampf(y, 8.0, maxf(parent.size.y - 8.0 - 14.0, 8.0))
-		WikiRowPaint.text(parent, "AxisName%d" % i, 10, true, UiTheme.color(&"soft"),
+		WikiRowPaint.text(parent, "AxisName%d" % i, &"caption", true, UiTheme.color(&"soft"),
 			text, Vector2(x, y + 11.0), name_w + 4.0)
-		WikiRowPaint.text(parent, "AxisValue%d" % i, 10, true,
+		WikiRowPaint.text(parent, "AxisValue%d" % i, &"caption", true,
 			WikiRowPaint.band_colour(rounded), number, Vector2(x + name_w + 4.0, y + 11.0),
 			value_w + 4.0)
 
@@ -144,16 +144,18 @@ static func _legend(parent: Control, row: Dictionary, palette: Dictionary) -> vo
 	var x := 0.0
 	var y := 4.0
 	var swatch := 10.0
+	var line: float = WikiChartLayout.legend_line()
+	var ascent: float = ChromeRhythm.ascent(UiTheme.medium(), &"caption")
 	for raw in row.get("legend", []):
 		var item: Dictionary = raw
 		var id := str(item.get("id", ""))
 		var label := str(item.get("label", ""))
-		var w: float = WikiText.width(UiTheme.bold(), label, 10)
+		var w: float = WikiText.width(UiTheme.bold(), label, &"caption")
 		if x > 0.0 and x + swatch + 4.0 + w > parent.size.x:
 			x = 0.0
-			y += 16.0
+			y += line
 		WikiText.block(parent, "Swatch" + id, _ink(id, palette), Vector2(x, y + 2.0),
 			Vector2(swatch, swatch))
-		WikiRowPaint.text(parent, "Legend" + id, 10, true, UiTheme.color(&"text"), label,
-			Vector2(x + swatch + 4.0, y + 11.0), w + 4.0)
+		WikiRowPaint.text(parent, "Legend" + id, &"caption", true, UiTheme.color(&"text"),
+			label, Vector2(x + swatch + 4.0, y + ascent), w + 4.0)
 		x += swatch + 4.0 + w + 12.0

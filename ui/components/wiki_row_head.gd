@@ -88,9 +88,11 @@ static func _entry(parent: Control, i: int, label: String, x: float, cw: float,
 	var sortable: bool = bool(flags["sortable"])
 	var active: bool = bool(flags["active"])
 	var dir := str(flags["dir"])
-	var touch: bool = bool(row.get("touch", false))
-	var px: int = WikiTableLayout.HEAD_PX
-	var base: float = height * 0.5 + float(px) * 0.36 if touch else 15.0
+	var role: StringName = WikiTableLayout.HEAD_PX
+	var px: int = UiTypography.size(role)
+	var below: bool = active and WikiTableLayout.head_arrow_below(label, cw, dir)
+	var lines: Array = WikiTableLayout.head_baselines(height, below)
+	var base: float = float(lines[0])
 	var room: float = maxf(cw - 8.0, 0.0)
 	if not right and limit < INF:
 		room = minf(room, limit - text_x)
@@ -102,23 +104,22 @@ static func _entry(parent: Control, i: int, label: String, x: float, cw: float,
 	if active:
 		glyph = WikiTableSort.ARROW_UP if dir == WikiTableSort.DIR_ASC \
 			else WikiTableSort.ARROW_DOWN
-	var below: bool = active and WikiTableLayout.head_arrow_below(label, cw, dir)
 	var shown := label
 	if active and not below:
 		shown = "%s %s" % [label, glyph]
 	var text_ink: Color = UiTheme.color(&"gold") if active else ink
 	if right:
-		WikiRowPaint.text_right(parent, "Col%d" % i, px, true, text_ink, shown, text_x, base)
+		WikiRowPaint.text_right(parent, "Col%d" % i, role, true, text_ink, shown, text_x, base)
 	else:
-		WikiRowPaint.text(parent, "Col%d" % i, px, true, text_ink, shown,
+		WikiRowPaint.text(parent, "Col%d" % i, role, true, text_ink, shown,
 			Vector2(text_x, base), room)
 	if active and below:
-		var arrow_y: float = base + float(px) + 2.0
+		var arrow_y: float = float(lines[1])
 		if right:
-			WikiRowPaint.text_right(parent, "Sort%d" % i, px, true,
+			WikiRowPaint.text_right(parent, "Sort%d" % i, role, true,
 				UiTheme.color(&"gold"), glyph, text_x, arrow_y)
 		else:
-			WikiRowPaint.text(parent, "Sort%d" % i, px, true,
+			WikiRowPaint.text(parent, "Sort%d" % i, role, true,
 				UiTheme.color(&"gold"), glyph, Vector2(text_x, arrow_y), room)
 	if not sortable:
 		return

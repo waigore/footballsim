@@ -161,10 +161,10 @@ func test_a_key_value_pair_stacks_without_touching_inside_its_row() -> void:
 			"value %d left the shared baseline" % i)
 	var big: Label = row.get_node("Val0")
 	var small: Label = row.get_node("Val1")
-	assert_almost_eq(big.position.y + big.size.y, 36.8, 0.01,
-		"the 17px value label did not end at 36.8")
-	assert_almost_eq(small.position.y + small.size.y, 35.2, 0.01,
-		"the 13px value label did not end at 35.2")
+	assert_almost_eq(big.size.y, WikiText.line_box(big), 0.01,
+		"the 17px value label lost its font line box")
+	assert_almost_eq(small.size.y, WikiText.line_box(small), 0.01,
+		"the 13px value label lost its font line box")
 	row.queue_free()
 
 
@@ -189,10 +189,10 @@ func test_the_kv_painter_measures_big_and_small_values_inside_their_line() -> vo
 			"the kv values do not share baseline 30")
 		assert_lte(val.position.y + val.size.y, line_h + 0.01,
 			"a kv value runs out of its 48-unit line")
-	assert_almost_eq(val0.position.y + val0.size.y, 36.8, 0.01,
-		"the 17px value label did not end at 36.8")
-	assert_almost_eq(val1.position.y + val1.size.y, 35.2, 0.01,
-		"the 13px value label did not end at 35.2")
+	assert_almost_eq(val0.size.y, WikiText.line_box(val0), 0.01,
+		"the 17px value label lost its font line box")
+	assert_almost_eq(val1.size.y, WikiText.line_box(val1), 0.01,
+		"the 13px value label lost its font line box")
 	row.queue_free()
 
 

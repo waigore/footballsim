@@ -21,12 +21,12 @@ func build(parent: Node, node_name: String) -> void:
 	tag.name = "Tag"
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	skin.add_child(tag)
-	tag_label = WikiText.label(tag, "Tag", 9, true, UiTheme.color(&"soft"))
+	tag_label = WikiText.label(tag, "Tag", &"label", true, UiTheme.color(&"soft"))
 	tag_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tag_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	name = WikiText.label(skin, "Name", 12, true, UiTheme.color(&"text"))
+	name = WikiText.label(skin, "Name", &"body", true, UiTheme.color(&"text"))
 	name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	caption = WikiText.label(skin, "Caption", 10, false, UiTheme.color(&"dim"))
+	caption = WikiText.label(skin, "Caption", &"caption", false, UiTheme.color(&"dim"))
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
@@ -63,20 +63,16 @@ func show(hit: Dictionary, rect: Rect2, marked: bool, hot: bool, gold: bool,
 	tag_label.text = str(SearchOverlaySkin.TYPE_TAGS.get(kind, "?"))
 	tag_label.add_theme_color_override("font_color", ink)
 	var text_x: float = 10.0 + tag_w + 10.0
-	var name_px: int = ChromeDensity.read_size(12)
-	var cap_px: int = ChromeDensity.read_size(10)
-	name.add_theme_font_size_override("font_size", name_px)
-	caption.add_theme_font_size_override("font_size", cap_px)
 	var cap_text := str(hit.get("caption", ""))
-	var cap_w: float = minf(WikiText.width(caption.get_theme_font("font"), cap_text, 10),
-		108.0)
+	var cap_w: float = minf(WikiText.width(caption.get_theme_font("font"), cap_text,
+		&"caption"), 108.0)
 	var name_room: float = maxf(rect.size.x - text_x - cap_w - 12.0, 30.0)
 	name.visible = true
 	name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name.position = Vector2(text_x, 0.0)
 	name.size = Vector2(name_room, rect.size.y)
 	name.text = WikiChrome.fit(name.get_theme_font("font"), str(hit.get("label", "")),
-		12, name_room)
+		&"body", name_room)
 	name.add_theme_color_override("font_color",
 		UiTheme.color(&"gold") if gold else UiTheme.color(&"text"))
 	caption.visible = cap_text != ""

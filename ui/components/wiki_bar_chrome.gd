@@ -17,8 +17,9 @@ static func _plain(parent: Control, row: Dictionary, palette: Dictionary) -> voi
 	var value := clampf(float(row.get("value", 0.0)), 0.0, 1.0)
 	var bar_x: float = minf(WikiBarLayout.PLAIN_BAR_MAX, width * WikiBarLayout.PLAIN_BAR_SHARE)
 	var label_room: float = maxf(bar_x - WikiBarLayout.PLAIN_LABEL_GAP, 1.0)
-	WikiRowPaint.text(parent, "Label", 10, true, UiTheme.color(&"dim"), str(row["label"]),
-		Vector2(0.0, 16.0), label_room)
+	var baseline: float = WikiBarLayout.plain_baseline(parent.size.y)
+	WikiRowPaint.text(parent, "Label", &"body", true, UiTheme.color(&"dim"), str(row["label"]),
+		Vector2(ChromeRhythm.ROW_PAD, baseline), label_room)
 	var fill_color: Color = palette.get("bar", WikiRowPaint.fill()) \
 		if bool(palette.get("themed", false)) else WikiRowPaint.fill()
 	var meta_raw: Variant = row.get("meta", null)
@@ -32,8 +33,8 @@ static func _plain(parent: Control, row: Dictionary, palette: Dictionary) -> voi
 		return
 	var bar_w: float = maxf(width - bar_x - WikiBarLayout.LEGACY_RIGHT, 1.0)
 	_bars(parent, fill_color, bar_x, bar_w, value)
-	WikiRowPaint.text_right(parent, "Value", 12, true, UiTheme.color(&"text"),
-		str(int(round(value * 100.0))), bar_x + bar_w + 8.0, 16.0)
+	WikiRowPaint.text_right(parent, "Value", &"body", true, UiTheme.color(&"text"),
+		str(int(round(value * 100.0))), bar_x + bar_w + 8.0, baseline)
 
 
 static func _plain_cols(parent: Control, row: Dictionary, cols: Dictionary,
@@ -41,13 +42,14 @@ static func _plain_cols(parent: Control, row: Dictionary, cols: Dictionary,
 	var width: float = parent.size.x
 	var value := clampf(float(row.get("value", 0.0)), 0.0, 1.0)
 	var right_w: float = float(cols.get("right_w", 0.0))
-	var track_end: float = maxf(width - right_w - WikiBarLayout.PLAIN_TRACK_GAP, bar_x + 1.0)
+	var right_edge: float = maxf(width - ChromeRhythm.ROW_PAD, 1.0)
+	var track_end: float = maxf(right_edge - right_w - WikiBarLayout.PLAIN_TRACK_GAP, bar_x + 1.0)
 	_bars(parent, fill_color, bar_x, maxf(track_end - bar_x, 1.0), value)
 	var meta_raw: Variant = row.get("meta", null)
 	var meta: Dictionary = meta_raw if meta_raw is Dictionary else {}
 	var widths: Dictionary = cols.get("widths", {})
 	var present: Array = cols.get("present", [])
-	var x := width - right_w
+	var x := right_edge - right_w
 	for raw_kind in present:
 		var kind := str(raw_kind)
 		var cw := float(widths.get(kind, 0.0))
@@ -57,29 +59,30 @@ static func _plain_cols(parent: Control, row: Dictionary, cols: Dictionary,
 
 static func _plain_column(parent: Control, meta: Dictionary, kind: String,
 		x: float, cw: float, value: float) -> void:
+	var baseline: float = WikiBarLayout.plain_baseline(parent.size.y)
 	if kind == "val":
 		var val_text: String = str(int(round(value * 100.0)))
 		var val_ink: Color = UiTheme.color(&"text")
 		if not meta.is_empty() and meta.has("value"):
 			val_text = str(int(meta.get("value", 0)))
 			val_ink = WikiRowPaint.band_colour(int(meta.get("value", 0)))
-		WikiRowPaint.text(parent, "Val", 12, true, val_ink, val_text,
-			Vector2(x, 16.0), maxf(cw, 1.0))
+		WikiRowPaint.text(parent, "Val", &"body", true, val_ink, val_text,
+			Vector2(x, baseline), maxf(cw, 1.0))
 		return
 	if meta.is_empty():
 		return
 	if kind == "cmp":
 		if not meta.has("compared"):
 			return
-		WikiRowPaint.text(parent, "Cmp", 11, false, UiTheme.color(&"soft"),
-			"vs %d" % int(meta.get("compared", 0)), Vector2(x, 16.0), maxf(cw, 1.0))
+		WikiRowPaint.text(parent, "Cmp", &"meta", false, UiTheme.color(&"soft"),
+			"vs %d" % int(meta.get("compared", 0)), Vector2(x, baseline), maxf(cw, 1.0))
 		return
 	if kind == "delta":
 		if not meta.has("compared"):
 			return
 		var delta := int(meta.get("delta", 0))
-		WikiRowPaint.text_right(parent, "Delta", 11, true, WikiRowPaint.delta_colour(delta),
-			AttrView.delta_text(delta), x + cw, 16.0)
+		WikiRowPaint.text_right(parent, "Delta", &"meta", true, WikiRowPaint.delta_colour(delta),
+			AttrView.delta_text(delta), x + cw, baseline)
 		return
 	if kind == "cue":
 		var cue := WikiBarLayout.cue_display(meta)
@@ -88,14 +91,15 @@ static func _plain_column(parent: Control, meta: Dictionary, kind: String,
 		var ink: Color = UiTheme.color(&"gold") if bool(meta.get("cue_open", false)) \
 			else UiTheme.color(&"dim")
 		WikiRowPaint.text(parent, "Cue", WikiBarLayout.CUE_PX, true, ink, cue,
-			Vector2(x, 16.0), maxf(cw, 1.0))
+			Vector2(x, baseline), maxf(cw, 1.0))
 
 
 static func _bars(parent: Control, fill_color: Color, x: float, w: float,
 		value: float) -> void:
-	WikiText.block(parent, "Track", Color(1, 1, 1, 0.07), Vector2(x, 8.0),
+	var y: float = WikiBarLayout.plain_track_y(parent.size.y)
+	WikiText.block(parent, "Track", Color(1, 1, 1, 0.07), Vector2(x, y),
 		Vector2(w, WikiBarLayout.TRACK_H))
-	WikiText.block(parent, "Fill", fill_color, Vector2(x, 8.0),
+	WikiText.block(parent, "Fill", fill_color, Vector2(x, y),
 		Vector2(w * value, WikiBarLayout.TRACK_H))
 
 
@@ -118,37 +122,44 @@ static func _glyph_w(row: Dictionary) -> float:
 static func _wide(parent: Control, row: Dictionary, palette: Dictionary) -> void:
 	var width: float = parent.size.x
 	var cols := _cols(row)
+	var baselines: Array = WikiBarLayout.wide_baselines(parent.size.y)
+	var first: float = float(baselines[0])
+	var second: float = float(baselines[1])
 	var label_w: float = minf(WikiBarLayout.LABEL_MAX, width * WikiBarLayout.LABEL_SHARE)
-	var label := WikiChrome.fit(UiTheme.bold(), str(row.get("label", "")), 10, label_w)
-	WikiRowPaint.text(parent, "Label", 10, true, UiTheme.color(&"dim"), label,
-		Vector2(0.0, 16.0), label_w)
+	var label_room: float = maxf(label_w - ChromeRhythm.ROW_PAD, 1.0)
+	var label := WikiChrome.fit(UiTheme.bold(), str(row.get("label", "")), &"body", label_room)
+	WikiRowPaint.text(parent, "Label", &"body", true, UiTheme.color(&"dim"), label,
+		Vector2(ChromeRhythm.ROW_PAD, first), label_room)
 	var readout_w: float = float(cols.get("readout_w", 0.0))
 	var track_x: float = label_w + WikiBarLayout.TRACK_OFFSET
-	var track_end: float = maxf(width - readout_w - WikiBarLayout.TRACK_GAP, track_x + 1.0)
-	_track(parent, row, palette, track_x, 8.0, track_end - track_x)
+	var track_end: float = maxf(width - ChromeRhythm.ROW_PAD - readout_w \
+		- WikiBarLayout.TRACK_GAP, track_x + 1.0)
+	_track(parent, row, palette, track_x, WikiBarLayout.wide_track_y(parent.size.y),
+		track_end - track_x)
 	var half: float = maxf((track_end - track_x) * 0.5 - WikiBarLayout.POLE_GAP, 1.0)
-	var low := WikiChrome.fit(UiTheme.medium(), str(row.get("low", "")), 10, half)
-	WikiRowPaint.text(parent, "Low", 10, false, UiTheme.color(&"dim"), low,
-		Vector2(track_x, 26.0), half)
-	var high := WikiChrome.fit(UiTheme.medium(), str(row.get("high", "")), 10, half)
-	WikiRowPaint.text_right(parent, "High", 10, false, UiTheme.color(&"dim"), high,
-		track_end, 26.0)
-	_wide_readout(parent, row, palette, width, cols)
+	var low := WikiChrome.fit(UiTheme.medium(), str(row.get("low", "")), &"caption", half)
+	WikiRowPaint.text(parent, "Low", &"caption", false, UiTheme.color(&"dim"), low,
+		Vector2(track_x, second), half)
+	var high := WikiChrome.fit(UiTheme.medium(), str(row.get("high", "")), &"caption", half)
+	WikiRowPaint.text_right(parent, "High", &"caption", false, UiTheme.color(&"dim"), high,
+		track_end, second)
+	_wide_readout(parent, row, palette, width, cols, first)
 
 
 static func _wide_readout(parent: Control, row: Dictionary, palette: Dictionary,
-		width: float, cols: Dictionary) -> void:
+		width: float, cols: Dictionary, baseline: float) -> void:
 	var open := bool(row.get("open", false))
 	var themed := bool(palette.get("themed", false))
 	var open_ink: Color = palette.get("active", UiTheme.color(&"gold")) if themed \
 		else UiTheme.color(&"gold")
 	var glyph_w: float = float(cols.get("glyph_w", 0.0))
 	var cue_w: float = float(cols.get("cue_w", 0.0))
+	var edge: float = maxf(width - ChromeRhythm.ROW_PAD, 1.0)
 	WikiRowPaint.text_right(parent, "Glyph", WikiBarLayout.GLYPH_PX, true,
-		open_ink if open else UiTheme.color(&"dim"), "▴" if open else "▾", width, 16.0)
-	var cue_left: float = width - glyph_w - WikiBarLayout.READOUT_GAP - cue_w
+		open_ink if open else UiTheme.color(&"dim"), "▴" if open else "▾", edge, baseline)
+	var cue_left: float = edge - glyph_w - WikiBarLayout.READOUT_GAP - cue_w
 	var tag_right: float = cue_left - WikiBarLayout.READOUT_GAP \
-		if cue_w > 0.0 else width - glyph_w - WikiBarLayout.READOUT_GAP
+		if cue_w > 0.0 else edge - glyph_w - WikiBarLayout.READOUT_GAP
 	var meta_raw: Variant = row.get("meta", null)
 	var cue := WikiBarLayout.cue_display(meta_raw)
 	if cue != "" and cue_w > 0.0:
@@ -156,37 +167,41 @@ static func _wide_readout(parent: Control, row: Dictionary, palette: Dictionary,
 			and bool((meta_raw as Dictionary).get("cue_open", false))
 		WikiRowPaint.text(parent, "Cue", WikiBarLayout.CUE_PX, true,
 			UiTheme.color(&"gold") if cue_open else UiTheme.color(&"dim"),
-			cue, Vector2(cue_left, 16.0), maxf(cue_w, 1.0))
+			cue, Vector2(cue_left, baseline), maxf(cue_w, 1.0))
 	WikiRowPaint.text_right(parent, "Tag", WikiBarLayout.TAG_PX, true,
-		UiTheme.color(&"text"), WikiBarLayout.tag_text(row), tag_right, 16.0)
+		UiTheme.color(&"text"), WikiBarLayout.tag_text(row), tag_right, baseline)
 
 
 static func _stack(parent: Control, row: Dictionary, palette: Dictionary) -> void:
 	var width: float = parent.size.x
-	var readout_left := _stack_readout(parent, row, palette, width)
-	var label_room: float = maxf(readout_left - 8.0, 20.0)
-	var label := WikiChrome.fit(UiTheme.bold(), str(row.get("label", "")), 10, label_room)
-	WikiRowPaint.text(parent, "Label", 10, true, UiTheme.color(&"dim"), label,
-		Vector2(0.0, 16.0), label_room)
-	_track(parent, row, palette, 0.0, 22.0, width)
+	var geometry: Dictionary = WikiBarLayout.stack_geometry(parent.size.y)
+	var first: float = float(geometry["first"])
+	var second: float = float(geometry["second"])
+	var readout_left := _stack_readout(parent, row, palette, width, first)
+	var label_room: float = maxf(readout_left - ChromeRhythm.ROW_PAD - 8.0, 20.0)
+	var label := WikiChrome.fit(UiTheme.bold(), str(row.get("label", "")), &"body", label_room)
+	WikiRowPaint.text(parent, "Label", &"body", true, UiTheme.color(&"dim"), label,
+		Vector2(ChromeRhythm.ROW_PAD, first), label_room)
+	_track(parent, row, palette, 0.0, float(geometry["track_y"]), width)
 	var half: float = maxf(width * 0.5 - WikiBarLayout.POLE_GAP, 1.0)
-	var low := WikiChrome.fit(UiTheme.medium(), str(row.get("low", "")), 10, half)
-	WikiRowPaint.text(parent, "Low", 10, false, UiTheme.color(&"dim"), low,
-		Vector2(0.0, 40.0), half)
-	var high := WikiChrome.fit(UiTheme.medium(), str(row.get("high", "")), 10, half)
-	WikiRowPaint.text_right(parent, "High", 10, false, UiTheme.color(&"dim"), high,
-		width, 40.0)
+	var low := WikiChrome.fit(UiTheme.medium(), str(row.get("low", "")), &"caption", half)
+	WikiRowPaint.text(parent, "Low", &"caption", false, UiTheme.color(&"dim"), low,
+		Vector2(ChromeRhythm.ROW_PAD, second), half)
+	var high := WikiChrome.fit(UiTheme.medium(), str(row.get("high", "")), &"caption", half)
+	WikiRowPaint.text_right(parent, "High", &"caption", false, UiTheme.color(&"dim"), high,
+		maxf(width - ChromeRhythm.ROW_PAD, 1.0), second)
 
 
 static func _stack_readout(parent: Control, row: Dictionary, palette: Dictionary,
-		width: float) -> float:
+		width: float, baseline: float) -> float:
 	var open := bool(row.get("open", false))
 	var themed := bool(palette.get("themed", false))
 	var open_ink: Color = palette.get("active", UiTheme.color(&"gold")) if themed \
 		else UiTheme.color(&"gold")
+	var edge: float = maxf(width - ChromeRhythm.ROW_PAD, 1.0)
 	WikiRowPaint.text_right(parent, "Glyph", WikiBarLayout.GLYPH_PX, true,
-		open_ink if open else UiTheme.color(&"dim"), "▴" if open else "▾", width, 16.0)
-	var right: float = width - _glyph_w(row) - WikiBarLayout.READOUT_GAP
+		open_ink if open else UiTheme.color(&"dim"), "▴" if open else "▾", edge, baseline)
+	var right: float = edge - _glyph_w(row) - WikiBarLayout.READOUT_GAP
 	var meta_raw: Variant = row.get("meta", null)
 	var cue := WikiBarLayout.cue_display(meta_raw)
 	if cue != "":
@@ -195,11 +210,11 @@ static func _stack_readout(parent: Control, row: Dictionary, palette: Dictionary
 		var cue_w := WikiBarLayout.text_width(UiTheme.bold(), cue, WikiBarLayout.CUE_PX)
 		WikiRowPaint.text_right(parent, "Cue", WikiBarLayout.CUE_PX, true,
 			UiTheme.color(&"gold") if cue_open else UiTheme.color(&"dim"),
-			cue, right, 16.0)
+			cue, right, baseline)
 		right -= cue_w + WikiBarLayout.READOUT_GAP
 	var tag := WikiBarLayout.tag_text(row)
 	WikiRowPaint.text_right(parent, "Tag", WikiBarLayout.STACK_TAG_PX, true,
-		UiTheme.color(&"text"), tag, right, 16.0)
+		UiTheme.color(&"text"), tag, right, baseline)
 	return right - WikiBarLayout.text_width(UiTheme.bold(), tag, WikiBarLayout.STACK_TAG_PX)
 
 
@@ -232,7 +247,7 @@ static func drawer(parent: Control, row: Dictionary, palette: Dictionary) -> voi
 		WikiBarLayout.HEADER_PX, header_room)
 	WikiText.wrapped(parent, "Header", WikiBarLayout.HEADER_PX, true, UiTheme.color(&"text"),
 		header_text, Vector2(left, WikiBarLayout.DRAWER_PAD_Y),
-		Vector2(header_room, float(header_lines) * WikiBarLayout.HEADER_LINE))
+		Vector2(header_room, float(header_lines) * WikiBarLayout.header_line()))
 	var detail_top: float = WikiBarLayout.DRAWER_PAD_Y + header_h + WikiBarLayout.DRAWER_GAP
 	var detail_room: float = maxf(parent.size.x - left - WikiBarLayout.DRAWER_PAD_X, 20.0)
 	var detail_text := str(row.get("detail", ""))
@@ -240,10 +255,10 @@ static func drawer(parent: Control, row: Dictionary, palette: Dictionary) -> voi
 		WikiBarLayout.DETAIL_PX, detail_room)
 	WikiText.wrapped(parent, "Detail", WikiBarLayout.DETAIL_PX, false,
 		UiTheme.color(&"soft"), detail_text, Vector2(left, detail_top),
-		Vector2(detail_room, maxf(detail_h, float(detail_lines) * WikiBarLayout.DETAIL_LINE)))
+		Vector2(detail_room, maxf(detail_h, float(detail_lines) * WikiBarLayout.detail_line())))
 	WikiText.panel(parent, "CloseBg", WikiRowPaint.chip(0.45), close.position, close.size,
 		6, Color(1.0, 1.0, 1.0, 0.10), 1)
-	var glyph := WikiText.label(parent, "Close", 11, true, UiTheme.color(&"soft"))
+	var glyph := WikiText.label(parent, "Close", &"label", true, UiTheme.color(&"soft"))
 	glyph.text = "✕"
 	glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

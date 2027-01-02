@@ -13,16 +13,16 @@ const DRAWER_ACCENT := 3.0
 const DRAWER_PAD_X := 12.0
 const DRAWER_PAD_Y := 8.0
 const DRAWER_GAP := 6.0
-const HEADER_PX := 11
+const HEADER_PX := &"label"
 const HEADER_LINE := 15.0
-const DETAIL_PX := 10
+const DETAIL_PX := &"caption"
 const DETAIL_LINE := 14.0
 const CLOSE_DESK := 28.0
 const CLOSE_TOUCH := 44.0
-const GLYPH_PX := 11
-const TAG_PX := 12
-const STACK_TAG_PX := 11
-const CUE_PX := 10
+const GLYPH_PX := &"label"
+const TAG_PX := &"label"
+const STACK_TAG_PX := &"label"
+const CUE_PX := &"caption"
 const READOUT_GAP := 6.0
 const TRACK_GAP := 12.0
 const TRACK_OFFSET := 12.0
@@ -33,20 +33,85 @@ const PLAIN_BAR_SHARE := 0.30
 const PLAIN_LABEL_GAP := 8.0
 const PLAIN_TRACK_GAP := 10.0
 const LEGACY_RIGHT := 46.0
+const LINE_AIR := 2.0
+const TRACK_TOP_GAP := 3.0
+const TRACK_BOTTOM_GAP := 2.0
 
 
 static func is_wide(width: float, compact: bool) -> bool:
 	return width >= WIDE_MIN and not compact
 
 
+static func wide_height(touch: bool) -> float:
+	var design: float = SCALE_TOUCH_H if touch else SCALE_H
+	return ChromeRhythm.stack_pitch(design, ChromeRhythm.INSET_Y, UiTheme.medium(),
+		&"body", &"caption", LINE_AIR)
+
+
+static func stack_height() -> float:
+	return maxf(STACK_H, ChromeRhythm.INSET_Y * 2.0
+		+ ChromeRhythm.box_h(UiTheme.medium(), &"body")
+		+ TRACK_TOP_GAP + TRACK_H + TRACK_BOTTOM_GAP
+		+ ChromeRhythm.box_h(UiTheme.medium(), &"caption"))
+
+
 static func bar_height(width: float, compact: bool, touch: bool) -> float:
 	if is_wide(width, compact):
-		return SCALE_TOUCH_H if touch else SCALE_H
-	return STACK_H
+		return wide_height(touch)
+	return stack_height()
 
 
-static func text_width(font: Font, text: String, px: int) -> float:
-	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+static func wide_baselines(height: float) -> Array:
+	return ChromeRhythm.stack_baselines(height, ChromeRhythm.INSET_Y, UiTheme.medium(),
+		&"body", &"caption", LINE_AIR)
+
+
+static func wide_track_y(height: float) -> float:
+	var font: Font = UiTheme.medium()
+	var base: float = float(wide_baselines(height)[0])
+	var box: float = ChromeRhythm.box_h(font, &"body")
+	return base - ChromeRhythm.ascent(font, &"body") + (box - TRACK_H) * 0.5
+
+
+static func stack_geometry(height: float) -> Dictionary:
+	var font: Font = UiTheme.medium()
+	var box_body: float = ChromeRhythm.box_h(font, &"body")
+	var box_cap: float = ChromeRhythm.box_h(font, &"caption")
+	var content: float = box_body + TRACK_TOP_GAP + TRACK_H + TRACK_BOTTOM_GAP + box_cap
+	var top: float = maxf((height - content) * 0.5, ChromeRhythm.INSET_Y)
+	var track_y: float = top + box_body + TRACK_TOP_GAP
+	return {"first": top + ChromeRhythm.ascent(font, &"body"),
+		"second": track_y + TRACK_H + TRACK_BOTTOM_GAP
+			+ ChromeRhythm.ascent(font, &"caption"),
+		"track_y": track_y}
+
+
+static func plain_height(touch: bool) -> float:
+	var base: float = WikiBodyLayout.TAP_ROW_H if touch else WikiBodyLayout.BAR_H
+	return ChromeRhythm.pitch(base, UiTheme.medium(), &"body")
+
+
+static func plain_baseline(height: float) -> float:
+	return ChromeRhythm.row_baseline(height, UiTheme.medium(), &"body")
+
+
+static func plain_track_y(height: float) -> float:
+	var font: Font = UiTheme.medium()
+	return plain_baseline(height) - ChromeRhythm.ascent(font, &"body") \
+		+ (ChromeRhythm.box_h(font, &"body") - TRACK_H) * 0.5
+
+
+static func header_line() -> float:
+	return ChromeRhythm.pitch(HEADER_LINE, UiTheme.bold(), HEADER_PX, 0.0)
+
+
+static func detail_line() -> float:
+	return ChromeRhythm.pitch(DETAIL_LINE, UiTheme.medium(), DETAIL_PX, 0.0)
+
+
+static func text_width(font: Font, text: String, px: Variant) -> float:
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		UiTypography.resolve(px)).x
 
 
 static func glyph_width() -> float:
@@ -59,7 +124,7 @@ static func tag_text(row: Dictionary) -> String:
 		roundi(float(row.get("value", 0.0)) * 100.0)]
 
 
-static func tag_width(row: Dictionary, px: int = TAG_PX) -> float:
+static func tag_width(row: Dictionary, px: Variant = TAG_PX) -> float:
 	return text_width(UiTheme.bold(), tag_text(row), px)
 
 
@@ -132,12 +197,14 @@ static func plain_cols(rows: Array) -> Dictionary:
 		var val_text: String = str(int(round(value * 100.0)))
 		if has_meta and meta.has("value"):
 			val_text = str(int(meta.get("value", 0)))
-		widths["val"] = maxf(widths["val"], text_width(UiTheme.bold(), val_text, 12))
+		widths["val"] = maxf(widths["val"], text_width(UiTheme.bold(), val_text, &"body"))
 		if has_meta and meta.has("compared"):
 			widths["cmp"] = maxf(widths["cmp"],
-				text_width(UiTheme.medium(), "vs %d" % int(meta.get("compared", 0)), 11))
+				text_width(UiTheme.medium(), "vs %d" % int(meta.get("compared", 0)),
+					&"meta"))
 			widths["delta"] = maxf(widths["delta"],
-				text_width(UiTheme.bold(), AttrView.delta_text(int(meta.get("delta", 0))), 11))
+				text_width(UiTheme.bold(), AttrView.delta_text(int(meta.get("delta", 0))),
+					&"meta"))
 		if has_meta:
 			widths["cue"] = maxf(widths["cue"], open_cue_width(meta))
 	if not any_meta:
@@ -202,8 +269,8 @@ static func drawer_metrics(width: float, header: String, detail: String,
 	var detail_room := maxf(width - left - DRAWER_PAD_X, 20.0)
 	var header_lines := WikiWrap.lines(UiTheme.bold(), header, HEADER_PX, header_room)
 	var detail_lines := WikiWrap.lines(UiTheme.medium(), detail, DETAIL_PX, detail_room)
-	var header_h: float = maxf(float(header_lines) * HEADER_LINE, close_size)
-	var detail_h := float(detail_lines) * DETAIL_LINE
+	var header_h: float = maxf(float(header_lines) * header_line(), close_size)
+	var detail_h := float(detail_lines) * detail_line()
 	return {
 		"close": close, "header_h": header_h, "detail_h": detail_h,
 		"height": DRAWER_PAD_Y + header_h + DRAWER_GAP + detail_h + DRAWER_PAD_Y,

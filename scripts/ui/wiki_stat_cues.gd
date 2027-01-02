@@ -137,7 +137,7 @@ static func cue_ink(open: bool) -> Color:
 
 
 static func cue_width(text: String) -> float:
-	return WikiText.width(UiTheme.bold(), text, 10)
+	return WikiText.width(UiTheme.bold(), text, &"caption")
 
 
 static func kv_spec(row: Dictionary, i: int, col_w: float) -> Dictionary:
@@ -157,10 +157,14 @@ static func kv_spec(row: Dictionary, i: int, col_w: float) -> Dictionary:
 		"narrow": col_w < NARROW_CELL, "width": cue_width(text)}
 
 
+static func cue_line() -> float:
+	return ChromeRhythm.pitch(CUE_LINE, UiTheme.medium(), &"caption", 2.0)
+
+
 static func kv_extra(item: Variant, col_w: float) -> float:
 	if kv_stat(item).is_empty():
 		return 0.0
-	return CUE_LINE if col_w < NARROW_CELL else 0.0
+	return cue_line() if col_w < NARROW_CELL else 0.0
 
 
 static func kv_value_room(item: Variant, col_w: float,
@@ -215,9 +219,7 @@ static func plain_bar_row(item: Array, width: float, touch: bool, open_stat: Str
 		y: float) -> Dictionary:
 	var stat := bar_stat(item)
 	var meta := bar_meta(item, stat, open_stat)
-	var h: float = WikiBodyLayout.BAR_H
-	if touch and not stat.is_empty():
-		h = WikiBodyLayout.TAP_ROW_H
+	var h: float = WikiBarLayout.plain_height(touch and not stat.is_empty())
 	var row := {"k": "bar", "rect": Rect2(0.0, y, width, h),
 		"label": str(item[0]), "value": float(item[1])}
 	if not meta.is_empty():
@@ -277,8 +279,7 @@ static func grid_groups(groups: Array, open_stat: String) -> Array:
 static func grid_cells(chunk: Array, cols: int, row_h: float, width: float) -> Array:
 	var gutter := ResponsiveGrid.GUTTER
 	var card_w: float = ResponsiveGrid.cell_width(width, maxi(cols, 1), gutter)
-	var rows_top: float = WikiBodyLayout.GRID_CARD_PAD + WikiBodyLayout.GRID_HEAD \
-		+ WikiBodyLayout.GRID_CARD_RULE + WikiBodyLayout.GRID_CARD_GAP
+	var rows_top: float = WikiBodyLayout.grid_rows_top()
 	var out: Array = []
 	for i in range(chunk.size()):
 		var group: Dictionary = chunk[i]

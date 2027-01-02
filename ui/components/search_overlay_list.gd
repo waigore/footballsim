@@ -19,7 +19,7 @@ func build(parent: Node) -> void:
 	skin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(skin)
 	rule = WikiText.block(skin, "Rule", Color(1, 1, 1, 0.08), Vector2.ZERO, Vector2(1.0, 1.0))
-	note = WikiText.label(skin, "Note", 11, false, UiTheme.color(&"dim"))
+	note = WikiText.label(skin, "Note", &"caption", false, UiTheme.color(&"dim"))
 	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	note.visible = false
 
@@ -83,7 +83,6 @@ func _settle_note(state: EntitySearchState) -> void:
 	var box: Rect2 = SearchBand.note_rect(list_rect(), touch)
 	note.visible = true
 	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	note.add_theme_font_size_override("font_size", ChromeDensity.read_size(11))
 	note.position = box.position
 	note.size = box.size
 	note.text = "No matches for \u201c%s\u201d" % state.query.strip_edges()
@@ -108,7 +107,7 @@ func _chip(index: int) -> SearchOverlayChip:
 		chip.panel.name = "Chip%d" % chips.size()
 		chip.panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		skin.get_parent().add_child(chip.panel)
-		chip.label = WikiText.label(chip.panel, "Text", 10, true, UiTheme.color(&"dim"))
+		chip.label = WikiText.label(chip.panel, "Text", &"label", true, UiTheme.color(&"dim"))
 		chip.label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		chip.label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		chips.append(chip)

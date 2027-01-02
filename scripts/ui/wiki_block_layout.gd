@@ -10,27 +10,29 @@ const SECTION_LABEL_INSET := 12.0
 
 static func append_section(rows: Array, block: Dictionary, width: float,
 		compact: bool, y: float, touch: bool = false) -> float:
-	var h: float = WikiBodyLayout.SECTION_COMPACT_H if compact else WikiBodyLayout.SECTION_H
+	var role: StringName = &"label" if compact else &"section"
+	var base: float = WikiBodyLayout.SECTION_COMPACT_H if compact else WikiBodyLayout.SECTION_H
+	var h: float = ChromeRhythm.pitch(base, UiTheme.bold(), role)
 	var action: Dictionary = block.get("action", {})
 	var has_action := not action.is_empty() and str(action.get("id", "")) != ""
 	if has_action:
 		h = maxf(h, UiChrome.TAP_H if touch else SECTION_ACTION_H)
 	var row := {"k": "section", "rect": Rect2(0.0, y, width, h),
-		"text": str(block.get("text", ""))}
+		"text": str(block.get("text", "")), "heading_role": role}
 	if has_action:
-		_section_action(row, action, width, h, touch)
+		_section_action(row, action, width, h, touch, role)
 	rows.append(row)
 	return y + h
 
 
 static func _section_action(row: Dictionary, action: Dictionary, width: float,
-		h: float, touch: bool) -> void:
+		h: float, touch: bool, role: StringName) -> void:
 	var font: Font = UiTheme.bold()
 	var full := str(action.get("text", "? EXAMPLES"))
 	var short := str(action.get("short", "?"))
 	var min_w: float = UiChrome.TAP_H if touch else 0.0
 	var action_px: int = UiTypography.size(&"caption")
-	var heading_px: int = UiTypography.size(&"label")
+	var heading_px: int = UiTypography.size(role)
 	var full_w: float = maxf(WikiText.width(font, full, action_px)
 		+ SECTION_ACTION_PAD * 2.0, min_w)
 	var short_w: float = maxf(WikiText.width(font, short, action_px)
@@ -50,11 +52,16 @@ static func _section_action(row: Dictionary, action: Dictionary, width: float,
 	row["label_room"] = label_room
 
 
+static func note_line() -> float:
+	return ChromeRhythm.pitch(WikiBodyLayout.NOTE_LINE_H, UiTheme.medium(), &"caption", 2.0)
+
+
 static func append_note(rows: Array, block: Dictionary, width: float, y: float) -> float:
 	var text := str(block.get("text", ""))
-	var count := WikiWrap.lines(UiTheme.medium(), text, 10, width)
+	var room: float = maxf(width - WikiBodyLayout.NOTE_INSET * 2.0, 1.0)
+	var count := WikiWrap.lines(UiTheme.medium(), text, &"caption", room)
 	var h: float = maxf(WikiBodyLayout.NOTE_H, WikiBodyLayout.NOTE_TOP
-		+ float(count) * WikiBodyLayout.NOTE_LINE_H + WikiBodyLayout.NOTE_BOTTOM)
+		+ float(count) * note_line() + WikiBodyLayout.NOTE_BOTTOM)
 	rows.append({"k": "note", "rect": Rect2(0.0, y, width, h), "text": text})
 	return y + h
 
@@ -106,10 +113,7 @@ static func append_grid(rows: Array, block: Dictionary, width: float,
 		open_stat: String = "") -> float:
 	var max_cols: int = maxi(int(block.get("cols", ResponsiveGrid.MAX_COLS)), 1)
 	var grid_cols: int = ResponsiveGrid.columns(width, ResponsiveGrid.MIN_COL_W, max_cols)
-	var grid_row_h: float = WikiBodyLayout.GRID_COMPACT_ROW if compact \
-		else WikiBodyLayout.GRID_ROW
-	if touch:
-		grid_row_h = WikiBodyLayout.TAP_ROW_H
+	var grid_row_h: float = WikiBodyLayout.grid_row_height(compact, touch)
 	var groups: Array = WikiStatCues.grid_groups(block.get("groups", []), open_stat)
 	var lines := int(ceil(float(groups.size()) / float(maxi(grid_cols, 1))))
 	for line in range(lines):
@@ -117,9 +121,7 @@ static func append_grid(rows: Array, block: Dictionary, width: float,
 		var deepest := 0
 		for group in chunk:
 			deepest = maxi(deepest, (group as Dictionary).get("cells", []).size())
-		var h: float = WikiBodyLayout.GRID_CARD_PAD + WikiBodyLayout.GRID_HEAD \
-			+ WikiBodyLayout.GRID_CARD_RULE + WikiBodyLayout.GRID_CARD_GAP \
-			+ float(deepest) * grid_row_h
+		var h: float = WikiBodyLayout.grid_rows_top() + float(deepest) * grid_row_h
 		rows.append({
 			"k": "gridrow", "rect": Rect2(0.0, y, width, h), "groups": chunk,
 			"cols": grid_cols, "rows": deepest, "row_h": grid_row_h,
@@ -154,19 +156,34 @@ static func append_door(rows: Array, block: Dictionary, width: float, y: float,
 	return y + h
 
 
+static func chip_height() -> float:
+	return maxf(WikiBodyLayout.CHIP_H - 6.0,
+		ChromeRhythm.box_h(UiTheme.medium(), &"body") + 8.0)
+
+
+static func chip_pitch() -> float:
+	return chip_height() + 6.0
+
+
+static func chip_baseline(height: float) -> float:
+	return ChromeRhythm.row_baseline(height, UiTheme.medium(), &"body")
+
+
 static func append_chips(rows: Array, block: Dictionary, width: float,
 		compact: bool, y: float) -> float:
 	var per := 4 if compact else 8
 	var chips: Array = block.get("items", [])
 	var chip_w := width / float(per)
+	var pitch: float = chip_pitch()
+	var chip_h: float = chip_height()
 	for i in range(chips.size()):
 		var line := int(i / per)
-		var rect := Rect2(float(i % per) * chip_w, y + float(line) * WikiBodyLayout.CHIP_H,
-			chip_w - 8.0, WikiBodyLayout.CHIP_H - 6.0)
+		var rect := Rect2(float(i % per) * chip_w, y + float(line) * pitch,
+			chip_w - 8.0, chip_h)
 		var chip: Dictionary = chips[i]
 		rows.append({
 			"k": "chip", "rect": rect, "text": str(chip.get("text", "")),
 			"accent": str(chip.get("accent", "")), "target": chip.get("target", {}),
 			"flag": chip.get("flag", null),
 		})
-	return y + WikiBodyLayout.CHIP_H * float(ceil(float(chips.size()) / float(per)))
+	return y + pitch * float(ceil(float(chips.size()) / float(per)))

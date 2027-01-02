@@ -19,11 +19,9 @@
     "scripts/ui/league_place_sheet.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 7, "issue": 3163},
     "scripts/ui/league_report_filters.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 1, "issue": 3163},
     "scripts/ui/league_rules_sheet.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 6, "issue": 3163},
-    "scripts/ui/league_setup_sheet.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 4, "issue": 3163},
     "scripts/ui/league_side_table.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 2, "issue": 3163},
     "scripts/ui/league_stats_sheet.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 2, "issue": 3163},
     "scripts/ui/settings_prefs_layout.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 10, "issue": 3163},
-    "scripts/ui/settings_screen.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 1, "issue": 3163},
-    "scripts/ui/wiki_stat_block.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 0, "issue": 3163}
+    "scripts/ui/settings_screen.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 1, "issue": 3163}
   }
 }

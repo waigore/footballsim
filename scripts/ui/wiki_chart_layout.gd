@@ -2,6 +2,26 @@ class_name WikiChartLayout
 extends RefCounted
 
 
+static func spark_height(compact: bool) -> float:
+	var base: float = WikiBodyLayout.SPARK_COMPACT_H if compact else WikiBodyLayout.SPARK_H
+	var cap: float = ChromeRhythm.box_h(UiTheme.medium(), &"caption")
+	var plot: float = base - 30.0 - 22.0
+	return maxf(base, ChromeRhythm.INSET_Y * 2.0 + cap + 2.0 + cap + 2.0 + 2.0
+		+ plot + 2.0 + cap)
+
+
+static func curve_legend_line() -> float:
+	return ChromeRhythm.pitch(15.0, UiTheme.bold(), &"caption", 3.0)
+
+
+static func legend_line() -> float:
+	return ChromeRhythm.pitch(16.0, UiTheme.bold(), &"caption", 4.0)
+
+
+static func legend_height(lines: int) -> float:
+	return maxf(float(lines) * legend_line() + 4.0, 20.0)
+
+
 static func append_radar(rows: Array, block: Dictionary, width: float, y: float) -> float:
 	var h: float = float(block.get("height", WikiAttrsLayout.RADAR_H))
 	var row: Dictionary = block.duplicate(true)
@@ -17,19 +37,19 @@ static func append_radarlegend(rows: Array, block: Dictionary, width: float, y: 
 	var lines := 1
 	for raw in legend:
 		var label := str((raw as Dictionary).get("label", ""))
-		var item_w: float = WikiText.width(UiTheme.bold(), label, 10) + 10.0 + 4.0 + 12.0
+		var item_w: float = WikiText.width(UiTheme.bold(), label, &"caption") + 10.0 + 4.0 + 12.0
 		if x > 0.0 and x + item_w > width:
 			lines += 1
 			x = 0.0
 		x += item_w
-	var h := maxf(float(lines) * 16.0 + 4.0, 20.0)
+	var h: float = legend_height(lines)
 	rows.append({"k": "radarlegend", "rect": Rect2(0.0, y, width, h), "legend": legend})
 	return y + h
 
 
 static func append_spark(rows: Array, block: Dictionary, width: float,
 		compact: bool, y: float) -> float:
-	var h: float = WikiBodyLayout.SPARK_COMPACT_H if compact else WikiBodyLayout.SPARK_H
+	var h: float = spark_height(compact)
 	rows.append({
 		"k": "spark", "rect": Rect2(0.0, y, width, h), "points": block.get("points", []),
 		"clubs": int(block.get("clubs", 0)), "place": int(block.get("place", 0)),
