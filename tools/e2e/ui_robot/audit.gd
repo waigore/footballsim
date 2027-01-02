@@ -212,10 +212,17 @@ static func finding_key(row: Dictionary) -> String:
 	]
 
 
-static func reconcile_baseline(findings: Array, baseline: Array) -> Dictionary:
+static func baseline_row_applies(row: Dictionary, tool: String) -> bool:
+	if tool == "":
+		return true
+	var tag := str(row.get("tool", ""))
+	return tag == "" or tag == tool
+
+
+static func reconcile_baseline(findings: Array, baseline: Array, tool: String = "") -> Dictionary:
 	var base_keys: Dictionary = {}
 	for b in baseline:
-		if b is Dictionary:
+		if b is Dictionary and baseline_row_applies(b, tool):
 			base_keys[finding_key(b)] = b
 	var seen_base: Dictionary = {}
 	var new_findings: Array = []

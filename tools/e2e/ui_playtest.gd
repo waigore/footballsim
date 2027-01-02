@@ -131,7 +131,7 @@ func _run() -> void:
 				filtered.append(f)
 		all_findings = filtered
 
-	var reconciled := UiRobotAudit.reconcile_baseline(all_findings, baseline)
+	var reconciled := UiRobotAudit.reconcile_baseline(all_findings, baseline, "robot")
 	var failures: Array = []
 	failures.append_array(reconciled["new_findings"])
 	if diff_local:

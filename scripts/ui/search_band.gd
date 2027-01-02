@@ -47,8 +47,8 @@ static func lane_start(vp: Vector2, touch: bool, nav := false) -> float:
 	return door.end.x + LANE_GAP
 
 
-static func door_rect(vp: Vector2) -> Rect2:
-	return LeagueExtra.search_door_rect(vp)
+static func door_rect(vp: Vector2, reserve_title: bool = true) -> Rect2:
+	return LeagueExtra.search_door_rect(vp, reserve_title)
 
 
 static func lane_end(vp: Vector2, right: float) -> float:

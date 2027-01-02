@@ -46,7 +46,8 @@ func door_rect() -> Rect2:
 		return Rect2()
 	if not door_shown():
 		return Rect2()
-	return SearchBand.door_rect(screen.design_vp())
+	var reserve_title: bool = not screen.has_method("search_nav")
+	return SearchBand.door_rect(screen.design_vp(), reserve_title)
 
 
 func door_shown() -> bool:

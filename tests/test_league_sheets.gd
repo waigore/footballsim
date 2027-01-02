@@ -2650,6 +2650,17 @@ func test_a_phone_sheet_keeps_its_title_beside_the_magnifier() -> void:
 		assert_lte(title.end.x, cont.position.x, "the title ran under CONTINUE at %s" % vp)
 
 
+func test_a_phone_header_keeps_its_magnifier_beside_the_drawer_door() -> void:
+	for vp in [Vector2(411, 914), Vector2(400, 890), Vector2(375, 812)]:
+		var nav := LeagueExtra.nav_rect(vp, true)
+		var magnifier := LeagueExtra.search_door_rect(vp, false)
+		assert_false(nav == Rect2(), "the narrow header lost the drawer door at %s" % vp)
+		assert_false(magnifier == Rect2(), "the narrow header lost the magnifier at %s" % vp)
+		assert_lte(nav.end.x, magnifier.position.x, "the magnifier sits on the drawer at %s" % vp)
+		assert_lte(magnifier.end.x, LeagueExtra.primary_rect(vp, 140.0, true).position.x,
+			"the magnifier sits under the primary door at %s" % vp)
+
+
 func test_a_header_that_cannot_hold_its_title_shortens_or_drops_it() -> void:
 	var bold: Font = UiChrome.fonts()["bold"]
 	for vp in [Vector2(411, 914), Vector2(375, 812), Vector2(320, 480)]:
