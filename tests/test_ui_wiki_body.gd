@@ -553,7 +553,7 @@ func test_the_pooled_place_sits_the_baseline_on_the_font() -> void:
 
 
 func test_a_long_note_wraps_without_truncation() -> void:
-	var text := AcademyGradeEffects.WHAT_CHANGES
+	var text := AcademyGradeEffects.what_changes()
 	var wide := WikiBodyLayout.build([{"k": "note", "text": text}], 1200.0, false)
 	var narrow := WikiBodyLayout.build([{"k": "note", "text": text}], 260.0, true)
 	var wide_h: float = ((wide["rows"][0] as Dictionary)["rect"] as Rect2).size.y
@@ -586,7 +586,7 @@ func test_wrapped_grade_and_effect_blocks_build_full_labels() -> void:
 		{"k": "facts", "items": [
 			{"label": "GROWTH SPEED", "value": "7.5% faster than average"},
 			{"label": "NEW YOUTH POTENTIAL",
-				"value": "+17 to +21 above starting rating (cap 99); 1 in 25 gets +6 more"},
+				"value": "Usually +11 to +15 above start (~2.7% chance of a rare elite prospect, cap 99)"},
 		]},
 	]
 	var desktop := WikiBodyLayout.build(blocks, 1552.0, false)
@@ -634,7 +634,7 @@ func test_wrapped_grade_and_effect_blocks_build_full_labels() -> void:
 	fact_row.show_row(youth_fact, false)
 	var value := fact_row.get_node("Value") as Label
 	assert_eq(value.text,
-		"+17 to +21 above starting rating (cap 99); 1 in 25 gets +6 more",
+		"Usually +11 to +15 above start (~2.7% chance of a rare elite prospect, cap 99)",
 		"the effect value was cut")
 	assert_eq(value.autowrap_mode, TextServer.AUTOWRAP_WORD_SMART, "the effect value does not wrap")
 	assert_false(value.clip_text, "the effect value clips")
@@ -653,7 +653,7 @@ func test_wrapped_grade_and_effect_blocks_build_full_labels() -> void:
 	var compact_value := compact_fact_row.get_node("Value") as Label
 	assert_eq(compact_label.text, "NEW YOUTH POTENTIAL", "the compact effect label drifted")
 	assert_eq(compact_value.text,
-		"+17 to +21 above starting rating (cap 99); 1 in 25 gets +6 more",
+		"Usually +11 to +15 above start (~2.7% chance of a rare elite prospect, cap 99)",
 		"the compact effect value was cut")
 	assert_gte(compact_value.position.y, compact_label.size.y - 0.5,
 		"the compact effect value overlaps its label")
@@ -1540,3 +1540,129 @@ func test_wiki_body_delegates_its_hit_testing() -> void:
 	var owner := FileAccess.get_file_as_string("res://scripts/ui/wiki_body_hits.gd")
 	assert_true(owner.contains("static func button_id("), "WikiBodyHits lost the door lookup")
 	assert_true(owner.contains("static func head_rect("), "WikiBodyHits lost the sticky head")
+
+
+func _section_block(text: String, action: bool = true) -> Dictionary:
+	var block := {"k": "section", "text": text}
+	if action:
+		block["action"] = {"text": "? EXAMPLES", "short": "?", "id": "dev_examples:open"}
+	return block
+
+
+func test_section_header_action_fits_desktop_and_collapses_on_a_phone() -> void:
+	var wide: Array = WikiBodyLayout.build([_section_block("DEVELOPMENT")], 1000.0, false,
+		false)["rows"]
+	var row: Dictionary = wide[0]
+	assert_almost_eq((row["rect"] as Rect2).size.y, WikiBodyLayout.SECTION_H, 0.01,
+		"a desktop action header left the 30-unit band")
+	var action: Dictionary = row["action"]
+	assert_eq(str(action.get("text", "")), "? EXAMPLES",
+		"the wide header dropped the full trigger label")
+	var rect: Rect2 = action["rect"]
+	assert_almost_eq(rect.size.y, WikiBlockLayout.SECTION_ACTION_H, 0.01,
+		"the desktop action height drifted")
+	assert_almost_eq(rect.end.x, 1000.0 - WikiBlockLayout.SECTION_LABEL_INSET, 0.01,
+		"the section action lost its right inset")
+	assert_true(rect.position.y >= 0.0 and rect.end.y <= (row["rect"] as Rect2).size.y,
+		"the desktop action left its header band")
+	assert_gte(float(row["label_room"]),
+		WikiText.width(UiTheme.bold(), "DEVELOPMENT", 11),
+		"the desktop heading lost its room")
+	var narrow_w := 140.0
+	var phone: Array = WikiBodyLayout.build([_section_block("ACADEMY  ·  12 YOUTH")],
+		narrow_w, true, true)["rows"]
+	var narrow: Dictionary = phone[0]
+	assert_almost_eq((narrow["rect"] as Rect2).size.y, 44.0, 0.01,
+		"a touch action header did not grow for a finger")
+	var small: Dictionary = narrow["action"]
+	assert_eq(str(small.get("text", "")), "?", "a narrow header kept the long trigger label")
+	var small_rect: Rect2 = small["rect"]
+	assert_gte(small_rect.size.x, 44.0, "the phone trigger is under a finger")
+	assert_gte(small_rect.size.y, 44.0, "the phone trigger is under a finger")
+	assert_true(small_rect.position.y >= 0.0 and small_rect.end.y <= 44.0,
+		"the phone trigger left its header band")
+	assert_lte(small_rect.end.x, narrow_w, "the phone trigger ran past the header")
+	assert_gt(float(narrow["label_room"]), 0.0, "the phone heading lost all its room")
+	var plain: Dictionary = WikiBodyLayout.build([_section_block("SQUAD", false)], 280.0,
+		true, true)["rows"][0]
+	assert_almost_eq((plain["rect"] as Rect2).size.y, WikiBodyLayout.SECTION_COMPACT_H, 0.01,
+		"a touch header without an action bloated")
+	assert_true((plain.get("action", {}) as Dictionary).is_empty(),
+		"a plain header claimed an action")
+	var wide_plain: Dictionary = WikiBodyLayout.build([_section_block("SQUAD", false)], 1000.0,
+		false, false)["rows"][0]
+	assert_almost_eq((wide_plain["rect"] as Rect2).size.y, WikiBodyLayout.SECTION_H, 0.01,
+		"a plain desktop header changed height")
+
+
+func test_section_header_action_hit_testing_only_answers_the_button() -> void:
+	var rows: Array = WikiBodyLayout.build([_section_block("SQUAD", false),
+		_section_block("DEVELOPMENT")], 800.0, false, false)["rows"]
+	var row: Dictionary = rows[1]
+	var origin := Vector2(0.0, 20.0)
+	var area := Vector2(800.0, 200.0)
+	var rect: Rect2 = (row["action"] as Dictionary)["rect"]
+	var hit: Vector2 = origin + (row["rect"] as Rect2).position + rect.get_center()
+	assert_eq(WikiBodyHits.button_id(rows, hit, origin, area, 0.0), "dev_examples:open",
+		"the header action did not answer a press")
+	var heading: Vector2 = origin + (row["rect"] as Rect2).position + Vector2(40.0, 10.0)
+	assert_eq(WikiBodyHits.button_id(rows, heading, origin, area, 0.0), "",
+		"the heading text answered a press")
+	assert_eq(WikiBodyHits.button_id(rows, hit - Vector2(0.0, 20.0), origin, area, 20.0),
+		"dev_examples:open", "the header action ignored the scroll offset")
+	assert_eq(WikiBodyHits.row_at(rows, hit, origin, area, 0.0), 1,
+		"the action named the wrong row index")
+
+
+func test_sync_sticky_hides_scrolled_rows_under_the_header() -> void:
+	var body := WikiBody.new()
+	add_child(body)
+	body.size = Vector2(640.0, 220.0)
+	var rows: Array = []
+	for i in range(18):
+		rows.append({
+			"cells": ["%d" % (i + 1), "Player %d" % i, "CM", "50", "60"],
+			"target": {"page": "player", "id": "p%d" % i}, "club_cell": 1,
+			"sort_keys": [i + 1, "Player %d" % i, 50, 60, 70],
+		})
+	body.set_page({"blocks": [{
+		"k": "table", "table_id": "test.sticky", "fixed": true, "pinned": 1,
+		"cols": ["#", "PLAYER", "POS", "AGE", "OVR"],
+		"col_ids": ["num", "player", "pos", "age", "ovr"],
+		"sortable": [true, true, true, true, true],
+		"min_widths": [40.0, 150.0, 80.0, 80.0, 80.0],
+		"text_cols": [1, 2], "rows": rows,
+	}], "palette": WikiClubPalette.neutral()}, false)
+	assert_gt(body.max_scroll(), 80.0, "the sticky table does not scroll")
+	body.sync_sticky(96.0, 0.0)
+	assert_almost_eq(body.scroll, 96.0, 0.01, "sync_sticky did not move the body")
+	assert_true(body.has_method("sync_sticky"), "the wiki body hid its sticky board")
+	var heads := body.get_node_or_null("Heads") as Control
+	assert_true(heads != null, "the sticky head layer is missing")
+	var overlapped := false
+	for head_label in heads.find_children("Col*", "Label", true, false):
+		var head := head_label as Label
+		if head == null or not head.is_visible_in_tree():
+			continue
+		var head_ink: Dictionary = UiRobotAuditGeom.label_ink_rect(head)
+		if not bool(head_ink.get("ok", false)):
+			continue
+		for cell_label in body.find_children("Cell*", "Label", true, false):
+			var cell := cell_label as Label
+			if cell == null or not cell.is_visible_in_tree():
+				continue
+			if heads.is_ancestor_of(cell):
+				continue
+			var cell_ink: Dictionary = UiRobotAuditGeom.label_ink_rect(cell)
+			if not bool(cell_ink.get("ok", false)):
+				continue
+			var hit: Rect2 = (head_ink["rect"] as Rect2).intersection(cell_ink["rect"] as Rect2)
+			if hit.size.x > 1.5 and hit.size.y > 1.5:
+				overlapped = true
+				break
+		if overlapped:
+			break
+	assert_true(overlapped, "the scrolled fixture never put a row under the sticky header")
+	assert_eq(UiRobotAudit.check_global_overlaps("encyclopedia", body, []).size(), 0,
+		"a sticky encyclopedia header overlapping a scrolled row raised a finding")
+	body.queue_free()

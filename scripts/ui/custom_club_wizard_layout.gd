@@ -32,13 +32,15 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	var narrow: bool = vp.x < NARROW_H
 	view._back.set_compact(narrow)
 	view._save.set_compact(narrow)
-	view._back.add_theme_font_size_override("font_size", 12 if narrow else 13)
-	view._save.add_theme_font_size_override("font_size", 12 if narrow else 13)
+	var nav_role: StringName = &"meta" if narrow else &"body"
+	UiTypography.apply(view._back, nav_role)
+	UiTypography.apply(view._save, nav_role)
 	var top_w: float = maxf(44.0 if narrow else 116.0, view._back.get_combined_minimum_size().x)
 	var save_w: float = maxf(44.0 if narrow else 150.0, view._save.get_combined_minimum_size().x)
 	place(view._back, Vector2(EDGE, 12.0), Vector2(top_w, ROW_H))
 	place(view._save, Vector2(vp.x - EDGE - save_w, 12.0), Vector2(save_w, ROW_H))
-	view._title.add_theme_font_size_override("font_size", 12 if narrow else 20)
+	var title_role: StringName = &"meta" if narrow else &"section"
+	UiTypography.apply(view._title, title_role)
 	view._title.text = view._title_text(view.draft.steps())
 	place(view._title, Vector2(EDGE + top_w + GAP, 12.0), Vector2(maxf(vp.x - 2.0 * EDGE - top_w
 		- save_w - 2.0 * GAP, 1.0), ROW_H))

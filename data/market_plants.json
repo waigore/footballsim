@@ -1096,6 +1096,16 @@
       "fuzz": true
     },
     {
+      "name": "clause_below_floor",
+      "expected": [
+        "C-CLAUSE-03"
+      ],
+      "scope": "world",
+      "sql": [
+        "UPDATE player_contract SET release_clause = 50000 WHERE player_id = (SELECT player_id FROM deal WHERE id = ?) AND club_id = (SELECT from_club_id FROM deal WHERE id = ?) AND status = 'moved';"
+      ]
+    },
+    {
       "name": "fast_marker_corrupt",
       "expected": [
         "C-FAST-01"
@@ -1178,6 +1188,71 @@
       "scope": "deal",
       "sql": [
         "UPDATE deal SET rationale = '{\"v\":1,\"track\":\"squad_depth\",\"player\":{\"pos\":\"CM\",\"group\":\"MID\",\"age\":20,\"ovr\":60,\"pot\":60,\"value\":0,\"ask\":0,\"listed\":false},\"buyer_group\":{\"group\":\"MID\",\"league_median\":60,\"depth\":5,\"required\":6,\"best_ovr\":60,\"severity\":0.25,\"incumbents\":[]},\"finance\":{\"budget_before\":0,\"fee\":5000000,\"budget_share_pct\":0,\"wage_room_before\":-1,\"weekly_wage\":0},\"release_clause\":{\"amount\":5500000,\"met\":true,\"capped\":false}}' WHERE id = ?;"
+      ]
+    },
+    {
+      "name": "valuation_potential_ignored",
+      "expected": [
+        "C-VAL-01"
+      ],
+      "scope": "world",
+      "sql": [],
+      "overrides": {
+        "valuation_probe": {
+          "age": 18,
+          "ovr": 81,
+          "potential": 99,
+          "base_value": 60858000,
+          "value": 60858000,
+          "potential_mult": 1.0
+        }
+      }
+    },
+    {
+      "name": "valuation_wage_from_potential",
+      "expected": [
+        "C-VAL-01"
+      ],
+      "scope": "world",
+      "sql": [],
+      "overrides": {
+        "valuation_wage_probe": {
+          "base_value": 60858000,
+          "value": 100415700,
+          "weekly_wage": 221094,
+          "current_wage": 0
+        }
+      }
+    },
+    {
+      "name": "seller_refusal_breached",
+      "expected": [
+        "C-SELL-01"
+      ],
+      "scope": "deal",
+      "sql": [
+        "UPDATE player_contract SET release_clause = 0 WHERE player_id = (SELECT player_id FROM deal WHERE id = ?) AND club_id = (SELECT from_club_id FROM deal WHERE id = ?);",
+        "UPDATE deal SET rationale = '{\"v\":1,\"track\":\"squad_depth\",\"player\":{\"pos\":\"CM\",\"group\":\"MID\",\"age\":20,\"ovr\":60,\"pot\":60,\"value\":10000000,\"ask\":0,\"listed\":false},\"buyer_group\":{\"group\":\"MID\",\"league_median\":60,\"depth\":5,\"required\":6,\"best_ovr\":60,\"severity\":0.25,\"incumbents\":[]},\"finance\":{\"budget_before\":0,\"fee\":5000000,\"budget_share_pct\":0,\"wage_room_before\":-1,\"weekly_wage\":0},\"pricing\":{\"base_value\":9000000,\"potential_mult\":1.0,\"ask_mult\":1.2,\"refusal_floor\":999999999,\"factors\":[\"key_star\"]}}' WHERE id = ?;"
+      ]
+    },
+    {
+      "name": "seller_protected_discounted",
+      "expected": [
+        "C-SELL-01"
+      ],
+      "scope": "deal",
+      "sql": [
+        "UPDATE deal SET rationale = '{\"v\":1,\"track\":\"squad_depth\",\"player\":{\"pos\":\"CM\",\"group\":\"MID\",\"age\":20,\"ovr\":60,\"pot\":60,\"value\":10000000,\"ask\":0,\"listed\":false},\"buyer_group\":{\"group\":\"MID\",\"league_median\":60,\"depth\":5,\"required\":6,\"best_ovr\":60,\"severity\":0.25,\"incumbents\":[]},\"finance\":{\"budget_before\":0,\"fee\":5000000,\"budget_share_pct\":0,\"wage_room_before\":-1,\"weekly_wage\":0},\"pricing\":{\"base_value\":9000000,\"potential_mult\":1.0,\"ask_mult\":0.95,\"refusal_floor\":0,\"factors\":[\"key_star\"]}}' WHERE id = ?;"
+      ]
+    },
+    {
+      "name": "rationale_bad_pricing",
+      "expected": [
+        "C-RAT-01"
+      ],
+      "scope": "deal",
+      "sql": [
+        "UPDATE deal SET rationale = '{\"v\":1,\"track\":\"squad_depth\",\"player\":{\"pos\":\"CM\",\"group\":\"MID\",\"age\":20,\"ovr\":60,\"pot\":60,\"value\":10000000,\"ask\":0,\"listed\":false},\"buyer_group\":{\"group\":\"MID\",\"league_median\":60,\"depth\":5,\"required\":6,\"best_ovr\":60,\"severity\":0.25,\"incumbents\":[]},\"finance\":{\"budget_before\":0,\"fee\":5000000,\"budget_share_pct\":0,\"wage_room_before\":-1,\"weekly_wage\":0},\"pricing\":{\"base_value\":99999999,\"potential_mult\":1.65,\"ask_mult\":2.5,\"refusal_floor\":0,\"factors\":[]}}' WHERE id = ?;"
       ]
     }
   ]

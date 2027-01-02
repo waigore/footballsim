@@ -16,7 +16,7 @@ static func regenerate(season: LeagueSeason, played_index: int, cups: Dictionary
 	var out := {"ok": false, "carried": [], "entries": {}}
 	if season == null or season.save == null or not season.save.ensure_open():
 		return out
-	if str(season.save.meta.get("uefa", "off")) != "on":
+	if LeagueUefa.active_ids(season.save).is_empty():
 		return out
 	if not published("UCL"):
 		return out
@@ -31,7 +31,8 @@ static func regenerate(season: LeagueSeason, played_index: int, cups: Dictionary
 	for iso in _associations(bound):
 		if EXCLUDED.has(iso):
 			continue
-		var picks := _association_picks(iso, bound, played_index, cups)
+		var picks := _association_picks(iso, bound, played_index, cups,
+			not season.save.is_world() or not ASSOCIATION_LEAGUE.has(iso))
 		if picks.is_empty():
 			var places := _places(played_index, str(ASSOCIATION_LEAGUE.get(iso, "")))
 			if places.is_empty():
@@ -55,7 +56,7 @@ static func regenerate(season: LeagueSeason, played_index: int, cups: Dictionary
 
 
 static func _association_picks(iso: String, bound: Dictionary, played_index: int,
-		cups: Dictionary) -> Array:
+		cups: Dictionary, allow_carried: bool = true) -> Array:
 	var picks: Array = []
 	var taken := {}
 	var places := _places(played_index, str(ASSOCIATION_LEAGUE.get(iso, "")))
@@ -65,7 +66,7 @@ static func _association_picks(iso: String, bound: Dictionary, played_index: int
 		if not (rows is Dictionary) or not (rows as Dictionary).has(iso):
 			continue
 		picks.append_array(_fill(iso, competition_id, (rows as Dictionary)[iso], places,
-			cups, taken))
+			cups, taken, allow_carried))
 	return picks
 
 
@@ -215,8 +216,9 @@ static func _places(played_index: int, league: String) -> Array:
 
 
 static func _fill(iso: String, competition_id: String, rounds: Dictionary, places: Array,
-		cups: Dictionary, taken: Dictionary = {}) -> Array:
-	return LeagueEuropePicks.fill(iso, competition_id, rounds, places, cups, taken)
+		cups: Dictionary, taken: Dictionary = {}, allow_carried: bool = true) -> Array:
+	return LeagueEuropePicks.fill(iso, competition_id, rounds, places, cups, taken,
+		allow_carried)
 
 
 static func entrants(save: LeagueSave, competition_id: String) -> Array:

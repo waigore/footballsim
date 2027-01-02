@@ -29,6 +29,8 @@ var transfers := LeagueTransferSheet.new()
 var deal := LeagueDealSheet.new()
 var war := LeagueWarSheet.new()
 var news := LeagueNewsSheet.new()
+var news_hub := LeagueNewsHubSheet.new()
+var news_article := LeagueNewsArticleSheet.new()
 var networks := LeagueNetworksSheet.new()
 var jobs := LeagueJobsSheet.new()
 var job := LeagueJobSheet.new()
@@ -68,6 +70,8 @@ func _init() -> void:
 		"deal": deal,
 		"war": war,
 		"news": news,
+		"news_hub": news_hub,
+		"news_article": news_article,
 		"networks": networks,
 		"jobs": jobs,
 		"job": job,

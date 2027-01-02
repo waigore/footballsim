@@ -23,7 +23,7 @@ static func apply(save: LeagueSave, season_index: int, date: String,
 	if player_rows.is_empty():
 		out["ok"] = true
 		return out
-	if not _write_plan(plan):
+	if not _write_plan(save, plan):
 		out["reason"] = "write_failed"
 		return out
 	MarketFinance.invalidate()
@@ -59,8 +59,12 @@ static func _build_plan(save: LeagueSave, fast: Array, season_index: int,
 	return out
 
 
-static func _write_plan(plan: Dictionary) -> bool:
+static func _write_plan(save: LeagueSave, plan: Dictionary) -> bool:
+	var low := MarketClauses.top_rowid()
 	PLDatabase.transaction("BEGIN TRANSACTION;")
+	if not MarketClauses.arm_marker(save):
+		PLDatabase.transaction("ROLLBACK;")
+		return false
 	var wrote_players := PLDatabase.insert_many("player", YouthIntake.PLAYER_COLUMNS,
 		plan["players"] as Array)
 	var wrote_contracts := wrote_players and PLDatabase.insert_many("player_contract",
@@ -69,6 +73,7 @@ static func _write_plan(plan: Dictionary) -> bool:
 		PLDatabase.transaction("ROLLBACK;")
 		return false
 	PLDatabase.transaction("COMMIT;")
+	MarketConstraints.after_creation(low, MarketClauses.top_rowid())
 	return true
 
 

@@ -1,0 +1,174 @@
+# Declarative registry for all SceneTree E2E runners under tools/e2e/.
+# Guarded fail-closed by tools/lint/lint_e2e_manifest.py.
+
+[[e2e]]
+name = "derby-smoke"
+script = "tools/e2e/e2e_smoke.gd"
+tier = "pr"
+budget_seconds = 130
+paths = [
+  "scripts/sim/match/**",
+  "scripts/sim/match_engine/**",
+  "scripts/sim/attrs/**",
+  "tools/e2e/e2e_smoke.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
+]
+
+[[e2e]]
+name = "all-leagues"
+script = "tools/e2e/all_leagues.gd"
+tier = "pr"
+budget_seconds = 180
+paths = [
+  "scripts/sim/league/**",
+  "scripts/sim/season_bridge/**",
+  "scripts/data/**",
+  "data/**",
+  "tools/e2e/all_leagues.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
+]
+
+[[e2e]]
+name = "ui-playtest"
+script = "tools/e2e/ui_playtest.gd"
+tier = "pr_scoped_and_tier2"
+budget_seconds = 150
+paths = [
+  "scenes/**",
+  "ui/**",
+  "scripts/ui/**",
+  "scripts/debug/**",
+  "assets/ui/**",
+  "fonts/**",
+  "tools/e2e/ui_playtest.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
+  "tools/e2e/ui_robot/**",
+]
+
+[[e2e]]
+name = "toi-august"
+script = "tools/e2e/toi_august.gd"
+tier = "tier2"
+budget_seconds = 900
+paths = [
+  "scenes/main.tscn",
+  "scripts/main.gd",
+  "scripts/ui/**",
+  "scripts/view/**",
+  "ui/**",
+  "scripts/sim/shared/league_busy_job.gd",
+  "scripts/sim/league/**",
+  "scripts/sim/news/**",
+  "scripts/sim/match/**",
+  "scripts/sim/match_engine/**",
+  "scripts/sim/shared/**",
+  "scripts/sim/jobs/**",
+  "tools/e2e/toi_august.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
+]
+
+[[e2e]]
+name = "custom-clubs"
+script = "tools/e2e/custom_clubs_e2e.gd"
+tier = "tier2"
+budget_seconds = 180
+paths = [
+  "scripts/sim/custom_clubs/**",
+  "scripts/data/custom_club*",
+  "scripts/ui/custom_club*",
+  "tools/custom_club/**",
+  "tools/e2e/custom_clubs_e2e.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
+]
+
+[[e2e]]
+name = "god-actions"
+script = "tools/e2e/god_actions_e2e.gd"
+tier = "tier2"
+budget_seconds = 900
+paths = [
+  "scenes/**",
+  "scripts/main.gd",
+  "scripts/ui/**",
+  "scripts/data/**",
+  "scripts/sim/league/**",
+  "scripts/sim/market/**",
+  "scripts/sim/jobs/**",
+  "tools/e2e/god_actions_e2e.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
+]
+
+[[e2e]]
+name = "custom-competitions"
+script = "tools/e2e/custom_competitions_e2e.gd"
+tier = "tier2"
+budget_seconds = 900
+paths = [
+  "scripts/sim/custom_competitions/**",
+  "scripts/data/custom_competition*",
+  "scripts/sim/league/league_season_boot*",
+  "scripts/ui/custom_comp*",
+  "tools/e2e/custom_competitions_e2e.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
+]
+
+[[e2e]]
+name = "mobile-input"
+script = "tools/e2e/mobile_input_e2e.gd"
+tier = "tier2"
+budget_seconds = 900
+paths = [
+  "scenes/main.tscn",
+  "scripts/main.gd",
+  "scripts/back_press.gd",
+  "scripts/overlay_frame.gd",
+  "scripts/view/match_*.gd",
+  "scripts/ui/sheet_pointer.gd",
+  "scripts/ui/interest_*.gd",
+  "scripts/ui/search_*.gd",
+  "scripts/ui/league_*.gd",
+  "scripts/ui/wiki_*.gd",
+  "scripts/ui/hud*.gd",
+  "scripts/ui/pre_match*.gd",
+  "scripts/ui/fixture_sheet.gd",
+  "scripts/ui/team_select*.gd",
+  "scripts/ui/picker_*.gd",
+  "scripts/ui/menu_*.gd",
+  "scripts/ui/app_shell*.gd",
+  "scripts/data/entity_search.gd",
+  "tools/e2e/mobile_input_e2e.gd",
+  "tools/e2e/ui_robot/driver.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
+]
+
+[[e2e]]
+name = "save-lifecycle"
+script = "tools/e2e/save_lifecycle_e2e.gd"
+tier = "tier2"
+budget_seconds = 900
+paths = [
+  "scenes/main.tscn",
+  "scripts/main.gd",
+  "scripts/back_press.gd",
+  "scripts/ui/league_*.gd",
+  "scripts/ui/menu_*.gd",
+  "scripts/ui/app_shell*.gd",
+  "scripts/ui/wiki_*.gd",
+  "scripts/ui/state/ui_bus.gd",
+  "scripts/data/**",
+  "scripts/sim/league/**",
+  "scripts/sim/market/**",
+  "scripts/sim/jobs/**",
+  "scripts/sim/news/**",
+  "tools/e2e/save_lifecycle_e2e.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
+]

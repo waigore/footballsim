@@ -155,6 +155,25 @@ func test_a_press_on_plain_chrome_never_holds() -> void:
 	assert_true(press.release_click(), "chrome's click was swallowed")
 
 
+func test_an_empty_club_id_never_arms_the_hold() -> void:
+	var fake := FakeSeason.new()
+	var hold := _hold(fake)
+	assert_false(hold.press_at(Vector2(300, 10)), "an empty club name armed a hold")
+	assert_false(hold.press.watching, "an empty club name left the press watching")
+	assert_false(hold.release_at(Vector2(300, 10)), "an empty club name swallowed its click")
+
+
+func test_an_empty_entity_id_falls_back_to_the_club_name() -> void:
+	var fake := FakeSeason.new()
+	var hold := _hold(fake)
+	hold.entity_at = func(_p: Vector2) -> Dictionary:
+		return {"kind": InterestNames.PLAYER, "id": ""}
+	assert_true(hold.press_at(Vector2(50, 10)), "an empty player id hid the club name under it")
+	assert_eq(hold.press.club, "club:ENG-MUN1", "the empty player id hid the club address")
+	assert_false(hold.press_at(Vector2(300, 10)), "an empty player id outside a club armed a hold")
+	assert_false(hold.release_at(Vector2(300, 10)), "an empty hit test swallowed its click")
+
+
 func test_the_menu_stays_inside_the_sheet() -> void:
 	var menu := InterestMenu.new()
 	menu.show("ENG-MUN1", "Manchester United", "MUN", false, Vector2(1270, 790))
@@ -287,6 +306,22 @@ class PointerSheet extends RefCounted:
 
 	func scroll_by(dy: float, dx: float = 0.0) -> void:
 		scrolls.append(Vector2(dx, dy))
+
+class PickerScene extends RefCounted:
+	var select_open := true
+	var selector = null
+	var view = null
+	var prematch = null
+	var wiki_host = null
+	var menus = null
+	var mouse := Vector2.ZERO
+	var touch := true
+	var chrome_scale := 1.0
+
+
+class PickerRouteView extends RefCounted:
+	func design(p: Vector2, scale := 1.0) -> Vector2:
+		return p / maxf(scale, 0.001)
 
 func test_a_hold_under_the_pointer_swallows_the_click() -> void:
 	var fake := FakeSeason.new()
@@ -608,6 +643,255 @@ func test_a_short_tap_on_a_club_name_still_opens_its_page() -> void:
 	assert_false(game.hud.interest.is_open(), "a short tap opened the menu")
 	assert_true(game.wiki_host.is_open(), "a short tap on the club lost its page")
 	game.wiki_host.close()
+	game.queue_free()
+
+
+func _picker() -> Control:
+	var picker = load("res://scripts/ui/team_select.gd").new()
+	add_child(picker)
+	picker.ui_scale = 1.0
+	picker.size = Vector2(1280, 800)
+	picker.setup("ENG-MUN1", "ENG-MCI1")
+	await get_tree().process_frame
+	return picker
+
+
+func _picker_button(picker, id: String) -> Rect2:
+	for b in picker.buttons:
+		if str(b["id"]) == id:
+			return b["rect"]
+	return Rect2()
+
+
+func _mouse_button_at(game, screen: Vector2, pressed: bool) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = pressed
+	ev.position = screen
+	game._input(ev)
+
+
+func _click_at(game, screen: Vector2) -> void:
+	_mouse_button_at(game, screen, true)
+	_mouse_button_at(game, screen, false)
+
+
+func _mouse_motion_at(game, screen: Vector2) -> void:
+	var ev := InputEventMouseMotion.new()
+	ev.position = screen
+	game._input(ev)
+
+
+func _pitch_point(game) -> Vector2:
+	var vp: Vector2 = game.hud.design_vp()
+	var band: Rect2 = HudLayout.pitch_band(vp, game.hud.touch)
+	for ix in range(1, 12):
+		for iy in range(1, 12):
+			var p: Vector2 = band.position + Vector2(band.size.x * float(ix) / 12.0,
+				band.size.y * float(iy) / 12.0)
+			if not game.hud.chrome_claims(p) and game.view.pick(p * game.hud_scale) < 0:
+				return p
+	return band.get_center()
+
+
+func test_the_picker_non_club_doors_click_while_a_season_is_active() -> void:
+	_fresh()
+	var picker = await _picker()
+	var home_card: Rect2 = _picker_button(picker, "team_home")
+	assert_true(picker.interest.press_at(home_card.get_center()),
+		"the picker lost its club hold while a season is active")
+	picker.interest.clear()
+	for b in picker.buttons:
+		var id := str(b["id"])
+		if id == "team_home" or id == "team_away":
+			continue
+		assert_false(picker.interest.press_at((b["rect"] as Rect2).get_center()),
+			"a non-club picker door %s armed a hold while a season is active" % id)
+	picker.interest.clear()
+	var scene := PickerScene.new()
+	scene.selector = picker
+	scene.view = PickerRouteView.new()
+	var router := MatchInput.new(scene)
+	var home: int = picker.home_idx
+	var next_rect: Rect2 = _picker_button(picker, "home_next")
+	assert_gt(next_rect.size.x, 0.0, "the picker painted no next-home door")
+	router.handle(_down(next_rect.get_center()))
+	assert_ne(picker.home_idx, home, "a non-club picker door was swallowed by the hold")
+	assert_true(router.held_by == null, "a non-club picker press armed the hold")
+	router.handle(_up(next_rect.get_center()))
+	var hits := []
+	picker.confirmed.connect(func(_h: String, _a: String) -> void: hits.append("confirm"))
+	var confirm_rect: Rect2 = _picker_button(picker, "confirm")
+	router.handle(_down(confirm_rect.get_center()))
+	router.handle(_up(confirm_rect.get_center()))
+	assert_eq(hits, ["confirm"], "a KICK OFF press was swallowed by the hold")
+	picker.queue_free()
+
+
+func test_a_drag_off_a_picker_club_card_cancels_its_hold() -> void:
+	_fresh()
+	var picker = await _picker()
+	var scene := PickerScene.new()
+	scene.selector = picker
+	scene.view = PickerRouteView.new()
+	var router := MatchInput.new(scene)
+	var hits := []
+	picker.browse.connect(func(page: String, id: String) -> void: hits.append([page, id]))
+	var at: Vector2 = _picker_button(picker, "team_home").get_center()
+	router.handle(_down(at))
+	assert_true(picker.interest.press.watching, "a press on the picker club card did not arm the hold")
+	var away := at + Vector2(InterestPress.SLOP + 2.0, 0.0)
+	router.handle(_motion(away))
+	assert_false(picker.interest.press.armed(), "travel past the slop left the picker hold armed")
+	picker.interest.tick(InterestPress.HOLD + 0.01)
+	assert_false(picker.interest.is_open(), "a drag on the picker opened the club menu")
+	router.handle(_up(away))
+	assert_true(hits.is_empty(), "a drag on the picker opened a club page")
+	picker.queue_free()
+
+
+func test_a_league_watched_pitch_click_pins_and_unpins_a_player() -> void:
+	_fresh()
+	var game := await _match()
+	game.paused = true
+	game.camera.set_mode("full")
+	game.camera.snap()
+	await get_tree().process_frame
+	var player = game.engine.players[2]
+	var screen: Vector2 = game.get_viewport().get_canvas_transform() * player.pos
+	_click_at(game, screen)
+	assert_eq(game.focus_id, player.id,
+		"clicking a player in a league-watched match did not pin them")
+	assert_false(game.hud.interest.press.watching, "an empty pitch hit test armed the hold")
+	assert_false(game.hud.interest.menu.is_open(), "a pitch click opened the interest menu")
+	game.hud.queue_redraw()
+	await get_tree().process_frame
+	assert_not_null(game.hud.card.player(game.engine, game),
+		"the focused player card did not open on the pinned player")
+	_click_at(game, _pitch_point(game) * game.hud_scale)
+	assert_eq(game.focus_id, -1, "clicking empty pitch did not clear the focus")
+	_click_at(game, screen)
+	assert_eq(game.focus_id, player.id, "the pitch click did not pin the player again")
+	_click_at(game, screen)
+	assert_eq(game.focus_id, -1, "clicking the pinned player again did not unpin them")
+	game.queue_free()
+
+
+func test_a_league_watched_pitch_drag_pans_when_zoomed() -> void:
+	_fresh()
+	var game := await _match()
+	game.paused = true
+	game.fast_mode = false
+	game.skip_armed = false
+	game.camera.set_mode("follow")
+	game.camera.snap()
+	game.hud.queue_redraw()
+	await get_tree().process_frame
+	var at: Vector2 = _pitch_point(game) * game.hud_scale
+	var before: Vector2 = game.camera.aim
+	_mouse_button_at(game, at, true)
+	_mouse_motion_at(game, at + Vector2(6.0, 0.0) * game.hud_scale)
+	assert_eq(game.camera.mode, "follow", "a 6-unit drag moved the camera in a league watch")
+	assert_almost_eq(game.camera.aim.distance_to(before), 0.0, 0.001,
+		"a 6-unit drag shifted the aim in a league watch")
+	_mouse_motion_at(game, at + Vector2(10.0, 0.0) * game.hud_scale)
+	assert_eq(game.camera.mode, "free", "a drag past 8 units did not enter free in a league watch")
+	var moved: float = before.x - game.camera.aim.x
+	assert_almost_eq(moved, 10.0 * game.hud_scale / game.camera.zoom, 0.05,
+		"the pan did not apply the accumulated drag in pitch metres")
+	var focus_before: int = game.focus_id
+	_mouse_button_at(game, at + Vector2(10.0, 0.0) * game.hud_scale, false)
+	assert_eq(game.focus_id, focus_before, "the drag changed the player focus in a league watch")
+	game.camera.set_mode("full")
+	game.queue_free()
+
+
+func test_a_hidden_hud_leaves_no_ghost_player_card_hold_zone() -> void:
+	_fresh()
+	var game := await _match()
+	var player = game.engine.players[2]
+	game.focus_id = player.id
+	game.actors.focus_id = player.id
+	game.hud.queue_redraw()
+	await get_tree().process_frame
+	var card_box: Rect2 = game.hud.card.rect_for(game.hud.design_vp())
+	assert_gt(card_box.size.x, 0.0, "the focused player card has no box")
+	var at_design: Vector2 = card_box.get_center()
+	assert_true(game.hud.interest.press_at(at_design),
+		"the visible focused player card did not arm a hold")
+	game.hud.interest.clear()
+	game.hud.set_hud_visible(false, true)
+	game.hud.queue_redraw()
+	await get_tree().process_frame
+	assert_true(game.hud.interest.entity_at.call(at_design).is_empty(),
+		"the hidden HUD kept the player-card hold zone")
+	assert_false(game.hud.interest.press_at(at_design),
+		"the hidden HUD armed a hold where the player card sat")
+	var at_screen: Vector2 = at_design * game.hud_scale
+	_mouse_button_at(game, at_screen, true)
+	assert_true(game.input.held_by == null, "a press on the hidden player card armed a hold")
+	_mouse_button_at(game, at_screen, false)
+	assert_false(game.hud.interest.is_open(), "the hidden player card opened an interest menu")
+	game.queue_free()
+
+
+func test_the_hud_holds_the_visible_focused_player_card() -> void:
+	_fresh()
+	var game := await _match()
+	var player = game.engine.players[2]
+	game.focus_id = player.id
+	game.actors.focus_id = player.id
+	game.hud.queue_redraw()
+	await get_tree().process_frame
+	var card_box: Rect2 = game.hud.card.rect_for(game.hud.design_vp())
+	assert_gt(card_box.size.x, 0.0, "the focused player card has no box")
+	_press_at(game, card_box, true)
+	assert_true(game.hud.interest.press.watching, "the focused player card did not arm a hold")
+	game.hud.interest.tick(InterestPress.HOLD + 0.01)
+	assert_true(game.hud.interest.is_open(), "holding the focused player card did not open its menu")
+	assert_eq(game.hud.interest.menu.kind, InterestNames.PLAYER,
+		"the focused card opened the wrong menu")
+	assert_eq(game.hud.interest.menu.club_id, str(player.key),
+		"the focused card named the wrong player")
+	_press_at(game, card_box, false)
+	game.queue_free()
+
+
+func test_a_short_click_on_a_focused_player_card_door_still_works() -> void:
+	_fresh()
+	var game := await _match()
+	var player = game.engine.players[2]
+	game.focus_id = player.id
+	game.actors.focus_id = player.id
+	game.hud.queue_redraw()
+	await get_tree().process_frame
+	var door: Rect2 = game.hud.card.stats_door(game.hud.design_vp())
+	assert_gt(door.size.x, 0.0, "the focused player card has no stats door")
+	var was_open: bool = game.hud.card.stats_open
+	_press_at(game, door, true)
+	_press_at(game, door, false)
+	assert_ne(game.hud.card.stats_open, was_open,
+		"a short click on the player card's STATS door was swallowed")
+	game.queue_free()
+
+
+func test_a_hud_hold_cancels_when_the_pointer_drags_off_the_club_name() -> void:
+	_fresh()
+	var game := await _match()
+	var door := _hud_door(game, "team_0")
+	assert_gt(door.size.x, 0.0, "the HUD painted no home club door")
+	var at: Vector2 = door.get_center() * game.hud_scale
+	_mouse_button_at(game, at, true)
+	assert_true(game.hud.interest.press.watching,
+		"a press on the scoreboard club did not arm a hold")
+	assert_true(game.input.held_by != null, "the scoreboard club press did not route to its hold")
+	var away: Vector2 = (door.get_center() + Vector2(InterestPress.SLOP + 2.0, 0.0)) * game.hud_scale
+	_mouse_motion_at(game, away)
+	assert_false(game.hud.interest.press.armed(), "travel past the slop left the HUD hold armed")
+	game.hud.interest.tick(InterestPress.HOLD + 0.01)
+	assert_false(game.hud.interest.is_open(), "a drag off the club name opened the interest menu")
+	_mouse_button_at(game, away, false)
+	assert_false(game.hud.interest.is_open(), "the drag's release opened the interest menu")
 	game.queue_free()
 
 

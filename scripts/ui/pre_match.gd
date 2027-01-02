@@ -1,6 +1,15 @@
 class_name PreMatchScreen
 extends Control
 
+const ACTION_AUTHORITY := {
+	"back": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"club:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"kick": {"category": "all", "scope": "world", "sim_entry": ["MatchEngine._init"], "god_coupled": false},
+	"player:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"skip": {"category": "all", "scope": "world", "sim_entry": ["LeagueSeasonWatch.settle_as_auto"], "god_coupled": false},
+}
+
+
 signal kick_off
 signal cancelled
 signal skipped
@@ -32,7 +41,7 @@ func _init() -> void:
 	interest.entity_at = func(p: Vector2) -> Dictionary:
 		return names.entity_at(p)
 	interest.season_of = func(): return LeagueSeason.active
-	interest.on_changed = func(): _dirty = true
+	interest.on_changed = func(): _on_interest_changed()
 	menu_layer = InterestLayer.new()
 	menu_layer.hold = interest
 	menu_layer.screen = self
@@ -45,13 +54,45 @@ func setup(v: Dictionary) -> void:
 	_dirty = true
 
 
+func current_season():
+	if not interest.season_of.is_valid():
+		return null
+	return interest.season_of.call()
+
+
+func _on_interest_changed() -> void:
+	view.erase("starred_players")
+	view.erase("followed_clubs")
+	_dirty = true
+
+
 func starred() -> Dictionary:
 	var out := {}
-	var season = LeagueSeason.active
-	if season == null or season.record == null:
+	var listed: Variant = view.get("starred_players", null)
+	if listed is Array:
+		for player_id in listed:
+			out[str(player_id)] = true
+		return out
+	var season = current_season()
+	if season == null or season.record == null or season.record.player_interest == null:
 		return out
 	for player_id in season.record.player_interest.list():
 		out[str(player_id)] = true
+	return out
+
+
+func followed_clubs() -> Dictionary:
+	var out := {}
+	var listed: Variant = view.get("followed_clubs", null)
+	if listed is Array:
+		for club_id in listed:
+			out[str(club_id)] = true
+		return out
+	var season = current_season()
+	if season == null or season.record == null:
+		return out
+	for club_id in season.record.interest.interests():
+		out[str(club_id)] = true
 	return out
 
 

@@ -46,7 +46,7 @@ func _clean() -> void:
 
 
 func _finished(name: String, seed: int, comps: Array):
-	var built := LeagueSeasonReport.create(name, "generated", "fixture_days", seed, comps)
+	var built := TestWorldCache.open(name, "generated", "fixture_days", seed, comps)
 	if built == null:
 		return null
 	TestSeasonMint.mark_finished(built)

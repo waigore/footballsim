@@ -15,14 +15,15 @@ const COL_MAX := 300.0
 const TITLE_ROOM := 120.0
 
 const TAGLINE_DROP := 25.0
-const TAGLINE_SIZE := 13
+const TAGLINE_SIZE := &"meta"
 const TAGLINE_AIR := 2.0
 const RULE_DROP := 36.0
 const RULE_W := 88.0
 const TAGLINE := "PREMIER LEAGUE MATCH SIMULATOR"
 const TAGLINE_FOOT := RULE_DROP + 3.0
 
-const SIZES := [96, 72, 64, 56, 48, 40, 32]
+const TITLE_ROLE := &"hero"
+const TITLE_ROLES: Array = [&"hero", &"headline", &"title", &"section", &"subhead", &"lead"]
 
 
 static func door_ids(has_match_now: bool, has_season_now: bool = false) -> Array:
@@ -153,16 +154,16 @@ static func title_pose(vp: Vector2, doors_top: float, compact: bool,
 		font: Font = null) -> Dictionary:
 	var short: bool = vp.y < 400.0
 	var natural_y: float = vp.y * (0.22 if short else (0.28 if compact else 0.335))
-	var ideal: int = 48 if short else (64 if compact else 96)
 
 	var bold: Font = font if font != null else UiChrome.fonts()["bold"]
 	var room: float = vp.x - 2.0 * clampf(vp.x * 0.07, 24.0, 96.0)
-	for candidate in SIZES:
-		var size := int(candidate)
-		if size > ideal or UiChrome.wordmark_width(size, bold) > room:
+	for candidate in TITLE_ROLES:
+		var role: StringName = candidate
+		var size: int = UiTypography.size(role)
+		if UiChrome.wordmark_width(role, bold) > room:
 			continue
 		var wants: Array = [false] if short else [true, false]
-		var drop := tagline_drop(size, bold)
+		var drop := tagline_drop(role, bold)
 		for tagline in wants:
 			var foot: float = drop + TAGLINE_FOOT - TAGLINE_DROP if bool(tagline) else 0.0
 			var y: float = minf(natural_y, doors_top - TITLE_GAP - foot)
@@ -173,9 +174,10 @@ static func title_pose(vp: Vector2, doors_top: float, compact: bool,
 		"rule": RULE_DROP, "foot": 0.0}
 
 
-static func tagline_drop(size: int, font: Font) -> float:
+static func tagline_drop(size: Variant, font: Font) -> float:
 	return maxf(TAGLINE_DROP,
-		font.get_descent(size) + TAGLINE_AIR + font.get_ascent(TAGLINE_SIZE))
+		ChromeRhythm.descent(font, size) + TAGLINE_AIR
+		+ ChromeRhythm.ascent(font, TAGLINE_SIZE))
 
 
 static func door_rects(vp: Vector2, has_match_now: bool, has_season_now: bool = false) -> Array:

@@ -58,7 +58,7 @@ static func _from_bundle(bundle: Dictionary) -> Array:
 
 static func _obligation() -> Array:
 	var out: Array = []
-	var sql := "SELECT d.id, d.kind, "
+	var sql := "SELECT d.id, d.kind, d.fee, "
 	sql += "(SELECT COUNT(*) FROM deal_event e WHERE e.deal_id = d.id AND e.state = 'signed') AS ev "
 	sql += "FROM deal d WHERE d.kind IN ('loan_converted', 'loan_option') "
 	sql += "AND d.state = 'signed' ORDER BY d.id LIMIT 200;"

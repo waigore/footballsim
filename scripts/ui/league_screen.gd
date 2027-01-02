@@ -54,6 +54,8 @@ const MODE_TRANSFERS := LeagueModes.MODE_TRANSFERS
 const MODE_DEAL := LeagueModes.MODE_DEAL
 const MODE_WAR := LeagueModes.MODE_WAR
 const MODE_NEWS := LeagueModes.MODE_NEWS
+const MODE_NEWS_HUB := LeagueModes.MODE_NEWS_HUB
+const MODE_NEWS_ARTICLE := LeagueModes.MODE_NEWS_ARTICLE
 const MODE_NETWORKS := LeagueModes.MODE_NETWORKS
 
 const MODE_JOBS := LeagueModes.MODE_JOBS
@@ -264,6 +266,10 @@ func shortcut(event: InputEventKey) -> bool:
 
 func has_search() -> bool:
 	return LeagueView.panel_reading(mode) != ""
+
+
+func search_nav() -> bool:
+	return has_search()
 
 
 func search_right() -> float:

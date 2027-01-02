@@ -1,6 +1,28 @@
 class_name AppShellInput
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"back": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"cancel": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"confirm": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"currency:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"custom_clubs": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"custom_competitions": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"hud": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"load_league": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"minus": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"mode:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"new_league": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"plus": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"quit": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"resume": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"resume_season": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"settings": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"start": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"track": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 var shell = null
 

@@ -16,7 +16,7 @@ var away_caps: Array = []
 func _init() -> void:
 	name = "Preview"
 	skin(self)
-	status = _label("Status", 13)
+	status = _label("Status", &"body")
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
@@ -51,23 +51,23 @@ static func skin(panel: Panel) -> void:
 		panel.add_theme_stylebox_override("panel", box)
 
 
-func _label(node_name: String, px: int) -> Label:
-	return label_in(self, node_name, px)
+func _label(node_name: String, role: StringName) -> Label:
+	return label_in(self, node_name, role)
 
 
-static func label_in(parent: Node, node_name: String, px: int) -> Label:
+static func label_in(parent: Node, node_name: String, role: StringName) -> Label:
 	var label := Label.new()
 	label.name = node_name
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	label.add_theme_font_size_override("font_size", px)
+	UiTypography.apply(label, role)
 	parent.add_child(label)
 	return label
 
 
 func _caption(node_name: String, text: String) -> Label:
-	var caption := _label(node_name, 11)
+	var caption := _label(node_name, &"label")
 	caption.text = text
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caption.add_theme_color_override("font_color", UiTheme.color(&"dim"))

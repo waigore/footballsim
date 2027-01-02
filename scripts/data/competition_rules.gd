@@ -5,6 +5,12 @@ extends RefCounted
 const LEAGUE_STAGE := "LP"
 const TIE_STAGE := "TIE"
 
+const CONFEDERATION_IDS := {
+	"UEFA": ["UCL", "UEL", "UECL"],
+	"CONMEBOL": ["LIB", "SUD", "REC"],
+	"AFC": ["ACLE", "ACL2"],
+}
+
 const BADGE := {
 	"Q1": "Q1", "Q2CH": "Q2", "Q2LP": "Q2", "Q2MP": "Q2",
 	"Q3CH": "Q3", "Q3LP": "Q3", "Q3MP": "Q3", "PO": "PLAY-OFF",
@@ -34,8 +40,21 @@ static func is_cup_fixture(fixture: Dictionary) -> bool:
 		and str(fixture.get("stage", "")) != ""
 
 
+static func is_knockout_tie(competition_id: String, stage: String) -> bool:
+	if stage == "" or stage == LEAGUE_STAGE or stage == "GS" or stage == "LS":
+		return false
+	return is_cup(competition_id) or kind(competition_id) == "continental"
+
+
 static func is_continental(competition_id: String) -> bool:
 	return kind(competition_id) == "continental"
+
+
+static func confederation(competition_id: String) -> String:
+	for confederation in CONFEDERATION_IDS:
+		if (CONFEDERATION_IDS[confederation] as Array).has(competition_id):
+			return str(confederation)
+	return str(rules(competition_id).get("confederation", ""))
 
 
 static func rounds(competition_id: String) -> Array:

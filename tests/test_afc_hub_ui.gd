@@ -357,7 +357,7 @@ func test_the_actions_route_the_hub_stage_and_tabs() -> void:
 	assert_true(LeagueAfcActions.press(fake, "afc:tab:bracket"), "a tab press was not claimed")
 	assert_eq(str(fake.state.europe["tab"]), "bracket", "the tab press did not switch tabs")
 	assert_false(LeagueAfcActions.press(fake, "other"), "an unknown id was claimed")
-	LeagueAfcActions.open_stage(fake, "")
+	LeagueContinentalDoors.open_stage_region(fake, "", "afc:")
 	assert_eq(str(fake.state.europe["comp"]), "ACL2", "an empty open moved the competition")
 	for mode in ["afc", "afc_stage"]:
 		fake.mode = mode

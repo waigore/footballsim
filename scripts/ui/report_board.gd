@@ -51,6 +51,8 @@ var view := {}
 var _home: Label = null
 var _score: Label = null
 var _away: Label = null
+var _home_code: Label = null
+var _away_code: Label = null
 var _date: Label = null
 var _story: ReportStory = null
 var _summary: Label = null
@@ -68,21 +70,25 @@ func _init() -> void:
 	theme = UiTheme.theme()
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
 	add_child(strip)
-	_home = WikiText.label(self, "Home", ChromeDensity.read_size(HEAD_SIZE), true,
+	_home = WikiText.label(self, "Home", HEAD_SIZE, true,
 		UiTheme.color(&"text"))
-	_score = WikiText.label(self, "Score", ChromeDensity.read_size(HEAD_SIZE), true,
+	_score = WikiText.label(self, "Score", HEAD_SIZE, true,
 		UiTheme.color(&"text"))
-	_away = WikiText.label(self, "Away", ChromeDensity.read_size(HEAD_SIZE), true,
+	_away = WikiText.label(self, "Away", HEAD_SIZE, true,
 		UiTheme.color(&"text"))
-	_date = WikiText.label(self, "Date", ChromeDensity.read_size(DATE_SIZE), false,
+	_home_code = WikiText.label(self, "HomeCode", &"label", true,
+		UiTheme.color(&"dim"))
+	_away_code = WikiText.label(self, "AwayCode", &"label", true,
+		UiTheme.color(&"dim"))
+	_date = WikiText.label(self, "Date", DATE_SIZE, false,
 		UiTheme.color(&"dim"))
 	for i in range(2):
 		_captions.append(WikiText.label(self, "Caption%d" % i,
-			ChromeDensity.read_size(CAPTION_SIZE), true, UiTheme.color(&"text")))
+			CAPTION_SIZE, true, UiTheme.color(&"text")))
 	_story = ReportStory.new()
 	add_child(_story)
 	_summary = WikiText.wrapped(self, "SummaryNote",
-		ChromeDensity.read_size(MatchStoryBlock.TEXT_SIZE), false, UiTheme.color(&"text"),
+		MatchStoryBlock.TEXT_SIZE, false, UiTheme.color(&"text"),
 		"", Vector2.ZERO, Vector2.ZERO)
 	_summary.add_theme_constant_override("line_spacing", 2)
 	_summary.visible = false
@@ -173,7 +179,7 @@ func settle(items: Array, vp: Vector2) -> void:
 
 
 func _hide_header() -> void:
-	ReportHeader.hide(_home, _score, _away, _date)
+	ReportHeader.hide(_home, _score, _away, _date, [_home_code, _away_code])
 
 
 func _show_summary(rect: Rect2, item: Dictionary) -> void:
@@ -185,7 +191,8 @@ func _show_summary(rect: Rect2, item: Dictionary) -> void:
 
 
 func _settle_header() -> void:
-	ReportHeader.show(self, _home, _score, _away, _date, _captions, view, names, hints)
+	ReportHeader.show(self, _home, _score, _away, _date, [_home_code, _away_code],
+		_captions, view, names, hints)
 
 
 func _interest() -> Dictionary:
@@ -221,8 +228,8 @@ func set_mouse(p: Vector2) -> void:
 	LeagueHeadHover.move(_head_hits, p)
 
 
-func _leaf(kind: String, index: int, node_name: String, px: int, ink: StringName) -> Label:
-	return BoardPool.leaf(_pool(kind), self, index, node_name, ChromeDensity.read_size(px), true, ink)
+func _leaf(kind: String, index: int, node_name: String, px: Variant, ink: StringName) -> Label:
+	return BoardPool.leaf(_pool(kind), self, index, node_name, px, true, ink)
 
 
 func _rule(index: int) -> Panel:

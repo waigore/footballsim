@@ -50,8 +50,16 @@ static func settle(save: LeagueSave, plan: Array) -> bool:
 		return true
 	if save == null or not save.ensure_open():
 		return false
-	var clause_years := MarketRules.count("contract", "clause_years", 2)
 	var squads := _squads(plan)
+	var facts := _contract_facts(plan)
+	var slots: Array = []
+	for item in plan:
+		slots.append(str(item["slot_id"]))
+	var clubs := {}
+	for row in PLDatabase.select_in("SELECT id, competition_id, country FROM club WHERE",
+			"id", slots):
+		clubs[str(row["id"])] = row
+	var seed := int(str(save.meta.get("seed", "0")))
 	var ok := true
 	var binds: Array = []
 	for item in plan:
@@ -59,12 +67,42 @@ static func settle(save: LeagueSave, plan: Array) -> bool:
 		var money: Dictionary = item["finances"]
 		ok = MarketFinanceFlows.restate(slot, money) and ok
 		var wages := MarketWages.allocate(squads.get(slot, []), int(money["wage_budget"]))
+		var club: Dictionary = clubs.get(slot, {})
 		for id in wages:
-			binds.append([int(wages[id]), int(wages[id]) * 52 * clause_years, str(id)])
+			var pid := str(id)
+			var held: Dictionary = facts.get(pid, {})
+			var clause := 0
+			if not held.is_empty():
+				var ovr := int(held.get("ovr", 0))
+				var player := {"id": pid,
+					"pos": str(held.get("pos", held.get("role", ""))),
+					"role": str(held.get("role", "")), "ovr": ovr,
+					"age": int(held.get("age", 0))}
+				var potential := MarketClauses.resolve_potential(ovr,
+					int(held.get("dev_potential", 0)), held.get("extras", null))
+				clause = MarketClauses.price(player, club, str(held.get("start_date", "")),
+					str(held.get("end_date", "")), seed, potential)
+			binds.append([int(wages[id]), clause, pid])
+	MarketClauses.arm_marker(save)
 	ok = PLDatabase.update_many("UPDATE player_contract SET wage = ?, release_clause = ? "
 		+ "WHERE player_id = ? AND status = 'active';", binds) and ok
 	MarketFinance.invalidate()
 	return ok
+
+
+static func _contract_facts(plan: Array) -> Dictionary:
+	var slots: Array = []
+	for item in plan:
+		slots.append(str(item["slot_id"]))
+	var out := {}
+	for row in PLDatabase.select_in(
+			"SELECT c.player_id, c.club_id, c.start_date, c.end_date, p.pos, p.role, p.ovr, "
+			+ "p.age, p.extras, COALESCE(d.potential, 0) AS dev_potential "
+			+ "FROM player_contract c JOIN player p ON p.id = c.player_id "
+			+ "LEFT JOIN player_development d ON d.player_id = p.id "
+			+ "WHERE c.status = 'active' AND", "c.club_id", slots):
+		out[str(row["player_id"])] = row
+	return out
 
 
 static func _squads(plan: Array) -> Dictionary:

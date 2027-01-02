@@ -46,7 +46,7 @@ func setup() -> void:
 	clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_ui_pristine", "generated", "", SEED)
+	var built := TestWorldCache.open("_ui_pristine", "generated", "", SEED)
 	t.assert_not_null(built, "the league UI pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()

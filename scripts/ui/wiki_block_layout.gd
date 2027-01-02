@@ -2,12 +2,52 @@ class_name WikiBlockLayout
 extends RefCounted
 
 
+const SECTION_ACTION_PAD := 8.0
+const SECTION_ACTION_GAP := 12.0
+const SECTION_ACTION_H := 24.0
+const SECTION_LABEL_INSET := 12.0
+
+
 static func append_section(rows: Array, block: Dictionary, width: float,
-		compact: bool, y: float) -> float:
+		compact: bool, y: float, touch: bool = false) -> float:
 	var h: float = WikiBodyLayout.SECTION_COMPACT_H if compact else WikiBodyLayout.SECTION_H
-	rows.append({"k": "section", "rect": Rect2(0.0, y, width, h),
-		"text": str(block.get("text", ""))})
+	var action: Dictionary = block.get("action", {})
+	var has_action := not action.is_empty() and str(action.get("id", "")) != ""
+	if has_action:
+		h = maxf(h, UiChrome.TAP_H if touch else SECTION_ACTION_H)
+	var row := {"k": "section", "rect": Rect2(0.0, y, width, h),
+		"text": str(block.get("text", ""))}
+	if has_action:
+		_section_action(row, action, width, h, touch)
+	rows.append(row)
 	return y + h
+
+
+static func _section_action(row: Dictionary, action: Dictionary, width: float,
+		h: float, touch: bool) -> void:
+	var font: Font = UiTheme.bold()
+	var full := str(action.get("text", "? EXAMPLES"))
+	var short := str(action.get("short", "?"))
+	var min_w: float = UiChrome.TAP_H if touch else 0.0
+	var action_px: int = UiTypography.size(&"caption")
+	var heading_px: int = UiTypography.size(&"label")
+	var full_w: float = maxf(WikiText.width(font, full, action_px)
+		+ SECTION_ACTION_PAD * 2.0, min_w)
+	var short_w: float = maxf(WikiText.width(font, short, action_px)
+		+ SECTION_ACTION_PAD * 2.0, min_w)
+	var heading_w: float = WikiText.width(font, str(row["text"]), heading_px)
+	var room := width - SECTION_LABEL_INSET
+	var shown := short
+	var btn_w := short_w
+	if heading_w + SECTION_ACTION_GAP + full_w <= room:
+		shown = full
+		btn_w = full_w
+	var label_room: float = maxf(room - btn_w - SECTION_ACTION_GAP, 0.0)
+	var btn_h: float = UiChrome.TAP_H if touch else SECTION_ACTION_H
+	var rect := Rect2(width - SECTION_LABEL_INSET - btn_w, (h - btn_h) * 0.5, btn_w, btn_h)
+	row["action"] = {"id": str(action.get("id", "")), "text": shown,
+		"rect": rect, "touch": touch}
+	row["label_room"] = label_room
 
 
 static func append_note(rows: Array, block: Dictionary, width: float, y: float) -> float:

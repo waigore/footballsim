@@ -835,6 +835,16 @@ def self_test() -> int:
         ok = False
     expect("generated allowlist invalid", ok)
 
+    base_counts = dict(c1)
+    head_counts = dict(c1)
+    # Diff-local: untouched file shrunk on main must NOT fail PR mode
+    if check_diff_local({"scripts/ui/a.gd": head_counts}, {"scripts/ui/a.gd": base_counts}):
+        problems.append("diff-local unchanged file failed")
+    if not check_diff_local({"scripts/ui/a.gd": {"raw_size": 2, "bypass": 0, "unknown_role": 0, "scene_size": 0}}, {"scripts/ui/a.gd": base_counts}):
+        problems.append("diff-local regression on touched file not caught")
+    if not check_diff_local({"scripts/ui/new.gd": dict(c1)}, {}):
+        problems.append("diff-local violation in new file not caught")
+
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
@@ -842,9 +852,70 @@ def self_test() -> int:
     return 0
 
 
+def _git_changed_paths(base_ref: str) -> tuple[set[str], set[str]]:
+    changed: set[str] = set()
+    added: set[str] = set()
+    try:
+        out = subprocess.check_output(
+            ["git", "diff", "--name-status", "--diff-filter=ACM", f"{base_ref}...HEAD"],
+            cwd=ROOT, text=True, stderr=subprocess.DEVNULL,
+        )
+        for line in out.splitlines():
+            parts = line.strip().split("\t")
+            if len(parts) >= 2:
+                status, rel = parts[0], parts[-1].replace("\\", "/")
+                changed.add(rel)
+                if status.startswith("A"):
+                    added.add(rel)
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        pass
+    for cmd in (
+        ["git", "diff", "--name-only", "--diff-filter=ACM", "HEAD"],
+        ["git", "ls-files", "--others", "--exclude-standard"],
+    ):
+        try:
+            out = subprocess.check_output(cmd, cwd=ROOT, text=True, stderr=subprocess.DEVNULL)
+            for line in out.splitlines():
+                rel = line.strip().replace("\\", "/")
+                if rel:
+                    changed.add(rel)
+        except (subprocess.CalledProcessError, FileNotFoundError):
+            pass
+    return changed, added
+
+
+def _git_show_file(ref: str, rel: str) -> str | None:
+    try:
+        return subprocess.check_output(
+            ["git", "show", f"{ref}:{rel}"],
+            cwd=ROOT, text=True, stderr=subprocess.DEVNULL,
+        )
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return None
+
+
+def check_diff_local(
+    head_counts: dict[str, dict[str, int]],
+    base_counts: dict[str, dict[str, int]],
+) -> list[str]:
+    fails: list[str] = []
+    zero = {k: 0 for k in RULE_KEYS}
+    for path, h_counts in sorted(head_counts.items()):
+        b_counts = base_counts.get(path, zero)
+        for key in RULE_KEYS:
+            hv = h_counts.get(key, 0)
+            bv = b_counts.get(key, 0)
+            if hv > bv:
+                if path not in base_counts:
+                    fails.append(f"{path}: new file has {key}={hv} typography violation(s)")
+                else:
+                    fails.append(f"{path}: {key} grew from {bv} to {hv} relative to base ref")
+    return fails
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base", default="", help="Git ref for allowlist comparison.")
+    parser.add_argument("--base", default="", help="Git ref for diff-local PR comparison.")
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--generate-allowlist", action="store_true")
     args = parser.parse_args(argv)
@@ -852,6 +923,50 @@ def main(argv: list[str] | None = None) -> int:
         return self_test()
     if args.generate_allowlist:
         return generate_allowlist()
+
+    if args.base:
+        changed, added = _git_changed_paths(args.base)
+        scoped = sorted(p for p in changed if in_scope_path(p) and (ROOT / p).is_file())
+        head_files = {rel: (ROOT / rel).read_text(encoding="utf-8") for rel in scoped}
+        head_counts, theme_fails = scan_files(head_files)
+        fails = [f"{THEME_REL}: {line}" for line in theme_fails]
+        base_files: dict[str, str] = {}
+        for rel in scoped:
+            if rel in added or rel == THEME_REL:
+                continue
+            prev = _git_show_file(args.base, rel)
+            if prev is not None:
+                base_files[rel] = prev
+        base_counts, _ = scan_files(base_files)
+        fails.extend(check_diff_local(head_counts, base_counts))
+        if ALLOWLIST_REL in changed and (ROOT / ALLOWLIST_REL).is_file():
+            try:
+                allow = load_allowlist_file(ROOT / ALLOWLIST_REL)
+                fails.extend(validate_allowlist(allow))
+                base_al = base_allowlist(args.base)
+                if isinstance(allow, dict) and isinstance(base_al, dict):
+                    a_entries = allow.get("entries") or {}
+                    b_entries = base_al.get("entries") or {}
+                    for path, counts in sorted(a_entries.items()):
+                        if path not in changed or not isinstance(counts, dict):
+                            continue
+                        prev_c = b_entries.get(path) if isinstance(b_entries.get(path), dict) else {}
+                        for key in RULE_KEYS:
+                            if counts.get(key, 0) > prev_c.get(key, 0):
+                                fails.append(
+                                    f"{ALLOWLIST_REL}: {path} {key} grew from {prev_c.get(key, 0)} to {counts.get(key, 0)}"
+                                )
+            except json.JSONDecodeError as error:
+                fails.append(f"{ALLOWLIST_REL}: invalid JSON ({error})")
+        if fails:
+            print("typography lint failures (diff-local):", file=sys.stderr)
+            for line in fails:
+                print(f"  {line}", file=sys.stderr)
+            print("Use UiTypography roles; see docs/requirements.md REQ-P1-07 and the wiki UX page.",
+                  file=sys.stderr)
+            return 1
+        print(f"typography: OK (diff-local, {len(scoped)} changed UI file(s))")
+        return 0
 
     files = read_tree()
     counts, theme_fails = scan_files(files)
@@ -864,8 +979,7 @@ def main(argv: list[str] | None = None) -> int:
             allow = {"error": str(error)}
     else:
         allow = {"version": 1, "entries": {}, "runtime_screens": []}
-    base = effective_base_allowlist(args.base) if args.base else None
-    fails.extend(check_tree(counts, allow, set(files.keys()), base))
+    fails.extend(check_tree(counts, allow, set(files.keys()), None))
     if fails:
         print("typography lint failures:", file=sys.stderr)
         for line in fails:

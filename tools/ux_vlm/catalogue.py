@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import fnmatch
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -120,16 +121,60 @@ def list_ui_scripts(root: Path = ROOT) -> list[str]:
     )
 
 
+def _auto_helper_screens(
+    screens: list[dict[str, Any]],
+    root: Path = ROOT,
+) -> dict[str, list[dict[str, Any]]]:
+    """Map transitive `scripts/ui/*.gd` helpers to catalogue screens via dep_graph."""
+    if root.resolve() != ROOT.resolve():
+        return {}
+    ci_dir = str(ROOT / "tools" / "ci")
+    if ci_dir not in sys.path:
+        sys.path.insert(0, ci_dir)
+    try:
+        import dep_graph  # noqa: E402
+        rev = dep_graph.build_graph().get("reverse") or {}
+    except Exception:
+        return {}
+    script_to_screens: dict[str, list[dict[str, Any]]] = {}
+    for screen in screens:
+        for s in screen.get("scripts") or []:
+            script_to_screens.setdefault(str(s).replace("\\", "/"), []).append(screen)
+    resolved: dict[str, list[dict[str, Any]]] = {}
+    for ui_path in list_ui_scripts(root):
+        if ui_path in script_to_screens:
+            continue
+        seen: set[str] = set()
+        stack = [ui_path]
+        hits: dict[str, dict[str, Any]] = {}
+        while stack:
+            cur = stack.pop()
+            if cur in seen:
+                continue
+            seen.add(cur)
+            for scr in script_to_screens.get(cur, []):
+                hits[str(scr["id"])] = scr
+            for parent in rev.get(cur, ()):
+                if parent.startswith("scripts/ui/") or parent.startswith("scenes/") or parent.startswith("ui/"):
+                    if parent not in seen:
+                        stack.append(parent)
+        if hits:
+            resolved[ui_path] = list(hits.values())
+    return resolved
+
+
 def unmapped_ui_scripts(
     screens: list[dict[str, Any]],
     support_paths: list[str],
     *,
     root: Path = ROOT,
 ) -> list[str]:
-    """scripts/ui/*.gd files that are neither on a screen nor support_paths."""
+    """scripts/ui/*.gd files that are neither on a screen, auto-mapped, nor support_paths."""
     covered = mapped_script_paths(screens)
     for pat in support_paths:
         covered.add(pat.replace("\\", "/"))
+    auto = _auto_helper_screens(screens, root=root)
+    covered.update(auto.keys())
     return [p for p in list_ui_scripts(root) if p not in covered]
 
 
@@ -280,9 +325,12 @@ def screens_for_paths(
             script_to_screens.setdefault(str(script), []).append(screen)
 
     found: dict[str, dict[str, Any]] = {}
+    auto_helpers = _auto_helper_screens(screens)
     for path in gradeable:
         norm = companion_path(path)
         for screen in script_to_screens.get(norm, []):
+            found[str(screen["id"])] = screen
+        for screen in auto_helpers.get(norm, []):
             found[str(screen["id"])] = screen
         if norm.startswith("scripts/ui/"):
             for script, bucket in script_to_screens.items():
@@ -299,8 +347,9 @@ def unmapped_changed_paths(
     shared_paths: list[str],
     support_paths: list[str],
 ) -> list[str]:
-    """UI paths that are not shared, not support, and hit no catalogue screen."""
+    """UI paths that are not shared, not support, not auto-mapped, and hit no catalogue screen."""
     mapped = mapped_script_paths(screens)
+    auto_helpers = _auto_helper_screens(screens)
     out: list[str] = []
     for path in changed_paths:
         if not is_ui_path(path):
@@ -310,7 +359,7 @@ def unmapped_changed_paths(
             continue
         if is_support_path(norm, support_paths):
             continue
-        if norm in mapped:
+        if norm in mapped or norm in auto_helpers:
             continue
         # ui/components etc. under shared ui/** already handled; leftover scripts/ui
         if norm.startswith("scripts/ui/"):

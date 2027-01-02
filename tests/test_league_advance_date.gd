@@ -25,7 +25,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("Advance Date", "generated", "", SEED)
+	var built := TestWorldCache.open("Advance Date", "generated", "", SEED)
 	assert_not_null(built, "the advance-date pristine was not created")
 	pristine = "pristine.sqlite"
 	TestSeasonMint.snapshot(built, SAVE_DIR, pristine)
@@ -976,8 +976,10 @@ func test_finish_auto_routes_the_stop_kinds() -> void:
 	screen.mode = LeagueScreen.MODE_HUB
 	screen.refresh()
 	LeagueSeasonDoors.finish_auto(screen, _result_job({"stop": "news"}))
-	assert_eq(screen.mode, LeagueScreen.MODE_INTEREST_NEWS,
+	assert_eq(screen.mode, LeagueScreen.MODE_NEWS_HUB,
 		"the news stop landed elsewhere")
+	assert_eq(str(screen.state.news_filter.get("lens", "")), "following",
+		"the news stop did not open the following lens")
 	LeagueSeasonDoors.finish_auto(screen, _result_job({"stop": "stopped",
 		"end": str(season.save.current_date())}))
 	assert_true(str(screen.state.advance_notice).begins_with("STOPPED AT"),

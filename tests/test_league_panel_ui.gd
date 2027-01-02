@@ -16,7 +16,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeasonReport.create("_panel_pristine", "generated", "fixture_days", SEED)
+	var built := TestWorldCache.open("_panel_pristine", "generated", "fixture_days", SEED)
 	assert_not_null(built, "the panel pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
@@ -182,7 +182,8 @@ func test_the_drawer_door_sits_in_the_header_band_over_no_row() -> void:
 		assert_eq(screen().mode, str(pair[1]), "the drawer did not open %s" % pair[1])
 		assert_true(bool(screen().touch), "the pose did not come up as a touch sheet for %s" % pair[1])
 		var door: Rect2 = panel().tab_rect(vp())
-		assert_eq(door, LeagueExtra.nav_rect(vp()), "the drawer door left the header at %s" % pair[1])
+		assert_eq(door, LeagueExtra.nav_rect(vp(), true),
+			"the drawer door left the header at %s" % pair[1])
 		assert_lte(door.end.y, LeagueChrome.HEADER, "the drawer door left the header band on %s" % pair[1])
 		assert_gte(screen().body.position.y, LeagueChrome.HEADER,
 			"the body climbed under the header on %s" % pair[1])
@@ -197,6 +198,42 @@ func test_the_drawer_door_sits_in_the_header_band_over_no_row() -> void:
 				"%s's row %s sits under the drawer door" % [pair[1], str(item.get("id", ""))])
 	game.touch = saved_touch
 	screen().refresh()
+
+
+func test_the_desktop_drawer_door_sits_in_the_header_band_over_no_row() -> void:
+	new_season()
+	for pair in [["nav:fixtures", "hub"], ["nav:table", "table"], ["nav:calendar", "calendar"],
+			["nav:interest", "interest"], ["nav:stats", "stats"], ["nav:system", "system"]]:
+		press_nav(str(pair[0]))
+		assert_eq(screen().mode, str(pair[1]), "the drawer did not open %s" % pair[1])
+		assert_false(bool(screen().touch), "the pose came up as a touch sheet for %s" % pair[1])
+		var door: Rect2 = panel().tab_rect(vp())
+		assert_eq(door, LeagueExtra.nav_rect(vp()),
+			"the desktop drawer door left the header at %s" % pair[1])
+		assert_lte(door.end.y, LeagueChrome.HEADER,
+			"the desktop drawer door left the header band on %s" % pair[1])
+		assert_gte(screen().body.position.y, door.end.y,
+			"the body climbed under the desktop drawer door on %s" % pair[1])
+		assert_eq(screen().button_at(door.get_center()), "panel",
+			"the desktop drawer door's press went elsewhere on %s" % pair[1])
+		var bold: Font = UiTheme.bold()
+		var band := LeagueExtra.header_band(vp(), bold, "TITLE", "", 152.0)
+		assert_gte((band["title_rect"] as Rect2).position.x, door.end.x + LeagueExtra.NAV_LANE,
+			"the desktop title lane sits on the drawer door on %s" % pair[1])
+		if screen().has_search():
+			var field: Rect2 = screen().search.field_rect()
+			if field != Rect2():
+				assert_false(field.intersects(door),
+					"the desktop search field sits on the drawer door on %s" % pair[1])
+				assert_gte(field.position.x, door.end.x,
+					"the desktop search field left its lane on %s" % pair[1])
+		for item in screen().buttons:
+			if bool(item.get("pinned", false)):
+				continue
+			var row := Rect2((item["rect"] as Rect2).position + screen().body.position,
+				(item["rect"] as Rect2).size)
+			assert_false(row.intersects(door),
+				"%s's row %s sits under the desktop drawer door" % [pair[1], str(item.get("id", ""))])
 
 
 func test_the_panel_slides_open_navigates_and_closes() -> void:
@@ -227,12 +264,27 @@ func test_every_panel_destination_opens() -> void:
 	new_season()
 	for pair in [["nav:table", "table"], ["nav:calendar", "calendar"], ["nav:interest", "interest"],
 			["nav:player_interest", "player_interest"], ["nav:stats", "stats"],
-			["nav:system", "system"], ["nav:fixtures", "hub"]]:
+			["nav:news", "news_hub"], ["nav:system", "system"], ["nav:fixtures", "hub"]]:
 		press_nav(str(pair[0]))
 		assert_eq(screen().mode, str(pair[1]), "the panel did not open %s" % pair[1])
 		screen().queue_redraw()
 		await get_tree().process_frame
 	assert_eq(screen().mode, "hub", "the last destination did not land on the hub")
+
+func test_the_news_badge_syncs_with_followed_alerts() -> void:
+	new_season()
+	var save = screen().season.save
+	var club := str(PLDatabase.row("SELECT id FROM club ORDER BY id LIMIT 1;").get("id", ""))
+	NewsStore.ingest({"category": "transfers", "kind": "signed", "date": str(save.current_date()),
+		"dedupe": "panel_badge|1", "facts": {"club_id": club}, "saga_key": "", "ref_kind": "",
+		"ref_id": "", "visual_kind": "transfer", "season_index": save.season_index()})
+	assert_eq(panel().news_unread, 0, "a fresh drawer showed an unread badge")
+	screen().click("interest:add:%s" % club)
+	assert_eq(panel().news_unread, 1, "following unread news did not raise the badge")
+	open_panel()
+	press_nav("nav:news")
+	assert_eq(screen().mode, "news_hub", "the drawer did not reach the news hub")
+
 
 func test_the_panel_icons_are_distinct_assets() -> void:
 	var seen := {}
@@ -244,7 +296,8 @@ func test_the_panel_icons_are_distinct_assets() -> void:
 		assert_true(ResourceLoader.exists(path), "no icon for %s" % name)
 		assert_false(seen.has(path), "two panel rows share an icon")
 		seen[path] = true
-	for name in ["fixtures", "table", "calendar", "interest", "player_interest", "stats", "system"]:
+	for name in ["fixtures", "news", "table", "calendar", "interest", "player_interest", "stats",
+			"system"]:
 		var image := Image.new()
 		assert_eq(image.load("res://assets/ui/league/%s.png" % name), OK, "%s icon did not load" % name)
 		assert_eq(image.get_format(), Image.FORMAT_RGBA8, "%s icon is not RGBA" % name)
@@ -292,7 +345,7 @@ func test_stats_lists_reports_and_the_podium_when_available() -> void:
 	new_season()
 	press_nav("nav:stats")
 	assert_eq(screen().mode, "stats", "the panel did not open Stats")
-	press_id("statstab:matchdays")
+	press_id("statstab:records")
 	var note := false
 	for item in screen().buttons:
 		if str(item["kind"]) == "note":
@@ -476,6 +529,109 @@ func test_the_stat_hub_deep_link_returns_to_the_wiki_and_the_table() -> void:
 	assert_eq(screen().mode, "table", "closing the page did not return to the table")
 	assert_true(game.menus.league_active(), "closing the page did not give the league back")
 	press_id("back")
+
+func test_the_wiki_news_door_opens_the_club_filtered_hub_and_returns() -> void:
+	new_season()
+	press_nav("nav:table")
+	var wiki = game.wiki_host
+	wiki.open_page_over_league("team", "ENG-ARS1")
+	await get_tree().process_frame
+	assert_true(wiki.is_open(), "the club page did not open over the league")
+	assert_true(bool(wiki.screen.get("news_available")), "the club page hid its NEWS door")
+	assert_true(WikiDoors.press(wiki.screen, "news"), "the club NEWS door refused")
+	await get_tree().process_frame
+	assert_eq(screen().mode, "news_hub", "the NEWS door opened another mode")
+	assert_eq(str(screen().state.news_filter["club_id"]), "ENG-ARS1",
+		"the NEWS door lost the club filter")
+	assert_true(game.menus.league_active(), "the league layer did not come back")
+	assert_false(wiki.layer.visible, "the wiki layer stayed over the news hub")
+	assert_true(wiki.is_open(), "the NEWS door closed the encyclopedia")
+	assert_false(screen().state.news_return.is_empty(), "the return stash was not kept")
+	TestLeagueNewsRig.back(screen())
+	await get_tree().process_frame
+	assert_eq(screen().mode, "table", "BACK did not restore the stashed league sheet")
+	assert_true(wiki.layer.visible, "the wiki layer did not come back")
+	assert_eq(str(wiki.screen.current().get("page", "")), "team", "BACK lost the wiki page")
+	assert_eq(str(wiki.screen.current().get("id", "")), "ENG-ARS1", "BACK lost the wiki id")
+	assert_true(screen().state.news_return.is_empty(), "BACK kept the return stash")
+	assert_false(game.menus.league_active(), "the league stayed painted over the returned page")
+	wiki.screen.close()
+	await get_tree().process_frame
+	assert_eq(screen().mode, "table", "closing the page did not return to the table")
+	assert_true(game.menus.league_active(), "closing the page did not give the league back")
+	press_id("back")
+
+func test_stat_hub_pager_turns_bounded_player_pages() -> void:
+	new_season()
+	press_nav("nav:stats")
+	assert_eq(screen().mode, "stats", "Stats did not open")
+	press_id("statstab:players")
+	assert_eq(str(screen().state.stats_filter["tab"]), "players", "the players tab refused")
+	var filters: Dictionary = screen().state.stats_filter
+	assert_eq(str(filters["player_metric"]), "player.overall", "players did not default to overall rating")
+	assert_eq(str(filters["scope"]), "league", "players did not default to league scope")
+	var rows := 0
+	var next_rect := Rect2()
+	for item in screen().buttons:
+		var id := str(item["id"])
+		if id.begins_with("player:"):
+			rows += 1
+		elif id == "statspage:1":
+			next_rect = item["rect"]
+	assert_lte(rows, 50, "the hub drew more than 50 player rows")
+	assert_eq(rows, 50, "the fixture league did not fill a page of players")
+	assert_false(next_rect.size == Vector2.ZERO, "a full page drew no NEXT control")
+	assert_lte((screen().sheets.stats.strip._hubrows as Array).size(), 50,
+		"the drawn hub row widgets were not bounded to 50")
+	var body: LeagueBody = screen().body
+	body.scroll_to(body.max_scroll())
+	screen().refresh()
+	press_id("statspage:1")
+	assert_eq(int((filters["players"] as Dictionary)["page"]), 1, "NEXT did not turn to page 2")
+	assert_almost_eq(body.scroll, 0.0, 0.5, "turning a page did not scroll back to the top")
+	var now_rows := 0
+	for item in screen().buttons:
+		if str(item["id"]).begins_with("player:"):
+			now_rows += 1
+	assert_lte(now_rows, 50, "the second page drew more than 50 rows")
+	assert_lte((screen().sheets.stats.strip._hubrows as Array).size(), 50,
+		"the hub row pool was not bounded on page 2")
+	press_id("back")
+
+
+func test_stat_hub_player_jump_lands_on_the_focused_page() -> void:
+	new_season()
+	press_nav("nav:table")
+	var index := StatCohortIndex.shared()
+	var leagues: Array = index.scope_ids("league")
+	assert_gt(leagues.size(), 0, "the panel season has no active league")
+	var league_id := str(leagues[0])
+	var full := index.leaderboard("player.overall", "league", league_id)
+	assert_gt(full.size(), 75, "the panel player cohort is too small for a page jump")
+	var target := str((full[73] as Dictionary).get("id", ""))
+	var wiki = game.wiki_host
+	wiki.open_page_over_league("player", target)
+	await get_tree().process_frame
+	wiki.screen.emit_signal("stat_hub_requested", "player.overall", "league", "")
+	await get_tree().process_frame
+	assert_eq(screen().mode, "stats", "the player deep link did not open the hub")
+	var filters: Dictionary = screen().state.stats_filter
+	assert_eq(str(filters["tab"]), "players", "the player jump opened the wrong tab")
+	assert_eq(str(filters["player_metric"]), "player.overall", "the player jump opened another metric")
+	assert_eq(str(filters["scope"]), "league", "the player jump opened another scope")
+	assert_eq(str(filters["scope_id"]), league_id, "the player jump opened another league")
+	assert_eq(int((filters["players"] as Dictionary)["page"]), 1,
+		"the player jump did not open the page holding the entity")
+	assert_false(bool(filters["focus_scroll"]), "the focused row was not scrolled into view once")
+	var found := false
+	for item in screen().buttons:
+		if str(item["id"]) == "player:" + target:
+			found = true
+	assert_true(found, "the focused player is missing from the landed page")
+	wiki.screen.close()
+	await get_tree().process_frame
+	press_id("back")
+
 
 func test_a_stat_hub_row_returns_to_the_hub_before_the_league_sheet() -> void:
 	new_season()

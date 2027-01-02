@@ -59,6 +59,11 @@ def check(snapshot: dict, rules: dict) -> list[str]:
     cups = prize.get("cup", {})
     supers = prize.get("supercup", {})
     problems: list[str] = []
+    clause = rules.get("clause", {})
+    mandatory = clause.get("mandatory_associations", []) if isinstance(clause, dict) else []
+    prohibited = clause.get("prohibited_associations", []) if isinstance(clause, dict) else []
+    for association in sorted(set(map(str, mandatory)) & set(map(str, prohibited))):
+        problems.append(f"clause.{association}: mandatory and prohibited overlap")
     for competition in snapshot.get("competitions", []):
         cid = str(competition.get("id", ""))
         if cid == "":
@@ -99,6 +104,10 @@ def self_test() -> int:
             "pool": {"L1": 1000, "L2": 500},
             "cup": {"C1": 100},
             "supercup": {"S1": 50},
+        },
+        "clause": {
+            "mandatory_associations": ["ESP"],
+            "prohibited_associations": ["FRA"],
         },
     }
     good_snapshot = {
@@ -142,10 +151,15 @@ def self_test() -> int:
     if check(continental, good_rules):
         problems.append("self-test: a continental competition was flagged")
 
+    overlap = json.loads(json.dumps(good_rules))
+    overlap["clause"]["prohibited_associations"] = ["ESP"]
+    if not any("overlap" in problem for problem in check(good_snapshot, overlap)):
+        problems.append("self-test: a clause association overlap was not caught")
+
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
-    print(f"self-test: {len(cases) + 2} seeded-row cases proven")
+    print(f"self-test: {len(cases) + 3} seeded-row cases proven")
     return 0
 
 

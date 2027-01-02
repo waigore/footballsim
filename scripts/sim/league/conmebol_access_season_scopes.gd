@@ -82,7 +82,7 @@ static func _enabled(ctx: Dictionary) -> bool:
 	if ctx.has("enabled"):
 		return bool(ctx["enabled"])
 	var save := LeagueSave.current
-	return save != null and str(save.meta.get("conmebol", "off")) == "on"
+	return save != null and not LeagueConmebol.active_ids(save).is_empty()
 
 
 static func _breach(id: String, detail: String) -> Dictionary:

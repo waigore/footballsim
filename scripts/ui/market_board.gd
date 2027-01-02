@@ -2,7 +2,7 @@ class_name MarketBoard
 extends Control
 
 
-var note_size := 10
+var note_size: StringName = &"caption"
 
 var _rows: Array = []
 var _labels: Array = []
@@ -30,8 +30,10 @@ func settle(items: Array, vp: Vector2) -> void:
 		var kind := str(item.get("kind", ""))
 		match kind:
 			"caption", "note", "title":
-				MarketBoardChrome.text_at(_label(used["label"]), rect, kind, item, note_size)
-				used["label"] += 1
+				var label_index: int = int(used["label"])
+				MarketBoardChrome.text_at(_label(label_index), rect, kind, item, note_size,
+					label_index)
+				used["label"] = label_index + 1
 			"button":
 				MarketBoardChrome.door_at(_door(used["door"]), rect, item)
 				used["door"] += 1
@@ -62,6 +64,7 @@ func settle(items: Array, vp: Vector2) -> void:
 	BoardPool.hide_tail(_outcomes, used["outcome"])
 	BoardPool.hide_tail(_packages, used["package"])
 	BoardPool.hide_tail(_rationales, used["rationale"])
+	EntityLabel.settle_flags(self, int(used["label"]))
 
 
 func _hide_dicts(pool: Array, used: int, key: String) -> void:
@@ -99,7 +102,7 @@ func _door(index: int) -> Panel:
 	return WikiNodePool.borrow(_doors, self, "Door", index, func() -> Control:
 		var door := Panel.new()
 		door.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var label := WikiText.label(door, "Text", 12, true, UiTheme.color(&"text"))
+		var label := WikiText.label(door, "Text", &"meta", true, UiTheme.color(&"text"))
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		return door) as Panel
 

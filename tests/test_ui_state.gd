@@ -35,7 +35,7 @@ func before_all() -> void:
 	game.set_script(load("res://scripts/main.gd"))
 	add_child(game)
 	await get_tree().process_frame
-	season = LeagueSeasonClock.create("UI State Evidence", "generated", "fixture_days", 2026)
+	season = TestWorldCache.open("UI State Evidence", "generated", "fixture_days", 2026)
 
 func after_all() -> void:
 	if is_instance_valid(game):
@@ -319,8 +319,6 @@ func test_every_paint_primitive_lifts_a_sub_floor_caption() -> void:
 		0.01, "UiChrome measured a lifted caption at its hairline size")
 	assert_gt(UiChrome.text_width(bold, "10/10", 13), UiChrome.text_width(bold, "10/10", 10),
 		"a comfortable caption was shrunk to the floor")
-	assert_eq(WikiChrome.text_size(8), ChromeDensity.MIN_READ,
-		"the encyclopedia kept a sub-floor caption")
 
 func test_the_wordmark_measures_at_the_size_it_paints() -> void:
 	var bold: Font = UiChrome.fonts()["bold"]
@@ -399,9 +397,8 @@ func _report_view(clip: bool) -> Dictionary:
 	return view
 
 
-func _style(text: String, font: Font, size: int) -> float:
-	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-		ChromeDensity.read_size(size)).x
+func _style(text: String, font: Font, size: Variant) -> float:
+	return ChromeRhythm.width(font, text, size)
 
 
 func test_the_numeric_floors_are_the_ones_the_rule_names() -> void:
@@ -583,10 +580,10 @@ func test_a_system_row_stacks_its_label_and_hint_inside_the_row() -> void:
 				var label := panel.get_node("Label") as Label
 				var hint := panel.get_node("Hint") as Label
 				assert_eq(label.get_theme_font_size("font_size"),
-					ChromeDensity.read_size(SystemBoard.ROW_LABEL_SIZE),
+					maxi(UiTheme.font_size(&"TypeLead"), ChromeDensity.min_units()),
 					"an action's label font drifted at %s density=%s" % [vp, d[1]])
 				assert_eq(hint.get_theme_font_size("font_size"),
-					ChromeDensity.read_size(SystemBoard.ROW_HINT_SIZE),
+					maxi(UiTheme.font_size(&"TypeCaption"), ChromeDensity.min_units()),
 					"an action's hint font drifted at %s density=%s" % [vp, d[1]])
 				var label_top: float = ChromeRhythm.top(bold, SystemBoard.ROW_LABEL_SIZE,
 					label.position.y + ChromeRhythm.ascent(bold, SystemBoard.ROW_LABEL_SIZE))

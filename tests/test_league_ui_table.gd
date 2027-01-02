@@ -150,7 +150,7 @@ func test_table_rows_and_the_podium_door() -> void:
 
 
 	rig.press_id("stats")
-	rig.press_id("statstab:matchdays")
+	rig.press_id("statstab:records")
 	rig.press_id("stats:podium")
 	assert_eq(rig.screen().mode, rig.MODE_PODIUM, "the Stats podium door did not open")
 	assert_false(rig.season().summary().is_empty(), "a complete season lost its summary")

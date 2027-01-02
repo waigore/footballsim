@@ -188,10 +188,10 @@ func test_a_plant_applied_to_a_dirty_save_reports_dirty_save() -> void:
 
 func test_registry_matches_the_oracle() -> void:
 	var counts := MarketConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 90, "the registry should hold 90 predicates")
-	assert_eq(int(counts["checked"]), 90, "every predicate carries a live oracle tier")
+	assert_eq(int(counts["total"]), 93, "the registry should hold 93 predicates")
+	assert_eq(int(counts["checked"]), 93, "every predicate carries a live oracle tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is model-ahead")
-	assert_eq(MarketConstraints.checked_ids().size(), 90, "every live predicate needs a family")
+	assert_eq(MarketConstraints.checked_ids().size(), 93, "every live predicate needs a family")
 	var missing: Array = []
 	for raw_id in MarketConstraints.checked_ids():
 		if MarketConstraints.DEFERRED.has(raw_id):
@@ -309,6 +309,20 @@ func test_a_tv_twin_line_is_reported() -> void:
 	assert_true(_ids(after).has("C-PRIZE-02"), "a competition TV twin was not reported")
 
 
+func test_a_finished_but_unsettled_league_is_green_on_the_month_scan() -> void:
+	var season = _fresh("prize_unsettled")
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 2, "
+		+ "away_goals = 1 WHERE competition_id = 'PL' AND status <> 'played';")
+	season.record.standings.recompute()
+	var month := MarketConstraints.scan("month")
+	assert_true(bool(month.get("ok", false)),
+		"an unsettled finished league breached the month scan: %s"
+		% JSON.stringify(month.get("breaches", [])))
+	var world := MarketConstraints.scan("world")
+	assert_true(_ids(world).has("C-PRIZE-01"),
+		"the world scan skipped the unsettled league's unpaid places")
+
+
 func test_prize_shape_and_scope_guards() -> void:
 	var season = _fresh("prize_shape")
 	assert_eq(ConstraintPrize.check({"scope": "deal"}), [], "deal scope still scanned prizes")
@@ -334,6 +348,52 @@ func test_prize_shape_and_scope_guards() -> void:
 			named = true
 			break
 	assert_true(named, "a malformed prize line named no club")
+
+
+func test_valuation_scope_guards() -> void:
+	var season = _fresh("valuation_shape")
+	assert_eq(ConstraintValuation.check({"scope": "deal"}), [], "deal scope still scanned valuation")
+	assert_true(ConstraintValuation.ids().has("C-VAL-01"), "C-VAL-01 is not registered")
+	var clean := ConstraintValuation.check({"scope": "world"})
+	assert_eq(clean, [], "the valuation sample reported %s" % JSON.stringify(clean))
+	var ignored := ConstraintValuation.check({"scope": "world", "valuation_probe": {
+		"age": 18, "ovr": 81, "potential": 99, "base_value": 1000, "value": 1000,
+		"potential_mult": 1.0}})
+	assert_true(not ignored.is_empty(), "an ignored potential gap was not reported")
+	assert_eq(str(ignored[0].get("id", "")), "C-VAL-01", "the probe named another id")
+	var inflated := ConstraintValuation.check({"scope": "world", "valuation_wage_probe": {
+		"base_value": 10000000, "value": 16500000, "weekly_wage": 36300, "current_wage": 0}})
+	assert_true(not inflated.is_empty(), "a potential-inflated wage was not reported")
+	assert_true(season != null, "the valuation season was not restored")
+
+
+func test_seller_pricing_scope_guards() -> void:
+	var season = _fresh("seller_pricing_shape")
+	assert_eq(ConstraintSellerPricing.check({"scope": "month"}), [],
+		"month scope still scanned seller pricing")
+	assert_true(ConstraintSellerPricing.ids().has("C-SELL-01"), "C-SELL-01 is not registered")
+	var clean := ConstraintSellerPricing.check({"scope": "world"})
+	assert_eq(clean, [], "the seller pricing sample reported %s" % JSON.stringify(clean))
+	var raw := '{"v":1,"track":"squad_depth","player":{"pos":"CM","group":"MID","age":20,' \
+		+ '"ovr":60,"pot":60,"value":10000000,"ask":0,"listed":false},"buyer_group":' \
+		+ '{"group":"MID","league_median":60,"depth":5,"required":6,"best_ovr":60,' \
+		+ '"severity":0.25,"incumbents":[]},"finance":{"budget_before":0,"fee":5000000,' \
+		+ '"budget_share_pct":0,"wage_room_before":-1,"weekly_wage":0},"pricing":' \
+		+ '{"base_value":9000000,"potential_mult":1.0,"ask_mult":1.2,' \
+		+ '"refusal_floor":12000000,"factors":["key_star"]}}'
+	var below := ConstraintSellerPricing.check({"bundle": {"deal": {"id": "probe-deal",
+		"kind": "permanent", "god": "", "fee": 5000000, "player_id": "probe-player",
+		"from_club_id": "probe-seller", "opened_on": DATE, "rationale": raw,
+		"deal_terms": "{}"}}})
+	assert_true(not below.is_empty(), "a bid below the refusal floor was not reported")
+	assert_eq(str(below[0].get("id", "")), "C-SELL-01", "the probe named another id")
+	var listed_raw := raw.replace('"listed":false', '"listed":true')
+	var listed := ConstraintSellerPricing.check({"bundle": {"deal": {"id": "probe-listed",
+		"kind": "permanent", "god": "", "fee": 12000000, "player_id": "probe-player",
+		"from_club_id": "probe-seller", "opened_on": DATE, "rationale": listed_raw,
+		"deal_terms": "{}"}}})
+	assert_true(not listed.is_empty(), "a listed player's refusal floor was not reported")
+	assert_true(season != null, "the seller pricing season was not restored")
 
 
 func test_a_gap_place_and_split_settle_day_are_reported() -> void:
@@ -377,6 +437,25 @@ func test_a_cup_round_left_unpaid_is_reported() -> void:
 		+ "home_club_id, away_club_id) VALUES ('FAC', 'R1', 0, ?, ?);", [home, away])
 	var after := MarketConstraints.scan("world")
 	assert_true(_ids(after).has("C-PRIZE-01"), "an unpaid cup round was not reported")
+
+
+func test_a_finished_but_unsettled_cup_round_is_green_on_the_month_scan() -> void:
+	var season = _fresh("prize_cup_unsettled")
+	var home := _club(0)
+	var away := _club(1)
+	PLDatabase.execute("INSERT OR REPLACE INTO cup_round (competition_id, round_id, position, "
+		+ "status) VALUES ('FAC', 'R1', 1, 'complete');")
+	PLDatabase.execute("INSERT OR REPLACE INTO cup_round (competition_id, round_id, position, "
+		+ "status) VALUES ('FAC', 'F', 2, 'open');")
+	PLDatabase.execute("INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, "
+		+ "home_club_id, away_club_id) VALUES ('FAC', 'R1', 0, ?, ?);", [home, away])
+	var month := MarketConstraints.scan("month")
+	assert_true(bool(month.get("ok", false)),
+		"an unsettled completed cup round breached the month scan: %s"
+		% JSON.stringify(month.get("breaches", [])))
+	var world := MarketConstraints.scan("world")
+	assert_true(_ids(world).has("C-PRIZE-01"),
+		"the world scan skipped the unsettled cup round's unpaid clubs")
 
 
 func test_a_cup_final_with_no_champion_and_split_days_is_reported() -> void:
@@ -524,3 +603,18 @@ func test_breaches_are_capped_and_deduplicated() -> void:
 	assert_eq(MarketConstraints.breaches().size(), MarketConstraints.CAP,
 		"the breach log must cap at %d" % MarketConstraints.CAP)
 	MarketConstraints.clear()
+
+
+func test_the_world_obligation_scan_reads_a_positive_option_fee() -> void:
+	var season = _fresh("option fee oracle")
+	var deal := _sign(season, 10_000_001, 3)
+	assert_true(deal != "", "the option fee deal did not sign")
+	PLDatabase.execute("UPDATE deal SET kind = 'loan_option' WHERE id = ?;", [deal])
+	var clean := ConstraintLoan._obligation()
+	assert_eq(clean, [], "a positive option fee was misread as zero: %s"
+		% JSON.stringify(clean))
+	PLDatabase.execute("UPDATE deal SET fee = 0 WHERE id = ?;", [deal])
+	var caught := ConstraintLoan._obligation()
+	assert_true(_ids({"breaches": caught}).has("C-OBLIG-04"),
+		"a zero option fee was not caught")
+	assert_eq(season == null, false, "the season was not restored")

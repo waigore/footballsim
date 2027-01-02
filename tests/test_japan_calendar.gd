@@ -17,7 +17,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeasonBoot.create("_jpn_calendar", "generated", "", 2283, ["J1L", "J2L"])
+	season = TestWorldCache.open("_jpn_calendar", "generated", "", 2283, ["J1L", "J2L"])
 	assert_not_null(season, "the J1 and J2 season was not created")
 
 

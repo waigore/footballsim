@@ -31,18 +31,20 @@ func _make_label() -> Label:
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.clip_text = true
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", UiTheme.bold())
 	return label
 
 
-func setup(label: String, next_mode: String = PLAIN, size: int = 13,
+func setup(label: String, next_mode: String = PLAIN, size: Variant = &"body",
 		hint: String = "") -> void:
 	mode = next_mode
 	_label.text = label
-	_label.add_theme_font_size_override("font_size", size)
+	if size is StringName or size is String:
+		UiTypography.apply(_label, StringName(size))
+	else:
+		_label.add_theme_font_size_override("font_size", UiTypography.resolve(size))
 	_hint.text = hint
 	_hint.visible = hint != ""
-	_hint.add_theme_font_size_override("font_size", 10)
+	UiTypography.apply(_hint, &"caption")
 	_paint()
 	settle()
 

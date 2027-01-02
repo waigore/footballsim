@@ -13,7 +13,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("Loop Season", "generated", "fixture_days", SEED)
+	season = TestWorldCache.open("Loop Season", "generated", "fixture_days", SEED)
 
 func after_all() -> void:
 	if season != null:
@@ -41,6 +41,8 @@ func test_a_new_season_opens_on_the_first_matchday() -> void:
 		"the clock does not start on the opening day")
 	assert_true(str(state["date"]) < "2026-08-15",
 		"the clock did not open on the pre-season window")
+	assert_eq(season._next_date(str(state["date"])), FixtureCalendar.add_days(str(state["date"]), 1),
+		"the clock stopped while the round robin was still open")
 
 
 func _advance_to_league_start() -> void:
@@ -305,6 +307,12 @@ func test_the_season_walks_to_a_complete_round_robin() -> void:
 		assert_eq(int(row["home_lost"]) + int(row["away_lost"]), int(row["lost"]),
 			"%s lost a defeat in the side split" % row["club_id"])
 	assert_eq(played, 760, "the table does not hold two appearances per fixture")
+
+
+func test_the_clock_stops_once_the_round_robin_is_complete() -> void:
+	assert_eq(season.record.fixtures.unplayed(), 0, "the season still has fixtures to play")
+	assert_eq(season._next_date(str(season.save.current_date())), "",
+		"the clock planned another day after the last fixture")
 
 func test_the_podium_reads_the_saved_rules() -> void:
 	var summary: Dictionary = season.summary()
@@ -957,12 +965,10 @@ func test_a_new_world_save_runs_all_64_leagues_full_first() -> void:
 	TestScratch.save_dir = SAVE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var job := LeagueSeasonBoot.begin_create("World Save", "generated", "", SEED,
+	var world: Variant = TestWorldCache.open("World Save", "generated", "", SEED,
 		["CH"], false, [], true, false, "europe", [], false, [], true)
-	var made: Variant = job.run_to_end()
-	assert_false(job.failed, "the world creation failed: %s" % job.error)
-	var world = made
-	assert_not_null(world, "the world creation returned no season")
+	assert_not_null(world,
+		"the world creation returned no season: %s" % LeagueSave.last_error)
 	if world == null:
 		return
 	var save = world.save
@@ -1020,13 +1026,11 @@ func test_a_world_save_refuses_zero_full_leagues() -> void:
 func test_a_world_save_marks_installed_custom_leagues_full() -> void:
 	TestCustomCompetitionFixture.setup()
 	var example_id := str(TestCustomCompetitionFixture.example["id"])
-	var job := LeagueSeasonBoot.begin_create("World Custom", "generated", "",
+	var world: Variant = TestWorldCache.open("World Custom", "generated", "",
 		TestCustomCompetitionFixture.SEED, ["PL"], false, [], true, false, "europe",
 		[], false, [example_id], true)
-	var made: Variant = job.run_to_end()
-	assert_false(job.failed, "the custom world creation failed: %s" % job.error)
-	var world = made
-	assert_not_null(world, "the custom world creation returned no season")
+	assert_not_null(world,
+		"the custom world creation returned no season: %s" % LeagueSave.last_error)
 	if world != null:
 		var save = world.save
 		var custom_id := TestCustomCompetitionFixture.custom_id

@@ -4,11 +4,11 @@ extends Panel
 const FIXTURE := "fixture"
 const RESULT := "result"
 
-const KICK_SIZE := 10
-const NAME_SIZE := LeagueReportCompact.NAME_SIZE
-const SCORE_SIZE := LeagueReportCompact.NAME_SIZE
+const KICK_SIZE := &"caption"
+const NAME_SIZE := &"meta"
+const SCORE_SIZE := &"meta"
 const MARK_BOX := 10.0
-const EVENT_SIZE := 10
+const EVENT_SIZE := &"caption"
 
 var kind := FIXTURE
 var tight := false
@@ -77,10 +77,10 @@ func show_fixture(fx: Dictionary, after: Array, next_tight: bool = false,
 	_hide_events()
 	_home_head.visible = false
 	_away_head.visible = false
-	var bold := UiTheme.bold()
-	var med := UiTheme.medium()
-	var name_px := LeagueReportCompact.name_px()
-	var line_y: float = ChromeRhythm.row_baseline(size.y, bold, NAME_SIZE) if size.y > 0.0 else 0.0
+	var name_font := UiTypography.font(NAME_SIZE)
+	var med := UiTypography.font(KICK_SIZE)
+	var name_px: int = UiTypography.size(NAME_SIZE)
+	var line_y: float = ChromeRhythm.row_baseline(size.y, name_font, NAME_SIZE) if size.y > 0.0 else 0.0
 	_kick.visible = str(fx.get("kickoff_time", "")) != ""
 	_kick.text = str(fx.get("kickoff_time", ""))
 	LeafText.place(_kick, Vector2(8.0, line_y), KICK_SIZE,
@@ -95,19 +95,19 @@ func show_fixture(fx: Dictionary, after: Array, next_tight: bool = false,
 		home_lead += 4.0
 	home_x += home_lead
 	home_w = maxf(home_w - home_lead, 24.0)
-	_home.text = LeagueColumns.fit_name(str(fx.get("home_name", "")), bold, NAME_SIZE,
+	_home.text = LeagueColumns.fit_name(str(fx.get("home_name", "")), name_font, NAME_SIZE,
 		home_w)
-	LeafText.place(_home, Vector2(home_x, line_y), name_px, home_w)
+	LeafText.place(_home, Vector2(home_x, line_y), NAME_SIZE, home_w)
 	_between.visible = true
 	var versus: float = InterestNames.width(med, "v", KICK_SIZE)
 	LeafText.place(_between, Vector2(float(place["score_x"]) - versus * 0.5, line_y),
 		KICK_SIZE, versus + 2.0)
 	var away_w := float(place["away_w"])
 	var away_lead := flag_h.x + 5.0 if EntityLabel.club_flag(_away_club) != null else 0.0
-	_away.text = LeagueColumns.fit_name(str(fx.get("away_name", "")), bold, NAME_SIZE,
+	_away.text = LeagueColumns.fit_name(str(fx.get("away_name", "")), name_font, NAME_SIZE,
 		maxf(away_w - away_lead, 24.0))
-	LeafText.place_right(_away, Vector2(float(place["away_r"]), line_y), name_px)
-	var away_text_w: float = InterestNames.width(bold, _away.text, name_px)
+	LeafText.place_right(_away, Vector2(float(place["away_r"]), line_y), NAME_SIZE)
+	var away_text_w: float = InterestNames.width(name_font, _away.text, NAME_SIZE)
 	EntityLabel.flag_at(self, 1, Vector2(float(place["away_r"]) - away_text_w - flag_h.x - 4.0,
 		line_y - float(name_px) * 0.8), flag_h.y, EntityLabel.club_flag(_away_club))
 	EntityLabel.settle_flags(self, 2 if EntityLabel.club_flag(_away_club) != null
@@ -125,44 +125,47 @@ func show_result(fx: Dictionary, events: Array, lead: float = 0.0,
 	_kick.visible = status != ""
 	_kick.text = status
 	_kick.add_theme_color_override("font_color", UiTheme.color(LeaguePlanRows.status_ink(fx)))
-	var bold := UiTheme.bold()
-	var name_px := LeagueReportCompact.name_px()
+	var name_font := UiTypography.font(NAME_SIZE)
+	var name_px: int = UiTypography.size(NAME_SIZE)
+	var head_h: float = minf(size.y, LeagueBlock.BASE) if size.y > 0.0 else LeagueBlock.BASE
+	var base: float = ChromeRhythm.row_baseline(head_h, name_font, NAME_SIZE)
 	var places := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), lead, trail)
 	var flag_h := EntityLabel.icon_size(size.y)
 	var home_x := float(places["home_x"])
 	var home_w := float(places["home_w"])
 	var home_lead: float = EntityLabel.flag_at(self, 0, Vector2(home_x,
-		15.0 - float(name_px) * 0.8), flag_h.y, EntityLabel.club_flag(_home_club))
+		base - float(name_px) * 0.8), flag_h.y, EntityLabel.club_flag(_home_club))
 	if home_lead > 0.0:
 		home_lead += 4.0
 	home_x += home_lead
 	home_w = maxf(home_w - home_lead, 24.0)
-	_home_head.text = LeagueColumns.fit_name(str(fx.get("home_name", "")), bold,
+	_home_head.text = LeagueColumns.fit_name(str(fx.get("home_name", "")), name_font,
 		NAME_SIZE, home_w)
 	var away_w := float(places["away_w"])
 	var away_lead := flag_h.x + 5.0 if EntityLabel.club_flag(_away_club) != null else 0.0
-	_away_head.text = LeagueColumns.fit_name(str(fx.get("away_name", "")), bold,
+	_away_head.text = LeagueColumns.fit_name(str(fx.get("away_name", "")), name_font,
 		NAME_SIZE, maxf(away_w - away_lead, 24.0))
 	_home_head.visible = true
 	_away_head.visible = true
-	LeafText.place(_home_head, Vector2(home_x, 15.0), name_px, home_w)
-	LeafText.place_right(_away_head, Vector2(float(places["away_r"]), 15.0), name_px)
-	var away_text_w: float = InterestNames.width(bold, _away_head.text, name_px)
+	LeafText.place(_home_head, Vector2(home_x, base), NAME_SIZE, home_w)
+	LeafText.place_right(_away_head, Vector2(float(places["away_r"]), base), NAME_SIZE)
+	var away_text_w: float = InterestNames.width(name_font, _away_head.text, NAME_SIZE)
 	EntityLabel.flag_at(self, 1, Vector2(float(places["away_r"]) - away_text_w - flag_h.x
-		- 4.0, 15.0 - float(name_px) * 0.8), flag_h.y, EntityLabel.club_flag(_away_club))
+		- 4.0, base - float(name_px) * 0.8), flag_h.y, EntityLabel.club_flag(_away_club))
 	EntityLabel.settle_flags(self, 2 if EntityLabel.club_flag(_away_club) != null
 		else (1 if EntityLabel.club_flag(_home_club) != null else 0))
-	LeafText.place(_kick, Vector2(LeagueReportCompact.KICK_INSET, 15.0), KICK_SIZE,
-		InterestNames.width(UiTheme.bold(), _kick.text, KICK_SIZE) + 2.0)
+	LeafText.place(_kick, Vector2(LeagueReportCompact.KICK_INSET, base), KICK_SIZE,
+		InterestNames.width(UiTypography.font(KICK_SIZE), _kick.text, KICK_SIZE) + 2.0)
 	_home.visible = false
 	_away.visible = false
 	_between.visible = false
 	_score.visible = true
 	_score.text = "%d  –  %d" % [int(fx.get("home_goals", 0)), int(fx.get("away_goals", 0))]
-	var score_w: float = bold.get_string_size(_score.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+	var score_font := UiTypography.font(SCORE_SIZE)
+	var score_w: float = score_font.get_string_size(_score.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 		name_px).x
-	LeafText.place(_score, Vector2(float(places["score_x"]) - score_w * 0.5, 16.0),
-		name_px, score_w + 4.0)
+	LeafText.place(_score, Vector2(float(places["score_x"]) - score_w * 0.5, base),
+		SCORE_SIZE, score_w + 4.0)
 	_show_events(events, places)
 
 
@@ -195,7 +198,7 @@ func _add_event(event: Dictionary, at: Vector2, room: float) -> void:
 	mark.show_event(event)
 	add_child(mark)
 	var minute := "%d'" % int(event.get("minute", 0))
-	var bold := UiTheme.bold()
+	var bold := UiTypography.font(EVENT_SIZE)
 	var prefix: float = ResultMark.BOX + 4.0 + InterestNames.width(bold, minute + " ", EVENT_SIZE)
 	var tail := ""
 	if LeagueRoundup.is_own_goal(event):
@@ -213,7 +216,7 @@ func _add_event(event: Dictionary, at: Vector2, room: float) -> void:
 	minute_label.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(minute_label)
 	var minute_w: float = bold.get_string_size(minute + " ", HORIZONTAL_ALIGNMENT_LEFT, -1,
-		EVENT_SIZE).x
+		UiTypography.size(EVENT_SIZE)).x
 	LeafText.place(minute_label, at + Vector2(ResultMark.BOX + 4.0, ResultMark.BOX - 1.0),
 		EVENT_SIZE, minute_w)
 	var text := LeafText.label("Event%d" % _events.size(), EVENT_SIZE, HORIZONTAL_ALIGNMENT_LEFT, false)
@@ -254,12 +257,13 @@ func name_zones() -> Array:
 				away_w, h)},
 		]
 	var out: Array = []
-	var font := UiTheme.bold()
+	var font := UiTypography.font(NAME_SIZE)
 	if _home_club != "" and _home.text != "":
+		var name_px: int = UiTypography.size(NAME_SIZE)
 		var w: float = font.get_string_size(_home.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			NAME_SIZE).x
+			name_px).x
 		out.append({"club_id": _home_club, "rect": Rect2(_home.position.x, _home.position.y,
-			maxf(w, 12.0), float(NAME_SIZE) + 4.0)})
+			maxf(w, 12.0), float(name_px) + 4.0)})
 	if _away_club != "" and _away.text != "":
 		var px: int = _away.get_theme_font_size("font_size")
 		var w: float = font.get_string_size(_away.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x

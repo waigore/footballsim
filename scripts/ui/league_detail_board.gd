@@ -12,7 +12,7 @@ var _panels: Array = []
 var _heads: Array = []
 var _floors: Array = []
 var _chips: Array = []
-var _titles: Array = []
+var _nations: Array = []
 var _notes: Array = []
 var _captions: Array = []
 
@@ -25,7 +25,7 @@ func _init() -> void:
 
 
 func settle(items: Array) -> void:
-	var used := {"panel": 0, "head": 0, "floor": 0, "chip": 0, "title": 0,
+	var used := {"panel": 0, "head": 0, "floor": 0, "chip": 0, "nation": 0,
 		"note": 0, "caption": 0}
 	for raw in items:
 		var item: Dictionary = raw
@@ -46,7 +46,6 @@ func settle(items: Array) -> void:
 				var select := _floor(int(used["floor"]))
 				used["floor"] = int(used["floor"]) + 1
 				select.set_options(item.get("options", []), int(item.get("chosen", 0)))
-				select.set_flag(item.get("flag", null) as Texture2D)
 				select.set_open(bool(item.get("open", false)))
 				select.settle(rect)
 			"chip":
@@ -55,10 +54,11 @@ func settle(items: Array) -> void:
 					bool(item.get("selected", false)), CHIP_RADIUS,
 					bool(item.get("disabled", false)))
 				used["chip"] = int(used["chip"]) + 1
-			"title":
-				_leaf(_titles, int(used["title"]), "Title", TITLE_SIZE, true,
-					UiTheme.color(&"text"), rect, str(item.get("label", "")))
-				used["title"] = int(used["title"]) + 1
+			"nation":
+				_nation(int(used["nation"])).settle(rect, str(item.get("country", "")),
+					bool(item.get("compact", false)),
+					UiTypography.resolve(TITLE_SIZE))
+				used["nation"] = int(used["nation"]) + 1
 			"note":
 				var ink: Color = UiTheme.color(&"danger") \
 					if str(item.get("tone", "")) == "danger" else UiTheme.color(&"soft")
@@ -73,7 +73,7 @@ func settle(items: Array) -> void:
 	BoardPool.hide_tail(_heads, int(used["head"]))
 	BoardPool.hide_tail(_floors, int(used["floor"]))
 	BoardPool.hide_tail(_chips, int(used["chip"]))
-	BoardPool.hide_tail(_titles, int(used["title"]))
+	BoardPool.hide_tail(_nations, int(used["nation"]))
 	BoardPool.hide_tail(_notes, int(used["note"]))
 	BoardPool.hide_tail(_captions, int(used["caption"]))
 
@@ -119,3 +119,8 @@ func _head(index: int) -> LeagueRegionHead:
 func _floor(index: int) -> FloorSelect:
 	return WikiNodePool.borrow(_floors, self, "Floor", index,
 		func() -> Control: return FloorSelect.new()) as FloorSelect
+
+
+func _nation(index: int) -> NationLabel:
+	return WikiNodePool.borrow(_nations, self, "Nation", index,
+		func() -> Control: return NationLabel.new()) as NationLabel

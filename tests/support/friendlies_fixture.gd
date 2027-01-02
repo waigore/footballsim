@@ -24,7 +24,7 @@ static func open(stem: String) -> void:
 	if _adopt():
 		return
 	TestScratch.clear(_cache_dir)
-	var built := LeagueSeasonCore.create("_%s_pristine" % stem, "generated", "fixture_days",
+	var built := TestWorldCache.open("_%s_pristine" % stem, "generated", "fixture_days",
 		SEED, COMPETITIONS, true, [], false)
 	if built == null:
 		_ready = false
@@ -41,7 +41,7 @@ static func _bind() -> void:
 
 
 static func _adopt() -> bool:
-	var pristine := TestScratch.cached(CACHE_STEM)
+	var pristine := TestSharedCache.cached(CACHE_STEM)
 	if pristine.is_empty():
 		return false
 	var out := FileAccess.open(_save_dir.path_join(TestSeasonMint.PRISTINE), FileAccess.WRITE)
@@ -54,7 +54,7 @@ static func _adopt() -> bool:
 
 static func _capture() -> void:
 	var pristine := FileAccess.get_file_as_bytes(_save_dir.path_join(TestSeasonMint.PRISTINE))
-	TestScratch.keep(CACHE_STEM, pristine)
+	TestSharedCache.keep(CACHE_STEM, pristine)
 
 
 static func ready() -> bool:

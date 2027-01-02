@@ -1,0 +1,135 @@
+{
+	"surfaces": [
+		{
+			"path": "scripts/ui/league_door_registry.gd",
+			"keys": ["club:", "player:", "manager:", "menu", "table", "calendar", "podium", "system"]
+		},
+		{
+			"path": "scripts/ui/pre_match.gd",
+			"keys": ["club:", "player:", "kick", "skip", "back"]
+		},
+		{
+			"path": "scripts/view/match_input.gd",
+			"keys": ["pause", "speed", "mode", "skip", "camera", "hud", "teams", "menu", "league",
+				"team_0", "team_1", "profile", "attrs:sheet", "attrs:", "card:stats", "stats:up",
+				"stats:down", "manager_card", "dugout", "dugout:close", "dugout:up", "dugout:down", "restart"]
+		},
+		{
+			"path": "scripts/ui/app_shell_input.gd",
+			"keys": ["start", "resume", "resume_season", "new_league", "load_league", "custom_clubs",
+				"custom_competitions", "settings", "quit", "back", "minus", "plus", "track", "hud",
+				"mode:", "currency:", "confirm", "cancel"],
+			"handlers": {"confirm": "confirm_click", "cancel": "confirm_click"}
+		},
+		{
+			"path": "scripts/ui/custom_clubs_flow.gd",
+			"keys": ["banner:dismiss", "back", "new", "edit:", "dup:", "del:", "bad:", "confirm:club",
+				"confirm:file", "cancel"],
+			"handlers": {"cancel": "on_cancelled"}
+		},
+		{
+			"path": "scripts/ui/custom_club_wizard_flow.gd",
+			"keys": ["back", "save", "act:add", "prev", "next", "step:"]
+		},
+		{
+			"path": "scripts/ui/custom_competitions_flow.gd",
+			"keys": ["banner:dismiss", "back", "new", "edit:", "dup:", "del:", "bad:", "confirm:club",
+				"confirm:file", "cancel"],
+			"handlers": {"cancel": "on_cancelled"}
+		},
+		{
+			"path": "scripts/ui/custom_competition_wizard_flow.gd",
+			"keys": ["back", "save", "act:add", "prev", "next", "step:"]
+		},
+		{
+			"path": "scripts/ui/custom_competition_slots.gd",
+			"keys": ["slot", "drop", "claim", "export", "reset_fin", "add_saved", "add_existing", "generate"]
+		},
+		{
+			"path": "scripts/ui/team_select.gd",
+			"keys": ["back", "cancel", "home_prev", "home_next", "away_prev", "away_next", "random",
+				"confirm", "league", "league:", "win:", "chips_prev", "chips_next", "team_home", "team_away"]
+		},
+		{
+			"path": "scripts/ui/fixture_sheet.gd",
+			"keys": ["confirm"]
+		},
+		{
+			"path": "scripts/ui/interest_hold.gd",
+			"keys": ["imenu:toggle", "imenu:close", "imenu:dismiss"]
+		},
+		{
+			"path": "scripts/ui/search_press.gd",
+			"keys": ["search:", "search:door", "search:field", "search:collapse", "search:clear",
+				"search:outside", "search:chip:", "search:row:"]
+		},
+		{
+			"path": "scripts/ui/wiki_radar_picker.gd",
+			"keys": ["close", "outside", "field", "pick:"]
+		},
+		{
+			"path": "scripts/ui/league_table_view.gd",
+			"keys": ["tbl:league:", "tbl:group:", "tbl:sort:", "tbl:filter:", "tbl:mode:"]
+		},
+		{
+			"path": "scripts/ui/league_table_sort.gd",
+			"keys": ["sort:column"],
+			"handlers": {"sort:column": "press"}
+		},
+		{
+			"path": "scripts/ui/market_god_confirm.gd",
+			"keys": ["god:force:", "god:forceback:", "god:block:", "god:rewrite:", "god:forcewar:",
+				"god:blockwar:", "god:recall:", "god:exercise:", "market_no"],
+			"handlers": {"market_no": "cancel"}
+		},
+		{
+			"path": "scripts/ui/wiki_promote.gd",
+			"keys": ["promote_yes", "promote_no"],
+			"handlers": {"promote_no": "cancel"}
+		},
+		{
+			"path": "scripts/ui/wiki_ffp_clear.gd",
+			"keys": ["ffp_clear_yes", "ffp_clear_no"],
+			"handlers": {"ffp_clear_no": "cancel"}
+		},
+		{
+			"path": "scripts/ui/league_delete.gd",
+			"keys": ["delete_yes", "delete_no"],
+			"handlers": {"delete_yes": "answer", "delete_no": "cancel"}
+		},
+		{
+			"path": "scripts/ui/league_overwrite.gd",
+			"keys": ["create", "copy", "overwrite_yes:create", "overwrite_yes:copy", "overwrite_no"],
+			"handlers": {
+				"copy": "LeagueSystemActions.save_as_over",
+				"overwrite_yes:copy": "LeagueSystemActions.save_as_over",
+				"overwrite_no": "cancel"
+			}
+		},
+		{
+			"path": "scripts/ui/league_setup_confirm.gd",
+			"keys": ["setup_yes", "setup_no"],
+			"handlers": {"setup_yes": "answer", "setup_no": "cancel"}
+		},
+		{
+			"path": "scripts/ui/league_watch_confirm.gd",
+			"keys": ["watch:match", "watch:club:", "watch:confirm", "watch:cancel"],
+			"handlers": {"watch:confirm": "confirm", "watch:cancel": "cancel"}
+		}
+	],
+	"forwarders": [
+		"scripts/ui/door_routes.gd",
+		"scripts/ui/league_screen_input.gd",
+		"scripts/ui/league_field_focus.gd",
+		"scripts/ui/interest_press.gd",
+		"scripts/ui/wiki_screen_input.gd",
+		"scripts/ui/app_shell.gd",
+		"scripts/ui/league_screen.gd",
+		"scripts/ui/wiki_screen.gd",
+		"scripts/ui/settings_screen.gd",
+		"scripts/ui/league_wizard_regions.gd"
+	],
+	"extra_keys": {
+		"scripts/ui/league_doors.gd": ["continue"]
+	}
+}

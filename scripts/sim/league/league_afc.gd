@@ -20,15 +20,7 @@ const BADGE := {
 
 
 static func active_ids(save: LeagueSave) -> Array:
-	if save == null or str(save.meta.get("afc", "off")) != "on":
-		return []
-	if not LeagueContinental.has_full_region(save, "asia_oceania"):
-		return []
-	var out: Array = []
-	for cid in IDS:
-		if CompetitionRules.is_continental(str(cid)):
-			out.append(cid)
-	return out
+	return LeagueContinental.active_ids_for(save, IDS, "afc", "asia_oceania")
 
 
 static func runs(save: LeagueSave) -> bool:
@@ -56,8 +48,7 @@ static func round_rule(competition_id: String, round_id: String) -> Dictionary:
 
 
 static func first_round(competition_id: String) -> String:
-	var ids := round_ids(competition_id)
-	return str(ids[0]) if not ids.is_empty() else ""
+	return LeagueContinental.first_round(competition_id)
 
 
 static func table_stage(competition_id: String) -> String:
@@ -98,51 +89,16 @@ static func holder(save: LeagueSave, competition_id: String) -> String:
 
 
 static func has_stage(competition_id: String, round_id: String) -> bool:
-	var key := "stage|" + competition_id + "|" + round_id
-	var cached: Variant = LeagueTieQuietCache.lookup(key)
-	if cached != null:
-		return bool(cached)
-	if round_id == table_stage(competition_id):
-		var found := int(_stage_counts(competition_id, round_id)["total"]) > 0
-		LeagueTieQuietCache.put(key, found)
-		return found
-	var present := LeagueCup.has_round(competition_id, round_id)
-	LeagueTieQuietCache.put(key, present)
-	return present
+	return LeagueContinental.has_stage(competition_id, round_id, table_stage(competition_id))
 
 
 static func stage_complete(competition_id: String, round_id: String) -> bool:
-	if round_id == table_stage(competition_id):
-		var key := "stage_done|" + competition_id + "|" + round_id
-		var cached: Variant = LeagueTieQuietCache.lookup(key)
-		if cached != null:
-			return bool(cached)
-		var counts := _stage_counts(competition_id, round_id)
-		var complete := int(counts["total"]) > 0 and int(counts["open"]) == 0
-		LeagueTieQuietCache.put(key, complete)
-		return complete
-	return LeagueCup.round_complete(competition_id, round_id)
-
-
-static func _stage_counts(competition_id: String, round_id: String) -> Dictionary:
-	var row := PLDatabase.row(
-		"SELECT COUNT(*) AS total, SUM(CASE WHEN status <> 'played' THEN 1 ELSE 0 END) AS open "
-		+ "FROM league_fixture WHERE competition_id = ? AND stage = ?;",
-		[competition_id, round_id])
-	return {"total": int(row.get("total", 0)),
-		"open": int(row.get("open", 0)) if row.get("open", null) != null else 0}
+	return LeagueContinental.stage_complete(competition_id, round_id,
+		table_stage(competition_id))
 
 
 static func stage_of(competition_id: String) -> String:
-	var last := ""
-	for rid in round_ids(competition_id):
-		var round_id := str(rid)
-		if not has_stage(competition_id, round_id):
-			continue
-		if not stage_complete(competition_id, round_id):
-			return round_id
-		last = round_id
-	return last
+	return LeagueContinental.stage_of(competition_id, table_stage(competition_id))
 
 
 static func badge(round_id: String) -> String:
@@ -166,12 +122,7 @@ static func alive(competition_id: String) -> int:
 		return 0
 	if stage != table_stage(competition_id):
 		return LeagueContinental.alive_from_ties(competition_id, stage)
-	var row := PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM (SELECT home_club_id AS c FROM league_fixture "
-		+ "WHERE competition_id = ? AND stage = ? UNION SELECT away_club_id FROM league_fixture "
-		+ "WHERE competition_id = ? AND stage = ?);",
-		[competition_id, stage, competition_id, stage])
-	return int(row.get("n", 0))
+	return LeagueContinental.table_stage_alive(competition_id, stage)
 
 
 static func card(save: LeagueSave, competition_id: String) -> Dictionary:

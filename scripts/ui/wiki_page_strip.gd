@@ -6,7 +6,7 @@ const H := 26.0
 const GAP := 6.0
 const MIN_W := 62.0
 const PAD := 22.0
-const SIZE := 12
+const SIZE := &"label"
 
 
 var chips: Array = []
@@ -61,7 +61,7 @@ static func items(page: Dictionary) -> Array:
 
 
 static func _width_for(font: Font, text: String) -> float:
-	var px := WikiChrome.text_size(SIZE)
+	var px := UiTypography.size(SIZE)
 	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + PAD
 
 

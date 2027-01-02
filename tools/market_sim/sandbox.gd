@@ -12,7 +12,8 @@ const MODULES := [
 	"FixtureCalendar", "PLDatabase", "LineupSelection", "PLRepository", "TeamData",
 	"MarketAi", "MarketAmortisation", "MarketAttribution", "MarketCompleteness",
 	"MarketContractReview",
-	"MarketContracts", "MarketCurrency", "MarketConstraints", "MarketDealCommit", "MarketDealCopy",
+	"MarketClauses", "MarketContracts", "MarketCurrency", "MarketConstraints", "MarketDealCommit",
+	"MarketDealCopy",
 	"MarketDealRecords", "MarketDealRules", "MarketDeals", "MarketEligibility",
 	"MarketFFP", "MarketFFPCommit", "MarketFFPMeasure", "MarketFFPSanctions",
 	"MarketFinance", "MarketFinanceFlows", "MarketLists",
@@ -68,11 +69,11 @@ const ALLOWLISTS := {
 		"MarketFFPCommit", "MarketFFPMeasure", "MarketFFPSanctions", "MarketFinance",
 		"MarketRegistrationGate", "PLDatabase"],
 	"fuzz": ["FixtureCalendar", "LeaguePrizeSettle", "LeagueSave", "LeagueSeason",
-		"MarketAi", "MarketConstraints", "MarketDealRecords", "MarketDeals",
-		"MarketDealRules", "MarketFinance", "MarketFinanceFlows", "MarketLoanObligations",
-		"MarketLoanRecords", "MarketLoans", "MarketNeeds", "MarketPlants",
-		"MarketRegistrationGate", "MarketRules", "MarketTick", "MarketWars", "MarketWindows",
-		"PLDatabase"],
+		"MarketAi", "MarketClauses", "MarketConstraints", "MarketDealRecords", "MarketDeals",
+		"MarketDealRules", "MarketEligibility", "MarketFinance", "MarketFinanceFlows",
+		"MarketLoanObligations", "MarketLoanRecords", "MarketLoans", "MarketNeeds",
+		"MarketPlants", "MarketRegistrationGate", "MarketRules", "MarketTick", "MarketWars",
+		"MarketWindows", "PLDatabase"],
 	"ledger": ["FixtureCalendar", "LeagueSave", "LeagueSeason",
 		"MarketAmortisation", "MarketCurrency", "MarketFinance", "MarketFinanceFlows",
 		"PLDatabase"],
@@ -126,19 +127,27 @@ static func open_cached(label: String, seed_value: int, competitions: Array = ["
 	var key := "%d|%s|%s|%s|%s|%s" % [
 		seed_value, ",".join(comps), "1" if cups else "0", ",".join(assocs),
 		"1" if uefa else "0", "1" if fund_wages else "0"]
+	var stem := "market_open_%d_%s_%s_%s_%s_%s" % [
+		seed_value, "-".join(comps), "cups" if cups else "nocups",
+		"-".join(assocs) if not assocs.is_empty() else "none",
+		"uefa" if uefa else "nouefa", "funded" if fund_wages else "unfunded"]
 	if not _world_bytes.has(key):
-		var built := LeagueSeason.create("_cache_%s" % label.replace(" ", "_"), "generated",
-			"", seed_value, competitions, cups, associations, uefa)
-		if built == null:
-			return null
-		if fund_wages:
-			fund_wage_room()
-		built.save.ensure_open()
-		PLDatabase.close()
-		_world_bytes[key] = FileAccess.get_file_as_bytes(built.save.path)
-		built.close()
-		LeagueSeason.active = null
-		PLDatabase.close()
+		var cached := TestSharedCache.cached(stem)
+		if cached.is_empty():
+			var built := LeagueSeason.create("_cache_%s" % label.replace(" ", "_"), "generated",
+				"", seed_value, competitions, cups, associations, uefa)
+			if built == null:
+				return null
+			if fund_wages:
+				fund_wage_room()
+			built.save.ensure_open()
+			PLDatabase.close()
+			cached = FileAccess.get_file_as_bytes(built.save.path)
+			TestSharedCache.keep(stem, cached)
+			built.close()
+			LeagueSeason.active = null
+			PLDatabase.close()
+		_world_bytes[key] = cached
 	var bytes: PackedByteArray = _world_bytes[key]
 	if bytes.is_empty():
 		return null

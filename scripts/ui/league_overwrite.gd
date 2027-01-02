@@ -1,6 +1,15 @@
 class_name LeagueOverwrite
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"copy": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"create": {"category": "god", "scope": "world", "sim_entry": ["LeagueSeasonBoot.begin_create"], "god_coupled": false},
+	"overwrite_no": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"overwrite_yes:copy": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"overwrite_yes:create": {"category": "god", "scope": "world", "sim_entry": ["LeagueSeasonBoot.begin_create"], "god_coupled": false},
+}
+
+
 
 const CREATE := "create"
 const COPY := "copy"

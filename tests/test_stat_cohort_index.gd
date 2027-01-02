@@ -94,10 +94,10 @@ func _player_in(competition_id: String) -> String:
 
 
 func test_the_metric_catalogue_is_complete_and_consistent() -> void:
-	assert_eq(StatMetrics.CLUB_METRICS.keys().size(), 31, "31 club metrics")
-	assert_eq(StatMetrics.PLAYER_METRICS.keys().size(), 26, "26 player metrics")
+	assert_eq(StatMetrics.CLUB_METRICS.keys().size(), 38, "38 club metrics")
+	assert_eq(StatMetrics.PLAYER_METRICS.keys().size(), 31, "31 player metrics")
 	assert_eq(StatMetrics.DETAIL_KEYS.size(), 34, "34 detailed attributes")
-	assert_eq(StatMetrics.all_ids().size(), 91, "91 metrics in all")
+	assert_eq(StatMetrics.all_ids().size(), 103, "103 metrics in all")
 	for metric_id in StatMetrics.all_ids():
 		var meta := StatMetrics.meta(str(metric_id))
 		assert_false(meta.is_empty(), "%s has no metadata" % str(metric_id))
@@ -486,11 +486,13 @@ func test_save_player_metrics_match_their_accessors() -> void:
 		"pos": str(prow.get("pos", prow.get("role", ""))),
 		"season": {"matches": int(srow.get("apps", 0)), "goals": int(srow.get("goals", 0)),
 			"assists": int(srow.get("assists", 0))}}
-	var worth := MarketValuation.value(player, contract, _current_date())
+	var pot := DevelopmentView.potential(pid, int(prow.get("ovr", 0)))
+	var worth := MarketValuation.value(player, contract, _current_date(), pot)
+	var base := MarketValuation.base_value(player, contract, _current_date())
 	assert_eq(float(index.reading("player.market_value", pid, "league").get("value", -1.0)),
 		float(worth), "market value matches the valuation accessor")
 	assert_eq(float(index.reading("player.wage_ask", pid, "league").get("value", -1.0)),
-		float(MarketValuation.weekly_wage(worth, int(contract.get("wage", 0)))),
+		float(MarketValuation.weekly_wage(base, int(contract.get("wage", 0)))),
 		"the wage ask matches the weekly wage accessor")
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO player_form (player_id, fixture_id, kickoff, season_index, "
@@ -651,3 +653,300 @@ func test_every_metric_distribution_is_consistent() -> void:
 		assert_false(reading.is_empty(), "%s reads its first entity" % str(metric_id))
 		assert_eq(int(reading.get("count", 0)), values.size(),
 			"%s reading count matches distribution" % str(metric_id))
+
+
+func test_new_club_metrics_match_their_sources() -> void:
+	var season = _fresh("new_club_metrics")
+	var index := StatCohortIndex.shared()
+	var club := _club_in("PL")
+	var other := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' AND id <> ? ORDER BY id LIMIT 1;",
+		[club]).get("id", ""))
+	assert_true(other != "", "the league needs two clubs")
+	var sidx := int(season.save.season_index())
+	PLDatabase.execute(
+		"INSERT INTO club_ledger (season_index, date, club_id, kind, amount) "
+		+ "VALUES (?, '2026-08-20', ?, 'fee', -1000000);", [sidx, club])
+	PLDatabase.execute(
+		"INSERT INTO club_ledger (season_index, date, club_id, kind, amount) "
+		+ "VALUES (?, '2026-08-21', ?, 'fee', 400000);", [sidx, club])
+	PLDatabase.execute(
+		"INSERT INTO club_ledger (season_index, date, club_id, kind, amount) "
+		+ "VALUES (?, '2026-08-22', ?, 'gate', -9999999);", [sidx, club])
+	PLDatabase.execute(
+		"INSERT INTO club_ledger (season_index, date, club_id, kind, amount) "
+		+ "VALUES (?, '2026-08-23', ?, 'fee', -777777);", [sidx - 1, club])
+	assert_eq(float(index.reading("club.transfer_spend", club).get("value", -1.0)),
+		1000000.0, "transfer spend sums negative fees")
+	assert_eq(float(index.reading("club.transfer_income", club).get("value", -1.0)),
+		400000.0, "transfer income sums positive fees")
+	assert_eq(float(index.reading("club.net_spend", club).get("value", -1.0)),
+		600000.0, "net spend is spend minus income")
+	assert_eq(float(index.reading("club.transfer_spend", other).get("value", -1.0)), 0.0,
+		"a financed club with no fees keeps a real zero spend")
+	PLDatabase.execute(
+		"INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, "
+		+ "home_club_id, away_club_id, status, home_goals, away_goals, result_kind) "
+		+ "VALUES ('nm-f1', 'PL', 1, '2026-09-01', '15:00', ?, ?, 'played', 2, 0, '');",
+		[club, other])
+	PLDatabase.execute(
+		"INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, "
+		+ "home_club_id, away_club_id, status, home_goals, away_goals, result_kind) "
+		+ "VALUES ('nm-f2', 'PL', 2, '2026-09-02', '15:00', ?, ?, 'played', 1, 0, '');",
+		[other, club])
+	PLDatabase.execute(
+		"INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, "
+		+ "home_club_id, away_club_id, status, home_goals, away_goals, result_kind) "
+		+ "VALUES ('nm-f3', 'PL', 3, '2026-09-03', '15:00', ?, ?, 'played', 0, 0, '');",
+		[club, other])
+	PLDatabase.execute(
+		"INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, "
+		+ "home_club_id, away_club_id, status, home_goals, away_goals, result_kind) "
+		+ "VALUES ('nm-f4', 'PL', 4, '2026-09-04', '15:00', ?, ?, 'played', 3, 1, '');",
+		[club, other])
+	PLDatabase.execute(
+		"INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, "
+		+ "home_club_id, away_club_id, status, home_goals, away_goals, result_kind) "
+		+ "VALUES ('nm-f5', 'PL', 5, '2026-09-05', '15:00', ?, ?, 'played', 0, 0, 'forfeit');",
+		[club, other])
+	PLDatabase.execute(
+		"INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, "
+		+ "home_club_id, away_club_id, status, home_goals, away_goals, result_kind) "
+		+ "VALUES ('nm-f6', 'PL', 6, '2026-09-06', '15:00', ?, ?, 'pending', 0, 0, '');",
+		[club, other])
+	assert_eq(float(index.reading("club.clean_sheets", club).get("value", -1.0)), 2.0,
+		"clean sheets count non-abandoned shutouts")
+	assert_eq(float(index.reading("club.clean_sheets", other).get("value", -1.0)), 2.0,
+		"clean sheets count the away side shutouts")
+	assert_eq(float(index.reading("club.win_streak", club).get("value", -1.0)), 1.0,
+		"win streak counts the current run only")
+	assert_eq(float(index.reading("club.unbeaten_streak", club).get("value", -1.0)), 2.0,
+		"unbeaten streak counts the current run only")
+	assert_eq(float(index.reading("club.win_streak", other).get("value", -1.0)), 0.0,
+		"a losing club has no win streak")
+	PLDatabase.execute(
+		"UPDATE league_table SET played = 5, points = rowid WHERE competition_id = 'PL';")
+	var position := int(LeagueLedger.club_record(club).get("position", 0))
+	var bills := StatCohortReads.club_wage_bill()
+	var mine := float(bills.get(club, 0.0))
+	var better := 0
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE competition_id = 'PL';"):
+		if float(bills.get(str(row["id"]), 0.0)) > mine:
+			better += 1
+	assert_eq(float(index.reading("club.wage_vs_position", club).get("value", 999.0)),
+		float(better + 1 - position), "wage vs position is wage rank minus table place")
+	PLDatabase.execute("UPDATE league_table SET played = 0 WHERE club_id = ?;", [club])
+	assert_true(index.reading("club.wage_vs_position", club).is_empty(),
+		"a club with zero played matches has no wage-vs-position value")
+	PLDatabase.execute("UPDATE league_table SET played = 5 WHERE club_id = ?;", [club])
+	PLDatabase.execute("UPDATE league_table SET played = 0 WHERE club_id = ?;", [other])
+	assert_false(index.distribution("club.wage_vs_position", "league", "PL").get(
+		"values", {}).has(other), "a zero-played club is left out of wage-vs-position")
+
+
+func test_new_player_metrics_match_their_sources() -> void:
+	var season = _fresh("new_player_metrics")
+	var index := StatCohortIndex.shared()
+	var club := _club_in("PL")
+	var sidx := int(season.save.season_index())
+	var keeper := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? AND role = 'GK' ORDER BY id LIMIT 1;",
+		[club]).get("id", ""))
+	var keeper2 := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? AND role = 'GK' AND id <> ? "
+		+ "ORDER BY id LIMIT 1;", [club, keeper]).get("id", ""))
+	var outfield := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? AND role <> 'GK' ORDER BY id LIMIT 1;",
+		[club]).get("id", ""))
+	assert_true(keeper != "" and keeper2 != "" and outfield != "",
+		"the club needs two keepers and an outfield player")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_player_stat (player_id, competition_id, club_id, "
+		+ "season_index, apps, goals, assists, yellow, red, clean_sheets) "
+		+ "VALUES (?, 'PL', ?, ?, 3, 2, 1, 0, 0, 5);", [outfield, club, sidx])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_player_stat (player_id, competition_id, club_id, "
+		+ "season_index, apps, goals, assists, yellow, red, clean_sheets) "
+		+ "VALUES (?, 'PL', ?, ?, 4, 0, 0, 0, 0, 2);", [keeper, club, sidx])
+	assert_eq(float(index.reading("player.season_goal_contributions", outfield).get(
+		"value", -1.0)), 3.0, "goal contributions add goals and assists")
+	assert_eq(float(index.reading("player.season_clean_sheets", keeper).get(
+		"value", -1.0)), 2.0, "season clean sheets read the keeper column")
+	assert_true(index.reading("player.season_clean_sheets", outfield).is_empty(),
+		"an outfielder is never included in the clean sheet metric")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_season_archive (season_index, player_id, player_name, "
+		+ "competition_id, club_id, apps, goals, assists, yellow, red, clean_sheets) "
+		+ "VALUES (9, ?, 'x', 'PL', ?, 10, 5, 4, 0, 0, 4);", [outfield, club])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_season_archive (season_index, player_id, player_name, "
+		+ "competition_id, club_id, apps, goals, assists, yellow, red, clean_sheets) "
+		+ "VALUES (9, ?, 'x', 'PL', ?, 10, 0, 0, 0, 0, 3);", [keeper, club])
+	assert_eq(float(index.reading("player.career_goal_contributions", outfield).get(
+		"value", -1.0)), 12.0, "career goal contributions add season and archive")
+	assert_eq(float(index.reading("player.career_clean_sheets", keeper).get(
+		"value", -1.0)), 5.0, "career clean sheets add season and archive")
+	assert_true(index.reading("player.career_clean_sheets", outfield).is_empty(),
+		"career clean sheets never include an outfielder")
+	var month := str(PLDatabase.row(
+		"SELECT MIN(kickoff) AS d FROM league_fixture;").get("d", "")).substr(0, 7)
+	assert_eq(month.length(), 7, "the season start month is available")
+	for row in [["early", outfield], ["later", keeper2]]:
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO player_development (player_id, potential, peak_age, "
+			+ "curve_seed, base_ovr) VALUES (?, 80, 27.0, 1, 60);", [str((row as Array)[1])])
+		PLDatabase.execute("DELETE FROM player_development_history WHERE player_id = ?;",
+			[str((row as Array)[1])])
+	PLDatabase.execute(
+		"INSERT INTO player_development_history (player_id, month_key, age_years, ovr) "
+		+ "VALUES (?, '2000-01', 25.0, 70);", [outfield])
+	PLDatabase.execute(
+		"INSERT INTO player_development_history (player_id, month_key, age_years, ovr) "
+		+ "VALUES (?, ?, 25.0, 75);", [outfield, month])
+	PLDatabase.execute(
+		"INSERT INTO player_development_history (player_id, month_key, age_years, ovr) "
+		+ "VALUES (?, '2099-01', 25.0, 90);", [outfield])
+	PLDatabase.execute(
+		"INSERT INTO player_development_history (player_id, month_key, age_years, ovr) "
+		+ "VALUES (?, '2099-02', 25.0, 78);", [keeper2])
+	PLDatabase.execute(
+		"INSERT INTO player_development_history (player_id, month_key, age_years, ovr) "
+		+ "VALUES (?, '2099-03', 25.0, 80);", [keeper2])
+	PLDatabase.execute("UPDATE player SET ovr = 82 WHERE id = ?;", [outfield])
+	PLDatabase.execute("UPDATE player SET ovr = 80 WHERE id = ?;", [keeper2])
+	assert_eq(float(index.reading("player.ovr_change", outfield).get("value", 999.0)),
+		7.0, "ovr change uses the latest history on or before the season start")
+	assert_eq(float(index.reading("player.ovr_change", keeper2).get("value", 999.0)),
+		2.0, "ovr change falls back to the earliest history row")
+	var no_dev := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? AND role <> 'GK' AND id <> ? "
+		+ "ORDER BY id LIMIT 1;", [club, outfield]).get("id", ""))
+	PLDatabase.execute("DELETE FROM player_development WHERE player_id = ?;", [no_dev])
+	assert_true(index.reading("player.ovr_change", no_dev).is_empty(),
+		"a player without development records has no ovr change")
+	var day_one := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? AND id NOT IN (?, ?, ?) ORDER BY id LIMIT 1;",
+		[club, outfield, keeper2, no_dev]).get("id", ""))
+	assert_true(day_one != "", "the squad needs another player")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_development (player_id, potential, peak_age, "
+		+ "curve_seed, base_ovr) VALUES (?, 80, 27.0, 1, 74);", [day_one])
+	PLDatabase.execute("DELETE FROM player_development_history WHERE player_id = ?;",
+		[day_one])
+	PLDatabase.execute(
+		"INSERT INTO player_development_history (player_id, month_key, age_years, ovr) "
+		+ "VALUES (?, ?, 25.0, 74);", [day_one, month])
+	PLDatabase.execute("UPDATE player SET ovr = 74 WHERE id = ?;", [day_one])
+	assert_eq(float(index.reading("player.ovr_change", day_one).get("value", 999.0)), 0.0,
+		"day one before a development tick has zero ovr change")
+
+
+func test_new_metrics_are_unavailable_without_save_tables() -> void:
+	_snapshot()
+	var index := StatCohortIndex.shared()
+	for metric_id in ["player.season_clean_sheets", "player.career_clean_sheets",
+			"club.clean_sheets", "club.win_streak", "club.unbeaten_streak",
+			"club.transfer_spend", "club.wage_vs_position", "player.ovr_change"]:
+		var meta := StatMetrics.meta(str(metric_id))
+		var scope := "league"
+		var scope_id := "PL"
+		assert_true(index.distribution(str(metric_id), scope, scope_id).is_empty(),
+			"%s invented values without save tables" % str(metric_id))
+		assert_eq(str(meta.get("default_scope", "")), "position_league"
+			if str(meta.get("kind", "")) == StatMetrics.PLAYER else "league",
+			"%s default scope drifted" % str(metric_id))
+
+
+func test_leaderboard_pages_partition_the_full_leaderboard() -> void:
+	_fresh("paged_leaderboard")
+	var index := StatCohortIndex.shared()
+	var full: Array = index.leaderboard("player.overall", "league", "PL")
+	assert_gt(full.size(), 50, "the PL player cohort should span multiple pages")
+	var expected_pages := int(ceil(float(full.size()) / 50.0))
+	var rebuilt: Array = []
+	for page in range(expected_pages):
+		var result := index.leaderboard_page("player.overall", "league", "PL", "", "", true, page)
+		assert_eq(int(result.get("total", 0)), full.size(), "a page reported the wrong total")
+		assert_eq(int(result.get("page", -1)), page, "a page reported the wrong index")
+		assert_eq(int(result.get("total_pages", 0)), expected_pages,
+			"a page reported the wrong page count")
+		var slice: Array = result.get("rows", [])
+		assert_lte(slice.size(), 50, "a page returned more than 50 rows")
+		assert_gt(slice.size(), 0, "an in-range page came back empty")
+		rebuilt.append_array(slice)
+	assert_eq(rebuilt.size(), full.size(), "the pages lost rows")
+	for i in range(full.size()):
+		var got: Dictionary = rebuilt[i]
+		var want: Dictionary = full[i]
+		assert_eq(str(got.get("id", "")), str(want.get("id", "")),
+			"row order drifted at index %d" % i)
+		assert_eq(float(got.get("value", 0.0)), float(want.get("value", 0.0)),
+			"row value drifted at index %d" % i)
+		assert_eq(int(got.get("rank", 0)), int(want.get("rank", 0)),
+			"row rank drifted at index %d" % i)
+		assert_eq(int(got.get("percentile", -1)), int(want.get("percentile", -2)),
+			"row percentile drifted at index %d" % i)
+	var clamped := index.leaderboard_page("player.overall", "league", "PL", "", "", true, 9999)
+	assert_eq(int(clamped.get("page", -1)), expected_pages - 1,
+		"an oversized page request was not clamped to the last page")
+	var capped := index.leaderboard_page("player.overall", "league", "PL", "", "", true, 0, 500)
+	assert_lte((capped.get("rows", []) as Array).size(), 50,
+		"the cohort service returned more than 50 rows")
+	var target: Dictionary = full[73]
+	var focus := {"page": "player", "id": str(target.get("id", ""))}
+	var landing := index.leaderboard_page("player.overall", "league", "PL", "", "", true, 0, 50, focus)
+	assert_eq(int(landing.get("focus_index", -1)), 73, "the focus index was not reported")
+	assert_eq(int(landing.get("focus_page", -1)), 1, "the focus page was not reported")
+	assert_eq(int(landing.get("page", -1)), 0, "the requested page was not returned")
+	var missing := index.leaderboard_page("player.overall", "league", "PL", "", "", true, 0, 50,
+		{"page": "player", "id": "nobody"})
+	assert_eq(int(missing.get("focus_index", -1)), -1, "a missing entity reported an index")
+	assert_eq(int(missing.get("focus_page", -1)), 0, "a missing entity reported a page")
+	var filtered_full: Array = index.leaderboard("player.overall", "league", "PL", "", "a")
+	var filtered_page := index.leaderboard_page("player.overall", "league", "PL", "", "a", true, 0)
+	assert_eq(int(filtered_page.get("total", 0)), filtered_full.size(),
+		"a query page reported the wrong total")
+	var filtered_rows: Array = filtered_page.get("rows", [])
+	for i in range(mini(filtered_rows.size(), 50)):
+		assert_eq(str((filtered_rows[i] as Dictionary).get("id", "")),
+			str((filtered_full[i] as Dictionary).get("id", "")),
+			"a filtered page did not preserve the full leaderboard order")
+
+
+func test_leaderboard_page_turns_issue_no_extra_queries() -> void:
+	_fresh("paged_queries")
+	var index := StatCohortIndex.shared()
+	index.invalidate()
+	var first := index.leaderboard_page("player.overall", "league", "PL", "", "", true, 0)
+	assert_gt(int(first.get("total_pages", 0)), 1, "the fixture needs several pages")
+	var settled := PLDatabase.query_count
+	for page in range(1, int(first.get("total_pages", 0))):
+		var turned := index.leaderboard_page("player.overall", "league", "PL", "", "", true, page)
+		assert_gt((turned.get("rows", []) as Array).size(), 0, "page %d came back empty" % page)
+		assert_eq(PLDatabase.query_count, settled, "page turn %d queried the database" % page)
+	var filtered := index.leaderboard_page("player.overall", "league", "PL", "", "a", true, 0)
+	var after_filter := PLDatabase.query_count
+	assert_eq(after_filter, settled, "a search query re-queried the database")
+	for page in range(1, int(filtered.get("total_pages", 0))):
+		index.leaderboard_page("player.overall", "league", "PL", "", "a", true, page)
+		assert_eq(PLDatabase.query_count, after_filter, "filtered page turn %d queried" % page)
+	var first_rows: Array = first.get("rows", [])
+	if not first_rows.is_empty():
+		(first_rows[0] as Dictionary)["focus"] = true
+	var again := index.leaderboard_page("player.overall", "league", "PL", "", "", true, 0)
+	assert_false(bool((((again.get("rows", []) as Array)[0]) as Dictionary).get("focus", false)),
+		"a page slice aliased the cached rows")
+	var stamp := PLDatabase.write_stamp
+	PLDatabase.execute("UPDATE club_finance SET cash = cash + 1 WHERE club_id = ?;", [_club_in("PL")])
+	assert_eq(PLDatabase.write_stamp, stamp + 1, "the fixture write did not bump the write stamp")
+	PLDatabase.trace_enabled = true
+	PLDatabase.trace_log.clear()
+	index.leaderboard_page("player.overall", "league", "PL", "", "", true, 0)
+	assert_gt(PLDatabase.trace_log.size(), 0, "a write stamp change kept cached rows")
+	PLDatabase.trace_log.clear()
+	PLDatabase.db_epoch = PLDatabase.db_epoch + 1
+	index.leaderboard_page("player.overall", "league", "PL", "", "", true, 0)
+	assert_gt(PLDatabase.trace_log.size(), 0, "an epoch change kept cached rows")
+	PLDatabase.trace_enabled = false
+	PLDatabase.trace_log.clear()

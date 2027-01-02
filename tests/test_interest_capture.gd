@@ -15,7 +15,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeasonInterest.create("Interest Capture", "generated", "", SEED)
+	var built := TestWorldCache.open("Interest Capture", "generated", "", SEED)
 	assert_not_null(built, "the capture pristine was not created")
 	pristine = "pristine.sqlite"
 	TestSeasonMint.snapshot(built, SAVE_DIR, pristine)
