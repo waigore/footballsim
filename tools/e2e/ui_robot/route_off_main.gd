@@ -54,8 +54,16 @@ static func needs_main_visit(only: Dictionary) -> bool:
 func run_scoped_main() -> bool:
 	if not needs_main_visit(only_screens):
 		return true
-	if not await _boot_england_season("main"):
-		return false
+	var cache_dir := _shared_cache_dir("boot_europe____")
+	var cached := _cached_save_file(cache_dir)
+	if cached != "":
+		if not await _load_cached_region_save("main", cached):
+			return false
+	else:
+		if not await _run_season_start():
+			return false
+		if not await _cache_current_save(cache_dir, "new-league"):
+			return false
 	await _audit_current_surface()
 	await _clear_to_menu()
 	return true
