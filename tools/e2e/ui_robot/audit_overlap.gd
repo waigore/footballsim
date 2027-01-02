@@ -10,54 +10,18 @@ static func check_global_overlaps(screen_id: String, root_control: Control,
 	var out: Array = []
 	if root_control == null:
 		return out
-	var scrims := _active_scrims(root_control)
+	var scrims := UiRobotAuditGeom.active_scrim_layers(root_control)
 	out.append_array(_label_pairs(screen_id, _label_items(root_control), scrims))
 	out.append_array(_control_pairs(screen_id, _control_items(root_control, doors), scrims))
 	return out
 
 
 static func _active_scrims(root_control: Control) -> Array:
-	var out: Array = []
-	var root_rect := root_control.get_global_rect()
-	if root_rect.size.x <= 0.5 or root_rect.size.y <= 0.5:
-		root_rect = Rect2(root_rect.position, root_control.size)
-	var root_area := root_rect.get_area()
-	if root_area <= 0.0:
-		return out
-	for raw in UiRobotAuditGeom.visible_controls(root_control):
-		if not (raw is ColorRect):
-			continue
-		if str(raw.name) != "Scrim":
-			continue
-		var sc := raw as ColorRect
-		var alpha := UiRobotAuditGeom.effective_alpha(sc) * sc.color.a
-		if alpha <= UiRobotAuditGeom.ALPHA_FLOOR:
-			continue
-		var rr := sc.get_global_rect()
-		var inter := rr.intersection(root_rect)
-		if inter.get_area() < root_area * 0.8:
-			continue
-		var layer: Node = sc
-		while layer.get_parent() != null and layer.get_parent() != root_control:
-			layer = layer.get_parent()
-		out.append(layer)
-	return out
+	return UiRobotAuditGeom.active_scrim_layers(root_control)
 
 
 static func _scrim_separates(a: Variant, b: Variant, scrims: Array) -> bool:
-	if scrims.is_empty() or not (a is Node) or not (b is Node):
-		return false
-	var aa := a as Node
-	var bb := b as Node
-	for layer in scrims:
-		if not (layer is Node):
-			continue
-		var na := layer as Node
-		var ina: bool = na.is_ancestor_of(aa) or na == aa
-		var inb: bool = na.is_ancestor_of(bb) or na == bb
-		if ina != inb:
-			return true
-	return false
+	return UiRobotAuditGeom.scrim_separates(a, b, scrims)
 
 
 static func _label_items(root_control: Control) -> Array:

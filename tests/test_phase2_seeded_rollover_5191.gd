@@ -62,7 +62,7 @@ func test_seeded_five_season_rollovers_hold_across_six_calendar_cycles() -> void
 				if SeasonCycleState.fast_only(season, cycle_id):
 					res = SeasonFastRollover.run(season, cycle_id)
 				else:
-					res = SeasonRollover.apply(season)
+					res = TestRolloverFixtures.apply_cached(season)
 				assert_true(bool(res.get("ok", false)),
 					"seed %d season %d cycle %s did not roll: %s"
 					% [int(seed), index, cycle_id, JSON.stringify(res)])

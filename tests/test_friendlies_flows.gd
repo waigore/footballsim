@@ -172,7 +172,7 @@ func test_rollover_mints_the_next_preseason_window() -> void:
 	var season = _fresh("rollover_friendlies")
 	TestSeasonMint.mark_finished(season)
 	SeasonSettle.apply(season)
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the rollover refused the finished season")
 	assert_eq(season.save.season_index(), 1, "the rollover did not move to season two")
 	var first_league := _first_league_date()
@@ -239,7 +239,7 @@ func test_partial_scottish_saves_keep_both_cups_through_settle_and_rollover() ->
 		TestSeasonMint.mark_finished(season)
 		SeasonSettle.apply(season)
 		_assert_scottish_cup_rounds("%s after settle" % label)
-		var result := SeasonRollover.apply(season)
+		var result := TestRolloverFixtures.apply_cached(season)
 		assert_true(bool(result.get("ok", false)),
 			"%s: the cup rollover refused a finished season" % label)
 		assert_eq(season.save.season_index(), 1, "%s: the save did not reach season two" % label)

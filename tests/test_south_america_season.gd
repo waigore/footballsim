@@ -191,7 +191,7 @@ func test_single_cycle_midseason_save_mints_friendlies_on_its_first_rollover() -
 		"the season-one all-mid-season oracle failed: %s"
 		% JSON.stringify(season_one_report.get("breaches")))
 	TestSeasonMint.mark_finished(season)
-	var rolled := SeasonRollover.apply(season)
+	var rolled := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(rolled.get("ok", false)), "the single-cycle rollover failed")
 	assert_eq(season.save.season_index(), 1, "the rollover did not open season two")
 	var windows := FriendliesWindowFixture.windows(season)
@@ -221,7 +221,7 @@ func test_scoped_rollover_without_europe_keeps_the_tour_cycle_tours() -> void:
 		"the opening tours did not ride the South American cycle")
 	var tours_before := _tour_snapshot()
 	_finish_only(season, "ALM")
-	var australia_roll := SeasonRollover.apply(season)
+	var australia_roll := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(australia_roll.get("ok", false)), "the Australian rollover failed")
 	assert_eq(str(australia_roll.get("hemisphere", "")), "australia",
 		"the wrong cycle rolled")
@@ -239,7 +239,7 @@ func test_scoped_rollover_without_europe_keeps_the_tour_cycle_tours() -> void:
 		"SELECT id, kickoff, status FROM league_fixture WHERE competition_id = 'ALM' "
 		+ "ORDER BY id;"))
 	_finish_only(season, "BSA")
-	var south_roll := SeasonRollover.apply(season)
+	var south_roll := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(south_roll.get("ok", false)), "the South American rollover failed")
 	assert_eq(str(south_roll.get("hemisphere", "")), "south_america",
 		"the wrong cycle rolled second")
@@ -271,7 +271,7 @@ func _finish_only(season, competition_id: String) -> void:
 
 func _roll(season) -> void:
 	TestSeasonMint.mark_finished(season)
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the rollover failed: %s" % JSON.stringify(result))
 
 

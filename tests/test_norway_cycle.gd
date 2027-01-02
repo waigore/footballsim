@@ -123,7 +123,7 @@ func test_a_real_mode_save_rolls_to_generated_fixtures() -> void:
 	for row in rows:
 		assert_true(str(row["id"]).begins_with("real-"), "a real fixture lost its real id")
 	TestSeasonMint.mark_finished(real)
-	var result := SeasonRollover.apply(real)
+	var result := TestRolloverFixtures.apply_cached(real)
 	assert_true(bool(result.get("ok", false)), "the real-mode rollover refused")
 	assert_eq(real.save.season_index(), 1, "the save did not move to season two")
 	var next := PLDatabase.rows(
@@ -146,7 +146,7 @@ func test_a_finished_norway_cycle_rolls_alone_in_its_own_year() -> void:
 		"SELECT MAX(kickoff) AS d FROM league_fixture WHERE competition_id = 'ELS';").get("d", ""))
 	var europe_open: int = season.record.fixtures.unplayed("PL")
 	var clock := str(season.save.current_date())
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the calendar-year rollover failed: %s" % result)
 	assert_eq(str(result.get("hemisphere", "")), SeasonHemisphere.NORWAY, "the wrong cycle rolled")
 	assert_eq(str(result.get("season_label", "")), str(int(played_label) + 1),
@@ -208,7 +208,7 @@ func test_the_december_rollover_moves_the_pyramid() -> void:
 	var els_table: Array = season.record.standings.table("ELS")
 	var champion := str((obo_table[0] as Dictionary)["club_id"])
 	var last := str((els_table[15] as Dictionary)["club_id"])
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the calendar-year rollover failed")
 	assert_true(_clubs_in("ELS").has(champion), "OBOS-ligaen's champion was not promoted")
 	assert_true(_clubs_in("OBO").has(last), "Eliteserien's bottom club was not relegated")
@@ -223,7 +223,7 @@ func test_uefa_makes_a_norway_only_save_two_cycles() -> void:
 	_finish_norway(season)
 	assert_eq(SeasonCycleState.finished_cycle(season), SeasonHemisphere.NORWAY,
 		"the calendar-year pair did not end its cycle beside a live UEFA season")
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the calendar-year rollover failed beside UEFA")
 	assert_eq(SeasonHemisphereRollover.index_of(season.save, SeasonHemisphere.EUROPE), 0,
 		"the UEFA season rolled with the calendar-year pair")
@@ -247,7 +247,7 @@ func test_the_june_uefa_handoff_reads_the_last_finished_eliteserien() -> void:
 	assert_eq(LeagueEuropeCalendar.archived("ELS"), [], "a fresh save holds an Eliteserien archive")
 	_finish_norway(season)
 	var champion := str((season.record.standings.table("ELS")[0] as Dictionary)["club_id"])
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the calendar-year rollover failed beside UEFA")
 	assert_false(LeagueEuropeCalendar.live(season.save, "ELS"),
 		"next year's Eliteserien still feeds this June's projection")

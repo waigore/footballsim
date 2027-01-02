@@ -51,7 +51,7 @@ func test_a_loan_returns_to_the_parent_before_the_new_season() -> void:
 	var player := str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC, id LIMIT 1;", [clubs[0]]).get(
 		"id", ""))
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the rollover refused a finished season")
 	assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;",
 		[player]).get("club_id", "")), clubs[0], "the loan did not return at the rollover")
@@ -65,7 +65,7 @@ func test_a_loan_cancelled_before_the_rollover_leaves_the_loanee() -> void:
 		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC, id LIMIT 1;", [clubs[1]]).get(
 		"id", ""))
 	MarketLoanRecords.update(loan_id, {"status": MarketLoanRecords.RETURNED})
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the rollover refused a finished season")
 	assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;",
 		[player]).get("club_id", "")), clubs[1], "an unwound loan still sent the player home")
@@ -91,7 +91,7 @@ func test_an_unserved_ban_carries_into_the_next_season() -> void:
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO league_discipline (player_id, competition_id, club_id, yellows, "
 		+ "yellow_mark) VALUES (?, ?, ?, 7, 5);", [id, SeasonAvailability.league_of(club), club])
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the rollover refused a finished season")
 	var ban := PLDatabase.row(
 		"SELECT matches_left, competition_id FROM league_absence WHERE player_id = ? "
@@ -118,7 +118,7 @@ func test_no_player_develops_across_the_rollover() -> void:
 	var ovr := {}
 	for row in PLDatabase.rows("SELECT id, ovr FROM player;"):
 		ovr[str(row["id"])] = int(row["ovr"])
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the rollover refused a finished season")
 	var checked := 0
 	for row in PLDatabase.rows("SELECT id, ovr FROM player;"):
@@ -132,7 +132,7 @@ func test_no_player_develops_across_the_rollover() -> void:
 
 func test_retirement_empties_the_top_of_the_age_curve() -> void:
 	var season = _finished("Retirement")
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the rollover refused a finished season")
 	var old := PLDatabase.row("SELECT COUNT(*) AS n FROM player WHERE age >= 40;")
 	assert_eq(int(old.get("n", 0)), 0, "a forty-year-old survived the rollover")
