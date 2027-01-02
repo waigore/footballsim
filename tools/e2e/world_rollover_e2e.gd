@@ -45,10 +45,10 @@ func _initialize() -> void:
 	started = Time.get_ticks_msec()
 	gate = E2ERuntimeGate.new()
 	gate.attach("world-rollover")
-	_drive.call_deferred()
+	_run_world_rollover.call_deferred()
 
 
-func _drive() -> void:
+func _run_world_rollover() -> void:
 	scratch = E2EScratch.new()
 	scratch.setup("world-rollover", false, false)
 	_configure_constraints()
@@ -104,7 +104,7 @@ func _create_world() -> bool:
 	season = screen.season
 	season.save.put_meta(MarketTick.AI_KEY, "off")
 	season.save.put_meta(JobTick.ENABLED_KEY, "off")
-	_log("created %s date=%s" % [slug, season.save.current_date()])
+	_trace("created %s date=%s" % [slug, season.save.current_date()])
 	return true
 
 
@@ -170,7 +170,7 @@ func _boot_topology() -> void:
 	_check_constraints_clean("boot")
 	if failed:
 		return
-	_log("topology ok full=%s cycles=%s cups=%d conmebol=%s afc=%s" % [
+	_trace("topology ok full=%s cycles=%s cups=%d conmebol=%s afc=%s" % [
 		str(full), str(cycles), cups.size(), str(boot_conmebol_active),
 		str(boot_afc_active)])
 
@@ -182,7 +182,7 @@ func _drop_season1_friendlies() -> void:
 	FriendliesWindows.clear_friendlies("")
 	PLRepository.shared().invalidate()
 	LeagueInterest.resync()
-	_log("dropped Season 1 friendlies (%d competitions)" % comps.size())
+	_trace("dropped Season 1 friendlies (%d competitions)" % comps.size())
 
 
 func _phase_detail_switches() -> void:
@@ -257,7 +257,7 @@ func _phase_detail_switches() -> void:
 	_check_constraints_clean("detail switches")
 	if failed:
 		return
-	_log("detail switches: cancel %s, upgrade %s, downgrade %s" % [
+	_trace("detail switches: cancel %s, upgrade %s, downgrade %s" % [
 		CANCEL_COMP, UPGRADE_COMP, DOWNGRADE_COMP])
 
 
@@ -311,8 +311,8 @@ func _phase_season1() -> void:
 			break
 		steps += 1
 		if steps % 25 == 0:
-			_log("season 1 step %d date=%s" % [steps, cur])
-	_log("season 1 advanced %d steps to %s" % [steps, save.current_date()])
+			_trace("season 1 step %d date=%s" % [steps, cur])
+	_trace("season 1 advanced %d steps to %s" % [steps, save.current_date()])
 	if not finished:
 		_fail("season 1 did not reach the Season Podium in %d steps (date %s)"
 			% [MAX_SEASON1_STEPS, save.current_date()])
@@ -339,7 +339,7 @@ func _phase_season1() -> void:
 	_check_constraints_clean("season 1 podium")
 	if failed:
 		return
-	_log("season 1 podium reached rolled=%s" % str(rolled.keys()))
+	_trace("season 1 podium reached rolled=%s" % str(rolled.keys()))
 
 
 func _check_fast_rollover(cycle: String) -> void:
@@ -388,7 +388,7 @@ func _check_fast_rollover(cycle: String) -> void:
 		_fail("the %s rollover perturbed the europe cycle index (%d)"
 			% [cycle, SeasonHemisphere.index_of(save, "europe")])
 		return
-	_log("fast rollover %s -> %s clubs=%d unplayed=%d" % [
+	_trace("fast rollover %s -> %s clubs=%d unplayed=%d" % [
 		cycle, after_label, clubs.size(), unplayed])
 
 
@@ -472,7 +472,7 @@ func _phase_europe_rollover() -> void:
 	_check_constraints_clean("europe rollover")
 	if failed:
 		return
-	_log("europe rollover -> %s; upgraded %s bootstrapped; downgraded %s preserved"
+	_trace("europe rollover -> %s; upgraded %s bootstrapped; downgraded %s preserved"
 		% [SeasonHemisphere.label(save, "europe"), UPGRADE_COMP, DOWNGRADE_COMP])
 
 
@@ -658,7 +658,7 @@ func _phase_season2() -> void:
 				and _played_count(DOWNGRADE_COMP) >= 1:
 			done = true
 			break
-	_log("season 2 advanced %d steps from %s to %s" % [steps, s2_start, save.current_date()])
+	_trace("season 2 advanced %d steps from %s to %s" % [steps, s2_start, save.current_date()])
 	if not done:
 		_fail("season 2 did not reach %d+ days with PL/BL/FL fixtures played "
 			+ "(date %s, PL=%d BL=%d FL=%d)" % [
@@ -697,7 +697,7 @@ func _check_season2_divergence() -> void:
 		if stats < 1:
 			_fail("Full league %s wrote no league_player_stat rows" % str(cid))
 			return
-	_log("season 2 divergence ok PL/BL full, FL summary-only")
+	_trace("season 2 divergence ok PL/BL full, FL summary-only")
 
 
 func _check_reload() -> void:
@@ -749,7 +749,7 @@ func _check_reload() -> void:
 	reopened.close()
 	if failed:
 		return
-	_log("reload verified")
+	_trace("reload verified")
 
 
 func _trace_matches(raw: Variant, declared: Array) -> Array:
@@ -926,7 +926,7 @@ func _fail(message: String) -> void:
 	printerr("WORLD_ROLLOVER_E2E FAIL: %s" % message)
 
 
-func _log(message: String) -> void:
+func _trace(message: String) -> void:
 	print("WORLD_ROLLOVER_E2E %s wall=%.1fs" % [message,
 		float(Time.get_ticks_msec() - started) / 1000.0])
 

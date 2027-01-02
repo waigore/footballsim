@@ -191,6 +191,28 @@ static func _develop_row(raw: Variant, played_index: int, date: String, seed: in
 		context)
 
 
+static func _develop_cell(cur: float, ceil_value: float, floor_value: float,
+		noise_value: float, env: float, phase_value: float) -> float:
+	var cell := cur
+	for _i in range(ITERATIONS):
+		var delta := 0.0
+		if phase_value > 0.0:
+			var gap := maxf(0.0, ceil_value - cell)
+			if gap > 0.0:
+				var damper := 1.0 / (1.0 + exp(-0.25 * (gap - 2.0)))
+				var up_gain := DevelopmentCurve.BASE_UP * phase_value * env \
+					* DevelopmentCurve.MENTOR_BASE * noise_value * damper
+				delta = gap if gap < up_gain else up_gain
+		elif phase_value < 0.0:
+			var floor_d := clampf((cell - floor_value) / 25.0, 0.0, 1.0)
+			var down_gain := DevelopmentCurve.BASE_DOWN * phase_value * env \
+				* noise_value * floor_d
+			var floor_delta := -(cell - DevelopmentCurve.MIN_SUB)
+			delta = floor_delta if floor_delta > down_gain else down_gain
+		cell = clampf(cell + delta, DevelopmentCurve.MIN_SUB, DevelopmentCurve.MAX_SUB)
+	return clampf(cell, DevelopmentCurve.MIN_SUB, DevelopmentCurve.MAX_SUB)
+
+
 static func _collect(row: Dictionary, subs: Dictionary, exact_src: Dictionary,
 		exact_before: Dictionary, extras: Dictionary, extras_changed: bool, dev: bool,
 		intl: int, context: Dictionary) -> Dictionary:
@@ -243,26 +265,9 @@ static func _collect(row: Dictionary, subs: Dictionary, exact_src: Dictionary,
 						seed_value, true)
 					noise_by[family] = noise_value
 				var env := env_up if phase_value > 0.0 else env_down
-				var cell := cur
-				for _i in range(ITERATIONS):
-					var delta := 0.0
-					if phase_value > 0.0:
-						var gap := maxf(0.0, ceil_value - cell)
-						if gap > 0.0:
-							var damper := 1.0 / (1.0 + exp(-0.25 * (gap - 2.0)))
-							var up_gain := DevelopmentCurve.BASE_UP * phase_value * env \
-								* DevelopmentCurve.MENTOR_BASE * noise_value * damper
-							delta = gap if gap < up_gain else up_gain
-					elif phase_value < 0.0:
-						var floor_d := clampf((cell - floor_value) / 25.0, 0.0, 1.0)
-						var down_gain := DevelopmentCurve.BASE_DOWN * phase_value * env \
-							* noise_value * floor_d
-						var floor_delta := -(cell - DevelopmentCurve.MIN_SUB)
-						delta = floor_delta if floor_delta > down_gain else down_gain
-					cell = clampf(cell + delta, DevelopmentCurve.MIN_SUB,
-						DevelopmentCurve.MAX_SUB)
-				result_exact = clampf(cell, DevelopmentCurve.MIN_SUB,
-					DevelopmentCurve.MAX_SUB)
+				var cell := _develop_cell(cur, ceil_value, floor_value, noise_value, env,
+					phase_value)
+				result_exact = cell
 				result_int = clampi(FCRatings.half_up(cell), 1, FCRatings.MAX)
 				changed_dev = dev \
 					and absf(float(exact_before.get(key, 0.0)) - result_exact) > 0.000001

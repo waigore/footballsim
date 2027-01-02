@@ -68,7 +68,8 @@ static func reconcile_installed(save: LeagueSave, fixtures: Array) -> void:
 	if PLDatabase.defer_schedule or save == null or fixtures.is_empty():
 		return
 	var reserved: Dictionary = FixtureScheduleIndex.reservations(save)
-	var moved := 0
+	var clauses: Array = []
+	var binds: Array = []
 	for raw in fixtures:
 		var fx: Dictionary = raw
 		var date := str(fx.get("kickoff", ""))
@@ -76,22 +77,26 @@ static func reconcile_installed(save: LeagueSave, fixtures: Array) -> void:
 		var away := str(fx.get("away_club_id", ""))
 		if date == "" or home == "" or away == "":
 			continue
-		for row in PLDatabase.rows(
-				"SELECT id, competition_id, kickoff, home_club_id, away_club_id "
-				+ "FROM league_fixture WHERE status <> 'played' AND stage = '' "
-				+ "AND kickoff = ? AND (home_club_id IN (?, ?) OR away_club_id IN (?, ?));",
-				[date, home, away, home, away]):
-			var fixture_id := str(row.get("id", ""))
-			var target := _free_installed_date(save, str(row.get("competition_id", "")),
-				date, str(row.get("home_club_id", "")), str(row.get("away_club_id", "")),
-				reserved)
-			if target == "":
-				continue
-			PLDatabase.execute("UPDATE league_fixture SET kickoff = ? WHERE id = ?;",
-				[target, fixture_id])
-			moved += 1
-	if moved > 0:
-		PLRepository.shared().invalidate()
+		clauses.append("(kickoff = ? AND (home_club_id IN (?, ?) OR away_club_id IN (?, ?)))")
+		binds.append_array([date, home, away, home, away])
+	if clauses.is_empty():
+		return
+	var updates: Array = []
+	for raw in PLDatabase.rows(
+			"SELECT id, competition_id, kickoff, home_club_id, away_club_id "
+			+ "FROM league_fixture WHERE status <> 'played' AND stage = '' AND ("
+			+ " OR ".join(clauses) + ");", binds):
+		var row: Dictionary = raw
+		var target := _free_installed_date(save, str(row.get("competition_id", "")),
+			str(row.get("kickoff", "")), str(row.get("home_club_id", "")),
+			str(row.get("away_club_id", "")), reserved)
+		if target == "":
+			continue
+		updates.append([target, str(row.get("id", ""))])
+	if not updates.is_empty():
+		if PLDatabase.update_many(
+				"UPDATE league_fixture SET kickoff = ? WHERE id = ?;", updates):
+			PLRepository.shared().invalidate()
 	LeagueInterest.resync()
 
 
