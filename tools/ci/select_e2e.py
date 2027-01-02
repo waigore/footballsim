@@ -55,12 +55,20 @@ def tier_matches(entry_tier: str, wanted_tier: str) -> bool:
     if wanted_tier == "all":
         return True
     if wanted_tier == "pr":
+        return entry_tier in ("pr", "pr_and_tier2")
+    if wanted_tier == "pr-smoke":
         return entry_tier == "pr"
     if wanted_tier == "tier2":
-        return entry_tier in ("tier2", "pr_scoped_and_tier2")
+        return entry_tier in ("tier2", "pr_and_tier2", "pr_scoped_and_tier2")
     if wanted_tier == "tier2-only":
-        return entry_tier == "tier2"
+        return entry_tier in ("tier2", "pr_and_tier2")
     return entry_tier == wanted_tier
+
+
+def _entry_globs(entry: dict, wanted_tier: str) -> list[str]:
+    if wanted_tier in ("pr", "pr-smoke") and entry.get("pr_paths") is not None:
+        return [str(p) for p in (entry.get("pr_paths") or [])]
+    return [str(p) for p in (entry.get("paths") or [])]
 
 
 def _is_non_addon_uid(path: str) -> bool:
@@ -85,7 +93,7 @@ def select_entries(
         if select_all:
             selected.append(entry)
             continue
-        globs = [str(p) for p in (entry.get("paths") or [])]
+        globs = _entry_globs(entry, wanted_tier)
         if any(match_glob(c, g) for c in changed_paths for g in globs):
             selected.append(entry)
     return selected
@@ -125,25 +133,40 @@ def self_test() -> int:
         {"name": "derby", "script": "tools/e2e/e2e_smoke.gd", "tier": "pr", "paths": ["scripts/sim/match/**"]},
         {"name": "leagues", "script": "tools/e2e/all_leagues.gd", "tier": "pr", "paths": ["scripts/sim/league/**"]},
         {"name": "clubs", "script": "tools/e2e/custom_clubs_e2e.gd", "tier": "tier2", "paths": ["scripts/sim/custom_clubs/**"]},
+        {
+            "name": "god",
+            "script": "tools/e2e/god_actions_e2e.gd",
+            "tier": "pr_and_tier2",
+            "pr_paths": ["scripts/ui/action_authority.gd"],
+            "paths": ["scripts/ui/**"],
+        },
         {"name": "ui", "script": "tools/e2e/ui_playtest.gd", "tier": "pr_scoped_and_tier2", "paths": ["scripts/ui/**"]},
     ]
     if [e["name"] for e in select_entries(entries, ["scripts/ui/foo.gd"], "pr")] != []:
         problems.append("UI-only change must select 0 pr E2E legs")
+    if [e["name"] for e in select_entries(entries, ["scripts/ui/foo.gd"], "tier2-only")] != ["god"]:
+        problems.append("broad paths change must still select pr_and_tier2 leg on tier2-only")
+    if [e["name"] for e in select_entries(entries, ["scripts/ui/foo.gd"], "tier2")] != ["god", "ui"]:
+        problems.append("broad paths change must select pr_and_tier2 and pr_scoped_and_tier2 on tier2")
+    if [e["name"] for e in select_entries(entries, ["scripts/ui/action_authority.gd"], "pr")] != ["god"]:
+        problems.append("narrow pr_paths change must select pr_and_tier2 leg on pr")
     if [e["name"] for e in select_entries(entries, ["scripts/sim/match/ball.gd"], "pr")] != ["derby"]:
         problems.append("match change must select derby only")
     if [e["name"] for e in select_entries(entries, ["scripts/sim/custom_clubs/x.gd"], "tier2")] != ["clubs"]:
         problems.append("custom_clubs change must select clubs on tier2")
-    if [e["name"] for e in select_entries(entries, [], "tier2", select_all=True)] != ["clubs", "ui"]:
-        problems.append("--all --tier tier2 must return tier2 plus pr_scoped_and_tier2 legs")
-    if [e["name"] for e in select_entries(entries, [], "tier2-only", select_all=True)] != ["clubs"]:
-        problems.append("--all --tier tier2-only must return only strict tier2 legs")
-    if [e["name"] for e in select_entries(entries, ["scripts/ui/foo.gd"], "tier2-only", select_all=False)] != []:
+    if [e["name"] for e in select_entries(entries, [], "tier2", select_all=True)] != ["clubs", "god", "ui"]:
+        problems.append("--all --tier tier2 must return tier2, pr_and_tier2, and pr_scoped_and_tier2 legs")
+    if [e["name"] for e in select_entries(entries, [], "tier2-only", select_all=True)] != ["clubs", "god"]:
+        problems.append("--all --tier tier2-only must return tier2 and pr_and_tier2 legs")
+    if [e["name"] for e in select_entries(entries, ["scripts/ui/foo.gd"], "tier2-only", select_all=False)] != ["god"]:
         problems.append("tier2-only must not select pr_scoped_and_tier2 legs")
     payload = json.loads(json.dumps(select_entries(entries, [], "tier2-only", select_all=True), indent=2))
-    if [row.get("name") for row in payload] != ["clubs"]:
+    if [row.get("name") for row in payload] != ["clubs", "god"]:
         problems.append(f"tier2-only JSON output wrong: {payload}")
-    if [e["name"] for e in select_entries(entries, [], "pr", select_all=True)] != ["derby", "leagues"]:
-        problems.append("--all --tier pr must return both pr legs")
+    if [e["name"] for e in select_entries(entries, [], "pr", select_all=True)] != ["derby", "leagues", "god"]:
+        problems.append("--all --tier pr must return pr and pr_and_tier2 legs")
+    if [e["name"] for e in select_entries(entries, [], "pr-smoke", select_all=True)] != ["derby", "leagues"]:
+        problems.append("--all --tier pr-smoke must return only strict pr legs")
     if [e["name"] for e in select_entries(entries, ["scripts/sim/match/ball.gd.uid"], "pr")] != []:
         problems.append("a non-addon match .uid change must select 0 pr E2E legs")
     if [e["name"] for e in select_entries(entries, ["scripts/ui/foo.gd.uid"], "pr")] != []:
@@ -172,7 +195,7 @@ def self_test() -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test", action="store_true")
-    parser.add_argument("--tier", choices=("pr", "tier2", "tier2-only", "all"), default="pr")
+    parser.add_argument("--tier", choices=("pr", "pr-smoke", "tier2", "tier2-only", "all"), default="pr")
     parser.add_argument("--base", default="origin/main")
     parser.add_argument("--name", default="")
     parser.add_argument("--all", action="store_true", dest="select_all")

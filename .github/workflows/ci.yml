@@ -27,6 +27,7 @@ jobs:
       seed: ${{ steps.flags.outputs.seed }}
       shard_count: ${{ steps.plan.outputs.shard_count }}
       shards: ${{ steps.plan.outputs.shards }}
+      e2e_legs: ${{ steps.e2e_plan.outputs.legs }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -71,8 +72,11 @@ jobs:
               - 'icon.svg'
               - 'gd-tools.toml'
               - 'tools/ci/select_impacted_tests.py'
+              - 'tools/ci/select_e2e.py'
               - 'tools/ci/dep_graph.py'
               - 'tools/ci/merge_coverage_shards.py'
+              - 'data/**'
+              - 'tools/custom_club/**'
               - 'tools/e2e/**'
             ui:
               - 'scenes/**'
@@ -136,7 +140,10 @@ jobs:
           exit 1
 
       - name: Setup Python
-        if: github.event_name == 'pull_request' && steps.flags.outputs.code == 'true'
+        if: >-
+          (github.event_name == 'pull_request' && (steps.flags.outputs.code == 'true' || steps.flags.outputs.e2e == 'true')) ||
+          steps.flags.outputs.e2e == 'true' ||
+          github.event_name == 'workflow_dispatch'
         uses: actions/setup-python@v7
         with:
           python-version: "3.11"
@@ -164,6 +171,25 @@ jobs:
             echo "Impact selection ALL is banned on PRs (tier-1 ≤8 min)." >&2
             exit 1
           fi
+
+      - name: Plan tier-1 E2E legs
+        id: e2e_plan
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.flags.outputs.e2e }}" != "true" ] && [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+            echo "legs=[]" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch --no-tags origin "${{ github.base_ref }}"
+            MATRIX="$(python tools/ci/select_e2e.py --tier pr --base "origin/${{ github.base_ref }}" --format matrix)"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            MATRIX="$(python tools/ci/select_e2e.py --tier pr --all --format matrix)"
+          else
+            MATRIX="$(python tools/ci/select_e2e.py --tier pr-smoke --all --format matrix)"
+          fi
+          echo "legs=${MATRIX}" >> "$GITHUB_OUTPUT"
+          echo "Planned Tier-1 E2E legs: ${MATRIX}"
 
   static-lints:
     name: static-lints
@@ -617,16 +643,21 @@ jobs:
           git fetch --no-tags origin "${{ github.base_ref }}"
           python tools/ci/check_ai_bench_report.py --base "origin/${{ github.base_ref }}"
 
-  e2e-smoke:
-    name: e2e-smoke
+  e2e-leg:
+    name: e2e (${{ matrix.name }})
     needs: [changes, compile-check]
     if: >-
       !cancelled() &&
       needs.changes.result == 'success' &&
       (needs.compile-check.result == 'success' || needs.compile-check.result == 'skipped') &&
-      (needs.changes.outputs.e2e == 'true' || github.event_name == 'workflow_dispatch')
+      needs.changes.outputs.e2e_legs != '[]' &&
+      needs.changes.outputs.e2e_legs != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.changes.outputs.e2e_legs) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -634,32 +665,7 @@ jobs:
           fetch-depth: 0
           filter: blob:none
 
-      - name: Setup Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-
-      - name: Select path-scoped PR E2E legs
-        id: select
-        run: |
-          set -euo pipefail
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            git fetch --no-tags origin "${{ github.base_ref }}"
-            mapfile -t LEGS < <(python tools/ci/select_e2e.py --tier pr --base "origin/${{ github.base_ref }}")
-          else
-            mapfile -t LEGS < <(python tools/ci/select_e2e.py --tier pr --all)
-          fi
-          if [ "${#LEGS[@]}" -eq 0 ]; then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "No PR E2E legs triggered by diff — skip."
-            exit 0
-          fi
-          echo "run=true" >> "$GITHUB_OUTPUT"
-          echo "legs=${LEGS[*]}" >> "$GITHUB_OUTPUT"
-          echo "Selected PR E2E legs: ${LEGS[*]}"
-
       - name: Setup Godot
-        if: steps.select.outputs.run == 'true'
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.8.0
@@ -667,7 +673,6 @@ jobs:
           include-templates: false
 
       - name: Cache Godot import
-        if: steps.select.outputs.run == 'true'
         uses: actions/cache@v6
         with:
           path: .godot/imported
@@ -675,31 +680,62 @@ jobs:
           restore-keys: |
             godot-imported-${{ runner.os }}-4.8.0-
 
-      - name: Import / compile project
-        if: steps.select.outputs.run == 'true'
+      - name: Import project
         run: godot --headless --path . --import --quit
 
-      - name: Run selected headless PR E2E legs (concurrent)
-        if: steps.select.outputs.run == 'true'
-        shell: bash
+      - name: Run headless Tier-1 E2E leg
+        timeout-minutes: 8
         run: |
           set -euo pipefail
-          pids=()
-          names=()
-          for script in ${{ steps.select.outputs.legs }}; do
-            label="$(basename "$script" .gd)"
-            ( set -o pipefail; godot --headless --path . --script "res://${script}" 2>&1 | sed -u "s/^/[${label}] /" ) &
-            pids+=("$!")
-            names+=("$label")
-          done
-          status=0
-          for i in "${!pids[@]}"; do
-            if ! wait "${pids[$i]}"; then
-              echo "::error::${names[$i]} E2E leg failed"
-              status=1
-            fi
-          done
-          exit "$status"
+          mkdir -p .gd-tools
+          godot --headless --path . --script "res://${{ matrix.script }}" \
+            -- --fail-file=".gd-tools/e2e-${{ matrix.name }}-failures.json"
+
+      - name: Upload E2E failure report
+        if: failure() && !cancelled()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tier1-e2e-${{ matrix.name }}-failures
+          path: .gd-tools/e2e-${{ matrix.name }}-failures.json
+          if-no-files-found: ignore
+          retention-days: 3
+
+  e2e-smoke:
+    name: e2e-smoke
+    needs: [changes, compile-check, e2e-leg]
+    if: >-
+      !cancelled() &&
+      (needs.changes.result != 'success' ||
+       needs.compile-check.result == 'failure' ||
+       needs.changes.outputs.e2e == 'true' ||
+       github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail if changes failed
+        if: needs.changes.result != 'success'
+        run: |
+          echo "changes failed (${{ needs.changes.result }})." >&2
+          exit 1
+
+      - name: Fail if compile-check failed
+        if: needs.compile-check.result == 'failure'
+        run: |
+          echo "compile-check failed — aborting e2e-smoke gate." >&2
+          exit 1
+
+      - name: Report Tier-1 E2E gate
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.changes.outputs.e2e_legs }}" = "[]" ] || [ -z "${{ needs.changes.outputs.e2e_legs }}" ]; then
+            echo "No Tier-1 E2E legs triggered by diff — pass."
+            exit 0
+          fi
+          if [ "${{ needs.e2e-leg.result }}" != "success" ]; then
+            echo "e2e-leg failed (${{ needs.e2e-leg.result }})." >&2
+            exit 1
+          fi
+          echo "All triggered Tier-1 E2E legs passed."
 
   # Deterministic PR UI gate: catalogue completeness + geometry audit (desktop
   # and phone portrait) + scoped headless ui_playtest. Live VLM grading runs in
@@ -827,7 +863,7 @@ jobs:
 
   push-main-alert:
     name: push-main-alert
-    needs: [changes, static-lints, tests-shard, tests, e2e-smoke]
+    needs: [changes, static-lints, tests-shard, tests, e2e-leg, e2e-smoke]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && failure() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -851,7 +887,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SHA: ${{ github.sha }}
           FAILED_JOBS: >-
-            {"changes":"${{ needs.changes.result }}","static-lints":"${{ needs.static-lints.result }}","tests-shard":"${{ needs.tests-shard.result }}","tests":"${{ needs.tests.result }}","e2e-smoke":"${{ needs.e2e-smoke.result }}"}
+            {"changes":"${{ needs.changes.result }}","static-lints":"${{ needs.static-lints.result }}","tests-shard":"${{ needs.tests-shard.result }}","tests":"${{ needs.tests.result }}","e2e-leg":"${{ needs.e2e-leg.result }}","e2e-smoke":"${{ needs.e2e-smoke.result }}"}
         run: |
           python tools/ci/report_trunk_failure.py \
             --tier push-main \
