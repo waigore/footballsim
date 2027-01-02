@@ -46,6 +46,10 @@ static func out_row_baseline() -> float:
 	return row_h() + 6.0
 
 
+static func out_height(rows: int) -> float:
+	return float(rows) * row_h()
+
+
 static func quote_by_baseline() -> float:
 	return QUOTE_TOP_PAD + ChromeRhythm.ascent(UiTheme.medium(), QUOTE_BY_ROLE)
 
@@ -57,6 +61,11 @@ static func quote_first_baseline() -> float:
 
 static func quote_line_pitch() -> float:
 	return ChromeRhythm.box_h(UiTheme.medium(), QUOTE_ROLE) - QUOTE_PITCH_PAD
+
+
+static func quote_h() -> float:
+	return quote_first_baseline() + float(QUOTE_LINES - 1) * quote_line_pitch() \
+		+ ChromeRhythm.descent(UiTheme.medium(), QUOTE_ROLE)
 
 
 static func news_title_px() -> int:
@@ -140,7 +149,7 @@ static func skip_rect(vp: Vector2, touch: bool) -> Rect2:
 
 static func _prematch_room(news_y: float, pitch_y: float, gap_po: float, gap_oq: float,
 		rows: int, quote_h: float, sub_h: float) -> float:
-	var need: float = gap_po + float(rows) * row_h() + gap_oq + quote_h
+	var need: float = gap_po + out_height(rows) + gap_oq + quote_h
 	if sub_h > 0.0:
 		need += GAP_QUOTE_SUB + sub_h + GAP_SUB_NEWS
 	return news_y - pitch_y - need
@@ -161,8 +170,7 @@ static func geometry(vp: Vector2, touch: bool, offers_skip := true,
 	var gap_oq: float = GAP_OUT_QUOTE_COMPACT if compact else GAP_OUT_QUOTE
 	var rows := 3 if compact else 4
 	var sub_h := maxf(subplot_h, 0.0)
-	var quote_h: float = quote_first_baseline() + float(QUOTE_LINES - 1) * quote_line_pitch() \
-		+ ChromeRhythm.descent(UiTheme.medium(), QUOTE_ROLE)
+	var quote_h := quote_h()
 	var pitch_y := top + lead
 	var room: float = _prematch_room(news_y, pitch_y, gap_po, gap_oq, rows, quote_h, sub_h)
 	while room < pitch_min and rows > 1:
@@ -180,9 +188,8 @@ static func geometry(vp: Vector2, touch: bool, offers_skip := true,
 		room = _prematch_room(news_y, pitch_y, gap_po, gap_oq, rows, quote_h, sub_h)
 	var pitch_h: float = clampf(minf(col_w * 0.56, room), pitch_min, 268.0) \
 		if room >= pitch_min else maxf(room, 0.0)
-	var out_h := float(rows) * row_h()
 	var out_y := pitch_y + pitch_h + gap_po
-	var quote_y: float = out_y + out_h + gap_oq
+	var quote_y: float = out_y + out_height(rows) + gap_oq
 	var sub_rect := Rect2(GUTTER, news_y - GAP_SUB_NEWS - sub_h, vp.x - 2.0 * GUTTER, sub_h) \
 		if sub_h > 0.0 else Rect2(GUTTER, news_y - GAP_SUB_NEWS, vp.x - 2.0 * GUTTER, 0.0)
 	var kick := kick_rect(vp, touch)
@@ -194,8 +201,8 @@ static func geometry(vp: Vector2, touch: bool, offers_skip := true,
 		"compact": compact,
 		"home_pitch": Rect2(GUTTER, pitch_y, col_w, pitch_h),
 		"away_pitch": Rect2(GUTTER + col_w + GUTTER, pitch_y, col_w, pitch_h),
-		"home_out": Rect2(GUTTER, out_y, col_w, out_h),
-		"away_out": Rect2(GUTTER + col_w + GUTTER, out_y, col_w, out_h),
+		"home_out": Rect2(GUTTER, out_y, col_w, out_height(rows)),
+		"away_out": Rect2(GUTTER + col_w + GUTTER, out_y, col_w, out_height(rows)),
 		"home_quote": Rect2(GUTTER, quote_y, col_w, quote_h),
 		"away_quote": Rect2(GUTTER + col_w + GUTTER, quote_y, col_w, quote_h),
 		"subplots": sub_rect,
