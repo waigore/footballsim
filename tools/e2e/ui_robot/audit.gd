@@ -225,27 +225,25 @@ static func baseline_row_applies(row: Dictionary, tool: String,
 	return true
 
 
-static func check_pose_manifest(screen_id: String, root: Control, manifest: Array,
-		context: Dictionary = {}) -> Array:
-	return UiRobotAuditManifest.check(screen_id, root, manifest, context)
-
-
 static func reconcile_baseline(findings: Array, baseline: Array, tool: String = "",
 		viewport: String = "") -> Dictionary:
 	var base_keys: Dictionary = {}
 	for b in baseline:
-		if not (b is Dictionary) or not baseline_row_applies(b, tool, viewport):
+		if not (b is Dictionary):
 			continue
-		if str((b as Dictionary).get("rule", "")) == UiRobotAuditManifest.RULE:
+		if str((b as Dictionary).get("rule", "")) == "pose_unpopulated":
 			continue
-		base_keys[finding_key(b)] = b
+		if baseline_row_applies(b as Dictionary, tool, viewport):
+			base_keys[finding_key(b as Dictionary)] = b
 	var seen_base: Dictionary = {}
 	var new_findings: Array = []
 	for f in findings:
-		if str((f as Dictionary).get("rule", "")) == UiRobotAuditManifest.RULE:
+		if not (f is Dictionary):
+			continue
+		if str((f as Dictionary).get("rule", "")) == "pose_unpopulated":
 			new_findings.append(f)
 			continue
-		var k := finding_key(f)
+		var k := finding_key(f as Dictionary)
 		if base_keys.has(k):
 			seen_base[k] = true
 		else:
@@ -924,6 +922,16 @@ static func check_flow_health(screen_id: String, busy_stuck: bool, detail: Strin
 	return [make_finding(
 		screen_id, "flow_stall", screen_id,
 		detail if not detail.is_empty() else "screen stalled in busy/loading state")]
+
+
+static func check_pose_manifest(screen_id: String, root: Control,
+		manifest: Dictionary, state: Dictionary = {}) -> Array:
+	var out: Array = []
+	for miss in UiRobotAuditManifest.check(root, manifest, state):
+		var row: Dictionary = miss
+		out.append(make_finding(screen_id, "pose_unpopulated",
+			str(row.get("locator", "")), str(row.get("detail", ""))))
+	return out
 
 
 static var _typo_exempt: Dictionary = {}

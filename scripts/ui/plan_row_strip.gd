@@ -102,14 +102,13 @@ func settle(items: Array) -> void:
 func _note_at(label: Label, rect: Rect2, kind: String, text: String) -> void:
 	label.visible = true
 	var px := 11 if kind == "hint" else 12
-	label.add_theme_font_override("font", UiTheme.bold() if kind == "hint" else UiTheme.medium())
+	var font: Font = UiTheme.bold() if kind == "hint" else UiTheme.medium()
+	label.add_theme_font_override("font", font)
 	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(px))
 	label.add_theme_color_override("font_color",
 		UiTheme.color(&"dim") if kind == "hint" else UiTheme.color(&"soft"))
-	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	label.position = rect.position
+	var baseline: float = rect.position.y + maxf(14.0, ChromeRhythm.ascent(font, px))
+	WikiText.fill(label, text, Vector2(rect.position.x, baseline), rect.size.x)
 	label.size = rect.size
 
 
@@ -140,20 +139,15 @@ func _suggest_at(panel: Panel, rect: Rect2, text: String, text_size: int = 0) ->
 	panel.add_theme_stylebox_override("panel", box)
 	var label := panel.get_node("Text") as Label
 	if text_size <= 0:
-		text_size = UiTypography.size(&"caption")
-	else:
-		text_size = ChromeDensity.read_size(text_size)
+		text_size = ChromeDensity.read_size(10)
+		label.add_theme_font_size_override("font_size", text_size)
+		WikiText.center(label, text, rect.size.x * 0.5,
+			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), 10))
+		return
+	text_size = ChromeDensity.read_size(text_size)
 	label.add_theme_font_size_override("font_size", text_size)
-	var font := label.get_theme_font("font")
-	var text_w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x \
-		if font != null else 0.0
-	var baseline := ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), text_size)
-	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	label.position = Vector2(rect.size.x * 0.5 - text_w * 0.5,
-		baseline - ChromeRhythm.ascent(UiTheme.bold(), text_size))
-	label.size = Vector2(text_w, ChromeRhythm.box_h(UiTheme.bold(), text_size))
+	WikiText.center(label, text, rect.size.x * 0.5,
+		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), text_size))
 
 
 func _suggest_box(index: int) -> Panel:

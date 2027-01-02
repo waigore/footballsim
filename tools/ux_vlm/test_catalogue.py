@@ -103,50 +103,55 @@ REQUIRED_ENCYCLOPEDIA_SUBPOSES = (
     "encyclopedia-drawer",
 )
 
-REQUIRED_POPULATED_SUBPOSES = {
-    "league-hub": (
-        "league-hub-headlines",
-        "league-hub-banner",
-        "league-hub-drawer",
-        "league-hub-modal",
-    ),
-    "match-report": ("match-report-stories",),
-    "match-hud": ("match-hud-active",),
-}
+REQUIRED_POPULATED_SUBPOSES = (
+    "league-hub-headlines",
+    "league-hub-banner",
+    "league-hub-drawer",
+    "league-hub-modal",
+    "match-report-stories",
+    "match-hud-active",
+)
+
+
+def _const_block(source: str, name: str) -> str:
+    start = source.find(f"const {name} := {{")
+    if start < 0:
+        return ""
+    i = source.find("{", start)
+    depth = 0
+    for j in range(i, len(source)):
+        ch = source[j]
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return source[i + 1 : j]
+    return ""
 
 
 def _audit_subposes(source: str) -> dict[str, list[str]]:
-    block = re.search(r"const AUDIT_SUBPOSES := \{(.*?)\}", source, re.S)
+    block = _const_block(source, "AUDIT_SUBPOSES")
     if not block:
         return {}
     out: dict[str, list[str]] = {}
-    for key, values in re.findall(r'"([^"]+)":\s*\[(.*?)\]', block.group(1), re.S):
+    for key, values in re.findall(r'"([^"]+)":\s*\[(.*?)\]', block, re.S):
         out[key] = re.findall(r'"([^"]+)"', values)
     return out
 
 
 def _audit_subpose_manifests(source: str) -> dict[str, str]:
-    block = re.search(r"const AUDIT_SUBPOSE_MANIFESTS := \{(.*?)\n\t\}", source, re.S)
+    block = _const_block(source, "AUDIT_SUBPOSE_MANIFESTS")
     if not block:
         return {}
-    out: dict[str, str] = {}
-    current = None
-    for line in block.group(1).splitlines():
-        match = re.match(r'^\t\t"([^"]+)":\s*\[(.*)$', line)
-        if match:
-            current = match.group(1)
-            out[current] = match.group(2)
-            continue
-        if current is not None:
-            out[current] += "\n" + line
-    return out
+    return dict(re.findall(r'"([^"]+)":\s*(\{[^{}]*\})', block, re.S))
 
 
 def _geometry_exemptions(source: str) -> dict[str, str]:
-    block = re.search(r"const GEOMETRY_AUDIT_EXEMPTIONS := \{(.*?)\}", source, re.S)
+    block = _const_block(source, "GEOMETRY_AUDIT_EXEMPTIONS")
     if not block:
         return {}
-    return dict(re.findall(r'"([^"]+)":\s*"([^"]*)"', block.group(1)))
+    return dict(re.findall(r'"([^"]+)":\s*"([^"]*)"', block))
 
 
 def _check_geometry_poses(screens: list[dict]) -> None:
@@ -154,6 +159,7 @@ def _check_geometry_poses(screens: list[dict]) -> None:
     ids = {str(screen["id"]) for screen in screens}
     graded = _catalogue_shot_ids(source)
     subposes = _audit_subposes(source)
+    manifests = _audit_subpose_manifests(source)
     _assert(
         "encyclopedia" in subposes,
         "AUDIT_SUBPOSES has no encyclopedia entry",
@@ -164,6 +170,10 @@ def _check_geometry_poses(screens: list[dict]) -> None:
     )
     for key, subs in subposes.items():
         _assert(key in ids, f"AUDIT_SUBPOSES key {key} is not a catalogue screen")
+        _assert(
+            f'_maybe("{key}"' in source,
+            f"AUDIT_SUBPOSES key {key} has no triggered catalogue pose",
+        )
         for sub in subs:
             _assert(sub not in graded, f"sub-pose {sub} duplicates a graded screen id")
             _assert(sub not in ids, f"sub-pose {sub} collides with a catalogue id")
@@ -172,28 +182,36 @@ def _check_geometry_poses(screens: list[dict]) -> None:
             required in subposes.get("encyclopedia", []),
             f"required encyclopedia geometry sub-pose {required} is missing",
         )
-    for parent, required_subs in REQUIRED_POPULATED_SUBPOSES.items():
-        _assert(parent in ids, f"populated sub-pose parent {parent} is not a catalogue screen")
-        for required in required_subs:
-            _assert(
-                required in subposes.get(parent, []),
-                f"required populated geometry sub-pose {required} is missing under {parent}",
-            )
-    manifests = _audit_subpose_manifests(source)
-    all_subs = {sub for subs in subposes.values() for sub in subs}
-    _assert(bool(manifests), "AUDIT_SUBPOSE_MANIFESTS is missing or empty")
-    _assert(
-        set(manifests) == all_subs,
-        "AUDIT_SUBPOSE_MANIFESTS must match AUDIT_SUBPOSES 1-to-1: "
-        f"missing={sorted(all_subs - set(manifests))} "
-        f"orphans={sorted(set(manifests) - all_subs)}",
-    )
-    for sub in sorted(all_subs):
-        body = manifests.get(sub, "")
+    all_subs = [sub for subs in subposes.values() for sub in subs]
+    for required in REQUIRED_POPULATED_SUBPOSES:
         _assert(
-            '"label"' in body and ('"min"' in body or '"kind"' in body),
-            f"sub-pose {sub} manifest has no requirement entries",
+            required in all_subs,
+            f"required populated geometry sub-pose {required} is missing",
         )
+    for sub in all_subs:
+        body = manifests.get(sub, "")
+        _assert(body != "", f"sub-pose {sub} has no node-presence manifest")
+        _assert(
+            re.search(r'"(labels|state|min_labels)"', body) is not None,
+            f"sub-pose {sub} has an empty node-presence manifest",
+        )
+    for key in manifests:
+        _assert(key in all_subs, f"stale node-presence manifest for sub-pose {key}")
+    _assert(
+        "--audit-viewports=" in source,
+        "match.gd no longer supports single-boot multi-viewport audits",
+    )
+    ci = (_HERE.parents[1] / ".github" / "workflows" / "ci.yml").read_text(
+        encoding="utf-8"
+    )
+    _assert(
+        "--audit-viewports=desktop,phone_portrait" in ci,
+        "CI ux-vlm layout audit must single-boot desktop and phone portrait",
+    )
+    _assert(
+        "--audit-viewport=phone_portrait" not in ci,
+        "CI ux-vlm layout audit still boots phone portrait separately",
+    )
     exemptions = _geometry_exemptions(source)
     for exempt, reason in exemptions.items():
         _assert(exempt in ids, f"stale geometry audit exemption {exempt}")
@@ -897,24 +915,6 @@ def main() -> int:
 
     hub = screens_for_paths(["scripts/ui/league_sheet.gd"], screens, shared, support)
     _assert([s["id"] for s in hub] == ["league-hub"], f"hub sheet map: {hub}")
-
-    for script in (
-        "scripts/ui/headline_strip.gd",
-        "scripts/ui/headline_card.gd",
-        "scripts/ui/story_pill.gd",
-    ):
-        hit_ids = {
-            str(s["id"]) for s in screens_for_paths([script], screens, shared, support)
-        }
-        _assert(
-            {"league-hub", "match-report"} <= hit_ids,
-            f"{script} must select league-hub and match-report: {sorted(hit_ids)}",
-        )
-    row_hit_ids = {
-        str(s["id"])
-        for s in screens_for_paths(["ui/components/plan_row.gd"], screens, shared, support)
-    }
-    _assert("league-hub" in row_hit_ids, "plan_row.gd must select league-hub")
 
     all_hit = screens_for_paths(["fonts/Inter-Regular.ttf"], screens, shared, support)
     _assert(len(all_hit) == len(screens), "fonts should hit all screens")

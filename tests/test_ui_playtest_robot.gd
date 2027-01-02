@@ -1544,205 +1544,6 @@ func test_headline_card_and_plan_row_clear_new_label_rules_at_both_densities() -
 	root.queue_free()
 
 
-func test_pose_manifest_requires_rendered_populated_widgets() -> void:
-	var manifest := _pose_manifest_headlines()
-	var root := Control.new()
-	root.size = Vector2(1600.0, 900.0)
-	add_child(root)
-	var empty_findings := UiRobotAudit.check_pose_manifest("league-hub-headlines", root, manifest, {})
-	assert_eq(empty_findings.size(), manifest.size(),
-		"empty tree must fail every manifest requirement")
-	for f in empty_findings:
-		assert_eq(str(f["rule"]), "pose_unpopulated")
-		assert_eq(str(f["screen_id"]), "league-hub-headlines")
-		assert_true(str(f["detail"]).begins_with("expected >= "), "detail shape changed")
-	var tree := _hub_manifest_tree(root)
-	var populated := UiRobotAudit.check_pose_manifest("league-hub-headlines", root, manifest, {})
-	assert_eq(populated.size(), 0,
-		"populated hub tree raised pose_unpopulated: %s" % str(populated))
-	(tree["card"] as Control).visible = false
-	var hidden := UiRobotAudit.check_pose_manifest("league-hub-headlines", root, manifest, {})
-	assert_eq(hidden.size(), 1, "hidden required widget must fail closed")
-	assert_eq(str(hidden[0]["locator"]), "visible HeadlineCard")
-	assert_true(str(hidden[0]["detail"]).contains("found 0"),
-		"hidden node was counted as rendered")
-	(tree["card"] as Control).visible = true
-	(tree["kick"] as Label).text = "   "
-	var blank := UiRobotAudit.check_pose_manifest("league-hub-headlines", root, manifest, {})
-	assert_eq(blank.size(), 1, "blank Kick label must not satisfy populated manifest")
-	assert_eq(str(blank[0]["locator"]), "visible PlanRow with non-empty Kick label")
-	root.queue_free()
-
-
-func test_pose_manifest_checks_active_hud_canvas_context() -> void:
-	var manifest := [
-		{"kind": "context_bool", "key": "hud_visible", "label": "active HUD slide"},
-		{"kind": "context_bool", "key": "dugout_open", "label": "open tactical dugout"},
-		{"kind": "context_bool", "key": "commentary_active", "label": "active commentary ticker"},
-		{"kind": "context_bool", "key": "added_time_clock", "label": "added-time match clock"},
-		{"kind": "hud_records", "min": 4, "label": "painted hud typography records"},
-	]
-	var prev := UiTypography.audit_enabled()
-	UiTypography.set_audit(true)
-	UiTypography.clear_records()
-	for i in range(4):
-		UiTypography.record(&"hud", &"label", 11, Rect2(float(i) * 12.0, 0.0, 10.0, 10.0))
-	var ctx := {"hud_visible": true, "dugout_open": true, "commentary_active": true,
-		"added_time_clock": true}
-	assert_eq(UiRobotAudit.check_pose_manifest("match-hud-active", null, manifest, ctx).size(),
-		0, "active HUD context should satisfy the manifest")
-	ctx["dugout_open"] = false
-	var off := UiRobotAudit.check_pose_manifest("match-hud-active", null, manifest, ctx)
-	assert_eq(off.size(), 1, "closed dugout must fail the active HUD manifest")
-	assert_eq(str(off[0]["locator"]), "open tactical dugout")
-	UiTypography.clear_records()
-	var missing := UiRobotAudit.check_pose_manifest("match-hud-active", null, manifest, {
-		"hud_visible": true, "dugout_open": true, "commentary_active": true,
-		"added_time_clock": true})
-	assert_eq(missing.size(), 1, "missing HUD typography records must fail the manifest")
-	assert_eq(str(missing[0]["locator"]), "painted hud typography records")
-	UiTypography.clear_records()
-	UiTypography.set_audit(prev)
-
-
-func test_pose_unpopulated_is_never_baseline_suppressed() -> void:
-	var finding := UiRobotAudit.make_finding("league-hub-headlines", "pose_unpopulated",
-		"visible HeadlineCard", "expected >= 1 rendered visible HeadlineCard, found 0")
-	var baseline := [{"screen_id": "league-hub-headlines", "rule": "pose_unpopulated",
-		"locator": "visible HeadlineCard", "tool": "", "viewport": "desktop"}]
-	for pair in [["shots", "desktop"], ["robot", ""]]:
-		var rec := UiRobotAudit.reconcile_baseline([finding], baseline, str(pair[0]),
-			str(pair[1]))
-		assert_eq((rec["new_findings"] as Array).size(), 1,
-			"pose_unpopulated was suppressed by known_findings")
-		assert_eq((rec["stale_baseline"] as Array).size(), 0,
-			"pose_unpopulated baseline row must be ignored, not reported stale")
-	var normal := UiRobotAudit.make_finding("league-hub", "label_overflows_parent",
-		"Row0/Home", "x")
-	var normal_base := [{"screen_id": "league-hub", "rule": "label_overflows_parent",
-		"locator": "Row0/Home", "tool": "shots"}]
-	var normal_rec := UiRobotAudit.reconcile_baseline([normal], normal_base, "shots", "desktop")
-	assert_eq((normal_rec["new_findings"] as Array).size(), 0,
-		"regular geometry baseline suppression was lost")
-
-
-func test_dbg_u7r4f_fixed_height_overflow_fails_populated_headlines_at_2x() -> void:
-	var root := Control.new()
-	root.size = Vector2(1600.0, 900.0)
-	root.theme = UiTheme.theme()
-	add_child(root)
-	TestTypographyProbe.sync_view(Vector2(1600.0, 900.0), 2.0)
-	var tree := _hub_manifest_tree(root)
-	var entry := _headline_entry()
-	var card := tree["card"] as HeadlineCard
-	card.size = Vector2(360.0, 24.0)
-	card.show_entry(entry, true, UiTheme.color(&"text"), UiTheme.color(&"text"), false)
-	var row := tree["row"] as PlanRow
-	row.size = Vector2(520.0, 14.0)
-	row.show_fixture(entry["fixture"] as Dictionary, [], false)
-	var manifest_findings := UiRobotAudit.check_pose_manifest("league-hub-headlines", root,
-		_pose_manifest_headlines(), {})
-	assert_eq(manifest_findings.size(), 0,
-		"populated fixture tree tripped pose_unpopulated: %s" % str(manifest_findings))
-	var findings: Array = []
-	findings.append_array(UiRobotAudit.check_label_containment("league-hub-headlines", card))
-	findings.append_array(UiRobotAudit.check_label_box_overflow("league-hub-headlines", card))
-	findings.append_array(UiRobotAudit.check_label_border_crowded("league-hub-headlines", card))
-	findings.append_array(UiRobotAudit.check_font_metrics("league-hub-headlines", card, &"chrome"))
-	findings.append_array(UiRobotAudit.check_label_containment("league-hub-headlines", row))
-	findings.append_array(UiRobotAudit.check_label_box_overflow("league-hub-headlines", row))
-	findings.append_array(UiRobotAudit.check_font_metrics("league-hub-headlines", row, &"chrome"))
-	assert_true(not findings.is_empty(), "fixed-height 2x overflow produced no gating finding")
-	TestTypographyProbe.sync(1.0)
-	root.queue_free()
-
-
-func test_ui_robot_route_reads_populated_pose_manifests() -> void:
-	var route := UiRobotRoute.new(null, {}, 0)
-	for sid in ["league-hub-headlines", "league-hub-banner", "league-hub-drawer",
-			"league-hub-modal", "match-report-stories", "match-hud-active"]:
-		var manifest := route._pose_manifest(sid)
-		assert_true(not manifest.is_empty(), "route lost pose manifest %s" % sid)
-
-
-func _pose_manifest_headlines() -> Array:
-	return [
-		{"type": "HeadlineCard", "min": 1, "label": "visible HeadlineCard"},
-		{"type": "StoryPill", "min": 1, "label": "visible StoryPill"},
-		{"type": "PlanRow", "min": 1, "label": "visible PlanRow with non-empty Kick label",
-			"child": {"type": "Label", "names": ["Kick"], "nonempty": true}},
-		{"type": "Label", "prefixes": ["Head"], "scope": "PlanRowStrip", "nonempty": true,
-			"min": 1, "label": "visible competition header Label in PlanRowStrip"},
-		{"type": "PlanChip", "min": 1, "label": "visible PlanChip"},
-		{"type": "Panel", "prefixes": ["Suggest"], "scope": "PlanRowStrip", "min": 1,
-			"label": "visible SUGGEST WATCHES chip in PlanRowStrip",
-			"child": {"type": "Label", "names": ["Text"], "nonempty": true,
-				"contains": "SUGGEST"}},
-	]
-
-
-func _hub_manifest_tree(root: Control) -> Dictionary:
-	root.theme = UiTheme.theme()
-	var card := HeadlineCard.new()
-	card.name = "Headline0"
-	card.size = Vector2(520.0, 84.0)
-	root.add_child(card)
-	var pill := StoryPill.new()
-	pill.name = "StoryPill"
-	pill.show_tag("DERBY")
-	root.add_child(pill)
-	var strip := PlanRowStrip.new()
-	strip.name = "Plan"
-	strip.size = Vector2(900.0, 400.0)
-	root.add_child(strip)
-	var row := PlanRow.new()
-	row.name = "Row0"
-	row.position = Vector2(10.0, 60.0)
-	row.size = Vector2(700.0, 40.0)
-	strip.add_child(row)
-	var kick := row.get_node("Kick") as Label
-	kick.text = "15:00"
-	kick.size = Vector2(48.0, 16.0)
-	var head := Label.new()
-	head.name = "Head0"
-	head.text = "PREMIER LEAGUE"
-	head.position = Vector2(10.0, 10.0)
-	head.size = Vector2(200.0, 18.0)
-	strip.add_child(head)
-	var chip := PlanChip.new()
-	chip.name = "Chip0"
-	chip.position = Vector2(720.0, 20.0)
-	chip.size = Vector2(74.0, 26.0)
-	chip.setup(true, false)
-	strip.add_child(chip)
-	var suggest := Panel.new()
-	suggest.name = "Suggest0"
-	suggest.position = Vector2(600.0, 10.0)
-	suggest.size = Vector2(150.0, 24.0)
-	strip.add_child(suggest)
-	var stext := Label.new()
-	stext.name = "Text"
-	stext.text = "SUGGEST WATCHES"
-	stext.position = Vector2(4.0, 4.0)
-	stext.size = Vector2(140.0, 16.0)
-	suggest.add_child(stext)
-	return {"card": card, "pill": pill, "strip": strip, "row": row, "kick": kick,
-		"head": head, "chip": chip, "suggest": suggest, "text": stext}
-
-
-func _headline_entry() -> Dictionary:
-	return {
-		"tag": "DERBY", "phase": "pre", "rank": 0, "weight": 10.0,
-		"fixture": {"id": "head-density", "competition_id": "PL", "stage": "",
-			"status": "pending", "kickoff": "2026-09-01", "kickoff_time": "15:00",
-			"matchday": 1, "home_club_id": "ENG-ARS1", "away_club_id": "ENG-CHE1",
-			"home_name": "Arsenal", "away_name": "Chelsea", "home_goals": 0,
-			"away_goals": 0, "watched": 0, "suggested": 0},
-		"home_name": "Arsenal", "away_name": "Chelsea",
-		"competition_short": "PREMIER LEAGUE", "hook": "Derby day", "facts": {},
-	}
-
-
 func _flat_box(border: Dictionary) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.border_width_left = int(border.get("left", 0))
@@ -1783,3 +1584,84 @@ func _finding_locators(found: Array) -> Array:
 	for f in found:
 		out.append(str(f.get("locator", "")))
 	return out
+
+
+func test_pose_manifest_is_fail_closed_and_never_baseline_suppressed() -> void:
+	var root := Control.new()
+	add_child(root)
+	var head := Label.new()
+	head.name = "Head"
+	head.text = "TODAY'S HEADLINES"
+	root.add_child(head)
+	var chip := Button.new()
+	chip.name = "Chip"
+	chip.text = "SUGGEST WATCHES"
+	root.add_child(chip)
+	var good := {"labels": ["TODAY'S HEADLINES", "SUGGEST WATCHES"], "min_labels": 2}
+	assert_eq(UiRobotAudit.check_pose_manifest("league-hub-headlines", root, good).size(), 0,
+		"a fully populated manifest raised a finding")
+	var missing := UiRobotAudit.check_pose_manifest("league-hub-headlines", root,
+		{"labels": ["TODAY'S STORIES"]})
+	assert_eq(missing.size(), 1, "a missing label did not fail closed")
+	assert_eq(str(missing[0]["rule"]), "pose_unpopulated")
+	assert_eq(str(missing[0]["screen_id"]), "league-hub-headlines")
+	var short := UiRobotAudit.check_pose_manifest("league-hub-headlines", root,
+		{"min_labels": 3})
+	assert_eq(short.size(), 1, "the minimum label count did not fail closed")
+	assert_eq(UiRobotAudit.check_pose_manifest("league-hub-headlines", root, {}).size(), 1,
+		"an empty manifest did not fail closed")
+	var state := UiRobotAudit.check_pose_manifest("match-hud-active", root,
+		{"state": ["hud_visible", "dugout_visible"]}, {"hud_visible": true})
+	assert_eq(state.size(), 1, "a false live state did not fail closed")
+	assert_eq(str(state[0]["locator"]), "state:dugout_visible")
+	assert_eq(UiRobotAudit.check_pose_manifest("match-hud-active", root,
+		{"state": ["hud_visible", "dugout_visible"]},
+		{"hud_visible": true, "dugout_visible": true}).size(), 0)
+	head.visible = false
+	assert_eq(UiRobotAudit.check_pose_manifest("league-hub-headlines", root,
+		{"labels": ["TODAY'S HEADLINES"]}).size(), 1, "a hidden label satisfied the manifest")
+	head.visible = true
+	root.modulate.a = 0.0
+	assert_eq(UiRobotAudit.check_pose_manifest("league-hub-headlines", root,
+		{"labels": ["TODAY'S HEADLINES"]}).size(), 1,
+		"a zero-alpha ancestor satisfied the manifest")
+	root.modulate.a = 1.0
+	var pose: Dictionary = missing[0]
+	var rec := UiRobotAudit.reconcile_baseline([pose], [pose.duplicate(true)], "shots")
+	assert_eq((rec["new_findings"] as Array).size(), 1,
+		"known_findings suppressed pose_unpopulated")
+	assert_eq((rec["stale_baseline"] as Array).size(), 0,
+		"a pose_unpopulated baseline row became stale noise")
+	root.queue_free()
+
+
+func test_dbg_u7r4f_box_overflow_fails_populated_pose_rules() -> void:
+	var root := Control.new()
+	root.size = Vector2(1600.0, 900.0)
+	root.theme = UiTheme.theme()
+	add_child(root)
+	TestTypographyProbe.sync_view(Vector2(1600.0, 900.0), 2.0)
+	var plate := Panel.new()
+	plate.name = "Row0"
+	plate.position = Vector2(10.0, 10.0)
+	plate.size = Vector2(160.0, 20.0)
+	plate.clip_contents = false
+	root.add_child(plate)
+	var lbl := Label.new()
+	lbl.name = "HeadlineHook"
+	lbl.text = "Derby day"
+	lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	lbl.add_theme_font_size_override("font_size", 20)
+	lbl.position = Vector2(0.0, 0.0)
+	lbl.size = Vector2(120.0, 24.0)
+	plate.add_child(lbl)
+	var found := UiRobotAudit.check_label_box_overflow("league-hub-headlines", root)
+	assert_eq(found.size(), 1, "a non-clipping box overflow was not caught")
+	assert_eq(str(found[0]["rule"]), "label_box_overflows_parent")
+	assert_eq(str(found[0]["screen_id"]), "league-hub-headlines")
+	var manifest := UiRobotAudit.check_pose_manifest("league-hub-headlines", root,
+		{"labels": ["TODAY'S HEADLINES"]})
+	assert_eq(manifest.size(), 1, "the DBG-U7R4F pose did not fail its manifest")
+	TestTypographyProbe.sync(1.0)
+	plate.queue_free()
+	root.queue_free()

@@ -1823,6 +1823,34 @@ func test_the_hub_hint_keeps_only_state_messages_and_its_line() -> void:
 		assert_eq(watch_top, row_top, "switching a game moved the list at %s" % vp)
 
 
+func test_the_hub_drift_notice_scales_its_lines_with_density() -> void:
+	var line_h: float = LeagueSheet.drift_line()
+	assert_almost_eq(line_h, maxf(LeagueSheet.DRIFT_LINE,
+		ChromeRhythm.box_h(UiTheme.bold(), &"label") + 2.0), 0.01,
+		"the drift line height does not follow the label box")
+	for touch in [true, false]:
+		assert_almost_eq(LeagueSheet.drift_height(touch),
+			maxf(line_h * 2.0, UiChrome.tap_h(28.0, touch)) + 14.0, 0.01,
+			"the drift height does not reserve two scaled lines at touch=%s" % touch)
+	for vp in [Vector2(1600, 900), Vector2(913, 411)]:
+		var notice := "Old save notice. This save keeps its copy."
+		var items: Array = LeagueSheet.new().drift_items(notice, vp, 100.0, vp.x < 1000.0)
+		assert_eq(items.size(), 3, "the two-line drift notice did not lay out at %s" % vp)
+		var first: Rect2 = (items[0] as Dictionary)["rect"]
+		var second: Rect2 = (items[1] as Dictionary)["rect"]
+		assert_almost_eq(first.size.y, line_h, 0.01,
+			"the first drift line does not use the scaled height at %s" % vp)
+		assert_almost_eq(second.position.y, first.position.y + line_h, 0.01,
+			"the second drift line does not stack on the scaled height at %s" % vp)
+		assert_eq(str((items[2] as Dictionary)["id"]), "drift:dismiss",
+			"the drift notice lost its DISMISS chip at %s" % vp)
+	var state := _state([_fixture(1)], _table())
+	state["drift_notice"] = "Old save notice. This save keeps its copy."
+	var hub: Array = LeagueSheet.new().hub_layout(Vector2(1600, 900), state)
+	assert_gt(_item_rect(hub, "drift:dismiss").size.x, 0.0,
+		"the hub layout dropped the drift notice's DISMISS chip")
+
+
 func test_the_hub_names_today_and_its_ledger() -> void:
 	var state := _state([_fixture(1)], _table())
 	state["name"] = "LEAGUE 1"

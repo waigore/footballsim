@@ -149,6 +149,12 @@ static func pick(draft: CustomClubDraft, arg: String) -> void:
 		if str(draft.club.get("stature", "")) == value:
 			return
 		draft.club["stature"] = value
+		if draft.academy_customized:
+			draft.academy_kept_notice = true
+		else:
+			draft.club["academy"] = CustomClubStature.academy_defaults(value)
+			draft.academy_kept_notice = false
+			draft.academy_customized = false
 		if draft.squad_customized:
 			draft.squad_kept_notice = true
 		else:

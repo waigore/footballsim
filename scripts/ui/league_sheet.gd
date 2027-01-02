@@ -72,17 +72,10 @@ static func interest_view(state: Dictionary) -> Dictionary:
 	return LeagueInterestMark.set_of(state.get("interests", []))
 
 
-static func drift_line() -> float:
-	var font := UiTypography.font(&"label")
-	var px := UiTypography.size(&"label")
-	return maxf(DRIFT_LINE, maxf(font.get_height(px),
-		ChromeRhythm.box_h(font, &"label")) + 4.0)
-
-
 func _plan_lane(vp: Vector2, touch := false, can_suggest := false) -> Dictionary:
 	var top: float = HEADER + (14.0 if not compact(vp) else 8.0)
-	var suggest_h: float = UiChrome.tap_h(maxf(20.0,
-		ChromeRhythm.box_h(UiTheme.bold(), &"caption") + 4.0), touch)
+	var suggest_h: float = maxf(UiChrome.tap_h(20.0, touch),
+		ChromeRhythm.box_h(UiTheme.bold(), &"caption") + 4.0)
 	var drop: float = 24.0
 	if touch:
 		drop = 24.0 + suggest_h + 8.0 if can_suggest else 16.0
@@ -110,8 +103,7 @@ func hub_layout(vp: Vector2, state: Dictionary) -> Array:
 	var drift := drift_items(str(state.get("drift_notice", "")), vp, content_top, touch)
 	if not drift.is_empty():
 		content_top += drift_height(touch)
-	var hint_line := drift_line()
-	var summary_h := hint_line if filtered else 0.0
+	var summary_h := 16.0 if filtered else 0.0
 	var lane := _plan_lane(vp, touch, can_suggest)
 	var rows_top: float = content_top + (float(lane["top"]) - HEADER) + summary_h
 	var items: Array = []
@@ -140,18 +132,21 @@ func hub_layout(vp: Vector2, state: Dictionary) -> Array:
 		"pinned": true, "rect": LeagueExtra.primary_rect(vp, 140.0, touch)})
 	var hint := body_hint(state)
 	items.append({"id": "", "kind": "hint", "label": hint,
-		"rect": Rect2(24.0, content_top + 4.0, vp.x - 48.0, hint_line)})
+		"rect": Rect2(24.0, content_top + 4.0, vp.x - 48.0, 16.0)})
 	if filtered:
 		items.append({"id": "", "kind": "hint",
 			"label": LeagueHubFilters.summary(shown.size(), full_plan.size()),
-			"rect": Rect2(24.0, content_top + 4.0 + hint_line, vp.x - 48.0, hint_line)})
+			"rect": Rect2(24.0, content_top + 20.0, vp.x - 48.0, 14.0)})
 	if shown.is_empty():
 		var label := "No fixtures match these filters." if not full_plan.is_empty() \
 			else "No fixtures on this day — CONTINUE moves the clock."
-		var empty_h := maxf(18.0, ChromeRhythm.box_h(UiTheme.medium(), &"meta") + 4.0)
 		items.append({"id": "", "kind": "empty", "label": label,
-			"rect": Rect2(24.0, rows_top, vp.x - 48.0, empty_h)})
+			"rect": Rect2(24.0, rows_top, vp.x - 48.0, 18.0)})
 	return items
+
+
+static func drift_line() -> float:
+	return maxf(DRIFT_LINE, ChromeRhythm.box_h(UiTheme.bold(), &"label") + 2.0)
 
 
 static func drift_height(touch: bool) -> float:
@@ -162,9 +157,9 @@ static func drift_items(notice: String, vp: Vector2, top: float, touch: bool) ->
 	var out: Array = []
 	if notice == "":
 		return out
+	var line_h := drift_line()
 	var w: float = vp.x - 48.0 - DISMISS_W - 12.0
 	var lines := notice.split(". ", true, 1)
-	var line_h := drift_line()
 	out.append({"id": "", "kind": "hint", "label": "i  " + str(lines[0]) + ("." if lines.size() > 1 else ""),
 		"rect": Rect2(24.0, top + 6.0, w, line_h)})
 	if lines.size() > 1:

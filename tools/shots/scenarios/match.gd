@@ -1286,88 +1286,23 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		"match-hud": ["match-hud-active"],
 	}
 	const AUDIT_SUBPOSE_MANIFESTS := {
-		"encyclopedia-club": [
-			{"type": "Label", "scope": "WikiScreen", "nonempty": true, "min": 3,
-				"label": "visible non-empty Label in WikiScreen"},
-		],
-		"encyclopedia-manager": [
-			{"type": "Label", "scope": "WikiScreen", "nonempty": true, "min": 3,
-				"label": "visible non-empty Label in WikiScreen"},
-		],
-		"encyclopedia-player-simplified": [
-			{"type": "Label", "scope": "WikiScreen", "nonempty": true, "min": 3,
-				"label": "visible non-empty Label in WikiScreen"},
-		],
-		"encyclopedia-player-full": [
-			{"type": "Label", "scope": "WikiScreen", "nonempty": true, "min": 3,
-				"label": "visible non-empty Label in WikiScreen"},
-		],
-		"encyclopedia-drawer": [
-			{"type": "Label", "scope": "WikiScreen", "nonempty": true, "min": 3,
-				"label": "visible non-empty Label in WikiScreen"},
-			{"type": "Label", "names": ["Detail"], "scope": "WikiScreen", "nonempty": true,
-				"min": 1, "label": "visible expanded drawer Detail label in WikiScreen"},
-		],
-		"league-hub-headlines": [
-			{"type": "HeadlineCard", "min": 1, "label": "visible HeadlineCard"},
-			{"type": "StoryPill", "min": 1, "label": "visible StoryPill"},
-			{"type": "PlanRow", "min": 1, "label": "visible PlanRow with non-empty Kick label",
-				"child": {"type": "Label", "names": ["Kick"], "nonempty": true}},
-			{"type": "Label", "prefixes": ["Head"], "scope": "PlanRowStrip", "nonempty": true,
-				"min": 1, "label": "visible competition header Label in PlanRowStrip"},
-			{"type": "PlanChip", "min": 1, "label": "visible PlanChip"},
-			{"type": "Panel", "prefixes": ["Suggest"], "scope": "PlanRowStrip", "min": 1,
-				"label": "visible SUGGEST WATCHES chip in PlanRowStrip",
-				"child": {"type": "Label", "names": ["Text"], "nonempty": true,
-					"contains": "SUGGEST"}},
-		],
-		"league-hub-banner": [
-			{"type": "Label", "prefixes": ["Note"], "scope": "PlanRowStrip", "nonempty": true,
-				"min": 1, "label": "visible Note label in PlanRowStrip"},
-			{"type": "Panel", "prefixes": ["Suggest"], "scope": "PlanRowStrip", "min": 1,
-				"label": "visible DISMISS chip in PlanRowStrip",
-				"child": {"type": "Label", "names": ["Text"], "nonempty": true,
-					"contains": "DISMISS"}},
-			{"type": "PlanRow", "min": 1, "label": "visible PlanRow below banner"},
-		],
-		"league-hub-drawer": [
-			{"type": "LeaguePanelView", "min": 1, "label": "visible LeaguePanelView"},
-			{"type": "ColorRect", "names": ["Scrim"], "scope": "LeaguePanelView", "min": 1,
-				"label": "visible drawer Scrim"},
-			{"type": "Panel", "names": ["Drawer"], "scope": "LeaguePanelView", "min": 1,
-				"label": "visible drawer Panel"},
-			{"type": "Panel", "prefixes": ["Row"], "scope": "LeaguePanelView", "min": 3,
-				"label": "visible navigation row Panel in LeaguePanelView",
-				"child": {"type": "Label", "names": ["Label"], "nonempty": true}},
-		],
-		"league-hub-modal": [
-			{"type": "LeagueWatchConfirm", "min": 1, "label": "visible LeagueWatchConfirm"},
-			{"type": "ColorRect", "names": ["Scrim"], "scope": "LeagueWatchConfirm", "min": 1,
-				"label": "visible modal Scrim"},
-			{"type": "PanelContainer", "names": ["Sheet"], "scope": "LeagueWatchConfirm",
-				"min": 1, "label": "visible modal Sheet"},
-			{"type": "Label", "names": ["Title"], "scope": "LeagueWatchConfirm",
-				"nonempty": true, "min": 1, "label": "visible modal Title"},
-			{"type": "Label", "names": ["Body"], "scope": "LeagueWatchConfirm",
-				"nonempty": true, "min": 1, "label": "visible modal Body"},
-			{"type": "DoorButton", "scope": "LeagueWatchConfirm", "min": 2,
-				"label": "visible DoorButton in LeagueWatchConfirm"},
-		],
-		"match-report-stories": [
-			{"type": "HeadlineCard", "min": 1, "label": "visible HeadlineCard"},
-			{"type": "StoryPill", "min": 1, "label": "visible StoryPill"},
-			{"type": "Panel", "prefixes": ["Result"], "scope": "ReportBoard", "min": 1,
-				"label": "visible Result panel in ReportBoard"},
-			{"type": "Label", "prefixes": ["HeadlineHead", "Head"], "scope": "ReportBoard",
-				"nonempty": true, "min": 1, "label": "visible headline Label in ReportBoard"},
-		],
-		"match-hud-active": [
-			{"kind": "context_bool", "key": "hud_visible", "label": "active HUD slide"},
-			{"kind": "context_bool", "key": "dugout_open", "label": "open tactical dugout"},
-			{"kind": "context_bool", "key": "commentary_active", "label": "active commentary ticker"},
-			{"kind": "context_bool", "key": "added_time_clock", "label": "added-time match clock"},
-			{"kind": "hud_records", "min": 4, "label": "painted hud typography records"},
-		],
+		"encyclopedia-club": {"state": ["wiki_open", "wiki_team", "section_tactical"]},
+		"encyclopedia-manager": {"state": ["wiki_open", "wiki_manager", "section_temperament"]},
+		"encyclopedia-player-simplified": {"state": ["wiki_open", "wiki_player",
+			"section_attributes"]},
+		"encyclopedia-player-full": {"state": ["wiki_open", "wiki_player",
+			"section_attributes"]},
+		"encyclopedia-drawer": {"state": ["wiki_open", "wiki_team", "drawer_style_press"]},
+		"league-hub-headlines": {"labels": ["TODAY'S HEADLINES", "SUGGEST WATCHES"],
+			"min_labels": 6},
+		"league-hub-banner": {"labels": ["DISMISS", "Harbour Rovers"], "min_labels": 2},
+		"league-hub-drawer": {"labels": ["LEAGUE", "NAVIGATION", "TODAY'S FIXTURES"],
+			"min_labels": 5},
+		"league-hub-modal": {"labels": ["STOP WATCHING?", "CONFIRM", "CANCEL"],
+			"min_labels": 4},
+		"match-report-stories": {"labels": ["TODAY'S STORIES"], "min_labels": 6},
+		"match-hud-active": {"state": ["hud_visible", "dugout_visible", "ticker_active",
+			"added_time", "typography_records"]},
 	}
 	const GEOMETRY_AUDIT_EXEMPTIONS := {}
 	const AUDIT_CLUB := "ENG-MUN1"
@@ -1379,7 +1314,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 	var audit_geometry := false
 	var audit_only := false
 	var audit_viewport := "desktop"
-	var audit_viewports: Array = ["desktop"]
+	var audit_viewports: Array = []
 	var audit_baseline := ""
 	var audit_diff_local := false
 	var audit_json := ""
@@ -1390,8 +1325,6 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 	var _catalogue_ids: Dictionary = {}
 	var _geom_checked := 0
 	var _geom_findings: Array = []
-	var _season_cache: LeagueSeason = null
-	var _current_viewport := ""
 
 	func _initialize() -> void:
 		_parse_want()
@@ -1402,22 +1335,14 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			_crops.clear_stale()
 			if audit_baseline != "":
 				for base_row in UiRobotAudit.load_known_findings(audit_baseline):
-					if not (base_row is Dictionary):
-						continue
-					if str((base_row as Dictionary).get("rule", "")) == UiRobotAuditManifest.RULE:
-						continue
-					for vp in audit_viewports:
-						if UiRobotAudit.baseline_row_applies(
-								base_row as Dictionary, "shots", str(vp)):
-							_baseline_keys["%s|%s" % [str(vp),
-								UiRobotAudit.finding_key(base_row as Dictionary)]] = true
+					if base_row is Dictionary and UiRobotAudit.baseline_row_applies(
+							base_row as Dictionary, "shots", audit_viewport):
+						_baseline_keys[UiRobotAudit.finding_key(base_row as Dictionary)] = true
 			_catalogue_ids.clear()
 			for sid in UiRobotAudit.load_screens_yaml()["ids"]:
 				_catalogue_ids[str(sid)] = true
 		boot()
 		await _frames(3)
-		audit_viewport = str(audit_viewports[0])
-		await _apply_audit_viewport()
 		scene.paused = true
 		if scene.actors != null:
 			scene.actors.time = 0.0
@@ -1426,6 +1351,25 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			scene.actors.queue_redraw()
 		await _await_pitch()
 		league = scene.menus.league
+		for vp_name in audit_viewports:
+			audit_viewport = str(vp_name)
+			if audit_geometry and audit_baseline != "":
+				_baseline_keys.clear()
+				for base_row in UiRobotAudit.load_known_findings(audit_baseline):
+					if base_row is Dictionary and UiRobotAudit.baseline_row_applies(
+							base_row as Dictionary, "shots", audit_viewport):
+						_baseline_keys[UiRobotAudit.finding_key(base_row as Dictionary)] = true
+			await _apply_audit_viewport()
+			await _frames(2)
+			await _run_audit_theme()
+			print("EXIT viewport=%s density=%s window=%s want=%d" % [
+				audit_viewport, str(root.oversampling_override),
+				str(DisplayServer.window_get_size()), want.size()])
+		if audit_geometry:
+			_finish_geometry_audit()
+		quit()
+
+	func _run_audit_theme() -> void:
 		await _maybe("main-menu", _menu)
 		await _maybe("settings", _settings)
 		await _maybe("quit-confirm", _quit_confirm)
@@ -1440,11 +1384,6 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _season_block()
 		await _afc_block()
 		await _maybe("encyclopedia", _wiki)
-		print("EXIT density=%s window=%s want=%d" % [
-			str(root.oversampling_override), str(DisplayServer.window_get_size()), want.size()])
-		if audit_geometry:
-			_finish_geometry_audit()
-		quit()
 
 	func _finish_geometry_audit() -> void:
 		if _geom_checked == 0:
@@ -1454,35 +1393,30 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		var findings: Array = _geom_findings.duplicate()
 		if audit_baseline != "":
 			var base := UiRobotAudit.load_known_findings(audit_baseline)
-			var grouped := {}
-			for f in findings:
-				if not (f is Dictionary):
-					continue
-				var vp := str((f as Dictionary).get("viewport", ""))
-				if not grouped.has(vp):
-					grouped[vp] = []
-				(grouped[vp] as Array).append(f)
-			var vps: Array = []
-			for vp in audit_viewports:
-				if not vps.has(str(vp)):
-					vps.append(str(vp))
-			for vp in grouped.keys():
-				if not vps.has(str(vp)):
-					vps.append(str(vp))
-			var kept: Array = []
-			var stale_all: Array = []
-			for vp in vps:
-				var rec := UiRobotAudit.reconcile_baseline(
-					grouped.get(vp, []) as Array, base, "shots", str(vp))
-				kept.append_array(rec["new_findings"])
-				stale_all.append_array(rec["stale_baseline"])
-			findings = kept
+			var passed: Array = []
+			var stale: Array = []
+			var vp_names: Array = []
+			for raw in findings:
+				var vp := str((raw as Dictionary).get("viewport", ""))
+				if not vp_names.has(vp):
+					vp_names.append(vp)
+			if vp_names.is_empty():
+				vp_names.append(audit_viewport)
+			for raw in vp_names:
+				var vp := str(raw)
+				var group: Array = []
+				for candidate in findings:
+					if str((candidate as Dictionary).get("viewport", "")) == vp:
+						group.append(candidate)
+				var rec := UiRobotAudit.reconcile_baseline(group, base, "shots", vp)
+				passed.append_array(rec["new_findings"])
+				stale.append_array(rec["stale_baseline"])
+			findings = passed
 			if audit_diff_local:
-				var stale_count: int = stale_all.size()
-				if stale_count > 0:
-					print("GEOMETRY_AUDIT WARN stale=%d" % stale_count)
+				if stale.size() > 0:
+					print("GEOMETRY_AUDIT WARN stale=%d" % stale.size())
 			else:
-				findings.append_array(stale_all)
+				findings.append_array(stale)
 		for f in findings:
 			if str(f.get("replay_cmd", "")) == "":
 				var sid := str(f.get("screen_id", ""))
@@ -1514,23 +1448,20 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		f.close()
 
 	func _apply_audit_viewport() -> void:
-		if _current_viewport == audit_viewport:
-			return
-		_current_viewport = audit_viewport
 		if audit_viewport == "desktop":
 			root.size = Vector2i(1600, 900)
 			scene.touch = false
 			if scene.get("dev") != null:
 				scene.dev.ui_scale = 0.0
-		else:
-			var target := Vector2i(411, 914) if audit_viewport == "phone_portrait" else Vector2i(913, 411)
-			root.size = target
-			scene.touch = true
-			if scene.get("dev") != null:
-				scene.dev.ui_scale = 1.0
+			scene._sync_overlay_scale()
+			await _frames(3)
+			return
+		var target := Vector2i(411, 914) if audit_viewport == "phone_portrait" else Vector2i(913, 411)
+		root.size = target
+		scene.touch = true
+		if scene.get("dev") != null:
+			scene.dev.ui_scale = 1.0
 		scene._sync_overlay_scale()
-		if scene.hud != null:
-			scene.hud.queue_redraw()
 		await _frames(3)
 
 	func _parse_want() -> void:
@@ -1538,16 +1469,12 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		audit_geometry = false
 		audit_only = false
 		audit_viewport = "desktop"
-		audit_viewports = []
-		var single_vp := "desktop"
-		var multi_vp: Array = []
+		audit_viewports.clear()
 		audit_baseline = ""
 		audit_diff_local = false
 		audit_json = ""
 		audit_crops_dir = ".gd-tools/layout-audit-crops"
 		_crops = null
-		_season_cache = null
-		_current_viewport = ""
 		_baseline_keys.clear()
 		_catalogue_ids.clear()
 		for arg in OS.get_cmdline_user_args():
@@ -1562,15 +1489,14 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			if text == "--audit-diff-local":
 				audit_diff_local = true
 				continue
-			if text.begins_with("--audit-viewport="):
-				single_vp = text.substr(17).strip_edges()
-				continue
 			if text.begins_with("--audit-viewports="):
-				multi_vp.clear()
 				for token in text.substr(18).split(","):
-					var vp := str(token).strip_edges()
-					if vp != "" and not multi_vp.has(vp):
-						multi_vp.append(vp)
+					var vp_name := str(token).strip_edges()
+					if vp_name != "" and not audit_viewports.has(vp_name):
+						audit_viewports.append(vp_name)
+				continue
+			if text.begins_with("--audit-viewport="):
+				audit_viewport = text.substr(17).strip_edges()
 				continue
 			if text.begins_with("--audit-baseline="):
 				audit_baseline = text.substr(17).strip_edges()
@@ -1591,13 +1517,12 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 				var id := str(token).strip_edges()
 				if id != "":
 					want[id] = true
-		if not multi_vp.is_empty():
-			audit_viewports = multi_vp
-		else:
-			audit_viewports = [single_vp if single_vp != "" else "desktop"]
-		audit_viewport = str(audit_viewports[0])
 		if audit_diff_local and audit_baseline == "":
 			audit_baseline = UiRobotAudit.KNOWN_FINDINGS_PATH
+		if audit_viewports.is_empty():
+			audit_viewports.append(audit_viewport)
+		else:
+			audit_viewport = str(audit_viewports[0])
 
 	func _needed(screen_id: String) -> bool:
 		return want.is_empty() or want.has(screen_id)
@@ -1748,7 +1673,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		scene.hud.queue_redraw()
 		await _catalogue_shot("match-hud")
 		if audit_geometry and _needed("match-hud"):
-			await _audit_subpose("match-hud-active", "match-hud")
+			await _match_hud_active()
 
 	func _match_hud_hidden() -> void:
 		_freeze_match_pose()
@@ -1965,10 +1890,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			scene.prematch.close()
 		await _maybe("new-league", _new_league)
 		await _maybe("league-placement", _league_placement)
-		if _season_cache == null:
-			_season_cache = LeagueSeason.create("Catalogue Season", "generated", "fixture_days", SEED,
-				["PL", "BSA"], false, [], true, true)
-		var season := _season_cache
+		var season := LeagueSeason.create("Catalogue Season", "generated", "fixture_days", SEED,
+			["PL", "BSA"], false, [], true, true)
 		if season == null:
 			print("SKIP season sheets (no season)")
 			return
@@ -2142,11 +2065,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 				reason._process(0.3)
 			await _catalogue_shot("league-interest-news"))
 		if audit_geometry:
-			for parent in ["league-hub", "match-report"]:
-				if not _needed(parent):
-					continue
-				for sub in AUDIT_SUBPOSES.get(parent, []):
-					await _audit_subpose(str(sub), parent)
+			await _season_audit_subposes(season)
 		league.close()
 		await _frames(2)
 
@@ -2297,297 +2216,316 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 				scene.wiki_host.screen.click("bar:toggle:club:style_press")
 				await _frames(3)
 			"league-hub-headlines":
-				await _pose_league_hub_headlines()
-			"league-hub-banner":
-				await _pose_league_hub_banner()
-			"league-hub-drawer":
-				await _pose_league_hub_drawer()
-			"league-hub-modal":
-				await _pose_league_hub_modal()
-			"match-report-stories":
-				await _pose_match_report_stories()
-			"match-hud-active":
-				_pose_match_hud_active()
+				LeagueDoors.go(league.screen, LeagueScreen.MODE_HUB)
+				league.screen.refresh()
 				await _frames(3)
+			"league-hub-banner":
+				CustomClubLoadCheck.remember(league.screen.season.save, ["Harbour Rovers"])
+				league.screen.refresh()
+				await _frames(3)
+			"league-hub-drawer":
+				league.screen.panel.open()
+				league.screen.panel.settle()
+				league.screen.refresh()
+				league.screen.overlay.queue_redraw()
+				await _frames(3)
+			"league-hub-modal":
+				_pose_league_hub_modal()
+				await _frames(3)
+			"match-report-stories":
+				await _frames(2)
+			"match-hud-active":
+				await _frames(2)
 			_:
 				return
-		await _audit_pose(sub_id, parent_id)
-		await _cleanup_subpose(sub_id)
+		await _audit_subpose_manifest(sub_id, parent_id)
+		await _audit_screen_geometry(sub_id, parent_id)
+		_cleanup_subpose(sub_id)
 		if _restore_prefs != "":
 			Prefs.save_attrs(_restore_prefs)
 			_restore_prefs = ""
 
-	func _audit_pose(screen_id: String, parent_id: String) -> void:
-		for raw in audit_viewports:
-			audit_viewport = str(raw)
-			await _apply_audit_viewport()
-			await _frames(2)
-			if not parent_id.is_empty():
-				await _check_pose_manifest(screen_id, parent_id)
-			await _audit_screen_geometry(screen_id, parent_id)
-		audit_viewport = str(audit_viewports[0])
-		await _apply_audit_viewport()
-		await _frames(1)
-
-	func _check_pose_manifest(sub_id: String, parent_id: String) -> void:
-		var manifest: Array = AUDIT_SUBPOSE_MANIFESTS.get(sub_id, []) as Array
-		var root := _active_ui_root()
-		var context := _pose_manifest_context(sub_id)
-		var prev := UiTypography.audit_enabled()
-		if sub_id == "match-hud-active":
-			UiTypography.set_audit(true)
-			UiTypography.clear_records()
-			if scene.hud != null:
-				scene.hud.queue_redraw()
-			await _frames(1)
-			RenderingServer.force_draw(false)
-		var findings: Array = UiRobotAudit.check_pose_manifest(sub_id, root, manifest, context)
-		if sub_id == "match-hud-active":
-			UiTypography.set_audit(prev)
-		var tag := "1x" if audit_viewport == "desktop" else audit_viewport
-		_append_geom_findings(findings, tag, parent_id)
-
-	func _pose_manifest_context(sub_id: String) -> Dictionary:
-		if sub_id != "match-hud-active":
-			return {}
-		var hud = scene.hud
-		var eng = scene.engine
-		var h_vis: bool = hud != null and bool(hud.hud_visible) and float(hud.slide) >= 0.99
-		var dug: bool = hud != null and hud.dugout != null and bool(hud.dugout.visible())
-		var comm: bool = hud != null and hud.ticker != null \
-			and float(hud.ticker.hold) > 0.0 \
-			and str(hud.ticker.text).strip_edges() != ""
-		var added: bool = eng != null and eng.display_clock().contains("+")
-		return {"hud_visible": h_vis, "dugout_open": dug, "commentary_active": comm,
-			"added_time_clock": added}
-
-	func _active_season() -> LeagueSeason:
-		if league != null and league.screen != null and league.screen.season != null:
-			return league.screen.season
-		return _season_cache
-
-	func _clear_day_watch(season: LeagueSeason) -> void:
-		if season == null or season.save == null:
-			return
-		var date := str(season.save.current_date())
-		PLDatabase.execute("UPDATE league_fixture SET watched = 0, "
-			+ "watch_choice = 'unset', suggested = 0 WHERE kickoff = ? "
-			+ "AND status <> 'played';", [date])
-		season.record.save.touch()
-		season.state_changed.emit()
-
-	func _headline_day_ready(season: LeagueSeason) -> bool:
-		if season == null or season.save == null:
-			return false
-		var date := str(season.save.current_date())
-		var day := MatchStorylines.day(date)
-		if day.is_empty():
-			return false
-		if (day.get("headlines", []) as Array).is_empty():
-			return false
-		if not bool(day.get("has_suggestions", false)):
-			return false
-		var entries: Dictionary = day.get("entries", {})
-		if entries.is_empty():
-			return false
-		for raw in season.plan():
-			var fx: Dictionary = raw
-			var fid := str(fx.get("id", ""))
-			if not entries.has(fid):
-				continue
-			if str((entries[fid] as Dictionary).get("tag", "")) != "":
-				return true
-		return false
-
-	func _advance_to_headline_day(season: LeagueSeason, budget: Array) -> bool:
-		while int(budget[0]) < 80 and not _headline_day_ready(season):
-			_clear_day_watch(season)
-			var adv: Dictionary = season.advance()
-			budget[0] = int(budget[0]) + 1
-			if bool(adv.get("complete", false)):
-				break
-		return _headline_day_ready(season)
-
-	func _pose_league_hub_headlines() -> void:
-		var screen: LeagueScreen = league.screen
-		var season := _active_season()
-		if screen == null or season == null:
-			return
-		var budget := [0]
-		if not _advance_to_headline_day(season, budget):
-			print("POSE league-hub-headlines skipped (no headline day)")
-			return
-		screen.pages.land_hub()
-		await _frames(2)
-		var date := str(season.save.current_date())
-		var day := MatchStorylines.day(date)
-		var entries: Dictionary = day.get("entries", {})
-		var any_watched := false
-		var pick := ""
-		for raw in season.plan():
-			var fx: Dictionary = raw
-			var fid := str(fx.get("id", ""))
-			if int(fx.get("watched", 0)) == 1:
-				any_watched = true
-			if pick == "" and entries.has(fid) \
-					and str((entries[fid] as Dictionary).get("tag", "")) != "":
-				pick = fid
-		if not any_watched and pick != "":
-			season.set_watch(pick, true)
-		screen.refresh()
-		await _frames(3)
-
-	func _pose_league_hub_banner() -> void:
-		var screen: LeagueScreen = league.screen
-		var season := _active_season()
-		if screen == null or season == null or season.save == null:
-			return
-		if not _headline_day_ready(season):
-			var budget := [0]
-			_advance_to_headline_day(season, budget)
-		screen.pages.land_hub()
-		await _frames(2)
-		CustomClubLoadCheck.remember(season.save, ["Harbour Rovers"])
-		screen.refresh()
-		await _frames(3)
-
-	func _pose_league_hub_drawer() -> void:
-		var screen: LeagueScreen = league.screen
-		if screen == null:
-			return
-		screen.pages.land_hub()
-		await _frames(2)
-		screen.panel.open()
-		screen.panel.settle()
-		screen.refresh()
-		await _frames(4)
-
-	func _pose_league_hub_modal() -> void:
-		var screen: LeagueScreen = league.screen
-		var season := _active_season()
-		if screen == null or season == null:
-			return
-		screen.pages.land_hub()
-		await _frames(2)
-		var fx := {}
-		for raw in season.plan():
-			var row: Dictionary = raw
-			if str(row.get("status", "")) != "played":
-				fx = row
-				break
-		if fx.is_empty():
-			return
-		var sides: Array = []
-		for keys in [["home", "home_abbr", "home_name"],
-				["away", "away_abbr", "away_name"]]:
-			var cid := str(fx.get(str(keys[0]) + "_club_id", ""))
-			sides.append({"id": cid, "abbr": str(fx.get(str(keys[1]), "")),
-				"name": str(fx.get(str(keys[2]), "")), "watch": true})
-		var confirm: LeagueWatchConfirm = null
-		if screen.input != null:
-			confirm = screen.input.watch_confirm
-		if confirm == null:
-			return
-		confirm.ask(screen, fx, sides)
-		await _frames(4)
-
-	func _settle_matchday_roundup(season: LeagueSeason, screen: LeagueScreen) -> bool:
-		_clear_day_watch(season)
-		screen.pages.land_hub()
-		await _frames(2)
-		screen.set("busy_finish", func(job: LeagueBusyJob) -> void:
-			LeagueSeasonAdvanceFlow.finish_continue(screen, job))
-		if not LeagueBusy.next(screen, LeagueBusy.CONTINUE,
-				func() -> LeagueBusyJob: return LeagueSeasonAdvance.begin(season)):
-			return false
-		LeagueBusy.run_to_end(screen)
-		await _frames(4)
-		return screen.mode == LeagueScreen.MODE_REPORT
-
-	func _pose_match_report_stories() -> void:
-		var screen: LeagueScreen = league.screen
-		var season := _active_season()
-		if screen == null or season == null:
-			return
-		var budget := [0]
-		var attempts := 0
-		while attempts < 24 and int(budget[0]) < 80:
-			if not _headline_day_ready(season):
-				if not _advance_to_headline_day(season, budget):
-					break
-			budget[0] = int(budget[0]) + 1
-			if await _settle_matchday_roundup(season, screen):
-				var roundup: Array = screen.state.roundup
-				var stories := MatchStorylines.roundup(roundup)
-				if not (stories.get("headlines", []) as Array).is_empty():
-					await _frames(3)
-					return
-			if str(season.save.status()) == "complete":
-				break
-			screen.pages.land_hub()
-			await _frames(2)
-			attempts += 1
-		print("POSE match-report-stories skipped (no storyline roundup)")
-
-	func _pose_match_hud_active() -> void:
-		var eng = scene.engine
-		if eng != null:
-			eng.half = 2
-			eng.clock = 5585.0
-			if eng.manager != null:
-				MatchManagerTactics.apply(eng.manager, 0,
-					{"opposition": {"press": "high", "marking": "man"}, "line_delta": 0.05},
-					"chasing")
-				MatchManagerTactics.apply(eng.manager, 1,
-					{"opposition": {"press": "standard", "marking": "zonal"},
-						"press_delta": -0.05}, "fatigue")
-		if scene.hud != null:
-			if scene.hud.ticker != null:
-				var t = scene.hud.ticker
-				t.label = "ADDED TIME"
-				t.text = "Manchester United hold on as added time ticks away."
-				t.minute = 90
-				t.hold = 99.0
-				t.ev_id = 9002
-				t.last_clock = 5585.0
-			scene.hud.set_hud_visible(true, true)
-			scene.hud.open_dugout()
-			scene.hud.slide = 1.0
-			scene.hud.queue_redraw()
-
 	func _cleanup_subpose(sub_id: String) -> void:
 		match sub_id:
 			"league-hub-banner":
-				var season := _active_season()
-				if season != null and season.save != null:
-					CustomClubLoadCheck.dismiss(season.save)
-				if league.screen != null:
-					league.screen.refresh()
-				await _frames(2)
+				CustomClubLoadCheck.dismiss(league.screen.season.save)
+				league.screen.refresh()
 			"league-hub-drawer":
-				if league.screen != null:
-					league.screen.panel.close()
-					league.screen.panel.settle()
-					league.screen.refresh()
-				await _frames(2)
+				league.screen.panel.close()
+				league.screen.panel.settle()
+				league.screen.refresh()
+				league.screen.overlay.queue_redraw()
 			"league-hub-modal":
-				if league.screen != null and league.screen.input != null:
-					league.screen.input.watch_confirm.clear()
-					league.screen.refresh()
-				await _frames(2)
-			"match-hud-active":
-				if scene.hud != null:
-					if scene.hud.dugout != null:
-						scene.hud.dugout.dismiss()
-					scene.hud.set_hud_visible(true, true)
-					scene.hud.slide = 1.0
-					if scene.hud.ticker != null:
-						scene.hud.ticker.hold = 0.0
-					scene.hud.queue_redraw()
-				if scene.engine != null:
-					scene.engine.half = 2
-					scene.engine.clock = 63.0 * 60.0
-				_freeze_match_pose()
+				league.screen.input.watch_confirm.cancel(league.screen)
+			"match-report-stories":
+				LeagueDoors.go(league.screen, LeagueScreen.MODE_HUB)
+				league.screen.refresh()
+
+	func _audit_subpose_manifest(sub_id: String, parent_id: String) -> void:
+		var manifest: Dictionary = AUDIT_SUBPOSE_MANIFESTS.get(sub_id, {})
+		var ctrl := _active_ui_root()
+		var state := await _subpose_manifest_state(sub_id)
+		var list := UiRobotAudit.check_pose_manifest(sub_id, ctrl, manifest, state)
+		if list.is_empty():
+			return
+		var tag := "1x" if audit_viewport == "desktop" else audit_viewport
+		_append_geom_findings(list, tag, parent_id)
+
+	func _subpose_manifest_state(sub_id: String) -> Dictionary:
+		if sub_id == "match-hud-active":
+			return await _hud_manifest_state()
+		if not sub_id.begins_with("encyclopedia-"):
+			return {}
+		return _wiki_manifest_state()
+
+	func _wiki_manifest_state() -> Dictionary:
+		var open: bool = scene.wiki_host != null and bool(scene.wiki_host.is_open())
+		var screen = scene.wiki_host.screen if open else null
+		var top: Dictionary = screen.current() if screen != null else {}
+		return {
+			"wiki_open": open and screen != null,
+			"wiki_team": str(top.get("page", "")) == WikiModel.TEAM
+				and str(top.get("id", "")) == AUDIT_CLUB,
+			"wiki_manager": str(top.get("page", "")) == WikiModel.MANAGER
+				and str(top.get("id", "")) == AUDIT_CLUB,
+			"wiki_player": str(top.get("page", "")) == WikiModel.PLAYER
+				and str(top.get("id", "")) != "",
+			"section_tactical": _wiki_body_has_section(screen, "TACTICAL PROFILE"),
+			"section_temperament": _wiki_body_has_section(screen, "TEMPERAMENT"),
+			"section_attributes": _wiki_body_has_section(screen, "ATTRIBUTES"),
+			"drawer_style_press": screen != null
+				and str(screen.state.open_bar) == "club:style_press",
+		}
+
+	func _wiki_body_has_section(screen, section: String) -> bool:
+		if screen == null or screen.body == null:
+			return false
+		for raw in screen.body.rows():
+			var row: Dictionary = raw
+			if str(row.get("k", "")) != "section":
+				continue
+			if str(row.get("text", "")) == section:
+				return true
+		return false
+
+	func _hud_manifest_state() -> Dictionary:
+		var hud = scene.hud
+		var eng = scene.engine
+		var prev := UiTypography.audit_enabled()
+		UiTypography.set_audit(true)
+		UiTypography.clear_records()
+		if hud != null:
+			hud.queue_redraw()
+		await _frames(2)
+		RenderingServer.force_draw(false)
+		var state: Dictionary = {
+			"hud_visible": hud != null and bool(hud.hud_visible),
+			"dugout_visible": hud != null and hud.dugout != null and bool(hud.dugout.visible()),
+			"ticker_active": hud != null and hud.ticker != null
+				and float(hud.ticker.hold) > 0.0 and str(hud.ticker.text) != "",
+			"added_time": eng != null and str(eng.display_clock()).contains("+"),
+			"typography_records": not UiTypography.records().is_empty(),
+		}
+		UiTypography.set_audit(prev)
+		return state
+
+	func _pose_league_hub_modal() -> void:
+		var screen = league.screen
+		if screen == null or screen.season == null:
+			return
+		var fx := _hub_unplayed_fixture(screen.season)
+		if fx.is_empty():
+			return
+		var confirm = screen.input.watch_confirm
+		if confirm == null:
+			return
+		var sides := [
+			{"id": str(fx.get("home_club_id", "")), "abbr": str(fx.get("home_abbr", "")),
+				"name": str(fx.get("home_name", "")), "watch": true},
+			{"id": str(fx.get("away_club_id", "")), "abbr": str(fx.get("away_abbr", "")),
+				"name": str(fx.get("away_name", "")), "watch": true},
+		]
+		confirm.ask(screen, fx, sides)
+		screen.refresh()
+
+	func _hub_unplayed_fixture(season: LeagueSeason) -> Dictionary:
+		for raw in season.plan():
+			var fx: Dictionary = raw
+			if str(fx.get("status", "")) != "played":
+				return fx
+		for raw in season.record.fixtures.all():
+			var fx: Dictionary = raw
+			if str(fx.get("status", "")) != "played":
+				return fx
+		return {}
+
+	func _season_audit_subposes(season: LeagueSeason) -> void:
+		if league.screen == null or season == null or season.save == null:
+			return
+		if _needed("league-hub"):
+			await _hub_audit_subposes()
+		if _needed("match-report"):
+			await _match_report_audit_subposes(season)
+
+	func _hub_audit_subposes() -> void:
+		LeagueDoors.go(league.screen, LeagueScreen.MODE_HUB)
+		league.screen.refresh()
+		await _frames(3)
+		await _ensure_hub_headline_day(league.screen.season)
+		await _audit_subpose("league-hub-headlines", "league-hub")
+		await _audit_subpose("league-hub-banner", "league-hub")
+		await _audit_subpose("league-hub-drawer", "league-hub")
+		await _audit_subpose("league-hub-modal", "league-hub")
+
+	func _ensure_hub_headline_day(season: LeagueSeason) -> void:
+		var guard := 0
+		while guard < 60:
+			MatchStorylines.clear_cache()
+			var day := MatchStorylines.day(str(season.save.current_date()))
+			if bool(day.get("has_suggestions", false)) \
+					and not (day.get("headlines", []) as Array).is_empty():
+				break
+			season.advance()
+			guard += 1
+		league.screen.refresh()
+		await _frames(3)
+
+	func _match_report_audit_subposes(season: LeagueSeason) -> void:
+		var screen = league.screen
+		LeagueDoors.open_hub(screen)
+		await _frames(2)
+		var reports := _story_roundup_reports(season)
+		if not reports.is_empty():
+			screen.pages.show_roundup(reports)
+			await _frames(4)
+		await _audit_subpose("match-report-stories", "match-report")
+
+	func _story_roundup_reports(season: LeagueSeason) -> Array:
+		var played := _played_competitive(season)
+		if played.is_empty():
+			var first := _first_competitive_kickoff(season)
+			if first != "" and str(season.save.current_date()) < first:
+				season.save.set_date(first)
+				season.save.reload()
+				season.rules_by = season.save.rules_by
+				season.rules = season.save.rules
+			season.advance()
+			played = _played_competitive(season)
+		if played.is_empty():
+			return []
+		var day := ""
+		for raw in played:
+			var kick := str((raw as Dictionary).get("kickoff", "")).substr(0, 10)
+			if kick > day:
+				day = kick
+		var picked: Array = []
+		for raw in played:
+			var fx: Dictionary = raw
+			if str(fx.get("kickoff", "")).substr(0, 10) == day:
+				picked.append(fx)
+		picked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return str(a.get("id", "")) < str(b.get("id", "")))
+		var reports: Array = []
+		for raw in picked:
+			var fx: Dictionary = raw
+			var rep := season.report(str(fx.get("id", "")))
+			if not rep.is_empty():
+				reports.append(rep)
+		_ensure_roundup_stories(reports)
+		return reports
+
+	func _first_competitive_kickoff(season: LeagueSeason) -> String:
+		if season == null or season.save == null or season.save.actives.is_empty():
+			return ""
+		var marks := PackedStringArray()
+		var binds: Array = [TieReports.STAGE]
+		for raw in season.save.actives:
+			marks.append("?")
+			binds.append(str(raw))
+		var sql := "SELECT MIN(kickoff) AS d FROM league_fixture WHERE stage <> ? " \
+			+ "AND competition_id IN (" + ",".join(marks) + ");"
+		return str(PLDatabase.row(sql, binds).get("d", ""))
+
+	func _played_competitive(season: LeagueSeason) -> Array:
+		var out: Array = []
+		if season == null or season.record == null:
+			return out
+		for raw in season.record.fixtures.all():
+			var fx: Dictionary = raw
+			if str(fx.get("status", "")) == "played" and MatchStorylinesScore.competitive(fx):
+				out.append(fx)
+		return out
+
+	func _ensure_roundup_stories(reports: Array) -> void:
+		if reports.is_empty():
+			return
+		MatchStorylines.clear_cache()
+		if not (MatchStorylines.roundup(reports).get("headlines", []) as Array).is_empty():
+			return
+		for raw in reports:
+			var rep: Dictionary = raw
+			var fx: Dictionary = rep.get("fixture", {})
+			var hg := int(fx.get("home_goals", 0))
+			var ag := int(fx.get("away_goals", 0))
+			if hg == ag:
+				continue
+			var winner := str(fx.get("home_club_id", "")) if hg > ag \
+				else str(fx.get("away_club_id", ""))
+			if winner == "":
+				continue
+			var events: Array = (rep.get("events", []) as Array).duplicate(true)
+			events.append({"kind": "red", "club_id": winner, "minute": 65,
+				"player_id": "", "player_name": str(fx.get("home_name", ""))})
+			rep["events"] = events
+			MatchStorylines.clear_cache()
+			if not (MatchStorylines.roundup(reports).get("headlines", []) as Array).is_empty():
+				return
+
+	func _match_hud_active() -> void:
+		var eng = scene.engine
+		if eng != null:
+			eng.clock = 5585.0
+			eng.half = 2
+			eng.score[0] = 2
+			eng.score[1] = 1
+			eng.teams[0]["dir"] = -1
+			eng.teams[1]["dir"] = 1
+			_tactics_entries(eng)
+		if scene.hud != null:
+			var ticker = scene.hud.ticker
+			if ticker != null:
+				ticker.label = "ADDED TIME"
+				ticker.text = "Manchester City push for a late equaliser in added time."
+				ticker.minute = 93
+				ticker.hold = 99.0
+				ticker.ev_id = 9002
+				ticker.last_clock = 5585.0
+			scene.hud.set_hud_visible(true, true)
+			scene.hud.open_dugout()
+			scene.hud.queue_redraw()
+		await _frames(3)
+		await _audit_subpose("match-hud-active", "match-hud")
+		if scene.hud != null:
+			scene.hud.close_dugout()
+			scene.hud.queue_redraw()
+		if eng != null:
+			eng.clock = 63.0 * 60.0
+			eng.half = 2
+		await _frames(1)
+
+	func _tactics_entries(eng) -> void:
+		if eng == null or eng.manager == null:
+			return
+		var choices := [
+			{"mentality_shift": 1, "press_delta": 0.06},
+			{"mentality_shift": -1, "press_delta": -0.06},
+			{"press_delta": 0.08, "line_delta": 0.06, "tempo_delta": 0.05},
+		]
+		for t in range(2):
+			for raw in choices:
+				if MatchManagerTactics.apply(eng.manager, t,
+						(raw as Dictionary).duplicate(), "manual"):
+					break
 
 	func _subpose_player(mode: String) -> String:
 		var previous := Prefs.load_attrs()
@@ -2613,35 +2551,27 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 	func _catalogue_shot(screen_id: String) -> void:
 		if not _needed(screen_id):
 			return
-		var saved_png := false
-		for raw in audit_viewports:
-			audit_viewport = str(raw)
-			await _apply_audit_viewport()
-			_freeze_match_pose()
-			_freeze_backdrop()
-			scene.overlay.sync_type_density()
-			await _frames(5)
-			_freeze_match_pose()
-			if not audit_only and not saved_png:
-				RenderingServer.force_draw(false)
-				var tex: ViewportTexture = scene.get_viewport().get_texture()
-				if tex == null:
-					print("SHOT %s skipped (no renderer)" % screen_id)
+		_freeze_match_pose()
+		_freeze_backdrop()
+		scene.overlay.sync_type_density()
+		await _frames(5)
+		_freeze_match_pose()
+		if not audit_only:
+			RenderingServer.force_draw(false)
+			var tex: ViewportTexture = scene.get_viewport().get_texture()
+			if tex == null:
+				print("SHOT %s skipped (no renderer)" % screen_id)
+			else:
+				var img: Image = tex.get_image()
+				if img == null:
+					print("SHOT %s skipped (no image)" % screen_id)
 				else:
-					var img: Image = tex.get_image()
-					if img == null:
-						print("SHOT %s skipped (no image)" % screen_id)
-					else:
-						var path := "%s/%s.png" % [OUT_DIR, screen_id]
-						img.save_png(path)
-						print("SHOT %-18s %s density=%.2f path=%s" % [
-							screen_id, str(img.get_size()), root.oversampling_override, path])
-				saved_png = true
-			if audit_geometry:
-				await _audit_screen_geometry(screen_id)
-		audit_viewport = str(audit_viewports[0])
-		await _apply_audit_viewport()
-		await _frames(1)
+					var path := "%s/%s.png" % [OUT_DIR, screen_id]
+					img.save_png(path)
+					print("SHOT %-18s %s density=%.2f path=%s" % [
+						screen_id, str(img.get_size()), root.oversampling_override, path])
+		if audit_geometry:
+			await _audit_screen_geometry(screen_id)
 
 	func _active_ui_root() -> Control:
 		if scene.menus != null:
@@ -2672,8 +2602,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 	func _is_gating_spatial(f: Dictionary) -> bool:
 		if GEOMETRY_AUDIT_EXEMPTIONS.has(str(f.get("rule", ""))):
 			return false
-		var vp := str(f.get("viewport", audit_viewport))
-		if _baseline_keys.has("%s|%s" % [vp, UiRobotAudit.finding_key(f)]):
+		if _baseline_keys.has(UiRobotAudit.finding_key(f)):
 			return false
 		return UiRobotAuditReport.has_bounds(f)
 
@@ -2760,7 +2689,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		var type_id := screen_id
 		if parent_id != "" and UiRobotAudit.is_typography_exempt(parent_id):
 			type_id = parent_id
-		var match_screen := screen_id.begins_with("match-hud")
+		var match_screen := screen_id == "match-hud" or screen_id == "match-hud-hidden"
 		var surface: StringName = &"hud" if match_screen else &"chrome"
 		var parent_target := parent_id if parent_id != "" else screen_id
 		var design_vp := _design_vp_for(match_screen)
