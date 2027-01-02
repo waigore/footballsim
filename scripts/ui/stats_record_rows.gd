@@ -68,8 +68,9 @@ static func record_at(node: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var line1 := float(pair[0])
 	var line2 := float(pair[1])
 	var pill: Panel = node["pill"] as Panel
-	pill.position = Vector2(maxf(rect.size.x - PILL_W, 0.0), line1 - PILL_H + 5.0)
-	pill.size = Vector2(PILL_W, PILL_H)
+	var pill_h: float = ChromeRhythm.pitch(PILL_H, UiTypography.font(PILL_SIZE), PILL_SIZE)
+	pill.position = Vector2(maxf(rect.size.x - PILL_W, 0.0), line1 - pill_h + 5.0)
+	pill.size = Vector2(PILL_W, pill_h)
 	var pill_text := pill.get_node("Text") as Label
 	pill_text.text = str(item.get("pill", ""))
 	pill_text.position = Vector2.ZERO
