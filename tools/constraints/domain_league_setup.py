@@ -240,6 +240,210 @@ def payload_problems(case: dict) -> list[str]:
     return problems
 
 
+CUP_KINDS = ("cup", "supercup")
+CONFEDERATION_IDS = {
+    "UEFA": ["UCL", "UEL", "UECL"],
+    "CONMEBOL": ["LIB", "SUD", "REC"],
+    "AFC": ["ACLE", "ACL2"],
+}
+
+
+def shipped_cups(path: Path = SEED_PATH) -> dict[str, str]:
+    out: dict[str, str] = {}
+    if not path.is_file():
+        return out
+    with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as db:
+        for (cid, country, rules) in db.execute(
+                "SELECT id, country, rules FROM competition;"):
+            try:
+                parsed = json.loads(rules or "{}")
+            except json.JSONDecodeError:
+                parsed = {}
+            if str(parsed.get("kind", "league")) in CUP_KINDS:
+                out[str(cid)] = str(country)
+    return out
+
+
+def shipped_continentals(path: Path = SEED_PATH) -> list[str]:
+    out: list[str] = []
+    if not path.is_file():
+        return out
+    with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as db:
+        for (cid, rules) in db.execute("SELECT id, rules FROM competition;"):
+            try:
+                parsed = json.loads(rules or "{}")
+            except json.JSONDecodeError:
+                parsed = {}
+            if str(parsed.get("kind", "league")) == "continental":
+                out.append(str(cid))
+    return out
+
+
+def region_of(confederation: str) -> str:
+    for record in regions():
+        continental = record.get("continental", {}) or {}
+        if str(continental.get("id", "")) == confederation:
+            return str(record.get("id", ""))
+    return ""
+
+
+def continental_region(competition_id: str) -> str:
+    for confederation, ids in CONFEDERATION_IDS.items():
+        if competition_id in ids:
+            return region_of(confederation)
+    return ""
+
+
+def cup_world_detail(country: str, full: list[str], cups_on: bool, off: list[str]) -> str:
+    if not cups_on:
+        return "fast"
+    if country == "" or country in off:
+        return "fast"
+    for league_id in chains().get(country, []):
+        if league_id in full:
+            return "full"
+    return "fast"
+
+
+def world_cups_problems(case: dict) -> list[str]:
+    problems: list[str] = []
+    details = case.get("cup_details")
+    if not isinstance(details, dict):
+        return problems
+    full = [str(cid) for cid in (case.get("full", []) or [])]
+    cups_on = bool(case.get("cups_on", False))
+    off = [str(country) for country in (case.get("cups_off", []) or [])]
+    customs = [str(cid) for cid in (case.get("custom_cups", []) or [])]
+    shipped = shipped_cups()
+    for cid in shipped:
+        if cid not in details:
+            problems.append(
+                f"C-SETUP-03: a world save does not activate shipped cup {cid}")
+    for cid in customs:
+        if cid not in details:
+            problems.append(
+                f"C-SETUP-03: a world save does not activate custom cup {cid}")
+    for raw in details:
+        cid = str(raw)
+        custom = cid in customs
+        if not custom and cid not in shipped:
+            problems.append(
+                f"C-SETUP-03: cup {cid} is active without being shipped or installed")
+            continue
+        detail = str(details[raw])
+        if detail not in ("full", "fast"):
+            problems.append(f"C-SETUP-03: cup {cid} has invalid detail {detail}")
+            continue
+        wanted = "full" if custom else cup_world_detail(
+            shipped[cid], full, cups_on, off)
+        if detail != wanted:
+            problems.append(
+                f"C-SETUP-03: cup {cid} carries detail {detail} but belongs in {wanted}")
+    return problems
+
+
+def region_full(full: list[str], region_id: str) -> bool:
+    for record in regions():
+        if str(record.get("id", "")) != region_id:
+            continue
+        for country in record.get("countries", []):
+            for league_id in chains().get(str(country), []):
+                if league_id in full:
+                    return True
+    return False
+
+
+def world_continental_problems(case: dict) -> list[str]:
+    problems: list[str] = []
+    details = case.get("continental_details")
+    if not isinstance(details, dict):
+        return problems
+    full = [str(cid) for cid in (case.get("full", []) or [])]
+    toggles = case.get("toggles", {}) or {}
+    shipped = shipped_continentals()
+    for cid in shipped:
+        if cid not in details:
+            problems.append(
+                f"C-SETUP-05: a world save does not activate continental competition {cid}")
+    for raw in details:
+        cid = str(raw)
+        if cid not in shipped:
+            problems.append(
+                f"C-SETUP-05: {cid} is active without being a shipped continental competition")
+            continue
+        detail = str(details[raw])
+        if detail not in ("full", "fast"):
+            problems.append(f"C-SETUP-05: {cid} carries invalid detail {detail}")
+            continue
+        region_id = continental_region(cid)
+        live = bool(toggles.get(region_id, False))
+        wanted = "full" if live and region_full(full, region_id) else "fast"
+        if detail != wanted:
+            problems.append(
+                f"C-SETUP-05: {cid} carries detail {detail} but belongs in {wanted}")
+    return problems
+
+
+def toggle_problems(case: dict) -> list[str]:
+    problems: list[str] = []
+    floors = case.get("floors", {}) or {}
+    if not floors or "toggles" not in case:
+        return problems
+    toggles = case.get("toggles", {}) or {}
+    for record in regions():
+        region_id = str(record.get("id", ""))
+        if not (record.get("continental") or {}):
+            continue
+        live = any(str(floors.get(str(country), OFF)) != OFF
+                   for country in record.get("countries", []))
+        if bool(toggles.get(region_id, False)) and not live:
+            problems.append(
+                f"C-SETUP-05: {region_id}'s continental toggle is live with no floor set")
+    return problems
+
+
+def legacy_cups_problems(case: dict) -> list[str]:
+    problems: list[str] = []
+    details = case.get("cup_details")
+    if not isinstance(details, dict):
+        return problems
+    for raw in details:
+        if str(details[raw]) != "full":
+            problems.append(
+                f"C-SETUP-03: a legacy save's cup {raw} is not in Full detail")
+    return problems
+
+
+def legacy_continental_problems(case: dict) -> list[str]:
+    problems: list[str] = []
+    details = case.get("continental_details")
+    if not isinstance(details, dict):
+        return problems
+    for raw in details:
+        if str(details[raw]) != "full":
+            problems.append(
+                f"C-SETUP-05: a legacy save's continental competition {raw} is not in Full detail")
+    return problems
+
+
+def continental_problems(case: dict) -> list[str]:
+    if case.get("legacy"):
+        return legacy_continental_problems(case)
+    problems: list[str] = []
+    if case.get("world"):
+        problems.extend(world_continental_problems(case))
+    problems.extend(toggle_problems(case))
+    return problems
+
+
+def detail_problems(case: dict) -> list[str]:
+    if case.get("legacy"):
+        return legacy_cups_problems(case)
+    if not case.get("world"):
+        return []
+    return world_cups_problems(case)
+
+
 def is_iso_date(value: object) -> bool:
     if not isinstance(value, str) or len(value) != 10:
         return False
@@ -1461,6 +1665,11 @@ def prove(path: Path = PLANTS_PATH) -> int:
         if "competitions" in overrides or "cups" in overrides or "floors" in overrides \
                 or "world" in overrides or "full" in overrides:
             found.extend(payload_problems(overrides))
+        if "cup_details" in overrides or "legacy" in overrides:
+            found.extend(detail_problems(overrides))
+        if "continental_details" in overrides or "toggles" in overrides \
+                or "legacy" in overrides or "world" in overrides:
+            found.extend(continental_problems(overrides))
         if "statures" in overrides:
             found.extend(stature_problems(overrides["statures"], span))
         if "stature_document" in overrides:

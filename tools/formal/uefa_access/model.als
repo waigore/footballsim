@@ -15,6 +15,8 @@ sig Association {
 
 sig Eps in Association {}
 
+sig Carried in Association {}
+
 sig Competition {}
 
 sig Place {
@@ -64,6 +66,9 @@ fact uefa08 { all c: Club | lone c.seeded }
 // C-UEFA-09: the rank order is single-valued, so the prior ranking is total.
 fact uefa09 { all a: Association | one a.rank }
 
+// C-UEFA-14: no shipped association falls back to a carried entry.
+fact uefa14 { no Carried }
+
 // C-UEFA-01
 assert C_UEFA_01 { all p: Place | some a: Association | p in a.places }
 
@@ -91,6 +96,9 @@ assert C_UEFA_08 { all c: Club | lone c.seeded }
 // C-UEFA-09
 assert C_UEFA_09 { all a: Association | one a.rank }
 
+// C-UEFA-14
+assert C_UEFA_14 { no Carried }
+
 check C_UEFA_01 for 4 Association, 4 Rank, 2 Competition, 8 Place, 4 Club, 4 Pot, 2 Honour
 check C_UEFA_02 for 4 Association, 4 Rank, 2 Competition, 8 Place, 4 Club, 4 Pot, 2 Honour
 check C_UEFA_03 for 4 Association, 4 Rank, 2 Competition, 8 Place, 4 Club, 4 Pot, 2 Honour
@@ -100,5 +108,6 @@ check C_UEFA_06 for 4 Association, 4 Rank, 2 Competition, 8 Place, 4 Club, 4 Pot
 check C_UEFA_07 for 4 Association, 4 Rank, 2 Competition, 8 Place, 4 Club, 4 Pot, 2 Honour
 check C_UEFA_08 for 4 Association, 4 Rank, 2 Competition, 8 Place, 4 Club, 4 Pot, 2 Honour
 check C_UEFA_09 for 4 Association, 4 Rank, 2 Competition, 8 Place, 4 Club, 4 Pot, 2 Honour
+check C_UEFA_14 for 4 Association, 4 Rank, 2 Competition, 8 Place, 4 Club, 4 Pot, 2 Honour
 
 run sanity { } for 4 Association, 4 Rank, 2 Competition, 8 Place, 4 Club, 4 Pot, 2 Honour

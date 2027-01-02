@@ -117,6 +117,58 @@
    "alloy": {
     "broken": "duplicate_prize_payout"
    }
+  },
+  {
+   "name": "shipped_association_carried_over",
+   "expected": [
+    "C-CONM-01"
+   ],
+   "scope": "access",
+   "sql": [],
+   "overrides": {
+    "world": true,
+    "carried": {
+     "BRA": 2
+    }
+   },
+   "alloy": {
+    "broken": "shipped_carried_over"
+   }
+  },
+  {
+   "name": "projection_carried_over_shipped",
+   "expected": [
+    "C-CONM-08"
+   ],
+   "scope": "projection",
+   "sql": [],
+   "overrides": {
+    "world": true,
+    "carried": {
+     "ARG": 1
+    }
+   }
+  },
+  {
+   "name": "fast_only_club_paid_prize",
+   "expected": [
+    "C-CONM-09"
+   ],
+   "scope": "prizes",
+   "sql": [
+    {
+     "sql": "UPDATE save_competition SET detail = 'fast' WHERE competition_id = 'BSA';"
+    },
+    {
+     "sql": "DELETE FROM club_finance WHERE club_id = (SELECT id FROM club WHERE competition_id = 'BSA' ORDER BY id LIMIT 1);"
+    },
+    {
+     "sql": "INSERT INTO club_ledger (season_index, date, club_id, kind, amount, counterparty) VALUES (0, '2027-01-01', (SELECT id FROM club WHERE competition_id = 'BSA' ORDER BY id LIMIT 1), 'prize', 250000, 'LIB:Group');"
+    }
+   ],
+   "alloy": {
+    "broken": "fast_only_prize"
+   }
   }
  ]
 }

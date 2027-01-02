@@ -21,6 +21,8 @@ static func regions(records: Array) -> Array:
 
 static func payload(ctx: Dictionary) -> Array:
 	var found: Array = []
+	if bool(ctx.get("legacy", false)):
+		return LeagueSetupDetailScopes.legacy_cups(ctx)
 	if bool(ctx.get("world", false)):
 		return _world_payload(ctx)
 	var floors: Dictionary = ctx.get("floors", {})
@@ -102,6 +104,7 @@ static func _world_payload(ctx: Dictionary) -> Array:
 			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CUPS, "%s runs cups with no floor" % str(country)))
 	if competitions.is_empty():
 		found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CUPS, "the payload carries no competition"))
+	found.append_array(LeagueSetupDetailScopes.world_cups(ctx))
 	return found
 
 
@@ -336,7 +339,11 @@ static func _catchup_results(held: Dictionary, opening: String) -> Array:
 
 
 static func continental(ctx: Dictionary) -> Array:
+	if bool(ctx.get("legacy", false)):
+		return LeagueSetupDetailScopes.legacy_continental(ctx)
 	var found: Array = []
+	if bool(ctx.get("world", false)):
+		found.append_array(LeagueSetupDetailScopes.world_continental(ctx))
 	var floors: Dictionary = ctx.get("floors", {})
 	if floors.is_empty():
 		return found

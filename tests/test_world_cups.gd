@@ -170,6 +170,64 @@ func test_fast_continental_stage_completes_and_pumps_next_round() -> void:
 	assert_eq(_count("SELECT COUNT(*) AS n FROM news_article;"), news_before, "fast AFC wrote news")
 
 
+func _ids(report: Dictionary) -> Array:
+	var out: Array = []
+	for item in report.get("breaches", []):
+		var raw_id := str((item as Dictionary).get("id", ""))
+		if not out.has(raw_id):
+			out.append(raw_id)
+	return out
+
+
+func _detail_ctx(save: Variant) -> Dictionary:
+	return fx.setup_ctx(save, {"England": "CH"})
+
+
+func test_world_save_satisfies_the_setup_detail_constraints() -> void:
+	var season = _world("world_setup_constraints")
+	var save: Variant = season.save
+	var ctx := _detail_ctx(save)
+	assert_eq(_ids(LeagueSetupConstraints.scan("league_setup", ctx)), [],
+		"a world save raised the setup detail constraints")
+	assert_eq(ctx["cup_details"].size(), 46, "world save did not carry every cup detail")
+	assert_eq(ctx["continental_details"].size(), 8, "world save did not carry every continental detail")
+	var fast_cup := ctx.duplicate(true)
+	fast_cup["cup_details"]["FAC"] = CompetitionDetail.DETAIL_FAST
+	assert_eq(_ids(LeagueSetupConstraints.scan("league_setup", fast_cup)), ["C-SETUP-03"],
+		"cup detail drift was not caught")
+	var fast_continental := ctx.duplicate(true)
+	fast_continental["continental_details"]["UCL"] = CompetitionDetail.DETAIL_FAST
+	assert_eq(_ids(LeagueSetupConstraints.scan("league_setup", fast_continental)),
+		["C-SETUP-05"], "continental detail drift was not caught")
+	var missing_cup := ctx.duplicate(true)
+	(missing_cup["cup_details"] as Dictionary).erase("DFBP")
+	assert_eq(_ids(LeagueSetupConstraints.scan("league_setup", missing_cup)), ["C-SETUP-03"],
+		"a missing active cup was not caught")
+	var missing_continental := ctx.duplicate(true)
+	(missing_continental["continental_details"] as Dictionary).erase("LIB")
+	assert_eq(_ids(LeagueSetupConstraints.scan("league_setup", missing_continental)),
+		["C-SETUP-05"], "a missing active continental competition was not caught")
+
+
+func test_legacy_save_satisfies_the_setup_detail_constraints() -> void:
+	var season = _world("legacy_setup_constraints")
+	var save: Variant = season.save
+	save.put_meta(CompetitionDetail.DETAIL_MODEL, "legacy")
+	save.reload()
+	var ctx := _detail_ctx(save)
+	ctx["legacy"] = true
+	assert_eq(_ids(LeagueSetupConstraints.scan("league_setup", ctx)), [],
+		"a legacy save raised the setup detail constraints")
+	var broken := ctx.duplicate(true)
+	broken["cup_details"]["FAC"] = CompetitionDetail.DETAIL_FAST
+	assert_eq(_ids(LeagueSetupConstraints.scan("league_setup", broken)), ["C-SETUP-03"],
+		"a legacy save cup outside Full detail was not caught")
+	var broken_continental := ctx.duplicate(true)
+	broken_continental["continental_details"]["UCL"] = CompetitionDetail.DETAIL_FAST
+	assert_eq(_ids(LeagueSetupConstraints.scan("league_setup", broken_continental)),
+		["C-SETUP-05"], "a legacy save continental outside Full detail was not caught")
+
+
 func test_full_club_in_fast_cup_still_receives_prize() -> void:
 	var season = _world("fast_cup_full_club")
 	var save: Variant = season.save

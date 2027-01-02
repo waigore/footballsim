@@ -2,7 +2,7 @@ class_name AfcAccessPrizeScopes
 extends RefCounted
 
 
-static func prizes(_ctx: Dictionary) -> Array:
+static func prizes(ctx: Dictionary) -> Array:
 	var found: Array = []
 	for cid in LeagueAfc.IDS:
 		if LeagueAfcPrize.rule(str(cid)).is_empty():
@@ -21,6 +21,8 @@ static func prizes(_ctx: Dictionary) -> Array:
 			found.append(_breach(AfcAccessConstraints.ID_PRIZES,
 				"%s received a non-positive prize for %s"
 				% [str(row["club_id"]), str(row["counterparty"])]))
+	found.append_array(FastOnlyPrizeScopes.ledger(ctx, AfcAccessConstraints.ID_PRIZES,
+		["ACLE", "ACL2"]))
 	return found
 
 

@@ -134,6 +134,17 @@
    ],
    "scope": "club_priors",
    "owner": "uefa-access"
+  },
+  {
+   "id": "C-UEFA-14",
+   "text": "In every v29+ world save from Season 2 onward, all 19 shipped UEFA associations derive their entries from real archived league tables and real cup winners: the carried list holds no shipped association and no shipped association's entry carries a CARRIED OVER or STUB SLOT fallback source, while unshipped associations stay inside their seeded stub reserves (C-UEFA-08).",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "world_qualification",
+   "owner": "uefa-access"
   }
  ]
 }
