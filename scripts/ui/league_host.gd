@@ -208,9 +208,14 @@ func open_stat_hub_from_wiki(metric: String, scope: String, position: String) ->
 		focus_page = "player" if kind == StatMetrics.PLAYER else "team"
 	var state := LeagueUiState.stats_tab_of(filters, LeagueStatsTabs.EXPLORER)
 	var prefix := "player_" if kind == StatMetrics.PLAYER else "club_"
+	var family := str(entry.get("hub_family", StatMetrics.family(metric)))
 	state["explore_kind"] = "players" if kind == StatMetrics.PLAYER else "clubs"
-	state[prefix + "family"] = str(entry.get("hub_family", StatMetrics.family(metric)))
+	state[prefix + "family"] = family
 	state[prefix + "metric"] = metric
+	if kind == StatMetrics.PLAYER and family == "attributes":
+		var group := LeagueStatsExplorerSpec.group_for(metric)
+		if group != "":
+			state["attr_group"] = group
 	state["position"] = "" if position == "all" or kind != StatMetrics.PLAYER else str(position)
 	state["scope"] = resolved
 	state["scope_id"] = ""

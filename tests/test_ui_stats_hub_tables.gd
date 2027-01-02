@@ -174,6 +174,37 @@ func _ledger(club: String, amount: int) -> void:
 		[season.save.season_index(), club, amount])
 
 
+func _form(pid: String, fid: String, kickoff: String, rating: float) -> void:
+	PlayerForm.upsert({"player_id": pid, "fixture_id": fid, "kickoff": kickoff,
+		"rating": rating})
+
+
+func _player_name(pid: String) -> String:
+	return str(PLDatabase.row("SELECT name FROM player WHERE id = ?;", [pid]).get("name", ""))
+
+
+func _row_ids(view: Dictionary) -> Array:
+	var out: Array = []
+	for raw in (view["table"] as Dictionary).get("rows", []):
+		out.append(str((raw as Dictionary).get("id", "")))
+	return out
+
+
+func _last_page_ids(screen: FakeScreen, filters: Dictionary, view: Dictionary) -> Array:
+	var table: Dictionary = view["table"]
+	(filters["players"] as Dictionary)["page"] = maxi(int(table["total_pages"]) - 1, 0)
+	return _row_ids(_view(screen))
+
+
+func _sort_doors(items: Array) -> Array:
+	var out: Array = []
+	for raw in items:
+		var id := str((raw as Dictionary).get("id", ""))
+		if id.begins_with("statscolsort:"):
+			out.append(id)
+	return out
+
+
 func _screen(touch: bool = false) -> FakeScreen:
 	var screen := FakeScreen.new()
 	screen.season = season
@@ -725,3 +756,123 @@ func test_curated_tabs_keep_state_independent_and_clear_search() -> void:
 	assert_eq(str(clubs["sub"]), "current", "clubs lost its sub-view")
 	assert_eq(str(clubs["scope_id"]), clubs_scope, "clubs lost its scope choice")
 	assert_eq(str(filters["tab"]), "clubs", "the clubs tab did not stay active")
+
+
+func test_curated_table_headers_emit_wired_sort_doors() -> void:
+	var clubs := _clubs(2)
+	var c0: String = clubs[0]
+	var c1: String = clubs[1]
+	_fixture("hd1", c0, c1, 2, 0, "2026-09-01")
+	_set_table(c0, {"played": 1, "won": 1, "drawn": 0, "lost": 0, "gf": 2, "ga": 0,
+		"points": 3})
+	_set_table(c1, {"played": 1, "won": 0, "drawn": 0, "lost": 1, "gf": 0, "ga": 2,
+		"points": 0})
+	_seed_full_stats(2)
+	_stat(_pid(c0), c0, 2, 2, 1)
+	StatHubStore.shared().invalidate()
+	var screen := _screen()
+	LeagueStatsActions.press(screen, "statstab:players")
+	LeagueStatsActions.press(screen, "statscat:season_leaders")
+	var pview := _view(screen)
+	var pitems := _open(DESKTOP, pview)
+	var pdoors := _sort_doors(pitems)
+	assert_true(pdoors.has("statscolsort:contrib"),
+		"the players G+A header lost its sort door")
+	for raw in pitems:
+		assert_false(str((raw as Dictionary).get("id", "")).begins_with("statssort:"),
+			"a players header emitted the old statssort door")
+	assert_true(LeagueStatsActions.press(screen, str(pdoors[0])),
+		"a players header door did not sort")
+	LeagueStatsActions.press(screen, "statstab:clubs")
+	var cview := _view(screen)
+	var citems := _open(DESKTOP, cview)
+	var cdoors := _sort_doors(citems)
+	assert_true(cdoors.has("statscolsort:points"),
+		"the clubs points header lost its sort door")
+	for raw in citems:
+		assert_false(str((raw as Dictionary).get("id", "")).begins_with("statssort:"),
+			"a clubs header emitted the old statssort door")
+	for raw in cdoors:
+		assert_true(LeagueStatsActions.press(screen, str(raw)),
+			"%s did not sort from the clubs header" % str(raw))
+
+
+func test_players_custom_sort_uses_mapped_cells() -> void:
+	var clubs := _clubs(4)
+	var c0: String = clubs[0]
+	var c1: String = clubs[1]
+	_fixture("sf1", c0, c1, 2, 0, "2026-09-01")
+	_seed_full_stats(2)
+	var pairs := [[_pid(c0), c0], [_pid(c1), c1]]
+	if _player_name(str(pairs[1][0])) < _player_name(str(pairs[0][0])):
+		pairs.reverse()
+	var alpha_first := str(pairs[0][0])
+	var alpha_first_club := str(pairs[0][1])
+	var alpha_last := str(pairs[1][0])
+	var alpha_last_club := str(pairs[1][1])
+	_stat(alpha_first, alpha_first_club, 2, 1, 4)
+	_stat(alpha_last, alpha_last_club, 2, 3, 0)
+	_form(alpha_first, "sf1", "2026-09-01", 8.0)
+	_form(alpha_last, "sf1", "2026-09-01", 5.0)
+	var keepers := [[_pid(c0, true), c0], [_pid(c1, true), c1]]
+	if _player_name(str(keepers[1][0])) < _player_name(str(keepers[0][0])):
+		keepers.reverse()
+	_stat(str(keepers[0][0]), str(keepers[0][1]), 2, 0, 0, 7)
+	_stat(str(keepers[1][0]), str(keepers[1][1]), 2, 0, 0, 1)
+	StatHubStore.shared().invalidate()
+	var screen := _screen()
+	LeagueStatsActions.press(screen, "statstab:players")
+	LeagueStatsActions.press(screen, "statscat:season_leaders")
+	LeagueStatsActions.press(screen, "statssub:contributions")
+	_view(screen)
+	assert_true(LeagueStatsActions.press(screen, "statscolsort:contrib"),
+		"the G+A sort did not fire")
+	var rows := _last_page_ids(screen, screen.state.stats_filter, _view(screen))
+	assert_true(rows.size() >= 2, "the G+A sort lost its rows")
+	assert_eq(str(rows[rows.size() - 2]), alpha_last,
+		"the ascending G+A sort did not use the combined mapped value")
+	assert_eq(str(rows[rows.size() - 1]), alpha_first,
+		"the G+A sort lost its top contributor")
+	LeagueStatsActions.press(screen, "statscat:form_rating")
+	_view(screen)
+	assert_true(LeagueStatsActions.press(screen, "statscolsort:rating"),
+		"the rating sort did not fire")
+	rows = _row_ids(_view(screen))
+	assert_eq(str(rows[0]), alpha_last,
+		"the ascending rating sort did not use the mapped form value")
+	LeagueStatsActions.press(screen, "statscat:season_leaders")
+	LeagueStatsActions.press(screen, "statssub:clean_sheets")
+	_view(screen)
+	assert_true(LeagueStatsActions.press(screen, "statscolsort:clean"),
+		"the clean sheet sort did not fire")
+	rows = _last_page_ids(screen, screen.state.stats_filter, _view(screen))
+	assert_true(rows.size() >= 2, "the clean sheet sort lost its rows")
+	assert_eq(str(rows[rows.size() - 2]), str(keepers[1][0]),
+		"the ascending clean sheet sort did not use the mapped clean value")
+	assert_eq(str(rows[rows.size() - 1]), str(keepers[0][0]),
+		"the clean sheet sort lost its higher keeper")
+	LeagueStatsActions.press(screen, "statscat:squad_talent")
+	LeagueStatsActions.press(screen, "statssub:risers")
+	LeagueStatsActions.press(screen, "statspos:all")
+	var month := StatCohortExtraValues.season_start_month()
+	assert_true(month.length() == 7, "the season start month was unavailable")
+	for raw in [[alpha_first, 70, 76], [alpha_last, 60, 62]]:
+		var pid := str(raw[0])
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO player_development (player_id, potential, peak_age, "
+			+ "curve_seed, base_ovr) VALUES (?, 90, 27.0, 1, ?);", [pid, int(raw[1])])
+		PLDatabase.execute("DELETE FROM player_development_history WHERE player_id = ?;", [pid])
+		PLDatabase.execute(
+			"INSERT INTO player_development_history (player_id, month_key, age_years, ovr) "
+			+ "VALUES (?, ?, 25.0, ?);", [pid, month, int(raw[1])])
+		_set_player(pid, {"ovr": int(raw[2])})
+	StatHubStore.shared().invalidate()
+	_view(screen)
+	assert_true(LeagueStatsActions.press(screen, "statscolsort:delta"),
+		"the OVR delta sort did not fire")
+	rows = _row_ids(_view(screen))
+	assert_true(rows.size() >= 2, "the OVR delta sort lost its risers")
+	assert_eq(str(rows[0]), alpha_last,
+		"the ascending OVR delta sort did not use the mapped delta value")
+	assert_eq(str(rows[1]), alpha_first,
+		"the OVR delta sort lost its bigger riser")

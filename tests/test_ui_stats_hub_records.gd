@@ -495,3 +495,52 @@ func test_overview_view_all_routes_to_records_and_best_xi() -> void:
 		"in-form clubs did not open table and form")
 	assert_eq(str((filters["clubs"] as Dictionary)["sub"]), "form",
 		"in-form clubs did not open the form toggles")
+
+
+func test_explorer_deep_link_keeps_non_core_attribute_group() -> void:
+	assert_eq(LeagueStatsExplorerSpec.group_for("player.finishing"), "attacking",
+		"the finishing attribute mapped to the wrong group")
+	var screen := _screen()
+	var filters: Dictionary = screen.state.stats_filter
+	LeagueStatsActions.press(screen, "statstab:explorer")
+	var explorer: Dictionary = filters["explorer"]
+	explorer["explore_kind"] = "players"
+	explorer["player_family"] = "attributes"
+	explorer["player_metric"] = "player.finishing"
+	explorer["attr_group"] = "core"
+	var view := _view(screen)
+	assert_eq(str((filters["explorer"] as Dictionary)["attr_group"]), "attacking",
+		"a non-core attribute deep link kept the core group")
+	assert_eq(str((filters["explorer"] as Dictionary)["player_metric"]),
+		"player.finishing", "the deep link attribute reset to core")
+	assert_eq(str(view["hub_metric"]), "player.finishing",
+		"the explorer metric reset to core")
+	var selected := ""
+	for raw in view["hub_attr_groups"]:
+		if bool((raw as Dictionary).get("selected", false)):
+			selected = str((raw as Dictionary).get("id", ""))
+	assert_eq(selected, "attacking", "the attacking group was not selected")
+	var ids: Array = []
+	for raw in view["hub_metrics"]:
+		ids.append(str((raw as Dictionary).get("id", "")))
+	assert_true(ids.has("player.finishing"), "the finishing chip was not in the group")
+	assert_false(ids.has("player.pac"), "the core group chips leaked into the attacking group")
+
+
+func test_best_xi_wide_card_puts_output_on_the_third_line() -> void:
+	var board := Control.new()
+	add_child(board)
+	var node := StatsBestXiRows.make_card(board, 0)
+	var rect := Rect2(0.0, 0.0, 220.0, LeagueStatsBestXiLayout.card_height())
+	var club_id := str(_clubs(1)[0])
+	StatsBestXiRows.card_at(node, rect, {"row": {"id": "P1", "name": "Test Player",
+		"club_id": club_id, "club_name": "Test Club", "position": "ST", "starred": false},
+		"rating": "7.55", "output": "7A"})
+	var club: Label = node["club"] as Label
+	var output: Label = node["output"] as Label
+	assert_true(output.visible, "the wide best XI card hid its stat output")
+	assert_almost_eq(output.position.y, club.position.y, 4.0,
+		"the wide best XI stat output did not sit on the third line with the club")
+	assert_true(output.position.y > rect.size.y * 0.5,
+		"the wide best XI stat output stayed at the card centre")
+	board.queue_free()

@@ -174,7 +174,7 @@ static func layout(items: Array, vp: Vector2, top: float, table: Dictionary, tou
 			var entry: Dictionary = raw
 			if str((entry["col"] as Dictionary).get("kind", "")) != "stat":
 				continue
-			items.append({"id": "statssort:" + str((entry["col"] as Dictionary).get("id", "")),
+			items.append({"id": "statscolsort:" + str((entry["col"] as Dictionary).get("id", "")),
 				"kind": "", "rect": Rect2(24.0 + float(entry["x"]), y,
 					float(entry["w"]), head_h)})
 	y += head_h + ROW_GAP

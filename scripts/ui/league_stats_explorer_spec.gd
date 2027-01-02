@@ -25,11 +25,25 @@ const GROUPS := [
 
 
 static func resolve_group(state: Dictionary) -> String:
+	var metric := str(state.get("player_metric", ""))
+	var found := group_for(metric)
+	if found != "":
+		state["attr_group"] = found
+		return found
 	var chosen := str(state.get("attr_group", ""))
 	if not _valid(chosen):
 		chosen = str((GROUPS[0] as Dictionary)["id"])
 		state["attr_group"] = chosen
 	return chosen
+
+
+static func group_for(metric_id: String) -> String:
+	for raw in GROUPS:
+		var entry: Dictionary = raw
+		for key in entry["keys"]:
+			if "player.%s" % str(key) == metric_id:
+				return str(entry["id"])
+	return ""
 
 
 static func group_ids(group: String) -> Array:

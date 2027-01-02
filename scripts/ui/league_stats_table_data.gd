@@ -60,6 +60,7 @@ static func number_of(row: Dictionary, col_id: String) -> float:
 		var value: Variant = (cell as Dictionary).get("value", null)
 		if value != null:
 			return float(value)
+		return 0.0
 	if cell != null:
 		return float(cell)
 	var direct: Variant = row.get(col_id, 0.0)
