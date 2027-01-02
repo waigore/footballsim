@@ -346,6 +346,23 @@ func test_coverage_gate_and_baseline_reconciliation() -> void:
 	assert_eq(UiRobotAudit.reconcile_baseline(findings, shots_only, "robot")["new_findings"].size(), 1,
 		"a shots-only baseline row swallowed a robot finding")
 
+	var phone_only := [{"screen_id": "settings", "rule": "clipped_text", "locator": "lbl",
+		"issue": "https://github.com/waigore/footballsim/issues/3015", "tool": "shots",
+		"viewport": "phone_portrait"}]
+	assert_eq(UiRobotAudit.reconcile_baseline([], phone_only, "shots", "desktop")["stale_baseline"].size(), 0,
+		"a phone-only baseline row failed the desktop stale check")
+	assert_eq(UiRobotAudit.reconcile_baseline([], phone_only, "shots", "phone_portrait")["stale_baseline"].size(), 1,
+		"a phone-only baseline row stopped being stale-checked for phone portrait")
+	var phone_finding := UiRobotAudit.make_finding("settings", "clipped_text", "lbl", "overflow",
+		"phone_portrait")
+	assert_eq(UiRobotAudit.reconcile_baseline([phone_finding], phone_only, "shots",
+		"phone_portrait")["new_findings"].size(), 0,
+		"a phone portrait finding missed its viewport baseline row")
+	var desk_finding := UiRobotAudit.make_finding("settings", "clipped_text", "lbl", "overflow", "desktop")
+	assert_eq(UiRobotAudit.reconcile_baseline([desk_finding], phone_only, "shots",
+		"desktop")["new_findings"].size(), 1,
+		"a phone-only baseline row swallowed a desktop finding")
+
 
 func test_layout_baseline_has_no_layout_rule_rows() -> void:
 	var layout_rules := [
