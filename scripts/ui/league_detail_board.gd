@@ -2,10 +2,10 @@ class_name LeagueDetailBoard
 extends Control
 
 const PANEL_RADIUS := 7
-const TITLE_SIZE := 13
-const NOTE_SIZE := 10
-const CAPTION_SIZE := 10
-const CHIP_SIZE := 10
+const TITLE_SIZE := &"body"
+const NOTE_SIZE := &"caption"
+const CAPTION_SIZE := &"caption"
+const CHIP_SIZE := &"caption"
 const CHIP_RADIUS := 5
 
 var _panels: Array = []
@@ -50,6 +50,7 @@ func settle(items: Array) -> void:
 				select.settle(rect)
 			"chip":
 				var chip := BoardPool.chip(_chips, self, int(used["chip"]), CHIP_SIZE, &"soft")
+				UiTypography.apply(chip.get_node("Text") as Label, CHIP_SIZE)
 				BoardPool.chip_at(chip, rect, str(item.get("label", "")),
 					bool(item.get("selected", false)), CHIP_RADIUS,
 					bool(item.get("disabled", false)))
@@ -62,11 +63,11 @@ func settle(items: Array) -> void:
 			"note":
 				var ink: Color = UiTheme.color(&"danger") \
 					if str(item.get("tone", "")) == "danger" else UiTheme.color(&"soft")
-				_leaf(_notes, int(used["note"]), "Note", NOTE_SIZE, false, ink, rect,
+				_leaf(_notes, int(used["note"]), "Note", NOTE_SIZE, ink, rect,
 					str(item.get("label", "")))
 				used["note"] = int(used["note"]) + 1
 			"caption":
-				_leaf(_captions, int(used["caption"]), "Caption", CAPTION_SIZE, false,
+				_leaf(_captions, int(used["caption"]), "Caption", CAPTION_SIZE,
 					UiTheme.color(&"dim"), rect, str(item.get("label", "")))
 				used["caption"] = int(used["caption"]) + 1
 	BoardPool.hide_tail(_panels, int(used["panel"]))
@@ -78,11 +79,10 @@ func settle(items: Array) -> void:
 	BoardPool.hide_tail(_captions, int(used["caption"]))
 
 
-func _leaf(pool: Array, index: int, node_name: String, px: int, bold: bool,
+func _leaf(pool: Array, index: int, node_name: String, role: StringName,
 		ink: Color, rect: Rect2, text: String) -> void:
-	var label := BoardPool.leaf(pool, self, index, node_name,
-		ChromeDensity.read_size(px), bold, &"text")
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(px))
+	var label := BoardPool.leaf(pool, self, index, node_name, role, false, &"text")
+	UiTypography.apply(label, role)
 	label.add_theme_color_override("font_color", ink)
 	label.clip_text = true
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

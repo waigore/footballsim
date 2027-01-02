@@ -2,9 +2,9 @@ class_name LeagueWizardNationsMetrics
 extends RefCounted
 
 
-const HEAD_SIZE := 10
-const LABEL_SIZE := 10
-const REASON_SIZE := 8
+const HEAD_SIZE := &"caption"
+const LABEL_SIZE := &"caption"
+const REASON_SIZE := &"caption"
 const ROW_MAX_COLS := 2
 const NATION_COL_MIN := 470.0
 const NAME_MIN := 64.0
@@ -39,7 +39,7 @@ static func cups_need() -> float:
 
 
 static func head_h() -> float:
-	return float(ChromeDensity.read_size(HEAD_SIZE)) * 1.4
+	return float(UiTypography.resolve(HEAD_SIZE)) * 1.4
 
 
 static func region_head_h(touch: bool) -> float:
