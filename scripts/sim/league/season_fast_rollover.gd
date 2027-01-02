@@ -30,6 +30,7 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 	season.save.reload()
 	season.rules_by = season.save.rules_by
 	season.rules = season.save.rules
+	PLDatabase.transaction("BEGIN TRANSACTION;")
 	var comps := SeasonCycleState.competitions(season, hemisphere)
 	var played_index := SeasonHemisphere.index_of(season.save, hemisphere)
 	var played_label := SeasonHemisphere.label(season.save, hemisphere)
@@ -44,7 +45,9 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 	_seal(season, hemisphere, played_index, index, played_label, label, others_before,
 		from_date, trace, switched, comps)
 	_reload(season)
-	return _result(season, hemisphere, index, label, outcome)
+	var result := _result(season, hemisphere, index, label, outcome)
+	PLDatabase.transaction("COMMIT;")
+	return result
 
 
 static func _blocked_reason(season: LeagueSeason, hemisphere: String) -> String:
@@ -197,8 +200,8 @@ static func _start_states(season: LeagueSeason) -> void:
 	LeagueUefaState.start(season)
 	LeagueConmebolState.start(season)
 	LeagueAfcState.start(season)
-	LeagueAfcDraw.tick(season)
 	FixtureScheduler.defer_end(season.save)
+	LeagueAfcDraw.tick(season)
 
 
 static func _upgrade_friendlies(season: LeagueSeason, hemisphere: String,

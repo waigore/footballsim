@@ -10,22 +10,19 @@ const CONFLICT_KEY := "schedule_conflict"
 const ERROR_KEY := "schedule_error"
 
 static var apply_calls := 0
-
-static var _defer_depth := 0
-static var _defer_pending := false
+static var defer_depth := 0
+static var defer_pending := false
 
 
 static func defer_begin() -> void:
-	_defer_depth += 1
+	defer_depth += 1
 
 
 static func defer_end(save: LeagueSave) -> void:
-	if _defer_depth > 0:
-		_defer_depth -= 1
-	if _defer_depth > 0 or not _defer_pending:
-		return
-	_defer_pending = false
-	settle(save)
+	defer_depth = maxi(defer_depth - 1, 0)
+	if defer_depth == 0 and defer_pending:
+		defer_pending = false
+		settle(save)
 
 
 static func apply(save: LeagueSave) -> Dictionary:
@@ -127,8 +124,8 @@ static func _free_date_backward(save: LeagueSave, index: Dictionary, fixture_id:
 static func settle(save: LeagueSave) -> void:
 	if PLDatabase.defer_schedule:
 		return
-	if _defer_depth > 0:
-		_defer_pending = true
+	if defer_depth > 0:
+		defer_pending = true
 		return
 	apply(save)
 	LeagueInterest.resync()
@@ -136,56 +133,7 @@ static func settle(save: LeagueSave) -> void:
 
 
 static func installed_conflicts(save: LeagueSave, fixtures: Array) -> bool:
-	if save == null or fixtures.is_empty():
-		return false
-	var dates: Dictionary = {}
-	var counts: Dictionary = {}
-	var ids: Array = []
-	for raw in fixtures:
-		var row: Dictionary = raw
-		var date := str(row.get("kickoff", ""))
-		var fixture_id := str(row.get("id", ""))
-		if date == "" or fixture_id == "":
-			continue
-		dates[date] = true
-		ids.append(fixture_id)
-		for column in ["home_club_id", "away_club_id"]:
-			var club := str(row.get(column, ""))
-			if club == "":
-				continue
-			var cell := "%s|%s" % [date, club]
-			counts[cell] = int(counts.get(cell, 0)) + 1
-			if int(counts[cell]) > 1:
-				return true
-	if dates.is_empty():
-		return false
-	var date_list: Array = dates.keys()
-	var binds: Array = date_list.duplicate()
-	var sql := ("SELECT id, kickoff, home_club_id, away_club_id FROM league_fixture "
-		+ "WHERE status <> 'played' AND stage <> 'TIE' AND kickoff IN ("
-		+ ConstraintCommon.marks(date_list.size()) + ")")
-	if not ids.is_empty():
-		sql += " AND id NOT IN (" + ConstraintCommon.marks(ids.size()) + ")"
-		binds.append_array(ids)
-	for row in PLDatabase.rows(sql + ";", binds):
-		var record: Dictionary = row
-		var date := str(record.get("kickoff", ""))
-		for column in ["home_club_id", "away_club_id"]:
-			var club := str(record.get(column, ""))
-			if club == "":
-				continue
-			var cell := "%s|%s" % [date, club]
-			counts[cell] = int(counts.get(cell, 0)) + 1
-			if int(counts[cell]) > 1:
-				return true
-	var reserved := FixtureScheduleIndex.reservations(save)
-	for raw_date in date_list:
-		var date := str(raw_date)
-		var cell_reserved: Dictionary = reserved.get(date, {})
-		for raw_club in cell_reserved.keys():
-			if int(counts.get("%s|%s" % [date, str(raw_club)], 0)) > 0:
-				return true
-	return false
+	return FixtureInstallReconcile.installed_conflicts(save, fixtures)
 
 
 static func reconcile_after_install(save: LeagueSave, fixtures: Array) -> void:
@@ -195,6 +143,10 @@ static func reconcile_after_install(save: LeagueSave, fixtures: Array) -> void:
 		settle(save)
 		return
 	LeagueInterest.resync()
+
+
+static func reconcile_installed(save: LeagueSave, fixtures: Array) -> void:
+	FixtureInstallReconcile.reconcile_installed(save, fixtures)
 
 
 static func conflicts(save: LeagueSave) -> Array:

@@ -72,14 +72,15 @@ static func nav_rect(vp: Vector2, touch := false) -> Rect2:
 	return Rect2(back.end.x + NAV_GAP, back.position.y, width, back.size.y)
 
 
-static func search_door_rect(vp: Vector2) -> Rect2:
+static func search_door_rect(vp: Vector2, reserve_title: bool = true) -> Rect2:
 	var until: float = vp.x - EDGE - primary_width(vp, 140.0, true) - SEARCH_GAP
 	var left: float = back_rect(true).end.x + SEARCH_GAP
 	var nav: Rect2 = nav_rect(vp, true)
 	if nav.size.x > 0.0:
 		left = maxf(left, nav.end.x + SEARCH_GAP)
 	var rect := Rect2(left, back_rect(true).position.y, NAV_DOOR, UiChrome.TAP_H)
-	if rect.end.x + SEARCH_TITLE_MIN > until:
+	var needed: float = SEARCH_TITLE_MIN if reserve_title else 0.0
+	if rect.end.x + needed > until:
 		return Rect2()
 	return rect
 
@@ -97,7 +98,7 @@ static func title_x(vp: Vector2, touch := false, nav := true) -> float:
 		var door: Rect2 = nav_rect(vp, true)
 		if door.size.x > 0.0:
 			left = door.end.x + NAV_LANE
-	var search: Rect2 = search_door_rect(vp)
+	var search: Rect2 = search_door_rect(vp, false)
 	if search.size.x > 0.0:
 		left = maxf(left, search.end.x + NAV_LANE)
 	return left

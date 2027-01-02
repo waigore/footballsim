@@ -812,8 +812,13 @@ func _find_button_entry(screen_obj, exact: String, prefix: String, clip: Rect2 =
 		var r: Rect2 = e.get("rect", Rect2())
 		if r.size.x <= 0.0 or r.size.y <= 0.0:
 			continue
-		if clip != Rect2() and not clip.has_point(r.get_center()):
-			continue
+		if clip != Rect2():
+			r = r.intersection(clip)
+			if r.size.x <= 0.0 or r.size.y <= 0.0:
+				continue
+			var trimmed: Dictionary = e.duplicate()
+			trimmed["rect"] = r
+			return trimmed
 		return e
 	return {}
 

@@ -149,6 +149,7 @@ static func _finish(state: Dictionary) -> void:
 	flush.flush_stats(0, "")
 	flush.flush_prizes(0)
 	PLDatabase.transaction("COMMIT;")
+	FixtureScheduler.defer_begin()
 	for raw in (state["stage_done"] as Dictionary).values():
 		var done: Dictionary = raw
 		LeagueFinalsSeries.after_played(season, done["fx"])
@@ -162,6 +163,7 @@ static func _finish(state: Dictionary) -> void:
 		elif LeagueContinental.is_continental(str(settled.get("cid", ""))):
 			LeagueUefaState.after_played(season, settled_fx)
 	NewsIngest.quiet = was_quiet
+	FixtureScheduler.defer_end(season.save)
 	for raw in (state["settled_comps"] as Dictionary).keys():
 		var cid := str(raw)
 		if _needs_split(season, cid):

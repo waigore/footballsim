@@ -115,6 +115,12 @@ static func fit_view(screen: Object, metric: String) -> void:
 		var lowest: float = anchor.end.y - view + margin
 		var highest: float = anchor.position.y - margin
 		scroll = clampf(scroll, lowest, highest) if lowest <= highest else highest
+	if card.size.y > 0.0 and (card.position.y < scroll + margin \
+			or card.end.y > scroll + view - margin):
+		if card.size.y <= view - margin * 2.0:
+			scroll = card.end.y - view + margin
+		else:
+			scroll = card.position.y - margin
 	screen.body.scroll_to(maxf(scroll, 0.0))
 
 

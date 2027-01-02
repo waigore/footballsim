@@ -6,15 +6,12 @@ const SCORE_SIZE := &"lead"
 const DETAIL_SIZE := &"caption"
 const EDGE := 10.0
 const NAME_X := 10.0
-const LINE_1 := 17.0
-const LINE_2 := 32.0
 
 
 static func line_baselines() -> Vector2:
 	var font: Font = UiTypography.font(NAME_SIZE)
-	var first: float = maxf(LINE_1, ChromeRhythm.ascent(font, NAME_SIZE) + 3.0)
-	return Vector2(first, maxf(LINE_2,
-		ChromeRhythm.stack_y(first, font, NAME_SIZE, NAME_SIZE, 6.0)))
+	var first := ChromeRhythm.ascent(font, NAME_SIZE) + 3.0
+	return Vector2(first, ChromeRhythm.stack_y(first, font, NAME_SIZE, NAME_SIZE, 6.0))
 
 
 static func tie_height(design: float) -> float:
@@ -74,18 +71,19 @@ func show_tie(tie: Dictionary) -> void:
 		else UiTheme.color(&"text")
 	var away_ink: Color = UiTheme.color(&"gold") if winner != "" and winner == str(tie.get("away", "")) \
 		else UiTheme.color(&"text")
+	var bases: Vector2 = line_baselines()
+	var name_font: Font = UiTypography.font(NAME_SIZE)
 	var flag := EntityLabel.icon_size(size.y)
 	var home_gap: float = EntityLabel.flag_at(self, 0, Vector2(NAME_X,
-		LINE_1 - float(UiTypography.size(NAME_SIZE)) * 0.8), flag.y,
+		ChromeRhythm.top(name_font, NAME_SIZE, bases.x)), flag.y,
 		EntityLabel.club_flag(home_club))
 	var away_gap: float = EntityLabel.flag_at(self, 1, Vector2(NAME_X,
-		LINE_2 - float(UiTypography.size(NAME_SIZE)) * 0.8), flag.y,
+		ChromeRhythm.top(name_font, NAME_SIZE, bases.y)), flag.y,
 		EntityLabel.club_flag(away_club))
 	EntityLabel.settle_flags(self, 2 if EntityLabel.club_flag(away_club) != null
 		else (1 if EntityLabel.club_flag(home_club) != null else 0))
 	var room: float = maxf(size.x - (LeagueCupSheet.SCORE_W if played else 0.0) - 34.0
 		- maxf(home_gap, away_gap) - 5.0, 40.0)
-	var name_font: Font = UiTypography.font(NAME_SIZE)
 	_home.text = LeagueColumns.fit_name(str(tie.get("home_name", "")), name_font, NAME_SIZE, room)
 	_away.text = LeagueColumns.fit_name(str(tie.get("away_name", "")), name_font, NAME_SIZE, room)
 	_home.add_theme_color_override("font_color", home_ink)

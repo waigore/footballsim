@@ -19,10 +19,19 @@ static func multi_cycle(season: LeagueSeason) -> bool:
 
 
 static func unplayed(season: LeagueSeason, hemisphere: String) -> int:
-	var total := 0
-	for cid in competitions(season, hemisphere):
-		total += season.record.fixtures.unplayed(cid)
-	return total
+	if season == null or season.save == null:
+		return 0
+	var comps := competitions(season, hemisphere)
+	if comps.is_empty():
+		return 0
+	var marks := ConstraintCommon.marks(comps.size())
+	var binds: Array = [CompetitionRules.TIE_STAGE]
+	for cid in comps:
+		binds.append(str(cid))
+	var row := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE status <> 'played' "
+		+ "AND stage <> ? AND competition_id IN (" + marks + ");", binds)
+	return int(row.get("n", 0))
 
 
 static func finished(season: LeagueSeason, hemisphere: String) -> bool:
@@ -56,39 +65,35 @@ static func cups_done(season: LeagueSeason, hemisphere: String) -> bool:
 
 
 static func finished_cycle(season: LeagueSeason, only_fast: bool = false) -> String:
-	if season == null or season.save == null or season.record == null:
+	if not multi_cycle(season):
 		return ""
-	var cycles := SeasonHemisphere.cycles(season)
-	if cycles.size() <= 1:
-		return ""
-	var by_cycle := {}
-	for raw in season.save.actives:
-		var cid := str(raw)
-		var active_cycle := SeasonHemisphere.of(cid)
-		if not by_cycle.has(active_cycle):
-			by_cycle[active_cycle] = []
-		(by_cycle[active_cycle] as Array).append(cid)
-	for raw_cycle in cycles:
-		var hemisphere := str(raw_cycle)
-		var comps: Array = by_cycle.get(hemisphere, [])
-		if comps.is_empty():
-			if not only_fast and cups_done(season, hemisphere):
-				return hemisphere
-			continue
-		var fast := true
-		for cid in comps:
-			if season.save.is_full(str(cid)):
-				fast = false
-				break
+	var pending := {}
+	if PLDatabase.get_db() != null and PLDatabase.table_exists("league_fixture"):
+		for row in PLDatabase.rows(
+				"SELECT competition_id, COUNT(*) AS n FROM league_fixture "
+				+ "WHERE status <> 'played' AND stage <> ? GROUP BY competition_id;",
+				[CompetitionRules.TIE_STAGE]):
+			pending[str(row.get("competition_id", ""))] = int(row.get("n", 0))
+	for cycle in SeasonHemisphere.cycles(season):
+		var key := str(cycle)
+		var comps := competitions(season, key)
+		var fast := not comps.is_empty()
+		if fast:
+			for raw in comps:
+				if season.save.is_full(str(raw)):
+					fast = false
+					break
 		if fast != only_fast:
 			continue
+		if comps.is_empty():
+			if cups_done(season, key):
+				return key
+			continue
 		var total := 0
-		for cid in comps:
-			total += season.record.fixtures.unplayed(str(cid))
-			if total > 0:
-				break
+		for raw in comps:
+			total += int(pending.get(str(raw), 0))
 		if total == 0:
-			return hemisphere
+			return key
 	return ""
 
 

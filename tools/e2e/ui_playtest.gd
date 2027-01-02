@@ -108,10 +108,8 @@ func _run() -> void:
 			continue
 		var route := UiRobotRouteOffMain.new(driver, cat["script_to_ids"], deadline,
 			only_screens, scratch)
-		if only_screens.is_empty():
+		if only_screens.is_empty() or route.needs_main_visit(only_screens):
 			await route.run_full_route()
-		else:
-			await route.run_scoped_main()
 		await route.run_off_main()
 		for k in route.visited.keys():
 			all_visited[k] = true
@@ -131,7 +129,7 @@ func _run() -> void:
 				filtered.append(f)
 		all_findings = filtered
 
-	var reconciled := UiRobotAudit.reconcile_baseline(all_findings, baseline)
+	var reconciled := UiRobotAudit.reconcile_baseline(all_findings, baseline, "robot")
 	var failures: Array = []
 	failures.append_array(reconciled["new_findings"])
 	if diff_local:

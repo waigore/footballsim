@@ -144,6 +144,7 @@ static func install_round(competition_id: String, round_id: String, position: in
 	if quiet:
 		LeagueTieQuietCache.note_round(competition_id, round_id)
 	LeagueInterest.note_install()
+	FixtureScheduler.reconcile_installed(LeagueSave.current, fixture_dicts)
 	FixtureScheduler.reconcile_after_install(LeagueSave.current, fixture_dicts)
 
 

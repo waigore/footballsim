@@ -184,6 +184,8 @@ const COMPETITION_TABLES := [
 
 const COMPETITION_INDEXES := [
 	"CREATE INDEX IF NOT EXISTS league_fixture_kickoff_idx ON league_fixture (kickoff);",
+	"CREATE INDEX IF NOT EXISTS league_fixture_home_idx ON league_fixture (home_club_id);",
+	"CREATE INDEX IF NOT EXISTS league_fixture_away_idx ON league_fixture (away_club_id);",
 	"CREATE INDEX IF NOT EXISTS interest_event_open_idx ON interest_event (viewed, date);",
 	"CREATE INDEX IF NOT EXISTS interest_event_club_idx ON interest_event (club_id, season_index);",
 	"CREATE INDEX IF NOT EXISTS league_fixture_comp_idx ON league_fixture (competition_id);",
@@ -191,6 +193,7 @@ const COMPETITION_INDEXES := [
 	"CREATE INDEX IF NOT EXISTS competition_member_member_idx "
 	+ "ON competition_member (member_kind, member_id);",
 	"CREATE INDEX IF NOT EXISTS match_event_fixture_idx ON match_event (fixture_id);",
+	"CREATE INDEX IF NOT EXISTS match_event_player_kind_idx ON match_event (player_id, kind);",
 	"CREATE INDEX IF NOT EXISTS goal_highlight_fixture_idx ON goal_highlight (fixture_id);",
 	"CREATE INDEX IF NOT EXISTS cup_tie_round_idx ON cup_tie (competition_id, round_id);",
 	"CREATE INDEX IF NOT EXISTS player_contract_club_idx ON player_contract (club_id, status);",
