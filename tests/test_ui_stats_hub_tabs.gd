@@ -23,9 +23,18 @@ class FakeScreen:
 	var season: LeagueSeasonCore = null
 	var touch := false
 	var refreshes := 0
+	var body: Variant = null
 
 	func refresh() -> void:
 		refreshes += 1
+
+
+class FakeBody:
+	extends RefCounted
+	var scrolled := -1.0
+
+	func scroll_to(at: float) -> void:
+		scrolled = at
 
 
 func before_all() -> void:
@@ -445,6 +454,13 @@ func test_compact_bar_is_one_row_desktop_and_stacks_on_phone() -> void:
 	var pills := _of_kind(wide, "chip")
 	var stepper := _of_kind(wide, "stepper")
 	assert_eq(stepper.size(), 1, "the desktop scope bar lost its stepper")
+	var prev_arrow: Rect2 = _item(wide, "statscycle:-1")["rect"]
+	var next_arrow: Rect2 = _item(wide, "statscycle:1")["rect"]
+	var step_rect: Rect2 = (stepper[0] as Dictionary)["rect"]
+	assert_almost_eq(prev_arrow.end.x + LeagueStatsBar.STEP_GAP, step_rect.position.x, 0.01,
+		"the left scope arrow left a gap before the scope name")
+	assert_almost_eq(next_arrow.position.x, step_rect.end.x + LeagueStatsBar.STEP_GAP, 0.01,
+		"the right scope arrow drifted away from the scope name")
 	var pill_y: float = (pills[0] as Dictionary)["rect"].position.y
 	assert_eq((stepper[0] as Dictionary)["rect"].position.y, pill_y,
 		"the desktop stepper dropped off the scope row")
@@ -470,6 +486,70 @@ func test_compact_bar_is_one_row_desktop_and_stacks_on_phone() -> void:
 				"a touch %s target fell under forty-four units" % kind)
 		assert_lte((item["rect"] as Rect2).end.x, PHONE.x - MARGIN + 0.01,
 			"an item ran off the phone right margin")
+
+
+func test_tab_switch_and_view_all_scroll_to_the_top() -> void:
+	var screen := _screen()
+	var body := FakeBody.new()
+	screen.body = body
+	_view(screen)
+	LeagueStatsActions.press(screen, "statstab:players")
+	assert_almost_eq(body.scrolled, 0.0, 0.01, "tab switching did not scroll back to the top")
+	body.scrolled = 99.0
+	LeagueStatsActions.press(screen, "statstab:overview")
+	body.scrolled = 99.0
+	LeagueStatsActions.press(screen, "statscard:view_all:top_rated")
+	assert_almost_eq(body.scrolled, 0.0, 0.01, "VIEW ALL did not scroll back to the top")
+
+
+func test_overview_pager_turns_pages_and_resets_scroll() -> void:
+	var screen := _screen()
+	var filters: Dictionary = screen.state.stats_filter
+	LeagueStatsActions.press(screen, "statstab:explorer")
+	assert_true(LeagueStatsActions.press(screen, "statskind:players"),
+		"the explorer players switch did not fire")
+	var view := _view(screen)
+	assert_gt(int(view.get("hub_total_pages", 0)), 1,
+		"the explorer player cohort did not fill more than one page")
+	var items := _open(DESKTOP, view)
+	assert_false(_item(items, "statspage:1").is_empty(), "explorer drew no NEXT pager")
+	var body := FakeBody.new()
+	screen.body = body
+	assert_true(LeagueStatsActions.press(screen, "statspage:1"),
+		"the explorer NEXT pager button did not fire")
+	view = _view(screen)
+	assert_eq(int(view.get("hub_page", 0)), 1, "explorer NEXT did not turn to page two")
+	assert_eq(int((filters["explorer"] as Dictionary).get("page", 0)), 1,
+		"explorer paging did not store its page")
+	assert_almost_eq(body.scrolled, 0.0, 0.01, "explorer paging did not scroll back to the top")
+
+
+func test_overview_view_all_buttons_anchor_to_equal_height_card_bottoms() -> void:
+	var screen := _screen()
+	var view := _view(screen)
+	var overview: Dictionary = view["overview"]
+	var cards_model: Array = overview["cards"]
+	cards_model[0]["rows"] = (cards_model[0]["rows"] as Array).slice(0, 1)
+	var items := _open(DESKTOP, view)
+	var cards := _of_kind(items, "card")
+	assert_eq(cards.size(), 6, "the overview grid lost a card")
+	var door_line := -1.0
+	for raw in cards.slice(0, 3):
+		var item: Dictionary = raw
+		var card: Dictionary = item["card"]
+		var box: Rect2 = item["rect"]
+		var door := _item(items, str(card.get("view_all", "")))
+		assert_false(door.is_empty(), "a card lost its VIEW ALL door")
+		var door_rect: Rect2 = door["rect"]
+		assert_almost_eq(door_rect.end.y, box.end.y - LeagueStatsOverviewLayout.CARD_PAD,
+			0.01, "a VIEW ALL door sat off the bottom of its card")
+		if door_line < 0.0:
+			door_line = door_rect.end.y
+		assert_almost_eq(door_rect.end.y, door_line, 0.01,
+			"equal-height cards did not share a VIEW ALL line")
+		for row in _card_rows(items, str(card.get("id", ""))):
+			assert_false((row["rect"] as Rect2).intersects(door_rect),
+				"a card door overlapped its rows")
 
 
 func test_tab_bar_fits_one_row_from_six_forty_and_wraps_below() -> void:
