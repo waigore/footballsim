@@ -42,6 +42,7 @@ static func clear_fixtures(hemisphere_comps: Array) -> void:
 static func install_fixtures(season: LeagueSeason, hemisphere_comps: Array, index: int) -> int:
 	var seed := int(str(season.save.meta.get("seed", "0")))
 	var done := 0
+	FixtureScheduler.defer_begin()
 	for cid in hemisphere_comps:
 		var rules: Dictionary = season.save.rules_for(str(cid)).duplicate(true)
 		rules["season_start"] = FixtureCalendar.add_years(str(rules.get("season_start", "")), 1)
@@ -55,6 +56,7 @@ static func install_fixtures(season: LeagueSeason, hemisphere_comps: Array, inde
 		if not built.is_empty() and season.record.fixtures.install(built, str(cid), false):
 			FixtureScheduler.settle(season.save)
 			done += 1
+	FixtureScheduler.defer_end(season.save)
 	return done
 
 

@@ -100,6 +100,9 @@ static func clear_match_events(competition_ids: Array) -> void:
 	PLDatabase.update_many(
 		"DELETE FROM match_event WHERE fixture_id IN (SELECT id FROM league_fixture "
 		+ "WHERE competition_id = ?);", binds)
+	PLDatabase.update_many(
+		"DELETE FROM goal_highlight WHERE fixture_id IN (SELECT id FROM league_fixture "
+		+ "WHERE competition_id = ?);", binds)
 
 
 static func clear_live(season: LeagueSeason) -> bool:

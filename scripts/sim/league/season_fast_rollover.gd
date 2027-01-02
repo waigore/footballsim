@@ -30,6 +30,7 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 	season.save.reload()
 	season.rules_by = season.save.rules_by
 	season.rules = season.save.rules
+	PLDatabase.transaction("BEGIN TRANSACTION;")
 	var comps := SeasonCycleState.competitions(season, hemisphere)
 	var played_index := SeasonHemisphere.index_of(season.save, hemisphere)
 	var played_label := SeasonHemisphere.label(season.save, hemisphere)
@@ -44,7 +45,9 @@ static func run(season: LeagueSeason, hemisphere: String) -> Dictionary:
 	_seal(season, hemisphere, played_index, index, played_label, label, others_before,
 		from_date, trace, switched, comps)
 	_reload(season)
-	return _result(season, hemisphere, index, label, outcome)
+	var result := _result(season, hemisphere, index, label, outcome)
+	PLDatabase.transaction("COMMIT;")
+	return result
 
 
 static func _blocked_reason(season: LeagueSeason, hemisphere: String) -> String:
@@ -192,10 +195,12 @@ static func _cup_pools(season: LeagueSeason, hemisphere: String, played_index: i
 
 
 static func _start_states(season: LeagueSeason) -> void:
+	FixtureScheduler.defer_begin()
 	LeagueCupState.start(season)
 	LeagueUefaState.start(season)
 	LeagueConmebolState.start(season)
 	LeagueAfcState.start(season)
+	FixtureScheduler.defer_end(season.save)
 	LeagueAfcDraw.tick(season)
 
 
@@ -211,6 +216,7 @@ static func _upgrade_friendlies(season: LeagueSeason, hemisphere: String,
 static func _install_fixtures(season: LeagueSeason, comps: Array, index: int) -> int:
 	var seed := int(str(season.save.meta.get("seed", "0")))
 	var done := 0
+	FixtureScheduler.defer_begin()
 	for cid in comps:
 		var rules: Dictionary = season.save.rules_for(str(cid)).duplicate(true)
 		rules["season_start"] = FixtureCalendar.add_years(str(rules.get("season_start", "")), 1)
@@ -224,6 +230,7 @@ static func _install_fixtures(season: LeagueSeason, comps: Array, index: int) ->
 		if not built.is_empty() and season.record.fixtures.install(built, str(cid), false):
 			FixtureScheduler.settle(season.save)
 			done += 1
+	FixtureScheduler.defer_end(season.save)
 	if done > 0:
 		season.record.standings.recompute()
 	PLDatabase.execute(

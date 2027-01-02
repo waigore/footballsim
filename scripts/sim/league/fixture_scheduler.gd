@@ -10,6 +10,19 @@ const CONFLICT_KEY := "schedule_conflict"
 const ERROR_KEY := "schedule_error"
 
 static var apply_calls := 0
+static var defer_depth := 0
+static var defer_pending := false
+
+
+static func defer_begin() -> void:
+	defer_depth += 1
+
+
+static func defer_end(save: LeagueSave) -> void:
+	defer_depth = maxi(defer_depth - 1, 0)
+	if defer_depth == 0 and defer_pending:
+		defer_pending = false
+		settle(save)
 
 
 static func apply(save: LeagueSave) -> Dictionary:
@@ -43,9 +56,83 @@ static func _reconcile(save: LeagueSave, index: Dictionary, hit: Dictionary,
 static func settle(save: LeagueSave) -> void:
 	if PLDatabase.defer_schedule:
 		return
+	if defer_depth > 0:
+		defer_pending = true
+		return
 	apply(save)
 	LeagueInterest.resync()
 	FixturesConstraints.scan("fixtures")
+
+
+static func reconcile_installed(save: LeagueSave, fixtures: Array) -> void:
+	if PLDatabase.defer_schedule or save == null or fixtures.is_empty():
+		return
+	var reserved: Dictionary = FixtureScheduleIndex.reservations(save)
+	var moved := 0
+	for raw in fixtures:
+		var fx: Dictionary = raw
+		var date := str(fx.get("kickoff", ""))
+		var home := str(fx.get("home_club_id", ""))
+		var away := str(fx.get("away_club_id", ""))
+		if date == "" or home == "" or away == "":
+			continue
+		for row in PLDatabase.rows(
+				"SELECT id, competition_id, kickoff, home_club_id, away_club_id "
+				+ "FROM league_fixture WHERE status <> 'played' AND stage = '' "
+				+ "AND kickoff = ? AND (home_club_id IN (?, ?) OR away_club_id IN (?, ?));",
+				[date, home, away, home, away]):
+			var fixture_id := str(row.get("id", ""))
+			var target := _free_installed_date(save, str(row.get("competition_id", "")),
+				date, str(row.get("home_club_id", "")), str(row.get("away_club_id", "")),
+				reserved)
+			if target == "":
+				continue
+			PLDatabase.execute("UPDATE league_fixture SET kickoff = ? WHERE id = ?;",
+				[target, fixture_id])
+			moved += 1
+	if moved > 0:
+		PLRepository.shared().invalidate()
+	LeagueInterest.resync()
+
+
+static func _free_installed_date(save: LeagueSave, competition_id: String, after: String,
+		home: String, away: String, reserved: Dictionary) -> String:
+	var rules := save.rules_for(competition_id)
+	var final := str(rules.get("season_end", ""))
+	if final == "":
+		return ""
+	var gap := FixtureBreak.window(rules)
+	var lower := FixtureCalendar.add_days(after, 1)
+	if lower > final:
+		return ""
+	var last_day := FixtureCalendar.days_from(final)
+	for midweek_only in [true, false]:
+		var day := FixtureCalendar.days_from(lower)
+		var seen := 0
+		while day <= last_day and seen < MAX_SEARCH_DAYS:
+			seen += 1
+			var date := FixtureCalendar.date_from(day)
+			var weekday := FixtureCalendar.weekday_of(day)
+			day += 1
+			if FixtureBreak.covers(gap, date):
+				continue
+			if midweek_only and not MIDWEEK.has(weekday):
+				continue
+			if _installed_date_taken(reserved, date, home, away):
+				continue
+			return date
+	return ""
+
+
+static func _installed_date_taken(reserved: Dictionary, date: String, home: String,
+		away: String) -> bool:
+	var held: Dictionary = reserved.get(date, {})
+	if held.has(home) or held.has(away):
+		return true
+	return not PLDatabase.row(
+		"SELECT 1 AS n FROM league_fixture WHERE status <> 'played' AND kickoff = ? "
+		+ "AND (home_club_id IN (?, ?) OR away_club_id IN (?, ?)) LIMIT 1;",
+		[date, home, away, home, away]).is_empty()
 
 
 static func conflicts(save: LeagueSave) -> Array:

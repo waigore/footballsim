@@ -73,14 +73,18 @@ static func _players(save: LeagueSave) -> Array:
 	var columns := ("p.id, p.club_id, p.role, p.age, p.date_of_birth, p.ovr, p.subs, p.extras, "
 		+ "d.potential, d.peak_age, d.curve_seed, d.sub_exact, d.sub_ceiling, d.sub_floor, "
 		+ "d.dob_fallback, d.last_tick_month, ")
-	for row in PLDatabase.rows(
+	var full := save.full_actives()
+	if not full.is_empty():
+		var marks := PackedStringArray()
+		for _i in range(full.size()):
+			marks.append("?")
+		var full_rows := PLDatabase.rows(
 			"SELECT " + columns + "c.competition_id FROM player p "
 			+ "JOIN club c ON c.id = p.club_id "
-			+ "JOIN player_development d ON d.player_id = p.id ORDER BY p.id;"):
-		var cid := str(row.get("competition_id", ""))
-		if cid != "" and not save.full_actives().has(cid):
-			continue
-		out.append(row)
+			+ "JOIN player_development d ON d.player_id = p.id "
+			+ "WHERE c.competition_id IN (" + ", ".join(marks) + ") "
+			+ "OR c.competition_id = '' ORDER BY p.id;", full)
+		out.append_array(full_rows)
 	for row in PLDatabase.rows(
 			"SELECT " + columns + "'' AS competition_id FROM player p "
 			+ "JOIN player_development d ON d.player_id = p.id "
