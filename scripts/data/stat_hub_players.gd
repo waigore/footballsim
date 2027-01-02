@@ -10,42 +10,26 @@ static func season_leaders(scope: String, scope_id: String, kind: String,
 		page: int = 1) -> Dictionary:
 	if not SEASON_KINDS.has(kind):
 		return StatHubReads.empty_slice()
-	var bounds := StatHubReads.resolve(scope, scope_id)
-	var eff: String = bounds[0]
-	var sid: String = bounds[1]
-	if not StatHubReads.valid_scope(eff, sid):
-		return StatHubReads.empty_slice()
 	if kind == "clean_sheets" \
 			and not StatCohortPlayerReads.clean_sheets_available("season"):
 		return StatHubReads.empty_slice()
-	var store := StatHubStore.shared()
-	store.sync()
-	var key := "players_season|%s|%s|%s" % [eff, sid, kind]
-	var found: Variant = store.cached(key, func() -> Array:
-		return _season_rows(store, eff, sid, kind))
-	var full: Array = found if found is Array else []
-	return store.slice(full, page, store._played_matches(eff, sid))
+	return StatHubReads.cached_slice("players_season", scope, scope_id, page,
+		func(store: StatHubStore, eff: String, sid: String) -> Array:
+			return _season_rows(store, eff, sid, kind),
+		kind)
 
 
 static func career_leaders(scope: String, scope_id: String, kind: String,
 		page: int = 1) -> Dictionary:
 	if not CAREER_KINDS.has(kind):
 		return StatHubReads.empty_slice()
-	var bounds := StatHubReads.resolve(scope, scope_id)
-	var eff: String = bounds[0]
-	var sid: String = bounds[1]
-	if not StatHubReads.valid_scope(eff, sid):
-		return StatHubReads.empty_slice()
 	if kind == "clean_sheets" \
 			and not StatCohortPlayerReads.clean_sheets_available("career"):
 		return StatHubReads.empty_slice()
-	var store := StatHubStore.shared()
-	store.sync()
-	var key := "players_career|%s|%s|%s" % [eff, sid, kind]
-	var found: Variant = store.cached(key, func() -> Array:
-		return _career_rows(store, eff, sid, kind))
-	var full: Array = found if found is Array else []
-	return store.slice(full, page, store._played_matches(eff, sid))
+	return StatHubReads.cached_slice("players_career", scope, scope_id, page,
+		func(store: StatHubStore, eff: String, sid: String) -> Array:
+			return _career_rows(store, eff, sid, kind),
+		kind)
 
 
 static func _season_rows(store: StatHubStore, eff: String, scope_id: String,
