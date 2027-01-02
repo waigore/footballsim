@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Fail if tools/ holds leftover scripts, or a caller cites a retired tool path.
+"""Fail if tools/ holds leftover scripts, a caller cites a retired tool path,
+or git tracks a non-addon .uid sidecar.
 
-Two rules, both fail-closed:
+Three rules, all fail-closed:
 
 1. Banned basenames under tools/** (theme shots, sweeps, CI/skill scripts OK):
    issueN_*.gd, checkN_*.gd, probe.gd / probeN.gd / probe_*.gd,
    test_*.gd, (tmp|scratch|debug)_*.gd
 2. No workflow, doc, or skill cites a path in `tools/arch/forbidden_old_tool_paths.txt`.
    The one-cut family move (#1389) is final: no shims, no wrappers.
+3. No tracked `*.uid` file outside `addons/`; Godot generates these and
+   `.gitignore` ignores them (`!addons/**/*.uid` keeps vendored addons tracked).
 
 Real suites live in tests/. See AGENTS.md / docs/pull-requests.md.
 """
@@ -15,6 +18,7 @@ Real suites live in tests/. See AGENTS.md / docs/pull-requests.md.
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -97,6 +101,23 @@ def banned_reason(name: str) -> str | None:
     return None
 
 
+def disallowed_uid_paths(tracked_uids: list[str]) -> list[str]:
+    out: list[str] = []
+    for path in tracked_uids:
+        norm = path.strip().replace("\\", "/")
+        if not norm or norm.startswith("addons/"):
+            continue
+        out.append(norm)
+    return out
+
+
+def tracked_uid_paths() -> list[str]:
+    out = subprocess.check_output(
+        ["git", "ls-files", "*.uid"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL
+    )
+    return [line.strip() for line in out.splitlines() if line.strip()]
+
+
 def self_test() -> int:
     problems: list[str] = []
     present = forbidden_paths()
@@ -111,10 +132,16 @@ def self_test() -> int:
         problems.append("self-test: a per-theme sweep driver was not banned")
     if banned_reason("league.gd") is not None:
         problems.append("self-test: a scenario module was banned")
+    if disallowed_uid_paths(["addons/gd-tools-test/gd_tools_test.gd.uid"]) != []:
+        problems.append("self-test: an addons/ .uid file must be allowed")
+    for path in ("scripts/main.gd.uid", "scenes/main.gd.uid"):
+        if disallowed_uid_paths([path]) != [path]:
+            problems.append(f"self-test: {path} must fail closed")
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
-    print("self-test: the forbidden-path list is non-empty and no kept path is banned")
+    print("self-test: the forbidden-path list is non-empty, no kept path is banned, "
+          "and non-addon .uid files fail closed while addons .uid files pass")
     return 0
 
 
@@ -130,7 +157,8 @@ def main() -> int:
         hits.append(f"{rel}: {reason}")
 
     stale = stale_path_hits()
-    if hits or stale:
+    uid_hits = disallowed_uid_paths(tracked_uid_paths())
+    if hits or stale or uid_hits:
         print("Tools hygiene failures:", file=sys.stderr)
         for line in hits + stale:
             print(f"  {line}", file=sys.stderr)
@@ -147,10 +175,20 @@ def main() -> int:
                 "Point them at the new family entrypoint; the cut has no wrappers.",
                 file=sys.stderr,
             )
+        if uid_hits:
+            for path in uid_hits:
+                print(f"  {path}: tracked non-addon .uid", file=sys.stderr)
+            print(
+                f"\n{len(uid_hits)} tracked .uid file(s) outside addons/. "
+                "Godot generates these sidecars; untrack them with "
+                "`git rm --cached <path>` and let `.gitignore` keep them ignored "
+                "(`!addons/**/*.uid` stays tracked).",
+                file=sys.stderr,
+            )
         return 1
 
-    print(f"All {scanned} tools/**/*.gd filenames are clean and no caller cites a "
-          f"retired tool path.")
+    print(f"All {scanned} tools/**/*.gd filenames are clean, no caller cites a "
+          "retired tool path, and no non-addon .uid file is tracked.")
     return 0
 
 

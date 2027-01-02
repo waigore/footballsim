@@ -57,4 +57,5 @@ python tools/lint/lint_e2e_manifest.py
 python tools/ci/run_batched_tests.py --base origin/main --coverage-mode diff --patch-fail-under 80 \
   --suites $(python tools/ci/select_impacted_tests.py --base origin/main)
 godot --headless --path . --script res://tools/e2e/ui_playtest.gd -- --viewport=desktop --screens=league-hub --diff-local
+godot --headless --path . --script res://tools/e2e/custom_cups_e2e.gd -- --fail-file=.gd-tools/e2e-custom-cups-failures.json
 ```

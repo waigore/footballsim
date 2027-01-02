@@ -82,6 +82,7 @@ grep -q "^application/bundle_identifier=\"com.waigore.footballsim.debug\"\$" "$P
 mkdir -p "$(dirname "$OUTPUT")"
 # Export into a directory; Godot writes the .ipa beside the Xcode project.
 export_dir="$(mktemp -d "${TMPDIR:-/tmp}/footballsim-ios-export.XXXXXX")"
+godot --headless --path "$PROJECT" --import --quit
 godot --headless --path "$PROJECT" --export-debug "iOS Debug" "$export_dir/footballsim.ipa"
 if [[ -f "$export_dir/footballsim.ipa" ]]; then
   cp "$export_dir/footballsim.ipa" "$OUTPUT"

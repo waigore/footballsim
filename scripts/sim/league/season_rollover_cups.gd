@@ -61,6 +61,24 @@ static func rebuild_pools(season: LeagueSeason, hemisphere: String, played_index
 	return 0
 
 
+static func record_honours(season_index: int, winners: Dictionary, runners: Dictionary,
+		cups: Array) -> int:
+	var binds: Array = []
+	for raw in cups:
+		var competition_id := str(raw)
+		var winner := str(winners.get(competition_id, ""))
+		if competition_id == "" or winner == "":
+			continue
+		binds.append([season_index, competition_id, winner,
+			str(runners.get(competition_id, ""))])
+	if binds.is_empty():
+		return 0
+	PLDatabase.update_many(
+		"INSERT OR REPLACE INTO cup_honours (season_index, competition_id, "
+		+ "winner_club_id, runner_up_club_id) VALUES (?, ?, ?, ?);", binds)
+	return binds.size()
+
+
 static func prepare(season: LeagueSeason, hemisphere: String, label: String) -> void:
 	if LeagueAfcDraw.CLOSING.has(hemisphere):
 		LeagueMembership.clear_drops()

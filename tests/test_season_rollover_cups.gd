@@ -162,6 +162,31 @@ func test_the_rule_shifter_tolerates_missing_and_malformed_rules() -> void:
 		"a leap-day season end was not clamped")
 
 
+func test_the_rollover_archives_cup_honours() -> void:
+	var season = _finished("Cup Honours", true)
+	var places := _finish_places(season)
+	var winner := str(places[4])
+	var runner := str(places[5])
+	_pin_cup_final("FAC", winner, runner)
+	assert_true(LeagueCupState.honours_history("FAC").is_empty(),
+		"a fresh save already carries cup honours")
+	assert_eq(SeasonRolloverCups.record_honours(0, {}, {}, ["FAC"]), 0,
+		"an empty winner list recorded an honour")
+	assert_eq(SeasonRolloverCups.record_honours(0, {"": ""}, {"": ""}, [""]), 0,
+		"a blank cup key recorded an honour")
+	var result := SeasonRollover.apply(season)
+	assert_true(bool(result.get("ok", false)), "the honours rollover refused a finished season")
+	var history := LeagueCupState.honours_history("FAC")
+	assert_eq(history.size(), 1, "the rollover did not archive one FA Cup honour")
+	var row: Dictionary = history[0]
+	assert_eq(int(row.get("season_index", -1)), 0, "the archived honour lost its season")
+	assert_eq(str(row.get("winner_club_id", "")), winner, "the archived honour lost the winner")
+	assert_eq(str(row.get("runner_up_club_id", "")), runner,
+		"the archived honour lost the runner-up")
+	assert_eq(int(PLDatabase.row("SELECT COUNT(*) AS n FROM cup_honours;").get("n", 0)), 1,
+		"the rollover archived more than the finished cup")
+
+
 func test_the_hemisphere_rollover_delegates_cup_restarts() -> void:
 	var season = _finished("Hemisphere Restart", true)
 	var restarted := SeasonHemisphereRollover.restart_cups(season, "europe",
