@@ -2,7 +2,7 @@
 """Select tier-1 suites from the dependency graph (#1529).
 
 Rules:
-- An edited `tests/test_*.gd` (or `.gd.uid`) runs that suite only.
+- An edited `tests/test_*.gd` runs that suite only.
 - Non-graph files (`project.godot`, `gd-tools.toml`, `addons/**`, `tools/**`,
   `playtests/**`) use a small static rules table.
 - Production `.gd` and `tests/support/*.gd` walk reverse graph edges outward,
@@ -91,7 +91,6 @@ STATIC_FILES = {
     "tools/ci/suite_durations.json": IMPACT_SUITES,
     "tests/check_poisson_agreement.gd": POISSON_SUITES,
     "tests/impact_map.toml": IMPACT_SUITES,
-    "tests/check_poisson_agreement.gd.uid": POISSON_SUITES,
     "ui/themes/footballsim.tres": (
         "tests/test_ui_theme.gd",
         "tests/test_ui_typography.gd",
@@ -122,6 +121,8 @@ def suite_files() -> set[str]:
 
 
 def in_scope(path: str) -> bool:
+    if path.endswith(".uid") and not path.startswith("addons/"):
+        return False
     if path in IN_SCOPE_FILES or path in STATIC_FILES:
         return True
     if path.startswith(CI_PREFIX) and path.endswith(".py"):
@@ -182,18 +183,16 @@ def _static_suites(path: str) -> tuple[bool, set[str]]:
 
 
 def _suite_for(path: str) -> str | None:
-    base = path[: -len(".uid")] if path.endswith(".gd.uid") else path
-    if base.startswith("tests/test_") and base.endswith(".gd"):
-        return base if (ROOT / base).is_file() else None
+    if path.startswith("tests/test_") and path.endswith(".gd"):
+        return path if (ROOT / path).is_file() else None
     return None
 
 
 def _deleted_suite(path: str) -> bool:
-    base = path[: -len(".uid")] if path.endswith(".gd.uid") else path
     return (
-        base.startswith("tests/test_")
-        and base.endswith(".gd")
-        and not (ROOT / base).is_file()
+        path.startswith("tests/test_")
+        and path.endswith(".gd")
+        and not (ROOT / path).is_file()
     )
 
 
@@ -216,9 +215,6 @@ def resolve_path(
         if missing:
             return set(), f"static rule for {path} names a missing suite: {missing[0]}"
         return static_suites, None
-
-    if path.endswith(".gd.uid"):
-        path = path[: -len(".uid")]
 
     if path in hubs:
         return set(hubs[path]), None
@@ -730,6 +726,20 @@ def self_test() -> int:
     static, found = _static_suites("project.godot")
     if not static or found != set(MISC_SUITES):
         failures.append("project.godot must use the static misc rule")
+    uid_out_of_scope = ("scripts/sim/x.gd.uid", "tests/test_a.gd.uid", "scenes/main.gd.uid")
+    if any(in_scope(path) for path in uid_out_of_scope):
+        failures.append("non-addon .uid paths must be out of scope")
+    if not in_scope("addons/gd-tools-test/gd_tools_test.gd.uid"):
+        failures.append("an addons/ .uid path must stay in scope")
+    if select(list(uid_out_of_scope), graph({}), {}) != ([], []):
+        failures.append("non-addon .uid paths must select no suites and no errors")
+    addon_suites, addon_errors = select(
+        ["addons/gd-tools-test/gd_tools_test.gd.uid"], graph({}), {}
+    )
+    if addon_suites != sorted(MISC_SUITES) or addon_errors:
+        failures.append(
+            f"an addons/ .uid path must map to MISC_SUITES: {addon_suites} {addon_errors}"
+        )
     heavy_graph = {
         "forward": {
             "tests/test_heavy.gd": {"scripts/data/pl_db.gd"},

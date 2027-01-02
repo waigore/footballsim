@@ -1,6 +1,6 @@
 # Agent guide — Footballsim
 
-Godot 4 football world sim for **desktop** (Windows, macOS, Linux) and **mobile** (Android, iOS). Prefer reuse. Player is god-like (not club manager); sim engines drive outcomes.
+Godot 4 football sim for **desktop** (Windows, macOS, Linux) and **mobile** (Android, iOS). Prefer reuse. Player is god-like (not club manager); sim engines drive outcomes.
 
 ## Always refer to
 
@@ -53,7 +53,7 @@ Root and `docs/` Markdown **≤ 500 words** (fenced code excluded). CI `docs-lin
 
 - Keep scenes focused; guard early; shallow nesting.
 - Do open/merge PRs with `gh`; wait for required checks — [`docs/pull-requests.md`](docs/pull-requests.md).
-- Don’t commit `.godot/`, export caches, or local overrides.
+- Don’t commit `.godot/`, non-addon `*.uid`, export caches, or local overrides.
 - Don’t add plugins without need; don’t hard-code resolutions or OS names.
 - Don’t bypass or force-merge required PR checks.
 - Don’t leave `tools/issueN_*` / `probe*` / `test_*` (`tools-hygiene`).
@@ -61,7 +61,7 @@ Root and `docs/` Markdown **≤ 500 words** (fenced code excluded). CI `docs-lin
 
 ## Project skills
 
-Do **not** create, edit, rename, or delete project skills unless the user **explicitly** asks. Scope: `.agents/skills/` (incl. README), facades (`.cursor/skills/`, `.opencode/skill/`, `.grok/skills/`), `docs/skills.md`. Side edits banned; CI `skills-isolation` fails code∩skills PRs.
+Do **not** create, edit, rename, or delete project skills unless **explicitly** asked. Scope: `.agents/skills/` (incl. README), facades (`.cursor/skills/`, `.opencode/skill/`, `.grok/skills/`), `docs/skills.md`. Side edits banned; CI `skills-isolation` fails code∩skills PRs.
 
 ## When unsure
 

@@ -859,36 +859,41 @@ def main() -> int:
     )
     _assert(support_only == [], "support_paths alone are a no-op")
 
-    from catalogue import companion_path
-
     _assert(
-        companion_path("scripts/ui/table_board.gd.uid") == "scripts/ui/table_board.gd",
-        "a Godot-written .uid must map as its script",
+        not is_ui_path("scripts/ui/table_board.gd.uid"),
+        "a .uid beside a mapped UI script must not be UI",
     )
     _assert(
-        companion_path("scripts/ui/table_board.gd") == "scripts/ui/table_board.gd",
-        "a script path must map as itself",
-    )
-    uid_report = screens_for_paths(
-        ["scripts/ui/report_board.gd.uid"], screens, shared, support
+        not is_ui_path("scripts/ui/no_such_board.gd.uid"),
+        "a .uid beside an unmapped UI script must not be UI",
     )
     _assert(
-        [s["id"] for s in uid_report] == ["match-report"],
-        f"a .uid companion must ride its screen: {[s['id'] for s in uid_report]}",
+        screens_for_paths(
+            ["scripts/ui/table_board.gd.uid"], screens, shared, support
+        )
+        == [],
+        "a .uid path must trigger no catalogue screens",
+    )
+    _assert(
+        screens_for_paths(
+            ["scripts/ui/report_board.gd.uid"], screens, shared, support
+        )
+        == [],
+        "a .uid beside a mapped UI script must trigger no catalogue screens",
     )
     _assert(
         unmapped_changed_paths(
             ["scripts/ui/report_board.gd.uid"], screens, shared, support
         )
         == [],
-        "a mapped script's .uid must not be an orphan change",
+        "a .uid path must not be an unmapped UI change",
     )
     _assert(
         unmapped_changed_paths(
             ["scripts/ui/no_such_board.gd.uid"], screens, shared, support
         )
-        == ["scripts/ui/no_such_board.gd.uid"],
-        "an unmapped script's .uid must still fail closed",
+        == [],
+        "a .uid beside an unmapped UI script must not be an unmapped UI change",
     )
 
     from check_screens import _parse_verdict
