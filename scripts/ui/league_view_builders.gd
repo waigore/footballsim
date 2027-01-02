@@ -70,9 +70,13 @@ static func hub(screen: Object) -> Dictionary:
 			var fx: Dictionary = item
 			var entry: Dictionary = (stories.get("entries", {}) as Dictionary).get(
 				str(fx.get("id", "")), {})
+			fx["storyline_cue"] = ""
+			fx["storyline_cue_compact"] = ""
 			if not entry.is_empty():
 				fx["storyline_tag"] = str(entry.get("tag", ""))
 				fx["storyline_hook"] = str(entry.get("hook", ""))
+				fx["storyline_cue"] = MatchStoryCopy.row_cue(entry, false)
+				fx["storyline_cue_compact"] = MatchStoryCopy.row_cue(entry, true)
 			var detail := save.detail_of(str(fx.get("competition_id", ""))) \
 				if save != null else "full"
 			var auto_full: bool = detail == "fast" and (int(fx.get("watched", 0)) == 1 \

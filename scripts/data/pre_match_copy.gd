@@ -71,6 +71,7 @@ const NEWS_TITLE_FRIENDLY := "FRIENDLY"
 const NEWS_TITLE_CUP := "CUP CLASH"
 const NEWS_TITLE_PRESSURE := "PRESSURE GAME"
 const NEWS_TITLE_STREAK := "FORM WATCH"
+const NEWS_TITLE_GIANT_KILLING := "GIANT-KILLING"
 
 
 static func derby(a: String, b: String) -> bool:
@@ -133,6 +134,11 @@ static func news(seed: int, home: Dictionary, away: Dictionary, ctx: Dictionary)
 		title = NEWS_TITLE_DERBY
 		line = "%s host %s at %s. Bragging rights are the whole prize in a friendly." % [
 			str(home.get("name", "")), str(away.get("name", "")), venue]
+	elif tag == "GIANT-KILLING":
+		title = NEWS_TITLE_GIANT_KILLING
+		var gk_raw: Variant = ctx.get("giant_killing", {})
+		var gk: Dictionary = gk_raw if gk_raw is Dictionary else {}
+		line = MatchStoryCopy.briefing_giant_killing(gk, venue, round, detail)
 	elif tag == "KNOCKOUT":
 		title = NEWS_TITLE_CUP
 		line = "%s welcome %s to %s" % [

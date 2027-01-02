@@ -29,16 +29,7 @@ static func hook(entry: Dictionary) -> String:
 		"DERBY":
 			return "Derby day · bragging rights and three points"
 		"GIANT-KILLING":
-			if facts.has("underdog_name"):
-				var underdog := str(facts.get("underdog_name", ""))
-				var giant := str(facts.get("giant_name", ""))
-				if str(facts.get("reason", "")) == "tier_gap":
-					return "Tier-%d underdogs %s take on tier-%d %s" % [
-						int(facts.get("underdog_tier", 0)), underdog,
-						int(facts.get("giant_tier", 0)), giant]
-				return "Underdog %s take on %s" % [underdog, giant]
-			return "Tier-%d hosts take on tier-%d opposition" % [
-				int(facts.get("home_tier", 0)), int(facts.get("away_tier", 0))]
+			return MatchStoryGrounded.hook_gk(entry)
 		"STREAK":
 			if str(facts.get("streak_kind", "")) != "":
 				return "%s on a %d-match %s run" % [
@@ -57,8 +48,7 @@ static func hook(entry: Dictionary) -> String:
 		"EXTRA TIME":
 			return "Extra time needed to separate them"
 		"UPSET":
-			return "%s stun %s" % [str(facts.get("underdog_name", winner)),
-				str(facts.get("giant_name", loser))]
+			return MatchStoryGrounded.hook_upset(entry)
 		"LATE WINNER":
 			return "%s winner seals it for %s" % [
 				_ordinal(int(facts.get("minute", 0))), winner]
@@ -73,6 +63,16 @@ static func hook(entry: Dictionary) -> String:
 		"STREAK SNAPPED":
 			return "%s unbeaten run ends" % loser
 	return ""
+
+
+static func row_cue(entry: Dictionary, compact := false) -> String:
+	return MatchStoryGrounded.row_cue(entry, compact)
+
+
+static func briefing_giant_killing(facts: Dictionary, venue: String,
+		competition_or_round: String, aggregate_line: String) -> String:
+	return MatchStoryGrounded.briefing(facts, venue, competition_or_round,
+		aggregate_line)
 
 
 static func story(entry: Dictionary) -> String:
@@ -98,10 +98,7 @@ static func story(entry: Dictionary) -> String:
 		"EXTRA TIME":
 			return _extra_time_story(hg, ag, home, away, winner, loser, score, pick)
 		"UPSET":
-			return _pick(pick, [
-				"%s upset %s %s." % [winner, loser, score],
-				"%s defied the odds to beat %s %s." % [winner, loser, score],
-			])
+			return MatchStoryGrounded.story_upset(entry, pick)
 		"LATE WINNER":
 			return _pick(pick, [
 				"%s struck in the %s minute to give %s a %s win over %s." % [

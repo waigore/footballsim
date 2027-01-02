@@ -12,6 +12,7 @@ const LONG_HOOK := "Derby day · four goals · penalties decided it"
 const LONG_TEXT := "A very long commentary sentence about the winning goal and the crowd"
 const LONG_RIGHT := "120+4' · PENS"
 const LONG_TAG := "KNOCKOUT TIE"
+const LONG_CUE := "Wolverhampton Wanderers · Tier 3 vs Tier 1"
 
 const CONTROL_EXCEPTIONS := {
 	"headline_card_club|label_border_crowded": {"count": 32, "issue": 3093},
@@ -294,6 +295,13 @@ func _mount_control_widgets(root: Control, vp: Vector2, touch: bool) -> Array:
 	story_pill.position = Vector2(MARGIN, MARGIN)
 	story_pill.show_tag(LONG_TAG)
 	out.append({"id": "story_pill", "node": story_pill})
+	var story_cue := StoryCue.new()
+	story_cue.name = "StoryCue"
+	root.add_child(story_cue)
+	story_cue.position = Vector2(MARGIN, MARGIN)
+	story_cue.show_fixture({"storyline_cue": LONG_CUE,
+		"storyline_cue_compact": LONG_CUE}, vp.x - 2.0 * MARGIN)
+	out.append({"id": "story_cue", "node": story_cue})
 	var pulse := PulseArcCard.new()
 	pulse.name = "PulseArcCard"
 	root.add_child(pulse)
@@ -386,6 +394,8 @@ func _fixture(id: String, played: bool) -> Dictionary:
 		fx["pen_home"] = 3
 		fx["pen_away"] = 4
 		fx["storyline_tag"] = LONG_TAG
+		fx["storyline_cue"] = LONG_CUE
+		fx["storyline_cue_compact"] = LONG_CUE
 		fx["events"] = [
 			{"minute": 90, "club_id": "ENG-WOL1", "player_name": LONG_PLAYER,
 				"assist_name": "Emmanuel Ogbonna", "kind": "goal"},

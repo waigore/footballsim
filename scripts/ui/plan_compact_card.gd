@@ -84,10 +84,14 @@ func show_result(fx: Dictionary, lead: float = 0.0, trail: float = 0.0,
 	_score.visible = true
 	var tag := str(fx.get("storyline_tag", ""))
 	_pill.visible = tag != ""
+	var sub_y := StoryCue.subline_y(line_h, line_h, true, bold, name_px)
+	var cue_x := float(home_place["x"])
+	var right := size.x - LeagueReportCompact.NAME_INSET
 	if _pill.visible:
 		_pill.show_tag(tag)
-		_pill.position = Vector2(float(home_place["x"]),
-			base + ChromeRhythm.descent(bold, name_px) + 8.0)
+		_pill.position = Vector2(cue_x, sub_y)
+		cue_x = _pill.position.x + _pill.size.x + StoryCue.GAP
+	StoryCue.show_on(self, fx, cue_x, sub_y, right)
 
 
 func _show_status(fx: Dictionary, base: float) -> void:

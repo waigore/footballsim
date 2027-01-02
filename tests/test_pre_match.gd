@@ -2507,6 +2507,45 @@ func test_the_briefing_model_returns_the_shared_narrative_and_positions() -> voi
 	assert_true((friendly.get("narrative", {}).get("subplots", []) as Array).is_empty(),
 		"a single match briefing carried subplots")
 
+func test_giant_killing_news_outranks_knockout_and_keeps_aggregate_once() -> void:
+	var facts := {"underdog_name": "Wrexham", "giant_name": "Arsenal",
+		"underdog_side": "home", "reason": "tier_gap", "gap": 2, "gap_basis": "tier",
+		"underdog_tier": 3, "giant_tier": 1}
+	var ctx := {"friendly": false, "knockout": true, "final": false, "stage": "R3",
+		"competition_id": "FAC", "giant_killing": facts,
+		"aggregate": {"has_aggregate": true, "home_goals": 2, "away_goals": 1,
+			"tie_home_name": "Wrexham", "tie_away_name": "Arsenal"},
+		"subplots": []}
+	MatchNarrativeLines.apply(ctx)
+	assert_eq(str(ctx["news_tag"]), "GIANT-KILLING",
+		"the giant-killing did not outrank generic knockout news")
+	assert_eq(str(ctx["news_detail"]), "Wrexham lead 2–1 on aggregate.",
+		"the giant-killing news lost the aggregate sentence")
+	var aggregate_subplots := 0
+	for raw in ctx["subplots"]:
+		if str((raw as Dictionary).get("category", "")) == "AGGREGATE":
+			aggregate_subplots += 1
+	assert_eq(aggregate_subplots, 0, "the aggregate repeated as a subplot")
+	for stage in ["SF", "F"]:
+		var blocked := ctx.duplicate(true)
+		blocked["stage"] = stage
+		blocked["final"] = stage == "F"
+		assert_eq(MatchNarrativeLines.news_tag(blocked), "KNOCKOUT",
+			"a %s tie kept giant-killing news" % stage)
+	var home := {"name": "Wrexham", "stadium": "Racecourse Ground"}
+	var away := {"name": "Arsenal", "stadium": "Emirates"}
+	var news := PreMatchCopy.news(5, home, away, {"friendly": false,
+		"storyline_tag": "GIANT-KILLING", "storyline_detail": str(ctx["news_detail"]),
+		"giant_killing": facts, "venue": "Racecourse Ground", "round": "FA Cup"})
+	assert_eq(str(news["title"]), "GIANT-KILLING", "the news title is not GIANT-KILLING")
+	assert_eq(str(news["line"]),
+		"Tier-3 Wrexham host Tier-1 Arsenal at Racecourse Ground — Arsenal sit 2 divisions higher. Wrexham lead 2–1 on aggregate.",
+		"the giant-killing news body drifted")
+	var view := PreMatchModel.build("ENG-MUN1", "ENG-MCI1", {}, null)
+	assert_true((view["narrative"] as Dictionary).has("giant_killing"),
+		"the briefing narrative did not carry the giant-killing facts")
+
+
 func test_the_narrator_falls_back_to_the_plain_renderer_for_friendlies() -> void:
 	var fields := {"team_name": "Manchester United"}
 	var plain := CommentaryRender.render("kickoff", 3, fields)
