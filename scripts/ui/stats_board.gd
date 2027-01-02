@@ -19,6 +19,11 @@ var _hubheads: Array = []
 var _hubrows: Array = []
 var _stableheads: Array = []
 var _stablerows: Array = []
+var _recordrows: Array = []
+var _streakrows: Array = []
+var _bestframes: Array = []
+var _bestcards: Array = []
+var _bestrows: Array = []
 var _cards: Array = []
 var _cardrows: Array = []
 var _statuses: Array = []
@@ -47,6 +52,7 @@ func _init() -> void:
 func settle(items: Array) -> void:
 	var counts := {"chips": 0, "doors": 0, "captions": 0, "notes": 0, "days": 0,
 		"leaders": 0, "hubheads": 0, "hubrows": 0, "stableheads": 0, "stablerows": 0,
+		"recordrows": 0, "streakrows": 0, "bestframes": 0, "bestcards": 0, "bestrows": 0,
 		"cards": 0, "cardrows": 0, "statuses": 0}
 	var fielded := false
 	for raw in items:
@@ -64,6 +70,11 @@ func settle(items: Array) -> void:
 	_hide_dicts(_hubrows, int(counts["hubrows"]), "root")
 	_hide_dicts(_stableheads, int(counts["stableheads"]), "root")
 	_hide_dicts(_stablerows, int(counts["stablerows"]), "root")
+	_hide_dicts(_recordrows, int(counts["recordrows"]), "root")
+	_hide_dicts(_streakrows, int(counts["streakrows"]), "root")
+	_hide_dicts(_bestframes, int(counts["bestframes"]), "panel")
+	_hide_dicts(_bestcards, int(counts["bestcards"]), "panel")
+	_hide_dicts(_bestrows, int(counts["bestrows"]), "root")
 	_hide_dicts(_cards, int(counts["cards"]), "panel")
 	_hide_dicts(_cardrows, int(counts["cardrows"]), "root")
 
@@ -143,6 +154,38 @@ func _settle_pool(kind: String, item: Dictionary, rect: Rect2, counts: Dictionar
 		"statstablerow":
 			StatsTableRows.row_at(_stable_row(int(counts["stablerows"])), rect, item)
 			_bump(counts, "stablerows")
+		"recordrow":
+			var record_node := _pooled(_recordrows, int(counts["recordrows"]),
+				func(index: int) -> Dictionary:
+					return StatsRecordRows.make_record(self, index))
+			StatsRecordRows.record_at(record_node, rect, item)
+			_bump(counts, "recordrows")
+		"streakrow":
+			var streak_node := _pooled(_streakrows, int(counts["streakrows"]),
+				func(index: int) -> Dictionary:
+					return StatsRecordRows.make_streak(self, index))
+			StatsRecordRows.streak_at(streak_node, rect, item)
+			_bump(counts, "streakrows")
+		"bestxiframe":
+			var frame := _pooled(_bestframes, int(counts["bestframes"]),
+				func(index: int) -> Dictionary:
+					return StatsBestXiRows.make_frame(self, index))
+			StatsBestXiRows.frame_at(frame, rect)
+			_bump(counts, "bestframes")
+		"bestxicard":
+			var card := _pooled(_bestcards, int(counts["bestcards"]),
+				func(index: int) -> Dictionary:
+					return StatsBestXiRows.make_card(self, index))
+			StatsBestXiRows.card_at(card, rect, item)
+			_bump(counts, "bestcards")
+		"bestxirow":
+			var line := _pooled(_bestrows, int(counts["bestrows"]),
+				func(index: int) -> Dictionary:
+					return StatsBestXiRows.make_row(self, index))
+			StatsBestXiRows.row_at(line, rect, item)
+			_bump(counts, "bestrows")
+
+
 func _bump(counts: Dictionary, key: String) -> void:
 	counts[key] = int(counts[key]) + 1
 
