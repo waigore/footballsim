@@ -248,3 +248,67 @@ static func label_ink_rect(lbl: Label) -> Dictionary:
 		return {"ok": true, "rect": Rect2(Vector2(x0, y0), Vector2(tw, font_h)),
 			"font_h": font_h, "font_w": font_w}
 	return {"ok": true, "rect": r, "font_h": r.size.y, "font_w": r.size.x}
+
+
+static func root_span(root_control: Control) -> Rect2:
+	var root_rect := root_control.get_global_rect()
+	if root_rect.size.x <= 0.5 or root_rect.size.y <= 0.5:
+		root_rect = Rect2(root_rect.position, root_control.size)
+	var scale: Variant = root_control.get("ui_scale")
+	if (scale is float or scale is int) and float(scale) > 0.0:
+		return Rect2(root_rect.position, root_rect.size / float(scale))
+	return root_rect
+
+
+static func active_scrim_layers(root_control: Control) -> Array:
+	var out: Array = []
+	if root_control == null:
+		return out
+	var span := root_span(root_control)
+	var span_area := span.get_area()
+	if span_area <= 0.0:
+		return out
+	for raw in visible_controls(root_control):
+		if not (raw is ColorRect):
+			continue
+		if str(raw.name) != "Scrim":
+			continue
+		var sc := raw as ColorRect
+		var alpha := effective_alpha(sc) * sc.color.a
+		if alpha <= ALPHA_FLOOR:
+			continue
+		var inter := sc.get_global_rect().intersection(span)
+		if inter.get_area() < span_area * 0.8:
+			continue
+		var layer: Node = sc
+		while layer.get_parent() != null and layer.get_parent() != root_control:
+			layer = layer.get_parent()
+		if layer != root_control and not out.has(layer):
+			out.append(layer)
+	return out
+
+
+static func in_layer(node: Node, layers: Array) -> bool:
+	for raw in layers:
+		if not (raw is Node):
+			continue
+		var layer := raw as Node
+		if layer == node or layer.is_ancestor_of(node):
+			return true
+	return false
+
+
+static func scrim_separates(a: Variant, b: Variant, layers: Array) -> bool:
+	if layers.is_empty() or not (a is Node) or not (b is Node):
+		return false
+	var na := a as Node
+	var nb := b as Node
+	for raw in layers:
+		if not (raw is Node):
+			continue
+		var layer := raw as Node
+		var ina: bool = layer.is_ancestor_of(na) or layer == na
+		var inb: bool = layer.is_ancestor_of(nb) or layer == nb
+		if ina != inb:
+			return true
+	return false

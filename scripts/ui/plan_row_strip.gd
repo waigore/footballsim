@@ -102,11 +102,13 @@ func settle(items: Array) -> void:
 func _note_at(label: Label, rect: Rect2, kind: String, text: String) -> void:
 	label.visible = true
 	var px := 11 if kind == "hint" else 12
-	label.add_theme_font_override("font", UiTheme.bold() if kind == "hint" else UiTheme.medium())
+	var font: Font = UiTheme.bold() if kind == "hint" else UiTheme.medium()
+	label.add_theme_font_override("font", font)
 	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(px))
 	label.add_theme_color_override("font_color",
 		UiTheme.color(&"dim") if kind == "hint" else UiTheme.color(&"soft"))
-	WikiText.fill(label, text, Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
+	var baseline: float = rect.position.y + maxf(14.0, ChromeRhythm.ascent(font, px))
+	WikiText.fill(label, text, Vector2(rect.position.x, baseline), rect.size.x)
 	label.size = rect.size
 
 
