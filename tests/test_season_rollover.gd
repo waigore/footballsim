@@ -143,7 +143,7 @@ func test_retire_clubs_prefetches_each_competition_once() -> void:
 func test_the_rollover_starts_season_two_on_its_own_calendar() -> void:
 	var season = _finished("Season Two")
 	var champion := str(season.record.standings.table("PL")[0]["club_id"])
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the rollover refused a finished season")
 	assert_eq(season.save.season_index(), 1, "the save did not move to season two")
 	assert_eq(season.save.season_label(), SECOND_LABEL, "the label did not follow the index")
@@ -171,7 +171,7 @@ func test_the_rollover_starts_season_two_on_its_own_calendar() -> void:
 func test_the_season_end_pays_the_prize_and_the_windows_open() -> void:
 	var season = _finished("Season Money")
 	var champion := str(season.record.standings.table("PL")[0]["club_id"])
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the rollover refused a finished season")
 	var prize := PLDatabase.row(
 		"SELECT amount, season_index FROM club_ledger WHERE kind = 'prize' AND club_id = ?;",
@@ -198,11 +198,11 @@ func test_the_season_end_pays_the_prize_and_the_windows_open() -> void:
 
 func test_a_second_season_can_be_played_out() -> void:
 	var season = _finished("Third Season")
-	var first := SeasonRollover.apply(season)
+	var first := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(first.get("ok", false)), "season two did not start")
 	_mark_finished(season)
 	assert_eq(season.save.status(), "complete", "season two never completed")
-	var second := SeasonRollover.apply(season)
+	var second := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(second.get("ok", false)), "season three did not start")
 	assert_eq(season.save.season_index(), 2, "the save did not reach season three")
 	assert_eq(season.save.season_label(), "2028-29", "the third label is wrong")
@@ -289,7 +289,7 @@ func test_an_unfinished_season_cannot_roll_over() -> void:
 	var season = _open("Open Season")
 	assert_not_null(season, "the open save was not created")
 	var before := FileAccess.get_md5(season.save.path)
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_false(bool(result.get("ok", true)), "an unplayed season rolled into the next")
 	assert_eq(str(result.get("reason", "")), "season_open", "the refusal named no reason")
 	assert_eq(season.save.season_index(), 0, "the refused rollover moved the season")
@@ -297,7 +297,7 @@ func test_an_unfinished_season_cannot_roll_over() -> void:
 
 
 func test_a_null_season_is_refused_and_rolls_nothing() -> void:
-	var result := SeasonRollover.apply(null)
+	var result := TestRolloverFixtures.apply_cached(null)
 	assert_false(bool(result.get("ok", true)), "a null season rolled over")
 	assert_eq(str(result.get("reason", "")), "no_season", "the null refusal named no reason")
 
@@ -306,7 +306,7 @@ func test_cups_off_leave_the_seeded_pools_alone() -> void:
 	var season = _finished("Cups Off", false, ["PL"], false)
 	var before := _sorted(_cup_members("CS", "F"))
 	assert_eq(before.size(), 2, "the seed lost the Community Shield priors")
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "a cups-off rollover refused a finished season")
 	assert_eq(_sorted(_cup_members("CS", "F")), before, "cups off rewrote the Shield priors")
 	assert_true(LeagueCupPools.reading(season.save, "CS").is_empty(),

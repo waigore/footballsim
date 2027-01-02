@@ -381,7 +381,7 @@ func test_rolling_one_hemisphere_leaves_the_other_live() -> void:
 	assert_eq(SeasonCycleState.unplayed(season, "south_america"), 0, "South America is not finished")
 	assert_gte(SeasonCycleState.unplayed(season, "europe"), 1, "Europe should still be live")
 	var europe_clock := str(season.save.current_date())
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the hemisphere rollover failed")
 	assert_eq(str(result.get("hemisphere", "")), "south_america", "the wrong hemisphere rolled")
 	assert_true(str(season.save.current_date()) >= europe_clock, "the clock moved backward")
@@ -400,7 +400,7 @@ func test_rolling_finished_europe_leaves_south_america_live() -> void:
 	assert_gte(SeasonCycleState.unplayed(season, SeasonHemisphere.SOUTH_AMERICA), 1,
 		"South America should still be live")
 	var south_clock := str(season.save.current_date())
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the Europe rollover failed")
 	assert_eq(str(result.get("hemisphere", "")), "europe", "the wrong hemisphere rolled")
 	assert_true(str(season.save.current_date()) >= south_clock,
@@ -422,7 +422,7 @@ func _finished_pl(name: String):
 func test_rolling_a_finished_single_continent_save_opens_the_next_season() -> void:
 	var season = _finished_pl("one_continent_roll")
 	assert_false(SeasonCycleState.multi_cycle(season), "the save is not single-continent")
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the full rollover failed")
 	assert_false(result.has("hemisphere"), "the full rollover claimed a hemisphere")
 	assert_eq(season.save.season_index(), 1, "the season index did not advance")

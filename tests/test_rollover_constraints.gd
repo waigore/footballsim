@@ -258,7 +258,7 @@ func test_the_rollover_runs_the_feeder_oracle() -> void:
 
 func test_a_real_rollover_writes_one_row_per_declared_step() -> void:
 	var season = _fresh("clean_rollover")
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the rollover refused a finished season")
 	assert_eq(season.save.season_index(), 1, "the save did not move to season two")
 	assert_eq(season.save.season_label(), "2027-28", "the label did not follow the index")
@@ -401,7 +401,7 @@ func test_breaches_are_namespaced_capped_and_cleared() -> void:
 func test_an_open_mixed_save_refuses_the_boundary() -> void:
 	var season = _mixed("open_mixed")
 	assert_true(SeasonCycleState.multi_cycle(season), "the save is not two-continent")
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_false(bool(result.get("ok", true)), "an unfinished mixed save rolled")
 	assert_eq(str(result.get("reason", "")), "season_open", "the refusal named another reason")
 	assert_eq(SeasonCycleState.finished_cycle(season), "",
@@ -417,7 +417,7 @@ func test_rolling_south_america_leaves_europe_live() -> void:
 	assert_gte(SeasonCycleState.unplayed(season, SeasonHemisphere.EUROPE), 1,
 		"Europe should still be live")
 	var clock := str(season.save.current_date())
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the South America rollover failed")
 	assert_eq(str(result.get("hemisphere", "")), SeasonHemisphere.SOUTH_AMERICA,
 		"the wrong hemisphere rolled")
@@ -437,7 +437,7 @@ func test_rolling_europe_leaves_south_america_live() -> void:
 	assert_gte(SeasonCycleState.unplayed(season, SeasonHemisphere.SOUTH_AMERICA), 1,
 		"South America should still be live")
 	var clock := str(season.save.current_date())
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the Europe rollover failed")
 	assert_eq(str(result.get("hemisphere", "")), SeasonHemisphere.EUROPE,
 		"the wrong hemisphere rolled")

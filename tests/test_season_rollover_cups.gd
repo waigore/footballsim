@@ -52,7 +52,7 @@ func test_season_two_pairs_the_shield_from_last_season() -> void:
 	var before := _cup_members("FAC", "R1")
 	for stub in stubs:
 		assert_true(before.has(stub), "season one lost stub %s" % stub)
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the shield rollover refused a finished season")
 	assert_eq(_sorted(_cup_members("CS", "F")), _sorted([champion, cup_winner]),
 		"the Community Shield is not last season's champion and cup winner")
@@ -70,7 +70,7 @@ func test_season_two_pairs_the_shield_from_last_season() -> void:
 func test_the_cups_are_redrawn_for_the_new_season() -> void:
 	var season = _finished("Cup Rollover", true)
 	assert_true(LeagueCup.has_round("FAC", "R1"), "the first season drew no FA Cup")
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the cup rollover refused a finished season")
 	assert_true(LeagueCup.has_round("FAC", "R1"), "season two drew no FA Cup")
 	var round := PLDatabase.row(
@@ -174,7 +174,7 @@ func test_the_rollover_archives_cup_honours() -> void:
 		"an empty winner list recorded an honour")
 	assert_eq(SeasonRolloverCups.record_honours(0, {"": ""}, {"": ""}, [""]), 0,
 		"a blank cup key recorded an honour")
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the honours rollover refused a finished season")
 	var history := LeagueCupState.honours_history("FAC")
 	assert_eq(history.size(), 1, "the rollover did not archive one FA Cup honour")

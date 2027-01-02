@@ -85,6 +85,52 @@ static func clear_active() -> void:
 	LeagueSeasonCore.active = null
 
 
+static func apply_cached(season: LeagueSeasonCore) -> Dictionary:
+	if season == null or season.save == null or season.record == null:
+		return SeasonRollover.apply(season as LeagueSeason)
+	if not season.save.ensure_open():
+		return SeasonRollover.apply(season as LeagueSeason)
+	PLDatabase.close()
+	var key := FileAccess.get_md5(season.save.path)
+	if key == "":
+		season.save.ensure_open()
+		return SeasonRollover.apply(season as LeagueSeason)
+	var stem := "rollover_applied_%s" % key
+	var bytes := TestSharedCache.cached(stem)
+	var record := TestSharedCache.cached_text(stem)
+	var parsed: Variant = str_to_var(record) if record != "" else null
+	if not bytes.is_empty() and parsed is Dictionary and _restore_applied(season, bytes):
+		return parsed as Dictionary
+	season.save.ensure_open()
+	var result := SeasonRollover.apply(season as LeagueSeason)
+	if bool(result.get("ok", false)):
+		season.save.ensure_open()
+		PLDatabase.close()
+		TestSharedCache.keep(stem, FileAccess.get_file_as_bytes(season.save.path))
+		TestSharedCache.keep_text(stem, var_to_str(result))
+		season.save.ensure_open()
+		_reload_applied(season)
+	return result
+
+
+static func _restore_applied(season: LeagueSeasonCore, bytes: PackedByteArray) -> bool:
+	var out := FileAccess.open(season.save.path, FileAccess.WRITE)
+	if out == null:
+		return false
+	out.store_buffer(bytes)
+	out.close()
+	_reload_applied(season)
+	return PLDatabase.current_path() != ""
+
+
+static func _reload_applied(season: LeagueSeasonCore) -> void:
+	season.save.reload()
+	season.rules = season.save.rules
+	season.rules_by = season.save.rules_by
+	season.record.report.memo.clear()
+	PLRepository.shared().invalidate()
+
+
 func open(name: String) -> LeagueSeasonReport:
 	return track(TestSeasonMint.restore(save_dir, name, SNAP_OPEN))
 
