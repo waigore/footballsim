@@ -57,10 +57,18 @@ static func style(label: Label, px: Variant, bold: bool, ink: Color) -> void:
 	label.add_theme_color_override("font_color", ink)
 
 
+static func line_box(label: Label) -> float:
+	var px: int = label.get_theme_font_size("font_size")
+	var font: Font = label.get_theme_font("font")
+	if font == null:
+		return float(px) * 1.4
+	return maxf(font.get_height(px), font.get_ascent(px) + font.get_descent(px))
+
+
 static func place(label: Label, baseline: Vector2, room: float = 2000.0) -> void:
 	var px: int = label.get_theme_font_size("font_size")
 	label.position = Vector2(baseline.x, baseline.y - ascent(label, px))
-	label.size = Vector2(maxf(room, 0.0), float(px) * 1.4)
+	label.size = Vector2(maxf(room, 0.0), line_box(label))
 
 
 static func fill(label: Label, text: String, baseline: Vector2, room: float) -> void:
@@ -74,7 +82,7 @@ static func right(label: Label, text: String, right_x: float, baseline_y: float)
 	var font: Font = label.get_theme_font("font")
 	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x if font != null else 0.0
 	label.position = Vector2(right_x - w, baseline_y - ascent(label, px))
-	label.size = Vector2(maxf(w, 0.0), float(px) * 1.4)
+	label.size = Vector2(maxf(w, 0.0), line_box(label))
 
 
 static func center(label: Label, text: String, cx: float, baseline_y: float) -> void:

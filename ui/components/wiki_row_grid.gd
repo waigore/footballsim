@@ -12,10 +12,9 @@ static func paint(parent: Control, row: Dictionary, palette: Dictionary) -> void
 		if bool(palette.get("themed", false)) else WikiChrome.GOLD
 	var card_w: float = cell_w
 	var card_h: float = parent.size.y
-	var header_base: float = WikiBodyLayout.GRID_CARD_PAD + 14.0
-	var rule_y: float = WikiBodyLayout.GRID_CARD_PAD + WikiBodyLayout.GRID_HEAD
-	var rows_top: float = WikiBodyLayout.GRID_CARD_PAD + WikiBodyLayout.GRID_HEAD \
-		+ WikiBodyLayout.GRID_CARD_RULE + WikiBodyLayout.GRID_CARD_GAP
+	var header_base: float = WikiBodyLayout.grid_head_baseline()
+	var rule_y: float = WikiBodyLayout.GRID_CARD_PAD + WikiBodyLayout.grid_head_h()
+	var rows_top: float = WikiBodyLayout.grid_rows_top()
 	for i in range(groups.size()):
 		var group: Dictionary = groups[i]
 		var x: float = ResponsiveGrid.cell_x(i, cols, cell_w, gutter, 0.0)
@@ -32,7 +31,7 @@ static func paint(parent: Control, row: Dictionary, palette: Dictionary) -> void
 		for j in range(cells.size()):
 			var cell: Array = cells[j]
 			var y: float = rows_top + row_h * float(j)
-			var baseline: float = y + row_h * 0.66
+			var baseline: float = y + WikiBodyLayout.grid_cell_baseline(row_h)
 			if j % 2 == 1:
 				WikiText.block(parent, "Stripe%d_%d" % [i, j], Color(1, 1, 1, 0.022),
 					Vector2(x + 1.0, y), Vector2(maxf(card_w - 2.0, 1.0), row_h))

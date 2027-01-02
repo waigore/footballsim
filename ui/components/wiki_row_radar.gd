@@ -144,6 +144,8 @@ static func _legend(parent: Control, row: Dictionary, palette: Dictionary) -> vo
 	var x := 0.0
 	var y := 4.0
 	var swatch := 10.0
+	var line: float = WikiChartLayout.legend_line()
+	var ascent: float = ChromeRhythm.ascent(UiTheme.medium(), &"caption")
 	for raw in row.get("legend", []):
 		var item: Dictionary = raw
 		var id := str(item.get("id", ""))
@@ -151,9 +153,9 @@ static func _legend(parent: Control, row: Dictionary, palette: Dictionary) -> vo
 		var w: float = WikiText.width(UiTheme.bold(), label, &"caption")
 		if x > 0.0 and x + swatch + 4.0 + w > parent.size.x:
 			x = 0.0
-			y += 16.0
+			y += line
 		WikiText.block(parent, "Swatch" + id, _ink(id, palette), Vector2(x, y + 2.0),
 			Vector2(swatch, swatch))
 		WikiRowPaint.text(parent, "Legend" + id, &"caption", true, UiTheme.color(&"text"),
-			label, Vector2(x + swatch + 4.0, y + 11.0), w + 4.0)
+			label, Vector2(x + swatch + 4.0, y + ascent), w + 4.0)
 		x += swatch + 4.0 + w + 12.0

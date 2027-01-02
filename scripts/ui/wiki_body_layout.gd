@@ -42,6 +42,28 @@ const FACT_LABEL_SHARE := 0.32
 const FACT_BOTTOM := 4.0
 
 
+static func grid_head_h() -> float:
+	return ChromeRhythm.pitch(GRID_HEAD, UiTheme.bold(), &"caption")
+
+
+static func grid_row_height(compact: bool, touch: bool) -> float:
+	var base: float = TAP_ROW_H if touch else (GRID_COMPACT_ROW if compact else GRID_ROW)
+	return ChromeRhythm.pitch(base, UiTheme.medium(), &"body")
+
+
+static func grid_rows_top() -> float:
+	return GRID_CARD_PAD + grid_head_h() + GRID_CARD_RULE + GRID_CARD_GAP
+
+
+static func grid_head_baseline() -> float:
+	return GRID_CARD_PAD + ChromeRhythm.row_baseline(grid_head_h(), UiTheme.bold(),
+		&"caption")
+
+
+static func grid_cell_baseline(row_h: float) -> float:
+	return ChromeRhythm.row_baseline(row_h, UiTheme.medium(), &"body")
+
+
 static func build(blocks: Array, width: float, compact: bool = false,
 		touch: bool = false, open_slot: String = "",
 		open_stat: String = "") -> Dictionary:
@@ -52,6 +74,7 @@ static func build(blocks: Array, width: float, compact: bool = false,
 	var row_h := 24.0 if compact else 22.0
 	if touch:
 		row_h = TAP_ROW_H
+	row_h = WikiTableLayout.row_height(row_h)
 	var index := 0
 	while index < blocks.size():
 		var block: Dictionary = blocks[index]

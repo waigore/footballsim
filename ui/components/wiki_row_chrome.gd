@@ -27,9 +27,8 @@ static func paint(parent: Control, kind: String, row: Dictionary, hovered: bool,
 
 
 static func _section(parent: Control, row: Dictionary, palette: Dictionary) -> void:
-	var h: float = WikiBodyLayout.SECTION_COMPACT_H \
-		if parent.size.y <= WikiBodyLayout.SECTION_COMPACT_H \
-		else parent.size.y
+	var h: float = parent.size.y
+	var heading_role: StringName = StringName(row.get("heading_role", &"section"))
 	var themed := bool(palette.get("themed", false))
 	var tick: Color = palette.get("ink", UiTheme.color(&"gold")) if themed \
 		else UiTheme.color(&"gold")
@@ -38,9 +37,8 @@ static func _section(parent: Control, row: Dictionary, palette: Dictionary) -> v
 	WikiText.block(parent, "Accent", tick,
 		Vector2(0.0, h * 0.4), Vector2(3.0, 12.0))
 	var room: float = float(row.get("label_room", parent.size.x - 12.0))
-	var baseline: float = h * 0.74 if h <= WikiBodyLayout.SECTION_H else h * 0.5 + 7.2
+	var baseline: float = ChromeRhythm.row_baseline(h, UiTheme.bold(), heading_role)
 	if room > 0.0:
-		var heading_role: StringName = StringName(row.get("heading_role", &"section"))
 		var shown := WikiChrome.fit(UiTheme.bold(), str(row["text"]), heading_role, room)
 		WikiRowPaint.text(parent, "Label", heading_role, true, UiTheme.color(&"dim"),
 			shown, Vector2(12.0, baseline), room)
@@ -74,9 +72,10 @@ static func _note(parent: Control, row: Dictionary) -> void:
 static func _facts(parent: Control, row: Dictionary) -> void:
 	var label := str(row.get("label", ""))
 	var value := str(row.get("value", ""))
+	var label_line := WikiKvLayout.fact_label_line()
 	if bool(row.get("stack", false)):
 		var label_lines := WikiWrap.lines(UiTheme.bold(), label, &"caption", parent.size.x)
-		var label_h := float(label_lines) * WikiBodyLayout.FACT_LABEL_H
+		var label_h := float(label_lines) * label_line
 		WikiText.wrapped(parent, "Label", &"caption", true, UiTheme.color(&"dim"),
 			label, Vector2.ZERO, Vector2(parent.size.x, label_h))
 		WikiText.wrapped(parent, "Value", &"meta", true, UiTheme.color(&"text"), value,
@@ -106,7 +105,8 @@ static func _chip(parent: Control, row: Dictionary, hovered: bool,
 	var shown := WikiChrome.fit(UiTheme.bold(), str(row["text"]), &"body",
 		parent.size.x - 22.0 - lead)
 	WikiRowPaint.text(parent, "Label", &"body", true, ink, shown,
-		Vector2(14.0 + lead, 19.0), parent.size.x - 22.0 - lead)
+		Vector2(14.0 + lead, WikiBlockLayout.chip_baseline(parent.size.y)),
+		parent.size.x - 22.0 - lead)
 
 
 static func _door(parent: Control, row: Dictionary, hovered: bool,
