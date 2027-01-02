@@ -127,8 +127,11 @@ func _delete_at(parent: Node, index: int, rect: Rect2, _item: Dictionary) -> voi
 	var x := panel.get_node("Text") as Label
 	UiTypography.apply(x, FIELD_SIZE)
 	WikiText.fill_color(x, UiTheme.color(&"text"))
-	WikiText.center(x, "X", rect.size.x * 0.5,
-		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), FIELD_SIZE))
+	var glyph_w: float = WikiText.width(UiTheme.bold(), "X", FIELD_SIZE)
+	WikiText.fill(x, "X",
+		Vector2(rect.size.x * 0.5 - glyph_w * 0.5,
+			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), FIELD_SIZE)),
+		minf(glyph_w + 2.0, rect.size.x))
 	x.visible = true
 
 
