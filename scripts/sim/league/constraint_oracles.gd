@@ -60,7 +60,7 @@ static func _scan(domain: String, ctx: Dictionary, commit: String = "") -> Dicti
 		"availability":
 			var script: Script = load("res://scripts/sim/league/availability_constraints.gd")
 			if commit == "rollover":
-				return script.after_boundary()
+				return script.after_boundary(ctx.get("competitions", []))
 			return script.after_move()
 		"jobs":
 			var script: Script = load("res://scripts/sim/jobs/jobs_constraints.gd")

@@ -199,8 +199,14 @@ func _advance_clock() -> void:
 
 
 func _seal() -> void:
+	var scope: Array = []
 	if _scoped():
 		season.save.put_meta(SeasonHemisphere.trace_key(hemisphere), JSON.stringify(trace))
+		scope = competitions.duplicate()
+		for cid in SeasonHemisphere.cups(season, hemisphere):
+			if not scope.has(str(cid)):
+				scope.append(str(cid))
+		SeasonArchive.settle_bans()
 	season.save.put_meta(ConstraintOracles.TRACE_KEY, JSON.stringify(trace))
 	ConstraintOracles.after("rollover", {
 		"played_index": played_index, "index": index,
@@ -208,6 +214,7 @@ func _seal() -> void:
 		"expected_label": _expected_label(),
 		"before_date": from_date, "after_date": clock,
 		"others_before": others_before, "others_after": _other_cycles(),
+		"competitions": scope,
 		"trace": trace,
 		"detail_switch": outcome.get("detail_switch", {}),
 		"uefa_access": UefaAccessConstraints.context(season.save, played_index),

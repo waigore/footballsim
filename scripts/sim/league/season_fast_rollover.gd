@@ -106,6 +106,7 @@ static func _apply_steps(season: LeagueSeason, hemisphere: String, comps: Array,
 	outcome["fixtures"] = _install_fixtures(season, comps, index)
 	_start_states(season)
 	_upgrade_friendlies(season, hemisphere, switched)
+	SeasonArchive.settle_bans()
 	trace.append("fixtures")
 	return trace
 
@@ -154,8 +155,11 @@ static func _clear_live(season: LeagueSeason, hemisphere: String, comps: Array) 
 	if not binds.is_empty():
 		PLDatabase.transaction("BEGIN TRANSACTION;")
 		SeasonArchive.clear_match_events(cleared_ids)
-		for table in ["league_fixture", "league_table", "league_player_stat", "cup_tie",
-				"cup_round"]:
+		PLDatabase.update_many(
+			"DELETE FROM job_fixture_stat WHERE fixture_id IN (SELECT id FROM league_fixture "
+			+ "WHERE competition_id = ?);", binds)
+		for table in ["league_fixture", "league_table", "league_player_stat",
+				"league_discipline", "cup_tie", "cup_round"]:
 			PLDatabase.update_many("DELETE FROM %s WHERE competition_id = ?;" % table, binds)
 		PLDatabase.transaction("COMMIT;")
 	var cleared := 0
