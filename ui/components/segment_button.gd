@@ -16,6 +16,8 @@ func _init() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	focus_mode = Control.FOCUS_NONE
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip_text = true
+	text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	theme = UiTheme.theme()
 
 
@@ -41,6 +43,12 @@ func _paint() -> void:
 	var edge: float = 0.45 if chosen else (0.16 if hover else 0.07)
 	box.border_color = Color(gold.r, gold.g, gold.b, edge)
 	box.set_border_width_all(1)
+	box.content_margin_left = ChromeRhythm.INSET_X
+	box.content_margin_right = ChromeRhythm.INSET_X
+	box.content_margin_top = ChromeRhythm.INSET_Y
+	box.content_margin_bottom = ChromeRhythm.INSET_Y
+	custom_minimum_size = Vector2(0.0, ChromeRhythm.pitch(HEIGHT,
+		UiTypography.font(ROLE), ROLE, ChromeRhythm.INSET_Y * 2.0))
 	add_theme_stylebox_override("normal", box)
 	add_theme_stylebox_override("hover", box)
 	add_theme_stylebox_override("pressed", box)

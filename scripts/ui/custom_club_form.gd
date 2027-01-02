@@ -87,8 +87,20 @@ func row_height(row: Dictionary, wide: float) -> float:
 	return layout.row_height(row, wide)
 
 
-static func per_line_segments(wide: float) -> int:
-	return CustomClubFormLayout.per_line_segments(wide)
+static func row_h() -> float:
+	return CustomClubFormLayout.row_h()
+
+
+static func caption_h() -> float:
+	return CustomClubFormLayout.caption_h()
+
+
+static func end_h() -> float:
+	return CustomClubFormLayout.end_h()
+
+
+static func per_line_segments(wide: float, options: Array = []) -> int:
+	return CustomClubFormLayout.per_line_segments(wide, options)
 
 
 func settle() -> void:

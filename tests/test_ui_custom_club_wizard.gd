@@ -1585,18 +1585,26 @@ func test_the_classic_editor_layout_ignores_display_density() -> void:
 
 
 func _note_need(text: String, width: float) -> float:
-	var font := UiTheme.body()
+	return _wrap_need(text, width, &"meta")
+
+
+func _wrap_need(text: String, width: float, role: StringName) -> float:
+	var font := UiTypography.font(role)
 	if font == null:
 		font = ThemeDB.fallback_font
-	var measured := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, 12,
-		-1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND)
-	var line_h := maxf(font.get_height(12), 1.0)
+	var px := UiTypography.size(role)
+	var measured := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, px,
+		-1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
+	var line_h := maxf(font.get_height(px), 1.0)
 	var lines := maxf(1.0, roundf(measured.y / line_h))
 	var spacing := 3.0
 	var loaded := UiTheme.theme()
-	if loaded != null and loaded.has_constant(&"line_spacing", &"Label"):
+	var type_name := StringName(UiTypography.TYPE_OF.get(role, &"Label"))
+	if loaded != null and loaded.has_constant(&"line_spacing", type_name):
+		spacing = float(loaded.get_constant(&"line_spacing", type_name))
+	elif loaded != null and loaded.has_constant(&"line_spacing", &"Label"):
 		spacing = float(loaded.get_constant(&"line_spacing", &"Label"))
-	return measured.y + (lines - 1.0) * spacing
+	return ceilf(measured.y + (lines - 1.0) * spacing)
 
 
 func test_manager_copy_tables_cover_every_lever_and_personality_control() -> void:
@@ -1798,7 +1806,8 @@ func test_manager_step_shows_copy_ends_lever_guide_and_highlight() -> void:
 					assert_almost_eq(node.size.x, bar.size.x, 0.5, "end span off bar")
 					assert_gte(node.position.y, bar.position.y + bar.size.y - 0.5,
 						"end label not under the bar")
-					assert_almost_eq(node.size.y, 18.0, 0.5, "end strip height")
+					assert_almost_eq(node.size.y, CustomClubForm.end_h(), 0.5,
+						"end strip height")
 		for i in range(form._holders.size() - 1):
 			var first := form._holders[i] as Control
 			var second := form._holders[i + 1] as Control
@@ -2053,40 +2062,44 @@ func test_style_step_shows_tags_notes_ends_and_fits_layouts() -> void:
 			assert_eq(value_label.text_overrun_behavior, TextServer.OVERRUN_NO_TRIMMING,
 				"style tag trims")
 			assert_false(value_label.clip_text, "style tag clips")
-			var want_h: float = CustomClubForm.CAPTION_H + CustomClubForm.ROW_H \
-				+ CustomClubFormRows.END_H if form.narrow() else CustomClubForm.ROW_H \
-				+ CustomClubFormRows.END_H
+			var base_h: float = CustomClubForm.row_h()
+			var band_h: float = CustomClubForm.caption_h()
+			var foot_h: float = CustomClubForm.end_h()
+			var tag_w: float = maxf(CustomClubForm.TAG_W,
+				ChromeRhythm.width(UiTypography.font(&"body"), value_label.text, &"body") + 2.0)
+			var usable: float = holder.size.x
+			var want_h: float = band_h + base_h + foot_h if form.narrow() else base_h + foot_h
 			assert_almost_eq(holder.size.y, want_h, 0.5,
 				"style slider row height at %s" % item[0])
-			assert_almost_eq(value_label.position.x, form.size.x - CustomClubForm.TAG_W,
+			assert_almost_eq(value_label.position.x, usable - tag_w,
 				0.5, "style tag x at %s" % item[0])
-			assert_almost_eq(value_label.size.x, CustomClubForm.TAG_W, 0.5,
+			assert_almost_eq(value_label.size.x, tag_w, 0.5,
 				"style tag width at %s" % item[0])
 			if not form.narrow():
 				assert_almost_eq(value_label.position.y, 0.0, 0.5, "wide tag y")
-				assert_almost_eq(value_label.size.y, CustomClubForm.ROW_H, 0.5, "wide tag h")
+				assert_almost_eq(value_label.size.y, base_h, 0.5, "wide tag h")
 				assert_almost_eq(bar.position.x,
-					form.size.x * CustomClubForm.LABEL_SHARE, 0.5, "wide track x")
+					usable * CustomClubForm.LABEL_SHARE, 0.5, "wide track x")
 				assert_almost_eq(bar.position.x + bar.size.x,
-					form.size.x - CustomClubForm.TAG_W - CustomClubForm.GAP, 0.5,
+					usable - tag_w - CustomClubForm.GAP, 0.5,
 					"wide track end")
-				assert_almost_eq(low.position.y, CustomClubForm.ROW_H, 0.5, "wide ends y")
+				assert_almost_eq(low.position.y, base_h, 0.5, "wide ends y")
 				assert_almost_eq(low.size.x, bar.size.x, 0.5, "wide low end span")
 				assert_almost_eq(high.size.x, bar.size.x, 0.5, "wide high end span")
 			else:
 				assert_almost_eq(value_label.position.y, 0.0, 0.5, "narrow tag y")
-				assert_almost_eq(value_label.size.y, CustomClubForm.CAPTION_H, 0.5,
+				assert_almost_eq(value_label.size.y, band_h, 0.5,
 					"narrow tag h")
 				assert_almost_eq(bar.position.x, 0.0, 0.5, "narrow track x")
-				assert_almost_eq(bar.position.y, CustomClubForm.CAPTION_H, 0.5,
+				assert_almost_eq(bar.position.y, band_h, 0.5,
 					"narrow track y")
-				assert_almost_eq(bar.size.x, form.size.x, 0.5, "narrow track width")
-				assert_almost_eq(bar.size.y, CustomClubForm.ROW_H, 0.5, "narrow track h")
+				assert_almost_eq(bar.size.x, usable, 0.5, "narrow track width")
+				assert_almost_eq(bar.size.y, base_h, 0.5, "narrow track h")
 				assert_almost_eq(low.position.y,
-					CustomClubForm.CAPTION_H + CustomClubForm.ROW_H, 0.5,
+					band_h + base_h, 0.5,
 					"narrow ends y")
-				assert_almost_eq(low.size.x, form.size.x, 0.5, "narrow low end span")
-				assert_almost_eq(high.size.x, form.size.x, 0.5, "narrow high end span")
+				assert_almost_eq(low.size.x, usable, 0.5, "narrow low end span")
+				assert_almost_eq(high.size.x, usable, 0.5, "narrow high end span")
 		shell.wizard_flow.discard()
 
 
@@ -2158,7 +2171,182 @@ func test_style_and_manager_live_drag_syncs_tags_notes_and_preset() -> void:
 	shell.handle_input(m_up, m_rect.end)
 	assert_eq(str(_row("manager/reactive").get("value", "")), "Instant",
 		"manager release rebuilt the wrong tag")
+	var patience_at := _row_index(manager_form, "manager/patience")
+	assert_gte(patience_at, 0, "manager patience row missing")
+	if patience_at >= 0:
+		_reveal_row(manager_form, "manager/patience")
+		var p_note_holder := manager_form._holders[patience_at + 1] as Control
+		var p_note := p_note_holder.get_node("Note") as Label
+		var p_bar := manager_form.sliders["manager/patience"] as VolumeSlider
+		var p_rect := p_bar.bar_rect()
+		var p_down := InputEventMouseButton.new()
+		p_down.button_index = MOUSE_BUTTON_LEFT
+		p_down.pressed = true
+		shell.handle_input(p_down, p_rect.position + Vector2(p_rect.size.x * 0.05,
+			p_rect.size.y * 0.5))
+		assert_eq(p_note.text, ManagerProfileCopy.slider_note("patience", draft.club["manager"]),
+			"manager note did not update at drag start")
+		var p_motion := InputEventMouseMotion.new()
+		shell.handle_input(p_motion, p_rect.position + Vector2(p_rect.size.x * 0.95,
+			p_rect.size.y * 0.5))
+		assert_eq(p_note.text, ManagerProfileCopy.slider_note("patience", draft.club["manager"]),
+			"manager note did not update while dragging")
+		var p_up := InputEventMouseButton.new()
+		p_up.button_index = MOUSE_BUTTON_LEFT
+		shell.handle_input(p_up, p_rect.end)
+		assert_eq(p_note.text, ManagerProfileCopy.slider_note("patience", draft.club["manager"]),
+			"manager note lost its live text")
+		var p_row: Dictionary = manager_form.rows[patience_at + 1]
+		assert_almost_eq(p_note_holder.size.y,
+			manager_form.row_height(p_row, p_note_holder.size.x), 0.5,
+			"manager note row height did not re-settle")
+		assert_gte(p_note_holder.size.y, _note_need(p_note.text, p_note.size.x) - 0.5,
+			"manager note clipped after the drag")
 	shell.wizard_flow.discard()
+
+
+func test_custom_club_style_form_scales_notes_captions_segments_and_gutter() -> void:
+	var body_font := UiTypography.font(&"body")
+	var meta_font := UiTypography.font(&"meta")
+	for density in [1.0, 2.0]:
+		TestPanelGrid.sync(density)
+		for item in [[Vector2(1643, 900), false], [Vector2(411, 914), true]]:
+			shell.touch = bool(item[1])
+			shell.size = item[0]
+			shell.ui_scale = 1.0
+			_new()
+			_goto(5)
+			var form := shell.wizard.form
+			assert_gt(form.max_scroll(), 0.0,
+				"style form did not overflow at %s x%s" % [item[0], density])
+			assert_true(form._thumb.visible,
+				"overflowing style form hid its thumb at %s x%s" % [item[0], density])
+			var band_h: float = CustomClubForm.caption_h()
+			var base_h: float = CustomClubForm.row_h()
+			var foot_h: float = CustomClubForm.end_h()
+			var body_box: float = ChromeRhythm.box_h(body_font, &"body")
+			assert_gte(band_h, CustomClubForm.CAPTION_H - 0.01,
+				"caption band fell below its floor at density %s" % density)
+			assert_gte(band_h, body_box + ChromeRhythm.CLEAR - 0.01,
+				"caption band lost its clearance at density %s" % density)
+			assert_gte(base_h, CustomClubForm.ROW_H - 0.01,
+				"row height fell below the touch floor at density %s" % density)
+			assert_gte(foot_h, ChromeRhythm.box_h(meta_font, &"meta") - 0.01,
+				"end strip lost its line box at density %s" % density)
+			var usable: float = maxf(form.size.x - CustomClubFormLayout.SCROLL_GUTTER, 1.0)
+			var thumb := form._thumb as Control
+			assert_almost_eq(thumb.position.x, form.size.x - 5.0, 0.5,
+				"thumb left its gutter at density %s" % density)
+			assert_almost_eq(thumb.size.x, 3.0, 0.5,
+				"thumb lost its width at density %s" % density)
+			assert_gte(thumb.position.x, usable + 8.0 - 0.5,
+				"thumb crowded the rows at density %s" % density)
+			for i in range(form.rows.size()):
+				var row: Dictionary = form.rows[i]
+				var holder := form._holders[i] as Control
+				var kind := str(row.get("kind", ""))
+				assert_almost_eq(holder.size.x, usable, 0.5,
+					"row %d ignored the gutter at %s x%s" % [i, item[0], density])
+				assert_almost_eq(holder.size.y, form.row_height(row, usable), 0.5,
+					"row %d height drifted at %s x%s" % [i, item[0], density])
+				if i + 1 < form._holders.size():
+					var next := form._holders[i + 1] as Control
+					var gap := float(next.get_meta("rest_y", 0.0)) \
+						- (float(holder.get_meta("rest_y", 0.0)) + holder.size.y)
+					assert_gte(gap, 7.5,
+						"rows %d/%d closer than 8u at %s x%s" % [i, i + 1, item[0], density])
+				for child in holder.get_children():
+					var node := child as Control
+					assert_lte(node.position.x + node.size.x, usable + 0.5,
+						"%s runs into the gutter at %s x%s" % [node.name, item[0], density])
+				if kind != "note":
+					continue
+				var note := holder.get_node("Note") as Label
+				var need := _note_need(note.text, note.size.x)
+				assert_gte(holder.size.y, need - 0.5,
+					"note row clipped at %s x%s: %s" % [item[0], density, note.text])
+				assert_gte(note.size.y, need - 0.5,
+					"note text clipped at %s x%s: %s" % [item[0], density, note.text])
+			var segments_at := _segments_index(form, "Style preset")
+			assert_gte(segments_at, 0, "style preset segment row missing")
+			if segments_at >= 0:
+				var seg_row: Dictionary = form.rows[segments_at]
+				var seg_holder := form._holders[segments_at] as Control
+				var caption := seg_holder.get_node("Label") as Label
+				assert_eq(caption.vertical_alignment, VERTICAL_ALIGNMENT_TOP,
+					"segment caption is not top aligned at density %s" % density)
+				assert_almost_eq(caption.size.y, band_h, 0.5,
+					"segment caption band drifted at density %s" % density)
+				var options: Array = seg_row.get("options", [])
+				var per: int = CustomClubFormLayout.per_line_segments(usable, options)
+				assert_true(per >= 1 and per <= options.size(),
+					"style preset per-line count %d out of range" % per)
+				var widest := 0.0
+				for raw in options:
+					var option_label := str((raw as Dictionary).get("label", ""))
+					widest = maxf(widest, ChromeRhythm.plate_w(option_label, meta_font, &"meta",
+						CustomClubFormRows.SEG_MIN) + 2.0)
+				var each := (usable - CustomClubForm.GAP * float(per - 1)) / float(per)
+				assert_gte(each, widest - 0.5,
+					"preset columns too narrow for the widest label at %s x%s" % [item[0], density])
+				for j in range(options.size()):
+					var seg := seg_holder.get_node("Seg%d" % j) as SegmentButton
+					var col := j % per
+					var line := int(j / per)
+					assert_almost_eq(seg.size.x, each, 0.5,
+						"preset %d width uneven at density %s" % [j, density])
+					assert_almost_eq(seg.size.y, base_h, 0.5,
+						"preset %d height drifted at density %s" % [j, density])
+					assert_gte(seg.size.y, SegmentButton.HEIGHT - 0.5,
+						"preset %d under the tap floor at density %s" % [j, density])
+					assert_almost_eq(seg.position.x,
+						float(col) * (each + CustomClubForm.GAP), 0.5,
+						"preset %d column off at density %s" % [j, density])
+					var want_y := band_h + float(line) * (base_h + CustomClubForm.GAP)
+					assert_almost_eq(seg.position.y, want_y, 0.5,
+						"preset %d row off at density %s" % [j, density])
+					if col > 0:
+						var prev := seg_holder.get_node("Seg%d" % (j - 1)) as Control
+						assert_almost_eq(seg.position.x - (prev.position.x + prev.size.x),
+							CustomClubForm.GAP, 0.5,
+							"preset %d gap off at density %s" % [j, density])
+					elif line == 0:
+						assert_gte(seg.position.y - body_box, ChromeRhythm.CLEAR - 0.5,
+							"segment caption touched the buttons at density %s" % density)
+					var box := seg.get_theme_stylebox("normal") as StyleBoxFlat
+					assert_not_null(box, "preset %d lost its stylebox" % j)
+					if box != null:
+						assert_gte(box.content_margin_left, ChromeRhythm.INSET_X - 0.01,
+							"preset %d lost its left inset" % j)
+						assert_gte(box.content_margin_right, ChromeRhythm.INSET_X - 0.01,
+							"preset %d lost its right inset" % j)
+						assert_gte(box.content_margin_top, ChromeRhythm.INSET_Y - 0.01,
+							"preset %d lost its top inset" % j)
+						assert_gte(box.content_margin_bottom, ChromeRhythm.INSET_Y - 0.01,
+							"preset %d lost its bottom inset" % j)
+					assert_lt(seg.position.x + seg.size.x, usable + 0.5,
+						"preset %d crossed the gutter at density %s" % [j, density])
+				var used_lines := ceili(float(options.size()) / float(per))
+				assert_almost_eq(seg_holder.size.y,
+					band_h + float(used_lines) * (base_h + CustomClubForm.GAP) - CustomClubForm.GAP,
+					0.5, "segment row height drifted at density %s" % density)
+			if form.narrow():
+				var formation_at := _row_index(form, "tactics/formation")
+				assert_gte(formation_at, 0, "formation row missing")
+				if formation_at >= 0:
+					var f_holder := form._holders[formation_at] as Control
+					var f_caption := f_holder.get_node("Label") as Label
+					var f_field := f_holder.get_node("Field") as Control
+					assert_eq(f_caption.vertical_alignment, VERTICAL_ALIGNMENT_TOP,
+						"stacked caption is not top aligned at density %s" % density)
+					assert_almost_eq(f_caption.size.y, band_h, 0.5,
+						"stacked caption band drifted at density %s" % density)
+					assert_gte(f_field.position.y - body_box, ChromeRhythm.CLEAR - 0.5,
+						"stacked caption touched its field at density %s" % density)
+			shell.wizard_flow.discard()
+	TestPanelGrid.sync(1.0)
+	shell.touch = false
+	shell.size = DESK
 
 
 func _assert_wizard_layout(wizard: CustomClubWizard, design: Vector2, wide: bool) -> void:
@@ -2218,6 +2406,10 @@ func test_the_editor_form_leaves_one_exact_gap_below_its_last_row() -> void:
 		"the editor form content height is not the bottom of its last row")
 	assert_almost_eq(form.content_height - form._content_h, 24.0, 0.01,
 		"the editor form did not add one exact 24-unit trailing gap")
+	assert_almost_eq((form._holders[0] as Control).size.x,
+		form.size.x - CustomClubFormLayout.SCROLL_GUTTER, 0.5,
+		"an overflowing editor form did not reserve the scrollbar gutter")
+	assert_true(form._thumb.visible, "an overflowing form hid its scrollbar thumb")
 	form.scroll_by(1.0e7)
 	assert_almost_eq(last_bottom - form.scroll,
 		form.size.y - 24.0, 0.01,
@@ -2227,6 +2419,10 @@ func test_the_editor_form_leaves_one_exact_gap_below_its_last_row() -> void:
 	assert_almost_eq(form.content_height, form._content_h, 0.01,
 		"a fitting editor form added trailing pad")
 	assert_eq(form.max_scroll(), 0.0, "a fitting editor form started scrolling")
+	for holder in form._holders:
+		assert_almost_eq((holder as Control).size.x, form.size.x, 0.5,
+			"a fitting editor form left a gutter margin")
+	assert_false(form._thumb.visible, "a fitting editor form still showed its thumb")
 	form.free()
 
 
@@ -2323,7 +2519,7 @@ func test_academy_info_rows_wrap_on_a_narrow_phone() -> void:
 	assert_eq(value.text,
 		"Usually +10 to +14 above start (~2.3% chance of a rare elite prospect, cap 99)",
 		"the info value lost text")
-	assert_gte(value.size.y, tall - CustomClubForm.CAPTION_H - 0.5,
+	assert_gte(value.size.y, tall - CustomClubForm.caption_h() - 0.5,
 		"the info label is shorter than its wrapped row")
 	assert_false(draft == null, "the draft closed")
 func _row(path: String) -> Dictionary:
@@ -3247,9 +3443,11 @@ func test_manager_date_picker_saves_iso_and_fits_phone_viewports() -> void:
 	var desk_label := desk_picker.get_parent().get_node("Label") as Label
 	assert_not_null(desk_label, "desktop date row lost its label")
 	assert_eq(desk_label.text, "Date of birth")
-	assert_almost_eq(desk_picker.position.x, desk_form.size.x * CustomClubForm.LABEL_SHARE, 0.5,
+	var desk_usable: float = desk_form.size.x \
+		- (CustomClubFormLayout.SCROLL_GUTTER if desk_form.max_scroll() > 0.0 else 0.0)
+	assert_almost_eq(desk_picker.position.x, desk_usable * CustomClubForm.LABEL_SHARE, 0.5,
 		"desktop date picker is not in the control column")
-	assert_almost_eq(desk_picker.size.x, desk_form.size.x * (1.0 - CustomClubForm.LABEL_SHARE),
+	assert_almost_eq(desk_picker.size.x, desk_usable * (1.0 - CustomClubForm.LABEL_SHARE),
 		0.5, "desktop date picker is not control-column width")
 	assert_almost_eq(desk_label.size.y, CustomClubForm.ROW_H, 0.5,
 		"desktop date label is not row height")
@@ -3258,7 +3456,7 @@ func test_manager_date_picker_saves_iso_and_fits_phone_viewports() -> void:
 	_tap("date:toggle")
 	desk_picker = _date_picker()
 	var desk_card := desk_picker.get_node("Picker") as Control
-	assert_almost_eq(desk_card.size.x, desk_form.size.x * (1.0 - CustomClubForm.LABEL_SHARE),
+	assert_almost_eq(desk_card.size.x, desk_usable * (1.0 - CustomClubForm.LABEL_SHARE),
 		0.5, "desktop picker card is not control-column width")
 	var desk_day := (desk_form.doors["date:day=1"] as Control).get_global_rect()
 	assert_gte(desk_day.size.x, 44.0, "desktop day cell is too narrow")
@@ -3909,8 +4107,10 @@ func test_squad_inspector_lock_rows_match_desktop_and_360_phone_layouts() -> voi
 			var less := holder.get_node("Less") as Control
 			var more := holder.get_node("More") as Control
 			var field := holder.get_node("Field") as Control
-			assert_gte(field.size.x, 139.5,
-				"%s phone field is under 140 at 360" % str(row.get("label", "")))
+			assert_gte(field.size.x,
+				139.5 - (CustomClubFormLayout.SCROLL_GUTTER
+					if phone_insp.max_scroll() > 0.0 else 0.0),
+				"%s phone field is under the scaled floor at 360" % str(row.get("label", "")))
 			assert_lte(less.position.x + less.size.x, field.position.x + 0.5,
 				"%s phone minus overlaps the field" % str(row.get("label", "")))
 			assert_lte(field.position.x + field.size.x, more.position.x + 0.5,

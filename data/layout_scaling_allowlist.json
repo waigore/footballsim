@@ -4,7 +4,6 @@
     "scripts/ui/colour_picker_layout.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 3, "issue": 3163},
     "scripts/ui/custom_club_date_picker_layout.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 17, "issue": 3163},
     "scripts/ui/custom_club_form_rows.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 0, "issue": 3163},
-    "scripts/ui/custom_club_lock_parts.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 8, "issue": 3163},
     "scripts/ui/custom_club_preview_pane.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 0, "issue": 3163},
     "scripts/ui/custom_club_wizard_layout.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 7, "issue": 3163},
     "scripts/ui/custom_clubs_screen_layout.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 12, "issue": 3163},
