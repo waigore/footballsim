@@ -166,6 +166,25 @@ func test_every_hub_field_lives_on_the_state_bag() -> void:
 	screen.queue_free()
 
 
+func test_the_state_bag_defaults_the_stats_filters_from_the_tab_defaults() -> void:
+	var first := LeagueUiState.new()
+	var second := LeagueUiState.new()
+	assert_eq(str(first.stats_filter["tab"]), "overview", "stats did not start on overview")
+	assert_eq(str((first.stats_filter["overview"] as Dictionary)["scope"]), StatMetrics.LEAGUE,
+		"the overview default did not come from the tab default")
+	assert_eq(str((first.stats_filter["clubs"] as Dictionary)["family"]), "coefficients",
+		"the clubs default did not come from the tab default")
+	assert_eq(str((first.stats_filter["players"] as Dictionary)["metric"]), "player.overall",
+		"the players default did not come from the tab default")
+	assert_eq(str((first.stats_filter["explorer"] as Dictionary)["explore_kind"]), "clubs",
+		"the explorer default did not come from the tab default")
+	assert_eq(str(first.stats_filter["club_family"]), "coefficients",
+		"the top-level club family default did not mirror the clubs tab")
+	first.stats_filter["clubs"]["family"] = "finances"
+	assert_eq(str((second.stats_filter["clubs"] as Dictionary)["family"]), "coefficients",
+		"two state bags shared one stats filter dictionary")
+
+
 func test_the_state_bag_opens_a_wizard_and_sets_both_filters() -> void:
 	var state := LeagueUiState.new()
 	var scopes: Array = []

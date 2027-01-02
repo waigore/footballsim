@@ -106,20 +106,11 @@ static func _kind(screen: Object, kind: String) -> bool:
 	if LeagueStatsTabs.active(filters) != LeagueStatsTabs.EXPLORER:
 		return false
 	var state := LeagueUiState.stats_tab_of(filters, LeagueStatsTabs.EXPLORER)
-	state["explore_kind"] = kind
 	var metric_kind := StatMetrics.PLAYER if kind == "players" else StatMetrics.CLUB
-	var family_key := "player_family" if kind == "players" else "club_family"
-	var metric_key := "player_metric" if kind == "players" else "club_metric"
-	var families: Array = StatMetrics.PLAYER_FAMILIES if kind == "players" \
-		else StatMetrics.CLUB_FAMILIES
-	var family := str(state.get(family_key, families[0]))
-	if not families.has(family):
-		family = str(families[0])
-	var entries: Array = StatMetricCatalog.for_family(metric_kind, family)
-	var metric := str(state.get(metric_key, ""))
-	if StatMetricCatalog.find_entry(entries, metric).is_empty():
-		metric = str((entries[0] as Dictionary).get("id", "")) if not entries.is_empty() else ""
-	_apply_metric(screen, metric_kind, family, metric)
+	var prefix := "player_" if kind == "players" else "club_"
+	var pick := StatMetricCatalog.resolve_selection(metric_kind,
+		str(state.get(prefix + "family", "")), str(state.get(prefix + "metric", "")))
+	_apply_metric(screen, metric_kind, str(pick["family"]), str(pick["metric"]))
 	return true
 
 
@@ -167,9 +158,8 @@ static func _family(screen: Object, family: String) -> bool:
 		else StatMetrics.PLAYER_FAMILIES
 	if not families.has(family):
 		return false
-	var entries: Array = StatMetricCatalog.for_family(kind, family)
-	var metric := str((entries[0] as Dictionary).get("id", "")) if not entries.is_empty() else ""
-	_apply_metric(screen, kind, family, metric)
+	var pick := StatMetricCatalog.resolve_selection(kind, family, "")
+	_apply_metric(screen, kind, str(pick["family"]), str(pick["metric"]))
 	return true
 
 
@@ -187,31 +177,29 @@ static func _metric(screen: Object, metric: String) -> bool:
 static func _apply_metric(screen: Object, kind: String, family: String,
 		metric: String) -> void:
 	var filters: Dictionary = screen.state.stats_filter
-	var tab := LeagueStatsTabs.active(filters)
-	var state: Dictionary
-	if tab == LeagueStatsTabs.EXPLORER:
-		state = LeagueUiState.stats_tab_of(filters, LeagueStatsTabs.EXPLORER)
+	var explorer := LeagueStatsTabs.active(filters) == LeagueStatsTabs.EXPLORER
+	var state := LeagueUiState.stats_tab_of(filters,
+		LeagueStatsTabs.EXPLORER if explorer else _metric_tab(filters, kind))
+	if explorer:
 		state["explore_kind"] = "players" if kind == StatMetrics.PLAYER else "clubs"
-		if kind == StatMetrics.PLAYER:
-			state["player_family"] = family
-			state["player_metric"] = metric
-		else:
-			state["club_family"] = family
-			state["club_metric"] = metric
-	elif tab == LeagueStatsTabs.CLUBS or tab == LeagueStatsTabs.PLAYERS:
-		state = LeagueUiState.stats_tab_of(filters, tab)
-		state["family"] = family
-		state["metric"] = metric
+		var prefix := "player_" if kind == StatMetrics.PLAYER else "club_"
+		state[prefix + "family"] = family
+		state[prefix + "metric"] = metric
 	else:
-		state = LeagueUiState.stats_tab_of(filters,
-			"players" if kind == StatMetrics.PLAYER else "clubs")
 		state["family"] = family
 		state["metric"] = metric
 	var scope := StatMetricCatalog.default_scope_for(metric, kind)
 	state["scope"] = scope
-	state["scope_id"] = _first_scope_id(scope)
+	state["scope_id"] = StatMetricCatalog.first_scope_id(scope)
 	state["page"] = 0
 	_commit(screen, filters)
+
+
+static func _metric_tab(filters: Dictionary, kind: String) -> String:
+	var tab := LeagueStatsTabs.active(filters)
+	if tab == LeagueStatsTabs.CLUBS or tab == LeagueStatsTabs.PLAYERS:
+		return tab
+	return "players" if kind == StatMetrics.PLAYER else "clubs"
 
 
 static func _scope(screen: Object, scope: String) -> bool:
@@ -220,7 +208,7 @@ static func _scope(screen: Object, scope: String) -> bool:
 	var filters: Dictionary = screen.state.stats_filter
 	var state := _active_state(filters)
 	state["scope"] = scope
-	state["scope_id"] = _first_scope_id(scope)
+	state["scope_id"] = StatMetricCatalog.first_scope_id(scope)
 	state["page"] = 0
 	return _commit(screen, filters)
 
@@ -308,18 +296,14 @@ static func _jump(screen: Object, rest: String) -> bool:
 	if resolved == StatMetrics.CONTINENT and metric == "club.uefa_five_year":
 		state["scope_id"] = "europe"
 	else:
-		state["scope_id"] = _first_scope_id(resolved)
+		state["scope_id"] = StatMetricCatalog.first_scope_id(resolved)
 	state["position"] = ""
 	state["sort_desc"] = true
 	state["page"] = 0
 	filters["tab"] = tab
 	filters["query"] = ""
-	filters["focus"] = {}
-	filters["focus_scroll"] = false
-	LeagueUiState.stats_project(filters)
 	LeagueDoors.go(screen, LeagueScreen.MODE_STATS)
-	screen.refresh()
-	return true
+	return _commit(screen, filters)
 
 
 static func _active_state(filters: Dictionary) -> Dictionary:
@@ -335,7 +319,7 @@ static func _last_page(filters: Dictionary, state: Dictionary, tab: String) -> i
 	if scope != StatMetrics.WORLD:
 		scope_id = str(state.get("scope_id", ""))
 		if scope_id == "":
-			scope_id = _first_scope_id(scope)
+			scope_id = StatMetricCatalog.first_scope_id(scope)
 	var pos := str(state.get("position", "")) if tab == "players" else ""
 	var page := StatCohortIndex.shared().leaderboard_page(metric, scope, scope_id, pos,
 		str(filters.get("query", "")), bool(state.get("sort_desc", true)), 0)
@@ -353,13 +337,3 @@ static func _kind_of(filters: Dictionary) -> String:
 		return StatMetrics.PLAYER if str(state.get("explore_kind", "clubs")) == "players" \
 			else StatMetrics.CLUB
 	return ""
-
-
-static func _first_scope_id(scope: String) -> String:
-	if scope == StatMetrics.WORLD:
-		return ""
-	var index := StatCohortIndex.shared()
-	if not index.available():
-		return ""
-	var ids: Array = index.scope_ids(scope)
-	return str(ids[0]) if not ids.is_empty() else ""
