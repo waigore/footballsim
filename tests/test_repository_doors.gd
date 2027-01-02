@@ -282,3 +282,79 @@ func test_catalogue_continentals_fills_an_empty_cache() -> void:
 	assert_gt(PLDatabase.query_count, 0, "continentals did not rebuild the empty catalogue")
 
 
+func test_player_full_name_doors_match_the_seed_and_cache() -> void:
+	var player_id := str(PLDatabase.row(
+		"SELECT id FROM player WHERE TRIM(full_name) <> '' ORDER BY id LIMIT 1;")["id"])
+	var expected := str(PLDatabase.row(
+		"SELECT full_name FROM player WHERE id = ?;", [player_id])["full_name"])
+	PLRepositoryNames.shared().invalidate()
+	assert_eq(PLRepositoryNames.shared().player_full_name(player_id), expected,
+		"the full name door differs from the seed")
+	PLDatabase.query_count = 0
+	assert_eq(PLRepositoryNames.shared().player_full_name(player_id), expected,
+		"a warm full name changed")
+	assert_eq(PLDatabase.query_count, 0, "a warm full name re-queried")
+	var batch := PLRepositoryNames.shared().player_full_names_by_ids([player_id, ""])
+	assert_eq(str(batch.get(player_id, "")), expected, "the full-name batch differs")
+	assert_eq(batch.size(), 1, "the full-name batch kept a blank id")
+	assert_eq(PLRepositoryNames.shared().player_full_name(""), "", "a blank id produced a name")
+	assert_eq(str(PLRepositoryPlayers.shared().player(player_id).get("full_name", "")), expected,
+		"the player door lost its full name")
+	PLRepositoryNames.shared().invalidate()
+	PLDatabase.query_count = 0
+	PLRepositoryNames.shared().player_full_name(player_id)
+	assert_gt(PLDatabase.query_count, 0, "invalidate left the full-name cache warm")
+
+
+func test_player_row_exposes_full_name_with_name_fallback() -> void:
+	var row := {"id": "p1", "club_id": "c1", "name": "B. Saka", "full_name": "Bukayo Saka",
+		"number": 7, "role": "RW", "pos": "RW", "ovr": 80, "pac": 80, "sho": 80,
+		"pas": 80, "dri": 80, "def": 40, "phy": 60, "height": 175, "squad": "starter",
+		"age": 24, "nationality": "England", "date_of_birth": "2001-09-05", "espn_id": "",
+		"subs": "{}", "extras": "{}", "roster": "senior", "homegrown_club_id": "",
+		"ratings_matched": 0}
+	var out := PLRepositoryPlayers.shared()._player_row(row)
+	assert_eq(str(out["full_name"]), "Bukayo Saka", "the player row lost full_name")
+	row.erase("full_name")
+	out = PLRepositoryPlayers.shared()._player_row(row)
+	assert_eq(str(out["full_name"]), "B. Saka", "an absent full_name did not fall back to name")
+	row["full_name"] = "   "
+	out = PLRepositoryPlayers.shared()._player_row(row)
+	assert_eq(str(out["full_name"]), "B. Saka", "a blank full_name did not fall back to name")
+
+
+func test_team_payload_keeps_compact_names_without_full_names() -> void:
+	var team := PLRepositoryPlayers.shared().team(str(_pl_clubs()[0]))
+	var squad: Array = []
+	squad.append_array(team.get("starters", []))
+	squad.append_array(team.get("bench", []))
+	assert_gt(squad.size(), 0, "the team payload carried no players")
+	for raw in squad:
+		assert_false((raw as Dictionary).has("full_name"),
+			"the match team payload kept full_name")
+
+
+func test_player_full_name_resolves_blanks_and_missing_columns() -> void:
+	var folder := TestScratch.new_dir("repo_legacy_player")
+	var path := folder.path_join("legacy.sqlite")
+	var out := FileAccess.open(path, FileAccess.WRITE)
+	out.close()
+	assert_true(PLDatabase.open_path(path), "the legacy database did not open")
+	assert_true(PLDatabase.execute("CREATE TABLE player (id TEXT PRIMARY KEY, name TEXT);"),
+		"the legacy player table was not created")
+	PLDatabase.execute("INSERT INTO player (id, name) VALUES ('p1', 'B. Saka');")
+	PLRepositoryNames.shared().invalidate()
+	assert_eq(PLRepositoryNames.shared().player_full_name("p1"), "B. Saka",
+		"a missing full_name column did not fall back to name")
+	assert_eq(str(PLRepositoryNames.shared().player_full_names_by_ids(["p1"]).get("p1", "")),
+		"B. Saka", "a missing full_name column did not fall back in a batch")
+	PLDatabase.execute("ALTER TABLE player ADD COLUMN full_name TEXT NOT NULL DEFAULT '';")
+	PLDatabase.execute("UPDATE player SET full_name = '   ' WHERE id = 'p1';")
+	PLRepositoryNames.shared().invalidate()
+	assert_eq(PLRepositoryNames.shared().player_full_name("p1"), "B. Saka",
+		"a blank full_name did not fall back to name")
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+	TestScratch.clear(folder)
+
+

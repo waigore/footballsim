@@ -4,10 +4,10 @@ extends RefCounted
 
 const STAT_TABLES := ["league_player_stat", "player_season_archive", "player_history",
 	"player_form"]
-const PLAYER_COLUMNS := ["id", "club_id", "name", "number", "role", "pos", "ovr", "pac", "sho",
-	"pas", "dri", "def", "phy", "height", "gk_div", "gk_han", "gk_kic", "gk_ref", "gk_spd",
-	"squad", "ord", "age", "nationality", "date_of_birth", "subs", "extras", "ratings_matched",
-	"homegrown_club_id", "roster"]
+const PLAYER_COLUMNS := ["id", "club_id", "name", "full_name", "number", "role", "pos", "ovr",
+	"pac", "sho", "pas", "dri", "def", "phy", "height", "gk_div", "gk_han", "gk_kic", "gk_ref",
+	"gk_spd", "squad", "ord", "age", "nationality", "date_of_birth", "subs", "extras",
+	"ratings_matched", "homegrown_club_id", "roster"]
 const STARTERS := 11
 
 
@@ -223,10 +223,13 @@ static func _player_rows(slot: String, club: Dictionary, taken: Dictionary) -> A
 	for i in range(players.size()):
 		var p: Dictionary = players[i]
 		var id := _fresh_id(str(p["id"]), taken)
-		rows.append([id, slot, str(p["name"]), int(p["number"]), str(p["role"]), str(p["pos"]),
-			int(p["ovr"]), int(p["pac"]), int(p["sho"]), int(p["pas"]), int(p["dri"]),
-			int(p["def"]), int(p["phy"]), int(p["height"]), int(p["gk_div"]), int(p["gk_han"]),
-			int(p["gk_kic"]), int(p["gk_ref"]), int(p["gk_spd"]),
+		var full := str(p.get("full_name", "")).strip_edges()
+		if full == "":
+			full = str(p["name"])
+		rows.append([id, slot, str(p["name"]), full, int(p["number"]), str(p["role"]),
+			str(p["pos"]), int(p["ovr"]), int(p["pac"]), int(p["sho"]), int(p["pas"]),
+			int(p["dri"]), int(p["def"]), int(p["phy"]), int(p["height"]), int(p["gk_div"]),
+			int(p["gk_han"]), int(p["gk_kic"]), int(p["gk_ref"]), int(p["gk_spd"]),
 			"starter" if i < STARTERS else "bench", i, int(p["age"]), str(p["nationality"]),
 			str(p["date_of_birth"]), JSON.stringify(p["subs"]), JSON.stringify(p["extras"]), 1,
 			slot, "senior"])
