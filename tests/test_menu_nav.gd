@@ -522,6 +522,70 @@ func test_new_and_load_league_doors_reach_the_host_actions() -> void:
 	assert_true(game.menus.league_active(), "open_league_menu did not hand the wizard back")
 
 
+func test_unavailable_league_host_keeps_menu_on_league_clicks() -> void:
+	game.menus.open_menu()
+	var league = game.menus.league
+	game.menus.league = null
+	for id in ["new_league", "load_league"]:
+		game.menus.shell.nav.open_menu(false, false)
+		press(door(id))
+		assert_eq(game.menus.shell.screen, AppShell.SCREEN_MENU,
+			"%s hid the menu without a league host" % str(id))
+		assert_true(game.menus.shell.visible, "%s hid the shell" % str(id))
+	game.menus.shell.nav.open_menu(false, true)
+	press(game.menus.shell.menu.rect_for("resume_season"))
+	assert_eq(game.menus.shell.screen, AppShell.SCREEN_MENU,
+		"resume season hid the menu without a league host")
+	assert_true(game.menus.shell.visible, "resume season hid the shell")
+	game.menus.league = league
+
+
+func test_unavailable_league_host_keeps_menu_on_league_hotkeys() -> void:
+	game.menus.open_menu()
+	var league = game.menus.league
+	game.menus.league = null
+	game.menus.shell.nav.open_menu(false, false)
+	assert_true(game.menus.shell.key(KEY_N), "N was ignored on the menu")
+	assert_eq(game.menus.shell.screen, AppShell.SCREEN_MENU,
+		"N hid the menu without a league host")
+	assert_true(game.menus.shell.key(KEY_L), "L was ignored on the menu")
+	assert_eq(game.menus.shell.screen, AppShell.SCREEN_MENU,
+		"L hid the menu without a league host")
+	game.menus.shell.nav.open_menu(false, true)
+	assert_true(game.menus.shell.key(KEY_R), "R was ignored on the menu")
+	assert_eq(game.menus.shell.screen, AppShell.SCREEN_MENU,
+		"R hid the menu without a league host")
+	assert_true(game.menus.shell.visible, "league hotkeys hid the shell")
+	game.menus.league = league
+
+
+func test_unavailable_league_host_returns_to_menu_after_new_season_confirm() -> void:
+	game.menus.open_menu()
+	var league = game.menus.league
+	game.menus.league = null
+	game.menus.shell.nav.open_menu(false, true)
+	game.menus.shell.nav.open_new_league_confirm()
+	assert_eq(game.menus.shell.screen, AppShell.SCREEN_CONFIRM,
+		"new season confirm did not open")
+	game.menus.shell.confirm.press("confirm")
+	assert_eq(game.menus.shell.screen, AppShell.SCREEN_MENU,
+		"unavailable league host left the confirm sheet up")
+	assert_true(game.menus.shell.visible, "unavailable league host hid the shell after confirm")
+	assert_false(game.menus.shell.confirm.visible,
+		"confirm sheet stayed visible after returning to the menu")
+	game.menus.league = league
+
+
+func test_unavailable_league_host_guard_does_not_crash() -> void:
+	var host = LeagueHost.new()
+	assert_false(host._activate(), "an unattached league host activated a screen")
+	host.open_wizard()
+	host.open_load()
+	host.open_save("slug")
+	host.show_season(null)
+	host.close()
+
+
 func test_pose_honours_dev_capture_doors() -> void:
 	var settings := DevCapture.new()
 	settings.open_settings = true
