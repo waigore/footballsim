@@ -5807,14 +5807,41 @@ def match_club(club: dict, by_club: dict[str, list[dict]]) -> str:
     return ""
 
 
+def _sheet_club_full_name(row: dict, player: dict) -> str:
+    return _matched_full_name({"long_name": row.get("long_name") or ""}, player)
+
+
+def _backfill_sheet_club_names(club: dict, rows: list[dict]) -> None:
+    """Restore a sheet-built squad's full names from its own sheet rows."""
+    by_name: dict[str, list[dict]] = {}
+    for row in rows:
+        short = str(row.get("short_name") or "").strip()
+        if short:
+            by_name.setdefault(short, []).append(row)
+    for player in club.get("players", []):
+        name = str(player.get("name") or "")
+        dob = str(player.get("date_of_birth") or "").strip()
+        candidates = by_name.get(name, [])
+        row = next(
+            (r for r in candidates if str(r.get("dob") or "").strip() == dob), None)
+        if row is None and len(candidates) == 1:
+            row = candidates[0]
+        if row is not None:
+            player["full_name"] = _sheet_club_full_name(row, player)
+
+
 def remap_ratings(snapshot: dict, sheet: list[dict]) -> dict:
     """Derive every player's card from a sub-stat sheet; synthesize the rest."""
     by_club: dict[str, list[dict]] = {}
+    by_sheet_club: dict[str, list[dict]] = {}
     by_dob: dict[str, list[dict]] = {}
     by_name: dict[str, list[dict]] = {}
     by_surname: dict[str, list[tuple[str, dict]]] = {}
     parsed: list[dict] = []
     for row in sheet:
+        sheet_club = str(row.get("club_name") or "").strip()
+        if sheet_club:
+            by_sheet_club.setdefault(sheet_club, []).append(row)
         entry = sheet_player(row)
         if entry is None:
             continue
@@ -5835,6 +5862,9 @@ def remap_ratings(snapshot: dict, sheet: list[dict]) -> dict:
             _apply_synthesized_names(club)
         for player in club["players"]:
             player["name"] = " ".join(str(player.get("name") or "").split())
+        sheet_club = str(club.get("sheet_club") or "").strip()
+        if sheet_club:
+            _backfill_sheet_club_names(club, by_sheet_club.get(sheet_club, []))
 
     taken: set[str] = set()
     assigned: dict[str, dict] = {}
