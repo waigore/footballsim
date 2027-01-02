@@ -2962,8 +2962,7 @@ class stats_board_shots extends "res://tools/shots/scenario.gd":
 			season.advance()
 			guard += 1
 		league.show_season(season)
-		league.screen.touch = touch
-		league.screen.ui_scale = float(scale)
+		_pose(league)
 		await _frames(3)
 		await _shot("issue514_stats_hub_%s" % _tag())
 		league.screen.click("nav:stats")
@@ -2986,6 +2985,14 @@ class stats_board_shots extends "res://tools/shots/scenario.gd":
 
 	func _tag() -> String:
 		return "phone" if touch else "desktop"
+
+	func _pose(league: LeagueHost) -> void:
+		var factor := float(scale)
+		scene.chrome_scale = factor
+		league.layer.transform = Transform2D.IDENTITY.scaled(Vector2(factor, factor))
+		league.screen.ui_scale = factor
+		league.screen.touch = touch
+		league.screen.refresh()
 
 	func _report(screen) -> void:
 		var ids: Array = []

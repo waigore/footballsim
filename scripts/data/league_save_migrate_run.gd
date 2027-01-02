@@ -120,6 +120,7 @@ static func _cols_pre() -> void:
 	LeagueSaveSchema.add_column("club", "away_kits", "TEXT NOT NULL DEFAULT '[]'")
 	LeagueSaveSchema.add_column("player", "homegrown_club_id", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("player", "roster", "TEXT NOT NULL DEFAULT 'senior'")
+	LeagueSaveSchema.add_column("player", "full_name", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("player_registration", "u21_exempt", "INTEGER NOT NULL DEFAULT 0")
 	LeagueSaveSchema.add_column("player_loan", "years", "INTEGER NOT NULL DEFAULT 3")
 	LeagueSaveSchema.add_column("player_loan", "return_reason", "TEXT NOT NULL DEFAULT ''")
@@ -135,6 +136,9 @@ static func _player_update(state: Dictionary, _budget_usec: int) -> bool:
 		var stop := mini(rowid + UPDATE_CHUNK, max_rowid)
 		PLDatabase.execute(
 			"UPDATE player SET homegrown_club_id = club_id WHERE homegrown_club_id = '' "
+			+ "AND rowid > ? AND rowid <= ?;", [rowid, stop])
+		PLDatabase.execute(
+			"UPDATE player SET full_name = name WHERE TRIM(full_name) = '' "
 			+ "AND rowid > ? AND rowid <= ?;", [rowid, stop])
 		rowid = stop
 	state["rowid"] = rowid

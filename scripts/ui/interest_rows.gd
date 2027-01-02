@@ -219,6 +219,7 @@ func _remove(parent: Node, index: int) -> Panel:
 static func _plate(radius: int, edge: Color, fill: StringName = &"panel") -> Panel:
 	var panel := Panel.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.clip_contents = true
 	panel.add_theme_stylebox_override("panel",
 		BoardPool.plate(UiTheme.color(fill), radius, edge))
 	return panel

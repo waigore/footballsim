@@ -95,8 +95,15 @@ static func _tab(screen: Object, tab: String) -> bool:
 	var filters: Dictionary = screen.state.stats_filter
 	if not LeagueStatsTabs.switch_to(filters, tab):
 		return false
+	_scroll_top(screen)
 	screen.refresh()
 	return true
+
+
+static func _scroll_top(screen: Object) -> void:
+	var body: Variant = screen.get("body")
+	if body != null and body.has_method("scroll_to"):
+		body.scroll_to(0.0)
 
 
 static func _kind(screen: Object, kind: String) -> bool:
@@ -146,6 +153,7 @@ static func _view_all(screen: Object, card_id: String) -> bool:
 	target["sort_desc"] = true
 	target["page"] = 0
 	filters["query"] = ""
+	_scroll_top(screen)
 	return _commit(screen, filters)
 
 
@@ -260,7 +268,8 @@ static func _page(screen: Object, delta: int) -> bool:
 		return false
 	var filters: Dictionary = screen.state.stats_filter
 	var tab := LeagueStatsTabs.active(filters)
-	if tab != LeagueStatsTabs.CLUBS and tab != LeagueStatsTabs.PLAYERS:
+	if tab != LeagueStatsTabs.CLUBS and tab != LeagueStatsTabs.PLAYERS \
+			and tab != LeagueStatsTabs.EXPLORER:
 		return false
 	var state := LeagueUiState.stats_tab_of(filters, tab)
 	var last := _last_page(filters, state, tab)
@@ -268,9 +277,7 @@ static func _page(screen: Object, delta: int) -> bool:
 	filters["focus"] = {}
 	filters["focus_scroll"] = false
 	LeagueUiState.stats_project(filters)
-	var body: Variant = screen.get("body")
-	if body != null and body.has_method("scroll_to"):
-		body.scroll_to(0.0)
+	_scroll_top(screen)
 	screen.refresh()
 	return true
 
@@ -311,7 +318,7 @@ static func _active_state(filters: Dictionary) -> Dictionary:
 
 
 static func _last_page(filters: Dictionary, state: Dictionary, tab: String) -> int:
-	var metric := str(state.get("metric", ""))
+	var metric := _page_metric(state, tab)
 	if metric == "":
 		return 0
 	var scope := str(state.get("scope", ""))
@@ -320,10 +327,27 @@ static func _last_page(filters: Dictionary, state: Dictionary, tab: String) -> i
 		scope_id = str(state.get("scope_id", ""))
 		if scope_id == "":
 			scope_id = StatMetricCatalog.first_scope_id(scope)
-	var pos := str(state.get("position", "")) if tab == "players" else ""
+	var pos := _page_position(state, tab)
 	var page := StatCohortIndex.shared().leaderboard_page(metric, scope, scope_id, pos,
 		str(filters.get("query", "")), bool(state.get("sort_desc", true)), 0)
 	return maxi(int(page.get("total_pages", 0)) - 1, 0)
+
+
+static func _page_metric(state: Dictionary, tab: String) -> String:
+	if tab == LeagueStatsTabs.EXPLORER:
+		var kind := str(state.get("explore_kind", "clubs"))
+		return str(state.get("player_metric", "")) if kind == "players" \
+			else str(state.get("club_metric", ""))
+	return str(state.get("metric", ""))
+
+
+static func _page_position(state: Dictionary, tab: String) -> String:
+	if tab == LeagueStatsTabs.PLAYERS:
+		return str(state.get("position", ""))
+	if tab == LeagueStatsTabs.EXPLORER \
+			and str(state.get("explore_kind", "clubs")) == "players":
+		return str(state.get("position", ""))
+	return ""
 
 
 static func _kind_of(filters: Dictionary) -> String:

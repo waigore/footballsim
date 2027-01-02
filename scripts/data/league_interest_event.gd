@@ -200,6 +200,7 @@ static func saga_context(keys: Array) -> Dictionary:
 		sql += "FROM market_bid b WHERE b.war_id = w.id AND b.state = 'active' "
 		sql += "ORDER BY b.fee DESC, b.id LIMIT 1), '') AS buyer_id, "
 		sql += "COALESCE(wd.player_id, w.player_id) AS resolved_player_id, "
+		sql += "COALESCE(wd.fee, 0) AS fee, "
 		sql += "COALESCE(NULLIF(NULLIF(wd.rationale, ''), '{}'), NULLIF(NULLIF(wb.rationale, "
 		sql += "'')"
 		sql += ", '{}'), (SELECT b.rationale FROM market_bid b WHERE b.war_id = w.id AND "

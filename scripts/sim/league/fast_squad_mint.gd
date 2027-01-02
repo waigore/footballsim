@@ -19,26 +19,22 @@ static func plan_club(club: Dictionary, state: Dictionary, medians: Dictionary, 
 	var cid := str(club.get("competition_id", ""))
 	var median := int(medians.get(cid, FastSquadRoster.DEFAULT_MEDIAN))
 	var nationality := YouthIntake._nationality(club)
-	var pools := YouthIntake.names()
-	var pool: Dictionary = pools.get(nationality, pools.get("Default", {}))
-	var firsts: Array = pool.get("first", ["Alex"])
-	var lasts: Array = pool.get("last", ["Novak"])
-	if firsts.is_empty(): firsts = ["Alex"]
-	if lasts.is_empty(): lasts = ["Novak"]
-	var names: Array = ((state["names"] as Dictionary).get(club_id, []) as Array).duplicate()
+	var names_taken := {}
+	for raw in ((state["names"] as Dictionary).get(club_id, []) as Array):
+		names_taken[JobPeople.normalise_name(str(raw))] = true
 	for key in ["manager_name", "caretaker_name"]:
 		var manager_name := str(club.get(key, ""))
 		if manager_name != "":
-			names.append(manager_name)
+			names_taken[JobPeople.normalise_name(manager_name)] = true
 	var low := clampi(median - 6, 40, 88)
 	var ctx := {
 		"club": club, "club_id": club_id, "cid": cid, "state": state,
 		"counts": ((state["buckets"] as Dictionary).get(club_id,
 			{"DEF": 0, "MID": 0, "FWD": 0}) as Dictionary).duplicate(),
-		"numbers": (state["numbers"] as Dictionary).get(club_id, {}), "names": names,
+		"numbers": (state["numbers"] as Dictionary).get(club_id, {}), "names": names_taken,
 		"ord": int((state["max_ord"] as Dictionary).get(club_id, -1)),
 		"low": low, "high": maxi(low, clampi(median + 4, 42, 92)),
-		"nationality": nationality, "firsts": firsts, "lasts": lasts,
+		"nationality": nationality,
 		"gk_need": gk_need, "total_need": total_need,
 	}
 	var made := _mint_slots(ctx, seed, season_index, season_key, start, player_rows)
@@ -82,12 +78,15 @@ static func _mint_slots(ctx: Dictionary, seed: int, season_index: int, season_ke
 		var height := 168 + MarketSeed.mix(seed, id, salt + 5) % 25
 		if role == "GK": height = 182 + MarketSeed.mix(seed, id, salt + 5) % 17
 		var number := _shirt_number(role == "GK", ctx["numbers"] as Dictionary)
-		var player_name := _pick_name(ctx["firsts"] as Array, ctx["lasts"] as Array, seed,
-			id, salt, ctx["names"] as Array)
-		(ctx["names"] as Array).append(player_name)
+		var pair := PlayerNameGen.generate(str(ctx["nationality"]), seed, id, salt + 3,
+			ctx["names"] as Dictionary)
+		var names_taken: Dictionary = ctx["names"]
+		names_taken[JobPeople.normalise_name(str(pair["name"]))] = true
+		names_taken[JobPeople.normalise_name(str(pair["full_name"]))] = true
 		var dob := _dob(start, age, seed, id, salt)
 		ctx["ord"] = int(ctx["ord"]) + 1
-		player_rows.append([id, club_id, player_name, number, role, role, ovr,
+		player_rows.append([id, club_id, str(pair["name"]), str(pair["full_name"]), number,
+			role, role, ovr,
 			faces["pace"], faces["shooting"], faces["passing"], faces["dribbling"],
 			faces["defending"], faces["physic"], height, keeper["div"], keeper["han"],
 			keeper["kic"], keeper["ref"], keeper["spd"], "sub", int(ctx["ord"]), "", age,
@@ -162,19 +161,6 @@ static func _shirt_number(goalkeeper: bool, used: Dictionary) -> int:
 	# gd-tools: no cover start
 	return 0
 	# gd-tools: no cover end
-
-
-static func _pick_name(firsts: Array, lasts: Array, seed: int, id: String, salt: int,
-		taken: Array) -> String:
-	var fallback := ""
-	for attempt in range(40):
-		var key: String = id if attempt == 0 else "%s|alt%d" % [id, attempt]
-		var first := str(firsts[MarketSeed.mix(seed, key, salt + 3) % firsts.size()])
-		var last := str(lasts[MarketSeed.mix(seed, key, salt + 4) % lasts.size()])
-		fallback = "%s %s" % [first.substr(0, 1) + ".", last]
-		if not JobPeople.clashes(fallback, taken):
-			return fallback
-	return fallback
 
 
 static func _dob(date: String, age: int, seed: int, id: String, salt: int) -> String:

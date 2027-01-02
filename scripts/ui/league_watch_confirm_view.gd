@@ -20,6 +20,33 @@ const CONFIRM_TEXT := "CONFIRM"
 const CANCEL_TEXT := "CANCEL"
 
 
+static func row_height(touch: bool) -> float:
+	var pitch := ChromeRhythm.pitch(ROW_H, UiTypography.font(TickButton.LABEL_SIZE),
+		TickButton.LABEL_SIZE, 6.0)
+	return UiChrome.tap_h(pitch, touch)
+
+
+static func door_height(touch: bool) -> float:
+	var pitch := ChromeRhythm.pitch(DOOR_H, UiTypography.font(&"label"), &"label", 6.0)
+	return UiChrome.tap_h(pitch, touch)
+
+
+static func title_min_height() -> float:
+	return ChromeRhythm.pitch(TITLE_H, UiTypography.font(TITLE_SIZE), TITLE_SIZE, 0.0)
+
+
+static func body_min_height() -> float:
+	return ChromeRhythm.pitch(BODY_H, UiTypography.font(BODY_SIZE), BODY_SIZE, 0.0)
+
+
+static func title_height(text: String, width: float) -> float:
+	return maxf(title_min_height(), text_height(text, TITLE_SIZE, width))
+
+
+static func body_height(text: String, width: float) -> float:
+	return maxf(body_min_height(), text_height(text, BODY_SIZE, width))
+
+
 static func build(sheet: Control) -> Dictionary:
 	var scrim := ColorRect.new()
 	scrim.name = "Scrim"
@@ -74,9 +101,9 @@ static func build(sheet: Control) -> Dictionary:
 	rows.add_theme_constant_override("separation", GAP)
 	pad.add_child(rows)
 
-	var title := _label("Title", TITLE_SIZE, TITLE_H, false)
+	var title := _label("Title", TITLE_SIZE, title_min_height(), false)
 	rows.add_child(title)
-	var body := _label("Body", BODY_SIZE, BODY_H, true)
+	var body := _label("Body", BODY_SIZE, body_min_height(), true)
 	rows.add_child(body)
 
 	var option_box := VBoxContainer.new()
@@ -85,9 +112,10 @@ static func build(sheet: Control) -> Dictionary:
 	option_box.add_theme_constant_override("separation", int(ROW_GAP))
 	rows.add_child(option_box)
 	var options: Array = []
+	var row_base := row_height(false)
 	for i in range(OPTION_MAX):
 		var option := TickButton.new()
-		option.custom_minimum_size = Vector2(0.0, ROW_H)
+		option.custom_minimum_size = Vector2(0.0, row_base)
 		option.visible = false
 		option_box.add_child(option)
 		options.append(option)
@@ -125,7 +153,7 @@ static func _label(node_name: String, role: StringName, height: float,
 
 static func _door() -> DoorButton:
 	var door := DoorButton.new()
-	door.custom_minimum_size = Vector2(0.0, DOOR_H)
+	door.custom_minimum_size = Vector2(0.0, door_height(false))
 	return door
 
 

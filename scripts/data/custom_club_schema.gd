@@ -51,6 +51,8 @@ static func validate(doc: Variant, expected_id: String = "") -> Dictionary:
 	if not whole(club.get("squad_seed")):
 		errors.append("squad_seed: must be a whole number")
 	errors.append_array(CustomClubPlayers.validate(club))
+	if errors.is_empty():
+		CustomClubPlayers.normalize(club)
 	return result(errors, club)
 
 

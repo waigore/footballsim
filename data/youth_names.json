@@ -1,129 +1,241 @@
 {
   "England": {
+    "profile": "western_single",
+    "codes": ["ENG", "WAL", "NIR"],
     "first": ["Harry", "Jack", "Callum", "Ollie", "Reece", "Mason", "Tyler", "Alfie", "Josh", "Kieran", "Liam", "Charlie", "Freddie", "Archie", "Ben"],
     "last": ["Walker", "Bennett", "Hughes", "Foster", "Palmer", "Reid", "Doyle", "Barnes", "Shaw", "Hart", "Mills", "Booth", "Sutton", "Grant", "Walsh"]
   },
   "Spain": {
-    "first": ["Sergio", "Pablo", "Hugo", "Álvaro", "Marcos", "Diego", "Iker", "Adrián", "Rubén", "Nico", "Javi", "Mateo", "Aitor", "Bruno", "Iván"],
-    "last": ["García", "Martínez", "López", "Sánchez", "Romero", "Torres", "Navarro", "Molina", "Ortega", "Delgado", "Castro", "Rubio", "Marín", "Vidal", "Serrano"]
+    "profile": "hispanic_dual",
+    "codes": ["ESP"],
+    "first": ["Sergio", "Pablo", "Hugo", "Álvaro", "Marcos", "Diego", "Iker", "Adrián", "Rubén", "Nico", "Javi", "Mateo", "Aitor", "Bruno", "Iván", "Pedro", "Rodrigo", "Jorge", "Francisco", "Javier", "Ignacio"],
+    "last": ["García", "Martínez", "López", "Sánchez", "Romero", "Torres", "Navarro", "Molina", "Ortega", "Delgado", "Castro", "Rubio", "Marín", "Vidal", "Serrano", "de la Cruz", "de la Torre", "del Valle", "de los Santos"],
+    "dual_share": 1.0,
+    "mononym_share": 0.12,
+    "mononyms": [{"name": "Pedri", "first": "Pedro"}, {"name": "Rodri", "first": "Rodrigo"}, {"name": "Gavi", "first": "Pablo"}, {"name": "Koke", "first": "Jorge"}, {"name": "Isco", "first": "Francisco"}, {"name": "Xavi", "first": "Javier"}, {"name": "Nacho", "first": "Ignacio"}, {"name": "Sergi", "first": "Sergio"}]
   },
   "Germany": {
+    "profile": "western_single",
+    "codes": ["GER"],
     "first": ["Lukas", "Jonas", "Felix", "Maximilian", "Tim", "Nico", "Leon", "Elias", "Julian", "Marvin", "Florian", "David", "Paul", "Finn", "Moritz"],
     "last": ["Müller", "Schmidt", "Wagner", "Becker", "Hoffmann", "Schulz", "Koch", "Richter", "Klein", "Wolf", "Neumann", "Schwarz", "Braun", "Krüger", "Hartmann"]
   },
   "Italy": {
+    "profile": "western_single",
+    "codes": ["ITA"],
     "first": ["Luca", "Matteo", "Alessandro", "Lorenzo", "Marco", "Davide", "Federico", "Simone", "Andrea", "Riccardo", "Tommaso", "Gabriele", "Niccolò", "Pietro", "Edoardo"],
     "last": ["Rossi", "Russo", "Ferrari", "Esposito", "Bianchi", "Romano", "Colombo", "Ricci", "Marino", "Greco", "Bruno", "Gallo", "Conti", "De Luca", "Costa"]
   },
   "France": {
+    "profile": "western_single",
+    "codes": ["FRA"],
     "first": ["Hugo", "Lucas", "Théo", "Nathan", "Enzo", "Louis", "Gabriel", "Rayan", "Jules", "Adam", "Noah", "Mathis", "Ethan", "Yanis", "Ilan"],
     "last": ["Martin", "Bernard", "Dubois", "Thomas", "Robert", "Richard", "Petit", "Durand", "Leroy", "Moreau", "Simon", "Laurent", "Lefebvre", "Michel", "Garnier"]
   },
   "Netherlands": {
+    "profile": "western_single",
+    "codes": ["NED"],
     "first": ["Daan", "Bram", "Lars", "Thijs", "Sven", "Jesse", "Ruben", "Milan", "Finn", "Luuk", "Stijn", "Teun", "Niels", "Koen", "Joris"],
-    "last": ["De Jong", "Jansen", "De Vries", "Van Dijk", "Bakker", "Visser", "Smit", "Meijer", "Mulder", "Bos", "Vos", "Peters", "Hendriks", "Van Leeuwen", "Dekker"]
+    "last": ["de Jong", "Jansen", "de Vries", "van Dijk", "Bakker", "Visser", "Smit", "Meijer", "Mulder", "Bos", "Vos", "Peters", "Hendriks", "van Leeuwen", "Dekker"]
   },
   "Portugal": {
-    "first": ["João", "Diogo", "Tomás", "Rui", "Pedro", "Afonso", "Gonçalo", "Miguel", "Rafael", "Duarte", "Vasco", "Guilherme", "Tiago", "Martim", "André"],
-    "last": ["Silva", "Santos", "Ferreira", "Pereira", "Oliveira", "Costa", "Rodrigues", "Martins", "Sousa", "Fernandes", "Gonçalves", "Gomes", "Lopes", "Marques", "Almeida"]
+    "profile": "lusophone",
+    "codes": ["POR"],
+    "first": ["João", "Diogo", "Tomás", "Rui", "Pedro", "Afonso", "Gonçalo", "Miguel", "Rafael", "Duarte", "Vasco", "Guilherme", "Tiago", "Martim", "André", "Vítor", "Luís", "Nuno"],
+    "last": ["Silva", "Santos", "Ferreira", "Pereira", "Oliveira", "Costa", "Rodrigues", "Martins", "Sousa", "Fernandes", "Gonçalves", "Gomes", "Lopes", "Marques", "Almeida", "da Silva", "dos Santos", "da Costa", "de Sousa", "das Neves", "do Nascimento"],
+    "mononym_share": 0.06,
+    "two_word_share": 0.14,
+    "mononyms": [{"name": "Vitinha", "first": "Vítor"}, {"name": "Rafa", "first": "Rafael"}, {"name": "Nani", "first": "Luís"}, {"name": "Maniche", "first": "Nuno"}]
   },
   "Belgium": {
+    "profile": "western_single",
+    "codes": ["BEL"],
     "first": ["Lucas", "Noah", "Arthur", "Louis", "Milan", "Jules", "Victor", "Thibault", "Wout", "Arne", "Senne", "Matteo", "Brent", "Jelle", "Robbe"],
     "last": ["Peeters", "Janssens", "Maes", "Jacobs", "Willems", "Claes", "Goossens", "Wouters", "De Smet", "Vermeulen", "De Clercq", "Martens", "Segers", "Cools", "Hermans"]
   },
   "Scotland": {
+    "profile": "western_single",
+    "codes": ["SCO"],
     "first": ["Callum", "Fraser", "Lewis", "Ross", "Euan", "Kieran", "Scott", "Grant", "Blair", "Craig", "Duncan", "Malcolm", "Stuart", "Rory", "Angus"],
     "last": ["MacLeod", "Campbell", "Stewart", "Robertson", "Fraser", "Murray", "Sinclair", "Hamilton", "Douglas", "Wallace", "Buchanan", "Ferguson", "Mackenzie", "Cameron", "Grant"]
   },
   "Turkey": {
-    "first": ["Emre", "Kerem", "Yusuf", "Ozan", "Hakan", "Cengiz", "Mert", "Arda", "Baran", "Enes", "Umut", "Furkan", "Deniz", "Burak", "Ali"],
+    "profile": "western_single",
+    "codes": ["TUR"],
+    "first": ["Emre", "Kerem", "Yusuf", "Ozan", "Hakan", "Cengiz", "Mert", "Arda", "Baran", "Enes", "Umut", "Furkan", "Kaan", "Burak", "Ali", "Serkan", "Tolga", "Volkan", "Onur"],
     "last": ["Yılmaz", "Demir", "Kaya", "Öztürk", "Şahin", "Çelik", "Yıldız", "Yıldırım", "Özdemir", "Arslan", "Doğan", "Kılıç", "Aslan", "Çetin", "Kara"]
   },
   "Greece": {
+    "profile": "western_single",
+    "codes": ["GRE"],
     "first": ["Giorgos", "Nikos", "Dimitris", "Kostas", "Yannis", "Petros", "Andreas", "Vasilis", "Thanasis", "Christos", "Manolis", "Spyros", "Alexandros", "Panagiotis", "Stelios"],
     "last": ["Papadopoulos", "Nikolaou", "Georgiou", "Ioannou", "Dimitriou", "Christou", "Antoniou", "Papageorgiou", "Karagiannis", "Vlachos", "Economou", "Alexiou", "Stavrou", "Makris", "Papanikolaou"]
   },
   "Brazil": {
-    "first": ["Gabriel", "Lucas", "Matheus", "João", "Pedro", "Rafael", "Bruno", "Thiago", "Felipe", "Vinícius", "Caio", "Igor", "Diego", "Éder", "Renan"],
-    "last": ["Silva", "Santos", "Oliveira", "Souza", "Lima", "Pereira", "Costa", "Almeida", "Ferreira", "Rodrigues", "Barbosa", "Ribeiro", "Martins", "Carvalho", "Araújo"]
+    "profile": "lusophone",
+    "codes": ["BRA"],
+    "first": ["Gabriel", "Lucas", "Matheus", "João", "Pedro", "Rafael", "Bruno", "Thiago", "Felipe", "Vinícius", "Caio", "Igor", "Diego", "Éder", "Renan", "Vítor", "Rodrigo", "Ronaldo", "Robson", "Frederico", "Eduardo", "Marcelo", "Júnior"],
+    "last": ["Silva", "Santos", "Oliveira", "Souza", "Lima", "Pereira", "Costa", "Almeida", "Ferreira", "Rodrigues", "Barbosa", "Ribeiro", "Martins", "Carvalho", "Araújo", "da Silva", "dos Santos", "da Costa", "de Souza", "do Nascimento", "das Chagas"],
+    "mononym_share": 0.27,
+    "two_word_share": 0.18,
+    "mononyms": [{"name": "Rafinha", "first": "Rafael"}, {"name": "Vitinha", "first": "Vítor"}, {"name": "Rodriguinho", "first": "Rodrigo"}, {"name": "Ronaldinho", "first": "Ronaldo"}, {"name": "Robinho", "first": "Robson"}, {"name": "Fred", "first": "Frederico"}, {"name": "Dudu", "first": "Eduardo"}, {"name": "Gabigol", "first": "Gabriel"}, {"name": "Marcelinho", "first": "Marcelo"}, {"name": "Juninho", "first": "Júnior"}]
   },
   "Norway": {
+    "profile": "western_single",
+    "codes": ["NOR"],
     "first": ["Ola", "Magnus", "Kristian", "Sander", "Jonas", "Emil", "Henrik", "Aksel", "Tobias", "Lars", "Fredrik", "Mathias", "Sindre", "Eirik", "Martin"],
     "last": ["Hansen", "Johansen", "Olsen", "Larsen", "Andersen", "Pedersen", "Nilsen", "Kristiansen", "Jensen", "Karlsen", "Johnsen", "Pettersen", "Eriksen", "Berg", "Haugen"]
   },
+  "Denmark": {
+    "profile": "western_single",
+    "codes": ["DEN"],
+    "first": ["Magnus", "Frederik", "Emil", "Oscar", "William", "Lucas", "Malthe", "Noah", "Viktor", "Alexander", "Oliver", "Elias", "Mads", "Anders", "Mikkel", "Jonas", "Kasper", "Rasmus", "Tobias", "Nikolaj"],
+    "last": ["Nielsen", "Jensen", "Hansen", "Pedersen", "Andersen", "Christensen", "Larsen", "Sørensen", "Rasmussen", "Jørgensen", "Petersen", "Madsen", "Kristensen", "Olsen", "Thomsen", "Christiansen", "Poulsen", "Johansen", "Møller", "Mortensen", "Knudsen", "Dahl"]
+  },
+  "Sweden": {
+    "profile": "western_single",
+    "codes": ["SWE"],
+    "first": ["Elias", "Liam", "Noah", "Hugo", "Lucas", "Oliver", "William", "Axel", "Leo", "Emil", "Viktor", "Gustav", "Oskar", "Isak", "Anton", "Erik", "Johan", "Nils", "Mattias", "Fredrik", "Linus", "Simon", "Hannes", "Albin"],
+    "last": ["Andersson", "Johansson", "Karlsson", "Nilsson", "Eriksson", "Larsson", "Olsson", "Persson", "Svensson", "Gustafsson", "Pettersson", "Jonsson", "Jansson", "Hansson", "Bengtsson", "Lindberg", "Lindström", "Berg", "Holm", "Lund", "Sandberg", "Sjöberg", "Wallin", "Åkesson"]
+  },
   "Austria": {
+    "profile": "western_single",
+    "codes": ["AUT"],
     "first": ["Lukas", "Maximilian", "David", "Florian", "Jakob", "Simon", "Tobias", "Paul", "Alexander", "Niklas", "Fabian", "Moritz", "Julian", "Raphael", "Matthias"],
     "last": ["Gruber", "Huber", "Wagner", "Bauer", "Pichler", "Moser", "Steiner", "Mayer", "Hofer", "Leitner", "Berger", "Fuchs", "Eder", "Fischer", "Schmid"]
   },
   "Czechia": {
+    "profile": "western_single",
+    "codes": ["CZE"],
     "first": ["Jakub", "Tomáš", "Martin", "Petr", "Lukáš", "David", "Adam", "Karel", "Vojtěch", "Ondřej", "Filip", "Matěj", "Jan", "Pavel", "Michal"],
     "last": ["Novák", "Svoboda", "Novotný", "Dvořák", "Černý", "Procházka", "Kučera", "Veselý", "Horák", "Němec", "Marek", "Pokorný", "Pospíšil", "Hájek", "Jelínek"]
   },
   "Poland": {
+    "profile": "western_single",
+    "codes": ["POL"],
     "first": ["Kacper", "Michał", "Piotr", "Jakub", "Tomasz", "Adam", "Łukasz", "Dawid", "Szymon", "Rafał", "Bartosz", "Wojciech", "Filip", "Oskar", "Nikodem"],
     "last": ["Nowak", "Kowalski", "Wiśniewski", "Wójcik", "Kowalczyk", "Kamiński", "Lewandowski", "Zieliński", "Szymański", "Woźniak", "Dąbrowski", "Kozłowski", "Jankowski", "Mazur", "Wojciechowski"]
   },
   "Australia": {
-    "first": ["Jack", "Lachlan", "Mitchell", "Riley", "Cooper", "Hayden", "Nathan", "Jordan", "Kai", "Luka", "Noah", "Max", "Tom", "Ethan", "Jake"],
+    "profile": "western_single",
+    "codes": ["AUS"],
+    "first": ["Jack", "Lachlan", "Mitchell", "Cooper", "Hayden", "Nathan", "Kai", "Luka", "Noah", "Max", "Tom", "Ethan", "Jake", "Blake", "Connor", "Toby", "Zac", "Patrick", "Samuel"],
     "last": ["Smith", "Jones", "Williams", "Brown", "Wilson", "Taylor", "Nguyen", "Kelly", "Ryan", "Murphy", "Campbell", "Mitchell", "Papadopoulos", "Rossi", "Walker"]
   },
   "Japan": {
-    "first": ["Haruto", "Sota", "Yuto", "Riku", "Kaito", "Ren", "Takumi", "Hayato", "Daiki", "Shota", "Kenta", "Yuki", "Ryota", "Kosei", "Taiga"],
+    "profile": "east_asian_western_order",
+    "codes": ["JPN"],
+    "first": ["Haruto", "Sota", "Yuto", "Riku", "Kaito", "Haruki", "Takumi", "Hayato", "Daiki", "Shota", "Kenta", "Daisuke", "Ryota", "Kosei", "Taiga", "Yusuke", "Takeshi", "Masato"],
     "last": ["Sato", "Suzuki", "Takahashi", "Tanaka", "Watanabe", "Ito", "Yamamoto", "Nakamura", "Kobayashi", "Kato", "Yoshida", "Yamada", "Sasaki", "Matsumoto", "Inoue"]
   },
   "South Korea": {
+    "profile": "east_asian_family_first",
+    "codes": ["KOR"],
     "first": ["Min-jun", "Seo-jun", "Do-yun", "Ye-jun", "Si-woo", "Ha-jun", "Ji-ho", "Jun-seo", "Jun-woo", "Hyun-woo", "Ji-hoon", "Woo-jin", "Seung-min", "Tae-yang", "Dong-hyun"],
     "last": ["Kim", "Lee", "Park", "Choi", "Jung", "Kang", "Cho", "Yoon", "Jang", "Lim", "Han", "Oh", "Seo", "Shin", "Kwon"]
   },
   "New Zealand": {
-    "first": ["Liam", "Oliver", "Jack", "Noah", "Leo", "George", "Charlie", "Tama", "Nikau", "Finn", "Hunter", "Lucas", "Mason", "Ari", "Sam"],
+    "profile": "western_single",
+    "codes": ["NZL"],
+    "first": ["Liam", "Oliver", "Jack", "Noah", "Leo", "George", "Charlie", "Tama", "Nikau", "Finn", "Hunter", "Lucas", "Mason", "Kahu", "Samuel"],
     "last": ["Smith", "Wilson", "Williams", "Brown", "Taylor", "Thompson", "Walker", "Anderson", "Clarke", "Ngata", "Parata", "Tuhoe", "Robinson", "Harris", "King"]
   },
   "Argentina": {
-    "first": ["Lautaro", "Julián", "Thiago", "Enzo", "Mateo", "Valentín", "Franco", "Santiago", "Nicolás", "Tomás", "Agustín", "Facundo", "Luciano", "Benjamín", "Joaquín"],
-    "last": ["Fernández", "Álvarez", "Martínez", "González", "Rodríguez", "López", "Gómez", "Díaz", "Romero", "Sosa", "Torres", "Ruiz", "Ramírez", "Flores", "Acosta"]
+    "profile": "hispanic_dual",
+    "codes": ["ARG"],
+    "first": ["Lautaro", "Julián", "Thiago", "Enzo", "Mateo", "Valentín", "Franco", "Santiago", "Nicolás", "Tomás", "Agustín", "Facundo", "Luciano", "Benjamín", "Joaquín", "Alejandro", "Sergio", "Ignacio"],
+    "last": ["Fernández", "Álvarez", "Martínez", "González", "Rodríguez", "López", "Gómez", "Díaz", "Romero", "Sosa", "Torres", "Ruiz", "Ramírez", "Flores", "Acosta", "de la Cruz", "del Valle", "de la Fuente"],
+    "dual_share": 0.4,
+    "mononym_share": 0.06,
+    "mononyms": [{"name": "Papu", "first": "Alejandro"}, {"name": "Kun", "first": "Sergio"}, {"name": "Chiquito", "first": "Franco"}, {"name": "Nacho", "first": "Ignacio"}]
   },
   "Uruguay": {
-    "first": ["Federico", "Darwin", "Rodrigo", "Manuel", "Facundo", "Matías", "Nahitan", "Sebastián", "Agustín", "Lucas", "Ignacio", "Bruno", "Nicolás", "Diego", "Maximiliano"],
-    "last": ["Valverde", "Núñez", "Bentancur", "Ugarte", "Giménez", "Araújo", "Olivera", "Suárez", "Pereira", "Silva", "Rodríguez", "Cabrera", "Méndez", "Sánchez", "Varela"]
+    "profile": "hispanic_dual",
+    "codes": ["URU"],
+    "first": ["Federico", "Darwin", "Rodrigo", "Manuel", "Facundo", "Matías", "Nahitan", "Sebastián", "Agustín", "Lucas", "Ignacio", "Bruno", "Nicolás", "Diego", "Maximiliano", "Cristian"],
+    "last": ["Valverde", "Núñez", "Bentancur", "Ugarte", "Giménez", "Araújo", "Olivera", "Suárez", "Pereira", "Silva", "Rodríguez", "Cabrera", "Méndez", "Sánchez", "Varela", "de la Cruz", "del Valle"],
+    "dual_share": 0.4,
+    "mononym_share": 0.06,
+    "mononyms": [{"name": "Cebolla", "first": "Cristian"}, {"name": "Loco", "first": "Sebastián"}, {"name": "Palito", "first": "Facundo"}, {"name": "Mati", "first": "Matías"}]
   },
   "Colombia": {
-    "first": ["Luis", "James", "Jhon", "Daniel", "Rafael", "Camilo", "Yaser", "Richard", "Mateus", "Juan", "Kevin", "Andrés", "Carlos", "Santiago", "Miguel"],
-    "last": ["Díaz", "Rodríguez", "Arias", "Muñoz", "Lucumí", "Cuesta", "Ríos", "Durán", "Borré", "Córdoba", "Sánchez", "Gómez", "Vargas", "Moreno", "Quintero"]
+    "profile": "hispanic_dual",
+    "codes": ["COL"],
+    "first": ["Luis", "James", "Jhon", "Daniel", "Camilo", "Yaser", "Richard", "Mateus", "Juan", "Kevin", "Andrés", "Carlos", "Santiago", "Miguel", "Radamel", "Teófilo"],
+    "last": ["Díaz", "Rodríguez", "Arias", "Muñoz", "Lucumí", "Cuesta", "Ríos", "Durán", "Borré", "Córdoba", "Sánchez", "Gómez", "Vargas", "Moreno", "Quintero", "de la Cruz", "del Castillo"],
+    "dual_share": 1.0,
+    "mononym_share": 0.08,
+    "mononyms": [{"name": "Falcao", "first": "Radamel"}, {"name": "Teo", "first": "Teófilo"}, {"name": "Pibe", "first": "Carlos"}]
   },
   "Ecuador": {
-    "first": ["Moisés", "Piero", "Kendry", "Gonzalo", "Pervis", "Jeremy", "Enner", "Alan", "Kevin", "Ángelo", "Félix", "Willian", "Jordy", "Pedro", "Carlos"],
-    "last": ["Caicedo", "Hincapié", "Páez", "Plata", "Estupiñán", "Sarmiento", "Valencia", "Franco", "Rodríguez", "Preciado", "Torres", "Pacho", "Méndez", "Vite", "Gruezo"]
+    "profile": "hispanic_dual",
+    "codes": ["ECU"],
+    "first": ["Moisés", "Piero", "Kendry", "Gonzalo", "Pervis", "Jeremy", "Enner", "Alan", "Kevin", "Ángelo", "Félix", "Willian", "Jordy", "Pedro", "Carlos", "Hernán", "José"],
+    "last": ["Caicedo", "Hincapié", "Páez", "Plata", "Estupiñán", "Sarmiento", "Valencia", "Franco", "Rodríguez", "Preciado", "Torres", "Pacho", "Méndez", "Vite", "Gruezo", "de la Cruz", "del Valle"],
+    "dual_share": 1.0,
+    "mononym_share": 0.08,
+    "mononyms": [{"name": "Tito", "first": "Hernán"}, {"name": "Cheo", "first": "José"}, {"name": "Chino", "first": "Pedro"}]
   },
   "Chile": {
-    "first": ["Alexis", "Arturo", "Ben", "Darío", "Gabriel", "Marcelino", "Vicente", "Lucas", "Rodrigo", "Paulo", "Guillermo", "Erick", "Felipe", "Matías", "Cristián"],
-    "last": ["Sánchez", "Vidal", "Osorio", "Suazo", "Núñez", "Pizarro", "Assadi", "Echeverría", "Díaz", "Maripán", "Pulgar", "Loyola", "Catalán", "Vargas", "Rojas"]
+    "profile": "hispanic_dual",
+    "codes": ["CHI"],
+    "first": ["Alexis", "Arturo", "Ben", "Darío", "Gabriel", "Marcelino", "Vicente", "Lucas", "Rodrigo", "Paulo", "Guillermo", "Erick", "Felipe", "Matías", "Cristián", "Patricio", "Roberto"],
+    "last": ["Sánchez", "Vidal", "Osorio", "Suazo", "Núñez", "Pizarro", "Assadi", "Echeverría", "Díaz", "Maripán", "Pulgar", "Loyola", "Catalán", "Vargas", "Rojas", "de la Cruz", "del Valle"],
+    "dual_share": 1.0,
+    "mononym_share": 0.08,
+    "mononyms": [{"name": "Mati", "first": "Matías"}, {"name": "Pato", "first": "Patricio"}, {"name": "Tito", "first": "Roberto"}]
   },
   "Paraguay": {
-    "first": ["Miguel", "Julio", "Gustavo", "Omar", "Ramón", "Diego", "Mathías", "Andrés", "Damián", "Fabián", "Antonio", "Álex", "Junior", "Gabriel", "Matías"],
-    "last": ["Almirón", "Enciso", "Gómez", "Alderete", "Sosa", "Villasanti", "Cubas", "Bobadilla", "Balbuena", "Sanabria", "Arce", "Alonso", "Ávalos", "Galarza", "Cáceres"]
+    "profile": "hispanic_dual",
+    "codes": ["PAR"],
+    "first": ["Miguel", "Julio", "Gustavo", "Omar", "Ramón", "Diego", "Mathías", "Andrés", "Damián", "Fabián", "Antonio", "Álex", "Junior", "Gabriel", "Matías", "Alejandro"],
+    "last": ["Almirón", "Enciso", "Gómez", "Alderete", "Sosa", "Villasanti", "Cubas", "Bobadilla", "Balbuena", "Sanabria", "Arce", "Alonso", "Ávalos", "Galarza", "Cáceres", "de la Cruz", "del Valle"],
+    "dual_share": 1.0,
+    "mononym_share": 0.08,
+    "mononyms": [{"name": "Kaku", "first": "Alejandro"}, {"name": "Tito", "first": "Julio"}, {"name": "Chino", "first": "Miguel"}]
   },
   "Peru": {
-    "first": ["Gianluca", "Pedro", "Renato", "Luis", "Piero", "Marcos", "Bryan", "Oliver", "Alexander", "Miguel", "Sergio", "Wilder", "Joao", "Edison", "Jesús"],
-    "last": ["Lapadula", "Gallese", "Tapia", "Advíncula", "Quispe", "López", "Reyna", "Sonne", "Callens", "Araujo", "Peña", "Cartagena", "Grimaldo", "Flores", "Castillo"]
+    "profile": "hispanic_dual",
+    "codes": ["PER"],
+    "first": ["Gianluca", "Pedro", "Renato", "Luis", "Piero", "Marcos", "Bryan", "Oliver", "Alexander", "Miguel", "Sergio", "Wilder", "Joao", "Edison", "Jesús", "Roberto", "José"],
+    "last": ["Lapadula", "Gallese", "Tapia", "Advíncula", "Quispe", "López", "Reyna", "Sonne", "Callens", "Araujo", "Peña", "Cartagena", "Grimaldo", "Flores", "Castillo", "de la Cruz", "del Valle"],
+    "dual_share": 1.0,
+    "mononym_share": 0.08,
+    "mononyms": [{"name": "Chorri", "first": "Roberto"}, {"name": "Chemo", "first": "José"}, {"name": "Loco", "first": "Luis"}]
   },
   "Bolivia": {
+    "profile": "hispanic_dual",
+    "codes": ["BOL"],
     "first": ["Miguel", "Ramiro", "Roberto", "Luis", "Carmelo", "Gabriel", "Héctor", "Robson", "Boris", "Marcelo", "Ervin", "Lucas", "Diego", "José", "Henry"],
-    "last": ["Terceros", "Vaca", "Fernández", "Haquín", "Algarañaz", "Villamíl", "Cuéllar", "Matheus", "Céspedes", "Suárez", "Chávez", "Medina", "Sagredo", "Justiniano", "Viscarra"]
+    "last": ["Terceros", "Vaca", "Fernández", "Haquín", "Algarañaz", "Villamíl", "Cuéllar", "Matheus", "Céspedes", "Suárez", "Chávez", "Medina", "Sagredo", "Justiniano", "Viscarra", "de la Cruz", "del Valle"],
+    "dual_share": 1.0,
+    "mononym_share": 0.08,
+    "mononyms": [{"name": "Tito", "first": "Ramiro"}, {"name": "Chino", "first": "Marcelo"}, {"name": "Pepe", "first": "José"}]
   },
   "Venezuela": {
-    "first": ["Salomón", "Yeferson", "Yangel", "José", "Darwin", "Telasco", "Jon", "Nahuel", "Rafael", "Cristian", "Eduard", "Jefferson", "Wilker", "Miguel", "Kervin"],
-    "last": ["Rondón", "Soteldo", "Herrera", "Martínez", "Machís", "Segovia", "Aramburu", "Ferraresi", "Romo", "Cásseres", "Bello", "Savarino", "Ángel", "Navarro", "Andrade"]
+    "profile": "hispanic_dual",
+    "codes": ["VEN"],
+    "first": ["Salomón", "Yeferson", "Yangel", "José", "Darwin", "Telasco", "Jon", "Nahuel", "Rafael", "Cristian", "Eduard", "Jefferson", "Wilker", "Miguel", "Kervin", "César"],
+    "last": ["Rondón", "Soteldo", "Herrera", "Martínez", "Machís", "Segovia", "Aramburu", "Ferraresi", "Romo", "Cásseres", "Bello", "Savarino", "Ángel", "Navarro", "Andrade", "de la Cruz", "de los Santos"],
+    "dual_share": 1.0,
+    "mononym_share": 0.08,
+    "mononyms": [{"name": "Chino", "first": "José"}, {"name": "Maestrico", "first": "César"}, {"name": "Tito", "first": "Miguel"}]
   },
   "Switzerland": {
+    "profile": "western_single",
+    "codes": ["SUI"],
     "first": ["Luca", "Marco", "Nico", "Sven", "Jonas", "Andreas", "Fabian", "Cédric", "David", "Tim", "Remo", "Pascal", "Kevin", "Elias", "Bruno", "Gian"],
     "last": ["Müller", "Meier", "Schmid", "Keller", "Weber", "Huber", "Schneider", "Meyer", "Steiner", "Fischer", "Wagner", "Gerber", "Brunner", "Baumann", "Frei", "Zimmermann", "Moser", "Widmer", "Wyss", "Graf", "Roth", "Bühler", "Suter", "Hofer"]
   },
   "Israel": {
-    "first": ["Y.", "D.", "O.", "M.", "A.", "R.", "E.", "N.", "S.", "T.", "I.", "L.", "G.", "H.", "K.", "B."],
-    "last": ["Cohen", "Levi", "Mizrahi", "Peretz", "Bitov", "Dahan", "Avraham", "Malka", "Azoulay", "Biton", "Ben David", "Haddad", "Maman", "Shalom", "Ohad", "Barkan", "Gabay", "Hadad", "Buzaglo", "Abu Fani", "Khoury", "Zoabi", "Amar", "Ben Haim"]
+    "profile": "western_single",
+    "codes": ["ISR"],
+    "first": ["Yosef", "David", "Omer", "Moshe", "Amir", "Eitan", "Tomer", "Yonatan", "Daniel", "Eli", "Ronen", "Itai", "Matan", "Nadav", "Yair", "Tzahi", "Avi", "Uri", "Dov", "Meir", "Shlomo", "Avraham"],
+    "last": ["Cohen", "Levi", "Mizrahi", "Peretz", "Dahan", "Avraham", "Malka", "Azoulay", "Biton", "Ben David", "Haddad", "Maman", "Shalom", "Barkan", "Gabay", "Hadad", "Buzaglo", "Abu Fani", "Khoury", "Zoabi", "Amar", "Ben Haim", "Shapiro"]
   },
   "Default": {
+    "profile": "western_single",
+    "codes": [],
     "first": ["Alex", "Daniel", "Marco", "Nico", "Sam", "Leo", "Erik", "Jonas", "Rafael", "Milan", "Tomas", "Ivan", "Andre", "Luka", "Adam"],
     "last": ["Novak", "Petrov", "Kovac", "Horvat", "Nielsen", "Larsen", "Andersen", "Berg", "Lind", "Holm", "Jansen", "Meyer", "Keller", "Rossi", "Silva"]
   }

@@ -35,6 +35,7 @@ static var _types: Array = []
 static var _names: Array = []
 static var _shorts: Array = []
 static var _abbrs: Array = []
+static var _full_names: Array = []
 static var _hay: Array = []
 static var _ranks: Array = []
 static var _ids: Array = []
@@ -60,17 +61,19 @@ static func parse(query: String) -> Dictionary:
 	return EntitySearchText.parse(query)
 
 
-static func band_of(query: String, name: String, short: String, abbr: String) -> int:
-	return EntitySearchText.band_of(query, name, short, abbr)
+static func band_of(query: String, name: String, short: String, abbr: String,
+		full_name: String = "") -> int:
+	return EntitySearchText.band_of(query, name, short, abbr, full_name)
 
 
-static func band_prefold(q: String, name: String, short: String, abbr: String) -> int:
-	return EntitySearchText.band_prefold(q, name, short, abbr)
+static func band_prefold(q: String, name: String, short: String, abbr: String,
+		full_name: String = "") -> int:
+	return EntitySearchText.band_prefold(q, name, short, abbr, full_name)
 
 
 static func band_hay(q: String, hay: String, name: String, short: String,
-		abbr: String) -> int:
-	return EntitySearchText.band_hay(q, hay, name, short, abbr)
+		abbr: String, full_name: String = "") -> int:
+	return EntitySearchText.band_hay(q, hay, name, short, abbr, full_name)
 
 
 static func matches(haystacks: Array, query: String) -> bool:
@@ -104,7 +107,7 @@ static func _run(query: String, type_filter: String, cap: int) -> Array:
 		if wanted != ALL and str(_types[i]) != wanted:
 			continue
 		var band: int = BAND_ANY if any_mode else EntitySearchText.band_hay(q, str(_hay[i]),
-			str(_names[i]), str(_shorts[i]), str(_abbrs[i]))
+			str(_names[i]), str(_shorts[i]), str(_abbrs[i]), str(_full_names[i]))
 		if band == BAND_NONE:
 			continue
 		if best.size() >= cap and not _ahead(band, _names[i], _ranks[i], _ids[i],
@@ -115,8 +118,19 @@ static func _run(query: String, type_filter: String, cap: int) -> Array:
 	for pick in best:
 		var row: Dictionary = (_rows[int(pick[4])] as Dictionary).duplicate()
 		row["band"] = int(pick[0])
+		row["matched_full_name"] = _matched_full_name(row, q, any_mode)
 		out.append(row)
 	return out
+
+
+static func _matched_full_name(row: Dictionary, q: String, any_mode: bool) -> bool:
+	if str(row.get("type", "")) != PLAYER or any_mode:
+		return false
+	var full := str(row.get("f_full_name", ""))
+	var name := str(row.get("f_name", ""))
+	if full == "" or full == name:
+		return false
+	return EntitySearchText.field_band(q, full) < EntitySearchText.field_band(q, name)
 
 
 static func _ahead(band: int, name: Variant, rank: int, id: Variant, row: Array,
@@ -156,6 +170,7 @@ static func ensure() -> void:
 	_names.clear()
 	_shorts.clear()
 	_abbrs.clear()
+	_full_names.clear()
 	_hay.clear()
 	_ranks.clear()
 	_ids.clear()
@@ -165,6 +180,7 @@ static func ensure() -> void:
 		_names.append(str(item["f_name"]))
 		_shorts.append(str(item["f_short"]))
 		_abbrs.append(str(item["f_abbr"]))
+		_full_names.append(str(item.get("f_full_name", "")))
 		_hay.append(str(item["f_hay"]))
 		_ranks.append(int(item["type_rank"]))
 		_ids.append(str(item["id"]))
@@ -203,8 +219,10 @@ static func players(query: String, exclude: Array = [], cap: int = CAP) -> Array
 		var player_id := str(hit["id"])
 		if exclude.has(player_id):
 			continue
-		out.append({"id": player_id, "name": str(hit["label"]), "abbr": str(hit["abbr"]),
-			"caption": str(hit["caption"])})
+		out.append({"id": player_id, "name": str(hit["label"]),
+			"full_name": str(hit.get("full_name", "")),
+			"matched_full_name": bool(hit.get("matched_full_name", false)),
+			"abbr": str(hit["abbr"]), "caption": str(hit["caption"])})
 		if out.size() >= cap:
 			break
 	return out

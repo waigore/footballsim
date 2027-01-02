@@ -1021,8 +1021,12 @@ func test_war_sheet_captions_and_bid_cards_hold_their_bands_at_every_readable_fl
 			else:
 				assert_almost_eq(header_rect.position.y, seller_rect.end.y + 10.0, 0.01,
 					"the bid column lost its 10-unit gap at %s" % profile["name"])
-			assert_almost_eq((bubble_rect as Rect2).size.y,
-				MarketBoardLayout.card_height(LeagueWarSheet.BUBBLE_H, bool(profile["touch"])),
+			var bubble_extra := MarketBoardLayout.card_extra(
+				str(bubble.get("rationale", "")), bubble_rect.size.x,
+				bool(bubble.get("pickable", false)), str(bubble.get("note", "")))
+			assert_almost_eq(bubble_rect.size.y,
+				MarketBoardLayout.card_height(LeagueWarSheet.BUBBLE_H,
+					bool(profile["touch"]), bubble_extra),
 				0.01, "the bid card height ignored the readable floor at %s" % profile["name"])
 			var bands := [
 				{"item": header_item,
@@ -1076,14 +1080,22 @@ func test_war_sheet_captions_and_bid_cards_hold_their_bands_at_every_readable_fl
 					assert_eq(callout.get_theme_font_size("font_size"),
 						UiTypography.resolve(size),
 						"a card label ignored the readable floor at %s" % profile["name"])
-					var box := _glyph_box(callout, UiTypography.font(StringName(size)), size)
+					var font: Font = UiTypography.font(StringName(size))
+					var box := _glyph_box(callout, font, size)
+					var wrapped := callout.autowrap_mode != TextServer.AUTOWRAP_OFF
+					var box_w := callout.size.x if wrapped else box.size.x
+					var box_h := box.size.y
+					if wrapped:
+						box_h = float(WikiWrap.lines(font, callout.text,
+							UiTypography.size(StringName(size)), callout.size.x)) \
+							* ChromeRhythm.box_h(font, StringName(size))
 					assert_gte(box.position.x, -0.01,
 						"a card label started outside its card at %s" % profile["name"])
-					assert_lte(box.end.x, panel.size.x + 0.01,
+					assert_lte(box.position.x + box_w, panel.size.x + 0.01,
 						"a card label ran past its card at %s" % profile["name"])
 					assert_gte(box.position.y, -0.01,
 						"a card label rose above its card at %s" % profile["name"])
-					assert_lte(box.end.y, panel.size.y + 0.01,
+					assert_lte(box.position.y + box_h, panel.size.y + 0.01,
 						"a card label crossed its card border at %s" % profile["name"])
 			assert_gte(cards, 2, "the sheet lost its seller or bid card at %s" % profile["name"])
 			board.queue_free()
@@ -1318,11 +1330,11 @@ func _check_box(label: Label, font: Font, size: Variant, rect: Rect2, tag: Strin
 func test_market_card_geometry_helpers_track_density_and_touch() -> void:
 	var cases := [
 		{"density": 1.0, "touch": false, "seller": 74.0, "bid": 56.0, "route": 34.0,
-			"metrics": 26.0, "package": 103.0, "deal": 103.0},
+			"metrics": 32.0, "package": 103.0, "deal": 103.0},
 		{"density": 2.0, "touch": false, "seller": 74.0, "bid": 64.0, "route": 34.0,
-			"metrics": 28.0, "package": 124.0, "deal": 124.0},
+			"metrics": 42.0, "package": 124.0, "deal": 124.0},
 		{"density": 2.5, "touch": false, "seller": 74.0, "bid": 72.0, "route": 34.0,
-			"metrics": 32.0, "package": 136.0, "deal": 136.0},
+			"metrics": 50.0, "package": 136.0, "deal": 136.0},
 		{"density": 1.0, "touch": true, "seller": 74.0, "bid": 56.0, "route": 44.0,
 			"metrics": 44.0, "package": 103.0, "deal": 103.0},
 		{"density": 2.0, "touch": true, "seller": 74.0, "bid": 64.0, "route": 44.0,
@@ -1450,7 +1462,7 @@ func test_sold_outcome_card_scales_metrics_and_contains_its_labels() -> void:
 		MarketBoardOutcome.outcome_at(panel, card, {"sold": true,
 			"seller_name": long_seller, "buyer_name": long_buyer,
 			"seller_flag": seller_flag, "buyer_flag": buyer_flag,
-			"metrics": "ASK £123.4M   FEE £123.4M", "delta": "−£0.6M (−3%)",
+			"metrics": "Asking price £123.4M · Fee £123.4M", "delta": "£600K below asking price (−3%)",
 			"route_rect": route, "metrics_rect": metrics})
 		var route_font: Font = UiTypography.font(MarketBoardLayout.ROUTE_SIZE)
 		var metrics_font: Font = UiTypography.font(MarketBoardLayout.METRICS_SIZE)
@@ -1458,8 +1470,11 @@ func test_sold_outcome_card_scales_metrics_and_contains_its_labels() -> void:
 		var route_base: float = route_y + ChromeRhythm.row_baseline(route.size.y, route_font,
 			MarketBoardLayout.ROUTE_SIZE)
 		var metrics_y: float = route_y + route.size.y + 2.0
-		var metrics_base: float = metrics_y + ChromeRhythm.row_baseline(metrics.size.y,
-			metrics_font, MarketBoardLayout.METRICS_SIZE)
+		var bases := ChromeRhythm.stack_baselines(metrics.size.y, 0.0, metrics_font,
+			MarketBoardLayout.METRICS_SIZE, MarketBoardLayout.METRICS_SIZE,
+			MarketBoardLayout.OUTCOME_GAP)
+		var band_base: float = metrics_y + float(bases[0])
+		var delta_base: float = metrics_y + float(bases[1])
 		var local := Rect2(Vector2.ZERO, card.size)
 		var seller := panel.get_node("Seller") as Label
 		var buyer := panel.get_node("Buyer") as Label
@@ -1469,8 +1484,8 @@ func test_sold_outcome_card_scales_metrics_and_contains_its_labels() -> void:
 		for entry in [[seller, MarketBoardLayout.ROUTE_SIZE, route_font, route_base, "seller"],
 				[buyer, MarketBoardLayout.ROUTE_SIZE, route_font, route_base, "buyer"],
 				[arrow, MarketBoardLayout.ROUTE_SIZE, route_font, route_base, "arrow"],
-				[band, MarketBoardLayout.METRICS_SIZE, metrics_font, metrics_base, "metrics"],
-				[delta, MarketBoardLayout.METRICS_SIZE, metrics_font, metrics_base, "delta"]]:
+				[band, MarketBoardLayout.METRICS_SIZE, metrics_font, band_base, "metrics"],
+				[delta, MarketBoardLayout.METRICS_SIZE, metrics_font, delta_base, "delta"]]:
 			var label := entry[0] as Label
 			var role: Variant = entry[1]
 			var font: Font = entry[2] as Font
@@ -1497,13 +1512,16 @@ func test_sold_outcome_card_scales_metrics_and_contains_its_labels() -> void:
 			"the outcome buyer name crossed the middle at %s" % tag)
 		assert_almost_eq(arrow_box.get_center().x, mid_x, 0.01,
 			"the outcome arrow left the middle at %s" % tag)
-		assert_almost_eq(band.position.x + band.size.x,
-			delta_box.position.x - ChromeRhythm.CLEAR, 0.01,
-			"the outcome metrics band lost its clear gap before the delta at %s" % tag)
-		assert_lte(band_box.end.x, delta_box.position.x - ChromeRhythm.CLEAR + 0.01,
-			"the outcome metrics text ran under the delta at %s" % tag)
-		assert_almost_eq(delta_box.end.x, pad + metrics.size.x, 0.01,
-			"the outcome delta left the metrics right edge at %s" % tag)
+		assert_almost_eq(delta_box.position.x, band_box.position.x, 0.01,
+			"the outcome delta did not share the metrics left edge at %s" % tag)
+		assert_lte(delta_box.end.x, pad + metrics.size.x + 0.01,
+			"the outcome delta ran past the metrics right edge at %s" % tag)
+		assert_lte(band_box.end.x, pad + metrics.size.x + 0.01,
+			"the outcome metrics text ran past the metrics right edge at %s" % tag)
+		assert_almost_eq(delta_base - band_base,
+			ChromeRhythm.box_h(metrics_font, MarketBoardLayout.METRICS_SIZE)
+			+ MarketBoardLayout.OUTCOME_GAP, 0.01,
+			"the outcome delta did not sit on the second metrics line at %s" % tag)
 		var seller_icon := panel.get_node("SellerFlag") as TextureRect
 		var buyer_icon := panel.get_node("BuyerFlag") as TextureRect
 		var flag_h: float = minf(float(UiTypography.resolve(MarketBoardLayout.ROUTE_SIZE)),
@@ -1630,8 +1648,13 @@ func test_market_war_sheet_cards_and_wide_bids_follow_density() -> void:
 		for item in bubbles:
 			var rect: Rect2 = item["rect"]
 			bid_rects.append(rect)
-			assert_almost_eq(rect.size.y, MarketBoardLayout.card_height(LeagueWarSheet.BUBBLE_H,
-				touch), 0.01, "a bid bubble left the shared height at %s" % tag)
+			var bubble: Dictionary = item
+			var expected_extra := MarketBoardLayout.card_extra(
+				str(bubble.get("rationale", "")), rect.size.x,
+				bool(bubble.get("pickable", false)), str(bubble.get("note", "")))
+			assert_almost_eq(rect.size.y,
+				MarketBoardLayout.card_height(LeagueWarSheet.BUBBLE_H, touch, expected_extra),
+				0.01, "a bid bubble left the shared height at %s" % tag)
 		var bids_rect: Rect2 = bids_caption["rect"]
 		var timeline_rect: Rect2 = timeline["rect"]
 		var first_bid: Rect2 = bid_rects[0]
@@ -1663,7 +1686,7 @@ func test_market_war_outcome_card_and_bands_follow_density() -> void:
 				"status_line": "SOLD · 2026-08-21", "player_id": "p1",
 				"player_name": "Probe", "opens_on": "2026-08-20", "can_act": false,
 				"touch": touch, "ask": 10_000_000, "fee": 9_000_000,
-				"ask_delta": "−£1.0M (−10%)" if sold else "",
+				"ask_delta": "£1.0M below asking price (−10%)" if sold else "",
 				"deal_id": "deal:probe:1" if sold else "",
 				"can_open_deal": sold, "outcome_note": "" if sold else "NO BIDS",
 				"seller_id": "ENG-MUN1", "seller_name": "Man Utd",
@@ -2265,7 +2288,7 @@ func test_outcome_route_names_clear_the_centre_arrow() -> void:
 			"seller_name": "A Very Long Selling Club Name ".repeat(4),
 			"buyer_name": "Another Very Long Buying Club Name ".repeat(4),
 			"seller_flag": EntityLabel.flag("ENG"), "buyer_flag": EntityLabel.flag("ESP"),
-			"metrics": "ASK £123.4M   FEE £123.4M", "delta": "−£0.6M (−3%)",
+			"metrics": "Asking price £123.4M · Fee £123.4M", "delta": "£600K below asking price (−3%)",
 			"route_rect": route, "metrics_rect": metrics})
 		var route_font: Font = UiTypography.font(MarketBoardLayout.ROUTE_SIZE)
 		var seller := panel.get_node("Seller") as Label

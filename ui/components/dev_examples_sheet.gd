@@ -307,9 +307,13 @@ func _build_legend(plan: Dictionary) -> void:
 	WikiText.clear(_legend)
 	var gold := UiTheme.color(&"gold")
 	var legend_px: int = UiTypography.size(&"caption")
+	var row_h: float = DevExamplesLayout.legend_row_h()
+	var label_h: float = float(legend_px) * 1.4
+	var baseline: float = maxf((row_h - label_h) * 0.5, 0.0) \
+		+ ChromeRhythm.ascent(UiTheme.bold(), &"caption")
 	var rows: Array = plan["rows"]
 	for row_index in range(rows.size()):
-		var row_y: float = float(row_index) * DevExamplesLayout.LEGEND_ROW_H
+		var row_y: float = float(row_index) * row_h
 		var items: Array = rows[row_index]
 		for raw in items:
 			var item: Dictionary = raw
@@ -322,7 +326,7 @@ func _build_legend(plan: Dictionary) -> void:
 			WikiRowPaint.text(_legend, "LegendLabel_%s" % key,
 				legend_px, true, ink, key,
 				Vector2(x + DevExamplesLayout.SWATCH_W + DevExamplesLayout.SWATCH_GAP,
-					row_y + 11.5),
+					row_y + baseline),
 				float(item["label_w"]) + 2.0)
 
 
