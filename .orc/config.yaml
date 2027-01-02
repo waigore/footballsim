@@ -90,11 +90,11 @@ providers:
       - -m
       - deepseek/deepseek-v4.1-flash
       - --max-turns
-      - "1000"
+      - "5000"
       - --config
-      - auto-compact=160k
+      - auto-compact=750k
       - --config
-      - compact-mode=fast
+      - compact-mode=default
       - -p
       - "{prompt}"
   commandcode-low:
@@ -109,11 +109,11 @@ providers:
       - --effort
       - low
       - --max-turns
-      - "1000"
+      - "5000"
       - --config
-      - auto-compact=128k
+      - auto-compact=750k
       - --config
-      - compact-mode=fast
+      - compact-mode=default
       - -p
       - "{prompt}"
   commandcode-babysit:
@@ -126,11 +126,11 @@ providers:
       - -m
       - deepseek/deepseek-v4.1-flash
       - --max-turns
-      - "1000"
+      - "5000"
       - --config
-      - auto-compact=128k
+      - auto-compact=750k
       - --config
-      - compact-mode=fast
+      - compact-mode=default
       - -p
       - "{prompt}"
 
