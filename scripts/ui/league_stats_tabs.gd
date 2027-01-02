@@ -52,7 +52,8 @@ static func reset_page(filters: Dictionary) -> void:
 
 
 static func _reset_tab_page(filters: Dictionary, tab: String) -> void:
-	if not LeagueUiState.STATS_SUB_TABS.has(tab):
+	if tab == MATCHDAYS:
+		filters["page"] = 0
 		return
 	var state := LeagueUiState.stats_tab_of(filters, tab)
 	if state.has("page"):

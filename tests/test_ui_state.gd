@@ -172,18 +172,16 @@ func test_the_state_bag_defaults_the_stats_filters_from_the_tab_defaults() -> vo
 	assert_eq(str(first.stats_filter["tab"]), "overview", "stats did not start on overview")
 	assert_eq(str((first.stats_filter["overview"] as Dictionary)["scope"]), StatMetrics.LEAGUE,
 		"the overview default did not come from the tab default")
-	assert_eq(str((first.stats_filter["clubs"] as Dictionary)["category"]), "",
-		"the clubs tab started on a forced category")
+	assert_eq(str((first.stats_filter["clubs"] as Dictionary)["family"]), "coefficients",
+		"the clubs default did not come from the tab default")
 	assert_eq(str((first.stats_filter["players"] as Dictionary)["category"]), "",
 		"the players tab started on a forced category")
-	assert_eq(str((first.stats_filter["clubs"] as Dictionary)["scope"]), StatMetrics.LEAGUE,
-		"the clubs default scope did not come from the tab default")
 	assert_eq(str((first.stats_filter["explorer"] as Dictionary)["explore_kind"]), "clubs",
 		"the explorer default did not come from the tab default")
 	assert_eq(str(first.stats_filter["club_family"]), "coefficients",
-		"the top-level club family default did not mirror the explorer tab")
-	first.stats_filter["clubs"]["category"] = "streaks"
-	assert_eq(str((second.stats_filter["clubs"] as Dictionary)["category"]), "",
+		"the top-level club family default did not mirror the clubs tab")
+	first.stats_filter["clubs"]["family"] = "finances"
+	assert_eq(str((second.stats_filter["clubs"] as Dictionary)["family"]), "coefficients",
 		"two state bags shared one stats filter dictionary")
 
 

@@ -2,6 +2,8 @@ class_name LeagueStatsSheet
 extends RefCounted
 
 
+const Pager := preload("res://scripts/ui/league_stats_pager.gd")
+
 const HEADER := LeagueExtra.HEADER
 const ROW_H := LeagueExtra.ROW_H
 const GAP := LeagueExtra.GAP
@@ -51,7 +53,9 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	match tab:
 		LeagueStatsTabs.OVERVIEW:
 			_overview_view(items, vp, view, y, touch)
-		LeagueStatsTabs.CLUBS, LeagueStatsTabs.PLAYERS:
+		LeagueStatsTabs.CLUBS:
+			_hub_view(items, vp, view, y, touch, tab, "CLUB")
+		LeagueStatsTabs.PLAYERS:
 			_curated_view(items, vp, view, y, touch, tab)
 		LeagueStatsTabs.EXPLORER:
 			var result: Dictionary = LeagueStatsExplorerLayout.layout(items, vp, y, view,
@@ -60,7 +64,9 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			if exp_focus.size.y > 0.0:
 				focus_rect = exp_focus
 		_:
-			_matchdays_view(items, vp, view, y, touch)
+			var lane := _filters(items, vp, view, touch, y)
+			_reports(items, lane, view, touch)
+			_leaders(items, lane, view, touch)
 	strip.settle(items)
 	return items
 
@@ -114,19 +120,15 @@ func _gk_only(items: Array, vp: Vector2, y_after: float, touch: bool) -> float:
 	return y_after
 
 
-func _matchdays_view(items: Array, vp: Vector2, view: Dictionary, top: float,
-		touch: bool) -> void:
-	var y := _chip_rows(items, vp, top, view.get("rec_subs", []), "statsrecsub:", touch)
-	var sec := str(view.get("rec_section", "matchdays"))
-	if sec == "records":
-		LeagueStatsRecordsLayout.layout(items, vp, y, view, touch, names)
-		return
-	if sec == "best_xi":
-		LeagueStatsBestXiLayout.layout(items, vp, y, view, touch, names)
-		return
-	var lane := _filters(items, vp, view, touch, y)
-	_reports(items, lane, view, touch)
-	_leaders(items, lane, view, touch)
+func _hub_view(items: Array, vp: Vector2, view: Dictionary, top: float, touch: bool,
+		tab: String, title: String) -> void:
+	var y := LeagueStatsBar.compact(items, vp, top, view, tab, touch)
+	y = _chip_rows(items, vp, y, view.get("hub_kinds", []), "statskind:", touch)
+	y = _chip_rows(items, vp, y, view.get("hub_families", []), "statsfamily:", touch)
+	y = _chip_rows(items, vp, y, view.get("hub_metrics", []), "statsmetric:", touch)
+	if title == "PLAYER":
+		y = _chip_rows(items, vp, y, view.get("hub_positions", []), "statspos:", touch)
+	_table(items, vp, view, y, touch, title)
 
 
 func _chip_rows(items: Array, vp: Vector2, top: float, options: Array, prefix: String,
@@ -168,6 +170,54 @@ func _chip_flow(items: Array, vp: Vector2, top: float, options: Array,
 			"rect": Rect2(x, row_y, w, h)})
 		x += w + CHIP_GAP
 	return row_y + h + CHIP_GAP
+
+
+func _table(items: Array, vp: Vector2, view: Dictionary, top: float, touch: bool,
+		title: String) -> void:
+	var y := top
+	var width := vp.x - 48.0
+	var rows: Array = view.get("hub_rows", [])
+	var available := bool(view.get("hub_available", false))
+	var empty_note := str(view.get("hub_empty_note", ""))
+	var compare_note := str(view.get("hub_compare_note", ""))
+	if available:
+		var head_h: float = UiChrome.tap_h(CHIP_H, touch)
+		var value_label := "VALUE ▼" if bool(view.get("hub_sort_desc", true)) else "VALUE ▲"
+		items.append({"id": "statssort:value", "kind": "hubhead", "name_label": title,
+			"value_label": value_label, "rect": Rect2(24.0, y, width, head_h)})
+		y += head_h + ROW_GAP
+	var row_h: float = UiChrome.tap_h(ROW_H, touch)
+	for raw in rows:
+		var row: Dictionary = raw
+		var box := Rect2(24.0, y, width, row_h)
+		if title == "CLUB":
+			var club_id := str(row.get("club_id", row.get("id", "")))
+			items.append({"id": EntityLabel.club_door(club_id), "kind": "hubrow",
+				"row": row, "player": false, "flag": EntityLabel.club_flag(club_id),
+				"club_name": str(row.get("name", "")), "rect": box})
+		else:
+			items.append({"id": EntityLabel.player_door(str(row.get("id", ""))),
+				"kind": "hubrow", "row": row, "player": true, "rect": box})
+		if bool(row.get("focus", false)):
+			focus_rect = box
+		y += row_h + ROW_GAP
+	if int(view.get("hub_total_pages", 0)) > 1:
+		y += 10.0
+		items.append_array(Pager.items(view, width, y, touch))
+		y += UiChrome.tap_h(Pager.CHIP_H, touch) + 12.0
+	if not rows.is_empty() and compare_note != "":
+		y = _note(items, y, width, compare_note)
+	elif rows.is_empty() and empty_note != "":
+		y = _note(items, y, width, empty_note)
+	items.append({"id": "", "kind": "", "rect": Rect2(24.0, y + TRAILING_AIR, 1.0, 0.0)})
+
+
+func _note(items: Array, top: float, width: float, label: String) -> float:
+	var h: float = SheetLane.line_h(SheetLane.NOTE_H, 6.0, UiTheme.medium(),
+		SheetLane.NOTE_TEXT_SIZE)
+	items.append({"id": "", "kind": "note", "label": label,
+		"rect": Rect2(24.0, top, width, h)})
+	return top + h + 6.0
 
 
 func _filters(items: Array, vp: Vector2, view: Dictionary, touch: bool,

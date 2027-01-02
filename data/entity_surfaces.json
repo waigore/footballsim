@@ -107,26 +107,6 @@
       "players": true
     },
     {
-      "path": "scripts/ui/league_stats_records_layout.gd",
-      "clubs": true,
-      "players": false
-    },
-    {
-      "path": "scripts/ui/league_stats_best_xi_layout.gd",
-      "clubs": true,
-      "players": true
-    },
-    {
-      "path": "scripts/ui/stats_record_rows.gd",
-      "clubs": true,
-      "players": false
-    },
-    {
-      "path": "scripts/ui/stats_best_xi_rows.gd",
-      "clubs": true,
-      "players": false
-    },
-    {
       "path": "scripts/ui/league_jobs_sheet.gd",
       "clubs": true,
       "players": false
