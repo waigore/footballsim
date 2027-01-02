@@ -6,6 +6,9 @@ static var _doors_shared: PLRepositoryDoors = null
 var _teams := {}
 var _players := {}
 var _competitions := []
+var _competition_by := {}
+var _cups_cache := []
+var _continentals_cache := []
 
 
 static func shared() -> PLRepositoryDoors:
@@ -19,6 +22,9 @@ func invalidate() -> void:
 	_teams.clear()
 	_players.clear()
 	_competitions.clear()
+	_competition_by.clear()
+	_cups_cache.clear()
+	_continentals_cache.clear()
 	PLDatabase.forget_tables()
 
 
@@ -27,12 +33,23 @@ func competitions() -> Array:
 	if not _competitions.is_empty():
 		return _competitions
 	var out: Array = []
+	_competition_by.clear()
+	_cups_cache.clear()
+	_continentals_cache.clear()
 	for row in PLDatabase.rows("SELECT * FROM competition ORDER BY rowid;"):
 		var rules: Variant = row.get("rules", "{}")
 		if rules is String:
 			var parsed: Variant = JSON.parse_string(str(rules))
 			row["rules"] = parsed if parsed is Dictionary else {}
 		out.append(row)
+		var cid := str(row.get("id", ""))
+		if cid != "":
+			_competition_by[cid] = row
+		var kind := str((row["rules"] as Dictionary).get("kind", "league"))
+		if kind == "cup" or kind == "supercup":
+			_cups_cache.append(row)
+		elif kind == "continental":
+			_continentals_cache.append(row)
 	_competitions = out
 	return out
 

@@ -273,3 +273,12 @@ func test_invalidate_caches_bumps_the_epoch_without_closing() -> void:
 	assert_gt(PLDatabase.db_epoch, before, "invalidate_caches did not bump db_epoch")
 	assert_eq(PLDatabase.current_path(), path, "invalidate_caches changed the open database")
 
+
+func test_catalogue_continentals_fills_an_empty_cache() -> void:
+	PLRepositoryCatalogue.shared().invalidate()
+	PLDatabase.query_count = 0
+	var rows := PLRepositoryCatalogue.shared().continentals()
+	assert_true(rows is Array, "continentals did not return an array")
+	assert_gt(PLDatabase.query_count, 0, "continentals did not rebuild the empty catalogue")
+
+

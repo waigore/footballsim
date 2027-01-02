@@ -317,3 +317,139 @@ func test_an_exhausted_window_reports_a_conflict_and_moves_nothing() -> void:
 	PLDatabase.execute("DELETE FROM league_fixture WHERE id = 'late-cup';")
 	season.save.put_meta(FixtureScheduler.CONFLICT_KEY, "[]")
 	season.save.put_meta(FixtureScheduler.ERROR_KEY, "[]")
+
+
+func test_defer_holds_one_repair_until_the_outermost_end() -> void:
+	var season = _season(SNAP_GENERATED)
+	var previous_defer := PLDatabase.defer_schedule
+	PLDatabase.defer_schedule = false
+	FixtureScheduler.defer_depth = 0
+	FixtureScheduler.defer_pending = false
+	var before := FixtureScheduler.apply_calls
+	FixtureScheduler.defer_begin()
+	FixtureScheduler.defer_begin()
+	FixtureScheduler.settle(season.save)
+	assert_true(FixtureScheduler.defer_pending, "a nested settle did not defer the repair")
+	assert_eq(FixtureScheduler.defer_depth, 2, "the nested defer depth drifted")
+	FixtureScheduler.defer_end(season.save)
+	assert_eq(FixtureScheduler.defer_depth, 1, "the first defer_end did not pop one level")
+	assert_true(FixtureScheduler.defer_pending, "the inner defer_end ran the repair early")
+	FixtureScheduler.defer_end(season.save)
+	assert_eq(FixtureScheduler.defer_depth, 0, "the outer defer_end left the depth open")
+	assert_false(FixtureScheduler.defer_pending, "the outer defer_end left the repair pending")
+	assert_gt(FixtureScheduler.apply_calls, before, "the outer defer_end did not repair once")
+	FixtureScheduler.defer_end(season.save)
+	assert_eq(FixtureScheduler.defer_depth, 0, "an extra defer_end went negative")
+	PLDatabase.defer_schedule = previous_defer
+
+
+func test_reconcile_installed_guards_and_skips_blank_rows() -> void:
+	var season = _season(SNAP_GENERATED)
+	var previous_defer := PLDatabase.defer_schedule
+	PLDatabase.defer_schedule = true
+	FixtureScheduler.reconcile_installed(season.save, [{"kickoff": "2027-01-02",
+		"home_club_id": "ENG-ARS1", "away_club_id": "ENG-FUL1"}])
+	PLDatabase.defer_schedule = previous_defer
+	FixtureScheduler.reconcile_installed(null, [{"kickoff": "2027-01-02"}])
+	FixtureScheduler.reconcile_installed(season.save, [])
+	FixtureScheduler.reconcile_installed(season.save, [
+		{"kickoff": "", "home_club_id": "ENG-ARS1", "away_club_id": "ENG-FUL1"},
+		{"kickoff": "2027-01-02", "home_club_id": "", "away_club_id": "ENG-FUL1"},
+		{"kickoff": "2027-01-02", "home_club_id": "ENG-ARS1", "away_club_id": ""}])
+	assert_eq(_clashes().size(), 0, "the guard calls changed the calendar")
+
+
+func test_reconcile_installed_moves_a_league_clash_off_a_reserved_supercup_date() -> void:
+	var season = _season(SNAP_REAL)
+	var final := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = 'SCI' AND stage = 'F' LIMIT 1;")
+	assert_false(final.is_empty(), "the Supercoppa is missing from the real snapshot")
+	var reserved_date := str(final["kickoff"])
+	assert_eq(reserved_date, "2027-01-06", "the Supercoppa date changed")
+	var home := str(final["home_club_id"])
+	var away := "ENG-ARS1"
+	var after := CalendarArithmetic.add_days(reserved_date, -1)
+	PLDatabase.execute(
+		"INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, "
+		+ "home_club_id, away_club_id, status, stage) VALUES ('plant-clash-reconcile', "
+		+ "'PL', 999, ?, '', ?, ?, 'pending', '');", [after, home, away])
+	var original: Dictionary = season.save.rules_for("PL").duplicate(true)
+	var open_rules := original.duplicate(true)
+	open_rules.erase("winter_break")
+	season.save.rules_by["PL"] = open_rules
+	FixtureScheduler.reconcile_installed(season.save, [
+		{"id": "plant-cup", "kickoff": after, "home_club_id": home, "away_club_id": away}])
+	var moved := _row("plant-clash-reconcile")
+	assert_true(str(moved.get("kickoff", "")) > after,
+		"the clashing league fixture stayed on the Supercoppa window")
+	assert_true(str(moved.get("kickoff", "")) != reserved_date,
+		"the league fixture moved onto the reserved Supercoppa date")
+	season.save.rules_by["PL"] = original
+	PLDatabase.execute("DELETE FROM league_fixture WHERE id = 'plant-clash-reconcile';")
+
+
+func test_reconcile_installed_leaves_a_competition_without_a_season_end() -> void:
+	var season = _season(SNAP_GENERATED)
+	var after := "2027-01-05"
+	var home := "ENG-ARS1"
+	var away := "ENG-FUL1"
+	PLDatabase.execute(
+		"INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, "
+		+ "home_club_id, away_club_id, status, stage) VALUES ('plant-noend', 'PL', 999, ?, "
+		+ "'', ?, ?, 'pending', '');", [after, home, away])
+	var had: bool = season.save.rules_by.has("PL")
+	var original: Dictionary = season.save.rules_for("PL").duplicate(true)
+	var bare := original.duplicate(true)
+	bare["season_end"] = ""
+	season.save.rules_by["PL"] = bare
+	FixtureScheduler.reconcile_installed(season.save, [
+		{"kickoff": after, "home_club_id": home, "away_club_id": away}])
+	assert_eq(str(_row("plant-noend").get("kickoff", "")), after,
+		"a league fixture moved without a season end")
+	if had:
+		season.save.rules_by["PL"] = original
+	else:
+		season.save.rules_by.erase("PL")
+	PLDatabase.execute("DELETE FROM league_fixture WHERE id = 'plant-noend';")
+
+
+func test_reconcile_installed_gives_up_when_the_window_is_blocked() -> void:
+	var season = _season(SNAP_GENERATED)
+	var after := "2026-11-07"
+	var live := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = 'PL' AND stage = '' "
+		+ "AND status <> 'played' ORDER BY kickoff LIMIT 1;")
+	assert_false(live.is_empty(), "the generated snapshot has no live league fixture")
+	var home := str(live["home_club_id"])
+	var away := str(live["away_club_id"])
+	PLDatabase.execute(
+		"INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, "
+		+ "home_club_id, away_club_id, status, stage) VALUES ('plant-blocked', 'PL', 998, ?, "
+		+ "'', ?, ?, 'pending', '');", [after, home, away])
+	PLDatabase.execute(
+		"INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, "
+		+ "home_club_id, away_club_id, status, stage) VALUES ('plant-block-9', 'PL', 997, "
+		+ "'2026-11-09', '', ?, ?, 'pending', '');", [home, away])
+	PLDatabase.execute(
+		"INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, "
+		+ "home_club_id, away_club_id, status, stage) VALUES ('plant-block-10', 'PL', 996, "
+		+ "'2026-11-10', '', ?, ?, 'pending', '');", [home, away])
+	var had: bool = season.save.rules_by.has("PL")
+	var original: Dictionary = season.save.rules_for("PL").duplicate(true)
+	var blocked := original.duplicate(true)
+	blocked["season_start"] = "2026-08-15"
+	blocked["season_end"] = "2026-11-10"
+	blocked["winter_break"] = {"from": "2026-11-08", "to": "2026-11-08"}
+	season.save.rules_by["PL"] = blocked
+	FixtureScheduler.reconcile_installed(season.save, [
+		{"kickoff": after, "home_club_id": home, "away_club_id": away}])
+	assert_eq(str(_row("plant-blocked").get("kickoff", "")), after,
+		"a league fixture moved into a fully blocked window")
+	if had:
+		season.save.rules_by["PL"] = original
+	else:
+		season.save.rules_by.erase("PL")
+	PLDatabase.execute("DELETE FROM league_fixture WHERE id = 'plant-blocked';")
+	PLDatabase.execute("DELETE FROM league_fixture WHERE id = 'plant-block-9';")
+	PLDatabase.execute("DELETE FROM league_fixture WHERE id = 'plant-block-10';")
+

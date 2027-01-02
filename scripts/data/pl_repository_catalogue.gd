@@ -11,29 +11,24 @@ static func shared() -> PLRepositoryCatalogue:
 
 
 func competition(competition_id: String) -> Dictionary:
-	for row in competitions():
-		if str(row.get("id", "")) == competition_id:
-			return row
-	return {}
+	_sync_epoch()
+	if _competitions.is_empty():
+		competitions()
+	return _competition_by.get(competition_id, {})
 
 
 func cups() -> Array:
-	var out: Array = []
-	for row in competitions():
-		var rules: Dictionary = row.get("rules", {})
-		var kind := str(rules.get("kind", "league"))
-		if kind == "cup" or kind == "supercup":
-			out.append(row)
-	return out
+	_sync_epoch()
+	if _competitions.is_empty():
+		competitions()
+	return _cups_cache.duplicate()
 
 
 func continentals() -> Array:
-	var out: Array = []
-	for row in competitions():
-		var rules: Dictionary = row.get("rules", {})
-		if str(rules.get("kind", "league")) == "continental":
-			out.append(row)
-	return out
+	_sync_epoch()
+	if _competitions.is_empty():
+		competitions()
+	return _continentals_cache.duplicate()
 
 
 func competition_kind(competition_id: String) -> String:

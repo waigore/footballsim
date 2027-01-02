@@ -22,11 +22,13 @@ func advance() -> Dictionary:
 	save.reload()
 	rules_by = save.rules_by
 	rules = save.rules
+	PLDatabase.transaction("BEGIN TRANSACTION;")
 	if save.status() != "complete":
 		SeasonFastRollover.drain(self)
 	if save.status() == "complete" or SeasonCycleState.cycle_over(self):
 		save.set_status("complete")
 		SeasonSettle.apply(self)
+		PLDatabase.transaction("COMMIT;")
 		return {"ok": true, "date": save.current_date(), "played": [], "pending": [], "complete": true}
 	var date := save.current_date()
 	var played: Array = []
@@ -36,7 +38,7 @@ func advance() -> Dictionary:
 	var due := record.fixtures.pending_upto(date)
 	var playable := FixtureScheduler.playable(save, due)
 	var fast: Array = []
-	PLDatabase.transaction("BEGIN TRANSACTION;")
+	FixtureScheduler.defer_begin()
 	for fx in playable:
 		if not LeagueSeasonAdvance._full_path(save, fx):
 			fast.append(fx)
@@ -45,22 +47,25 @@ func advance() -> Dictionary:
 			pending.append(fx)
 		else:
 			played.append(LeagueSeasonSim.fixture(self, fx))
-	PLDatabase.transaction("COMMIT;")
+	FixtureScheduler.defer_end(save)
 	if not fast.is_empty():
 		played.append_array(LeagueSeasonSim.fast_day_settle_all(self, fast))
 	var held := FixtureScheduler.deferred(save, due)
 	if not held.is_empty():
 		FixtureScheduler.reschedule(save, held, date)
 	if not pending.is_empty():
+		PLDatabase.transaction("COMMIT;")
 		last_advance = {"ok": true, "date": date, "played": played, "pending": pending, "complete": false}
 		return last_advance
 	var next := _next_date(date)
 	if next == "":
 		save.set_status("complete")
 		SeasonSettle.apply(self)
+		PLDatabase.transaction("COMMIT;")
 		last_advance = {"ok": true, "date": date, "played": played, "pending": [], "complete": true}
 		return last_advance
 	LeagueClock.move(self, date, next)
+	PLDatabase.transaction("COMMIT;")
 	last_advance = {"ok": true, "date": date, "next_date": next, "played": played, "pending": [], "complete": false}
 	return last_advance
 

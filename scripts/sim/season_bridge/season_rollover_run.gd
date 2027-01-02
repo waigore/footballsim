@@ -32,6 +32,7 @@ func _init(owner: LeagueSeason, plan: Dictionary) -> void:
 
 
 func run() -> Dictionary:
+	PLDatabase.transaction("BEGIN TRANSACTION;")
 	_settle()
 	_close_books()
 	_advance_calendar()
@@ -41,7 +42,9 @@ func run() -> Dictionary:
 	_apply_market()
 	_advance_clock()
 	_seal()
-	return _outcome()
+	var out := _outcome()
+	PLDatabase.transaction("COMMIT;")
+	return out
 
 
 func _settle() -> void:
