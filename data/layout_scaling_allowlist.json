@@ -29,7 +29,6 @@
     "scripts/ui/pulse_arc_card.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 0, "issue": 3163},
     "scripts/ui/settings_prefs_layout.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 10, "issue": 3163},
     "scripts/ui/settings_screen.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 1, "issue": 3163},
-    "scripts/ui/wiki_stat_block.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 0, "issue": 3163},
     "ui/components/dev_examples_layout.gd": {"fixed_height_with_scaled_text": 1, "fixed_container_rect_height": 3, "issue": 3163}
   }
 }

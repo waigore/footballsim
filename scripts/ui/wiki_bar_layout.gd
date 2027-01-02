@@ -13,16 +13,16 @@ const DRAWER_ACCENT := 3.0
 const DRAWER_PAD_X := 12.0
 const DRAWER_PAD_Y := 8.0
 const DRAWER_GAP := 6.0
-const HEADER_PX := 11
+const HEADER_PX := &"label"
 const HEADER_LINE := 15.0
-const DETAIL_PX := 10
+const DETAIL_PX := &"caption"
 const DETAIL_LINE := 14.0
 const CLOSE_DESK := 28.0
 const CLOSE_TOUCH := 44.0
-const GLYPH_PX := 11
-const TAG_PX := 12
-const STACK_TAG_PX := 11
-const CUE_PX := 10
+const GLYPH_PX := &"label"
+const TAG_PX := &"label"
+const STACK_TAG_PX := &"label"
+const CUE_PX := &"caption"
 const READOUT_GAP := 6.0
 const TRACK_GAP := 12.0
 const TRACK_OFFSET := 12.0
@@ -45,8 +45,9 @@ static func bar_height(width: float, compact: bool, touch: bool) -> float:
 	return STACK_H
 
 
-static func text_width(font: Font, text: String, px: int) -> float:
-	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+static func text_width(font: Font, text: String, px: Variant) -> float:
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		UiTypography.resolve(px)).x
 
 
 static func glyph_width() -> float:
@@ -59,7 +60,7 @@ static func tag_text(row: Dictionary) -> String:
 		roundi(float(row.get("value", 0.0)) * 100.0)]
 
 
-static func tag_width(row: Dictionary, px: int = TAG_PX) -> float:
+static func tag_width(row: Dictionary, px: Variant = TAG_PX) -> float:
 	return text_width(UiTheme.bold(), tag_text(row), px)
 
 
@@ -132,12 +133,14 @@ static func plain_cols(rows: Array) -> Dictionary:
 		var val_text: String = str(int(round(value * 100.0)))
 		if has_meta and meta.has("value"):
 			val_text = str(int(meta.get("value", 0)))
-		widths["val"] = maxf(widths["val"], text_width(UiTheme.bold(), val_text, 12))
+		widths["val"] = maxf(widths["val"], text_width(UiTheme.bold(), val_text, &"body"))
 		if has_meta and meta.has("compared"):
 			widths["cmp"] = maxf(widths["cmp"],
-				text_width(UiTheme.medium(), "vs %d" % int(meta.get("compared", 0)), 11))
+				text_width(UiTheme.medium(), "vs %d" % int(meta.get("compared", 0)),
+					&"meta"))
 			widths["delta"] = maxf(widths["delta"],
-				text_width(UiTheme.bold(), AttrView.delta_text(int(meta.get("delta", 0))), 11))
+				text_width(UiTheme.bold(), AttrView.delta_text(int(meta.get("delta", 0))),
+					&"meta"))
 		if has_meta:
 			widths["cue"] = maxf(widths["cue"], open_cue_width(meta))
 	if not any_meta:

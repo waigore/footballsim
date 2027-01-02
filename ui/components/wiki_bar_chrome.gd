@@ -17,7 +17,7 @@ static func _plain(parent: Control, row: Dictionary, palette: Dictionary) -> voi
 	var value := clampf(float(row.get("value", 0.0)), 0.0, 1.0)
 	var bar_x: float = minf(WikiBarLayout.PLAIN_BAR_MAX, width * WikiBarLayout.PLAIN_BAR_SHARE)
 	var label_room: float = maxf(bar_x - WikiBarLayout.PLAIN_LABEL_GAP, 1.0)
-	WikiRowPaint.text(parent, "Label", 10, true, UiTheme.color(&"dim"), str(row["label"]),
+	WikiRowPaint.text(parent, "Label", &"body", true, UiTheme.color(&"dim"), str(row["label"]),
 		Vector2(0.0, 16.0), label_room)
 	var fill_color: Color = palette.get("bar", WikiRowPaint.fill()) \
 		if bool(palette.get("themed", false)) else WikiRowPaint.fill()
@@ -32,7 +32,7 @@ static func _plain(parent: Control, row: Dictionary, palette: Dictionary) -> voi
 		return
 	var bar_w: float = maxf(width - bar_x - WikiBarLayout.LEGACY_RIGHT, 1.0)
 	_bars(parent, fill_color, bar_x, bar_w, value)
-	WikiRowPaint.text_right(parent, "Value", 12, true, UiTheme.color(&"text"),
+	WikiRowPaint.text_right(parent, "Value", &"body", true, UiTheme.color(&"text"),
 		str(int(round(value * 100.0))), bar_x + bar_w + 8.0, 16.0)
 
 
@@ -63,7 +63,7 @@ static func _plain_column(parent: Control, meta: Dictionary, kind: String,
 		if not meta.is_empty() and meta.has("value"):
 			val_text = str(int(meta.get("value", 0)))
 			val_ink = WikiRowPaint.band_colour(int(meta.get("value", 0)))
-		WikiRowPaint.text(parent, "Val", 12, true, val_ink, val_text,
+		WikiRowPaint.text(parent, "Val", &"body", true, val_ink, val_text,
 			Vector2(x, 16.0), maxf(cw, 1.0))
 		return
 	if meta.is_empty():
@@ -71,14 +71,14 @@ static func _plain_column(parent: Control, meta: Dictionary, kind: String,
 	if kind == "cmp":
 		if not meta.has("compared"):
 			return
-		WikiRowPaint.text(parent, "Cmp", 11, false, UiTheme.color(&"soft"),
+		WikiRowPaint.text(parent, "Cmp", &"meta", false, UiTheme.color(&"soft"),
 			"vs %d" % int(meta.get("compared", 0)), Vector2(x, 16.0), maxf(cw, 1.0))
 		return
 	if kind == "delta":
 		if not meta.has("compared"):
 			return
 		var delta := int(meta.get("delta", 0))
-		WikiRowPaint.text_right(parent, "Delta", 11, true, WikiRowPaint.delta_colour(delta),
+		WikiRowPaint.text_right(parent, "Delta", &"meta", true, WikiRowPaint.delta_colour(delta),
 			AttrView.delta_text(delta), x + cw, 16.0)
 		return
 	if kind == "cue":
@@ -119,19 +119,19 @@ static func _wide(parent: Control, row: Dictionary, palette: Dictionary) -> void
 	var width: float = parent.size.x
 	var cols := _cols(row)
 	var label_w: float = minf(WikiBarLayout.LABEL_MAX, width * WikiBarLayout.LABEL_SHARE)
-	var label := WikiChrome.fit(UiTheme.bold(), str(row.get("label", "")), 10, label_w)
-	WikiRowPaint.text(parent, "Label", 10, true, UiTheme.color(&"dim"), label,
+	var label := WikiChrome.fit(UiTheme.bold(), str(row.get("label", "")), &"body", label_w)
+	WikiRowPaint.text(parent, "Label", &"body", true, UiTheme.color(&"dim"), label,
 		Vector2(0.0, 16.0), label_w)
 	var readout_w: float = float(cols.get("readout_w", 0.0))
 	var track_x: float = label_w + WikiBarLayout.TRACK_OFFSET
 	var track_end: float = maxf(width - readout_w - WikiBarLayout.TRACK_GAP, track_x + 1.0)
 	_track(parent, row, palette, track_x, 8.0, track_end - track_x)
 	var half: float = maxf((track_end - track_x) * 0.5 - WikiBarLayout.POLE_GAP, 1.0)
-	var low := WikiChrome.fit(UiTheme.medium(), str(row.get("low", "")), 10, half)
-	WikiRowPaint.text(parent, "Low", 10, false, UiTheme.color(&"dim"), low,
+	var low := WikiChrome.fit(UiTheme.medium(), str(row.get("low", "")), &"caption", half)
+	WikiRowPaint.text(parent, "Low", &"caption", false, UiTheme.color(&"dim"), low,
 		Vector2(track_x, 26.0), half)
-	var high := WikiChrome.fit(UiTheme.medium(), str(row.get("high", "")), 10, half)
-	WikiRowPaint.text_right(parent, "High", 10, false, UiTheme.color(&"dim"), high,
+	var high := WikiChrome.fit(UiTheme.medium(), str(row.get("high", "")), &"caption", half)
+	WikiRowPaint.text_right(parent, "High", &"caption", false, UiTheme.color(&"dim"), high,
 		track_end, 26.0)
 	_wide_readout(parent, row, palette, width, cols)
 
@@ -165,16 +165,16 @@ static func _stack(parent: Control, row: Dictionary, palette: Dictionary) -> voi
 	var width: float = parent.size.x
 	var readout_left := _stack_readout(parent, row, palette, width)
 	var label_room: float = maxf(readout_left - 8.0, 20.0)
-	var label := WikiChrome.fit(UiTheme.bold(), str(row.get("label", "")), 10, label_room)
-	WikiRowPaint.text(parent, "Label", 10, true, UiTheme.color(&"dim"), label,
+	var label := WikiChrome.fit(UiTheme.bold(), str(row.get("label", "")), &"body", label_room)
+	WikiRowPaint.text(parent, "Label", &"body", true, UiTheme.color(&"dim"), label,
 		Vector2(0.0, 16.0), label_room)
 	_track(parent, row, palette, 0.0, 22.0, width)
 	var half: float = maxf(width * 0.5 - WikiBarLayout.POLE_GAP, 1.0)
-	var low := WikiChrome.fit(UiTheme.medium(), str(row.get("low", "")), 10, half)
-	WikiRowPaint.text(parent, "Low", 10, false, UiTheme.color(&"dim"), low,
+	var low := WikiChrome.fit(UiTheme.medium(), str(row.get("low", "")), &"caption", half)
+	WikiRowPaint.text(parent, "Low", &"caption", false, UiTheme.color(&"dim"), low,
 		Vector2(0.0, 40.0), half)
-	var high := WikiChrome.fit(UiTheme.medium(), str(row.get("high", "")), 10, half)
-	WikiRowPaint.text_right(parent, "High", 10, false, UiTheme.color(&"dim"), high,
+	var high := WikiChrome.fit(UiTheme.medium(), str(row.get("high", "")), &"caption", half)
+	WikiRowPaint.text_right(parent, "High", &"caption", false, UiTheme.color(&"dim"), high,
 		width, 40.0)
 
 
@@ -243,7 +243,7 @@ static func drawer(parent: Control, row: Dictionary, palette: Dictionary) -> voi
 		Vector2(detail_room, maxf(detail_h, float(detail_lines) * WikiBarLayout.DETAIL_LINE)))
 	WikiText.panel(parent, "CloseBg", WikiRowPaint.chip(0.45), close.position, close.size,
 		6, Color(1.0, 1.0, 1.0, 0.10), 1)
-	var glyph := WikiText.label(parent, "Close", 11, true, UiTheme.color(&"soft"))
+	var glyph := WikiText.label(parent, "Close", &"label", true, UiTheme.color(&"soft"))
 	glyph.text = "✕"
 	glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

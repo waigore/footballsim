@@ -17,7 +17,7 @@ static func append_radarlegend(rows: Array, block: Dictionary, width: float, y: 
 	var lines := 1
 	for raw in legend:
 		var label := str((raw as Dictionary).get("label", ""))
-		var item_w: float = WikiText.width(UiTheme.bold(), label, 10) + 10.0 + 4.0 + 12.0
+		var item_w: float = WikiText.width(UiTheme.bold(), label, &"caption") + 10.0 + 4.0 + 12.0
 		if x > 0.0 and x + item_w > width:
 			lines += 1
 			x = 0.0

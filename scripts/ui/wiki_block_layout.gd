@@ -10,27 +10,29 @@ const SECTION_LABEL_INSET := 12.0
 
 static func append_section(rows: Array, block: Dictionary, width: float,
 		compact: bool, y: float, touch: bool = false) -> float:
-	var h: float = WikiBodyLayout.SECTION_COMPACT_H if compact else WikiBodyLayout.SECTION_H
+	var role: StringName = &"label" if compact else &"section"
+	var base: float = WikiBodyLayout.SECTION_COMPACT_H if compact else WikiBodyLayout.SECTION_H
+	var h: float = ChromeRhythm.pitch(base, UiTheme.bold(), role)
 	var action: Dictionary = block.get("action", {})
 	var has_action := not action.is_empty() and str(action.get("id", "")) != ""
 	if has_action:
 		h = maxf(h, UiChrome.TAP_H if touch else SECTION_ACTION_H)
 	var row := {"k": "section", "rect": Rect2(0.0, y, width, h),
-		"text": str(block.get("text", ""))}
+		"text": str(block.get("text", "")), "heading_role": role}
 	if has_action:
-		_section_action(row, action, width, h, touch)
+		_section_action(row, action, width, h, touch, role)
 	rows.append(row)
 	return y + h
 
 
 static func _section_action(row: Dictionary, action: Dictionary, width: float,
-		h: float, touch: bool) -> void:
+		h: float, touch: bool, role: StringName) -> void:
 	var font: Font = UiTheme.bold()
 	var full := str(action.get("text", "? EXAMPLES"))
 	var short := str(action.get("short", "?"))
 	var min_w: float = UiChrome.TAP_H if touch else 0.0
 	var action_px: int = UiTypography.size(&"caption")
-	var heading_px: int = UiTypography.size(&"label")
+	var heading_px: int = UiTypography.size(role)
 	var full_w: float = maxf(WikiText.width(font, full, action_px)
 		+ SECTION_ACTION_PAD * 2.0, min_w)
 	var short_w: float = maxf(WikiText.width(font, short, action_px)
@@ -52,7 +54,7 @@ static func _section_action(row: Dictionary, action: Dictionary, width: float,
 
 static func append_note(rows: Array, block: Dictionary, width: float, y: float) -> float:
 	var text := str(block.get("text", ""))
-	var count := WikiWrap.lines(UiTheme.medium(), text, 10, width)
+	var count := WikiWrap.lines(UiTheme.medium(), text, &"caption", width)
 	var h: float = maxf(WikiBodyLayout.NOTE_H, WikiBodyLayout.NOTE_TOP
 		+ float(count) * WikiBodyLayout.NOTE_LINE_H + WikiBodyLayout.NOTE_BOTTOM)
 	rows.append({"k": "note", "rect": Rect2(0.0, y, width, h), "text": text})

@@ -46,16 +46,16 @@ func build(parent: Node, node_name: String) -> void:
 	glass_stem.name = "GlassStem"
 	glass_stem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(glass_stem)
-	hint = WikiText.label(parent, "Hint", 11, false, UiTheme.color(&"dim"))
+	hint = WikiText.label(parent, "Hint", &"body", false, UiTheme.color(&"dim"))
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	text = WikiText.label(parent, "Query", 12, false, UiTheme.color(&"text"))
+	text = WikiText.label(parent, "Query", &"body", false, UiTheme.color(&"text"))
 	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	caret = WikiText.block(parent, "Caret", UiTheme.color(&"gold"), Vector2.ZERO, Vector2(1.5, 17.0))
 	clear = Panel.new()
 	clear.name = "Clear"
 	clear.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(clear)
-	clear_label = WikiText.label(clear, "Glyph", 11, true, UiTheme.color(&"dim"))
+	clear_label = WikiText.label(clear, "Glyph", &"label", true, UiTheme.color(&"dim"))
 	clear_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	clear_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_mark_role(hint)
@@ -140,9 +140,8 @@ func _settle_frame(field: Rect2, mid: float, active: bool) -> void:
 func _settle_query(state: EntitySearchState, field: Rect2, text_x: float, trail: float,
 		mid: float, clear_w: float) -> void:
 	var room: float = maxf(trail - text_x - clear_w, 20.0)
-	var query_px: int = ChromeDensity.read_size(12)
-	WikiText.style(hint, ChromeDensity.read_size(11), false, UiTheme.color(&"dim"))
-	WikiText.style(text, query_px, false, UiTheme.color(&"text"))
+	WikiText.style(hint, &"body", false, UiTheme.color(&"dim"))
+	WikiText.style(text, &"body", false, UiTheme.color(&"text"))
 	_mark_role(hint)
 	_mark_role(text)
 	hint.visible = state.query == ""
@@ -165,8 +164,8 @@ func _settle_caret(state: EntitySearchState, text_x: float, mid: float, room: fl
 	if not caret.visible:
 		return
 	var typed_w: float = UiTheme.medium().get_string_size(state.query,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, ChromeDensity.read_size(12)).x
-	var caret_h: float = clampf(ChromeRhythm.box_h(UiTheme.medium(), 12), 1.0,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, UiTypography.size(&"body")).x
+	var caret_h: float = clampf(ChromeRhythm.box_h(UiTheme.medium(), &"body"), 1.0,
 		maxf(band_h - 8.0, 1.0))
 	caret.color = accent
 	caret.position = Vector2(text_x + minf(typed_w, room) + 1.0, mid - caret_h * 0.5)

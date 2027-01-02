@@ -137,7 +137,7 @@ static func cue_ink(open: bool) -> Color:
 
 
 static func cue_width(text: String) -> float:
-	return WikiText.width(UiTheme.bold(), text, 10)
+	return WikiText.width(UiTheme.bold(), text, &"caption")
 
 
 static func kv_spec(row: Dictionary, i: int, col_w: float) -> Dictionary:

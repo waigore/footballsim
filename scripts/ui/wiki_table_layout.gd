@@ -4,7 +4,7 @@ extends RefCounted
 
 const HEADER_ROW := 22.0
 const TOUCH_HEADER := UiTokens.TAP_H
-const HEAD_PX := 10
+const HEAD_PX := &"label"
 const HEAD_LINE := 14.0
 const ARROW_GAP := 3.0
 const HSCROLL_H := 12.0
@@ -154,10 +154,10 @@ static func head_arrow_below(label: String, cw: float, dir: String) -> bool:
 		return false
 	var room: float = maxf(cw - 8.0, 0.0)
 	var font := UiTheme.bold()
-	var text_w: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, HEAD_PX).x
+	var text_w: float = ChromeRhythm.width(font, label, HEAD_PX)
 	var glyph: String = WikiTableSort.ARROW_UP if dir == WikiTableSort.DIR_ASC \
 		else WikiTableSort.ARROW_DOWN
-	var arrow_w: float = font.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, HEAD_PX).x
+	var arrow_w: float = ChromeRhythm.width(font, glyph, HEAD_PX)
 	return text_w + ARROW_GAP + arrow_w > room
 
 

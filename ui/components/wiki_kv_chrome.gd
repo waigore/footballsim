@@ -32,25 +32,25 @@ static func paint(parent: Control, row: Dictionary, palette: Dictionary) -> void
 		var x: float = ResponsiveGrid.cell_x(i, cols, cw, gutter, 0.0)
 		var big: bool = item.size() > 2 and bool(item[2])
 		var spec: Dictionary = WikiStatCues.kv_spec(row, i, cw)
-		var value_px: int = 17 if big else 13
+		var value_role: StringName = &"subhead" if big else &"body"
 		var room: float = cw - 4.0
 		var value_text := str(item[1])
 		if not spec.is_empty() and not bool(spec["narrow"]):
 			room = maxf(cw - 4.0 - float(spec["width"]) - 8.0, 1.0)
-			value_text = WikiChrome.fit(UiTheme.bold(), value_text, value_px, room)
-		WikiRowPaint.text(parent, "Key%d" % i, 10, true, UiTheme.color(&"dim"),
+			value_text = WikiChrome.fit(UiTheme.bold(), value_text, value_role, room)
+		WikiRowPaint.text(parent, "Key%d" % i, &"caption", true, UiTheme.color(&"dim"),
 			str(item[0]), Vector2(x, WikiBodyLayout.KV_LABEL_BASE), cw - 4.0)
-		WikiRowPaint.text(parent, "Val%d" % i, value_px, true,
+		WikiRowPaint.text(parent, "Val%d" % i, value_role, true,
 			big_ink if big else UiTheme.color(&"text"), value_text,
 			Vector2(x, WikiBodyLayout.KV_VALUE_BASE), room)
 		if not spec.is_empty():
 			if bool(spec["narrow"]):
-				WikiRowPaint.text(parent, "Cue%d" % i, 10, true, spec["ink"],
+				WikiRowPaint.text(parent, "Cue%d" % i, &"caption", true, spec["ink"],
 					str(spec["text"]),
 					Vector2(x, WikiBodyLayout.KV_LABEL_H + WikiBodyLayout.KV_VALUE_LINE + 10.0),
 					cw - 4.0)
 			else:
-				WikiRowPaint.text_right(parent, "Cue%d" % i, 10, true, spec["ink"],
+				WikiRowPaint.text_right(parent, "Cue%d" % i, &"caption", true, spec["ink"],
 					str(spec["text"]), x + cw - 4.0, WikiBodyLayout.KV_VALUE_BASE)
 
 
@@ -74,46 +74,46 @@ static func _wrap(parent: Control, row: Dictionary) -> void:
 			value_room = maxf(cw - 4.0 - float(spec["width"]) - 8.0, 1.0)
 		if stack:
 			var title := "%s · %s" % [label, value]
-			var title_lines := WikiWrap.lines(UiTheme.bold(), title, 10, value_room)
+			var title_lines := WikiWrap.lines(UiTheme.bold(), title, &"caption", value_room)
 			var title_h := float(title_lines) * WikiBodyLayout.KV_LABEL_H
-			var title_node := WikiText.wrapped(parent, "Key%d" % i, 10, true,
+			var title_node := WikiText.wrapped(parent, "Key%d" % i, &"caption", true,
 				UiTheme.color(&"text"), title, Vector2(x, 0.0), Vector2(value_room, title_h))
 			var desc_top := title_h
 			if not spec.is_empty():
 				if bool(spec["narrow"]):
-					WikiRowPaint.text(parent, "Cue%d" % i, 10, true, spec["ink"],
+					WikiRowPaint.text(parent, "Cue%d" % i, &"caption", true, spec["ink"],
 						str(spec["text"]), Vector2(x, desc_top + 10.0), room)
 					desc_top += WikiBodyLayout.KV_DESC_LINE
 				else:
-					WikiRowPaint.text_right(parent, "Cue%d" % i, 10, true, spec["ink"],
+					WikiRowPaint.text_right(parent, "Cue%d" % i, &"caption", true, spec["ink"],
 						str(spec["text"]), x + cw - 4.0,
-						title_node.position.y + WikiText.ascent(title_node, 10))
+						title_node.position.y + WikiText.ascent(title_node, &"caption"))
 			if desc != "":
-				var desc_lines := WikiWrap.lines(UiTheme.medium(), desc, 10, room)
-				WikiText.wrapped(parent, "Desc%d" % i, 10, false, UiTheme.color(&"dim"),
-					desc, Vector2(x, desc_top),
+				var desc_lines := WikiWrap.lines(UiTheme.medium(), desc, &"caption", room)
+				WikiText.wrapped(parent, "Desc%d" % i, &"caption", false,
+					UiTheme.color(&"dim"), desc, Vector2(x, desc_top),
 					Vector2(room, float(desc_lines) * WikiBodyLayout.KV_DESC_LINE))
 			continue
-		WikiRowPaint.text(parent, "Key%d" % i, 10, true, UiTheme.color(&"dim"), label,
+		WikiRowPaint.text(parent, "Key%d" % i, &"caption", true, UiTheme.color(&"dim"), label,
 			Vector2(x, WikiBodyLayout.KV_LABEL_BASE), room)
-		var value_px: int = 17 if big else 13
-		var value_lines := WikiWrap.lines(UiTheme.bold(), value, value_px, value_room)
+		var value_role: StringName = &"subhead" if big else &"body"
+		var value_lines := WikiWrap.lines(UiTheme.bold(), value, value_role, value_room)
 		var value_h := float(value_lines) * WikiBodyLayout.KV_VALUE_LINE
-		var val_node := WikiText.wrapped(parent, "Val%d" % i, value_px, true,
+		var val_node := WikiText.wrapped(parent, "Val%d" % i, value_role, true,
 			UiTheme.color(&"text"), value, Vector2(x, WikiBodyLayout.KV_LABEL_H),
 			Vector2(value_room, value_h))
 		var desc_top := WikiBodyLayout.KV_LABEL_H + value_h
 		if not spec.is_empty():
 			if bool(spec["narrow"]):
-				WikiRowPaint.text(parent, "Cue%d" % i, 10, true, spec["ink"],
+				WikiRowPaint.text(parent, "Cue%d" % i, &"caption", true, spec["ink"],
 					str(spec["text"]), Vector2(x, desc_top + 10.0), room)
 				desc_top += WikiBodyLayout.KV_DESC_LINE
 			else:
-				WikiRowPaint.text_right(parent, "Cue%d" % i, 10, true, spec["ink"],
+				WikiRowPaint.text_right(parent, "Cue%d" % i, &"caption", true, spec["ink"],
 					str(spec["text"]), x + cw - 4.0,
-					val_node.position.y + WikiText.ascent(val_node, value_px))
+					val_node.position.y + WikiText.ascent(val_node, value_role))
 		if desc != "":
-			var desc_lines := WikiWrap.lines(UiTheme.medium(), desc, 10, room)
-			WikiText.wrapped(parent, "Desc%d" % i, 10, false, UiTheme.color(&"dim"),
-				desc, Vector2(x, desc_top),
+			var desc_lines := WikiWrap.lines(UiTheme.medium(), desc, &"caption", room)
+			WikiText.wrapped(parent, "Desc%d" % i, &"caption", false,
+				UiTheme.color(&"dim"), desc, Vector2(x, desc_top),
 				Vector2(room, float(desc_lines) * WikiBodyLayout.KV_DESC_LINE))

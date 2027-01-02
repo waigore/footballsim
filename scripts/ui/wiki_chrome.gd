@@ -11,9 +11,7 @@ const GOLD := UiChrome.C_GOLD
 
 
 static func _px(role: Variant) -> int:
-	if role is StringName or role is String:
-		return UiTypography.size(StringName(role))
-	return UiTypography.legacy_size(int(role))
+	return UiTypography.resolve(role)
 
 
 static func fit(font: Font, s: String, size: Variant, width: float) -> String:

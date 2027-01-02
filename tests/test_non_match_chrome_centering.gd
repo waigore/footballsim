@@ -95,7 +95,7 @@ func test_global_search_field_centres_its_placeholder_query_and_caret() -> void:
 		assert_eq(field.hint.size.y, field_rect.size.y,
 			"the placeholder box does not span the bar at %s" % profile["name"])
 		assert_eq(field.hint.get_theme_font_size("font_size"),
-			UiTypography.resolve(11),
+			UiTypography.resolve(&"body"),
 			"the placeholder font ignored display density at %s" % profile["name"])
 		state.query = "manchester"
 		state.rows = [_hit()]
@@ -107,9 +107,9 @@ func test_global_search_field_centres_its_placeholder_query_and_caret() -> void:
 		assert_eq(field.text.size.y, field_rect.size.y,
 			"the query box does not span the bar at %s" % profile["name"])
 		assert_eq(field.text.get_theme_font_size("font_size"),
-			UiTypography.resolve(12),
+			UiTypography.resolve(&"body"),
 			"the query font ignored display density at %s" % profile["name"])
-		var caret_h: float = clampf(ChromeRhythm.box_h(UiTheme.medium(), 12), 1.0,
+		var caret_h: float = clampf(ChromeRhythm.box_h(UiTheme.medium(), &"body"), 1.0,
 			maxf(field_rect.size.y - 8.0, 1.0))
 		assert_almost_eq(field.caret.position.y + field.caret.size.y * 0.5, mid, 0.01,
 			"the caret left the bar midpoint at %s" % profile["name"])
@@ -166,10 +166,10 @@ func test_global_search_rows_centre_name_and_caption_across_the_full_row() -> vo
 			assert_eq(label.size.y, row.skin.size.y,
 				"a search row label does not span the row at %s" % profile["name"])
 		assert_eq(row.name.get_theme_font_size("font_size"),
-			UiTypography.resolve(12),
+			UiTypography.resolve(&"body"),
 			"the result name ignored display density at %s" % profile["name"])
 		assert_eq(row.caption.get_theme_font_size("font_size"),
-			UiTypography.resolve(10),
+			UiTypography.resolve(&"caption"),
 			"the result caption ignored display density at %s" % profile["name"])
 
 
@@ -199,7 +199,7 @@ func test_global_search_empty_note_and_rule_use_panel_local_coordinates() -> voi
 		assert_eq(list.note.vertical_alignment, VERTICAL_ALIGNMENT_CENTER,
 			"the empty-state note is not vertically centred at %s" % profile["name"])
 		assert_eq(list.note.get_theme_font_size("font_size"),
-			UiTypography.resolve(11),
+			UiTypography.resolve(&"caption"),
 			"the empty-state note ignored display density at %s" % profile["name"])
 		assert_eq(list.rule.position, Vector2(12.0, 4.0),
 			"the divider is not panel-local at %s" % profile["name"])

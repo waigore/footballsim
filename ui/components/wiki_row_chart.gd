@@ -21,24 +21,24 @@ static func _spark(parent: Control, row: Dictionary, palette: Dictionary) -> voi
 	var gold := UiTheme.color(&"gold")
 	var room: Vector2 = parent.size
 	var header_y := 12.0
-	WikiRowPaint.text(parent, "Best", 10, true, dim,
+	WikiRowPaint.text(parent, "Best", &"caption", true, dim,
 		"BEST " + PreMatchCopy.place(int(row.get("best", 0))),
 		Vector2(0.0, header_y), room.x * 0.44)
-	WikiRowPaint.text_right(parent, "Worst", 10, true, dim,
+	WikiRowPaint.text_right(parent, "Worst", &"caption", true, dim,
 		"WORST " + PreMatchCopy.place(int(row.get("worst", 0))), room.x, header_y)
 	var now_text := "NOW"
-	var now_w: float = WikiText.width(UiTheme.bold(), now_text, 10)
+	var now_w: float = WikiText.width(UiTheme.bold(), now_text, &"caption")
 	var now_group := 7.0 + 4.0 + now_w
 	var now_x: float = maxf((room.x - now_group) * 0.5, 0.0)
 	WikiText.dot(parent, "NowKey", gold, Vector2(now_x + 3.5, header_y - 3.0), 3.5)
-	WikiRowPaint.text(parent, "NowKeyLabel", 10, true, gold, now_text,
+	WikiRowPaint.text(parent, "NowKeyLabel", &"caption", true, gold, now_text,
 		Vector2(now_x + 11.0, header_y), now_w + 4.0)
-	WikiRowPaint.text(parent, "Pos", 10, true, dim, "POS", Vector2(0.0, 26.0), 24.0)
+	WikiRowPaint.text(parent, "Pos", &"caption", true, dim, "POS", Vector2(0.0, 26.0), 24.0)
 	var plot := Rect2(22.0, 30.0, maxf(room.x - 22.0 - 48.0, 20.0),
 		maxf(room.y - 30.0 - 22.0, 12.0))
-	WikiRowPaint.text(parent, "Top", 10, true, dim, "1",
+	WikiRowPaint.text(parent, "Top", &"caption", true, dim, "1",
 		Vector2(0.0, plot.position.y + 8.0), 20.0)
-	WikiRowPaint.text(parent, "Bottom", 10, true, dim, str(clubs),
+	WikiRowPaint.text(parent, "Bottom", &"caption", true, dim, str(clubs),
 		Vector2(0.0, plot.end.y), 20.0)
 	WikiText.segment(parent, "T1", Color(1, 1, 1, 0.05),
 		Vector2(plot.position.x, plot.position.y), Vector2(plot.end.x, plot.position.y), 1.0)
@@ -59,18 +59,18 @@ static func _spark(parent: Control, row: Dictionary, palette: Dictionary) -> voi
 	var end: Vector2 = laid[laid.size() - 1]
 	WikiText.dot(parent, "End", gold, end, 4.0)
 	WikiText.dot(parent, "EndInk", Color(0.02, 0.03, 0.04), end, 1.8)
-	WikiRowPaint.text(parent, "Place", 12, true, gold,
+	WikiRowPaint.text(parent, "Place", &"meta", true, gold,
 		PreMatchCopy.place(int(row.get("place", 0))),
 		Vector2(plot.end.x + 10.0, clampf(end.y + 4.0, plot.position.y + 10.0, plot.end.y)),
 		40.0)
 	var bottom_y: float = room.y - 5.0
-	WikiRowPaint.text(parent, "DayOne", 10, true, dim, "DAY 1",
+	WikiRowPaint.text(parent, "DayOne", &"caption", true, dim, "DAY 1",
 		Vector2(plot.position.x, bottom_y), 70.0)
 	var mid := "FIXTURE DAYS"
-	var mid_w: float = WikiText.width(UiTheme.bold(), mid, 10)
-	WikiRowPaint.text(parent, "FixtureDays", 10, true, dim, mid,
+	var mid_w: float = WikiText.width(UiTheme.bold(), mid, &"caption")
+	WikiRowPaint.text(parent, "FixtureDays", &"caption", true, dim, mid,
 		Vector2(plot.position.x + (plot.size.x - mid_w) * 0.5, bottom_y), mid_w + 4.0)
-	WikiRowPaint.text_right(parent, "Now", 10, true, dim, "NOW", plot.end.x, bottom_y)
+	WikiRowPaint.text_right(parent, "Now", &"caption", true, dim, "NOW", plot.end.x, bottom_y)
 
 
 static func _curve(parent: Control, row: Dictionary, palette: Dictionary) -> void:
@@ -90,19 +90,19 @@ static func _curve(parent: Control, row: Dictionary, palette: Dictionary) -> voi
 	if mini:
 		var title := str(row.get("title", ""))
 		if title != "":
-			WikiRowPaint.text(parent, "Title", 10, true, ink, title,
+			WikiRowPaint.text(parent, "Title", &"caption", true, ink, title,
 				Vector2(0.0, 12.0), room.x)
 	else:
 		legend_bottom = _legend(parent, room.x, accent, potential > 0)
-	WikiRowPaint.text(parent, "OvrCaption", 10, true, dim, "OVR",
+	WikiRowPaint.text(parent, "OvrCaption", &"caption", true, dim, "OVR",
 		Vector2(0.0, legend_bottom + 11.0), 26.0)
 	var plot_top := legend_bottom + 20.0
 	var plot_bottom := maxf(room.y - 22.0, plot_top + 12.0)
 	var plot := Rect2(30.0, plot_top, maxf(room.x - 30.0 - 14.0, 20.0),
 		maxf(plot_bottom - plot_top, 12.0))
-	WikiRowPaint.text(parent, "Top", 10, true, dim, str(y_max),
+	WikiRowPaint.text(parent, "Top", &"caption", true, dim, str(y_max),
 		Vector2(0.0, plot.position.y + 9.0), 26.0)
-	WikiRowPaint.text(parent, "Bottom", 10, true, dim, str(y_min),
+	WikiRowPaint.text(parent, "Bottom", &"caption", true, dim, str(y_min),
 		Vector2(0.0, plot.end.y), 26.0)
 	WikiText.segment(parent, "T1", Color(1, 1, 1, 0.05),
 		plot.position, Vector2(plot.end.x, plot.position.y), 1.0)
@@ -114,13 +114,13 @@ static func _curve(parent: Control, row: Dictionary, palette: Dictionary) -> voi
 			(float(potential) - float(y_min)) / float(y_max - y_min), 0.0, 1.0))
 		_ceiling(parent, plot, pot_y, gold)
 	var axis_y: float = room.y - 5.0
-	WikiRowPaint.text(parent, "AgeLo", 10, true, dim, "%d" % int(age_min),
+	WikiRowPaint.text(parent, "AgeLo", &"caption", true, dim, "%d" % int(age_min),
 		Vector2(plot.position.x, axis_y), 30.0)
-	WikiRowPaint.text_right(parent, "AgeHi", 10, true, dim, "%d" % int(age_max),
+	WikiRowPaint.text_right(parent, "AgeHi", &"caption", true, dim, "%d" % int(age_max),
 		plot.end.x, axis_y)
 	var age_label := "AGE"
-	var age_w: float = WikiText.width(UiTheme.bold(), age_label, 10)
-	WikiRowPaint.text(parent, "AgeCaption", 10, true, dim, age_label,
+	var age_w: float = WikiText.width(UiTheme.bold(), age_label, &"caption")
+	WikiRowPaint.text(parent, "AgeCaption", &"caption", true, dim, age_label,
 		Vector2(plot.position.x + (plot.size.x - age_w) * 0.5, axis_y), age_w + 4.0)
 	if float(row.get("peak", 0.0)) > 0.0:
 		var peak_x: float = plot.position.x + plot.size.x * clampf(
@@ -128,10 +128,10 @@ static func _curve(parent: Control, row: Dictionary, palette: Dictionary) -> voi
 		WikiText.segment(parent, "PeakTick", Color(1, 1, 1, 0.10),
 			Vector2(peak_x, plot.position.y), Vector2(peak_x, plot.end.y), 1.0)
 		if peak_x >= plot.end.x - 44.0:
-			WikiRowPaint.text_right(parent, "Peak", 10, true, dim, "PEAK",
+			WikiRowPaint.text_right(parent, "Peak", &"caption", true, dim, "PEAK",
 				peak_x - 3.0, plot.position.y + 9.0)
 		else:
-			WikiRowPaint.text(parent, "Peak", 10, true, dim, "PEAK",
+			WikiRowPaint.text(parent, "Peak", &"caption", true, dim, "PEAK",
 				Vector2(peak_x + 3.0, plot.position.y + 9.0), 44.0)
 	var current: Array = row.get("current", [])
 	_paint_series(parent, row, plot, age_min, age_max, y_min, y_max, accent, current)
@@ -144,10 +144,10 @@ static func _curve(parent: Control, row: Dictionary, palette: Dictionary) -> voi
 		WikiText.dot(parent, "Now", gold, centre, 4.0)
 		WikiText.dot(parent, "NowInk", Color(0.02, 0.03, 0.04), centre, 1.8)
 		if cx >= plot.end.x - 40.0:
-			WikiRowPaint.text_right(parent, "NowLabel", 11, true, gold,
+			WikiRowPaint.text_right(parent, "NowLabel", &"label", true, gold,
 				str(int(current[1])), cx - 7.0, cy + 4.0)
 		else:
-			WikiRowPaint.text(parent, "NowLabel", 11, true, gold,
+			WikiRowPaint.text(parent, "NowLabel", &"label", true, gold,
 				str(int(current[1])), Vector2(cx + 7.0, cy + 4.0), 34.0)
 	if not mini and potential > 0:
 		_potential_marker(parent, plot, potential, pot_y, gold)
@@ -178,10 +178,10 @@ static func _place_potential_label(parent: Control, plot: Rect2, potential: int,
 		pot_y: float, gold: Color, peak_rect: Rect2, now_rect: Rect2) -> void:
 	var ink := Color(gold.r, gold.g, gold.b, 0.82)
 	var text := "POT %d" % potential
-	var px := UiTypography.base_size(&"caption")
-	var label := WikiText.label(parent, "PotentialLabel", px, true, ink)
-	var width := WikiText.width(UiTheme.bold(), text, px)
-	var ascent := WikiText.ascent(label, px)
+	var role: StringName = &"caption"
+	var label := WikiText.label(parent, "PotentialLabel", role, true, ink)
+	var width := WikiText.width(UiTheme.bold(), text, role)
+	var ascent := WikiText.ascent(label, role)
 	var height := 14.0
 	var above := pot_y - 3.0
 	var below := pot_y + 11.0
@@ -231,7 +231,7 @@ static func _legend(parent: Control, width: float, accent: Color,
 	for i in range(items.size()):
 		var item: Dictionary = items[i]
 		var text := str(item.get("text", ""))
-		var text_w: float = WikiText.width(font, text, 10)
+		var text_w: float = WikiText.width(font, text, &"caption")
 		var item_w := swatch + 4.0 + text_w
 		if (width < 420.0 and i == 2) or (x > 0.0 and x + item_w > width):
 			x = 0.0
@@ -259,7 +259,7 @@ static func _legend(parent: Control, width: float, accent: Color,
 					Vector2(x, baseline - 4.0), Vector2(4.0, 1.0))
 				WikiText.block(parent, key + "B", ceiling_ink,
 					Vector2(x + 8.0, baseline - 4.0), Vector2(4.0, 1.0))
-		WikiRowPaint.text(parent, "Legend%d" % i, 10, true, dim, text,
+		WikiRowPaint.text(parent, "Legend%d" % i, &"caption", true, dim, text,
 			Vector2(x + swatch + 4.0, baseline), text_w + 4.0)
 		x += item_w + 12.0
 	return float(line + 1) * 15.0

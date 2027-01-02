@@ -1553,8 +1553,10 @@ func test_section_header_action_fits_desktop_and_collapses_on_a_phone() -> void:
 	var wide: Array = WikiBodyLayout.build([_section_block("DEVELOPMENT")], 1000.0, false,
 		false)["rows"]
 	var row: Dictionary = wide[0]
-	assert_almost_eq((row["rect"] as Rect2).size.y, WikiBodyLayout.SECTION_H, 0.01,
-		"a desktop action header left the 30-unit band")
+	var wide_h: float = ChromeRhythm.pitch(WikiBodyLayout.SECTION_H, UiTheme.bold(),
+		&"section")
+	assert_almost_eq((row["rect"] as Rect2).size.y, wide_h, 0.01,
+		"a desktop action header left its section band")
 	var action: Dictionary = row["action"]
 	assert_eq(str(action.get("text", "")), "? EXAMPLES",
 		"the wide header dropped the full trigger label")
@@ -1566,7 +1568,7 @@ func test_section_header_action_fits_desktop_and_collapses_on_a_phone() -> void:
 	assert_true(rect.position.y >= 0.0 and rect.end.y <= (row["rect"] as Rect2).size.y,
 		"the desktop action left its header band")
 	assert_gte(float(row["label_room"]),
-		WikiText.width(UiTheme.bold(), "DEVELOPMENT", 11),
+		WikiText.width(UiTheme.bold(), "DEVELOPMENT", &"section"),
 		"the desktop heading lost its room")
 	var narrow_w := 140.0
 	var phone: Array = WikiBodyLayout.build([_section_block("ACADEMY  ·  12 YOUTH")],
@@ -1585,13 +1587,15 @@ func test_section_header_action_fits_desktop_and_collapses_on_a_phone() -> void:
 	assert_gt(float(narrow["label_room"]), 0.0, "the phone heading lost all its room")
 	var plain: Dictionary = WikiBodyLayout.build([_section_block("SQUAD", false)], 280.0,
 		true, true)["rows"][0]
-	assert_almost_eq((plain["rect"] as Rect2).size.y, WikiBodyLayout.SECTION_COMPACT_H, 0.01,
+	var compact_h: float = ChromeRhythm.pitch(WikiBodyLayout.SECTION_COMPACT_H,
+		UiTheme.bold(), &"label")
+	assert_almost_eq((plain["rect"] as Rect2).size.y, compact_h, 0.01,
 		"a touch header without an action bloated")
 	assert_true((plain.get("action", {}) as Dictionary).is_empty(),
 		"a plain header claimed an action")
 	var wide_plain: Dictionary = WikiBodyLayout.build([_section_block("SQUAD", false)], 1000.0,
 		false, false)["rows"][0]
-	assert_almost_eq((wide_plain["rect"] as Rect2).size.y, WikiBodyLayout.SECTION_H, 0.01,
+	assert_almost_eq((wide_plain["rect"] as Rect2).size.y, wide_h, 0.01,
 		"a plain desktop header changed height")
 
 

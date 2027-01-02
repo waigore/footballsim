@@ -44,18 +44,20 @@ static func _item_height(item: Variant, col_w: float, stack: bool,
 	var extra := WikiStatCues.kv_extra(item, col_w)
 	var room := WikiStatCues.kv_value_room(item, col_w, open_stat)
 	if stack:
-		var title_lines := WikiWrap.lines(UiTheme.bold(), "%s · %s" % [label, value], 10, room)
-		var title_desc_lines := WikiWrap.lines(UiTheme.medium(), desc, 10, col_w) \
+		var title_lines := WikiWrap.lines(UiTheme.bold(), "%s · %s" % [label, value],
+			&"caption", room)
+		var title_desc_lines := WikiWrap.lines(UiTheme.medium(), desc, &"caption", col_w) \
 			if desc != "" else 0
 		return maxf(WikiBodyLayout.KV_H, float(title_lines) * WikiBodyLayout.KV_LABEL_H
 			+ float(title_desc_lines) * WikiBodyLayout.KV_DESC_LINE
 			+ WikiBodyLayout.KV_BOTTOM) + extra
 	var value_lines := 1
 	if wrap:
-		value_lines = WikiWrap.lines(UiTheme.bold(), value, 17 if big else 13, room)
+		value_lines = WikiWrap.lines(UiTheme.bold(), value,
+			&"subhead" if big else &"body", room)
 	var desc_lines := 0
 	if wrap and desc != "":
-		desc_lines = WikiWrap.lines(UiTheme.medium(), desc, 10, col_w)
+		desc_lines = WikiWrap.lines(UiTheme.medium(), desc, &"caption", col_w)
 	return maxf(WikiBodyLayout.KV_H, WikiBodyLayout.KV_LABEL_H
 		+ float(value_lines) * WikiBodyLayout.KV_VALUE_LINE
 		+ float(desc_lines) * WikiBodyLayout.KV_DESC_LINE
@@ -71,9 +73,9 @@ static func append_facts(rows: Array, block: Dictionary, width: float,
 		var item: Dictionary = raw
 		var label := str(item.get("label", ""))
 		var value := str(item.get("value", ""))
-		var label_lines := WikiWrap.lines(UiTheme.bold(), label, 10,
+		var label_lines := WikiWrap.lines(UiTheme.bold(), label, &"caption",
 			width if compact else maxf(label_w, 1.0))
-		var value_lines := WikiWrap.lines(UiTheme.bold(), value, 12, value_w)
+		var value_lines := WikiWrap.lines(UiTheme.bold(), value, &"meta", value_w)
 		var h := 0.0
 		if compact:
 			h = float(label_lines) * WikiBodyLayout.FACT_LABEL_H \

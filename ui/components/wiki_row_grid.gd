@@ -24,7 +24,7 @@ static func paint(parent: Control, row: Dictionary, palette: Dictionary) -> void
 		var right: float = inner_x + inner_w
 		WikiText.panel(parent, "Card%d" % i, Color(1, 1, 1, 0.02), Vector2(x, 0.0),
 			Vector2(card_w, card_h), 6, Color(1, 1, 1, 0.07), 1)
-		WikiRowPaint.text(parent, "Group%d" % i, 10, true, title_ink,
+		WikiRowPaint.text(parent, "Group%d" % i, &"caption", true, title_ink,
 			str(group.get("title", "")), Vector2(inner_x, header_base), inner_w)
 		WikiText.segment(parent, "Rule%d" % i, Color(1, 1, 1, 0.10),
 			Vector2(inner_x, rule_y), Vector2(right, rule_y), 1.0)
@@ -42,10 +42,11 @@ static func paint(parent: Control, row: Dictionary, palette: Dictionary) -> void
 			var label_room: float = maxf(inner_w - right_w - 8.0, 1.0)
 			var full_title := str(cell[2]).to_upper() if cell.size() > 2 else ""
 			var chosen := str(cell[0])
-			if full_title != "" and WikiText.width(UiTheme.bold(), full_title, 10) <= label_room:
+			if full_title != "" \
+					and WikiText.width(UiTheme.bold(), full_title, &"caption") <= label_room:
 				chosen = full_title
-			chosen = WikiText.fit(UiTheme.bold(), chosen, 10, label_room)
-			WikiRowPaint.text(parent, "GKey%d_%d" % [i, j], 10, true,
+			chosen = WikiText.fit(UiTheme.bold(), chosen, &"caption", label_room)
+			WikiRowPaint.text(parent, "GKey%d_%d" % [i, j], &"caption", true,
 				UiTheme.color(&"soft"), chosen, Vector2(inner_x, baseline), label_room)
 			WikiRowPaint.draw_items(parent, items, right, baseline, "G",
 				"%d_%d" % [i, j])
