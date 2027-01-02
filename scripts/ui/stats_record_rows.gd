@@ -18,6 +18,10 @@ const GAP := 8.0
 const PILL_RADIUS := 6
 
 
+static func pill_h() -> float:
+	return maxf(PILL_H, ChromeRhythm.box_h(UiTypography.font(PILL_SIZE), PILL_SIZE) + 6.0)
+
+
 static func make_record(board: Control, index: int) -> Dictionary:
 	var root := Control.new()
 	root.name = "Record%d" % index
@@ -68,8 +72,9 @@ static func record_at(node: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var line1 := float(pair[0])
 	var line2 := float(pair[1])
 	var pill: Panel = node["pill"] as Panel
-	pill.position = Vector2(maxf(rect.size.x - PILL_W, 0.0), line1 - PILL_H + 5.0)
-	pill.size = Vector2(PILL_W, PILL_H)
+	var plate_h := pill_h()
+	pill.position = Vector2(maxf(rect.size.x - PILL_W, 0.0), line1 - plate_h + 5.0)
+	pill.size = Vector2(PILL_W, plate_h)
 	var pill_text := pill.get_node("Text") as Label
 	pill_text.text = str(item.get("pill", ""))
 	pill_text.position = Vector2.ZERO
