@@ -68,6 +68,12 @@ static func slot(height: float) -> Control:
 	return out
 
 
+static func text_need(px: Variant) -> float:
+	if px is StringName or px is String:
+		return ChromeRhythm.box_h(UiTypography.font(StringName(px)), StringName(px))
+	return 0.0
+
+
 static func fill(parent: Control, child: Control) -> Control:
 	child.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	child.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -175,7 +181,7 @@ func touch_slot(height: float) -> Control:
 
 func club_line(text: String, club_id: String, px: Variant, ink: Color, bold: bool,
 		height: float, heading: bool = false) -> Control:
-	var out := slot(tap_h(height))
+	var out := slot(maxf(tap_h(height), text_need(px)))
 	var line := HBoxContainer.new()
 	var px_num: float = float(UiTypography.size(px)) if px is StringName \
 		else float(UiTypography.resolve(px))
@@ -201,7 +207,7 @@ func _clear() -> void:
 
 
 func text_slot(text: String, px: Variant, ink: Color, bold: bool, height: float) -> Control:
-	var out := slot(height)
+	var out := slot(maxf(height, text_need(px)))
 	fill(out, _label(text, px, ink, bold, HORIZONTAL_ALIGNMENT_LEFT, VERTICAL_ALIGNMENT_CENTER))
 	return out
 
@@ -245,7 +251,7 @@ func zone_row(stack: VBoxContainer, row: Dictionary, band: String, ink: Color,
 
 func right_line(stack: VBoxContainer, text: String, px: Variant, ink: Color, bold: bool,
 		height: float) -> void:
-	var line_out := slot(height)
+	var line_out := slot(maxf(height, text_need(px)))
 	stack.add_child(line_out)
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 0)

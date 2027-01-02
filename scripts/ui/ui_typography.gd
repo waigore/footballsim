@@ -102,6 +102,7 @@ static func apply(control: Control, role: StringName) -> int:
 		control.remove_meta(&"typography_pair_id")
 		control.remove_meta(&"typography_pair_side")
 	_remember(control, resolved)
+	control.get_minimum_size()
 	return px
 
 
@@ -127,6 +128,7 @@ static func reapply_all() -> void:
 		elif side == "secondary":
 			px = pair(other, role).y
 		control.add_theme_font_size_override(&"font_size", px)
+		control.get_minimum_size()
 
 
 static func apply_pair(primary: Control, secondary: Control, primary_role: StringName,
@@ -143,6 +145,7 @@ static func apply_pair(primary: Control, secondary: Control, primary_role: Strin
 		primary.set_meta(&"typography_pair_id", pair_id)
 		primary.set_meta(&"typography_pair_side", &"primary")
 		_remember(primary, primary_key, secondary_key, "primary")
+		primary.get_minimum_size()
 	if secondary != null:
 		secondary.add_theme_font_override(&"font", font(secondary_key))
 		secondary.add_theme_font_size_override(&"font_size", sizes.y)
@@ -151,6 +154,7 @@ static func apply_pair(primary: Control, secondary: Control, primary_role: Strin
 		secondary.set_meta(&"typography_pair_id", pair_id)
 		secondary.set_meta(&"typography_pair_side", &"secondary")
 		_remember(secondary, secondary_key, primary_key, "secondary")
+		secondary.get_minimum_size()
 	return sizes
 
 

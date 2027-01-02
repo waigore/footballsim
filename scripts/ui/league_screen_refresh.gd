@@ -133,6 +133,7 @@ func refresh() -> void:
 	screen.body.layout_cue()
 	var fonts: Dictionary = UiChrome.fonts()
 	var layer: Control = pose.layer_control()
+	screen.body.attach_layer(layer)
 	if layer is PlanRowStrip:
 		(layer as PlanRowStrip).settle(content)
 	elif layer is CupList:
@@ -140,7 +141,6 @@ func refresh() -> void:
 	if owned.has_method("settle") and layer != null:
 		Callable(owned, "settle").call(content, vp)
 	_add_layer_doors(screen, layer)
-	screen.body.attach_layer(layer)
 	screen.pinned.fonts = fonts
 	screen.pinned.cache = screen.sheets.hub.cache
 	screen.pinned.size = vp

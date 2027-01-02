@@ -204,8 +204,7 @@ func _cue(glyph: String, node_name: String) -> Label:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", UiTheme.bold())
-	label.add_theme_font_size_override("font_size", UiTypography.size(SWITCH_SIZE))
+	UiTypography.apply(label, SWITCH_SIZE)
 	label.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	label.visible = false
 	add_child(label)
