@@ -291,6 +291,30 @@ static func resolve_scope(scope: String, metric_id: String, kind: String) -> Str
 	return default_scope_for(metric_id, kind)
 
 
+static func resolve_selection(kind: String, family: String, metric: String) -> Dictionary:
+	var families: Array = StatMetrics.CLUB_FAMILIES if kind == StatMetrics.CLUB \
+		else StatMetrics.PLAYER_FAMILIES
+	var chosen := family
+	if not families.has(chosen):
+		chosen = str(families[0]) if not families.is_empty() else ""
+	var entries: Array = for_family(kind, chosen)
+	var chosen_metric := metric
+	if find_entry(entries, chosen_metric).is_empty():
+		chosen_metric = str((entries[0] as Dictionary).get("id", "")) \
+			if not entries.is_empty() else ""
+	return {"family": chosen, "metric": chosen_metric}
+
+
+static func first_scope_id(scope: String) -> String:
+	if scope == StatMetrics.WORLD:
+		return ""
+	var index := StatCohortIndex.shared()
+	if not index.available():
+		return ""
+	var ids: Array = index.scope_ids(scope)
+	return str(ids[0]) if not ids.is_empty() else ""
+
+
 static func scope_label(metric_id: String, scope: String, scope_id: String,
 		position: String = "") -> String:
 	var label := StatCohortIndex.shared().scope_label(metric_id, scope, scope_id, position)
