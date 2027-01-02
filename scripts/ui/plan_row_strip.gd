@@ -105,7 +105,9 @@ func _note_at(label: Label, rect: Rect2, kind: String, text: String) -> void:
 	UiTypography.apply(label, role)
 	label.add_theme_color_override("font_color",
 		UiTheme.color(&"dim") if kind == "hint" else UiTheme.color(&"soft"))
-	WikiText.fill(label, text, Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
+	var baseline: float = rect.position.y + maxf(14.0,
+		ChromeRhythm.ascent(UiTypography.font(role), role))
+	WikiText.fill(label, text, Vector2(rect.position.x, baseline), rect.size.x)
 	label.size = rect.size
 
 

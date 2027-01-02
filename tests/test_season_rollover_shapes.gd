@@ -66,7 +66,7 @@ func test_season_two_fills_the_places_and_keeps_every_other_slot() -> void:
 			break
 	assert_true(stub_iso != "", "the seed carries no stub association")
 	var stubs := _members("UCL", stub_round, stub_iso)
-	var result := SeasonRollover.apply(season)
+	var result := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(result.get("ok", false)), "the rollover refused a finished season")
 	assert_eq(places.size(), 20, "season one's table was not finished")
 	assert_eq(_members("UCL", "LP", "ENG"), _sorted(places.slice(0, 5)),

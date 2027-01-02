@@ -2,6 +2,18 @@ class_name UiRobotRoute
 extends RefCounted
 
 const MAX_CONTINUE_STEPS := 14
+const POPULATED_MANIFESTS := {
+	"league-hub-banner": {"labels": ["DISMISS", "Robot Rovers"], "min_labels": 2},
+	"league-hub-drawer": {"labels": ["LEAGUE", "NAVIGATION", "TODAY'S FIXTURES"],
+		"min_labels": 5},
+	"league-hub-modal": {"labels": ["STOP WATCHING?", "CONFIRM", "CANCEL"],
+		"min_labels": 4},
+	"league-hub-headlines": {"labels": ["TODAY'S HEADLINES", "SUGGEST WATCHES"],
+		"min_labels": 6},
+	"match-report-stories": {"labels": ["TODAY'S STORIES"], "min_labels": 4},
+	"match-hud-active": {"state": ["hud_visible", "dugout_visible", "ticker_active",
+		"added_time"], "min_hud_records": 4},
+}
 
 var driver: UiRobotDriver = null
 var script_to_ids: Dictionary = {}
@@ -709,6 +721,10 @@ func _run_league_loop() -> bool:
 				if await _click_door_by_id("transfer:networks") or await _click_door_by_id("", "transfer:networks"):
 					await _audit_current_surface()
 					await _click_door_by_id("back")
+	if only_screens.is_empty():
+		var populated = driver._league_screen()
+		await _run_populated_hub(populated)
+		await _run_populated_reports(populated)
 	return true
 
 
@@ -776,6 +792,8 @@ func _run_match_loop() -> bool:
 				await driver.drag_design(dg_rect.get_center() + Vector2(0, 40), dg_rect.get_center() - Vector2(0, 40))
 			else:
 				await driver.wheel_design(dg_rect.get_center(), 3, true)
+			if only_screens.is_empty():
+				await _run_populated_hud_active()
 			dg.dismiss()
 			await driver.frames(2)
 		if not await _click_door_by_id("hud"):
@@ -793,3 +811,300 @@ func _run_match_loop() -> bool:
 		driver.scene.menus.open_menu()
 		await driver.frames(3)
 	return true
+
+
+func _populated_subpose_audit(sub_id: String, state: Dictionary = {}) -> void:
+	if not _wall_ok():
+		return
+	var surface := _collect_surface_doors()
+	var root_ctrl: Control = surface.get("root", null)
+	var manifest: Dictionary = POPULATED_MANIFESTS.get(sub_id, {})
+	_record(UiRobotAudit.check_pose_manifest(sub_id, root_ctrl, manifest, state))
+	var sid := UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids)
+	if sid.is_empty():
+		return
+	var font_surface: StringName = &"hud" if sid == "match-hud" else &"chrome"
+	_record(UiRobotAudit.check_clipped_labels(sid, root_ctrl))
+	_record(UiRobotAudit.check_label_containment(sid, root_ctrl))
+	_record(UiRobotAudit.check_font_metrics(sid, root_ctrl, font_surface))
+	_record(_layout_findings(sid, root_ctrl))
+
+
+func _run_populated_hub(ls) -> void:
+	if ls == null or ls.season == null or ls.season.save == null:
+		return
+	var save: LeagueSave = ls.season.save
+	LeagueDoors.go(ls, LeagueScreen.MODE_HUB)
+	ls.refresh()
+	await driver.frames(3)
+	CustomClubLoadCheck.remember(save, ["Robot Rovers"])
+	ls.refresh()
+	await driver.frames(2)
+	await _populated_subpose_audit("league-hub-banner")
+	CustomClubLoadCheck.dismiss(save)
+	ls.refresh()
+	await driver.frames(2)
+	ls.panel.open()
+	ls.panel.settle()
+	ls.refresh()
+	ls.overlay.queue_redraw()
+	await driver.frames(3)
+	await _populated_subpose_audit("league-hub-drawer")
+	ls.panel.close()
+	ls.panel.settle()
+	ls.refresh()
+	ls.overlay.queue_redraw()
+	await driver.frames(2)
+	await _populated_watch_confirm(ls)
+	await _populated_headlines(ls)
+
+
+func _populated_watch_confirm(ls) -> void:
+	if ls.season == null or ls.season.record == null:
+		return
+	var fx := {}
+	for raw in ls.season.record.fixtures.all():
+		var row: Dictionary = raw
+		if str(row.get("status", "")) != "played":
+			fx = row
+			break
+	if fx.is_empty():
+		await _populated_subpose_audit("league-hub-modal")
+		return
+	var confirm = ls.input.watch_confirm
+	if confirm == null:
+		return
+	var sides := [
+		{"id": str(fx.get("home_club_id", "")), "abbr": str(fx.get("home_abbr", "")),
+			"name": str(fx.get("home_name", "")), "watch": true},
+		{"id": str(fx.get("away_club_id", "")), "abbr": str(fx.get("away_abbr", "")),
+			"name": str(fx.get("away_name", "")), "watch": true},
+	]
+	confirm.ask(ls, fx, sides)
+	ls.refresh()
+	await driver.frames(3)
+	await _populated_subpose_audit("league-hub-modal")
+	confirm.cancel(ls)
+	await driver.frames(2)
+
+
+func _populated_headlines(ls) -> void:
+	var season: LeagueSeason = ls.season
+	if season == null or season.save == null:
+		return
+	var original := str(season.save.current_date())
+	if not _scan_headline_dates(season):
+		_advance_to_headline_day(season)
+	ls.refresh()
+	await driver.frames(3)
+	await _populated_subpose_audit("league-hub-headlines")
+	_set_season_date(season, original)
+	ls.refresh()
+	await driver.frames(2)
+
+
+func _scan_headline_dates(season: LeagueSeason) -> bool:
+	var mk := _active_competition_marks(season)
+	if (mk["binds"] as Array).is_empty():
+		return false
+	var original := str(season.save.current_date())
+	var sql := "SELECT DISTINCT substr(kickoff, 1, 10) AS d FROM league_fixture " \
+		+ "WHERE status <> 'played' AND competition_id IN (" + str(mk["marks"]) \
+		+ ") ORDER BY kickoff LIMIT 40;"
+	var dates: Array = []
+	for raw in PLDatabase.rows(sql, mk["binds"] as Array):
+		var d := str((raw as Dictionary).get("d", ""))
+		if d != "":
+			dates.append(d)
+	for raw in dates:
+		var date := str(raw)
+		_set_season_date(season, date)
+		MatchStorylines.clear_cache()
+		var day := MatchStorylines.day(date)
+		if bool(day.get("has_suggestions", false)) \
+				and not (day.get("headlines", []) as Array).is_empty():
+			return true
+	_set_season_date(season, original)
+	return false
+
+
+func _advance_to_headline_day(season: LeagueSeason) -> bool:
+	if season == null or season.save == null or season.save.actives.is_empty():
+		return false
+	for i in range(4):
+		var next := _next_competitive_kickoff(season, str(season.save.current_date()))
+		if next == "":
+			return false
+		_set_season_date(season, next)
+		season.advance()
+		if _scan_headline_dates(season):
+			return true
+	return false
+
+
+func _next_competitive_kickoff(season: LeagueSeason, after_date: String) -> String:
+	var mk := _active_competition_marks(season)
+	if (mk["binds"] as Array).is_empty():
+		return ""
+	var binds: Array = [str(after_date), TieReports.STAGE]
+	binds.append_array(mk["binds"] as Array)
+	var sql := "SELECT MIN(substr(kickoff, 1, 10)) AS d FROM league_fixture " \
+		+ "WHERE substr(kickoff, 1, 10) > ? AND stage <> ? " \
+		+ "AND status <> 'played' AND competition_id IN (" + str(mk["marks"]) + ");"
+	return str(PLDatabase.row(sql, binds).get("d", ""))
+
+
+func _set_season_date(season: LeagueSeason, date: String) -> void:
+	if date == "" or season == null or season.save == null:
+		return
+	season.save.set_date(date)
+	season.save.reload()
+	season.rules_by = season.save.rules_by
+	season.rules = season.save.rules
+
+
+func _run_populated_reports(ls) -> void:
+	if ls == null or ls.season == null or ls.season.save == null:
+		return
+	var season: LeagueSeason = ls.season
+	var played := _played_competitive(season)
+	if played.is_empty():
+		var first := _first_competitive_kickoff(season)
+		if first != "" and str(season.save.current_date()) < first:
+			_set_season_date(season, first)
+		season.advance()
+		played = _played_competitive(season)
+	LeagueDoors.open_hub(ls)
+	await driver.frames(2)
+	var reports := _story_reports(season, played)
+	if not reports.is_empty():
+		ls.pages.show_roundup(reports)
+		await driver.frames(4)
+	await _populated_subpose_audit("match-report-stories")
+	LeagueDoors.go(ls, LeagueScreen.MODE_HUB)
+	ls.refresh()
+	await driver.frames(2)
+
+
+func _active_competition_marks(season: LeagueSeason) -> Dictionary:
+	var marks := PackedStringArray()
+	var binds: Array = []
+	if season != null and season.save != null:
+		for raw in season.save.actives:
+			marks.append("?")
+			binds.append(str(raw))
+	return {"marks": ",".join(marks), "binds": binds}
+
+
+func _first_competitive_kickoff(season: LeagueSeason) -> String:
+	if season == null or season.save == null or season.save.actives.is_empty():
+		return ""
+	var mk := _active_competition_marks(season)
+	var binds: Array = [TieReports.STAGE]
+	binds.append_array(mk["binds"] as Array)
+	var sql := "SELECT MIN(kickoff) AS d FROM league_fixture WHERE stage <> ? " \
+		+ "AND competition_id IN (" + str(mk["marks"]) + ");"
+	return str(PLDatabase.row(sql, binds).get("d", ""))
+
+
+func _played_competitive(season: LeagueSeason) -> Array:
+	var out: Array = []
+	if season == null or season.record == null:
+		return out
+	for raw in season.record.fixtures.all():
+		var fx: Dictionary = raw
+		if str(fx.get("status", "")) == "played" and MatchStorylinesScore.competitive(fx):
+			out.append(fx)
+	return out
+
+
+func _story_reports(season: LeagueSeason, played: Array) -> Array:
+	if played.is_empty():
+		return []
+	var day := ""
+	for raw in played:
+		var kick := str((raw as Dictionary).get("kickoff", "")).substr(0, 10)
+		if kick > day:
+			day = kick
+	var picked: Array = []
+	for raw in played:
+		var fx: Dictionary = raw
+		if str(fx.get("kickoff", "")).substr(0, 10) == day:
+			picked.append(fx)
+	picked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a.get("id", "")) < str(b.get("id", "")))
+	var reports: Array = []
+	for raw in picked:
+		var fx: Dictionary = raw
+		var rep := season.report(str(fx.get("id", "")))
+		if not rep.is_empty():
+			reports.append(rep)
+	MatchStorylines.clear_cache()
+	if not (MatchStorylines.roundup(reports).get("headlines", []) as Array).is_empty():
+		return reports
+	for raw in reports:
+		var rep: Dictionary = raw
+		var fx: Dictionary = rep.get("fixture", {})
+		var hg := int(fx.get("home_goals", 0))
+		var ag := int(fx.get("away_goals", 0))
+		if hg == ag:
+			continue
+		var winner := str(fx.get("home_club_id", "")) if hg > ag \
+			else str(fx.get("away_club_id", ""))
+		if winner == "":
+			continue
+		var events: Array = (rep.get("events", []) as Array).duplicate(true)
+		events.append({"kind": "red", "club_id": winner, "minute": 65,
+			"player_id": "", "player_name": str(fx.get("home_name", ""))})
+		rep["events"] = events
+		MatchStorylines.clear_cache()
+		if not (MatchStorylines.roundup(reports).get("headlines", []) as Array).is_empty():
+			return reports
+	return reports
+
+
+func _run_populated_hud_active() -> void:
+	var eng = driver.scene.engine
+	var hud = driver.scene.hud
+	if eng != null:
+		eng.clock = 5585.0
+		eng.half = 2
+		if eng.manager != null:
+			var choices := [
+				{"mentality_shift": 1, "press_delta": 0.06},
+				{"mentality_shift": -1, "press_delta": -0.06},
+				{"press_delta": 0.08, "line_delta": 0.06, "tempo_delta": 0.05},
+			]
+			for t in range(2):
+				for raw in choices:
+					if MatchManagerTactics.apply(eng.manager, t,
+							(raw as Dictionary).duplicate(), "manual"):
+						break
+	if hud != null:
+		var ticker = hud.ticker
+		if ticker != null:
+			ticker.hold = 99.0
+			ticker.text = "Added time pressure builds across the pitch."
+		hud.set_hud_visible(true, true)
+		hud.open_dugout()
+		hud.queue_redraw()
+	var prev := UiTypography.audit_enabled()
+	UiTypography.set_audit(true)
+	UiTypography.clear_records()
+	if hud != null:
+		hud.queue_redraw()
+	await driver.frames(2)
+	RenderingServer.force_draw(false)
+	var state: Dictionary = {
+		"hud_visible": hud != null and bool(hud.hud_visible) and float(hud.slide) >= 0.99,
+		"dugout_visible": hud != null and hud.dugout != null and bool(hud.dugout.visible()),
+		"ticker_active": hud != null and hud.ticker != null
+			and float(hud.ticker.hold) > 0.0 and str(hud.ticker.text) != "",
+		"added_time": eng != null and str(eng.display_clock()).contains("+"),
+		"hud_records": UiRobotAuditManifest.surface_record_count(&"hud"),
+	}
+	UiTypography.set_audit(prev)
+	await _populated_subpose_audit("match-hud-active", state)
+	if hud != null:
+		hud.close_dugout()
+		hud.queue_redraw()

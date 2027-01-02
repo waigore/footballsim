@@ -260,7 +260,7 @@ func test_the_rollover_keeps_every_squad_contracted() -> void:
 	var ratings := {}
 	for player in PLDatabase.rows("SELECT id, ovr FROM player;"):
 		ratings[str(player["id"])] = int(player["ovr"])
-	var rollover := SeasonRollover.apply(season)
+	var rollover := TestRolloverFixtures.apply_cached(season)
 	assert_true(bool(rollover.get("ok", false)), "the rollover refused")
 	var squads := _count("SELECT COUNT(*) AS n FROM player WHERE club_id <> '' "
 		+ "AND roster = 'senior';")

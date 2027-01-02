@@ -61,6 +61,12 @@ static func configure(root: Control, vp: Vector2, density: float) -> void:
 	root.size = vp
 
 
+static func reset_state() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	UiTypography.set_audit(false)
+	UiTypography.clear_records()
+
+
 static func hud_stub_seed(seed: int) -> HudStub:
 	var stub := HudStub.new()
 	stub.engine = MatchEngine.new(seed)

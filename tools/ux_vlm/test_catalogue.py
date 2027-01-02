@@ -103,29 +103,72 @@ REQUIRED_ENCYCLOPEDIA_SUBPOSES = (
     "encyclopedia-drawer",
 )
 
+REQUIRED_POPULATED_SUBPOSES = (
+    "league-hub-headlines",
+    "league-hub-banner",
+    "league-hub-drawer",
+    "league-hub-modal",
+    "match-report-stories",
+    "match-hud-active",
+)
+
+REQUIRED_POPULATED_SCRIPT_TRIGGERS = {
+    "scripts/ui/headline_strip.gd": ("league-hub", "match-report"),
+    "scripts/ui/headline_card.gd": ("league-hub", "match-report"),
+    "scripts/ui/story_pill.gd": ("league-hub", "match-report"),
+    "ui/components/plan_row.gd": ("league-hub", "match-report"),
+}
+
+
+def _const_block(source: str, name: str) -> str:
+    start = source.find(f"const {name} := {{")
+    if start < 0:
+        return ""
+    i = source.find("{", start)
+    depth = 0
+    for j in range(i, len(source)):
+        ch = source[j]
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return source[i + 1 : j]
+    return ""
+
 
 def _audit_subposes(source: str) -> dict[str, list[str]]:
-    block = re.search(r"const AUDIT_SUBPOSES := \{(.*?)\}", source, re.S)
+    block = _const_block(source, "AUDIT_SUBPOSES")
     if not block:
         return {}
     out: dict[str, list[str]] = {}
-    for key, values in re.findall(r'"([^"]+)":\s*\[(.*?)\]', block.group(1), re.S):
+    for key, values in re.findall(r'"([^"]+)":\s*\[(.*?)\]', block, re.S):
         out[key] = re.findall(r'"([^"]+)"', values)
     return out
 
 
-def _geometry_exemptions(source: str) -> dict[str, str]:
-    block = re.search(r"const GEOMETRY_AUDIT_EXEMPTIONS := \{(.*?)\}", source, re.S)
+def _audit_subpose_manifests(source: str) -> dict[str, str]:
+    block = _const_block(source, "AUDIT_SUBPOSE_MANIFESTS")
     if not block:
         return {}
-    return dict(re.findall(r'"([^"]+)":\s*"([^"]*)"', block.group(1)))
+    return dict(re.findall(r'"([^"]+)":\s*(\{[^{}]*\})', block, re.S))
 
 
-def _check_geometry_poses(screens: list[dict]) -> None:
+def _geometry_exemptions(source: str) -> dict[str, str]:
+    block = _const_block(source, "GEOMETRY_AUDIT_EXEMPTIONS")
+    if not block:
+        return {}
+    return dict(re.findall(r'"([^"]+)":\s*"([^"]*)"', block))
+
+
+def _check_geometry_poses(
+    screens: list[dict], shared: list[str], support: list[str]
+) -> None:
     source = MATCH_SCENARIO.read_text(encoding="utf-8")
     ids = {str(screen["id"]) for screen in screens}
     graded = _catalogue_shot_ids(source)
     subposes = _audit_subposes(source)
+    manifests = _audit_subpose_manifests(source)
     _assert(
         "encyclopedia" in subposes,
         "AUDIT_SUBPOSES has no encyclopedia entry",
@@ -136,6 +179,10 @@ def _check_geometry_poses(screens: list[dict]) -> None:
     )
     for key, subs in subposes.items():
         _assert(key in ids, f"AUDIT_SUBPOSES key {key} is not a catalogue screen")
+        _assert(
+            f'_maybe("{key}"' in source,
+            f"AUDIT_SUBPOSES key {key} has no triggered catalogue pose",
+        )
         for sub in subs:
             _assert(sub not in graded, f"sub-pose {sub} duplicates a graded screen id")
             _assert(sub not in ids, f"sub-pose {sub} collides with a catalogue id")
@@ -144,6 +191,54 @@ def _check_geometry_poses(screens: list[dict]) -> None:
             required in subposes.get("encyclopedia", []),
             f"required encyclopedia geometry sub-pose {required} is missing",
         )
+    all_subs = [sub for subs in subposes.values() for sub in subs]
+    for required in REQUIRED_POPULATED_SUBPOSES:
+        _assert(
+            required in all_subs,
+            f"required populated geometry sub-pose {required} is missing",
+        )
+    for sub in all_subs:
+        body = manifests.get(sub, "")
+        _assert(body != "", f"sub-pose {sub} has no node-presence manifest")
+        _assert(
+            re.search(
+                r'"(labels|state|min_labels|min_hud_records)"', body
+            )
+            is not None,
+            f"sub-pose {sub} has an empty node-presence manifest",
+        )
+    for key in manifests:
+        _assert(key in all_subs, f"stale node-presence manifest for sub-pose {key}")
+    hud_manifest = manifests.get("match-hud-active", "")
+    _assert(
+        re.search(r'"min_hud_records"\s*:\s*4\b', hud_manifest) is not None,
+        "match-hud-active manifest must require at least four painted hud records",
+    )
+    for script, required in REQUIRED_POPULATED_SCRIPT_TRIGGERS.items():
+        hits = {
+            str(screen["id"])
+            for screen in screens_for_paths([script], screens, shared, support)
+        }
+        for screen_id in required:
+            _assert(
+                screen_id in hits,
+                f"editing {script} must select {screen_id}, got {sorted(hits)}",
+            )
+    _assert(
+        "--audit-viewports=" in source,
+        "match.gd no longer supports single-boot multi-viewport audits",
+    )
+    ci = (_HERE.parents[1] / ".github" / "workflows" / "ci.yml").read_text(
+        encoding="utf-8"
+    )
+    _assert(
+        "--audit-viewports=desktop,phone_portrait" in ci,
+        "CI ux-vlm layout audit must single-boot desktop and phone portrait",
+    )
+    _assert(
+        "--audit-viewport=phone_portrait" not in ci,
+        "CI ux-vlm layout audit still boots phone portrait separately",
+    )
     exemptions = _geometry_exemptions(source)
     for exempt, reason in exemptions.items():
         _assert(exempt in ids, f"stale geometry audit exemption {exempt}")
@@ -822,7 +917,7 @@ def main() -> int:
     ):
         _assert(required in ids, f"{required} missing")
     _check_pose_parity(screens)
-    _check_geometry_poses(screens)
+    _check_geometry_poses(screens, shared, support)
     _check_cta_map(screens)
     _check_cta_requirement(screens)
     _check_cta_enforcement(screens)

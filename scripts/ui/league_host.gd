@@ -206,10 +206,11 @@ func open_stat_hub_from_wiki(metric: String, scope: String, position: String) ->
 	var focus_page := str(top.get("page", ""))
 	if focus_page != "team" and focus_page != "player":
 		focus_page = "player" if kind == StatMetrics.PLAYER else "team"
-	var tab := "players" if kind == StatMetrics.PLAYER else "clubs"
-	var state := LeagueUiState.stats_tab_of(filters, tab)
-	state["family"] = str(entry.get("hub_family", StatMetrics.family(metric)))
-	state["metric"] = metric
+	var state := LeagueUiState.stats_tab_of(filters, LeagueStatsTabs.EXPLORER)
+	var prefix := "player_" if kind == StatMetrics.PLAYER else "club_"
+	state["explore_kind"] = "players" if kind == StatMetrics.PLAYER else "clubs"
+	state[prefix + "family"] = str(entry.get("hub_family", StatMetrics.family(metric)))
+	state[prefix + "metric"] = metric
 	state["position"] = "" if position == "all" or kind != StatMetrics.PLAYER else str(position)
 	state["scope"] = resolved
 	state["scope_id"] = ""
@@ -217,7 +218,7 @@ func open_stat_hub_from_wiki(metric: String, scope: String, position: String) ->
 		state["scope_id"] = StatCohortIndex.shared().scope_id_of(metric, entity_id, resolved)
 	state["sort_desc"] = true
 	state["page"] = 0
-	filters["tab"] = tab
+	filters["tab"] = LeagueStatsTabs.EXPLORER
 	filters["query"] = ""
 	filters["focus"] = {"page": focus_page, "id": entity_id}
 	filters["focus_scroll"] = true

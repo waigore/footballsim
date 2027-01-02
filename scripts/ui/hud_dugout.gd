@@ -90,7 +90,9 @@ static func rect(vp: Vector2, touch := false, content_h := -1.0) -> Rect2:
 		var left := maxf(band.position.x, toggle.end.x + 8.0)
 		var top := maxf(band.position.y, HudStatsPage.rect(vp).end.y + 4.0)
 		var bottom: float = minf(band.end.y, HudLayout.commentary_rect(vp).position.y - 4.0)
-		if bottom - top < 96.0:
+		var m: Dictionary = metrics()
+		var min_h: float = float(m["head_h"]) + float(m["line_h"]) + float(m["foot_block"])
+		if bottom - top < min_h:
 			bottom = band.end.y
 		var r := Rect2(left, top, maxf(vp.x - HudLayout.PANEL_MARGIN - left, 180.0),
 			maxf(bottom - top, 40.0))

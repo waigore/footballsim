@@ -9,7 +9,7 @@ const CROWD_EPS := 0.5
 const CROWD_PAD_SINGLE := 2.0
 const CROWD_PAD_MULTI := 4.0
 const BASELINE_TOL := 4.0
-const HUD_SCREENS := ["match-hud", "match-hud-hidden"]
+const HUD_SCREENS := ["match-hud", "match-hud-hidden", "match-hud-active"]
 
 
 static func check_row_containment(screen_id: String, root_control: Control) -> Array:
@@ -91,6 +91,7 @@ static func check_outer_margins(screen_id: String, root_control: Control) -> Arr
 	var vp := root_control.get_global_rect()
 	if vp.size.x <= 0.5 or vp.size.y <= 0.5:
 		return out
+	var layers := UiRobotAuditGeom.active_scrim_layers(root_control)
 	var margin_rect := Rect2(
 		vp.position + Vector2(OUTER_MARGIN, OUTER_MARGIN),
 		Vector2(maxf(vp.size.x - 2.0 * OUTER_MARGIN, 0.0),
@@ -103,6 +104,8 @@ static func check_outer_margins(screen_id: String, root_control: Control) -> Arr
 	var right_rect := Rect2()
 	for raw in UiRobotAuditGeom.visible_controls(root_control):
 		if raw == root_control:
+			continue
+		if UiRobotAuditGeom.in_layer(raw as Node, layers):
 			continue
 		var rect := _content_rect(root_control, raw as Control)
 		if rect.size.x <= 0.5 or rect.size.y <= 0.5:
@@ -136,19 +139,23 @@ static func check_band_clearance(screen_id: String, root_control: Control) -> Ar
 	var out: Array = []
 	if root_control == null or HUD_SCREENS.has(screen_id):
 		return out
+	var layers := UiRobotAuditGeom.active_scrim_layers(root_control)
 	var parents: Array = [root_control]
 	for child in root_control.get_children():
 		if not (child is Control):
+			continue
+		if layers.has(child):
 			continue
 		if _skip_band_node(child as Control):
 			continue
 		parents.append(child)
 	for raw in parents:
-		out.append_array(_band_parent_findings(screen_id, raw as Control))
+		out.append_array(_band_parent_findings(screen_id, raw as Control, layers))
 	return out
 
 
-static func _band_parent_findings(screen_id: String, parent: Control) -> Array:
+static func _band_parent_findings(screen_id: String, parent: Control,
+		skip: Array = []) -> Array:
 	var out: Array = []
 	var pr := parent.get_global_rect()
 	if pr.size.x <= 0.5 or pr.size.y <= 0.5:
@@ -158,6 +165,8 @@ static func _band_parent_findings(screen_id: String, parent: Control) -> Array:
 		if not (child is Control):
 			continue
 		var ctrl := child as Control
+		if skip.has(ctrl):
+			continue
 		if not ctrl.is_visible_in_tree():
 			continue
 		if ctrl is Label or ctrl is ColorRect:

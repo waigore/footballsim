@@ -27,22 +27,24 @@ static func paint(parent: Control, row: Dictionary, palette: Dictionary) -> void
 	var cw: float = ResponsiveGrid.cell_width(parent.size.x, cols, gutter)
 	var big_ink: Color = palette.get("ink", UiTheme.color(&"text")) if card \
 		else UiTheme.color(&"text")
+	var pad_x: float = WikiText.grow_pad(&"caption")
 	for i in range(items.size()):
 		var item: Array = items[i]
 		var cell_left: float = ResponsiveGrid.cell_x(i, cols, cw, gutter, 0.0)
-		var shift: float = 4.0 if i % cols == 0 else 0.0
+		var shift: float = maxf(4.0 if i % cols == 0 else 0.0, pad_x)
 		var x: float = cell_left + shift
 		var big: bool = item.size() > 2 and bool(item[2])
 		var spec: Dictionary = WikiStatCues.kv_spec(row, i, cw)
 		var value_role: StringName = &"subhead" if big else &"body"
-		var room: float = cw - 4.0 - shift
+		var room: float = maxf(cw - 4.0 - shift, 1.0)
 		var value_text := str(item[1])
 		if not spec.is_empty() and not bool(spec["narrow"]):
 			room = maxf(cw - 4.0 - shift - float(spec["width"]) - 8.0, 1.0)
 			value_text = WikiChrome.fit(UiTheme.bold(), value_text, value_role, room)
 		var val_base: float = WikiBodyLayout.kv_value_base(value_role)
 		WikiRowPaint.text(parent, "Key%d" % i, &"caption", true, UiTheme.color(&"dim"),
-			str(item[0]), Vector2(x, WikiBodyLayout.kv_label_base()), cw - 4.0 - shift)
+			str(item[0]), Vector2(x, WikiBodyLayout.kv_label_base()),
+			maxf(cw - 4.0 - shift, 1.0))
 		WikiRowPaint.text(parent, "Val%d" % i, value_role, true,
 			big_ink if big else UiTheme.color(&"text"), value_text,
 			Vector2(x, val_base), room)
@@ -52,7 +54,7 @@ static func paint(parent: Control, row: Dictionary, palette: Dictionary) -> void
 					+ ChromeRhythm.descent(UiTheme.bold(), value_role) + 2.0 \
 					+ ChromeRhythm.ascent(UiTheme.bold(), &"caption")
 				WikiRowPaint.text(parent, "Cue%d" % i, &"caption", true, spec["ink"],
-					str(spec["text"]), Vector2(x, cue_base), cw - 4.0 - shift)
+					str(spec["text"]), Vector2(x, cue_base), maxf(cw - 4.0 - shift, 1.0))
 			else:
 				WikiRowPaint.text_right(parent, "Cue%d" % i, &"caption", true, spec["ink"],
 					str(spec["text"]), cell_left + cw - 4.0, val_base)
@@ -64,6 +66,7 @@ static func _wrap(parent: Control, row: Dictionary) -> void:
 	var gutter := float(row.get("gutter", ResponsiveGrid.GUTTER))
 	var stack := bool(row.get("stack", false))
 	var cw: float = ResponsiveGrid.cell_width(parent.size.x, cols, gutter)
+	var pad_x: float = WikiText.grow_pad(&"caption")
 	for i in range(items.size()):
 		var item: Array = items[i]
 		var label := str(item[0])
@@ -71,7 +74,7 @@ static func _wrap(parent: Control, row: Dictionary) -> void:
 		var big: bool = item.size() > 2 and bool(item[2])
 		var desc := str(item[3]) if item.size() > 3 else ""
 		var cell_left: float = ResponsiveGrid.cell_x(i, cols, cw, gutter, 0.0)
-		var shift: float = 4.0 if i % cols == 0 else 0.0
+		var shift: float = maxf(4.0 if i % cols == 0 else 0.0, pad_x)
 		var x: float = cell_left + shift
 		var room: float = maxf(cw - 4.0 - shift, 1.0)
 		var spec: Dictionary = WikiStatCues.kv_spec(row, i, cw)

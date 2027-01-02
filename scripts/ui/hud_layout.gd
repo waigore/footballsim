@@ -97,9 +97,13 @@ static func sim_chip_rect(vp: Vector2, touch := false) -> Rect2:
 	var band := pitch_band(vp, touch)
 	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 	var h: float = sim_chip_height()
-	var y: float = band.position.y + 6.0 if is_compact(vp) else floor_y - 130.0 - h
+	var compact: bool = is_compact(vp)
+	var y: float = band.position.y + 6.0 if compact else floor_y - 130.0 - h
 	var w := 226.0
 	var r := Rect2(vp.x * 0.5 - w * 0.5, y, w, h)
+	var ticker := commentary_rect(vp)
+	if not compact and r.intersects(ticker):
+		r.position.y = ticker.position.y - 4.0 - r.size.y
 	var pill := camera_pill_rect(vp, touch)
 	var toggle := hud_toggle_rect(vp, touch)
 	if r.intersects(pill):

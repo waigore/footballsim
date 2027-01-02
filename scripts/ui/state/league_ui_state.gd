@@ -4,8 +4,8 @@ extends RefCounted
 
 signal changed(scope: String)
 
-const STATS_TAB_FIELDS := ["family", "metric", "scope", "scope_id", "position",
-	"sort_desc", "page"]
+const STATS_TAB_FIELDS := ["category", "sub", "attr_group", "scope", "scope_id",
+	"position", "sort_col", "sort_desc", "page"]
 const STATS_SUB_TABS := ["overview", "clubs", "players", "explorer"]
 
 var mode := "wizard"
@@ -135,10 +135,11 @@ static func default_stats_filter() -> Dictionary:
 		"tab": "overview", "page": 1, "explore_kind": "clubs",
 		"club_family": str((tabs["clubs"] as Dictionary)["family"]),
 		"club_metric": str((tabs["clubs"] as Dictionary)["metric"]),
-		"player_family": str((tabs["players"] as Dictionary)["family"]),
-		"player_metric": str((tabs["players"] as Dictionary)["metric"]),
+		"player_family": str((tabs["explorer"] as Dictionary)["player_family"]),
+		"player_metric": str((tabs["explorer"] as Dictionary)["player_metric"]),
 		"scope": str((tabs["overview"] as Dictionary)["scope"]),
 		"scope_id": str((tabs["overview"] as Dictionary)["scope_id"]),
+		"category": "", "sub": "", "sort_col": "", "attr_group": "",
 		"position": "", "query": "", "sort_desc": true, "focus": {}, "focus_scroll": false,
 		"overview": tabs["overview"], "clubs": tabs["clubs"],
 		"players": tabs["players"], "explorer": tabs["explorer"],
@@ -150,16 +151,15 @@ static func stats_tab_default(tab: String) -> Dictionary:
 		return {"scope": StatMetrics.LEAGUE, "scope_id": "", "page": 0}
 	if tab == "explorer":
 		return {"scope": "", "scope_id": "", "position": "", "sort_desc": true,
-			"page": 0, "explore_kind": "clubs",
+			"page": 0, "explore_kind": "clubs", "attr_group": "",
 			"club_family": "coefficients", "club_metric": "club.uefa_five_year",
 			"player_family": "overall", "player_metric": "player.overall"}
 	if tab == "players":
-		return {"family": "overall", "metric": "player.overall",
-			"scope": StatMetrics.LEAGUE, "scope_id": "", "position": "",
-			"sort_desc": true, "page": 0}
+		return {"category": "", "sub": "", "scope": StatMetrics.LEAGUE, "scope_id": "",
+			"position": "", "sort_col": "", "sort_desc": true, "page": 0}
 	return {"family": "coefficients", "metric": "club.uefa_five_year",
 		"scope": StatMetrics.LEAGUE, "scope_id": "", "position": "",
-		"sort_desc": true, "page": 0}
+		"sort_col": "", "sort_desc": true, "page": 0}
 
 
 static func stats_tab_of(filters: Dictionary, tab: String) -> Dictionary:
@@ -181,17 +181,11 @@ static func stats_tab_of(filters: Dictionary, tab: String) -> Dictionary:
 
 
 static func _seed_tab(filters: Dictionary, fresh: Dictionary, tab: String) -> void:
-	if tab == "clubs" or tab == "players":
-		var prefix := "club_" if tab == "clubs" else "player_"
-		if filters.has(prefix + "family"):
-			fresh["family"] = str(filters[prefix + "family"])
-		if filters.has(prefix + "metric"):
-			fresh["metric"] = str(filters[prefix + "metric"])
-	elif tab == "explorer":
+	if tab == "explorer":
 		if filters.has("explore_kind"):
 			fresh["explore_kind"] = str(filters["explore_kind"])
 		for key in ["club_family", "club_metric", "player_family", "player_metric"]:
-			if filters.has(key):
+			if filters.has(key) and str(filters[key]) != "":
 				fresh[key] = str(filters[key])
 	for key in ["scope", "scope_id", "position", "sort_desc"]:
 		if fresh.has(key) and filters.has(key):
@@ -207,8 +201,8 @@ static func stats_project(filters: Dictionary) -> void:
 	var explorer := stats_tab_of(filters, "explorer")
 	filters["club_family"] = str(clubs.get("family", ""))
 	filters["club_metric"] = str(clubs.get("metric", ""))
-	filters["player_family"] = str(players.get("family", ""))
-	filters["player_metric"] = str(players.get("metric", ""))
+	filters["player_family"] = str(explorer.get("player_family", ""))
+	filters["player_metric"] = str(explorer.get("player_metric", ""))
 	var tab := LeagueStatsTabs.canonical(str(filters.get("tab", "")))
 	if tab == "":
 		tab = "overview"
@@ -235,8 +229,6 @@ static func stats_project(filters: Dictionary) -> void:
 
 static func _project_tab(filters: Dictionary, state: Dictionary) -> void:
 	for key in STATS_TAB_FIELDS:
-		if key == "family" or key == "metric":
-			continue
 		if not state.has(key):
 			continue
 		if key == "page":

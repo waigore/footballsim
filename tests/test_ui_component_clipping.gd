@@ -28,7 +28,7 @@ const HUD_PLATE_EXCEPTIONS := {
 
 const HUD_LAYOUT_EXCEPTIONS := {
 	"hud_layout|clipped_control": {"count": 2, "issue": 3163},
-	"hud_layout|overlapping_plates": {"count": 4, "issue": 3163},
+	"hud_layout|overlapping_plates": {"count": 2, "issue": 3163},
 }
 
 class HudCanvas extends Control:
@@ -61,11 +61,11 @@ class ScreenStub extends RefCounted:
 
 
 func after_each() -> void:
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	UiClipStress.reset_state()
 
 
 func after_all() -> void:
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	UiClipStress.reset_state()
 
 
 func test_control_widgets_clip_stress_matrix() -> void:

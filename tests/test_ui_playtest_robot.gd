@@ -1,6 +1,11 @@
 extends GdToolsTest
 
 
+class _ZeroSizeText:
+	extends Control
+	var text := ""
+
+
 class _ScrollBody:
 	extends Control
 	var scroll_metrics: Dictionary = {}
@@ -1479,7 +1484,7 @@ func test_hud_screens_keep_new_label_rules_while_exempting_margins() -> void:
 		Vector2(100.0, 18.0), 14, font)
 	var box := _flat_panel(root, "HudBox", Vector2(20.0, 200.0), Vector2(120.0, 40.0))
 	_single_label(box, "Box", "A", Vector2(105.0, 10.0), Vector2(30.0, 18.0), 14, font)
-	for sid in ["match-hud", "match-hud-hidden"]:
+	for sid in ["match-hud", "match-hud-hidden", "match-hud-active"]:
 		var crowded := UiRobotAudit.check_label_border_crowded(sid, root)
 		assert_eq(crowded.size(), 1, "HUD border crowding was missed on %s" % sid)
 		assert_eq(str(crowded[0]["rule"]), "label_border_crowded")
@@ -1584,3 +1589,111 @@ func _finding_locators(found: Array) -> Array:
 	for f in found:
 		out.append(str(f.get("locator", "")))
 	return out
+
+
+func test_pose_manifest_is_fail_closed_and_never_baseline_suppressed() -> void:
+	var root := Control.new()
+	add_child(root)
+	var head := Label.new()
+	head.name = "Head"
+	head.text = "TODAY'S HEADLINES"
+	head.size = Vector2(180.0, 20.0)
+	root.add_child(head)
+	var chip := Button.new()
+	chip.name = "Chip"
+	chip.text = "SUGGEST WATCHES"
+	chip.size = Vector2(180.0, 20.0)
+	root.add_child(chip)
+	var good := {"labels": ["TODAY'S HEADLINES", "SUGGEST WATCHES"], "min_labels": 2}
+	assert_eq(UiRobotAudit.check_pose_manifest("league-hub-headlines", root, good).size(), 0,
+		"a fully populated manifest raised a finding")
+	var missing := UiRobotAudit.check_pose_manifest("league-hub-headlines", root,
+		{"labels": ["TODAY'S STORIES"]})
+	assert_eq(missing.size(), 1, "a missing label did not fail closed")
+	assert_eq(str(missing[0]["rule"]), "pose_unpopulated")
+	assert_eq(str(missing[0]["screen_id"]), "league-hub-headlines")
+	var short := UiRobotAudit.check_pose_manifest("league-hub-headlines", root,
+		{"min_labels": 3})
+	assert_eq(short.size(), 1, "the minimum label count did not fail closed")
+	assert_eq(UiRobotAudit.check_pose_manifest("league-hub-headlines", root, {}).size(), 1,
+		"an empty manifest did not fail closed")
+	var state := UiRobotAudit.check_pose_manifest("match-hud-active", root,
+		{"state": ["hud_visible", "dugout_visible"]}, {"hud_visible": true})
+	assert_eq(state.size(), 1, "a false live state did not fail closed")
+	assert_eq(str(state[0]["locator"]), "state:dugout_visible")
+	assert_eq(UiRobotAudit.check_pose_manifest("match-hud-active", root,
+		{"state": ["hud_visible", "dugout_visible"]},
+		{"hud_visible": true, "dugout_visible": true}).size(), 0)
+	head.visible = false
+	assert_eq(UiRobotAudit.check_pose_manifest("league-hub-headlines", root,
+		{"labels": ["TODAY'S HEADLINES"]}).size(), 1, "a hidden label satisfied the manifest")
+	head.visible = true
+	root.modulate.a = 0.0
+	assert_eq(UiRobotAudit.check_pose_manifest("league-hub-headlines", root,
+		{"labels": ["TODAY'S HEADLINES"]}).size(), 1,
+		"a zero-alpha ancestor satisfied the manifest")
+	root.modulate.a = 1.0
+	var zero := _ZeroSizeText.new()
+	zero.name = "Zero"
+	zero.text = "ZERO SIZE TOKEN"
+	root.add_child(zero)
+	assert_eq(UiRobotAudit.check_pose_manifest("league-hub-headlines", root,
+		{"labels": ["ZERO SIZE TOKEN"]}).size(), 1,
+		"a zero-size control satisfied the manifest")
+	root.remove_child(zero)
+	zero.free()
+	UiTypography.set_audit(true)
+	UiTypography.clear_records()
+	for i in range(3):
+		UiTypography.record(&"hud", &"label", 11, Rect2(float(i) * 20.0, 0.0, 12.0, 12.0))
+	UiTypography.record(&"chrome", &"body", 13, Rect2(100.0, 0.0, 12.0, 12.0))
+	var few := UiRobotAudit.check_pose_manifest("match-hud-active", root,
+		{"state": ["hud_visible"], "min_hud_records": 4},
+		{"hud_visible": true, "hud_records": UiRobotAuditManifest.surface_record_count(&"hud")})
+	assert_eq(few.size(), 1, "fewer than four painted hud records satisfied the manifest")
+	UiTypography.record(&"hud", &"body", 13, Rect2(80.0, 0.0, 12.0, 12.0))
+	var enough := UiRobotAudit.check_pose_manifest("match-hud-active", root,
+		{"state": ["hud_visible"], "min_hud_records": 4},
+		{"hud_visible": true, "hud_records": UiRobotAuditManifest.surface_record_count(&"hud")})
+	assert_eq(enough.size(), 0, "four painted hud records did not satisfy the manifest")
+	UiTypography.set_audit(false)
+	UiTypography.clear_records()
+	var pose: Dictionary = missing[0]
+	var rec := UiRobotAudit.reconcile_baseline([pose], [pose.duplicate(true)], "shots")
+	assert_eq((rec["new_findings"] as Array).size(), 1,
+		"known_findings suppressed pose_unpopulated")
+	assert_eq((rec["stale_baseline"] as Array).size(), 0,
+		"a pose_unpopulated baseline row became stale noise")
+	root.queue_free()
+
+
+func test_dbg_u7r4f_box_overflow_fails_populated_pose_rules() -> void:
+	var root := Control.new()
+	root.size = Vector2(1600.0, 900.0)
+	root.theme = UiTheme.theme()
+	add_child(root)
+	TestTypographyProbe.sync_view(Vector2(1600.0, 900.0), 2.0)
+	var plate := Panel.new()
+	plate.name = "Row0"
+	plate.position = Vector2(10.0, 10.0)
+	plate.size = Vector2(160.0, 20.0)
+	plate.clip_contents = false
+	root.add_child(plate)
+	var lbl := Label.new()
+	lbl.name = "HeadlineHook"
+	lbl.text = "Derby day"
+	lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	lbl.add_theme_font_size_override("font_size", 20)
+	lbl.position = Vector2(0.0, 0.0)
+	lbl.size = Vector2(120.0, 24.0)
+	plate.add_child(lbl)
+	var found := UiRobotAudit.check_label_box_overflow("league-hub-headlines", root)
+	assert_eq(found.size(), 1, "a non-clipping box overflow was not caught")
+	assert_eq(str(found[0]["rule"]), "label_box_overflows_parent")
+	assert_eq(str(found[0]["screen_id"]), "league-hub-headlines")
+	var manifest := UiRobotAudit.check_pose_manifest("league-hub-headlines", root,
+		{"labels": ["TODAY'S HEADLINES"]})
+	assert_eq(manifest.size(), 1, "the DBG-U7R4F pose did not fail its manifest")
+	TestTypographyProbe.sync(1.0)
+	plate.queue_free()
+	root.queue_free()

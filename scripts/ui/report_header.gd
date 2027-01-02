@@ -56,6 +56,7 @@ static func show(
 	var date := str(view.get("day", ""))
 	var label := date_text(fx, date)
 	var date_y := ReportChrome.date_y(role) + shift
+	UiTypography.apply(date_label, ReportChrome.DATE_SIZE)
 	WikiText.fill(date_label, label, Vector2(ReportChrome.EDGE, date_y),
 		maxf(board.size.x - ReportChrome.EDGE * 2.0, 0.0))
 	date_label.visible = true
@@ -137,6 +138,7 @@ static func _show_captions(captions: Array, fx: Dictionary, vp: Vector2, bold: F
 		room = maxf(room - lead, 40.0)
 		var caption: String = LeagueColumns.fit_name(str(fx.get(pair[2], "")), bold,
 			ReportChrome.CAPTION_SIZE, room)
+		UiTypography.apply(cap, ReportChrome.CAPTION_SIZE)
 		cap.add_theme_color_override("font_color", LeagueInterestMark.ink(interest, club))
 		WikiText.fill(cap, caption, Vector2(x, caption_y), room)
 		cap.visible = true

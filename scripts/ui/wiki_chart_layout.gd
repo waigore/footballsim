@@ -2,6 +2,18 @@ class_name WikiChartLayout
 extends RefCounted
 
 
+static func spark_height(compact: bool) -> float:
+	var base: float = WikiBodyLayout.SPARK_COMPACT_H if compact else WikiBodyLayout.SPARK_H
+	var cap: float = ChromeRhythm.box_h(UiTheme.medium(), &"caption")
+	var plot: float = base - 30.0 - 22.0
+	return maxf(base, ChromeRhythm.INSET_Y * 2.0 + cap + 2.0 + cap + 2.0 + 2.0
+		+ plot + 2.0 + cap)
+
+
+static func curve_legend_line() -> float:
+	return ChromeRhythm.pitch(15.0, UiTheme.bold(), &"caption", 3.0)
+
+
 static func append_radar(rows: Array, block: Dictionary, width: float, y: float) -> float:
 	var h: float = float(block.get("height", WikiAttrsLayout.RADAR_H))
 	var row: Dictionary = block.duplicate(true)
@@ -31,7 +43,7 @@ static func append_radarlegend(rows: Array, block: Dictionary, width: float, y: 
 
 static func append_spark(rows: Array, block: Dictionary, width: float,
 		compact: bool, y: float) -> float:
-	var h: float = WikiBodyLayout.SPARK_COMPACT_H if compact else WikiBodyLayout.SPARK_H
+	var h: float = spark_height(compact)
 	rows.append({
 		"k": "spark", "rect": Rect2(0.0, y, width, h), "points": block.get("points", []),
 		"clubs": int(block.get("clubs", 0)), "place": int(block.get("place", 0)),
