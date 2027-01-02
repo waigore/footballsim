@@ -85,16 +85,13 @@ func menu_click(p: Vector2) -> bool:
 		shell.nav.close(false)
 		shell.resume_requested.emit()
 	elif id == "resume_season":
-		shell.nav.close(false)
 		shell.season_resume_requested.emit()
 	elif id == "new_league":
 		if shell.has_season:
 			shell.nav.open_new_league_confirm()
 		else:
-			shell.nav.close(true)
 			shell.new_league_requested.emit()
 	elif id == "load_league":
-		shell.nav.close(true)
 		shell.load_league_requested.emit()
 	elif id == "custom_clubs":
 		shell.clubs_flow.open()
@@ -190,10 +187,8 @@ func menu_key(code: int) -> bool:
 		if shell.has_season:
 			shell.nav.open_new_league_confirm()
 		else:
-			shell.nav.close(true)
 			shell.new_league_requested.emit()
 	elif code == KEY_L:
-		shell.nav.close(true)
 		shell.load_league_requested.emit()
 	elif code == KEY_C:
 		shell.clubs_flow.open()

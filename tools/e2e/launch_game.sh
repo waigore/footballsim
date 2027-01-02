@@ -101,13 +101,44 @@ else
 	fi
 fi
 
-if [[ "$REIMPORT" -eq 1 || ! -f "$ROOT/.godot/global_script_class_cache.cfg" ]]; then
+CACHE="$ROOT/.godot/global_script_class_cache.cfg"
+NEED_IMPORT=0
+
+if [[ "$REIMPORT" -eq 1 || ! -f "$CACHE" ]]; then
+	NEED_IMPORT=1
+elif [[ "$ROOT/project.godot" -nt "$CACHE" ]]; then
+	NEED_IMPORT=1
+else
+	for dir in scripts ui scenes autoload addons tools; do
+		[[ -d "$ROOT/$dir" ]] || continue
+		newer="$(find "$ROOT/$dir" -type f -name '*.gd' -newer "$CACHE" -print -quit 2>/dev/null || true)"
+		if [[ -n "$newer" ]]; then
+			NEED_IMPORT=1
+			break
+		fi
+	done
+fi
+
+if [[ "$NEED_IMPORT" -eq 0 ]]; then
+	while IFS= read -r rel; do
+		[[ -n "$rel" ]] || continue
+		if [[ ! -e "$ROOT/$rel" ]]; then
+			NEED_IMPORT=1
+			break
+		fi
+	done < <(sed -nE 's|.*"path"[[:space:]]*:[[:space:]]*"res://([^"]+)".*|\1|p' "$CACHE" 2>/dev/null || true)
+fi
+
+if [[ "$NEED_IMPORT" -eq 1 ]]; then
 	echo "importing project cache…"
-	"$GODOT_BIN" --path "$ROOT" --import --headless >"$LOG" 2>&1 || {
+	"$GODOT_BIN" --headless --path "$ROOT" --import --quit >"$LOG" 2>&1 || {
 		echo "import failed — see $LOG" >&2
 		tail -40 "$LOG" >&2 || true
 		exit 1
 	}
+	if [[ -f "$CACHE" ]]; then
+		touch "$CACHE"
+	fi
 fi
 
 : >"$LOG"

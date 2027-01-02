@@ -80,31 +80,35 @@ func sync(frame: Transform2D, scale: float, touch: bool) -> void:
 
 
 func open_wizard() -> void:
-	_activate()
+	if not _activate():
+		return
 	screen.pages.open_wizard()
 
 func open_load() -> void:
-	_activate()
+	if not _activate():
+		return
 	screen.pages.open_load()
 
 func open_save(slug: String) -> void:
-	_activate()
+	if not _activate():
+		return
 	screen.pages.open_save(slug)
 
 
 func show_season(season_in: LeagueSeason, podium: bool = false) -> void:
-	_activate()
+	if not _activate():
+		return
 	screen.pages.open_season(season_in, podium)
 
 func close() -> void:
-	if screen != null and screen.is_open():
+	if screen != null and screen.pages != null and screen.is_open():
 		screen.pages.close()
 
-func _activate() -> void:
+func _activate() -> bool:
 	if layer == null:
 		build()
-	if screen == null:
-		return
+	if screen == null or screen.pages == null:
+		return false
 	was_paused = port.paused()
 	port.set_paused(true)
 	port.clear_select()
@@ -119,6 +123,7 @@ func _activate() -> void:
 	screen.visible = true
 	screen.search.load_prefs()
 	screen.refresh()
+	return true
 
 
 func _on_closed() -> void:

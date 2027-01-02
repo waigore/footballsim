@@ -173,8 +173,9 @@ func on_confirmed() -> void:
 		return
 	if shell.state.confirm_action == "new_league":
 		shell.state.confirm_action = "quit"
-		close(true)
 		shell.new_league_requested.emit()
+		if shell.screen == AppShell.SCREEN_CONFIRM:
+			cancel_confirm()
 		return
 	on_confirm_quit()
 
