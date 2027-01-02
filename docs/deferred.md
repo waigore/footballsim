@@ -9,7 +9,7 @@
 | Poisson / Dixon–Coles | DR-20261122-04..28-21 |
 | Pyramids: ENG, GER, ITA, NED, ESP, FRA, POR, BEL, SCO, TUR, GRE, CZE, AUT, SWE, DEN, NOR, POL, SUI, ISR; filial | DR-20261123-01..28-33, 20261206-03..05, 08-06, 20261217-03; #1363; #1485/#2422; #2364; #2356; #1907/#1902/#2555/#2564 |
 | Treaty nationality; French barrage; season saves; relegation | #1258, #1261; DR-20261124-01..28-30 |
-| Chrome; whistle; roundup; encyclopedia; ids, UUIDs, FC cards | DR-20261124-07..28-05; 20261125-04..30-10 |
+| Chrome; whistle; roundup; encyclopedia; ids/UUIDs/FC cards | DR-20261124-07..28-05; 20261125-04..30-10 |
 | Cups; pools; draw reveal; neutral venues; cup-tied | DR-20261128-15..17, 28-22, 28-36; 29-10; 30-07 |
 | Contracts, windows, deals, loans; market AI; entity doors; youth | 20261130-06..09; DR-20261129-05..11, 20261208-01..02 |
 | Registration; permits; FFP; registry; match-phase | DR-20261128-41..30-04; 20261201-02; 20261129-04 |
@@ -22,6 +22,7 @@
 | Players of Interest; Teams of Interest (Auto, alerts, opt-out) | #1377–#1382, #1645–#1652, #1705; DR-20261209-01 |
 | Stretch contact + rebound; match-contact formal | #1711; `match_contact*` |
 | Pre-season friendlies; Interest News; SKIP; Continue resume; held AT; pass volume; FULL table | DR-20261215-01..07; #1799; #1840–#1848 |
+| Custom club screens; New League placement | DR-20261222-04; `CustomClubsScreen`, `LeaguePlaceSheet`; wiki “in progress” stale |
 
 ## Gaps (impact order)
 
@@ -31,12 +32,12 @@
 | 2 | Jobs Tier C Alloy | `docs/jobs-constraints.md`; unfiled |
 | 3 | Development Tier C Alloy | C-DEV-08..11 unblocked: #2474/#3016/#3114/#3115 closed; unfiled |
 | 4 | Cup page per-tie `WATCH` | `FOLLOWED` on ties is read-only |
-| 5 | Painted cup bracket tree | Round rail ships; connecting tree ahead |
+| 5 | Painted cup bracket tree | Round rail ships; tree ahead |
 | 6 | C-LINEUP-09 50% bottom, whole-family-out | 10% cap + margin live; unfiled |
 
-Footnotes: `C-MOVE-05..10` stay registry-deferred after #1149/#1152.
-France, Portugal, Belgium, Scotland keep house tiebreak and yellow table.
-Cup draw reveal is live (`LeagueCupDrawSheet`); wiki “Ahead” is stale.
+`C-MOVE-05..10` stay registry-deferred after #1149/#1152.
+France, Portugal, Belgium, Scotland keep house tiebreak/yellow table.
+Cup draw reveal is live (`LeagueCupDrawSheet`); wiki “Ahead” stale.
 
 ## Next pick
 
@@ -47,10 +48,10 @@ Cup draw reveal is live (`LeagueCupDrawSheet`); wiki “Ahead” is stale.
 - Club-manager career, tactics, VAR, referee bias, photoreal/3D: Match Out.
 - Training, live data, seed refresh, amateur drops: Season Out.
 - Licensed: 28 nations. Portuguese tier 3, Belgian national,
-  Scottish tier-5 (Highland/Lowland), Gamma Ethniki, ČFL/MSFL and
-  Regionalliga are cup stubs; Scotland, Czechia, Austria, Norway, Sweden,
-  Denmark and Switzerland lack a Super Cup. Club WC: Out.
-- UEFA FFP, Super Cup, live FX: Finances/Transfers/UEFA Out.
+  Scottish tier-5 (Highland/Lowland), Gamma Ethniki, ČFL/MSFL,
+  Regionalliga stubs; Scotland, Czechia, Austria, Norway, Sweden,
+  Denmark, Switzerland lack a Super Cup. Club WC: Out.
+- UEFA FFP/Super Cup/live FX: Finances/Transfers/UEFA Out.
 - Cup replays, qualifying, away goals, geography: Cups Out.
 - Concussion subs, injury stoppage, retakes; HUD: Out.
 - Serious foul play, violent conduct: Out.
