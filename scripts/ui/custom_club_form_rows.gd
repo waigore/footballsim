@@ -11,6 +11,10 @@ const TONES := {&"danger": &"danger", &"ok": &"live", &"dim": &"dim", &"text": &
 const LABELLED := ["text", "cycle", "stepper", "slider", "toggle", "info", "colour", "nation"]
 
 
+static func caption_h() -> float:
+	return maxf(CAPTION_H, ceilf(ChromeRhythm.box_h(UiTheme.medium(), &"body")))
+
+
 static func fill(holder: Control, form: Control, doors: Dictionary, sliders: Dictionary,
 		row: Dictionary) -> void:
 	if row.has("lock"):

@@ -31,7 +31,7 @@ func _init() -> void:
 	add_child(_text)
 
 
-func settle(rect: Rect2, country: String, compact_mode: bool, px: int) -> void:
+func settle(rect: Rect2, country: String, compact_mode: bool, px: Variant) -> void:
 	position = rect.position
 	size = rect.size
 	visible = true
@@ -45,7 +45,11 @@ func settle(rect: Rect2, country: String, compact_mode: bool, px: int) -> void:
 		_flag.position = Vector2(0.0, (rect.size.y - box.y) * 0.5)
 		_flag.size = box
 	var room := maxf(rect.size.x - lead, 0.0)
-	_text.add_theme_font_size_override(&"font_size", UiTypography.resolve(px))
+	if px is StringName or px is String:
+		UiTypography.apply(_text, StringName(px))
+		_text.add_theme_font_override(&"font", UiTheme.bold())
+	else:
+		_text.add_theme_font_size_override(&"font_size", UiTypography.resolve(int(px)))
 	_text.position = Vector2(lead, 0.0)
 	_text.size = Vector2(room, rect.size.y)
 	_text.text = LeagueColumns.fit_name(text_for(country, compact_mode),

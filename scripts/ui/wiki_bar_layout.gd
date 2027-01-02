@@ -39,10 +39,71 @@ static func is_wide(width: float, compact: bool) -> bool:
 	return width >= WIDE_MIN and not compact
 
 
+static func inner_inset() -> float:
+	return 4.0
+
+
+static func plain_inset() -> float:
+	return 2.0
+
+
+static func plain_metrics(height: float) -> Dictionary:
+	var box: float = ChromeRhythm.box_h(UiTheme.medium(), &"body")
+	var asc: float = ChromeRhythm.ascent(UiTheme.medium(), &"body")
+	return {
+		"base": maxf(0.0, (height - box) * 0.5) + asc,
+		"track": maxf(0.0, (height - TRACK_H) * 0.5),
+	}
+
+
+static func plain_height() -> float:
+	var label_h: float = float(UiTypography.size(&"body")) * 1.4
+	return maxf(24.0, label_h + 4.0)
+
+
+static func wide_metrics() -> Dictionary:
+	var body_box: float = ChromeRhythm.box_h(UiTheme.bold(), &"body")
+	return {
+		"label": 4.0 + ChromeRhythm.ascent(UiTheme.bold(), &"body"),
+		"low": 4.0 + body_box + ChromeRhythm.ascent(UiTheme.bold(), &"caption"),
+		"track": 4.0 + (body_box - TRACK_H) * 0.5,
+	}
+
+
+static func stack_metrics() -> Dictionary:
+	var track: float = 4.0 + ChromeRhythm.box_h(UiTheme.bold(), &"body") + 2.0
+	return {
+		"label": 4.0 + ChromeRhythm.ascent(UiTheme.bold(), &"body"),
+		"track": track,
+		"low": track + TRACK_H + 2.0 + ChromeRhythm.ascent(UiTheme.bold(), &"caption"),
+	}
+
+
+static func wide_height(touch: bool) -> float:
+	var floor_h: float = SCALE_TOUCH_H if touch else SCALE_H
+	var pad: float = 16.0 if touch else 10.0
+	return maxf(floor_h, ChromeRhythm.box_h(UiTheme.bold(), &"body")
+		+ ChromeRhythm.box_h(UiTheme.bold(), &"caption") + pad)
+
+
+static func stack_height() -> float:
+	var sm := stack_metrics()
+	return maxf(STACK_H, float(sm["low"])
+		+ ChromeRhythm.descent(UiTheme.bold(), &"caption") + 4.0)
+
+
 static func bar_height(width: float, compact: bool, touch: bool) -> float:
 	if is_wide(width, compact):
-		return SCALE_TOUCH_H if touch else SCALE_H
-	return STACK_H
+		return wide_height(touch)
+	return stack_height()
+
+
+static func header_line() -> float:
+	return maxf(HEADER_LINE, ChromeRhythm.box_h(UiTheme.bold(), HEADER_PX))
+
+
+static func detail_line() -> float:
+	return maxf(DETAIL_LINE, ChromeRhythm.box_h(UiTheme.medium(), DETAIL_PX))
 
 
 static func text_width(font: Font, text: String, px: Variant) -> float:
@@ -205,8 +266,8 @@ static func drawer_metrics(width: float, header: String, detail: String,
 	var detail_room := maxf(width - left - DRAWER_PAD_X, 20.0)
 	var header_lines := WikiWrap.lines(UiTheme.bold(), header, HEADER_PX, header_room)
 	var detail_lines := WikiWrap.lines(UiTheme.medium(), detail, DETAIL_PX, detail_room)
-	var header_h: float = maxf(float(header_lines) * HEADER_LINE, close_size)
-	var detail_h := float(detail_lines) * DETAIL_LINE
+	var header_h: float = maxf(float(header_lines) * header_line(), close_size)
+	var detail_h := float(detail_lines) * detail_line()
 	return {
 		"close": close, "header_h": header_h, "detail_h": detail_h,
 		"height": DRAWER_PAD_Y + header_h + DRAWER_GAP + detail_h + DRAWER_PAD_Y,

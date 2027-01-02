@@ -91,7 +91,7 @@ static func _entry(parent: Control, i: int, label: String, x: float, cw: float,
 	var touch: bool = bool(row.get("touch", false))
 	var role: StringName = WikiTableLayout.HEAD_PX
 	var px: int = UiTypography.size(role)
-	var base: float = height * 0.5 + float(px) * 0.36 if touch else 15.0
+	var base: float = ChromeRhythm.row_baseline(height, UiTheme.bold(), role)
 	var room: float = maxf(cw - 8.0, 0.0)
 	if not right and limit < INF:
 		room = minf(room, limit - text_x)

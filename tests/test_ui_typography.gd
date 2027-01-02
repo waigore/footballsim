@@ -164,7 +164,6 @@ func _root_with_pair() -> Control:
 
 
 func test_the_control_audit_passes_a_role_based_pair() -> void:
-	UiRobotAudit.reset_typography_exempt_for_tests()
 	TestTypographyProbe.sync(1.0)
 	var root := _root_with_pair()
 	var findings: Array = UiRobotAudit.check_typography("synthetic-typography", root)
@@ -173,7 +172,6 @@ func test_the_control_audit_passes_a_role_based_pair() -> void:
 
 
 func test_the_control_and_record_audits_pass_a_paired_row_at_2x_retina() -> void:
-	UiRobotAudit.reset_typography_exempt_for_tests()
 	TestTypographyProbe.sync(2.0)
 	var root := _root_with_pair()
 	var findings: Array = UiRobotAudit.check_typography("synthetic-typography-2x", root)
@@ -195,7 +193,6 @@ func test_the_control_and_record_audits_pass_a_paired_row_at_2x_retina() -> void
 
 
 func test_the_control_audit_catches_a_raw_size_and_missing_role() -> void:
-	UiRobotAudit.reset_typography_exempt_for_tests()
 	TestTypographyProbe.sync(1.0)
 	var root := Control.new()
 	root.theme = UiTheme.theme()
@@ -217,7 +214,6 @@ func test_the_control_audit_catches_a_raw_size_and_missing_role() -> void:
 
 
 func test_the_control_audit_exempts_logo_art_text() -> void:
-	UiRobotAudit.reset_typography_exempt_for_tests()
 	TestTypographyProbe.sync(2.0)
 	var root := Control.new()
 	root.theme = UiTheme.theme()
@@ -243,7 +239,6 @@ func test_the_control_audit_exempts_logo_art_text() -> void:
 
 
 func test_the_record_audit_checks_sizes_roles_and_bounds() -> void:
-	UiRobotAudit.reset_typography_exempt_for_tests()
 	TestTypographyProbe.sync_layers(1.0, 1.0)
 	UiTypography.set_audit(true)
 	UiTypography.clear_records()
@@ -307,7 +302,6 @@ func test_apply_tolerates_missing_controls() -> void:
 
 func test_unknown_roles_emit_audit_telemetry_and_apply_pair_falls_back() -> void:
 	TestTypographyProbe.sync(1.0)
-	UiRobotAudit.reset_typography_exempt_for_tests()
 	UiTypography.set_audit(true)
 	UiTypography.clear_records()
 	expect_push_error("UiTypography: unknown role 'bogus'")

@@ -116,7 +116,8 @@ func _place_nums(row: Dictionary, places: Dictionary, base: float, origin: Vecto
 		var ink := &"text" if points or reading == LeagueTableLayout.FULL else &"soft"
 		WikiText.fill_color(node, UiTheme.color(ink))
 		node.visible = true
-		WikiText.right(node, LeagueColumns.text(row, key), float(col["right"]) - origin.x, base)
+		var right_x: float = minf(float(col["right"]) - origin.x, size.x - 2.0)
+		WikiText.right(node, LeagueColumns.text(row, key), right_x, base)
 	for i in range(used, _nums.size()):
 		(_nums[i] as Label).visible = false
 

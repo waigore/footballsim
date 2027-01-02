@@ -12,6 +12,15 @@ const ROW_LEAD := 6.0
 const OPEN_PAD := 16.0
 
 
+static func header_line() -> float:
+	return maxf(HEAD_LINE, ChromeRhythm.box_h(UiTheme.bold(), HEAD_PX))
+
+
+static func header_height(touch: bool) -> float:
+	return maxf(TOUCH_HEADER if touch else HEADER_ROW,
+		ChromeRhythm.box_h(UiTheme.bold(), HEAD_PX) + 8.0)
+
+
 static func open_space(row: Dictionary) -> float:
 	return OPEN_PAD if bool(row.get("open_pad", false)) else 0.0
 
@@ -49,14 +58,14 @@ static func append_table(rows: Array, block: Dictionary, width: float,
 	var sort_dir := str(block.get("sort_dir", ""))
 	var col_ids: Array = block.get("col_ids", [])
 	var sortable: Array = block.get("sortable", [])
-	var head_h: float = TOUCH_HEADER if touch else HEADER_ROW
+	var head_h: float = header_height(touch)
 	var active := col_ids.find(sort_col) if sort_col != "" else -1
 	if not touch and active >= 0 and active < cols.size() and active < sortable.size() \
 			and bool(sortable[active]) and (sort_dir == WikiTableSort.DIR_ASC
 				or sort_dir == WikiTableSort.DIR_DESC):
 		var cw := _column_width(fixed, widths, active, view_w)
 		if head_arrow_below(str(cols[active]), cw, sort_dir):
-			head_h += HEAD_LINE
+			head_h += header_line()
 	var head_index := rows.size()
 	rows.append({
 		"k": "thead", "rect": Rect2(0.0, y, width, head_h), "cols": cols,

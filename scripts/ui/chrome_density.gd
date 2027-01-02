@@ -30,6 +30,7 @@ static func sync(scale: float, view: Viewport, density: float = -1.0,
 	_stretch = TypeDensity.window_stretch(view)
 	_density = density if density > 0.0 else maxf(DisplayCaps.screen_scale(), 1.0)
 	_hud_scale = maxf(hud_scale, FLOOR) if hud_scale > 0.0 else _scale
+	UiTypography.reapply_all()
 
 
 static func min_units_for(layer_scale: float) -> int:

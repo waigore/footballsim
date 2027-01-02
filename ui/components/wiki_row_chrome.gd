@@ -67,8 +67,8 @@ static func _section(parent: Control, row: Dictionary, palette: Dictionary) -> v
 
 static func _note(parent: Control, row: Dictionary) -> void:
 	WikiText.wrapped(parent, "Label", &"caption", false, UiTheme.color(&"dim"),
-		str(row["text"]), Vector2(0.0, 3.0),
-		Vector2(parent.size.x, maxf(parent.size.y - 3.0, 1.0)))
+		str(row["text"]), Vector2(2.0, 3.0),
+		Vector2(maxf(parent.size.x - 2.0, 1.0), maxf(parent.size.y - 3.0, 1.0)))
 
 
 static func _facts(parent: Control, row: Dictionary) -> void:
@@ -106,7 +106,9 @@ static func _chip(parent: Control, row: Dictionary, hovered: bool,
 	var shown := WikiChrome.fit(UiTheme.bold(), str(row["text"]), &"body",
 		parent.size.x - 22.0 - lead)
 	WikiRowPaint.text(parent, "Label", &"body", true, ink, shown,
-		Vector2(14.0 + lead, 19.0), parent.size.x - 22.0 - lead)
+		Vector2(14.0 + lead,
+			ChromeRhythm.row_baseline(parent.size.y, UiTheme.bold(), &"body")),
+		parent.size.x - 22.0 - lead)
 
 
 static func _door(parent: Control, row: Dictionary, hovered: bool,

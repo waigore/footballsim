@@ -385,8 +385,9 @@ func _assert_squad_registration(vp: Vector2, want_cols: int) -> void:
 	for i in range(rows.size()):
 		var row: Dictionary = rows[i]
 		var rect: Rect2 = row["rect"]
-		assert_almost_eq(rect.size.y, 48.0, 0.01,
-			"a SQUAD registration summary line lost its 48-unit height at %s" % tag)
+		assert_almost_eq(rect.size.y, WikiBodyLayout.kv_label_h()
+			+ WikiBodyLayout.kv_value_line() + WikiBodyLayout.KV_BOTTOM, 0.01,
+			"a SQUAD registration summary line lost its measured height at %s" % tag)
 		var node := WikiRow.new()
 		add_child(node)
 		node.size = rect.size

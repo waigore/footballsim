@@ -10,10 +10,25 @@ const TIE_H := 62.0
 const TIE_TOUCH_H := 68.0
 
 
+static func line_h() -> float:
+	return maxf(CAPTION_H, ceilf(ChromeRhythm.box_h(
+		UiTheme.medium(), EuropeChromeParts.NOTE_SIZE)) + 4.0)
+
+
+static func chip_height() -> float:
+	return maxf(CHIP_H, ceilf(ChromeRhythm.box_h(
+		UiTheme.bold(), EuropeChromeParts.CHIP_SIZE)) + 8.0)
+
+
 static func head_height() -> float:
 	return maxf(HEAD_RECT_H, ceilf(ChromeRhythm.box_h(
 		UiTypography.font(EuropeChromeParts.TABLE_NAME_SIZE),
-		EuropeChromeParts.TABLE_NAME_SIZE)))
+		EuropeChromeParts.TABLE_NAME_SIZE)) + 4.0)
+
+
+static func col_h() -> float:
+	return ChromeRhythm.box_h(UiTheme.medium(), EuropeChromeParts.COL_SIZE) + 2.0 \
+		+ ChromeRhythm.box_h(UiTheme.medium(), EuropeChromeParts.COL_DATE_SIZE)
 
 
 static func layout(vp: Vector2, view: Dictionary, top: float) -> Array:
@@ -23,16 +38,16 @@ static func layout(vp: Vector2, view: Dictionary, top: float) -> Array:
 	var y := top
 	items.append_array(_strip(view.get("comps", []), "afc:comp:", "short",
 		str(view.get("comp", "")), "chip", y, width, 140.0, touch))
-	y += UiChrome.tap_h(CHIP_H, touch) + 6.0
+	y += UiChrome.tap_h(chip_height(), touch) + 6.0
 	items.append_array(_strip(view.get("tabs", []), "afc:tab:", "label",
 		str(view.get("tab", "")), "tab", y, width, 180.0, touch))
-	y += UiChrome.tap_h(CHIP_H, touch) + 8.0
+	y += UiChrome.tap_h(chip_height(), touch) + 8.0
 	var comp := str(view.get("comp", ""))
 	if comp != "":
 		items.append({"id": "rules:competition:" + comp, "kind": "chip",
 			"label": "QUALIFICATION",
-			"rect": Rect2(24.0, y, minf(width, 320.0), UiChrome.tap_h(CHIP_H, touch))})
-		y += UiChrome.tap_h(CHIP_H, touch) + 8.0
+			"rect": Rect2(24.0, y, minf(width, 320.0), UiChrome.tap_h(chip_height(), touch))})
+		y += UiChrome.tap_h(chip_height(), touch) + 8.0
 	if str(view.get("tab", "")) == LeagueAfcView.BRACKET:
 		items.append_array(bracket(view.get("sections", []), y, width, touch))
 	else:
@@ -50,7 +65,7 @@ static func _strip(rows: Array, prefix: String, key: String, selected: String, k
 		var row: Dictionary = rows[i]
 		out.append({"id": prefix + str(row.get("id", "")), "kind": kind,
 			"label": str(row.get(key, "")), "selected": str(row.get("id", "")) == selected,
-			"rect": Rect2(24.0 + float(i) * (w + 8.0), y, w, UiChrome.tap_h(CHIP_H, touch))})
+			"rect": Rect2(24.0 + float(i) * (w + 8.0), y, w, UiChrome.tap_h(chip_height(), touch))})
 	return out
 
 
@@ -59,13 +74,13 @@ static func tables(zones: Array, y: float, width: float, touch: bool, short: Str
 	if zones.is_empty():
 		out.append({"id": "", "kind": "note",
 			"label": "THE " + short + " TABLES OPEN WHEN THE DRAW IS MADE",
-			"rect": Rect2(24.0, y, width, 18.0)})
+			"rect": Rect2(24.0, y, width, line_h())})
 		return out
 	var step: float = LeagueConmebolSheet.row_h(touch)
 	for zone in zones:
 		out.append({"id": "", "kind": "eu_group", "label": str(zone.get("label", "")),
-			"rect": Rect2(24.0, y, width, 18.0)})
-		y += CAPTION_H
+			"rect": Rect2(24.0, y, width, line_h())})
+		y += line_h()
 		for block in zone.get("blocks", []):
 			y = _block(out, block, y, width, step)
 		y += 8.0
@@ -75,12 +90,12 @@ static func tables(zones: Array, y: float, width: float, touch: bool, short: Str
 static func _block(out: Array, block: Dictionary, y: float, w: float, step: float) -> float:
 	var rows: Array = block.get("rows", [])
 	out.append({"id": "", "kind": "caption", "label": str(block.get("caption", "")),
-		"rect": Rect2(24.0, y, w, 16.0)})
-	y += CAPTION_H
+		"rect": Rect2(24.0, y, w, line_h())})
+	y += line_h()
 	if rows.is_empty():
 		return y
 	var head_h: float = head_height()
-	var head_gap: float = HEAD_H - HEAD_RECT_H
+	var head_gap: float = 2.0
 	out.append({"id": "", "kind": "eu_head", "sticky": true,
 		"table_end": y + head_h + head_gap + float(rows.size()) * step,
 		"rect": Rect2(24.0, y, w, head_h)})
@@ -102,13 +117,13 @@ static func bracket(sections: Array, y: float, width: float, touch: bool) -> Arr
 	var tie_h: float = TIE_TOUCH_H if touch else TIE_H
 	for section in sections:
 		out.append({"id": "", "kind": "eu_group", "label": str(section.get("label", "")),
-			"rect": Rect2(24.0, y, width, 18.0)})
-		y += CAPTION_H
+			"rect": Rect2(24.0, y, width, line_h())})
+		y += line_h()
 		var rounds: Array = section.get("rounds", [])
 		if rounds.is_empty():
 			out.append({"id": "", "kind": "note", "label": "NO TIES DRAWN YET",
-				"rect": Rect2(24.0, y, width, 18.0)})
-			y += 28.0
+				"rect": Rect2(24.0, y, width, line_h())})
+			y += line_h() + 6.0
 			continue
 		var start := 0
 		while start < rounds.size():
@@ -117,8 +132,7 @@ static func bracket(sections: Array, y: float, width: float, touch: bool) -> Arr
 				var round: Dictionary = rounds[start + j]
 				var x: float = ResponsiveGrid.cell_x(j, cols, cell_w, gutter)
 				out.append_array(_column(x, y, cell_w, round, tie_h, touch))
-				tallest = maxf(tallest, 24.0 + float((round.get("ties", []) as Array).size())
-					* (tie_h + 6.0))
+				tallest = maxf(tallest, col_h() + 4.0 					+ float((round.get("ties", []) as Array).size()) * (tie_h + 6.0))
 			y += tallest + gutter
 			start += cols
 	return out
@@ -126,8 +140,9 @@ static func bracket(sections: Array, y: float, width: float, touch: bool) -> Arr
 
 static func _column(x: float, y: float, w: float, round: Dictionary, h: float,
 		touch: bool) -> Array:
-	var out: Array = [{"id": "", "kind": "eu_col", "round": round, "rect": Rect2(x, y, w, 20.0)}]
-	var top := y + 24.0
+	var out: Array = [{"id": "", "kind": "eu_col", "round": round,
+		"rect": Rect2(x, y, w, col_h())}]
+	var top := y + col_h() + 4.0
 	for source in round.get("ties", []):
 		var tie: Dictionary = source
 		var id := "match:" + str(tie.get("report_leg", "")) if bool(tie.get("played", false)) \

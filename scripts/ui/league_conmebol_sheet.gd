@@ -22,7 +22,9 @@ static func card_h(touch: bool) -> float:
 
 
 static func row_h(touch: bool) -> float:
-	return ROW_TOUCH_H if touch else ROW_H
+	var base_h: float = ROW_TOUCH_H if touch else ROW_H
+	return maxf(base_h, ChromeRhythm.box_h(UiTypography.font(EuropeChromeParts.TABLE_NAME_SIZE),
+		EuropeChromeParts.TABLE_NAME_SIZE) + 4.0)
 
 
 func hub_layout(vp: Vector2, view: Dictionary) -> Array:

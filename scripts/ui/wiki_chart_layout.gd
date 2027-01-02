@@ -22,8 +22,10 @@ static func append_radarlegend(rows: Array, block: Dictionary, width: float, y: 
 			lines += 1
 			x = 0.0
 		x += item_w
-	var h := maxf(float(lines) * 16.0 + 4.0, 20.0)
-	rows.append({"k": "radarlegend", "rect": Rect2(0.0, y, width, h), "legend": legend})
+	var line_h: float = maxf(16.0, ChromeRhythm.box_h(UiTheme.bold(), &"caption"))
+	var h := maxf(float(lines) * line_h + 8.0, 20.0)
+	rows.append({"k": "radarlegend", "rect": Rect2(0.0, y, width, h), "legend": legend,
+		"line_h": line_h})
 	return y + h
 
 

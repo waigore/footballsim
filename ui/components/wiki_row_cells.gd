@@ -178,6 +178,6 @@ static func _badge(parent: Control, action: Dictionary, reserve: float = 0.0) ->
 
 
 static func _baseline(height: float) -> float:
-	if height > 30.0:
-		return height * 0.5 + 4.0
-	return 16.0
+	var box: float = ChromeRhythm.box_h(UiTheme.medium(), &"body")
+	var asc: float = ChromeRhythm.ascent(UiTheme.medium(), &"body")
+	return maxf(0.0, (height - box) * 0.5) + asc

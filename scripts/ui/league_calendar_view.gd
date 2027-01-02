@@ -40,7 +40,7 @@ static func chips_top(touch: bool) -> float:
 
 static func chip_h(touch: bool) -> float:
 	return UiChrome.tap_h(ChromeRhythm.pitch(22.0, UiTheme.bold(),
-		LeagueCalendarBoard.CHIP_SIZE), touch)
+		LeagueCalendarBoard.CHIP_SIZE, 8.0), touch)
 
 
 static func chip_rects(vp: Vector2, view: Dictionary) -> Array:

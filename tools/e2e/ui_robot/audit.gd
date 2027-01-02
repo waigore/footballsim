@@ -908,36 +908,6 @@ static func check_flow_health(screen_id: String, busy_stuck: bool, detail: Strin
 		detail if not detail.is_empty() else "screen stalled in busy/loading state")]
 
 
-static var _typo_exempt: Dictionary = {}
-static var _typo_exempt_loaded := false
-
-
-static func load_typography_exempt() -> Dictionary:
-	if _typo_exempt_loaded:
-		return _typo_exempt
-	_typo_exempt_loaded = true
-	var f := FileAccess.open("res://data/typography_allowlist.json", FileAccess.READ)
-	if f == null:
-		return _typo_exempt
-	var parsed = JSON.parse_string(f.get_as_text())
-	f.close()
-	if parsed is Dictionary:
-		var list = parsed.get("runtime_screens", [])
-		if list is Array:
-			for sid in list:
-				_typo_exempt[str(sid)] = true
-	return _typo_exempt
-
-
-static func is_typography_exempt(screen_id: String) -> bool:
-	return load_typography_exempt().has(screen_id)
-
-
-static func reset_typography_exempt_for_tests() -> void:
-	_typo_exempt = {}
-	_typo_exempt_loaded = false
-
-
 static func _is_text_control(c: Control) -> bool:
 	return c is Label or c is Button or c is LinkButton or c is LineEdit \
 		or c is TextEdit or c is RichTextLabel
@@ -1012,16 +982,30 @@ static func _control_locator(c: Control) -> String:
 	return "%s/%s" % [str(c.get_parent().name) if c.get_parent() != null else "", str(c.name)]
 
 
+static func _collect_pair_sides(node: Node, out: Dictionary) -> void:
+	if node is Control:
+		var ctrl := node as Control
+		if ctrl.has_meta(&"typography_pair_id"):
+			var pid := str(ctrl.get_meta(&"typography_pair_id"))
+			if not out.has(pid):
+				out[pid] = {}
+			(out[pid] as Dictionary)[str(ctrl.get_meta(&"typography_pair_side"))] = true
+	for ch in node.get_children():
+		_collect_pair_sides(ch, out)
+
+
 static func check_typography(screen_id: String, root_control: Control,
 		surface: StringName = &"chrome") -> Array:
 	var out: Array = []
-	if root_control == null or is_typography_exempt(screen_id):
+	if root_control == null:
 		return out
 	var hud: bool = surface == &"hud"
 	var allowed: Array = UiTypography.allowed_hud_sizes() if hud else UiTypography.allowed_sizes()
 	var floor_px: int = ChromeDensity.hud_min_units() if hud else ChromeDensity.min_units()
 	var controls: Array = []
 	_collect_controls(root_control, controls)
+	var all_pair_sides: Dictionary = {}
+	_collect_pair_sides(root_control, all_pair_sides)
 	var ink_rows: Array = []
 	var pairs: Dictionary = {}
 	for c in controls:
@@ -1066,7 +1050,9 @@ static func check_typography(screen_id: String, root_control: Control,
 					"text ink %s leaves its control box %s" % [str(ir), str(cr)],
 					ir, cr, "control_box"))
 			var pr := _nearest_panel_rect(ctrl)
-			if pr.size.x > 0.5 and pr.size.y > 0.5:
+			var plate := UiRobotAuditGeom.nearest_plate(ctrl)
+			if pr.size.x > 0.5 and pr.size.y > 0.5 \
+					and (plate == null or not UiRobotAuditGeom.floats_above(ir, pr, plate)):
 				if ir.position.x < pr.position.x - OVERLAP_EPS \
 						or ir.end.x > pr.end.x + OVERLAP_EPS \
 						or ir.position.y < pr.position.y - OVERLAP_EPS \
@@ -1078,6 +1064,9 @@ static func check_typography(screen_id: String, root_control: Control,
 	for pid in pairs.keys():
 		var group: Dictionary = pairs[pid]
 		if not group.has("primary") or not group.has("secondary"):
+			var known: Dictionary = all_pair_sides.get(pid, {})
+			if known.has("primary") and known.has("secondary"):
+				continue
 			out.append(make_finding(screen_id, "typography_pair", str(pid),
 				"a stepped pair is missing one of its two controls"))
 			continue
@@ -1109,8 +1098,6 @@ static func check_typography(screen_id: String, root_control: Control,
 static func check_typography_records(screen_id: String, viewport: Rect2,
 		surface: StringName = &"chrome") -> Array:
 	var out: Array = []
-	if is_typography_exempt(screen_id):
-		return out
 	var hud: bool = surface == &"hud"
 	var allowed: Array = UiTypography.allowed_hud_sizes() if hud else UiTypography.allowed_sizes()
 	var floor_px: int = ChromeDensity.hud_min_units() if hud else ChromeDensity.min_units()

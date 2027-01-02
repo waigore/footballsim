@@ -12,7 +12,7 @@ static func paint(parent: Control, row: Dictionary, palette: Dictionary) -> void
 		if bool(palette.get("themed", false)) else WikiChrome.GOLD
 	var card_w: float = cell_w
 	var card_h: float = parent.size.y
-	var header_base: float = WikiBodyLayout.GRID_CARD_PAD + 14.0
+	var header_base: float = WikiBodyLayout.grid_header_base()
 	var rule_y: float = WikiBodyLayout.GRID_CARD_PAD + WikiBodyLayout.GRID_HEAD
 	var rows_top: float = WikiBodyLayout.GRID_CARD_PAD + WikiBodyLayout.GRID_HEAD \
 		+ WikiBodyLayout.GRID_CARD_RULE + WikiBodyLayout.GRID_CARD_GAP
