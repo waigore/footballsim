@@ -144,3 +144,5 @@ func _label(c: CanvasItem, pos: Vector2, s: String, role: StringName, color: Col
 		font: Font) -> void:
 	var px: int = UiTypography.hud_size(role)
 	c.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+	UiTypography.record(&"hud", role, px, Rect2(pos.x, pos.y - font.get_ascent(px),
+		font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, font.get_height(px)))

@@ -1302,7 +1302,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			"min_labels": 4},
 		"match-report-stories": {"labels": ["TODAY'S STORIES"], "min_labels": 6},
 		"match-hud-active": {"state": ["hud_visible", "dugout_visible", "ticker_active",
-			"added_time", "typography_records"]},
+			"added_time"], "min_hud_records": 4},
 	}
 	const GEOMETRY_AUDIT_EXEMPTIONS := {}
 	const AUDIT_CLUB := "ENG-MUN1"
@@ -1325,6 +1325,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 	var _catalogue_ids: Dictionary = {}
 	var _geom_checked := 0
 	var _geom_findings: Array = []
+	var _audit_season: LeagueSeason = null
+	var _headline_day_ready := false
 
 	func _initialize() -> void:
 		_parse_want()
@@ -1333,11 +1335,6 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			_crops = UiRobotAuditCrop.new()
 			_crops.configure(audit_crops_dir)
 			_crops.clear_stale()
-			if audit_baseline != "":
-				for base_row in UiRobotAudit.load_known_findings(audit_baseline):
-					if base_row is Dictionary and UiRobotAudit.baseline_row_applies(
-							base_row as Dictionary, "shots", audit_viewport):
-						_baseline_keys[UiRobotAudit.finding_key(base_row as Dictionary)] = true
 			_catalogue_ids.clear()
 			for sid in UiRobotAudit.load_screens_yaml()["ids"]:
 				_catalogue_ids[str(sid)] = true
@@ -1353,12 +1350,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		league = scene.menus.league
 		for vp_name in audit_viewports:
 			audit_viewport = str(vp_name)
-			if audit_geometry and audit_baseline != "":
-				_baseline_keys.clear()
-				for base_row in UiRobotAudit.load_known_findings(audit_baseline):
-					if base_row is Dictionary and UiRobotAudit.baseline_row_applies(
-							base_row as Dictionary, "shots", audit_viewport):
-						_baseline_keys[UiRobotAudit.finding_key(base_row as Dictionary)] = true
+			_reload_baseline_keys()
 			await _apply_audit_viewport()
 			await _frames(2)
 			await _run_audit_theme()
@@ -1366,8 +1358,38 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 				audit_viewport, str(root.oversampling_override),
 				str(DisplayServer.window_get_size()), want.size()])
 		if audit_geometry:
+			await _run_populated_passes()
 			_finish_geometry_audit()
 		quit()
+
+	func _reload_baseline_keys() -> void:
+		if not audit_geometry or audit_baseline == "":
+			return
+		_baseline_keys.clear()
+		for base_row in UiRobotAudit.load_known_findings(audit_baseline):
+			if base_row is Dictionary and UiRobotAudit.baseline_row_applies(
+					base_row as Dictionary, "shots", audit_viewport):
+				_baseline_keys[UiRobotAudit.finding_key(base_row as Dictionary)] = true
+
+	func _run_populated_passes() -> void:
+		if _audit_season == null:
+			return
+		if not _needed("league-hub") and not _needed("match-report"):
+			return
+		for vp_name in audit_viewports:
+			audit_viewport = str(vp_name)
+			_reload_baseline_keys()
+			await _apply_audit_viewport()
+			await _frames(2)
+			if _audit_season.save != null:
+				_audit_season.save.ensure_open()
+				LeagueSave.current = _audit_season.save
+			LeagueSeasonCore.active = _audit_season
+			league.show_season(_audit_season)
+			await _frames(3)
+			await _season_audit_subposes(_audit_season)
+			league.close()
+			await _frames(2)
 
 	func _run_audit_theme() -> void:
 		await _maybe("main-menu", _menu)
@@ -1890,11 +1912,19 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			scene.prematch.close()
 		await _maybe("new-league", _new_league)
 		await _maybe("league-placement", _league_placement)
-		var season := LeagueSeason.create("Catalogue Season", "generated", "fixture_days", SEED,
-			["PL", "BSA"], false, [], true, true)
+		var season: LeagueSeason = _audit_season
 		if season == null:
-			print("SKIP season sheets (no season)")
-			return
+			season = LeagueSeason.create("Catalogue Season", "generated", "fixture_days", SEED,
+				["PL", "BSA"], false, [], true, true)
+			if season == null:
+				print("SKIP season sheets (no season)")
+				return
+			_audit_season = season
+		else:
+			if season.save != null:
+				season.save.ensure_open()
+				LeagueSave.current = season.save
+			LeagueSeasonCore.active = season
 		await _maybe("load-league", _load_league)
 		# Sheet shots grade the sheet. The match arena behind a transparent page
 		# reads as a live pitch and fails contrast on empty pages.
@@ -2064,8 +2094,6 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			if reason != null:
 				reason._process(0.3)
 			await _catalogue_shot("league-interest-news"))
-		if audit_geometry:
-			await _season_audit_subposes(season)
 		league.close()
 		await _frames(2)
 
@@ -2319,12 +2347,12 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _frames(2)
 		RenderingServer.force_draw(false)
 		var state: Dictionary = {
-			"hud_visible": hud != null and bool(hud.hud_visible),
+			"hud_visible": hud != null and bool(hud.hud_visible) and float(hud.slide) >= 0.99,
 			"dugout_visible": hud != null and hud.dugout != null and bool(hud.dugout.visible()),
 			"ticker_active": hud != null and hud.ticker != null
 				and float(hud.ticker.hold) > 0.0 and str(hud.ticker.text) != "",
 			"added_time": eng != null and str(eng.display_clock()).contains("+"),
-			"typography_records": not UiTypography.records().is_empty(),
+			"hud_records": UiRobotAuditManifest.surface_record_count(&"hud"),
 		}
 		UiTypography.set_audit(prev)
 		return state
@@ -2378,16 +2406,18 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _audit_subpose("league-hub-modal", "league-hub")
 
 	func _ensure_hub_headline_day(season: LeagueSeason) -> void:
-		var guard := 0
-		while guard < 60:
-			MatchStorylines.clear_cache()
-			var day := MatchStorylines.day(str(season.save.current_date()))
-			if bool(day.get("has_suggestions", false)) \
-					and not (day.get("headlines", []) as Array).is_empty():
-				break
-			_clear_watched_day(season)
-			season.advance()
-			guard += 1
+		if not _headline_day_ready:
+			var guard := 0
+			while guard < 60:
+				MatchStorylines.clear_cache()
+				var day := MatchStorylines.day(str(season.save.current_date()))
+				if bool(day.get("has_suggestions", false)) \
+						and not (day.get("headlines", []) as Array).is_empty():
+					break
+				_clear_watched_day(season)
+				season.advance()
+				guard += 1
+			_headline_day_ready = true
 		league.screen.refresh()
 		await _frames(3)
 
@@ -2698,7 +2728,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		var type_id := screen_id
 		if parent_id != "" and UiRobotAudit.is_typography_exempt(parent_id):
 			type_id = parent_id
-		var match_screen := screen_id == "match-hud" or screen_id == "match-hud-hidden"
+		var match_screen := screen_id.begins_with("match-hud")
 		var surface: StringName = &"hud" if match_screen else &"chrome"
 		var parent_target := parent_id if parent_id != "" else screen_id
 		var design_vp := _design_vp_for(match_screen)

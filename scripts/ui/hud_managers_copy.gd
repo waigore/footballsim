@@ -100,8 +100,9 @@ static func change_row(event: Dictionary) -> String:
 static func wrapped_rows(card: Dictionary, engine: MatchEngine, font: Font,
 		vp: Vector2) -> Array:
 	var w := HudManagersLayout.width_for(vp)
-	var px: int = HudManagersLayout.row_px(vp)
+	var role: StringName = HudManagersLayout.COMPACT_ROW_ROLE \
+		if HudLayout.is_compact(vp) else HudManagersLayout.ROW_ROLE
 	var rows: Array = []
 	for raw in lines(card, engine):
-		rows.append_array(HudManagersLayout.wrap_text(str(raw), font, w - 40.0, px))
+		rows.append_array(HudManagersLayout.wrap_text(str(raw), font, w - 40.0, role))
 	return HudManagersLayout.fit(rows, vp)

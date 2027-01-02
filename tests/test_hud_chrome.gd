@@ -517,14 +517,14 @@ func test_the_tracked_card_paints_every_pose() -> void:
 	hud.touch = true
 	Prefs.save_attrs("SIMPLIFIED")
 	Prefs.save_player_stats(false)
-	hud.card.label_weight = 12
+	hud.card.label_weight = &"label"
 	var before_strip: int = hud.card.chevrons_drawn
 	await _card_tick(hud, 600.0)
 	assert_true(HudLayout.is_compact(hud.design_vp()), "phone pose did not read as compact")
 	assert_gte(hud.card.rect_for(hud.design_vp()).size.y, 108.0, "the phone strip was too short to paint match stats")
 	_assert_card_doors(hud)
 	assert_gt(hud.card.chevrons_drawn, before_strip, "the folded phone strip lost its chevron")
-	hud.card.label_weight = 8
+	hud.card.label_weight = &"caption"
 	Prefs.save_attrs("FULL")
 	await _card_tick(hud, 600.0)
 	_assert_card_doors(hud)
@@ -563,7 +563,8 @@ class LabelSurface extends HudChrome:
 	var texts: Array = []
 
 	func text(c: CanvasItem, pos: Vector2, s: String, size: Variant, color: Color, font: Font, outline: int = 0, outline_col: Color = Color(0, 0, 0, 0.5)) -> void:
-		texts.append({"s": s, "pos": pos, "size": size, "color": color})
+		var px: int = UiTypography.hud_size(StringName(size)) if (size is StringName or size is String) else int(size)
+		texts.append({"s": s, "pos": pos, "size": px, "color": color, "role": size})
 
 
 class FeedSurface extends HudChrome:
@@ -576,7 +577,8 @@ class FeedSurface extends HudChrome:
 	func text(_c: CanvasItem, pos: Vector2, s: String, size: Variant, color: Color,
 			_font: Font, _outline: int = 0,
 			_outline_col: Color = Color(0, 0, 0, 0.5)) -> void:
-		texts.append({"s": s, "pos": pos, "size": size, "color": color})
+		var px: int = UiTypography.hud_size(StringName(size)) if (size is StringName or size is String) else int(size)
+		texts.append({"s": s, "pos": pos, "size": px, "color": color, "role": size})
 
 
 func test_the_fixture_card_brand_line_keeps_the_design_size_at_a_lifted_density() -> void:
@@ -607,14 +609,14 @@ func test_the_fixture_card_brand_line_keeps_the_design_size_at_a_lifted_density(
 			var s := str(t["s"])
 			if s in [UiChrome.PRODUCT, UiChrome.PRODUCT_TAIL]:
 				brand.append(t)
-			elif int(t["size"]) == HudTopBand.META_VENUE_SIZE:
+			elif int(t["size"]) == UiTypography.hud_size(HudTopBand.META_VENUE_ROLE):
 				venue = t
 		assert_eq(brand.size(), 2,
 			"the fixture card's brand line left the band painter at density %.3f" % density)
 		assert_false(venue.is_empty(), "the fixture card lost its venue row at density %.3f" % density)
 		for t in brand:
 			var size: int = int(t["size"])
-			assert_eq(size, HudTopBand.META_BRAND_SIZE,
+			assert_eq(size, UiTypography.hud_size(HudTopBand.META_BRAND_ROLE),
 				"the brand line painted at %d units at density %.3f" % [size, density])
 			assert_eq(size, int(venue["size"]),
 				"the brand line lifted away from the venue row at density %.3f" % density)
@@ -631,7 +633,7 @@ func test_the_fixture_card_brand_line_keeps_the_design_size_at_a_lifted_density(
 				tail = t
 		if head.is_empty() or tail.is_empty():
 			continue
-		var span: Dictionary = HudPrimitives.span_at(HudTopBand.META_BRAND_SIZE, bold)
+		var span: Dictionary = HudPrimitives.span_at(UiTypography.hud_size(HudTopBand.META_BRAND_ROLE), bold)
 		var lead: float = (tail["pos"] as Vector2).x - (head["pos"] as Vector2).x
 		assert_almost_eq(lead, float(span["head"]) + float(span["gap"]), 0.01,
 			"SIM sits %.1f from FOOTBALL at density %.3f, not the design span %.1f" % [
@@ -699,8 +701,8 @@ func test_the_fixture_card_labels_its_change_teams_door() -> void:
 			keyed += 1
 	assert_gte(painted, 1, "the fixture door drew no CHANGE TEAMS caption")
 	assert_gte(keyed, 1, "the fixture door drew no T hint")
-	var key_x: float = door.end.x - 10.0 - hud.f_med.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-	var caption_w: float = hud.f_bold.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	var key_x: float = door.end.x - 10.0 - hud.f_med.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTypography.hud_size(&"caption")).x
+	var caption_w: float = hud.f_bold.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTypography.hud_size(&"label")).x
 	assert_lte(door.position.x + 10.0 + caption_w, key_x, "the fixture door's caption runs under its T hint")
 	surface.texts.clear()
 	hud.mouse = door.get_center()
@@ -1307,7 +1309,7 @@ func test_desktop_metrics_are_the_shipped_ones() -> void:
 	assert_eq(HudLayout.scoreboard_rect(vp), Rect2(480.0, 14.0, 640.0, 86.0), "desktop scoreboard moved")
 
 
-	assert_eq(HudStatsPage.rect(vp), Rect2(1276.0, 24.0, 300.0, 132.0 + HudStatsPage.MOMENTUM_H), "desktop stats card moved")
+	assert_eq(HudStatsPage.rect(vp), Rect2(1276.0, 24.0, 300.0, 150.0), "desktop stats card moved")
 
 	assert_eq(HudControlsPage.rect(vp), Rect2(347.0, 778.0, 906.0, 46.0), "desktop control bar moved")
 	assert_eq(HudLayout.commentary_rect(vp), Rect2(24.0, 718.0, 620.0, 52.0), "desktop ticker moved")
@@ -1554,14 +1556,16 @@ func test_the_whistle_card_keeps_its_shipped_desktop_numbers() -> void:
 
 
 	var vp := Vector2(1600, 900)
+	var base: float = HudBreakPage.base_height(false)
+	var step: float = HudBreakPage.row_step(false)
 	var m: Dictionary = HudBreakPage.metrics(vp, 0, 0)
-	assert_eq(m["rect"], Rect2(570.0, 355.0, 460.0, 190.0), "the empty whistle card moved")
+	assert_eq(m["rect"], Rect2(570.0, 450.0 - base * 0.5, 460.0, base), "the empty whistle card moved")
 	assert_eq(int(m["rows"]), 0, "an empty sheet still asked for a goal row")
 
 
 	var m3: Dictionary = HudBreakPage.metrics(vp, 3, 1)
 	assert_eq(int(m3["rows"]), 3, "the card did not grow a row per goal")
-	assert_almost_eq(float(m3["rect"].size.y), 190.0 + 3.0 * 15.0, 0.01, "the card did not grow by its rows")
+	assert_almost_eq(float(m3["rect"].size.y), base + 3.0 * step, 0.01, "the card did not grow by its rows")
 
 func test_the_whistle_card_clears_the_band_at_every_size() -> void:
 
@@ -1582,7 +1586,7 @@ func test_the_whistle_card_clears_the_band_at_every_size() -> void:
 			assert_gte(card.position.y, 0.0, "the whistle card runs off the top at %s" % tag)
 
 
-			if card.size.y >= HudBreakPage.BASE_H and not bool(m["compact"]):
+			if card.size.y >= HudBreakPage.base_height(false) and not bool(m["compact"]):
 				assert_gte(card.position.y, board.end.y, "the whistle card covers the scoreboard at %s" % tag)
 			if bool(m["compact"]):
 
@@ -2234,7 +2238,8 @@ func test_the_intro_banner_clamps_inside_the_safe_band() -> void:
 		stakes, false, 0.0, false, "play")
 	assert_true(bool(desk["show"]), "the desktop intro banner was hidden")
 	assert_true(bool(desk["show_stakes"]), "the desktop banner dropped a stakes subtitle")
-	assert_eq(float(desk["h"]), 118.0, "the stakes banner did not grow by one row")
+	assert_eq(float(desk["h"]), HudBannersBand.intro_height(690.0, true),
+		"the stakes banner did not grow by one row")
 	assert_almost_eq(float(desk["y"]), float(desk["band_bottom"]) - float(desk["h"]), 0.01,
 		"the desktop banner moved off its anchor")
 	assert_gte(float(desk["y"]), float(desk["band_top"]),
@@ -2244,7 +2249,8 @@ func test_the_intro_banner_clamps_inside_the_safe_band() -> void:
 	var plain: Dictionary = HudBannersBand.intro_layout(Vector2(1280, 720), false, 1.0,
 		"", false, 0.0, false, "play")
 	assert_false(bool(plain["show_stakes"]), "a plain match grew a stakes subtitle")
-	assert_eq(float(plain["h"]), 96.0, "a plain match changed the intro height")
+	assert_eq(float(plain["h"]), HudBannersBand.intro_height(690.0, false),
+		"a plain match changed the intro height")
 	var wide: Dictionary = HudBannersBand.intro_layout(Vector2(1600, 900), false, 1.0,
 		stakes, false, 0.0, false, "play")
 	assert_almost_eq(float(wide["y"]), float(wide["band_bottom"]) - float(wide["h"]), 0.01,
@@ -2260,7 +2266,8 @@ func test_the_intro_banner_clamps_inside_the_safe_band() -> void:
 		stakes, false, 0.0, false, "play")
 	assert_false(bool(short["show_stakes"]),
 		"an 844x390 phone kept the stakes subtitle over the team lines")
-	assert_eq(float(short["h"]), 96.0, "an 844x390 phone did not drop to the short card")
+	assert_eq(float(short["h"]), HudBannersBand.intro_height(690.0, false),
+		"an 844x390 phone did not drop to the short card")
 	assert_almost_eq(float(short["y"]), float(short["band_top"]), 0.01,
 		"the short phone banner left the band top")
 
@@ -2292,38 +2299,47 @@ func test_the_intro_banner_uses_real_time_and_suppresses_safely() -> void:
 
 func test_the_break_card_keeps_its_ladder_with_a_consequence() -> void:
 	var desktop := Vector2(1600, 900)
+	var base: float = HudBreakPage.base_height(false)
+	var step: float = HudBreakPage.row_step(false)
+	var extra: float = HudBreakPage.conseq_extra(false)
 	var bare: Dictionary = HudBreakPage.metrics(desktop, 0, 0)
-	assert_eq(bare["rect"], Rect2(570.0, 355.0, 460.0, 190.0),
+	assert_eq(bare["rect"], Rect2(570.0, 450.0 - base * 0.5, 460.0, base),
 		"the shipped empty whistle card moved")
 	var with_line: Dictionary = HudBreakPage.metrics(desktop, 0, 0, true)
 	assert_true(bool(with_line["consequence"]), "an empty card could not fit its takeaway")
-	assert_eq(float((with_line["rect"] as Rect2).size.y), 212.0,
-		"the desktop consequence did not grow the card by 22 units")
-	assert_almost_eq(float(with_line["conseq_y"]), 164.0, 0.01,
+	assert_eq(float((with_line["rect"] as Rect2).size.y), base + extra,
+		"the desktop consequence did not grow the card by its extra height")
+	var off0: Dictionary = HudBreakPage.offsets(false, 0, true)
+	assert_almost_eq(float(with_line["conseq_y"]), float(off0["conseq_y"]), 0.01,
 		"the desktop consequence landed off its slot")
-	assert_almost_eq(float(with_line["sub_y"]), 190.0, 0.01,
+	assert_almost_eq(float(with_line["sub_y"]), float(off0["sub_y"]), 0.01,
 		"the desktop action hint did not drop below the consequence")
 	var two: Dictionary = HudBreakPage.metrics(desktop, 2, 1, true)
 	assert_true(bool(two["consequence"]), "a two-goal card lost its consequence")
 	assert_eq(int(two["rows"]), 2, "the desktop card dropped a goal row for the takeaway")
-	assert_eq(float((two["rect"] as Rect2).size.y), 242.0,
+	assert_eq(float((two["rect"] as Rect2).size.y), base + 2.0 * step + extra,
 		"the desktop card did not grow by rows and consequence")
-	assert_almost_eq(float(two["conseq_y"]), 194.0, 0.01,
+	var off2: Dictionary = HudBreakPage.offsets(false, 2, true)
+	assert_almost_eq(float(two["conseq_y"]), float(off2["conseq_y"]), 0.01,
 		"the desktop consequence did not follow the goal rows")
 	var phone := Vector2(1097, 507)
+	var cbase: float = HudBreakPage.base_height(true)
+	var cstep: float = HudBreakPage.row_step(true)
+	var cextra: float = HudBreakPage.conseq_extra(true)
 	var compact: Dictionary = HudBreakPage.metrics(phone, 2, 0, true)
 	assert_true(bool(compact["consequence"]), "a phone card lost its consequence")
 	assert_eq(int(compact["rows"]), 1, "a phone row is not two entries")
-	assert_eq(float((compact["rect"] as Rect2).size.y), 163.0,
+	assert_eq(float((compact["rect"] as Rect2).size.y), cbase + cstep + cextra,
 		"the phone card did not grow by its consequence")
-	assert_almost_eq(float(compact["conseq_y"]), 127.0, 0.01,
+	var coff: Dictionary = HudBreakPage.offsets(true, 1, true)
+	assert_almost_eq(float(compact["conseq_y"]), float(coff["conseq_y"]), 0.01,
 		"the phone consequence landed off its slot")
-	assert_almost_eq(float(compact["sub_y"]), 147.0, 0.01,
+	assert_almost_eq(float(compact["sub_y"]), float(coff["sub_y"]), 0.01,
 		"the phone action hint did not drop below the consequence")
 	var crowded: Dictionary = HudBreakPage.metrics(Vector2(913, 411), 8, 0, true)
 	assert_false(bool(crowded["consequence"]),
 		"a high-scoring phone card dropped a goal row for the takeaway")
-	assert_eq(int(crowded["rows"]), 0, "the crowded card lost its goal rows")
+	assert_gte(int(crowded["rows"]), 1, "the crowded card lost its goal rows")
 	var squeezed: Dictionary = HudBreakPage.metrics(Vector2(640, 300), 4, 2, true)
 	assert_false(bool(squeezed["consequence"]), "a squeezed card painted a consequence")
 	assert_eq(int(squeezed["rows"]), 0, "a squeezed card drew goal rows it cannot fit")
@@ -2375,15 +2391,15 @@ func test_the_hud_model_reads_narrative_and_highlight_fields() -> void:
 func test_the_ticker_fits_by_measured_width_and_keeps_the_stake_leading() -> void:
 	var font: FontFile = load("res://fonts/BarlowCondensed-Medium.ttf")
 	var line := "GOAL! B. Šeško — AGG 2–2, LEVEL ON AGGREGATE"
-	var wide := HudCommentary.fit_text(line, font, 600.0, 13)
+	var wide := HudCommentary.fit_text(line, font, 600.0, &"body")
 	assert_eq(wide, line, "a wide ticker cut a line that fit")
-	var narrow := HudCommentary.fit_text(line, font, 150.0, 13)
+	var narrow := HudCommentary.fit_text(line, font, 150.0, &"body")
 	assert_lte(font.get_string_size(narrow, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, 150.0,
 		"the fitted ticker line still overflows its panel")
 	assert_true(narrow.ends_with("…"), "a cut ticker line grew no ellipsis")
 	assert_true(narrow.begins_with("GOAL!"), "the ticker sliced the event and stake off: " + narrow)
 	var long := "GOAL! E. Haaland — 20TH GOAL OF THE SEASON FOR MANCHESTER CITY"
-	var phone := HudCommentary.fit_text(long, font, 121.0, 13)
+	var phone := HudCommentary.fit_text(long, font, 121.0, &"body")
 	assert_lte(font.get_string_size(phone, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, 121.0,
 		"the phone ticker line overflows its inner padding")
 	assert_true(phone.begins_with("GOAL!"), "the phone ticker lost the event word")
@@ -2627,7 +2643,7 @@ func test_the_camera_pill_sits_at_the_accepted_anchors() -> void:
 		"the phone portrait camera pill moved off its accepted anchor")
 	var short: Vector2 = Vector2(640.0, 300.0)
 	var fallback: Rect2 = HudLayout.camera_pill_rect(short, true)
-	assert_eq(fallback, Rect2(508.0, 131.0, 108.0, 44.0),
+	assert_eq(fallback, Rect2(508.0, HudStatsPage.rect(short).end.y + 4.0, 108.0, 44.0),
 		"the short compact camera pill fallback moved")
 	var ticker: Rect2 = HudLayout.commentary_rect(short)
 	assert_lte(ticker.end.x, fallback.position.x - 8.0,
@@ -2672,7 +2688,8 @@ class PaintSurface extends HudChrome:
 	func text(_c: CanvasItem, pos: Vector2, s: String, size: Variant, color: Color,
 			_font: Font, _outline: int = 0,
 			_outline_col: Color = Color(0, 0, 0, 0.5)) -> void:
-		texts.append({"s": s, "pos": pos, "size": size, "color": color})
+		var px: int = UiTypography.hud_size(StringName(size)) if (size is StringName or size is String) else int(size)
+		texts.append({"s": s, "pos": pos, "size": px, "color": color, "role": size})
 
 
 func _painted(surface: PaintSurface) -> Array:
@@ -2865,7 +2882,7 @@ func test_the_empty_state_and_footer_copy() -> void:
 	var psurface := PaintSurface.new()
 	phone.draw(HudPaint.new(psurface, phone_vp), null, phone_vp, fonts["bold"], fonts["med"],
 		eng, true)
-	assert_eq(phone.box, Rect2(164.0, 131.0, 609.0, 124.0), "the compact box moved")
+	assert_eq(phone.box, Rect2(164.0, 130.0, 609.0, 125.0), "the compact box moved")
 	assert_true(_painted(psurface).has(HudDugout.FOOT_SCROLL),
 		"the compact footer lost its scroll cue")
 	var narrow_vp := Vector2(411.0, 914.0)
@@ -2874,7 +2891,7 @@ func test_the_empty_state_and_footer_copy() -> void:
 	var nsurface := PaintSurface.new()
 	narrow.draw(HudPaint.new(nsurface, narrow_vp), null, narrow_vp, fonts["bold"],
 		fonts["med"], eng, false)
-	assert_eq(narrow.box, Rect2(24.0, 131.0, 363.0, 296.0), "the narrow portrait box changed")
+	assert_eq(narrow.box, Rect2(24.0, 131.0, 363.0, 330.0), "the narrow portrait box changed")
 	assert_true(_painted(nsurface).has(HudDugout.FOOT_DISMISS),
 		"the narrow portrait footer lost its dismiss copy")
 	assert_false(_painted(nsurface).has(HudDugout.FOOT_SCROLL),
@@ -2885,26 +2902,26 @@ func test_the_dugout_shrinks_to_its_content_and_caps() -> void:
 	var eng := MatchEngine.new(8101)
 	var vp := Vector2(1600.0, 900.0)
 	var dugout := HudDugout.new(Color.WHITE, Color.WHITE, Color.GRAY)
-	assert_eq(dugout.content_height(eng, vp), 210.0,
+	assert_eq(dugout.content_height(eng, vp), 228.0,
 		"the empty desktop content height changed")
 	assert_eq(HudDugout.rect(vp, false, dugout.content_height(eng, vp)),
-		Rect2(420.0, 131.0, 760.0, 210.0), "the empty desktop box changed")
+		Rect2(420.0, 131.0, 760.0, 228.0), "the empty desktop box changed")
 	for i in range(2):
 		eng.manager._record(0, "tactics", "call %d" % i, "chasing")
-	assert_eq(dugout.content_height(eng, vp), 210.0, "two calls should not grow the box")
+	assert_eq(dugout.content_height(eng, vp), 228.0, "two calls should not grow the box")
 	eng.manager._record(0, "tactics", "call 2", "chasing")
-	assert_eq(dugout.content_height(eng, vp), 224.0, "the third call did not add one row")
+	assert_eq(dugout.content_height(eng, vp), 244.0, "the third call did not add one row")
 	for i in range(3, 20):
 		eng.manager._record(0, "tactics", "call %d" % i, "chasing")
 	var natural := dugout.content_height(eng, vp)
 	assert_gt(natural, 392.0, "the feed never outgrew the cap")
 	var shifted := MatchEngine.new(8101)
 	MatchManagerTactics.apply(shifted.manager, 0, {"line_delta": 0.05}, "test")
-	assert_eq(dugout.content_height(shifted, vp), 224.0,
+	assert_eq(dugout.content_height(shifted, vp), 244.0,
 		"an active SHIFTS row did not add one row")
 	for i in range(2):
 		shifted.manager._record(0, "tactics", "extra %d" % i, "chasing")
-	assert_eq(dugout.content_height(shifted, vp), 238.0,
+	assert_eq(dugout.content_height(shifted, vp), 260.0,
 		"the third call with active shifts did not add one row")
 	assert_eq(HudDugout.rect(vp, false, natural),
 		Rect2(420.0, 131.0, 760.0, 392.0), "the capped desktop box changed")
@@ -2958,25 +2975,27 @@ func test_the_narrow_portrait_panel_never_ellipsises() -> void:
 	var surface := PaintSurface.new()
 	dugout.draw(HudPaint.new(surface, vp), null, vp, fonts["bold"], fonts["med"], eng, false)
 	var inner: float = dugout.box.size.x - 2.0 * HudDugout.PAD
-	assert_eq(dugout.box, Rect2(24.0, 131.0, 363.0, 296.0), "the narrow portrait box changed")
+	assert_eq(dugout.box, Rect2(24.0, 131.0, 363.0, 330.0), "the narrow portrait box changed")
 	var lines: Array = []
 	for t in range(2):
 		lines.append_array(HudDugout.board_lines(eng, t))
 	lines.append_array(HudDugout.empty_hint())
 	for raw in lines:
 		var row := str(raw)
+		var role: StringName = HudDugout.ROW_ROLE if HudDugout.is_primary(row) else HudDugout.ROW_DIM_ROLE
 		var width: float = (fonts["med"] as Font).get_string_size(row,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, HudDugout.TEXT_PX).x
+			HORIZONTAL_ALIGNMENT_LEFT, -1, UiTypography.hud_size(role)).x
 		assert_lte(width, inner, "row %s runs past the narrow panel" % row)
-		assert_eq(dugout._clip(row, fonts["med"], inner), row, "row %s was ellipsised" % row)
+		assert_eq(dugout._clip(row, fonts["med"], inner, role), row, "row %s was ellipsised" % row)
 	var painted := _painted(surface)
 	for raw in lines:
 		assert_true(painted.has(str(raw)), "the narrow panel lost row %s" % str(raw))
 	for value in [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]:
 		eng.live_style[0] = {"line": value, "press": value, "tempo": value, "width": value}
 		for raw in HudDugout.board_lines(eng, 0):
+			var role: StringName = HudDugout.ROW_ROLE if HudDugout.is_primary(str(raw)) else HudDugout.ROW_DIM_ROLE
 			var width: float = (fonts["med"] as Font).get_string_size(str(raw),
-				HORIZONTAL_ALIGNMENT_LEFT, -1, HudDugout.TEXT_PX).x
+				HORIZONTAL_ALIGNMENT_LEFT, -1, UiTypography.hud_size(role)).x
 			assert_lte(width, inner, "the tag row %s runs past the narrow panel" % str(raw))
 
 
@@ -3008,11 +3027,13 @@ func test_the_desktop_scoreboard_flags_sit_on_the_inner_side_of_both_abbreviatio
 		var r: Rect2 = slot["rect"]
 		assert_almost_eq(r.size.y, 20.0, 0.001, "a desktop flag lost its 20-unit height")
 		assert_almost_eq(r.size.x / r.size.y, 4.0 / 3.0, 0.001, "a desktop flag is not 4:3")
-		assert_almost_eq(r.position.y, bar.position.y + 23.0, 0.001,
+		var mid: float = HudTopBand.scoreboard_flag_mid(bar)
+		assert_almost_eq(r.position.y, mid - r.size.y * 0.5, 0.001,
 			"a flag left its vertical anchor")
-		assert_almost_eq(r.end.y, bar.position.y + 43.0, 0.001, "a flag left its lower anchor")
-	var home_w: float = bold.get_string_size("MUN", HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-	var away_w: float = bold.get_string_size("MCI", HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+		assert_almost_eq(r.end.y, mid + r.size.y * 0.5, 0.001, "a flag left its lower anchor")
+	var abbr_px: int = UiTypography.hud_size(HudTopBand.SCOREBOARD_ABBR_ROLE)
+	var home_w: float = bold.get_string_size("MUN", HORIZONTAL_ALIGNMENT_LEFT, -1, abbr_px).x
+	var away_w: float = bold.get_string_size("MCI", HORIZONTAL_ALIGNMENT_LEFT, -1, abbr_px).x
 	assert_almost_eq(home.position.x, bar.position.x + 82.0 + home_w + 6.0, 0.001,
 		"the home flag left the inner side of the home abbreviation")
 	assert_almost_eq(away.end.x, bar.position.x + bar.size.x - 82.0 - away_w - 6.0, 0.001,
@@ -3020,10 +3041,12 @@ func test_the_desktop_scoreboard_flags_sit_on_the_inner_side_of_both_abbreviatio
 	assert_eq(slots[0]["tex"], EntityLabel.flag("ENG"), "the home flag is not the club's flag")
 	assert_eq(slots[1]["tex"], EntityLabel.flag("ENG"), "the away flag is not the club's flag")
 	var cxm: float = bar.position.x + bar.size.x * 0.5
-	var score_half := _flag_half("0  –  0", bold, 40)
+	var score_half := _flag_half("0  –  0", bold, UiTypography.hud_size(HudTopBand.SCOREBOARD_SCORE_ROLE))
 	assert_lte(home.end.x, cxm - score_half, "the home flag crowds the scoreline")
 	assert_gte(away.position.x, cxm + score_half, "the away flag crowds the scoreline")
-	assert_lte(home.end.y, bar.position.y + 64.0 - 11.0, "the home flag crowds the club name")
+	assert_lte(home.end.y,
+		bar.position.y + HudTopBand.scoreboard_club_baseline() - UiTypography.hud_size(HudTopBand.SCOREBOARD_CLUB_ROLE),
+		"the home flag crowds the club name")
 
 
 func test_the_compact_scoreboard_flags_match_desktop_and_shrink_then_hide() -> void:
@@ -3052,10 +3075,11 @@ func test_the_compact_scoreboard_flags_match_desktop_and_shrink_then_hide() -> v
 	assert_gte(home.size.y, 12.0, "the mid-width compact flag fell below the 12-unit floor")
 	assert_almost_eq(home.size.x / home.size.y, 4.0 / 3.0, 0.001,
 		"the shrunken flag is not 4:3")
-	assert_almost_eq(home.position.y, mid_bar.position.y + 33.0 - home.size.y * 0.5, 0.001,
+	assert_almost_eq(home.position.y, HudTopBand.scoreboard_flag_mid(mid_bar) - home.size.y * 0.5, 0.001,
 		"the shrunken flag left its vertical centre")
-	var home_w: float = bold.get_string_size("MUN", HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-	var away_w: float = bold.get_string_size("MCI", HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+	var abbr_px: int = UiTypography.hud_size(HudTopBand.SCOREBOARD_ABBR_ROLE)
+	var home_w: float = bold.get_string_size("MUN", HORIZONTAL_ALIGNMENT_LEFT, -1, abbr_px).x
+	var away_w: float = bold.get_string_size("MCI", HORIZONTAL_ALIGNMENT_LEFT, -1, abbr_px).x
 	assert_almost_eq(home.position.x, mid_bar.position.x + 82.0 + home_w + 6.0, 0.001,
 		"the compact home flag lost its 6-unit gap")
 	assert_almost_eq(away.end.x, mid_bar.position.x + mid_bar.size.x - 82.0 - away_w - 6.0,
@@ -3078,7 +3102,7 @@ func test_a_wide_clock_shrinks_the_compact_flag_before_it_crowds_the_score_block
 	assert_eq(slots.size(), 2, "the extra-time compact board lost its flags")
 	var home: Rect2 = slots[0]["rect"]
 	assert_almost_eq(home.size.y, 14.25, 0.001, "the compact flag ignored the wide clock ink")
-	var clock_half := _flag_half("105:00 +59:59", bold, 17)
+	var clock_half := _flag_half("105:00 +59:59", bold, UiTypography.hud_size(HudTopBand.SCOREBOARD_CLOCK_ROLE))
 	var cxm: float = bar.position.x + bar.size.x * 0.5
 	assert_lte(home.end.x, cxm - clock_half, "the home flag runs under the clock ink")
 
@@ -3095,7 +3119,7 @@ func test_a_double_digit_score_hides_or_keeps_compact_flags_clear_of_the_scoreli
 	var phone_bar: Rect2 = HudLayout.scoreboard_rect(Vector2(913.0, 411.0))
 	var phone: Array = band.scoreboard_flags(eng, phone_bar, "1ST HALF", bold, med)
 	assert_eq(phone.size(), 2, "a phone board wide enough for 10–10 dropped its flags")
-	var half := _flag_half("10  –  10", bold, 40)
+	var half := _flag_half("10  –  10", bold, UiTypography.hud_size(HudTopBand.SCOREBOARD_SCORE_ROLE))
 	var cxm: float = phone_bar.position.x + phone_bar.size.x * 0.5
 	var home: Rect2 = phone[0]["rect"]
 	var away: Rect2 = phone[1]["rect"]

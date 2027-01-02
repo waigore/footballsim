@@ -10,7 +10,9 @@ static func check(root: Control, manifest: Dictionary, state: Dictionary = {}) -
 	var labels: Array = manifest.get("labels", [])
 	var state_keys: Array = manifest.get("state", [])
 	var min_labels: int = int(manifest.get("min_labels", 0))
-	if labels.is_empty() and state_keys.is_empty() and min_labels <= 0:
+	var min_hud_records: int = int(manifest.get("min_hud_records", 0))
+	if labels.is_empty() and state_keys.is_empty() and min_labels <= 0 \
+			and min_hud_records <= 0:
 		out.append({"locator": "manifest", "detail": "empty node-presence manifest"})
 		return out
 	var texts: Array = visible_control_texts(root)
@@ -29,7 +31,24 @@ static func check(root: Control, manifest: Dictionary, state: Dictionary = {}) -
 		if not bool(state.get(key, false)):
 			out.append({"locator": "state:%s" % key,
 				"detail": "expected live pose state '%s' was false" % key})
+	if min_hud_records > 0:
+		var painted: int = int(state.get("hud_records", 0))
+		if painted < min_hud_records:
+			out.append({"locator": "hud_records:%d" % min_hud_records,
+				"detail": "expected at least %d painted hud typography records, found %d"
+				% [min_hud_records, painted]})
 	return out
+
+
+static func surface_record_count(surface: StringName) -> int:
+	var count := 0
+	for raw in UiTypography.records():
+		if not (raw is Dictionary):
+			continue
+		var rec_surface := StringName((raw as Dictionary).get("surface", &""))
+		if rec_surface == surface or rec_surface == &"*":
+			count += 1
+	return count
 
 
 static func visible_control_texts(root: Control) -> Array:
@@ -45,6 +64,8 @@ static func visible_control_texts(root: Control) -> Array:
 			continue
 		var ctrl: Control = node
 		if not _is_shown(ctrl):
+			continue
+		if ctrl.size.x <= 0.0 or ctrl.size.y <= 0.0:
 			continue
 		if _effective_alpha(ctrl) <= 0.0:
 			continue

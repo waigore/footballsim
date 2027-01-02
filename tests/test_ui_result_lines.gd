@@ -239,6 +239,30 @@ func test_a_clipped_goal_keeps_its_commentary_clear_of_its_line() -> void:
 	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
 
 
+func test_a_density_switch_refreshes_the_pooled_event_line_roles() -> void:
+	for step in [[ChromeDensity.BASE, 2.0], [1.0, 1.0]]:
+		ChromeDensity.sync(float(step[0]), null, float(step[1]))
+		for vp in VIEWPORTS:
+			report.layout(vp, _report_view(true))
+			var lines := _lines(report.strip)
+			assert_eq(lines.size(), 3,
+				"the report lost an event line at density %s %s" % [step, vp])
+			for line in lines:
+				var node := line as ResultEventLine
+				var minute_px: int = node.minute.get_theme_font_size("font_size")
+				assert_eq(minute_px, UiTypography.size(ResultEventLine.MINUTE_SIZE),
+					"the minute kept a stale size at density %s %s" % [step, vp])
+				assert_eq(node.detail.get_theme_font_size("font_size"),
+					UiTypography.size(ResultEventLine.NAME_SIZE),
+					"the detail kept a stale size at density %s %s" % [step, vp])
+				var font: Font = node.minute.get_theme_font("font")
+				var need: float = font.get_string_size(node.minute.text + " ",
+					HORIZONTAL_ALIGNMENT_LEFT, -1, minute_px).x
+				assert_lte(need, node.minute.custom_minimum_size.x + 0.01,
+					"the minute clipped at density %s %s" % [step, vp])
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
 func test_a_clipped_goal_carries_its_commentary_and_play_door() -> void:
 	var view := _report_view(true)
 	view["highlights"] = [{"goal_index": 0, "commentary": "A. Striker sweeps it in"}]

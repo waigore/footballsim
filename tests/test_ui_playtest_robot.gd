@@ -1,6 +1,11 @@
 extends GdToolsTest
 
 
+class _ZeroSizeText:
+	extends Control
+	var text := ""
+
+
 class _ScrollBody:
 	extends Control
 	var scroll_metrics: Dictionary = {}
@@ -1479,7 +1484,7 @@ func test_hud_screens_keep_new_label_rules_while_exempting_margins() -> void:
 		Vector2(100.0, 18.0), 14, font)
 	var box := _flat_panel(root, "HudBox", Vector2(20.0, 200.0), Vector2(120.0, 40.0))
 	_single_label(box, "Box", "A", Vector2(105.0, 10.0), Vector2(30.0, 18.0), 14, font)
-	for sid in ["match-hud", "match-hud-hidden"]:
+	for sid in ["match-hud", "match-hud-hidden", "match-hud-active"]:
 		var crowded := UiRobotAudit.check_label_border_crowded(sid, root)
 		assert_eq(crowded.size(), 1, "HUD border crowding was missed on %s" % sid)
 		assert_eq(str(crowded[0]["rule"]), "label_border_crowded")
@@ -1592,10 +1597,12 @@ func test_pose_manifest_is_fail_closed_and_never_baseline_suppressed() -> void:
 	var head := Label.new()
 	head.name = "Head"
 	head.text = "TODAY'S HEADLINES"
+	head.size = Vector2(180.0, 20.0)
 	root.add_child(head)
 	var chip := Button.new()
 	chip.name = "Chip"
 	chip.text = "SUGGEST WATCHES"
+	chip.size = Vector2(180.0, 20.0)
 	root.add_child(chip)
 	var good := {"labels": ["TODAY'S HEADLINES", "SUGGEST WATCHES"], "min_labels": 2}
 	assert_eq(UiRobotAudit.check_pose_manifest("league-hub-headlines", root, good).size(), 0,
@@ -1626,6 +1633,31 @@ func test_pose_manifest_is_fail_closed_and_never_baseline_suppressed() -> void:
 		{"labels": ["TODAY'S HEADLINES"]}).size(), 1,
 		"a zero-alpha ancestor satisfied the manifest")
 	root.modulate.a = 1.0
+	var zero := _ZeroSizeText.new()
+	zero.name = "Zero"
+	zero.text = "ZERO SIZE TOKEN"
+	root.add_child(zero)
+	assert_eq(UiRobotAudit.check_pose_manifest("league-hub-headlines", root,
+		{"labels": ["ZERO SIZE TOKEN"]}).size(), 1,
+		"a zero-size control satisfied the manifest")
+	root.remove_child(zero)
+	zero.free()
+	UiTypography.set_audit(true)
+	UiTypography.clear_records()
+	for i in range(3):
+		UiTypography.record(&"hud", &"label", 11, Rect2(float(i) * 20.0, 0.0, 12.0, 12.0))
+	UiTypography.record(&"chrome", &"body", 13, Rect2(100.0, 0.0, 12.0, 12.0))
+	var few := UiRobotAudit.check_pose_manifest("match-hud-active", root,
+		{"state": ["hud_visible"], "min_hud_records": 4},
+		{"hud_visible": true, "hud_records": UiRobotAuditManifest.surface_record_count(&"hud")})
+	assert_eq(few.size(), 1, "fewer than four painted hud records satisfied the manifest")
+	UiTypography.record(&"hud", &"body", 13, Rect2(80.0, 0.0, 12.0, 12.0))
+	var enough := UiRobotAudit.check_pose_manifest("match-hud-active", root,
+		{"state": ["hud_visible"], "min_hud_records": 4},
+		{"hud_visible": true, "hud_records": UiRobotAuditManifest.surface_record_count(&"hud")})
+	assert_eq(enough.size(), 0, "four painted hud records did not satisfy the manifest")
+	UiTypography.set_audit(false)
+	UiTypography.clear_records()
 	var pose: Dictionary = missing[0]
 	var rec := UiRobotAudit.reconcile_baseline([pose], [pose.duplicate(true)], "shots")
 	assert_eq((rec["new_findings"] as Array).size(), 1,

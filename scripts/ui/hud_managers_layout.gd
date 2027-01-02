@@ -171,7 +171,8 @@ static func baseline_layout(rows: int, vp: Vector2) -> Dictionary:
 	}
 
 
-static func wrap_text(text: String, font: Font, width: float, px: int) -> Array:
+static func wrap_text(text: String, font: Font, width: float,
+		role: StringName = ROW_ROLE) -> Array:
 	var out: Array = []
 	if text == "":
 		return out
@@ -181,7 +182,7 @@ static func wrap_text(text: String, font: Font, width: float, px: int) -> Array:
 	var line := ""
 	for word in text.split(" ", false):
 		var trial := word if line == "" else line + " " + word
-		if font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= width:
+		if ChromeRhythm.width(font, trial, role, &"hud") <= width:
 			line = trial
 			continue
 		if line != "":

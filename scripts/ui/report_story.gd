@@ -42,6 +42,7 @@ func show_item(rect: Rect2, story: Dictionary) -> void:
 		_pill.show_tag(tag)
 		_pill.position = Vector2(pad, pad)
 		text_top += _pill.size.y + MatchStoryBlock.TAG_GAP
+	UiTypography.apply(_text, MatchStoryBlock.TEXT_SIZE)
 	_text.text = str(story.get("text", ""))
 	_text.position = Vector2(pad, text_top)
 	_text.size = Vector2(maxf(rect.size.x - pad * 2.0, 0.0),

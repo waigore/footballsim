@@ -92,6 +92,21 @@
       "players": true
     },
     {
+      "path": "scripts/ui/league_stats_table_layout.gd",
+      "clubs": true,
+      "players": true
+    },
+    {
+      "path": "scripts/ui/stats_table_rows.gd",
+      "clubs": true,
+      "players": true
+    },
+    {
+      "path": "scripts/ui/league_stats_explorer_layout.gd",
+      "clubs": true,
+      "players": true
+    },
+    {
       "path": "scripts/ui/league_jobs_sheet.gd",
       "clubs": true,
       "players": false

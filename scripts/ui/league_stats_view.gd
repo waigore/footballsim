@@ -7,24 +7,29 @@ static func build(screen: Object, state: Dictionary) -> Dictionary:
 	var filters: Dictionary = screen.state.stats_filter
 	var tab := LeagueStatsTabs.active(filters)
 	var legacy := tab == LeagueStatsTabs.MATCHDAYS
-	var days: Array = _days(season, filters) if legacy else []
+	var days: Array = LeagueStatsMatchdayModel.days(season, filters) if legacy else []
 	var view := {"name": state.get("name", ""), "complete": bool(state.get("complete", false)),
 		"reports": days, "interests": state.get("interests", []),
 		"player_interests": state.get("player_interests", []),
 		"played": int(state.get("played", 0)),
 		"competitions": state.get("competitions", []), "filters": filters,
-		"leaders": _leaders(season, filters) if legacy else [], "touch": bool(screen.touch),
-		"hub": tab, "tab": tab}
+		"leaders": LeagueStatsMatchdayModel.leaders(season, filters) if legacy else [],
+		"touch": bool(screen.touch), "hub": tab, "tab": tab}
 	if tab == LeagueStatsTabs.OVERVIEW:
 		_fill_overview(view, filters)
 	elif tab == LeagueStatsTabs.CLUBS:
 		_fill_hub(view, filters, LeagueUiState.stats_tab_of(filters, tab), StatMetrics.CLUB)
 	elif tab == LeagueStatsTabs.PLAYERS:
-		_fill_hub(view, filters, LeagueUiState.stats_tab_of(filters, tab), StatMetrics.PLAYER)
+		_fill_curated(view, filters, tab)
 	elif tab == LeagueStatsTabs.EXPLORER:
 		_fill_explorer(view, filters)
 	LeagueUiState.stats_project(filters)
 	return view
+
+
+static func _fill_curated(view: Dictionary, filters: Dictionary, tab: String) -> void:
+	var state := LeagueUiState.stats_tab_of(filters, tab)
+	view["table"] = LeagueStatsPlayersModel.build(state, filters, view)
 
 
 static func _fill_overview(view: Dictionary, filters: Dictionary) -> void:
@@ -34,10 +39,10 @@ static func _fill_overview(view: Dictionary, filters: Dictionary) -> void:
 	var scope := StatMetrics.LEAGUE if not StatCohortIndex.SCOPES.has(str(state.get("scope", ""))) \
 		else str(state["scope"])
 	state["scope"] = scope
-	var block := _scope_block(index, state, scope, "", available_scope)
+	var block := LeagueStatsTableData.scope_block(state, scope)
 	var overview := LeagueStatsOverviewLayout.model(scope, str(block.get("scope_id", "")))
 	_annotate(overview, view)
-	_fill_scope(view, scope, block)
+	LeagueStatsTableData.fill_scope(view, scope, block)
 	view["hub_status"] = str(overview.get("status", ""))
 	view["overview"] = overview
 	view["hub_query"] = ""
@@ -51,8 +56,19 @@ static func _fill_explorer(view: Dictionary, filters: Dictionary) -> void:
 	state["explore_kind"] = kind
 	var metric_kind := StatMetrics.PLAYER if kind == "players" else StatMetrics.CLUB
 	if metric_kind == StatMetrics.PLAYER:
-		_fill_hub(view, filters, state, metric_kind, "player_family", "player_metric")
+		var filter_ids: Array = []
+		var pick := StatMetricCatalog.resolve_selection(StatMetrics.PLAYER,
+			str(state.get("player_family", "")), str(state.get("player_metric", "")))
+		if str(pick["family"]) == "attributes":
+			var group := LeagueStatsExplorerSpec.resolve_group(state)
+			filter_ids = LeagueStatsExplorerSpec.group_ids(group)
+			view["hub_attr_groups"] = LeagueStatsExplorerSpec.group_items(group)
+		else:
+			view["hub_attr_groups"] = []
+		_fill_hub(view, filters, state, metric_kind, "player_family", "player_metric",
+			filter_ids)
 	else:
+		view["hub_attr_groups"] = []
 		_fill_hub(view, filters, state, metric_kind, "club_family", "club_metric")
 	view["hub_kind"] = kind
 	view["hub_kinds"] = [
@@ -75,21 +91,27 @@ static func _annotate(overview: Dictionary, view: Dictionary) -> void:
 
 
 static func _fill_hub(view: Dictionary, filters: Dictionary, state: Dictionary,
-		kind: String, family_key: String = "family", metric_key: String = "metric") -> void:
+		kind: String, family_key: String = "family", metric_key: String = "metric",
+		filter_ids: Array = []) -> void:
 	var is_club := kind == StatMetrics.CLUB
 	var families: Array = StatMetrics.CLUB_FAMILIES if is_club else StatMetrics.PLAYER_FAMILIES
 	var pick := StatMetricCatalog.resolve_selection(kind, str(state.get(family_key, "")),
 		str(state.get(metric_key, "")))
 	var family := str(pick["family"])
-	var metric := str(pick["metric"])
+	var entries: Array = StatMetricCatalog.for_family(kind, family)
+	if not filter_ids.is_empty():
+		entries = _filter_entries(entries, filter_ids)
+	var metric := str(state.get(metric_key, ""))
+	if StatMetricCatalog.find_entry(entries, metric).is_empty():
+		metric = str((entries[0] as Dictionary).get("id", "")) if not entries.is_empty() \
+			else str(pick["metric"])
 	state[family_key] = family
 	state[metric_key] = metric
-	var entries: Array = StatMetricCatalog.for_family(kind, family)
 	var scope := StatMetricCatalog.resolve_scope(str(state.get("scope", "")), metric, kind)
 	state["scope"] = scope
 	var index := StatCohortIndex.shared()
 	var available_scope := index.available()
-	var block := _scope_block(index, state, scope, metric, available_scope)
+	var block := LeagueStatsTableData.scope_block(state, scope)
 	var scope_id := str(block.get("scope_id", ""))
 	var position := ""
 	if not is_club:
@@ -107,8 +129,9 @@ static func _fill_hub(view: Dictionary, filters: Dictionary, state: Dictionary,
 	filters["focus"] = focus
 	view["hub_families"] = _family_items(families, family)
 	view["hub_metrics"] = _entry_items(entries, metric)
-	_fill_scope(view, scope, block)
-	view["hub_positions"] = _position_items(position)
+	view["hub_meaning"] = str(StatMetricCatalog.find_entry(entries, metric).get("meaning", ""))
+	LeagueStatsTableData.fill_scope(view, scope, block)
+	view["hub_positions"] = LeagueStatsTableData.position_items(position)
 	view["hub_query"] = query
 	view["hub_search_label"] = "SEARCH CLUBS" if is_club else "SEARCH PLAYERS"
 	view["hub_sort_desc"] = sort_desc
@@ -120,36 +143,13 @@ static func _fill_hub(view: Dictionary, filters: Dictionary, state: Dictionary,
 		focus, available_scope, int(state.get("page", 0)), state), true)
 
 
-static func _scope_block(index: StatCohortIndex, state: Dictionary, scope: String,
-		metric: String, available_scope: bool) -> Dictionary:
-	var ids: Array = []
-	if available_scope and scope != StatMetrics.WORLD:
-		ids = index.scope_ids(scope)
-	var scope_id := str(state.get("scope_id", ""))
-	if scope == StatMetrics.WORLD or ids.is_empty():
-		scope_id = ""
-	elif scope_id == "" or not ids.has(scope_id):
-		scope_id = str(ids[0])
-	state["scope_id"] = scope_id
-	var label := str(StatMetricCatalog.SCOPE_LABELS.get(scope, scope.to_upper()))
-	if available_scope and scope != StatMetrics.WORLD:
-		var computed := index.scope_label(metric, scope, scope_id)
-		if computed != "":
-			label = computed
-	if scope == StatMetrics.WORLD:
-		label = "WORLD"
-	return {"scope_id": scope_id, "ids": ids, "label": label}
-
-
-static func _fill_scope(view: Dictionary, scope: String, block: Dictionary) -> void:
-	var ids: Array = block.get("ids", [])
-	var scope_id := str(block.get("scope_id", ""))
-	view["hub_scopes"] = _scope_items(scope)
-	view["hub_scope"] = scope
-	view["hub_scope_id"] = scope_id
-	view["hub_scope_ids"] = ids
-	view["hub_scope_index"] = ids.find(scope_id)
-	view["hub_scope_label"] = str(block.get("label", ""))
+static func _filter_entries(entries: Array, ids: Array) -> Array:
+	var out: Array = []
+	for raw in entries:
+		var entry: Dictionary = raw
+		if ids.has(str(entry.get("id", ""))):
+			out.append(entry)
+	return out
 
 
 static func _family_items(families: Array, family: String) -> Array:
@@ -169,25 +169,6 @@ static func _entry_items(entries: Array, metric: String) -> Array:
 		var id := str(item.get("id", ""))
 		out.append({"id": id, "label": str(item.get("hub_label", id)),
 			"selected": id == metric})
-	return out
-
-
-static func _scope_items(scope: String) -> Array:
-	var out: Array = []
-	for raw in StatCohortIndex.SCOPES:
-		var key := str(raw)
-		out.append({"id": key,
-			"label": str(StatMetricCatalog.SCOPE_LABELS.get(key, key.to_upper())),
-			"selected": key == scope})
-	return out
-
-
-static func _position_items(position: String) -> Array:
-	var out: Array = []
-	for raw in StatMetricCatalog.POSITION_GROUPS:
-		var key := str(raw)
-		out.append({"id": key, "label": "ALL" if key == "" else key,
-			"selected": key == position})
 	return out
 
 
@@ -245,74 +226,3 @@ static func _decorate(rows: Array, metric: String, kind: String, focus: Dictiona
 		row["value_text"] = StatMetricCatalog.format(metric, row.get("value", 0.0))
 		row["pct_text"] = StatMetricCatalog.cue(metric, int(row.get("percentile", -1)))
 		row["focus"] = focus_page == target and focus_id == str(row.get("id", ""))
-
-
-static func _days(season: LeagueSeason, filters: Dictionary) -> Array:
-	var days: Array = []
-	if season == null:
-		return days
-	var dates := season.record.fixtures.dates()
-	var query := str(filters.get("team", ""))
-	var clubs := {}
-	if query.strip_edges() != "":
-		var ids: Array = []
-		for date in dates:
-			for fx in season.record.fixtures.on(date, str(filters.get("league", ""))):
-				ids.append(str(fx.get("home_club_id", "")))
-				ids.append(str(fx.get("away_club_id", "")))
-		clubs = PLRepository.shared().clubs_by_ids(ids)
-	for date in dates:
-		if str(filters.get("month", "")) != "" and not date.begins_with(str(filters["month"])):
-			continue
-		var rows: Array = season.record.fixtures.on(date, str(filters.get("league", "")))
-		var done: int = 0
-		var leagues: Array = []
-		for fx in rows:
-			if str(fx["status"]) != "played":
-				continue
-			if not _team_matches(fx, query, clubs):
-				continue
-			done += 1
-			var cid := str(fx.get("competition_id", ""))
-			if not leagues.has(cid):
-				leagues.append(cid)
-		if done > 0:
-			days.append({"date": date, "label": FixtureCalendar.day_label(date),
-				"played": done, "matchday": int((rows[0] as Dictionary).get("matchday", 1)),
-				"leagues": leagues})
-	return days
-
-
-static func _team_matches(fx: Dictionary, query: String, clubs: Dictionary) -> bool:
-	if query.strip_edges() == "":
-		return true
-	for key in ["home_club_id", "away_club_id"]:
-		var club: Dictionary = clubs.get(str(fx.get(key, "")), {})
-		if EntitySearch.matches([club.get("name", ""), club.get("abbr", ""),
-				club.get("short", "")], query):
-			return true
-	return false
-
-
-static func _leaders(season: LeagueSeason, filters: Dictionary) -> Array:
-	if season == null:
-		return []
-	var q := str(filters.get("team", "")).strip_edges().to_lower()
-	var teams: Array = []
-	if q != "":
-		teams = _matching_clubs(q)
-		if teams.is_empty():
-			return []
-	var rows := PLRepository.shared().sim_leaders(8, str(filters.get("league", "")),
-		str(filters.get("stat", "goals")), teams)
-	var stat := "assists" if str(filters.get("stat", "goals")) == "assists" else "goals"
-	for row in rows:
-		row["stat_value"] = int(row.get(stat, 0))
-	return rows
-
-
-static func _matching_clubs(query: String) -> Array:
-	var teams: Array = []
-	for hit in EntitySearch.run(query, EntitySearch.CLUB, 400):
-		teams.append(str(hit["id"]))
-	return teams
