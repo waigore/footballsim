@@ -10,51 +10,26 @@ static func market(scope: String, scope_id: String, kind: String,
 		page: int = 1) -> Dictionary:
 	if not MARKET_KINDS.has(kind):
 		return StatHubReads.empty_slice()
-	var bounds := StatHubReads.resolve(scope, scope_id)
-	var eff: String = bounds[0]
-	var sid: String = bounds[1]
-	if not StatHubReads.valid_scope(eff, sid):
-		return StatHubReads.empty_slice()
-	var store := StatHubStore.shared()
-	store.sync()
-	var key := "talent_market|%s|%s|%s" % [eff, sid, kind]
-	var found: Variant = store.cached(key, func() -> Array:
-		return _market_rows(store, eff, sid, kind))
-	var full: Array = found if found is Array else []
-	return store.slice(full, page, store._played_matches(eff, sid))
+	return StatHubReads.cached_slice("talent_market", scope, scope_id, page,
+		func(store: StatHubStore, eff: String, sid: String) -> Array:
+			return _market_rows(store, eff, sid, kind),
+		kind)
 
 
 static func rated(scope: String, scope_id: String, family: String = "",
 		page: int = 1) -> Dictionary:
 	if family != "" and not FAMILIES.has(family):
 		return StatHubReads.empty_slice()
-	var bounds := StatHubReads.resolve(scope, scope_id)
-	var eff: String = bounds[0]
-	var sid: String = bounds[1]
-	if not StatHubReads.valid_scope(eff, sid):
-		return StatHubReads.empty_slice()
-	var store := StatHubStore.shared()
-	store.sync()
-	var key := "talent_rated|%s|%s|%s" % [eff, sid, family]
-	var found: Variant = store.cached(key, func() -> Array:
-		return _rated_rows(store, eff, sid, family))
-	var full: Array = found if found is Array else []
-	return store.slice(full, page, store._played_matches(eff, sid))
+	return StatHubReads.cached_slice("talent_rated", scope, scope_id, page,
+		func(store: StatHubStore, eff: String, sid: String) -> Array:
+			return _rated_rows(store, eff, sid, family),
+		family)
 
 
 static func youngsters(scope: String, scope_id: String, page: int = 1) -> Dictionary:
-	var bounds := StatHubReads.resolve(scope, scope_id)
-	var eff: String = bounds[0]
-	var sid: String = bounds[1]
-	if not StatHubReads.valid_scope(eff, sid):
-		return StatHubReads.empty_slice()
-	var store := StatHubStore.shared()
-	store.sync()
-	var key := "talent_young|%s|%s" % [eff, sid]
-	var found: Variant = store.cached(key, func() -> Array:
-		return _young_rows(store, eff, sid))
-	var full: Array = found if found is Array else []
-	return store.slice(full, page, store._played_matches(eff, sid))
+	return StatHubReads.cached_slice("talent_young", scope, scope_id, page,
+		func(store: StatHubStore, eff: String, sid: String) -> Array:
+			return _young_rows(store, eff, sid))
 
 
 static func risers(scope: String, scope_id: String, page: int = 1) -> Dictionary:
@@ -67,20 +42,12 @@ static func fallers(scope: String, scope_id: String, page: int = 1) -> Dictionar
 
 static func _change(scope: String, scope_id: String, positive: bool,
 		page: int) -> Dictionary:
-	var bounds := StatHubReads.resolve(scope, scope_id)
-	var eff: String = bounds[0]
-	var sid: String = bounds[1]
-	if not StatHubReads.valid_scope(eff, sid):
-		return StatHubReads.empty_slice()
 	if not PLDatabase.table_exists("player_development"):
 		return StatHubReads.empty_slice()
-	var store := StatHubStore.shared()
-	store.sync()
-	var key := "talent_change|%s|%s|%s" % [eff, sid, str(positive)]
-	var found: Variant = store.cached(key, func() -> Array:
-		return _change_rows(store, eff, sid, positive))
-	var full: Array = found if found is Array else []
-	return store.slice(full, page, store._played_matches(eff, sid))
+	return StatHubReads.cached_slice("talent_change", scope, scope_id, page,
+		func(store: StatHubStore, eff: String, sid: String) -> Array:
+			return _change_rows(store, eff, sid, positive),
+		str(positive))
 
 
 static func _market_rows(store: StatHubStore, eff: String, scope_id: String,

@@ -6,53 +6,27 @@ const STREAK_KINDS := {"win": "longest_win", "unbeaten": "longest_unbeaten"}
 
 
 static func biggest_wins(scope: String, scope_id: String, page: int = 1) -> Dictionary:
-	var bounds := StatHubReads.resolve(scope, scope_id)
-	var eff: String = bounds[0]
-	var sid: String = bounds[1]
-	if not StatHubReads.valid_scope(eff, sid):
-		return StatHubReads.empty_slice()
-	var store := StatHubStore.shared()
-	store.sync()
-	var key := "records_wins|%s|%s" % [eff, sid]
-	var found: Variant = store.cached(key, func() -> Array:
-		return _win_rows(store, eff, sid))
-	var full: Array = found if found is Array else []
-	return store.slice(full, page, store._played_matches(eff, sid))
+	return StatHubReads.cached_slice("records_wins", scope, scope_id, page,
+		func(store: StatHubStore, eff: String, sid: String) -> Array:
+			return _win_rows(store, eff, sid))
 
 
 static func highest_scoring(scope: String, scope_id: String,
 		page: int = 1) -> Dictionary:
-	var bounds := StatHubReads.resolve(scope, scope_id)
-	var eff: String = bounds[0]
-	var sid: String = bounds[1]
-	if not StatHubReads.valid_scope(eff, sid):
-		return StatHubReads.empty_slice()
-	var store := StatHubStore.shared()
-	store.sync()
-	var key := "records_scoring|%s|%s" % [eff, sid]
-	var found: Variant = store.cached(key, func() -> Array:
-		return _scoring_rows(store, eff, sid))
-	var full: Array = found if found is Array else []
-	return store.slice(full, page, store._played_matches(eff, sid))
+	return StatHubReads.cached_slice("records_scoring", scope, scope_id, page,
+		func(store: StatHubStore, eff: String, sid: String) -> Array:
+			return _scoring_rows(store, eff, sid))
 
 
 static func longest_streaks(scope: String, scope_id: String, kind: String,
 		page: int = 1) -> Dictionary:
-	if not STREAK_KINDS.has(kind):
-		return StatHubReads.empty_slice()
-	var bounds := StatHubReads.resolve(scope, scope_id)
-	var eff: String = bounds[0]
-	var sid: String = bounds[1]
-	if not StatHubReads.valid_scope(eff, sid) \
+	if not STREAK_KINDS.has(kind) \
 			or not PLDatabase.table_exists("league_fixture"):
 		return StatHubReads.empty_slice()
-	var store := StatHubStore.shared()
-	store.sync()
-	var key := "records_streaks|%s|%s|%s" % [eff, sid, kind]
-	var found: Variant = store.cached(key, func() -> Array:
-		return _streak_rows(store, eff, sid, kind))
-	var full: Array = found if found is Array else []
-	return store.slice(full, page, store._played_matches(eff, sid), {"kind": kind})
+	return StatHubReads.cached_slice("records_streaks", scope, scope_id, page,
+		func(store: StatHubStore, eff: String, sid: String) -> Array:
+			return _streak_rows(store, eff, sid, kind),
+		kind, {"kind": kind})
 
 
 static func _qualifying(store: StatHubStore, eff: String, scope_id: String) -> Array:
