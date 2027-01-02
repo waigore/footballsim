@@ -1910,7 +1910,8 @@ func test_plain_bar_labels_stop_before_the_track_on_narrow_phones() -> void:
 	assert_not_null(label, "a narrow plain bar lost its label")
 	var bar_x := minf(150.0, 200.0 * 0.30)
 	assert_almost_eq(track.position.x, bar_x, 0.01, "the narrow track start drifted")
-	assert_almost_eq(label.size.x, bar_x - 8.0, 0.01, "the narrow label room drifted")
+	assert_almost_eq(label.size.x, bar_x - 8.0 - WikiBarLayout.plain_inset(), 0.01,
+		"the narrow label room drifted")
 	assert_lte(label.position.x + label.size.x, track.position.x,
 		"the narrow label crossed its track")
 	painted.queue_free()

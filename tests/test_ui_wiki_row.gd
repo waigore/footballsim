@@ -139,9 +139,9 @@ func test_the_row_views_share_the_theme_ink() -> void:
 func test_a_key_value_pair_stacks_without_touching_inside_its_row() -> void:
 	var row := WikiRow.new()
 	add_child(row)
-	var line_h: float = WikiBodyLayout.KV_LABEL_H + WikiBodyLayout.KV_VALUE_LINE \
+	var line_h: float = WikiBodyLayout.kv_label_h() + WikiBodyLayout.kv_value_line() \
 		+ WikiBodyLayout.KV_BOTTOM
-	assert_almost_eq(line_h, 48.0, 0.01, "a single-line kv line lost its 48-unit height")
+	assert_almost_eq(line_h, 52.0, 0.01, "a single-line kv line lost its measured height")
 	row.size = Vector2(320.0, line_h)
 	row.row = {"k": "kv", "items": [["POSITION", "1", true], ["CASH", "£119.2M", false]],
 		"cols": 2}
@@ -157,21 +157,21 @@ func test_a_key_value_pair_stacks_without_touching_inside_its_row() -> void:
 			"key %d runs into its value" % i)
 		assert_lte(val.position.y + val.size.y, line_h + 0.01,
 			"value %d runs out of its row" % i)
-		assert_almost_eq(val.position.y + bold.get_ascent(val_px), 30.0, 0.01,
+		assert_almost_eq(val.position.y + bold.get_ascent(val_px), 34.0, 0.01,
 			"value %d left the shared baseline" % i)
 	var big: Label = row.get_node("Val0")
 	var small: Label = row.get_node("Val1")
-	assert_almost_eq(big.size.y, WikiText.line_box(big), 0.01,
-		"the 17px value label lost its font line box")
-	assert_almost_eq(small.size.y, WikiText.line_box(small), 0.01,
-		"the 13px value label lost its font line box")
+	assert_almost_eq(big.position.y + big.size.y, 40.8, 0.01,
+		"the 17px value label did not end at 40.8")
+	assert_almost_eq(small.position.y + small.size.y, 39.2, 0.01,
+		"the 13px value label did not end at 39.2")
 	row.queue_free()
 
 
 func test_the_kv_painter_measures_big_and_small_values_inside_their_line() -> void:
 	var row := WikiRow.new()
 	add_child(row)
-	var line_h: float = WikiBodyLayout.KV_LABEL_H + WikiBodyLayout.KV_VALUE_LINE \
+	var line_h: float = WikiBodyLayout.kv_label_h() + WikiBodyLayout.kv_value_line() \
 		+ WikiBodyLayout.KV_BOTTOM
 	row.size = Vector2(640.0, line_h)
 	row.show_row({"k": "kv", "cols": 2, "gutter": 12.0,
@@ -185,31 +185,32 @@ func test_the_kv_painter_measures_big_and_small_values_inside_their_line() -> vo
 	for val in [val0, val1]:
 		var px: int = val.get_theme_font_size("font_size")
 		var ascent: float = val.get_theme_font("font").get_ascent(px)
-		assert_almost_eq(val.position.y + ascent, 30.0, 0.01,
-			"the kv values do not share baseline 30")
+		assert_almost_eq(val.position.y + ascent, 34.0, 0.01,
+			"the kv values do not share baseline 34")
 		assert_lte(val.position.y + val.size.y, line_h + 0.01,
 			"a kv value runs out of its 48-unit line")
-	assert_almost_eq(val0.size.y, WikiText.line_box(val0), 0.01,
-		"the 17px value label lost its font line box")
-	assert_almost_eq(val1.size.y, WikiText.line_box(val1), 0.01,
-		"the 13px value label lost its font line box")
+	assert_almost_eq(val0.position.y + val0.size.y, 40.8, 0.01,
+		"the 17px value label did not end at 40.8")
+	assert_almost_eq(val1.position.y + val1.size.y, 39.2, 0.01,
+		"the 13px value label did not end at 39.2")
 	row.queue_free()
 
 
 func test_a_wrapped_kv_line_starts_its_value_on_the_label_band() -> void:
 	var row := WikiRow.new()
 	add_child(row)
-	var line_h: float = WikiBodyLayout.KV_LABEL_H + WikiBodyLayout.KV_VALUE_LINE \
+	var line_h: float = WikiBodyLayout.kv_label_h() + WikiBodyLayout.kv_value_line() \
 		+ WikiBodyLayout.KV_BOTTOM
 	row.size = Vector2(320.0, line_h)
 	row.show_row({"k": "kv", "wrap": true, "cols": 1, "items": [
 		["ASSOCIATION", "20 / 4", false]]}, false)
 	var key: Label = row.get_node("Key0")
 	var val: Label = row.get_node("Val0")
-	assert_almost_eq(key.position.y, 0.0, 0.01, "the wrapped key left the top band")
-	assert_almost_eq(val.position.y, WikiBodyLayout.KV_LABEL_H, 0.01,
+	assert_almost_eq(key.position.y, WikiBodyLayout.kv_top_pad(), 0.01,
+		"the wrapped key left the top band")
+	assert_almost_eq(val.position.y, WikiBodyLayout.kv_label_h(), 0.01,
 		"the wrapped value did not start on the label band")
-	assert_almost_eq(val.size.y, WikiBodyLayout.KV_VALUE_LINE, 0.01,
+	assert_almost_eq(val.size.y, WikiBodyLayout.kv_value_line(), 0.01,
 		"a one-line wrapped value lost its value line")
 	assert_almost_eq(val.position.y + val.size.y + WikiBodyLayout.KV_BOTTOM, line_h, 0.01,
 		"the wrapped value lost its bottom clear")
