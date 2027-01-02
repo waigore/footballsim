@@ -33,6 +33,34 @@ static func routes_for(only: Dictionary) -> Array:
 	return out
 
 
+static func off_main_targets() -> Dictionary:
+	var out := {}
+	for key in ROUTE_TARGETS:
+		for sid in ROUTE_TARGETS[key]:
+			out[str(sid)] = true
+	return out
+
+
+static func needs_main_visit(only: Dictionary) -> bool:
+	if only.is_empty():
+		return false
+	var off := off_main_targets()
+	for sid in only.keys():
+		if not off.has(str(sid)):
+			return true
+	return false
+
+
+func run_scoped_main() -> bool:
+	if not needs_main_visit(only_screens):
+		return true
+	if not await _boot_england_season("main"):
+		return false
+	await _audit_current_surface()
+	await _clear_to_menu()
+	return true
+
+
 func run_off_main() -> bool:
 	if not only_screens.is_empty() and driver.viewport_name == "phone_landscape":
 		return true
@@ -328,7 +356,7 @@ func _boot_region_season(prefix: String, region_id: String, country: String, flo
 		return false
 	var cache_key := ("boot_%s_%s_%s_%s_%s" % [region_id, country, floor_id,
 		continental_key, expect_start]).replace(" ", "_")
-	var cache_dir := scratch.new_save_dir(cache_key)
+	var cache_dir := _shared_cache_dir(cache_key)
 	var cached := _cached_save_file(cache_dir)
 	if cached != "":
 		return await _load_cached_region_save(prefix, cached)
@@ -794,7 +822,7 @@ func _route_podium() -> bool:
 	if scratch == null:
 		_flow_fail("league-podium", "scratch save helper unavailable")
 		return false
-	var cache_dir := scratch.new_save_dir("podium_cache")
+	var cache_dir := _shared_cache_dir("podium_cache")
 	var cached := _cached_save_file(cache_dir)
 	var dest_dir := scratch.new_save_dir("%s_podium" % driver.viewport_name)
 	if cached != "":
@@ -823,6 +851,17 @@ func _route_podium() -> bool:
 
 func ls_of_driver():
 	return driver._league_screen()
+
+
+func _shared_cache_dir(suffix: String) -> String:
+	var run := OS.get_environment("GITHUB_RUN_ID")
+	if run.is_empty():
+		run = OS.get_environment("UI_PLAYTEST_SHARED_CACHE")
+	if run.is_empty():
+		run = "local"
+	var folder := "user://e2e_ui-playtest_shared_%s_%s" % [run, suffix]
+	DirAccess.make_dir_recursive_absolute(folder)
+	return folder
 
 
 func _cached_save_file(cache_dir: String) -> String:

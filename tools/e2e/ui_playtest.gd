@@ -108,7 +108,10 @@ func _run() -> void:
 			continue
 		var route := UiRobotRouteOffMain.new(driver, cat["script_to_ids"], deadline,
 			only_screens, scratch)
-		await route.run_full_route()
+		if only_screens.is_empty():
+			await route.run_full_route()
+		else:
+			await route.run_scoped_main()
 		await route.run_off_main()
 		for k in route.visited.keys():
 			all_visited[k] = true

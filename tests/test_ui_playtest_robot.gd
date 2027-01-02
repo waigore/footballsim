@@ -865,12 +865,21 @@ func test_off_main_route_targets_cover_contract_and_scope_by_screens() -> void:
 	assert_eq(UiRobotRouteOffMain.routes_for({"league-conmebol": true}), ["conmebol"])
 	assert_eq(UiRobotRouteOffMain.routes_for({"league-afc-stage": true}), ["afc"])
 	assert_eq(UiRobotRouteOffMain.routes_for({"league-podium": true}), ["podium"])
+	assert_false(UiRobotRouteOffMain.needs_main_visit({}))
+	assert_false(UiRobotRouteOffMain.needs_main_visit({"league-podium": true}))
+	assert_false(UiRobotRouteOffMain.needs_main_visit({
+		"league-conmebol": true, "league-jobs-pick": true, "league-podium": true}))
+	assert_true(UiRobotRouteOffMain.needs_main_visit({"league-hub": true}))
+	assert_true(UiRobotRouteOffMain.needs_main_visit({
+		"league-conmebol": true, "league-hub": true}))
 	var covered := {}
 	for key in UiRobotRouteOffMain.ROUTE_TARGETS:
 		for sid in UiRobotRouteOffMain.ROUTE_TARGETS[key]:
 			covered[str(sid)] = true
 	for sid in off_screens:
 		assert_true(covered.has(str(sid)), "no off-main sub-route targets %s" % str(sid))
+	assert_eq(covered, UiRobotRouteOffMain.off_main_targets())
+
 
 func _color_is(actual: Color, want: Color) -> bool:
 	return absf(actual.r - want.r) < 0.02 and absf(actual.g - want.g) < 0.02 \
