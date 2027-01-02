@@ -115,12 +115,8 @@ func settle(items: Array, live: bool) -> void:
 				_rows.remove_at(_overlay, removes, rect)
 				removes += 1
 			"chip":
-				var chip := _chip(chips)
+				_chip_at(chips, rect, item)
 				chips += 1
-				chip.visible = true
-				chip.position = rect.position
-				chip.size = rect.size
-				chip.show_text(str(item.get("label", "")), item.get("text_size", ChipPill.SIZE))
 			"tick":
 				var tick := _tick(ticks)
 				ticks += 1
@@ -166,6 +162,14 @@ func _settle_fields(fields: int) -> void:
 	for i in range(_more_fields.size()):
 		var extra: Panel = (_more_fields[i] as Dictionary)["panel"]
 		extra.visible = i + 1 < fields
+
+
+func _chip_at(index: int, rect: Rect2, item: Dictionary) -> void:
+	var chip := _chip(index)
+	chip.visible = true
+	chip.position = rect.position
+	chip.size = rect.size
+	chip.show_text(str(item.get("label", "")), item.get("text_size", ChipPill.SIZE))
 
 
 func _caption_at(index: int, rect: Rect2, item: Dictionary) -> int:

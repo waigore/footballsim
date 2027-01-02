@@ -4,6 +4,7 @@ extends Control
 const ROWS_MAX := 4
 const QUOTE_H := 46.0
 const QUOTE_LINES := 2
+const OUT_HEAD_BASELINE := 2.0
 
 var sheet = null
 var side := 0
@@ -282,13 +283,13 @@ func _settle_out(key: String, out_rect: Rect2, rows: int) -> void:
 	if _tired_note.visible:
 		_tired_note.text = "TIRED · %d" % tired.size()
 		LeafText.place_right(_tired_note,
-			Vector2(out_rect.end.x, out_rect.position.y + PreMatchGeometry.out_head_baseline()),
+			Vector2(out_rect.end.x, out_rect.position.y + OUT_HEAD_BASELINE),
 			&"caption")
 	_out_head.text = "OUT · %d" % absences.size()
 	var short_label := str(data.get(key + "_short_label", ""))
 	if short_label != "":
 		_out_head.text += " · " + short_label
-	var head_y: float = out_rect.position.y + PreMatchGeometry.out_head_baseline()
+	var head_y: float = out_rect.position.y + OUT_HEAD_BASELINE
 	LeafText.place(_out_head, Vector2(out_rect.position.x, head_y), &"caption", out_rect.size.x)
 	var shown := mini(absences.size(), rows)
 	for i in range(ROWS_MAX):
