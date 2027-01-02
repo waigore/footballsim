@@ -149,6 +149,31 @@ func _fixture(fid: String, home: String, away: String, home_goals: int,
 		[fid, PL, kickoff, home, away, home_goals, away_goals])
 
 
+func _set_table(club: String, stats: Dictionary) -> void:
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_table (club_id, competition_id, played, won, "
+		+ "drawn, lost, gf, ga, points, home_played, home_won, home_drawn, home_lost, "
+		+ "home_gf, home_ga, away_played, away_won, away_drawn, away_lost, away_gf, "
+		+ "away_ga) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
+		[club, PL, int(stats.get("played", 0)), int(stats.get("won", 0)),
+			int(stats.get("drawn", 0)), int(stats.get("lost", 0)),
+			int(stats.get("gf", 0)), int(stats.get("ga", 0)),
+			int(stats.get("points", 0)), int(stats.get("home_played", 0)),
+			int(stats.get("home_won", 0)), int(stats.get("home_drawn", 0)),
+			int(stats.get("home_lost", 0)), int(stats.get("home_gf", 0)),
+			int(stats.get("home_ga", 0)), int(stats.get("away_played", 0)),
+			int(stats.get("away_won", 0)), int(stats.get("away_drawn", 0)),
+			int(stats.get("away_lost", 0)), int(stats.get("away_gf", 0)),
+			int(stats.get("away_ga", 0))])
+
+
+func _ledger(club: String, amount: int) -> void:
+	PLDatabase.execute(
+		"INSERT INTO club_ledger (season_index, date, club_id, kind, amount) "
+		+ "VALUES (?, '2026-08-20', ?, 'fee', ?);",
+		[season.save.season_index(), club, amount])
+
+
 func _screen(touch: bool = false) -> FakeScreen:
 	var screen := FakeScreen.new()
 	screen.season = season
@@ -421,3 +446,282 @@ func test_players_responsive_columns_pager_and_page_turns() -> void:
 		"the search route did not reset the page")
 	assert_eq(int((filters["players"] as Dictionary)["page"]), 0,
 		"typing a search did not reset the player page")
+
+
+func test_clubs_table_form_pips_caption_and_sort() -> void:
+	var clubs := _clubs(4)
+	var c0: String = clubs[0]
+	var c1: String = clubs[1]
+	_fixture("cf1", c0, c1, 2, 0, "2026-09-01")
+	_fixture("cf2", c1, c0, 1, 1, "2026-09-02")
+	_set_table(c0, {"played": 2, "won": 1, "drawn": 1, "lost": 0, "gf": 3, "ga": 1,
+		"points": 4, "home_played": 1, "home_won": 1, "home_drawn": 0, "home_lost": 0,
+		"home_gf": 2, "home_ga": 0, "away_played": 1, "away_won": 0, "away_drawn": 1,
+		"away_lost": 0, "away_gf": 1, "away_ga": 1})
+	_set_table(c1, {"played": 2, "won": 0, "drawn": 1, "lost": 1, "gf": 1, "ga": 3,
+		"points": 1})
+	StatHubStore.shared().invalidate()
+	var screen := _screen()
+	var filters: Dictionary = screen.state.stats_filter
+	LeagueStatsActions.press(screen, "statstab:clubs")
+	var view := _view(screen)
+	var table: Dictionary = view["table"]
+	assert_eq(str((filters["clubs"] as Dictionary)["category"]), "table_form",
+		"clubs did not default to table and form")
+	assert_eq(str((filters["clubs"] as Dictionary)["sub"]), "table",
+		"table and form did not default to the table")
+	assert_eq(str(table["head_caption"]), LeagueStatsClubsSpec.CAPTION,
+		"the table lost its oldest-first caption")
+	assert_eq(str(table["sort_col"]), "", "the league table did not keep official order")
+	var items := _open(DESKTOP, view)
+	assert_false(_of_kind(items, "caption").is_empty(),
+		"the form caption was not laid out")
+	var head := _head_texts(items)
+	for label in ["#", "CLUB", "P", "W", "D", "L", "GD", "PTS", "PPG", "CS", "FORM"]:
+		assert_has(head, label, "the clubs desktop header lost %s" % label)
+	var row := _row(items, EntityLabel.club_door(c0))
+	assert_false(row.is_empty(), "the league leader row is missing")
+	assert_eq(_cell_text(row, "gd"), "+2", "the goal difference was not signed")
+	assert_eq(_cell_text(row, "ppg"), "2.00", "points per game was wrong")
+	assert_eq(_cell_text(row, "clean"), "1", "club clean sheets were wrong")
+	var pips: Array = (row["row"] as Dictionary)["pips"]
+	assert_eq(pips, ["W", "D"], "the form pips were not oldest to first")
+	var row_cells := _row_cell_texts(row)
+	assert_true(row_cells.has("W") and row_cells.has("D"),
+		"the form pips were not rendered into row cells")
+	var phone := _open(PHONE, view)
+	var phone_row := _row(phone, EntityLabel.club_door(c0))
+	assert_false(phone_row.is_empty(), "the phone club table lost its leader row")
+	var phone_head := _head_texts(phone)
+	assert_false(phone_head.has("W"), "the phone header kept the W column")
+	assert_has(phone_head, "FORM", "the phone header lost its form column")
+	LeagueStatsActions.press(screen, "statssub:form")
+	view = _view(screen)
+	var form_phone := _head_texts(_open(PHONE, view))
+	assert_has(form_phone, "F-PTS", "the form sub-view lost its F-PTS header")
+	assert_true(LeagueStatsActions.press(screen, "statscolsort:points"),
+		"the points header did not sort")
+	view = _view(screen)
+	assert_eq(str((view["table"] as Dictionary)["sort_col"]), "points",
+		"the points sort did not apply")
+	assert_true(bool((view["table"] as Dictionary)["sort_desc"]),
+		"the points sort did not start descending")
+	var sorted := _row(_open(DESKTOP, view), EntityLabel.club_door(c0))
+	assert_eq(_cell_text(sorted, "points"), "4", "the points cell was wrong")
+
+
+func test_clubs_attack_defense_home_away_and_streaks() -> void:
+	var clubs := _clubs(4)
+	var c0: String = clubs[0]
+	var c1: String = clubs[1]
+	var c2: String = clubs[2]
+	_fixture("cf1", c0, c1, 2, 0, "2026-09-01")
+	_fixture("cf2", c0, c2, 1, 0, "2026-09-02")
+	_fixture("cf3", c1, c0, 0, 0, "2026-09-03")
+	_set_table(c0, {"played": 3, "won": 2, "drawn": 1, "lost": 0, "gf": 3, "ga": 0,
+		"points": 7, "home_played": 1, "home_won": 1, "home_drawn": 0, "home_lost": 0,
+		"home_gf": 1, "home_ga": 0, "away_played": 2, "away_won": 1, "away_drawn": 1,
+		"away_lost": 0, "away_gf": 2, "away_ga": 0})
+	_set_table(c1, {"played": 2, "won": 0, "drawn": 1, "lost": 1, "gf": 0, "ga": 2,
+		"points": 1})
+	_set_table(c2, {"played": 1, "won": 0, "drawn": 0, "lost": 1, "gf": 0, "ga": 1,
+		"points": 0})
+	StatHubStore.shared().invalidate()
+	var screen := _screen()
+	var filters: Dictionary = screen.state.stats_filter
+	LeagueStatsActions.press(screen, "statstab:clubs")
+	LeagueStatsActions.press(screen, "statscat:attack_defense")
+	var view := _view(screen)
+	assert_eq(str((filters["clubs"] as Dictionary)["sub"]), "attack",
+		"attack and defense did not default to attack")
+	assert_eq(str((view["table"] as Dictionary)["sort_col"]), "gf",
+		"attack did not sort by goals for")
+	var attack := _open(DESKTOP, view)
+	var head := _head_texts(attack)
+	for label in ["GF", "GF/G", "GA", "GA/G", "GD", "CS"]:
+		assert_has(head, label, "the attack header lost %s" % label)
+	var leader := _row(attack, EntityLabel.club_door(c0))
+	assert_eq(_cell_text(leader, "gf_rate"), "1.00", "goals for per match was wrong")
+	assert_eq(_cell_text(leader, "ga_rate"), "0.00", "goals against per match was wrong")
+	LeagueStatsActions.press(screen, "statssub:defense")
+	view = _view(screen)
+	assert_eq(str((view["table"] as Dictionary)["sort_col"]), "ga",
+		"defense did not sort by goals against")
+	assert_false(bool((view["table"] as Dictionary)["sort_desc"]),
+		"defense did not start ascending")
+	LeagueStatsActions.press(screen, "statscat:home_away")
+	view = _view(screen)
+	assert_eq(str((filters["clubs"] as Dictionary)["sub"]), "home",
+		"home and away did not default to home")
+	var away_head := _head_texts(_open(DESKTOP, view))
+	for label in ["P", "W", "D", "L", "GF", "GA", "GD", "PTS"]:
+		assert_has(away_head, label, "the home split header lost %s" % label)
+	var narrow := _open(PHONE, view)
+	var record_row := _row(narrow, EntityLabel.club_door(c0))
+	var record_cells := _row_cell_texts(record_row)
+	assert_has(record_cells, "1-0-0", "the phone split lost its W-D-L record")
+	LeagueStatsActions.press(screen, "statssub:away")
+	view = _view(screen)
+	var away_row := _row(_open(DESKTOP, view), EntityLabel.club_door(c0))
+	assert_eq(_cell_text(away_row, "points"), "4", "the away split points were wrong")
+	LeagueStatsActions.press(screen, "statscat:streaks")
+	view = _view(screen)
+	assert_eq(str((filters["clubs"] as Dictionary)["sub"]), "current",
+		"streaks did not default to current")
+	assert_eq(str((view["table"] as Dictionary)["sort_col"]), "win",
+		"streaks did not sort by win streak")
+	var streak_row := _row(_open(DESKTOP, view), EntityLabel.club_door(c0))
+	assert_eq(_cell_text(streak_row, "win"), "0", "the current win streak was wrong")
+	assert_eq(_cell_text(streak_row, "clean"), "3",
+		"the current clean sheet streak was wrong")
+	LeagueStatsActions.press(screen, "statssub:longest")
+	view = _view(screen)
+	assert_eq(str((filters["clubs"] as Dictionary)["sub"]), "longest",
+		"the season longest toggle did not apply")
+	var longest_row := _row(_open(DESKTOP, view), EntityLabel.club_door(c0))
+	assert_eq(_cell_text(longest_row, "unbeaten"), "3", "the longest unbeaten run was wrong")
+
+
+func test_clubs_finances_net_sign_and_wage_vs_position() -> void:
+	var clubs := _clubs(4)
+	var c0: String = clubs[0]
+	var c1: String = clubs[1]
+	_ledger(c0, -1000000)
+	_ledger(c0, 400000)
+	_ledger(c1, 1200000)
+	_set_table(c0, {"played": 2, "won": 2, "drawn": 0, "lost": 0, "gf": 3, "ga": 0,
+		"points": 6})
+	_set_table(c1, {"played": 2, "won": 0, "drawn": 0, "lost": 2, "gf": 0, "ga": 3,
+		"points": 0})
+	StatHubStore.shared().invalidate()
+	var screen := _screen()
+	var filters: Dictionary = screen.state.stats_filter
+	LeagueStatsActions.press(screen, "statstab:clubs")
+	LeagueStatsActions.press(screen, "statscat:finances")
+	var view := _view(screen)
+	assert_eq(str((filters["clubs"] as Dictionary)["sub"]), "transfers",
+		"finances and transfers did not default to transfers")
+	assert_eq(str((view["table"] as Dictionary)["sort_col"]), "spend",
+		"transfers did not sort by spend")
+	var items := _open(DESKTOP, view)
+	var head := _head_texts(items)
+	for label in ["SPEND", "INCOME", "NET SPEND", "CASH"]:
+		assert_has(head, label, "the transfers header lost %s" % label)
+	var row := _row(items, EntityLabel.club_door(c0))
+	assert_eq(_cell_text(row, "net").substr(0, 1), "+",
+		"a net buyer lost its plus sign")
+	assert_true(MarketCurrency.format(1000000) != "", "the display currency did not format")
+	LeagueStatsActions.press(screen, "statscolsort:net")
+	view = _view(screen)
+	assert_eq(str((view["table"] as Dictionary)["sort_col"]), "net",
+		"the net spend column did not sort")
+	LeagueStatsActions.press(screen, "statssub:finance")
+	view = _view(screen)
+	var fin_head := _head_texts(_open(DESKTOP, view))
+	for label in ["CASH", "WAGE BILL", "BUDGET", "FFP", "REP"]:
+		assert_has(fin_head, label, "the finances header lost %s" % label)
+	LeagueStatsActions.press(screen, "statscat:wage_position")
+	view = _view(screen)
+	assert_eq(str((view["table"] as Dictionary)["sort_col"]), "delta",
+		"wage vs position did not sort by delta")
+	var wage_rows := _open(DESKTOP, view)
+	assert_false(_of_kind(wage_rows, "statstablerow").is_empty(),
+		"wage vs position rendered no rows")
+	var top := _row(wage_rows, EntityLabel.club_door(c0))
+	assert_true(_cell_text(top, "delta").begins_with("+")
+		or _cell_text(top, "delta") == "0", "the wage delta lost its sign")
+	var narrow := _head_texts(_open(PHONE, view))
+	assert_has(narrow, "W-RNK", "the phone wage rank header was wrong")
+	var day_before := _fresh()
+	assert_not_null(day_before, "the day-one save did not reopen")
+	var day_screen := _screen()
+	LeagueStatsActions.press(day_screen, "statstab:clubs")
+	LeagueStatsActions.press(day_screen, "statscat:wage_position")
+	var day_view := _view(day_screen)
+	assert_eq(str((day_view["table"] as Dictionary)["empty_note"]),
+		LeagueStatsClubsModel.WAGE_NOTE, "day-one wage vs position lost its note")
+
+
+func test_clubs_continental_uefa_merge_sub_views_and_phone_columns() -> void:
+	var clubs := _clubs(2)
+	var c0: String = clubs[0]
+	var c1: String = clubs[1]
+	season.save.put_meta("uefa", "on")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO uefa_club_coefficient (season_index, club_id, association, "
+		+ "total) VALUES (?, ?, 'ENG', 30);", [season.save.season_index(), c0])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO uefa_club_coefficient (season_index, club_id, association, "
+		+ "total) VALUES (?, ?, 'ENG', 10);", [season.save.season_index(), c1])
+	StatHubStore.shared().invalidate()
+	StatCohortIndex.shared().invalidate()
+	var screen := _screen()
+	var filters: Dictionary = screen.state.stats_filter
+	LeagueStatsActions.press(screen, "statstab:clubs")
+	LeagueStatsActions.press(screen, "statsscope:continent")
+	var region := str((StatCohortReads.eligible_clubs()[c0] as Dictionary)["continent"])
+	(filters["clubs"] as Dictionary)["scope_id"] = region
+	LeagueStatsActions.press(screen, "statscat:continental")
+	var view := _view(screen)
+	assert_eq(str((filters["clubs"] as Dictionary)["sub"]), "uefa_five_year",
+		"continental did not default to UEFA five year")
+	assert_eq(str((view["table"] as Dictionary)["sort_col"]), "five_year",
+		"continental did not sort by the active coefficient")
+	var items := _open(DESKTOP, view)
+	var head := _head_texts(items)
+	for label in ["5-YR", "SEEDING", "ASSOC", "PCT"]:
+		assert_has(head, label, "the UEFA header lost %s" % label)
+	var row := _row(items, EntityLabel.club_door(c0))
+	assert_false(row.is_empty(), "the coefficient leader is missing")
+	var cells: Dictionary = (row["row"] as Dictionary)["cells"]
+	var five: Dictionary = cells["five_year"] as Dictionary
+	assert_true(float(five["value"]) > 0.0, "the five-year coefficient was missing")
+	assert_eq(str(five["text"]), "%.2f" % float(five["value"]),
+		"the five-year coefficient was not formatted to two decimals")
+	assert_true(cells.has("seeding") and cells.has("assoc"),
+		"the merged UEFA row lost a coefficient column")
+	assert_true((cells["pct"] as Dictionary)["text"].begins_with("P"),
+		"the UEFA percentile was missing")
+	var narrow_head := _head_texts(_open(PHONE, view))
+	assert_has(narrow_head, "5-YR", "the UEFA phone header lost its active coefficient")
+	assert_has(narrow_head, "PCT", "the UEFA phone header lost its percentile")
+	assert_false(narrow_head.has("SEEDING"),
+		"the UEFA phone header kept every coefficient")
+	LeagueStatsActions.press(screen, "statssub:uefa_seeding")
+	view = _view(screen)
+	assert_eq(str((view["table"] as Dictionary)["sort_col"]), "seeding",
+		"UEFA seeding did not sort by seeding")
+	assert_has(_head_texts(_open(PHONE, view)), "SEEDING",
+		"the UEFA seeding phone header was wrong")
+	LeagueStatsActions.press(screen, "statssub:conmebol_rank")
+	view = _view(screen)
+	var conmebol_head := _head_texts(_open(DESKTOP, view))
+	assert_has(conmebol_head, "RANK", "CONMEBOL lost its rank column")
+	assert_has(conmebol_head, "COUNTRY", "CONMEBOL lost its country column")
+	assert_false(_head_texts(_open(PHONE, view)).has("COUNTRY"),
+		"the CONMEBOL phone header kept its country column")
+
+
+func test_curated_tabs_keep_state_independent_and_clear_search() -> void:
+	var screen := _screen()
+	var filters: Dictionary = screen.state.stats_filter
+	LeagueStatsActions.press(screen, "statstab:players")
+	LeagueStatsActions.press(screen, "statscat:career")
+	LeagueStatsActions.press(screen, "statsscope:country")
+	_view(screen)
+	var players := filters["players"] as Dictionary
+	LeagueStatsActions.press(screen, "statstab:clubs")
+	var clubs := filters["clubs"] as Dictionary
+	LeagueStatsActions.press(screen, "statscat:streaks")
+	_view(screen)
+	var clubs_scope := str(clubs["scope_id"])
+	LeagueStatsActions.press(screen, "statstab:players")
+	assert_eq(str(players["category"]), "career", "players lost its category")
+	assert_eq(str(players["sub"]), "goals", "players lost its sub-view")
+	assert_eq(str(filters["scope"]), "country", "players lost its scope")
+	assert_eq(int(filters.get("page", 0)), 1, "the players page did not restore")
+	LeagueStatsActions.press(screen, "statstab:clubs")
+	assert_eq(str(clubs["category"]), "streaks", "clubs lost its category")
+	assert_eq(str(clubs["sub"]), "current", "clubs lost its sub-view")
+	assert_eq(str(clubs["scope_id"]), clubs_scope, "clubs lost its scope choice")
+	assert_eq(str(filters["tab"]), "clubs", "the clubs tab did not stay active")
