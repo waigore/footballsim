@@ -366,6 +366,30 @@ func test_giant_killing_news_measures_its_title_and_clears_the_panel_at_density(
 	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
 
 
+func test_a_long_giant_killing_body_wraps_inside_the_stacked_panel() -> void:
+	var vp := Vector2(360.0, 640.0)
+	var line := ("Tier-5 Tamworth visit Tier-3 Wycombe Wanderers at Adams Park — "
+		+ "Wycombe Wanderers sit 2 divisions higher.")
+	for density in [1.0, 2.0]:
+		TestTypographyProbe.sync_view(vp, density)
+		_open(vp, true)
+		screen.view["news"] = {"title": "GIANT-KILLING", "line": line}
+		screen.layout(vp)
+		var rect: Rect2 = screen.screen._geo["news"]
+		var shown: Array = []
+		for raw in screen.screen._news_lines:
+			var label := raw as Label
+			if not label.visible:
+				continue
+			shown.append(label.text)
+			assert_lte(label.position.y + PreMatchGeometry.news_line_box(),
+				rect.end.y - PreMatchGeometry.NEWS_PAD_Y + 0.01,
+				"a wrapped news line crosses the panel bottom at density %s" % density)
+		assert_eq(" ".join(PackedStringArray(shown)), line,
+			"the stacked phone news card dropped body copy at density %s" % density)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
 func test_a_long_quote_wraps_instead_of_running_out() -> void:
 	_open(PHONE, true)
 	screen.view["home_quote"] = {"by": "THE BOSS", "line": LONG_QUOTE}
