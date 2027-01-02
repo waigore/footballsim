@@ -823,11 +823,16 @@ COMPETITIONS = {
 ## The competition above each one: a losing club drops down this chain.
 TIER = {"UCL": "", "UEL": "UCL", "UECL": "UEL"}
 
-## Stub squads are synthetic: initials and plain surnames, drawn from this pool so
-## a stub reads like a team sheet without pretending to a licensed roster.
+## Stub squads are synthetic: full masculine given names and pan-European surnames,
+## drawn from this pool so a stub reads like a team sheet without pretending to a
+## licensed roster. Used only when an association declares no pool of its own.
 STUB_NAMES = {
-    "first": ["A.", "B.", "C.", "D.", "E.", "F.", "G.", "H.", "I.", "J.",
-              "K.", "L.", "M.", "N.", "O.", "P.", "R.", "S.", "T.", "V."],
+    "profile": "western_single",
+    "first": ["Lukas", "Marko", "Tomas", "Andrei", "Nikola", "Pavel", "Stefan",
+              "Marek", "Jan", "Petar", "Milan", "Jonas", "Erik", "Matteo", "Luca",
+              "Ivan", "Rafael", "David", "Filip", "Ondrej", "Mihai", "Bence",
+              "Lauri", "Niko", "Sander", "Rasmus", "Anton", "Dario", "Dragan",
+              "Alex"],
     "last": [
         "Novak", "Horvat", "Kowalski", "Nielsen", "Jansen", "Petrov", "Popescu",
         "Novakovic", "Ivanov", "Svoboda", "Kovac", "Berg", "Lindqvist", "Doyle",
