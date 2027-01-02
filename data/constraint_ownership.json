@@ -495,6 +495,11 @@
       "cited_by": []
     },
     {
+      "id": "C-DEV-12",
+      "owner": "development",
+      "cited_by": []
+    },
+    {
       "id": "C-DUG-01",
       "owner": "dugout",
       "cited_by": []
@@ -2367,6 +2372,11 @@
       "cited_by": []
     },
     {
+      "id": "C-SETUP-19",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
       "id": "C-FRIEND-09",
       "owner": "friendlies",
       "cited_by": []
@@ -2388,6 +2398,11 @@
     },
     {
       "id": "C-UEFA-13",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-14",
       "owner": "uefa-access",
       "cited_by": []
     },

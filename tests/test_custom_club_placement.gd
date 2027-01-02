@@ -291,6 +291,37 @@ func test_eligible_and_prune_follow_the_active_leagues() -> void:
 	assert_eq(str(((pruned["dropped"] as Array)[0] as Dictionary)["slot_id"]), RESERVE)
 
 
+func test_c_setup_08_rejects_a_fast_league_slot() -> void:
+	var fast_save := LeagueSaveBoot.create("Fast Place", TestCustomClubFixture.rules(), 33,
+		["PL", "CH"], "in_progress", ["PL"])
+	assert_not_null(fast_save)
+	LeagueSave.current = fast_save
+	fast_save.ensure_open()
+	assert_eq(fast_save.full_competition_ids(), ["PL"], "only PL stays Full")
+	assert_eq(fast_save.fast_competition_ids(), ["CH"], "CH runs in Fast Sim")
+	var clubs := PLDatabase.rows("SELECT id, competition_id, stub FROM club WHERE stub = 0;")
+	var fast_slot := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'CH' AND stub = 0 ORDER BY id LIMIT 1;")["id"])
+	var customs := [str(club_a["id"])]
+	var placements := [{"slot_id": fast_slot, "custom_club_id": customs[0]}]
+	var problems := CustomClubPlacement.problems(placements, clubs,
+		fast_save.full_competition_ids(), customs, fast_save.fast_competition_ids())
+	assert_eq(problems.size(), 1)
+	_has(problems[0], "is in CHAMPIONSHIP (Fast Sim); custom clubs can only be placed in Full leagues")
+	var eligible := CustomClubPlacement.eligible(fast_save.full_competition_ids())
+	assert_eq(eligible.size(), 20, "eligible must keep only the Full league")
+	for row in eligible:
+		assert_eq(str(row["competition_id"]), "PL")
+	var pruned := CustomClubPlacement.prune(placements, clubs, fast_save.full_competition_ids())
+	assert_eq((pruned["kept"] as Array).size(), 0)
+	var refused := CustomClubRewrite.apply(fast_save, placements)
+	assert_false(bool(refused["ok"]), "a Fast slot must be refused")
+	_has(refused["error"], "custom clubs can only be placed in Full leagues")
+	_has(refused["error"], "(Fast Sim)")
+	TestCustomClubFixture.adopt(save)
+	save.ensure_open()
+
+
 func test_loading_checks_the_custom_club_files() -> void:
 	var opened := _reopen()
 	assert_not_null(opened, TestCustomClubFixture.last_error())

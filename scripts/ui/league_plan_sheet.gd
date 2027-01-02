@@ -72,17 +72,29 @@ static func layout(plan: Array, interest: Dictionary, left: float, right: float,
 			y += head_h + gap
 			row_top = y
 		var played := str(fx.get("status", "")) == "played"
-		var tagged := str(fx.get("storyline_tag", "")) != "" or auto_tag(fx) != ""
-		var extra: float = 8.0 + StoryPill.height_for() if tagged else 0.0
+		var auto := auto_tag(fx)
 		var base_h: float = float(place["h"]) if compact and played \
 			else maxf(row_h, LeagueBlock.height(fx))
+		var tagged := str(fx.get("storyline_tag", "")) != "" or auto != ""
+		var has_sub := tagged or str(fx.get("storyline_cue", "")) != ""
+		var extra := 0.0
+		if has_sub:
+			var sub_y := 0.0
+			if compact and played:
+				sub_y = StoryCue.subline_y(base_h, base_h, true, UiTheme.bold(),
+					LeagueReportCompact.NAME_SIZE)
+			else:
+				var line_h := minf(base_h, LeagueBlock.BASE) if played else base_h
+				sub_y = StoryCue.subline_y(base_h, line_h, played,
+					UiTypography.font(PlanRow.NAME_SIZE), PlanRow.NAME_SIZE)
+			extra = maxf(0.0, sub_y + StoryPill.height_for() + StoryCue.BOTTOM_PAD - base_h)
 		var h: float = base_h + extra
 		if col == 0:
 			row_top = y
 		var cell := Rect2(float(xs[col]), y, w, h)
 		items.append({"id": "fixture:" + str(fx["id"]), "kind": "row", "rect": cell,
 			"fixture": fx, "compact": compact and played, "base_h": base_h,
-			"auto_tag": auto_tag(fx),
+			"auto_tag": auto,
 			"home_ink": LeagueInterestMark.ink(interest, str(fx.get("home_club_id", ""))),
 			"away_ink": LeagueInterestMark.ink(interest, str(fx.get("away_club_id", "")))})
 		tallest = maxf(tallest, h)

@@ -757,7 +757,7 @@ func test_scaled_text_refreshes_wizard_fonts_and_fits_names() -> void:
 	sheet.wizard_layout(Vector2(1600, 900), _wizard_view())
 	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
 	sheet.wizard_layout(Vector2(1600, 900), _wizard_view())
-	var dense: int = ChromeDensity.read_size(LeagueWizardNationsMetrics.HEAD_SIZE)
+	var dense: int = UiTypography.resolve(LeagueWizardNationsMetrics.HEAD_SIZE)
 	var nation := sheet.wizard_board.controls("nation")[0] as NationLabel
 	assert_true(nation != null, "a nation name is not a NationLabel")
 	assert_eq((nation.get_node("Text") as Label).get_theme_font_size("font_size"), dense,
@@ -4347,3 +4347,43 @@ func test_the_board_sheets_flow_on_the_responsive_grid() -> void:
 				"a vacancy row lost its right inset %s" % tag)
 			if touch:
 				assert_gte(br.size.y, 44.0, "a touch vacancy button is under 44 %s" % tag)
+
+
+func test_the_detail_badge_and_note_rows_grow_with_the_scaled_caption_role() -> void:
+	var nation := {"country": "England", "name": "ENGLAND",
+		"labels": ["FAST", "FULL"], "ids": ["", "full"], "chosen": 0,
+		"badge": "FULL", "kind": "full", "locked": false, "lock_reason": "LOCKED",
+		"has_pending": true, "next_season_label": "", "pending_note": "PENDING"}
+	var view := {"touch": false, "pending_count": 1, "pending_summary": "",
+		"error": "", "floor_open": "",
+		"regions": [{"id": "europe", "label": "Europe", "expanded": true,
+			"nations": [nation]}]}
+	for density in [1.0, 2.0, 2.5]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		var sheet := LeagueDetailSheet.new()
+		var host := Control.new()
+		Engine.get_main_loop().root.add_child(host)
+		host.add_child(sheet.board)
+		var items: Array = sheet.layout(Vector2(1280, 720), view)
+		var chip := Rect2()
+		var panel := Rect2()
+		var note_h := 0.0
+		for raw in items:
+			var item: Dictionary = raw
+			if str(item.get("kind", "")) == "panel":
+				panel = item["rect"]
+			if str(item.get("kind", "")) == "chip" and str(item.get("label", "")) == "FULL":
+				chip = item["rect"]
+			if str(item.get("kind", "")) == "note" and str(item.get("label", "")) == "LOCKED":
+				note_h = (item["rect"] as Rect2).size.y
+		host.queue_free()
+		assert_gt(chip.size.y, 0.0, "the detail badge was missing at density %s" % density)
+		var box: float = ChromeRhythm.box_h(UiTypography.font(LeagueDetailBoard.CHIP_SIZE),
+			LeagueDetailBoard.CHIP_SIZE)
+		assert_gte(chip.size.y, box + ChromeRhythm.ROW_PAD - 0.01,
+			"the detail badge crushed its caption at density %s" % density)
+		assert_true(panel.encloses(chip),
+			"the detail badge left its card at density %s" % density)
+		assert_gte(note_h, box - 0.01,
+			"the detail lock note crushed its caption at density %s" % density)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)

@@ -17,6 +17,12 @@ sig Active in Association {}
 sig Club { assoc: lone Association }
 sig Authored in Club {}
 
+sig Shipped in Association {}
+
+sig Archive in Club {}
+
+sig FastOnly in Club {}
+
 abstract sig Comp {}
 one sig Elite, Two extends Comp {}
 
@@ -93,6 +99,14 @@ fact afc07 {
     not (p1.pclub = p2.pclub and p1.pcomp = p2.pcomp and p1.tag = p2.tag)
 }
 
+// C-AFC-06: a world save enters archive clubs for a shipped association.
+fact afc06_world {
+  all e: Entry | e.club.assoc in Shipped implies e.club in Archive
+}
+
+// C-AFC-07: a fast-only club with no finance row is never paid a prize.
+fact afc07_fast_only { all p: Payout | p.pclub not in FastOnly }
+
 // C-AFC-01
 assert C_AFC_01 { all z: Zone | seated[Elite, LS, z] = 2 and seated[Elite, PS, z] = 2 }
 
@@ -124,6 +138,14 @@ assert C_AFC_07 {
     not (p1.pclub = p2.pclub and p1.pcomp = p2.pcomp and p1.tag = p2.tag)
 }
 
+// C-AFC-06
+assert C_AFC_06_world {
+  all e: Entry | e.club.assoc in Shipped implies e.club in Archive
+}
+
+// C-AFC-07
+assert C_AFC_07_fast_only { all p: Payout | p.pclub not in FastOnly }
+
 check C_AFC_01 for 12 Club, 12 Entry, 4 Association, 3 Drop, 3 Fixture, 3 Payout, 5 Int
 check C_AFC_02 for 12 Club, 12 Entry, 4 Association, 3 Drop, 3 Fixture, 3 Payout, 5 Int
 check C_AFC_03 for 12 Club, 12 Entry, 4 Association, 3 Drop, 3 Fixture, 3 Payout, 5 Int
@@ -131,5 +153,7 @@ check C_AFC_04 for 12 Club, 12 Entry, 4 Association, 3 Drop, 3 Fixture, 3 Payout
 check C_AFC_05 for 12 Club, 12 Entry, 4 Association, 3 Drop, 3 Fixture, 3 Payout, 5 Int
 check C_AFC_06 for 12 Club, 12 Entry, 4 Association, 3 Drop, 3 Fixture, 3 Payout, 5 Int
 check C_AFC_07 for 12 Club, 12 Entry, 4 Association, 3 Drop, 3 Fixture, 3 Payout, 5 Int
+check C_AFC_06_world for 12 Club, 12 Entry, 4 Association, 3 Drop, 3 Fixture, 3 Payout, 5 Int
+check C_AFC_07_fast_only for 12 Club, 12 Entry, 4 Association, 3 Drop, 3 Fixture, 3 Payout, 5 Int
 
 run sanity { some Drop and some Payout } for 12 Club, 12 Entry, 4 Association, 3 Drop, 3 Fixture, 3 Payout, 5 Int

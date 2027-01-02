@@ -745,6 +745,32 @@ func test_the_picker_bar_and_follow_tip_follow_the_open_save() -> void:
 		"the narrow touch tip lost its short wording")
 
 
+func test_the_picker_door_hints_stay_inside_their_buttons() -> void:
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		_open_picker(Vector2(1280, 720), false, PICKER_SAVE)
+		for id in ["confirm", "random"]:
+			var door: PickerDoor = sheet.view._chrome[id]
+			assert_true(door._hint.visible,
+				"the %s door lost its key hint at density %s" % [id, density])
+			var label_bottom: float = door._label.position.y + door._label.size.y
+			var hint_bottom: float = door._hint.position.y + door._hint.size.y
+			assert_gte(door._label.position.y, 0.0,
+				"the %s label clipped the top at density %s" % [id, density])
+			assert_gte(door._hint.position.y - label_bottom - ChromeRhythm.ROW_PAD + 0.01,
+				0.0, "the %s hint crowded its label at density %s" % [id, density])
+			assert_lte(hint_bottom, door.size.y + 0.01,
+				"the %s hint left its button at density %s" % [id, density])
+			assert_gte(door.size.y - hint_bottom, 1.0 - 0.01,
+				"the %s hint sat flush on the bottom edge at density %s" % [id, density])
+			var step: int = door._label.get_theme_font_size("font_size") \
+				- door._hint.get_theme_font_size("font_size")
+			assert_gte(step, UiTypography.MIN_STEP,
+				"the %s label and hint lost their %d-unit step at density %s"
+				% [id, UiTypography.MIN_STEP, density])
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
 func test_the_picker_short_screens_put_one_row_above_the_bar() -> void:
 	for row in [[Vector2(844, 390), 252.0, 242.0], [Vector2(800, 360), 222.0, 214.0]]:
 		var vp: Vector2 = row[0]
@@ -921,15 +947,27 @@ func test_the_picker_card_leads_with_the_full_club_name_and_falls_back() -> void
 		var text_w: float = name_font.get_string_size(card._name.text,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, heading_px).x
 		var total: float = flag.size.x + 8.0 + text_w
-		assert_almost_eq(flag.position.x + total * 0.5, card.size.x * 0.5, 0.01,
+		var lane_centre: float = PickerCard.INNER_LEFT + (card.size.x
+			- PickerCard.INNER_LEFT - PickerCard.INNER_RIGHT) * 0.5
+		assert_almost_eq(flag.position.x + total * 0.5, lane_centre, 0.01,
 			"the card flag and heading left the card centre")
+		var text_left: float = card._name.position.x \
+			+ (card._name.size.x - text_w) * 0.5
+		assert_almost_eq(text_left, flag.position.x + flag.size.x + 8.0, 0.01,
+			"the card heading flag overlapped the full club name")
+		assert_eq(card._name.vertical_alignment, VERTICAL_ALIGNMENT_TOP,
+			"the card heading centred its text box away from the cap line")
 	card.size = Vector2(120.0, 250.0)
 	card.show_team(team, 0, false, "ENG-MUN1")
 	assert_eq(card._name.text, "MUN",
 		"the narrow card did not promote the 3-letter code to the heading")
 	assert_false(card._abbr.visible, "the narrow card printed the 3-letter code twice")
 	assert_true(card._view.visible, "the narrow card lost its VIEW CLUB cue")
-	assert_lte(card._name.position.x, 15.0, "the narrow heading left the card lane")
+	assert_gte(card._name.position.x, PickerCard.INNER_LEFT - 0.01,
+		"the narrow heading left the card lane")
+	assert_lte(card._name.position.x + card._name.size.x,
+		card.size.x - PickerCard.INNER_RIGHT + 0.01,
+		"the narrow heading ran past the card lane")
 	card.queue_free()
 
 

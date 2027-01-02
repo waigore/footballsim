@@ -15,7 +15,39 @@ static func access(ctx: Dictionary) -> Array:
 			found.append(_breach(ConmebolAccessConstraints.ID_PLACES,
 				"%s holds %d Libertadores places, the statute names %d%s"
 				% [iso, bound, expected, " (+1 title holder)" if bonus else ""]))
+	found.append_array(fallback_breaches(ctx, ConmebolAccessConstraints.ID_PLACES))
 	return found
+
+
+static func fallback_breaches(ctx: Dictionary, id: String) -> Array:
+	var found: Array = []
+	if not bool(ctx.get("world", _live_world())):
+		return found
+	var carried: Dictionary = ctx["carried"] if ctx.has("carried") else _live_carried()
+	var shipped: Array = ctx["shipped"] if ctx.has("shipped") \
+		else LeagueConmebolEntries.PLAYABLE
+	for raw_iso in shipped:
+		var iso := str(raw_iso)
+		var count := int(carried.get(iso, 0))
+		if count > 0:
+			found.append(_breach(id,
+				"%s carried %d CARRIED OVER clubs in a world save" % [iso, count]))
+	return found
+
+
+static func _live_world() -> bool:
+	var save := LeagueSave.current
+	return save != null and save.is_world()
+
+
+static func _live_carried() -> Dictionary:
+	var save := LeagueSave.current
+	if save == null or not save.is_world():
+		return {}
+	var stored := str(save.meta.get(LeagueConmebolEntries.META, ""))
+	if stored == "":
+		return {}
+	return LeagueConmebolEntries.carried(save, int(stored) - 1)
 
 
 static func _recopa_holders() -> Dictionary:

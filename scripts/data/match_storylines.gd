@@ -277,6 +277,8 @@ static func _wrap(fixture: Dictionary, story_signal: Dictionary, phase: String) 
 		"facts": story_signal.get("facts", {}),
 	}
 	entry["hook"] = MatchStoryCopy.hook(entry)
+	entry["row_cue"] = MatchStoryCopy.row_cue(entry, false)
+	entry["row_cue_compact"] = MatchStoryCopy.row_cue(entry, true)
 	return entry
 
 

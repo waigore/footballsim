@@ -135,6 +135,57 @@
    ],
    "scope": "entrants",
    "sql": []
+  },
+  {
+   "name": "shipped_association_authored_fallback",
+   "expected": [
+    "C-AFC-06"
+   ],
+   "scope": "regeneration",
+   "sql": [],
+   "alloy": {
+    "broken": "shipped_authored_fallback"
+   },
+   "overrides": {
+    "world": true,
+    "shipped": {
+     "JPN": []
+    }
+   }
+  },
+  {
+   "name": "unshipped_association_authored_leak",
+   "expected": [
+    "C-AFC-06"
+   ],
+   "scope": "regeneration",
+   "sql": [],
+   "overrides": {
+    "world": true,
+    "shipped": {},
+    "authored": {}
+   }
+  },
+  {
+   "name": "fast_only_club_paid_prize",
+   "expected": [
+    "C-AFC-07"
+   ],
+   "scope": "prizes",
+   "sql": [
+    {
+     "sql": "UPDATE save_competition SET detail = 'fast' WHERE competition_id = 'J1L';"
+    },
+    {
+     "sql": "DELETE FROM club_finance WHERE club_id = (SELECT id FROM club WHERE competition_id = 'J1L' ORDER BY id LIMIT 1);"
+    },
+    {
+     "sql": "INSERT INTO club_ledger (season_index, date, club_id, kind, amount, counterparty) VALUES (0, '2027-01-01', (SELECT id FROM club WHERE competition_id = 'J1L' ORDER BY id LIMIT 1), 'prize', 250000, 'ACLE:LS');"
+    }
+   ],
+   "alloy": {
+    "broken": "fast_only_prize"
+   }
   }
  ]
 }

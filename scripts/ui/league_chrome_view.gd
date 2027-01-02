@@ -55,7 +55,13 @@ func text(baseline: Vector2, s: String, size: int, colour: Color, font: Font) ->
 	_l += 1
 	node.text = s
 	node.add_theme_font_override("font", font if font != null else UiTheme.medium())
-	node.add_theme_font_size_override("font_size", UiTypography.resolve(size))
+	var px := UiTypography.resolve(size)
+	node.add_theme_font_size_override("font_size", px)
+	var role := UiTypography.role_at(px)
+	if role == &"":
+		node.remove_meta(&"typography_role")
+	else:
+		node.set_meta(&"typography_role", role)
 	node.add_theme_color_override("font_color", colour)
 	WikiText.place(node, baseline)
 	node.visible = true

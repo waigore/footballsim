@@ -9,7 +9,10 @@ in every Godot process.
 Pure/stateless suites (zero transitive dependency on DB, save, or UI scenes)
 are packed into multi-suite manifests and run together inside one Godot process
 at `--parallel-pure` concurrency. Stateful/DB/UI suites run isolated (1 suite
-per Godot process) at `--parallel-db` concurrency to avoid SQLite thrashing.
+per Godot process) at `--parallel-db` concurrency by default. With
+`--stateful-batch-size N` (N > 1) they are instead packed sequentially into
+balanced multi-suite manifests, so full-coverage instrumentation boot is paid
+once per batch instead of once per suite; Tier 2 uses this.
 
 Usage:
     python tools/ci/run_batched_tests.py --base origin/main --coverage-mode diff \
@@ -281,21 +284,74 @@ def is_stateful_suite(suite_rel: str, forward_graph: dict[str, set[str]]) -> boo
     return False
 
 
+def load_suite_durations(path: Path) -> tuple[dict[str, float], float]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        raw = data.get("suites", {})
+        if not isinstance(raw, dict):
+            return {}, 30.0
+        durations = {str(k): float(v) for k, v in raw.items()}
+        fallback = float(data.get("fallback_seconds", 30.0))
+        return durations, fallback
+    except (OSError, ValueError, TypeError, AttributeError):
+        return {}, 30.0
+
+
+def _duration_for(suite: str, durations: dict[str, float], fallback: float) -> float:
+    return durations.get(suite.removeprefix("res://"), fallback)
+
+
+def _pack_stateful_batches(
+    stateful: list[str],
+    size: int,
+    durations: dict[str, float],
+    fallback: float,
+) -> list[list[str]]:
+    if not stateful:
+        return []
+    batch_count = (len(stateful) + size - 1) // size
+    if batch_count <= 1:
+        return [sorted(stateful)]
+    batches: list[list[str]] = [[] for _ in range(batch_count)]
+    loads = [0.0] * batch_count
+    ordered = sorted(
+        stateful, key=lambda s: (-_duration_for(s, durations, fallback), s)
+    )
+    for suite in ordered:
+        candidates = [i for i in range(batch_count) if len(batches[i]) < size]
+        index = min(candidates, key=lambda i: (loads[i], i))
+        batches[index].append(suite)
+        loads[index] += _duration_for(suite, durations, fallback)
+    return [sorted(batch) for batch in batches]
+
+
 def partition_suites(
     suites: list[str],
     forward_graph: dict[str, set[str]],
     batch_size: int = 16,
+    stateful_batch_size: int = 1,
+    durations: dict[str, float] | None = None,
+    fallback: float = 30.0,
 ) -> tuple[list[list[str]], list[list[str]]]:
     pure: list[str] = []
     stateful: list[str] = []
-    for s in sorted(dict.fromkeys(s.replace("\\", "/").removeprefix("res://") for s in suites)):
+    normalized = sorted(
+        dict.fromkeys(s.replace("\\", "/").removeprefix("res://") for s in suites)
+    )
+    for s in normalized:
         if is_stateful_suite(s, forward_graph):
             stateful.append(s)
         else:
             pure.append(s)
     size = max(1, batch_size)
+    stateful_size = max(1, stateful_batch_size)
     pure_batches = [pure[i : i + size] for i in range(0, len(pure), size)]
-    stateful_batches = [[s] for s in stateful]
+    if stateful_size <= 1:
+        stateful_batches = [[s] for s in stateful]
+    else:
+        stateful_batches = _pack_stateful_batches(
+            stateful, stateful_size, durations or {}, fallback
+        )
     return pure_batches, stateful_batches
 
 
@@ -391,6 +447,16 @@ def _write_status(path: Path | None, payload: dict[str, Any]) -> None:
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
+BATCH_RESET_SUITE = {
+    "name": "batch_reset",
+    "path": "res://tools/ci/batch_reset.gd",
+    "tests": [],
+    "tags": [],
+    "integration": None,
+    "runtime": "native",
+}
+
+
 def _run_batch(
     batch_index: int,
     native_suites: list[Any],
@@ -405,6 +471,7 @@ def _run_batch(
     abort_event: threading.Event,
     registry: set[subprocess.Popen[str]],
     reg_lock: threading.Lock,
+    reset_between: bool = False,
 ) -> dict[str, Any]:
     suite_rels = [s.path.removeprefix("res://") for s in native_suites]
     if abort_event.is_set() or time.monotonic() >= deadline:
@@ -431,11 +498,16 @@ def _run_batch(
             "output_path": str(cov_shard),
         }
 
+    manifest_suites: list[dict[str, Any]] = []
+    for index, suite in enumerate(native_suites):
+        if reset_between and index > 0:
+            manifest_suites.append(dict(BATCH_RESET_SUITE))
+        manifest_suites.append(suite.model_dump(mode="json"))
     manifest = {
         "protocol_version": 4,
         "project_root": str(project_root),
         "runtime": "native",
-        "suites": [s.model_dump(mode="json") for s in native_suites],
+        "suites": manifest_suites,
         "coverage": cov_cfg,
     }
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
@@ -629,13 +701,25 @@ def run_suites(args: argparse.Namespace) -> int:
         print(f"Warning: {len(missing)} suite(s) skipped by discovery: {missing[:5]}", file=sys.stderr)
 
     graph = dep_graph.build_graph()
+    durations, fallback = (
+        load_suite_durations(project_root / "tools" / "ci" / "suite_durations.json")
+        if args.stateful_batch_size > 1
+        else ({}, 30.0)
+    )
     pure_batches, stateful_batches = partition_suites(
-        list(by_rel.keys()), graph["forward"], batch_size=args.batch_size
+        list(by_rel.keys()),
+        graph["forward"],
+        batch_size=args.batch_size,
+        stateful_batch_size=args.stateful_batch_size,
+        durations=durations,
+        fallback=fallback,
     )
     print(
         f"[batched] pure_batches={len(pure_batches)} "
         f"({sum(len(b) for b in pure_batches)} suites, batch_size={args.batch_size}) "
-        f"stateful_isolated={len(stateful_batches)} "
+        f"stateful_batches={len(stateful_batches)} "
+        f"({sum(len(b) for b in stateful_batches)} suites, "
+        f"batch_size={args.stateful_batch_size}) "
         f"parallel_pure={args.parallel_pure} parallel_db={args.parallel_db}"
     )
 
@@ -654,7 +738,13 @@ def run_suites(args: argparse.Namespace) -> int:
     any_timeout = False
     t_start = time.monotonic()
 
-    def _run_pool(batches: list[list[str]], workers: int, idx_offset: int) -> None:
+    def _run_pool(
+        batches: list[list[str]],
+        workers: int,
+        idx_offset: int,
+        scale_timeout: bool = False,
+        reset_between: bool = False,
+    ) -> None:
         nonlocal any_fail, any_timeout
         if not batches:
             return
@@ -663,6 +753,9 @@ def run_suites(args: argparse.Namespace) -> int:
             for offset, rel_batch in enumerate(batches):
                 bidx = idx_offset + offset
                 ns = [by_rel[r] for r in rel_batch]
+                batch_timeout = float(args.timeout) * (
+                    max(1, len(rel_batch)) if scale_timeout else 1
+                )
                 fut = pool.submit(
                     _run_batch,
                     bidx,
@@ -671,13 +764,14 @@ def run_suites(args: argparse.Namespace) -> int:
                     work_dir,
                     godot_binary,
                     plan_path,
-                    float(args.timeout),
+                    batch_timeout,
                     offset % max(1, workers),
                     run_id,
                     deadline,
                     abort_event,
                     registry,
                     reg_lock,
+                    reset_between=reset_between,
                 )
                 futs[fut] = rel_batch
             for fut in as_completed(futs):
@@ -712,7 +806,13 @@ def run_suites(args: argparse.Namespace) -> int:
     try:
         _run_pool(pure_batches, args.parallel_pure, 0)
         if not any_timeout:
-            _run_pool(stateful_batches, args.parallel_db, len(pure_batches))
+            _run_pool(
+                stateful_batches,
+                args.parallel_db,
+                len(pure_batches),
+                scale_timeout=True,
+                reset_between=args.stateful_batch_size > 1,
+            )
         else:
             for b in stateful_batches:
                 unstarted_suites.extend(b)
@@ -782,11 +882,43 @@ def self_test() -> int:
         "tests/test_db.gd": {"scripts/data/pl_db.gd"},
         "tests/test_ui.gd": {"ui/panel.tscn"},
     }
-    pure_b, state_b = partition_suites(list(fwd), fwd, batch_size=2)
+    pure_b, state_b = partition_suites(
+        list(fwd), fwd, batch_size=2, stateful_batch_size=2
+    )
     if pure_b != [["tests/test_pure_a.gd", "tests/test_pure_b.gd"]]:
         problems.append(f"pure batching wrong: {pure_b}")
-    if state_b != [["tests/test_db.gd"], ["tests/test_ui.gd"]]:
-        problems.append(f"stateful isolation wrong: {state_b}")
+    if state_b != [["tests/test_db.gd", "tests/test_ui.gd"]]:
+        problems.append(f"stateful batching wrong: {state_b}")
+    pure_iso, state_iso = partition_suites(list(fwd), fwd, batch_size=2)
+    if state_iso != [["tests/test_db.gd"], ["tests/test_ui.gd"]]:
+        problems.append(f"stateful isolation default wrong: {state_iso}")
+    if pure_iso != [["tests/test_pure_a.gd", "tests/test_pure_b.gd"]]:
+        problems.append(f"pure isolation default wrong: {pure_iso}")
+    fwd_many = dict(fwd)
+    for index in range(5):
+        fwd_many[f"tests/test_stateful_{index}.gd"] = {"scripts/data/pl_db.gd"}
+    _pure, state_many = partition_suites(
+        list(fwd_many), fwd_many, batch_size=2, stateful_batch_size=2
+    )
+    if sorted(len(batch) for batch in state_many) != [1, 2, 2, 2]:
+        problems.append(f"stateful batch chunking wrong: {state_many}")
+    balanced = {"tests/test_db.gd": 100.0, "tests/test_ui.gd": 10.0,
+                "tests/test_stateful_0.gd": 50.0}
+    _pure, state_balanced = partition_suites(
+        list(fwd_many),
+        fwd_many,
+        batch_size=2,
+        stateful_batch_size=2,
+        durations=balanced,
+        fallback=1.0,
+    )
+    if sorted(len(batch) for batch in state_balanced) != [1, 2, 2, 2]:
+        problems.append(f"stateful balanced sizing wrong: {state_balanced}")
+    if any(
+        "tests/test_db.gd" in batch and "tests/test_stateful_0.gd" in batch
+        for batch in state_balanced
+    ):
+        problems.append(f"stateful duration balancing wrong: {state_balanced}")
 
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -839,6 +971,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--parallel-pure", type=int, default=4)
     parser.add_argument("--parallel-db", type=int, default=2)
     parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument("--stateful-batch-size", type=int, default=1)
     parser.add_argument("--timeout", type=float, default=300.0)
     parser.add_argument("--test-timeout", type=float, default=30.0)
     parser.add_argument("--watchdog-seconds", type=float, default=390.0)

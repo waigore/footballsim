@@ -29,18 +29,21 @@ static func _fact(row: SheetRow, rect: Rect2, item: Dictionary) -> void:
 		style = {"body": false, "left_size": &"caption", "left_bold": true,
 			"left_ink": UiTheme.color(&"gold"), "sub_left": value,
 			"sub_left_ink": UiTheme.color(&"text"), "sub_size": &"meta", "sub_bold": true,
-			"sub_wrap": true}
+			"sub_wrap": true, "left_inset": ChromeRhythm.INSET_X,
+			"right_inset": ChromeRhythm.INSET_X}
 		row.show_row(rect, label, "", style)
 		return
 	style = {"body": false, "left_size": &"caption", "left_bold": true,
 		"left_ink": UiTheme.color(&"gold"), "right_size": &"meta", "right_bold": true,
-		"right_ink": UiTheme.color(&"text")}
+		"right_ink": UiTheme.color(&"text"), "left_inset": ChromeRhythm.INSET_X,
+		"right_inset": ChromeRhythm.INSET_X}
 	row.show_row(rect, label, value, style)
 
 
 static func _stage(row: SheetRow, rect: Rect2, item: Dictionary) -> void:
 	var current := bool(item.get("current", false))
 	var style := {"body": false, "left_size": &"label", "left_bold": false,
-		"left_ink": UiTheme.color(&"text"), "pickable": current, "selected": true}
+		"left_ink": UiTheme.color(&"text"), "pickable": current, "selected": true,
+		"left_inset": ChromeRhythm.INSET_X, "right_inset": ChromeRhythm.INSET_X}
 	var left := "%s  %s" % [str(item.get("date_label", "")), str(item.get("text", ""))]
 	row.show_row(rect, left, "", style)

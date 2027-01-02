@@ -91,10 +91,12 @@ static func audit(screen: String, root: Control) -> Array:
 	return out
 
 
-static func audit_rects(screen: String, named: Dictionary, vp: Vector2) -> Array:
+static func audit_rects(screen: String, named: Dictionary, vp: Vector2,
+		children: Dictionary = {}) -> Array:
 	var out: Array = []
 	var view := Rect2(Vector2.ZERO, vp)
-	for key in named.keys():
+	var keys: Array = named.keys()
+	for key in keys:
 		var r: Rect2 = named[key]
 		if r.size.x <= 0.5 or r.size.y <= 0.5:
 			out.append(UiRobotAudit.make_finding(screen, "clipped_control", str(key),
@@ -103,6 +105,23 @@ static func audit_rects(screen: String, named: Dictionary, vp: Vector2) -> Array
 		if not view.grow(EPS).encloses(r):
 			out.append(UiRobotAudit.make_finding(screen, "clipped_control", str(key),
 				"rect %s leaves viewport %s" % [str(r), str(view)]))
+	for i in range(keys.size()):
+		var ka := str(keys[i])
+		var ra: Rect2 = named[keys[i]]
+		if ra.size.x <= 0.5 or ra.size.y <= 0.5:
+			continue
+		for j in range(i + 1, keys.size()):
+			var kb := str(keys[j])
+			var rb: Rect2 = named[keys[j]]
+			if rb.size.x <= 0.5 or rb.size.y <= 0.5:
+				continue
+			if str(children.get(ka, "")) == kb or str(children.get(kb, "")) == ka:
+				continue
+			var inter := ra.intersection(rb)
+			if inter.size.x <= BOX_TOL or inter.size.y <= BOX_TOL:
+				continue
+			out.append(UiRobotAudit.make_finding(screen, "overlapping_plates",
+				"%s+%s" % [ka, kb], "rects overlap by %s" % str(inter.size)))
 	return out
 
 

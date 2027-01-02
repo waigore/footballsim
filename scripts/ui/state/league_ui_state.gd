@@ -16,23 +16,7 @@ var wizard := {"name": "", "calendar_mode": "generated",
 	"error": ""}
 var europe := {"comp": "", "tab": "", "round": ""}
 var europe_draw := {"competition": "", "round": "", "revealed": 0, "done": false, "t": 0.0}
-var stats_filter := {
-	"league": "", "month": "", "team": "", "stat": "goals",
-	"tab": "overview", "page": 1, "explore_kind": "clubs",
-	"club_family": "coefficients", "club_metric": "club.uefa_five_year",
-	"player_family": "overall", "player_metric": "player.overall",
-	"scope": "league", "scope_id": "", "position": "", "query": "",
-	"sort_desc": true, "focus": {}, "focus_scroll": false,
-	"overview": {"scope": "league", "scope_id": "", "page": 0},
-	"clubs": {"family": "coefficients", "metric": "club.uefa_five_year",
-		"scope": "league", "scope_id": "", "position": "", "sort_desc": true, "page": 0},
-	"players": {"family": "overall", "metric": "player.overall",
-		"scope": "league", "scope_id": "", "position": "", "sort_desc": true, "page": 0},
-	"explorer": {"scope": "", "scope_id": "", "position": "", "sort_desc": true,
-		"page": 0, "explore_kind": "clubs",
-		"club_family": "coefficients", "club_metric": "club.uefa_five_year",
-		"player_family": "overall", "player_metric": "player.overall"},
-}
+var stats_filter := {}
 var stats_return := {}
 var report_filter := {"league": "", "interest": false}
 var hub_filter := {"league": "", "interest": false}
@@ -72,6 +56,10 @@ var war_rationale := ""
 var loan_pick := ""
 var market_notice := ""
 var market_notice_day := ""
+
+
+func _init() -> void:
+	stats_filter = default_stats_filter()
 
 
 func clear_market() -> void:
@@ -135,6 +123,25 @@ func set_filter(scope: String, key: String, value: Variant) -> void:
 	else:
 		return
 	mark(scope)
+
+
+static func default_stats_filter() -> Dictionary:
+	var tabs := {}
+	for tab in STATS_SUB_TABS:
+		tabs[tab] = stats_tab_default(tab)
+	return {
+		"league": "", "month": "", "team": "", "stat": "goals",
+		"tab": "overview", "page": 1, "explore_kind": "clubs",
+		"club_family": str((tabs["clubs"] as Dictionary)["family"]),
+		"club_metric": str((tabs["clubs"] as Dictionary)["metric"]),
+		"player_family": str((tabs["players"] as Dictionary)["family"]),
+		"player_metric": str((tabs["players"] as Dictionary)["metric"]),
+		"scope": str((tabs["overview"] as Dictionary)["scope"]),
+		"scope_id": str((tabs["overview"] as Dictionary)["scope_id"]),
+		"position": "", "query": "", "sort_desc": true, "focus": {}, "focus_scroll": false,
+		"overview": tabs["overview"], "clubs": tabs["clubs"],
+		"players": tabs["players"], "explorer": tabs["explorer"],
+	}
 
 
 static func stats_tab_default(tab: String) -> Dictionary:

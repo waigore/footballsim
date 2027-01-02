@@ -537,12 +537,12 @@ func test_the_rollover_commit_scans_development() -> void:
 	assert_eq(str(report.get("scope", "")), "world", "the scan did not run the world scope")
 
 
-func test_the_registry_reads_eleven_predicates() -> void:
+func test_the_registry_reads_twelve_predicates() -> void:
 	var counts := DevelopmentConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 11, "the registry should hold eleven predicates")
-	assert_eq(int(counts["checked"]), 11, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 12, "the registry should hold twelve predicates")
+	assert_eq(int(counts["checked"]), 12, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(DevelopmentConstraints.checked_ids().size(), 11,
+	assert_eq(DevelopmentConstraints.checked_ids().size(), 12,
 		"every tiered predicate needs a check")
 
 
@@ -569,6 +569,19 @@ func test_dev_the_corpus_matches_the_registry() -> void:
 			controls += 1
 	assert_true(problems.is_empty(), str(problems))
 	assert_eq(controls, 1, "the corpus needs exactly one must-miss control")
+
+
+func test_the_fast_dev_plants_trip_the_fast_dev_predicate() -> void:
+	for spec in TestPlants.all(DEV_PLANT_PATH):
+		if TestPlants.scope(spec) != "fast_dev":
+			continue
+		var failed := _dev_ids({"breaches": DevelopmentFastScopes.fast(TestPlants.overrides(spec))})
+		for raw_id in TestPlants.expected(spec):
+			assert_true(failed.has(str(raw_id)),
+				"plant %s did not trip %s" % [
+					str((spec as Dictionary).get("name", "")), str(raw_id)])
+	assert_true(DevelopmentFastScopes.fast({}).is_empty(),
+		"the clean fast development cases stopped passing")
 
 
 func test_the_bounds_plant_trips_the_sub_stat_predicate() -> void:
@@ -600,6 +613,8 @@ func test_the_scope_owners_dispatch_the_planted_checks() -> void:
 		"a promotion scope without a player reported a breach")
 	assert_true(DevelopmentProjectionScopes.projection({}).is_empty(),
 		"a clean projection scope reported a breach")
+	assert_true(DevelopmentFastScopes.fast({}).is_empty(),
+		"a clean fast development scope reported a breach")
 	_dev_apply("sub_above_ceiling")
 	var bounds := DevelopmentTickScopes.bounds("")
 	assert_true(_dev_ids({"breaches": bounds}).has("C-DEV-02"),

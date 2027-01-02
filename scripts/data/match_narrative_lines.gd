@@ -18,6 +18,10 @@ static func news_tag(ctx: Dictionary) -> String:
 	if bool(ctx.get("friendly", false)):
 		return ""
 	if bool(ctx.get("knockout", false)):
+		var gk_raw: Variant = ctx.get("giant_killing", {})
+		var gk: Dictionary = gk_raw if gk_raw is Dictionary else {}
+		if not _is_final(ctx) and not _semi_final(ctx) and not gk.is_empty():
+			return "GIANT-KILLING"
 		return "KNOCKOUT"
 	if bool(ctx.get("derby", false)):
 		return "DERBY"
@@ -34,10 +38,28 @@ static func news_tag(ctx: Dictionary) -> String:
 	return ""
 
 
+static func _is_final(ctx: Dictionary) -> bool:
+	if bool(ctx.get("final", false)):
+		return true
+	var stage := str(ctx.get("stage", "")).to_upper()
+	return stage in ["F", "FINAL"]
+
+
+static func _semi_final(ctx: Dictionary) -> bool:
+	var stage := str(ctx.get("stage", "")).to_upper()
+	if stage == "SF" or stage.begins_with("SEMI"):
+		return true
+	if stage == "":
+		return false
+	var rule := CompetitionRules.round_rule(str(ctx.get("competition_id", "")), stage)
+	var name := str(rule.get("name", "")).to_lower()
+	return name.begins_with("semi-final") or name.begins_with("semi final")
+
+
 static func news_detail(ctx: Dictionary) -> String:
 	var tag := str(ctx.get("news_tag", ""))
 	match tag:
-		"KNOCKOUT":
+		"KNOCKOUT", "GIANT-KILLING":
 			var agg: Dictionary = ctx.get("aggregate", {})
 			if agg.is_empty() or not bool(agg.get("has_aggregate", false)):
 				return ""
@@ -85,7 +107,7 @@ static func subplots(ctx: Dictionary) -> Array:
 	var tag := str(ctx.get("news_tag", ""))
 	var used := {}
 	var cats := {}
-	if tag != "KNOCKOUT":
+	if tag != "KNOCKOUT" and tag != "GIANT-KILLING":
 		var agg: Dictionary = ctx.get("aggregate", {})
 		if not agg.is_empty() and bool(agg.get("has_aggregate", false)):
 			var fact := _aggregate_fact(agg)

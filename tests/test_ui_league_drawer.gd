@@ -122,6 +122,17 @@ func test_a_desktop_tab_is_a_header_nav_pill() -> void:
 				"the desktop nav pill left the light panel fill at %s" % vp)
 
 
+func test_the_desktop_tab_label_follows_the_density_floor() -> void:
+	TestTypographyProbe.sync(2.0)
+	_closed(DESKTOP)
+	assert_eq(view._tab_label.get_theme_font_size(&"font_size"), UiTypography.size(&"label"),
+		"the desktop NAV label did not follow the density floor")
+	assert_eq(str(view._tab_label.get_meta(&"typography_role", "")), "label",
+		"the desktop NAV label lost its label role at the density floor")
+	TestTypographyProbe.sync(1.0)
+	_closed(DESKTOP)
+
+
 func test_the_open_drawer_settles_over_its_rect() -> void:
 	for vp in VIEWPORTS:
 		_open(vp)

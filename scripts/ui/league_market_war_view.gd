@@ -147,8 +147,7 @@ static func _warm_identities(seller: String, player: String, bids: Array,
 		if bidder != "":
 			clubs.append(bidder)
 	if not clubs.is_empty():
-		PLRepository.shared().club_names_by_ids(clubs)
-		PLRepository.shared().club_countries_by_ids(clubs)
+		PLRepository.shared().club_rows_by_ids(clubs)
 	if player != "":
 		PLRepository.shared().player_names_by_ids([player])
 

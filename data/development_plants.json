@@ -407,6 +407,17 @@
       "sql": [
         "UPDATE player SET extras = extras WHERE id = (SELECT player_id FROM player_development ORDER BY player_id LIMIT 1);"
       ]
-    }
+    },
+{"name":"fast_dev_glove_moved","expected":["C-DEV-12"],"scope":"fast_dev","overrides":{"move_glove":true}},
+{"name":"fast_dev_over_ceiling","expected":["C-DEV-12"],"scope":"fast_dev","overrides":{"over_ceiling":true}},
+{"name":"fast_dev_sub_out_of_range","expected":["C-DEV-12"],"scope":"fast_dev","overrides":{"sub_range":true}},
+{"name":"fast_dev_missing_sub","expected":["C-DEV-12"],"scope":"fast_dev","overrides":{"drop_sub":true}},
+{"name":"fast_dev_card_disagrees","expected":["C-DEV-12"],"scope":"fast_dev","overrides":{"card_offset":1}},
+{"name":"fast_dev_repeat_moves","expected":["C-DEV-12"],"scope":"fast_dev","overrides":{"repeat_moves":true}},
+{"name":"fast_dev_repeat_not_skipped","expected":["C-DEV-12"],"scope":"fast_dev","overrides":{"repeat_not_skipped":true}},
+{"name":"fast_dev_not_deterministic","expected":["C-DEV-12"],"scope":"fast_dev","overrides":{"twin_differs":true}},
+{"name":"fast_dev_exact_drift","expected":["C-DEV-12"],"scope":"fast_dev","overrides":{"exact_drift":true}},
+{"name":"fast_dev_guard_wrong","expected":["C-DEV-12"],"scope":"fast_dev","overrides":{"guard_wrong":true}},
+{"name":"fast_dev_guard_key_wrong","expected":["C-DEV-12"],"scope":"fast_dev","overrides":{"guard_key_wrong":true}}
   ]
 }

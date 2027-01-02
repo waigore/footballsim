@@ -4,7 +4,7 @@ extends UiRobotRoute
 const ROUTE_ORDER := ["jobs", "interest", "conmebol", "afc", "podium"]
 const ROUTE_TARGETS := {
 	"jobs": ["league-jobs-pick"],
-	"interest": ["league-interest-news", "league-news"],
+	"interest": ["league-interest-news", "league-news-hub", "league-news-article"],
 	"conmebol": ["league-conmebol"],
 	"afc": ["league-afc", "league-afc-stage"],
 	"podium": ["league-podium"],
@@ -593,12 +593,12 @@ func _click_news_filter_chip(ls, id_exact: String, key: String, expected: String
 	if str(filter.get(key, "")) == expected:
 		return true
 	if not await _click_league_scrolled(ls, id_exact, false):
-		_flow_fail("league-news", "news filter chip %s missing" % id_exact)
+		_flow_fail("league-news-hub", "news filter chip %s missing" % id_exact)
 		return false
 	await driver.frames(3)
 	filter = ls.state.news_filter as Dictionary
 	if str(filter.get(key, "")) != expected:
-		_flow_fail("league-news", "news filter chip %s did not set %s=%s" % [
+		_flow_fail("league-news-hub", "news filter chip %s did not set %s=%s" % [
 			id_exact, key, expected])
 		return false
 	return true
@@ -607,21 +607,21 @@ func _click_news_filter_chip(ls, id_exact: String, key: String, expected: String
 func _run_following_news(ls, save: LeagueSave, club_id: String, date: String) -> bool:
 	var story_id := _seed_followed_story(save, club_id, date)
 	if story_id <= 0:
-		_flow_fail("league-news", "could not seed followed story")
+		_flow_fail("league-news-hub", "could not seed followed story")
 		return false
 	if not await _click_door_by_id("continue"):
-		_flow_fail("league-news", "continue door missing on hub")
+		_flow_fail("league-news-hub", "continue door missing on hub")
 		return false
 	var ok := await driver.wait_not_busy(120000)
-	_record(UiRobotAudit.check_flow_health("league-news", not ok, "CONTINUE to followed story stalled"))
+	_record(UiRobotAudit.check_flow_health("league-news-hub", not ok, "CONTINUE to followed story stalled"))
 	await driver.frames(4)
-	if not await _audit_target("league-news"):
+	if not await _audit_target("league-news-hub"):
 		return false
-	if not await _verify_league_mode(ls, LeagueScreen.MODE_NEWS_HUB, "league-news"):
+	if not await _verify_league_mode(ls, LeagueScreen.MODE_NEWS_HUB, "league-news-hub"):
 		return false
 	var filter: Dictionary = ls.state.news_filter as Dictionary
 	if str(filter.get("lens", "")) != "following":
-		_flow_fail("league-news", "CONTINUE stop did not land on FOLLOWING lens")
+		_flow_fail("league-news-hub", "CONTINUE stop did not land on FOLLOWING lens")
 		return false
 	var page: Dictionary = NewsQuery.front_page(save, LeagueNewsFilters.filter_of(ls.state))
 	var rows: Array = page.get("rows", [])
@@ -631,7 +631,7 @@ func _run_following_news(ls, save: LeagueSave, club_id: String, date: String) ->
 			found = true
 			break
 	if not found:
-		_flow_fail("league-news", "seeded followed story missing from FOLLOWING lens")
+		_flow_fail("league-news-hub", "seeded followed story missing from FOLLOWING lens")
 		return false
 	if not await _click_news_filter_chip(ls, "news:lens:world", "lens", "world"):
 		return false
@@ -647,7 +647,7 @@ func _run_following_news(ls, save: LeagueSave, club_id: String, date: String) ->
 			found = true
 			break
 	if not found:
-		_flow_fail("league-news", "seeded story missing after TRANSFERS filter")
+		_flow_fail("league-news-hub", "seeded story missing after TRANSFERS filter")
 		return false
 	var story_door := "news:open:%d" % story_id
 	if not await _click_league_scrolled(ls, story_door):
@@ -657,32 +657,34 @@ func _run_following_news(ls, save: LeagueSave, club_id: String, date: String) ->
 				var _id := str((_raw as Dictionary).get("id", ""))
 				if _id.begins_with("news:"):
 					_ids.append(_id)
-			_flow_fail("league-news", "news:open door missing")
+			_flow_fail("league-news-hub", "news:open door missing")
 			return false
 	await driver.frames(4)
-	if not await _verify_league_mode(ls, LeagueScreen.MODE_NEWS_ARTICLE, "league-news"):
+	if not await _audit_target("league-news-article"):
+		return false
+	if not await _verify_league_mode(ls, LeagueScreen.MODE_NEWS_ARTICLE, "league-news-article"):
 		return false
 	if not await _click_door_by_id("back"):
 		await driver.key_press(KEY_ESCAPE)
 		await driver.frames(4)
-	if not await _verify_league_mode(ls, LeagueScreen.MODE_NEWS_HUB, "league-news"):
+	if not await _verify_league_mode(ls, LeagueScreen.MODE_NEWS_HUB, "league-news-hub"):
 		return false
 	var before_date := str(save.current_date())
 	if not await _click_door_by_id("continue"):
-		_flow_fail("league-news", "continue door missing on FOLLOWING hub")
+		_flow_fail("league-news-hub", "continue door missing on FOLLOWING hub")
 		return false
 	ok = await driver.wait_not_busy(120000)
-	_record(UiRobotAudit.check_flow_health("league-news", not ok, "CONTINUE after reading stalled"))
+	_record(UiRobotAudit.check_flow_health("league-news-hub", not ok, "CONTINUE after reading stalled"))
 	await driver.frames(4)
 	var viewed := int(PLDatabase.row(
 		"SELECT viewed FROM news_article WHERE id = ?;", [story_id]).get("viewed", 0))
 	if viewed == 0:
-		_flow_fail("league-news", "seeded followed story stayed unread after CONTINUE")
+		_flow_fail("league-news-hub", "seeded followed story stayed unread after CONTINUE")
 		return false
 	var after_date := str(save.current_date())
 	var lens := str((ls.state.news_filter as Dictionary).get("lens", ""))
 	if after_date == before_date and str(ls.mode) == LeagueScreen.MODE_NEWS_HUB and lens == "following":
-		_flow_fail("league-news", "CONTINUE looped on FOLLOWING news")
+		_flow_fail("league-news-hub", "CONTINUE looped on FOLLOWING news")
 		return false
 	return true
 

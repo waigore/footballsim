@@ -60,7 +60,7 @@ static func _install(season: LeagueSeason, competition_id: String, round_id: Str
 		pairs: Array, rule: Dictionary) -> bool:
 	var position := LeagueUefa.round_ids(competition_id).find(round_id) + 1
 	LeagueTieStore.install_round(competition_id, round_id, position, pairs, rule, "uefa",
-		season.save.season_index())
+		LeagueCycles.index_for(season.save, competition_id))
 	season.save.set_status("in_progress")
 	return true
 

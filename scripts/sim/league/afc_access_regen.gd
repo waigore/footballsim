@@ -16,7 +16,51 @@ static func check(ctx: Dictionary) -> Array:
 		holders))
 	found.append_array(_totals(members, holders))
 	found.append_array(_seated(members, holders))
+	found.append_array(_world(members, holders, ctx))
 	return found
+
+
+static func _world(members: Array, holders: Dictionary, ctx: Dictionary) -> Array:
+	if not bool(ctx.get("world", _live_world())):
+		return []
+	var found: Array = []
+	var shipped: Dictionary = ctx.get("shipped", _shipped_lists())
+	var authored: Dictionary = ctx.get("authored", {})
+	var held := holders.values()
+	for row in _entrants(members):
+		var club := str(row["member_id"])
+		var iso := str(row["country"])
+		if shipped.has(iso):
+			if not (shipped[iso] as Array).has(club) and not held.has(club):
+				found.append(ConstraintDomain.breach(ID,
+					"%s enters from %s outside its archived league table and cup winner"
+					% [club, iso]))
+		elif not held.has(club) and str(authored.get(club, "")) != iso:
+			found.append(ConstraintDomain.breach(ID,
+				"%s enters from unshipped %s outside its authored list" % [club, iso]))
+	return found
+
+
+static func _live_world() -> bool:
+	var save := LeagueSave.current
+	return save != null and save.is_world()
+
+
+static func _shipped_lists() -> Dictionary:
+	var out := {}
+	var save := LeagueSave.current
+	if save == null:
+		return out
+	for iso in LeagueAfcEntries.NATIONS.keys():
+		var code := str(iso)
+		var table: Array = LeagueAfcEntries.archived(save, code)
+		if table.is_empty():
+			continue
+		var winner := LeagueAfcEntries.cup_winner(save, code)
+		if winner != "":
+			table.append(winner)
+		out[code] = table
+	return out
 
 
 static func _entrants(members: Array) -> Array:

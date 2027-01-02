@@ -4,6 +4,7 @@
 Refreshes:
 - `data/typography_allowlist.json` (only keeps strictly lower/removed entries)
 - `tools/arch/test_purity_allowlist.json` (only removes fixed entries)
+- `data/layout_scaling_allowlist.json` (only keeps strictly lower/removed entries)
 - `tools/arch/query_ceilings.json` (if `--query-ceilings-candidate` is passed and strictly lower)
 - `tools/ci/suite_durations.json` (if `--junit-dir` is passed)
 
@@ -23,6 +24,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TYPO_ALLOWLIST = "data/typography_allowlist.json"
 PURITY_ALLOWLIST = "tools/arch/test_purity_allowlist.json"
+SCALING_ALLOWLIST = "data/layout_scaling_allowlist.json"
+SCALING_RULE_KEYS = ("fixed_height_with_scaled_text", "fixed_container_rect_height")
 QUERY_CEILINGS = "tools/arch/query_ceilings.json"
 
 
@@ -49,6 +52,37 @@ def shrink_typography_dict(current: dict, scanned: dict[str, dict[str, int]]) ->
         if sum(updated.values()) == 0:
             changed = True
             continue
+        new_entries[path] = updated
+    out = dict(current)
+    out["entries"] = new_entries
+    return out, changed
+
+
+def shrink_scaling_dict(current: dict, scanned: dict[str, dict[str, int]]) -> tuple[dict, bool]:
+    changed = False
+    entries = current.get("entries")
+    if not isinstance(entries, dict):
+        return current, False
+    new_entries: dict[str, dict] = {}
+    for path in sorted(entries):
+        old_entry = entries[path]
+        if not isinstance(old_entry, dict):
+            continue
+        cur_counts = scanned.get(path)
+        if not cur_counts or sum(int(cur_counts.get(k, 0)) for k in SCALING_RULE_KEYS) == 0:
+            changed = True
+            continue
+        updated: dict = {}
+        for key in SCALING_RULE_KEYS:
+            old_v = int(old_entry.get(key, 0))
+            new_v = min(old_v, int(cur_counts.get(key, 0)))
+            if new_v < old_v:
+                changed = True
+            updated[key] = new_v
+        if sum(updated[key] for key in SCALING_RULE_KEYS) == 0:
+            changed = True
+            continue
+        updated["issue"] = int(old_entry.get("issue", 0))
         new_entries[path] = updated
     out = dict(current)
     out["entries"] = new_entries
@@ -129,7 +163,7 @@ def ratchet_all(
         except Exception as exc:
             print(f"ratchet: test_purity skipped ({exc})", file=sys.stderr)
 
-    # 3. Query ceilings (strictly lower or new surface)
+    # 4. Query ceilings (strictly lower or new surface)
     qc_path = root / QUERY_CEILINGS
     if query_candidate_path and query_candidate_path.is_file() and qc_path.is_file():
         try:
@@ -145,6 +179,27 @@ def ratchet_all(
                 changed_files.append(QUERY_CEILINGS)
         except Exception as exc:
             print(f"ratchet: query_ceilings skipped ({exc})", file=sys.stderr)
+
+    # 3. Layout scaling allowlist (shrink-only)
+    scaling_path = root / SCALING_ALLOWLIST
+    if scaling_path.is_file():
+        lint_dir = str(root / "tools" / "lint")
+        if lint_dir not in sys.path:
+            sys.path.insert(0, lint_dir)
+        try:
+            import lint_layout_scaling  # type: ignore
+            files = lint_layout_scaling.read_tree()
+            scanned = lint_layout_scaling.scan_files(files)
+            current = json.loads(scaling_path.read_text(encoding="utf-8"))
+            updated, dirty = shrink_scaling_dict(current, scanned)
+            if dirty:
+                scaling_path.write_text(
+                    lint_layout_scaling.format_allowlist_entries(updated["entries"]),
+                    encoding="utf-8",
+                )
+                changed_files.append(SCALING_ALLOWLIST)
+        except Exception as exc:
+            print(f"ratchet: layout_scaling skipped ({exc})", file=sys.stderr)
 
     return changed_files
 
@@ -171,6 +226,35 @@ def self_test() -> int:
     if not pdirty or shrunk != ["b.gd"]:
         problems.append(f"purity shrink wrong: {shrunk} dirty={pdirty}")
 
+    scaling_cur = {
+        "version": 1,
+        "entries": {
+            "scripts/ui/a.gd": {
+                "fixed_height_with_scaled_text": 1,
+                "fixed_container_rect_height": 4,
+                "issue": 3163,
+            },
+            "scripts/ui/gone.gd": {
+                "fixed_height_with_scaled_text": 1,
+                "fixed_container_rect_height": 0,
+                "issue": 3163,
+            },
+        },
+    }
+    scaling_scanned = {
+        "scripts/ui/a.gd": {"fixed_height_with_scaled_text": 0, "fixed_container_rect_height": 2},
+        "scripts/ui/new.gd": {"fixed_height_with_scaled_text": 3, "fixed_container_rect_height": 0},
+    }
+    scaling_out, sdirty = shrink_scaling_dict(scaling_cur, scaling_scanned)
+    if not sdirty or list(scaling_out["entries"]) != ["scripts/ui/a.gd"]:
+        problems.append(f"scaling shrink wrong: {scaling_out} dirty={sdirty}")
+    elif scaling_out["entries"]["scripts/ui/a.gd"] != {
+        "fixed_height_with_scaled_text": 0,
+        "fixed_container_rect_height": 2,
+        "issue": 3163,
+    }:
+        problems.append(f"scaling shrink counts wrong: {scaling_out['entries']}")
+
     qc, qdirty = shrink_query_ceilings({"hub": 10, "table": 5}, {"hub": 7, "table": 9, "cups": 4})
     if not qdirty or qc != {"cups": 4, "hub": 7, "table": 5}:
         problems.append(f"query ceiling shrink wrong: {qc} dirty={qdirty}")
@@ -180,7 +264,7 @@ def self_test() -> int:
         for line in problems:
             print(f"  {line}", file=sys.stderr)
         return 1
-    print("ratchet-baselines self-test OK (strictly shrink-only typography, purity, ceilings).")
+    print("ratchet-baselines self-test OK (strictly shrink-only typography, purity, scaling, ceilings).")
     return 0
 
 

@@ -10,7 +10,7 @@ static func seed(season: LeagueSeason, competition_id: String) -> bool:
 		return false
 	var play_off := _ties(table, 8, 24)
 	_avoid_same_association(play_off)
-	if not _install(competition_id, "KOPO", play_off, season.save.season_index()):
+	if not _install(competition_id, "KOPO", play_off, LeagueCycles.index_for(season.save, competition_id)):
 		return false
 	return true
 
@@ -32,14 +32,14 @@ static func after_round(season: LeagueSeason, competition_id: String, round_id: 
 			pairs.append({"home": seeded[i], "away": winners[7 - i] if 7 - i < winners.size()
 				else winners[i % maxi(winners.size(), 1)]})
 		_avoid_same_association(pairs)
-		_install(competition_id, "R16", pairs, season.save.season_index())
+		_install(competition_id, "R16", pairs, LeagueCycles.index_for(season.save, competition_id))
 		return
 	var pairs: Array = []
 	var i := 0
 	while i + 1 < winners.size():
 		pairs.append({"home": winners[i], "away": winners[i + 1]})
 		i += 2
-	_install(competition_id, next, pairs, season.save.season_index())
+	_install(competition_id, next, pairs, LeagueCycles.index_for(season.save, competition_id))
 
 
 static func _avoid_same_association(pairs: Array) -> void:

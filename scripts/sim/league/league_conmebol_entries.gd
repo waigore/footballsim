@@ -56,12 +56,17 @@ static func regenerate(season: LeagueSeason, played_index: int,
 
 static func plan(season: LeagueSeason, tables_by_iso: Dictionary,
 		overrides: Dictionary = {}) -> Dictionary:
+	return plan_for(season.save if season != null else null, tables_by_iso, overrides)
+
+
+static func plan_for(save: LeagueSave, tables_by_iso: Dictionary,
+		overrides: Dictionary = {}) -> Dictionary:
 	var cup_winners := _cup_winners(overrides)
 	var holders := _title_holders(overrides)
 	var lib := {"GS": [], "F2": [], "F1": []}
 	var sud := {"GS": [], "F1": []}
 	var stubs := _stub_rows()
-	var world := season != null and season.save != null and season.save.is_world()
+	var world := save != null and save.is_world()
 	for iso in ASSOCIATIONS:
 		var code := str(iso)
 		var entry: Dictionary = tables_by_iso.get(code, {})
@@ -104,6 +109,31 @@ static func top_flight_for(save: LeagueSave, iso: String) -> String:
 			best_tier = tier
 			best_id = league_id
 	return best_id
+
+
+static func carried(save: LeagueSave, played_index: int) -> Dictionary:
+	var out := {}
+	if save == null:
+		return out
+	var tables := {}
+	for iso in ASSOCIATIONS:
+		var code := str(iso)
+		var league_id := top_flight_for(save, code)
+		if league_id == "":
+			continue
+		var rows := SeasonArchive.table(played_index, league_id)
+		if not rows.is_empty():
+			tables[code] = {"league_id": league_id, "rows": rows}
+	var planned := plan_for(save, tables)
+	for cid in ["LIB", "SUD"]:
+		var by_round: Dictionary = planned.get(cid, {})
+		for round_id in by_round.keys():
+			for row in (by_round[round_id] as Array):
+				if str((row as Dictionary).get("reason", "")) != "CARRIED OVER":
+					continue
+				var iso := _club_country(str((row as Dictionary).get("club_id", "")))
+				out[iso] = int(out.get(iso, 0)) + 1
+	return out
 
 
 static func _archived_tables(season: LeagueSeason, played_index: int) -> Dictionary:

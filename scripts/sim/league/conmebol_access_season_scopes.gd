@@ -3,11 +3,12 @@ extends RefCounted
 
 
 static func projection(ctx: Dictionary) -> Array:
+	var found: Array = ConmebolAccessFieldScopes.fallback_breaches(
+		ctx, ConmebolAccessConstraints.ID_PROJECTION)
 	var expected: Variant = ctx.get("rollover", [])
 	var projected: Variant = ctx.get("projected", [])
 	if not (expected is Array) or not (projected is Array):
-		return []
-	var found: Array = []
+		return found
 	for entry in (expected as Array):
 		if not (projected as Array).has(str(entry)):
 			found.append(_breach(ConmebolAccessConstraints.ID_PROJECTION,
@@ -21,7 +22,7 @@ static func projection(ctx: Dictionary) -> Array:
 	return found
 
 
-static func prizes(_ctx: Dictionary) -> Array:
+static func prizes(ctx: Dictionary) -> Array:
 	var found: Array = []
 	for cid in LeagueConmebol.IDS:
 		var rule := MarketPrize.conmebol_rule(str(cid))
@@ -42,6 +43,8 @@ static func prizes(_ctx: Dictionary) -> Array:
 			found.append(_breach(ConmebolAccessConstraints.ID_PRIZES,
 				"%s received non-positive prize for %s"
 				% [str(row["club_id"]), str(row["counterparty"])]))
+	found.append_array(FastOnlyPrizeScopes.ledger(ctx,
+		ConmebolAccessConstraints.ID_PRIZES, ["LIB", "SUD", "REC"]))
 	return found
 
 

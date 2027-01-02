@@ -16,8 +16,8 @@ fields), the AFC draws (`LeagueAfcKnockout`, `LeagueAfcLeaguePhase`,
 | C-AFC-03 | Zones stay apart through the ACL Elite Round of 16 and the ACL Two semi-finals; groups A-D are West, E-H East. | A, B, C |
 | C-AFC-04 | Every ACL Elite quarter-final is East v West; the ACL Two final is West v East. | A, B, C |
 | C-AFC-05 | No New Zealand club ever enters or plays; Australia fills exactly its own places with Australian clubs. | A, B, C |
-| C-AFC-06 | Regeneration seats no duplicate entrant (`drop:` from the ACL Elite preliminary stage excepted), only seeded AFC clubs, each association's access total save the holder borrow, both holders, and every inactive association's authored clubs. Tier B fuzzes `LeagueAfcEntries.plan` across seeded ladders, cups and holders. | A, B, C |
-| C-AFC-07 | Asian prizes come from the published tables and pay once per club, per payment, per season. | A, B, C |
+| C-AFC-06 | Regeneration seats no duplicate entrant (`drop:` from the ACL Elite preliminary stage excepted), only seeded AFC clubs, each association's access total save the holder borrow, both holders, and every inactive association's authored clubs. Tier B fuzzes `LeagueAfcEntries.plan` across seeded ladders, cups and holders. In a v29+ world save the three fully-assessed associations (Japan, Korea, Australia) draw their ACLE and ACL2 entrants from real archived league tables and remembered cup winners with zero authored fallback while the archive exists, and every unshipped association keeps its authored list. | A, B, C |
+| C-AFC-07 | Asian prizes come from the published tables and pay once per club, per payment, per season. In a v29+ world save a Fast-only club with no club_finance row is skipped (no club_ledger prize write), while every Full club is paid idempotently. | A, B, C |
 
 ## Checker
 

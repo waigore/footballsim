@@ -2,6 +2,9 @@ extends GdToolsTest
 
 
 var CACHE_DIR := TestScratch.dir("cache_test_league_rules")
+const SETUP_DETAIL_KEYS := ["world", "full", "details", "replaced", "custom_leagues",
+	"cup_details", "custom_cups", "cups_on", "cups_off", "continental_details", "toggles",
+	"legacy"]
 
 
 func before_all() -> void:
@@ -886,10 +889,10 @@ func test_zero_nations_is_a_breach_not_a_default() -> void:
 
 func test_the_clean_registry_reads_three_predicates() -> void:
 	var counts := LeagueSetupConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 18, "the registry should hold eighteen predicates")
-	assert_eq(int(counts["checked"]), 18, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 19, "the registry should hold nineteen predicates")
+	assert_eq(int(counts["checked"]), 19, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(LeagueSetupConstraints.checked_ids().size(), 18,
+	assert_eq(LeagueSetupConstraints.checked_ids().size(), 19,
 		"every tiered predicate needs a check")
 
 
@@ -956,10 +959,17 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 				"competitions": overrides.get("competitions", []),
 				"cups": overrides.get("cups", []),
 			}
-			for key in ["world", "full", "details", "replaced", "custom_leagues"]:
+			for key in SETUP_DETAIL_KEYS:
 				if overrides.has(key):
 					setup_ctx[key] = overrides[key]
 			found.append_array(_ids(LeagueSetupConstraints.scan("league_setup", setup_ctx)))
+		elif overrides.has("cup_details") or overrides.has("continental_details") \
+				or overrides.has("legacy") or overrides.has("toggles"):
+			var detail_ctx := {}
+			for key in SETUP_DETAIL_KEYS:
+				if overrides.has(key):
+					detail_ctx[key] = overrides[key]
+			found.append_array(_ids(LeagueSetupConstraints.scan("league_setup", detail_ctx)))
 		if overrides.has("custom_club"):
 			found.append_array(_club_plant_ids(overrides["custom_club"]))
 		if overrides.has("custom_competition"):
@@ -1000,6 +1010,9 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 		if overrides.has("catchup_cases"):
 			var catch_ctx := {"catchup_cases": overrides["catchup_cases"]}
 			found.append_array(_ids(LeagueSetupConstraints.scan("catchup", catch_ctx)))
+		if overrides.has("detail_cases"):
+			var detail_ctx := {"detail_cases": overrides["detail_cases"]}
+			found.append_array(_ids(LeagueSetupConstraints.scan("detail_switch", detail_ctx)))
 		found = Array(found).duplicate()
 		var unique: Array = []
 		for raw_id in found:

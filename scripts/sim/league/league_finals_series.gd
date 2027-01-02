@@ -134,7 +134,7 @@ static func crown(season: LeagueSeason, competition_id: String, stage: String) -
 	var pool := float((prize.get("pool", {}) as Dictionary).get(competition_id,
 		prize.get("default_pool", 0)))
 	MarketPrize.pay(champions, str(season.save.current_date()), int(round(pool * share)),
-		MarketPrize.tag(competition_id, BONUS_TAG), MarketPrize.season_index())
+		MarketPrize.tag(competition_id, BONUS_TAG), MarketPrize.season_index(competition_id))
 
 
 static func honours(save: LeagueSave, competition_id: String) -> Array:

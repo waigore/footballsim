@@ -2,7 +2,7 @@ class_name LeagueDetailSheet
 extends RefCounted
 
 const HEADER := LeagueChrome.HEADER
-const BANNER_SIZE := 10
+const BANNER_SIZE := &"caption"
 const LINE_H := 16.0
 const CARD_MIN := 460.0
 const REGION_HEAD_H := 34.0
@@ -26,6 +26,19 @@ static func banner_text(vp: Vector2, touch: bool) -> String:
 		+ "Leagues hosting custom clubs stay in Full."
 
 
+static func line_h() -> float:
+	return ChromeRhythm.pitch(LINE_H, UiTheme.medium(), BANNER_SIZE, ChromeRhythm.ROW_PAD)
+
+
+static func badge_h() -> float:
+	return ChromeRhythm.pitch(BADGE_H, UiTypography.font(LeagueDetailBoard.CHIP_SIZE),
+		LeagueDetailBoard.CHIP_SIZE, ChromeRhythm.ROW_PAD)
+
+
+static func floor_top() -> float:
+	return 6.0 + badge_h() + 2.0
+
+
 func layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
 	var pending_n := int(view.get("pending_count", 0))
@@ -36,19 +49,20 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		"rect": LeagueExtra.primary_rect(vp, CANCEL_W, touch)})
 	var w := vp.x - 48.0
 	var compact_mode := NationLabel.compact(w)
+	var lh := line_h()
 	var y := HEADER + 6.0
 	for line in LeagueTableChrome.notice_lines(banner_text(vp, touch), UiTheme.medium(),
 			w, BANNER_SIZE):
 		items.append({"id": "", "kind": "caption", "label": str(line),
-			"rect": Rect2(24.0, y, w, LINE_H)})
-		y += LINE_H
+			"rect": Rect2(24.0, y, w, lh)})
+		y += lh
 	var error := str(view.get("error", ""))
 	var status := error if error != "" else str(view.get("pending_summary", ""))
 	for line in LeagueTableChrome.notice_lines(status, UiTheme.medium(), w, BANNER_SIZE):
 		items.append({"id": "", "kind": "note",
 			"tone": "danger" if error != "" else "soft",
-			"label": str(line), "rect": Rect2(24.0, y, w, LINE_H)})
-		y += LINE_H
+			"label": str(line), "rect": Rect2(24.0, y, w, lh)})
+		y += lh
 	y += 6.0
 	var floor_h: float = UiChrome.tap_h(FloorSelect.HEIGHT, touch)
 	var chip_h: float = UiChrome.tap_h(CANCEL_H, touch)
@@ -107,16 +121,17 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 
 
 static func floor_rect(rect: Rect2, floor_h: float) -> Rect2:
-	return Rect2(rect.position.x + CARD_PAD, rect.position.y + 26.0,
+	return Rect2(rect.position.x + CARD_PAD, rect.position.y + floor_top(),
 		rect.size.x - CARD_PAD * 2.0, floor_h)
 
 
 static func card_height(nation: Dictionary, floor_h: float, chip_h: float) -> float:
-	var h := 6.0 + BADGE_H + 2.0 + floor_h + 4.0 + 8.0
+	var lh := line_h()
+	var h := floor_top() + floor_h + 4.0 + 8.0
 	if str(nation.get("lock_reason", "")) != "":
-		h += LINE_H
+		h += lh
 	if bool(nation.get("has_pending", false)):
-		h += maxf(chip_h, LINE_H) + 2.0
+		h += maxf(chip_h, lh) + 2.0
 	return h
 
 
@@ -125,17 +140,19 @@ static func nation_items(nation: Dictionary, rect: Rect2, floor_h: float, chip_h
 	var items: Array = [{"id": "", "kind": "panel", "locked": bool(nation.get("locked", false)),
 		"rect": rect}]
 	var badge := str(nation.get("badge", ""))
+	var lh := line_h()
+	var bh := badge_h()
 	var badge_w: float = minf(
-		ChromeRhythm.width(UiTheme.bold(), badge, 10) + BADGE_PAD,
+		ChromeRhythm.width(UiTheme.medium(), badge, LeagueDetailBoard.CHIP_SIZE) + BADGE_PAD,
 		rect.size.x * 0.5)
 	var badge_rect := Rect2(rect.end.x - CARD_PAD - badge_w, rect.position.y + 5.0,
-		badge_w, BADGE_H)
+		badge_w, bh)
 	items.append({"id": "", "kind": "chip", "label": badge,
 		"selected": str(nation.get("kind", "")) in ["full", "locked", "to_full"],
 		"rect": badge_rect})
 	var country := str(nation["country"])
 	var title_rect := Rect2(rect.position.x + CARD_PAD, rect.position.y + 5.0,
-		maxf(rect.size.x - CARD_PAD * 2.0 - badge_w - 8.0, 40.0), BADGE_H)
+		maxf(rect.size.x - CARD_PAD * 2.0 - badge_w - 8.0, 40.0), bh)
 	var flag := NationLabel.flag_for(country)
 	var lead := 0.0
 	if flag != null:
@@ -153,13 +170,13 @@ static func nation_items(nation: Dictionary, rect: Rect2, floor_h: float, chip_h
 	if lock_reason != "":
 		items.append({"id": "", "kind": "note", "tone": "danger", "label": lock_reason,
 			"rect": Rect2(rect.position.x + CARD_PAD, note_y,
-				rect.size.x - CARD_PAD * 2.0, LINE_H)})
-		note_y += LINE_H
+				rect.size.x - CARD_PAD * 2.0, lh)})
+		note_y += lh
 	if bool(nation.get("has_pending", false)):
 		items.append({"id": "", "kind": "note", "tone": "soft",
 			"label": str(nation.get("pending_note", "")),
 			"rect": Rect2(rect.position.x + CARD_PAD, note_y,
-				maxf(rect.size.x - CARD_PAD * 2.0 - 96.0, 80.0), maxf(chip_h, LINE_H))})
+				maxf(rect.size.x - CARD_PAD * 2.0 - 96.0, 80.0), maxf(chip_h, lh))})
 		items.append({"id": "detail:cancel:" + str(nation["country"]), "kind": "chip",
 			"label": "CANCEL",
 			"rect": Rect2(rect.end.x - CARD_PAD - 88.0, note_y, 88.0, chip_h)})
@@ -200,6 +217,7 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 		" · ".join(PackedStringArray(parts)), right, true, touch, false)
 	var date := str(view.get("date", ""))
 	if date != "" and label != "":
-		hints_out.add(DateHints.strip(UiTheme.medium(), label, Vector2(24.0, 24.0), 10), date)
+		hints_out.add(DateHints.strip(UiTheme.medium(), label, Vector2(24.0, 24.0),
+			BANNER_SIZE), date)
 
 # gd-tools: no cover end

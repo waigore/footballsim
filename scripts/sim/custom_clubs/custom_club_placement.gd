@@ -15,12 +15,12 @@ static func has_finance_overrides(raw: Variant) -> bool:
 	return false
 
 
-static func eligible(actives: Array) -> Array:
+static func eligible(full_ids: Array) -> Array:
 	var out: Array = []
 	for row in PLDatabase.rows(
 			"SELECT id, name, short, abbr, competition_id, country, stub FROM club "
 			+ "WHERE stub = 0 ORDER BY competition_id, name;"):
-		if actives.has(str(row.get("competition_id", ""))):
+		if full_ids.has(str(row.get("competition_id", ""))):
 			out.append(row)
 	return out
 
@@ -40,7 +40,8 @@ static func club_slot(club_id: String) -> Dictionary:
 	}
 
 
-static func problems(placements: Array, clubs: Array, actives: Array, customs: Array) -> Array:
+static func problems(placements: Array, clubs: Array, full_ids: Array, customs: Array,
+		fast_ids: Array = []) -> Array:
 	var by_id := {}
 	for raw in clubs:
 		if raw is Dictionary:
@@ -62,16 +63,20 @@ static func problems(placements: Array, clubs: Array, actives: Array, customs: A
 			errors.append("custom club %s is not a valid custom club" % custom)
 		for line in CustomClubSchema.finance_problems(entry.get("finance_overrides")):
 			errors.append("slot %s %s" % [slot, line])
-		errors.append_array(_slot(by_id.get(slot, {}), slot, actives))
+		errors.append_array(_slot(by_id.get(slot, {}), slot, full_ids, fast_ids))
 	return errors
 
 
-static func _slot(club: Dictionary, slot: String, actives: Array) -> Array:
+static func _slot(club: Dictionary, slot: String, full_ids: Array, fast_ids: Array) -> Array:
 	if club.is_empty():
 		return ["slot %s is not a club in this save" % slot]
 	if int(club.get("stub", 0)) != 0:
 		return ["slot %s is a cup or continental stub" % slot]
-	if not actives.has(str(club.get("competition_id", ""))):
+	var cid := str(club.get("competition_id", ""))
+	if fast_ids.has(cid):
+		return ["slot %s is in %s (Fast Sim); custom clubs can only be placed in Full leagues"
+			% [slot, LeagueFloors.competition_label(cid)]]
+	if not full_ids.has(cid):
 		return ["slot %s is not in an active league" % slot]
 	return []
 
@@ -84,7 +89,7 @@ static func counts(clubs: Array) -> Dictionary:
 	return out
 
 
-static func prune(placements: Array, clubs: Array, actives: Array) -> Dictionary:
+static func prune(placements: Array, clubs: Array, full_ids: Array) -> Dictionary:
 	var by_id := {}
 	for raw in clubs:
 		by_id[str((raw as Dictionary).get("id", ""))] = raw
@@ -93,7 +98,7 @@ static func prune(placements: Array, clubs: Array, actives: Array) -> Dictionary
 	for raw in placements:
 		var slot := str((raw as Dictionary).get("slot_id", ""))
 		var club: Dictionary = by_id.get(slot, {})
-		if actives.has(str(club.get("competition_id", ""))):
+		if full_ids.has(str(club.get("competition_id", ""))):
 			kept.append(raw)
 		else:
 			dropped.append(raw)

@@ -2,7 +2,7 @@ class_name StartSwitches
 extends RefCounted
 
 
-const SWITCH_SIZE := 11
+const SWITCH_SIZE := &"label"
 const STRIPE_W := 3.0
 const STRIPE_PAD := 6.0
 const SWITCH_INSET := 14.0
@@ -59,7 +59,7 @@ func _build_switch(panel: Panel) -> void:
 	stripe.name = "Stripe"
 	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(stripe)
-	WikiText.label(panel, "Text", ChromeDensity.read_size(SWITCH_SIZE), true,
+	WikiText.label(panel, "Text", SWITCH_SIZE, true,
 		UiTheme.color(&"text"))
 	for part in ["Track", "Dot"]:
 		var node := Panel.new()

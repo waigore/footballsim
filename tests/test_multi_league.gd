@@ -1292,6 +1292,60 @@ func test_the_stat_catalog_scope_helpers_fall_back_to_the_league() -> void:
 		StatMetrics.LEAGUE, "an unknown scope did not fall back to the metric default")
 
 
+func test_the_stat_catalog_selection_and_scope_id_helpers() -> void:
+	var valid := StatMetricCatalog.resolve_selection(StatMetrics.PLAYER, "attributes",
+		"player.pac")
+	assert_eq(str(valid["family"]), "attributes", "a valid player family did not stick")
+	assert_eq(str(valid["metric"]), "player.pac", "a valid player metric did not stick")
+	var bad_family := StatMetricCatalog.resolve_selection(StatMetrics.CLUB, "nope", "club.pac")
+	var coefficients: Array = StatMetricCatalog.for_family(StatMetrics.CLUB, "coefficients")
+	assert_eq(str(bad_family["family"]), "coefficients",
+		"an unknown club family did not fall back to the first family")
+	assert_eq(str(bad_family["metric"]),
+		str((coefficients[0] as Dictionary).get("id", "")),
+		"an unknown family did not pick the first metric")
+	var bad_metric := StatMetricCatalog.resolve_selection(StatMetrics.PLAYER, "form", "nope")
+	var forms: Array = StatMetricCatalog.for_family(StatMetrics.PLAYER, "form")
+	assert_eq(str(bad_metric["family"]), "form", "a valid family was discarded for a bad metric")
+	assert_eq(str(bad_metric["metric"]), str((forms[0] as Dictionary).get("id", "")),
+		"an unknown metric did not fall back to the first family entry")
+	assert_eq(StatMetricCatalog.first_scope_id(StatMetrics.WORLD), "",
+		"the world scope kept a cohort id")
+	var league_ids: Array = StatCohortIndex.shared().scope_ids(StatMetrics.LEAGUE)
+	assert_eq(StatMetricCatalog.first_scope_id(StatMetrics.LEAGUE), str(league_ids[0]),
+		"the league scope did not pick the first active league")
+	assert_eq(StatMetricCatalog.first_scope_id("nope"), "",
+		"an unknown scope produced a cohort id")
+
+
+func test_the_stat_cohort_scope_helpers_cover_guard_branches() -> void:
+	assert_not_null(season, "the season fixture did not open")
+	assert_true(season.save.ensure_open(), "the season save did not open")
+	var index := StatCohortIndex.shared()
+	assert_eq(index.scope_ids("world"), [""], "the world scope lost its empty cohort key")
+	assert_eq(index.scope_ids("nope"), [], "an unknown scope returned cohorts")
+	assert_eq(index.scope_id_of("club.nope", "ENG-ARS1", "league"), "",
+		"an unknown metric returned a scope id")
+	assert_eq(index.scope_id_of("club.capacity", "ENG-ARS1", ""), "PL",
+		"an empty scope did not take the metric default")
+	assert_eq(index.scope_id_of("club.capacity", "ENG-ARS1", "world"), "",
+		"the world scope returned a scope id")
+	assert_eq(index.scope_id_of("player.overall", "NOPE-PLAYER", "league"), "",
+		"a missing player returned a scope id")
+	assert_eq(index.scope_id_of("club.capacity", "NOPE-CLUB", "league"), "",
+		"a missing club returned a scope id")
+	assert_eq(index.scope_label("club.capacity", "nope", "PL"), "",
+		"an unknown scope produced a label")
+	assert_eq(index.scope_label("club.capacity", "world", ""), "WORLD",
+		"the world label was not WORLD")
+	assert_eq(index.scope_label("club.capacity", "continent", "nope"), "NOPE",
+		"an unknown region did not echo its id")
+	assert_eq(index.scope_id_of("club.capacity", "ENG-ARS1", "continent"), "europe",
+		"a mapped club lost its continent id")
+	assert_false(index.reading("club.capacity", "ENG-ARS1", "world").is_empty(),
+		"a club has no world reading")
+
+
 func test_the_stat_hub_guards_reject_unknown_choices() -> void:
 	assert_not_null(season, "the season fixture did not open")
 	var screen := FakeStats.new()

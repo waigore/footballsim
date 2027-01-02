@@ -1,7 +1,8 @@
 # Off-main-path screen exemptions for the Tier-2 UI playtesting robot.
-# Every id in tools/ux_vlm/screens.yaml must be visited by the robot. Keep this
-# dict empty: off-main flows (podium, CONMEBOL, AFC, jobs picker, ToI news) are
-# visited by UiRobotRouteOffMain and reconciled fail-closed by ui_playtest.gd.
+# Every id in tools/ux_vlm/screens.yaml must be visited by the robot. Off-main
+# flows (podium, CONMEBOL, AFC, jobs picker, ToI news) are visited by
+# UiRobotRouteOffMain and reconciled fail-closed by ui_playtest.gd.
 # Stale ids fail closed.
 version: 1
-off_main_path: {}
+off_main_path:
+  league-news: Market news sheet is no longer on the main path; the News Hub replaces it.

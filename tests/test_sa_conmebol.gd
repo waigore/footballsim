@@ -801,3 +801,47 @@ func test_fast_conmebol_hub_and_stage_show_the_notice() -> void:
 		if str((item as Dictionary).get("kind", "")) == "note":
 			stage_labels.append(str((item as Dictionary).get("label", "")))
 	assert_true(str(stage_labels).contains("FAST SIM ·"), "the fast CONMEBOL stage lost its notice")
+
+
+func test_a_world_save_carried_fallback_is_caught() -> void:
+	ConmebolAccessConstraints.assert_on_breach = false
+	_fresh("conmebol_carried_ctx")
+	var clean := ConmebolAccessConstraints.scan(
+		"access", {"enabled": true, "world": true, "carried": {}})
+	assert_true(bool(clean.get("ok", false)), "the clean world carried check breached: %s"
+		% JSON.stringify(clean.get("breaches", [])))
+	var access := ConmebolAccessConstraints.scan(
+		"access", {"enabled": true, "world": true, "carried": {"BRA": 2}})
+	var ids: Array = []
+	for breach in (access.get("breaches", []) as Array):
+		ids.append(str((breach as Dictionary).get("id", "")))
+	assert_true(ids.has("C-CONM-01"), "a carried fallback for a shipped association was not caught")
+	var projection := ConmebolAccessConstraints.scan(
+		"projection", {"enabled": true, "world": true, "carried": {"ARG": 1}})
+	var projected_ids: Array = []
+	for breach in (projection.get("breaches", []) as Array):
+		projected_ids.append(str((breach as Dictionary).get("id", "")))
+	assert_true(projected_ids.has("C-CONM-08"),
+		"a carried projection for a shipped association was not caught")
+
+
+func test_a_fast_only_club_paid_a_prize_is_caught() -> void:
+	ConmebolAccessConstraints.assert_on_breach = false
+	_fresh("conmebol_fast_prize")
+	var clean := ConmebolAccessConstraints.scan("prizes", {"enabled": true})
+	assert_true(bool(clean.get("ok", false)), "the seeded prizes breached: %s"
+		% JSON.stringify(clean.get("breaches", [])))
+	var club_id := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'BSA' ORDER BY id LIMIT 1;").get("id", ""))
+	assert_ne(club_id, "", "the CONMEBOL pristine has no BSA club")
+	PLDatabase.execute("UPDATE save_competition SET detail = 'fast' WHERE competition_id = 'BSA';")
+	PLDatabase.execute("DELETE FROM club_finance WHERE club_id = ?;", [club_id])
+	PLDatabase.execute(
+		"INSERT INTO club_ledger (season_index, date, club_id, kind, amount, counterparty) "
+		+ "VALUES (0, '2027-01-01', ?, 'prize', 250000, ?);",
+		[club_id, MarketPrize.tag("LIB", "Group")])
+	var report := ConmebolAccessConstraints.scan("prizes", {"enabled": true})
+	var ids: Array = []
+	for breach in (report.get("breaches", []) as Array):
+		ids.append(str((breach as Dictionary).get("id", "")))
+	assert_true(ids.has("C-CONM-09"), "a prize paid to a fast-only club was not caught: %s" % [ids])

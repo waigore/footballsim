@@ -438,6 +438,11 @@ func _capture_state() -> Dictionary:
 		fp_parts.append(str(ls.buttons.size()))
 		if ls.get("busy") != null:
 			fp_parts.append("busy:" + str(ls.busy))
+		var season = ls.get("season")
+		if season != null:
+			var save = season.get("save")
+			if save != null and save.has_method("current_date"):
+				fp_parts.append("d:" + str(save.call("current_date")))
 		if mode == LeagueModes.MODE_PLACE:
 			fp_parts.append(_place_print(ls))
 	elif where == "match" and driver.scene.get("hud") != null:
@@ -589,6 +594,48 @@ func _place_print(ls: Object) -> String:
 	return "pl:%d:%s" % [LeaguePlaceDoors.placements_of(ls).size(), picked]
 
 
+func _ensure_robot_news(screen) -> bool:
+	if screen == null or screen.season == null:
+		return false
+	var save: LeagueSave = screen.season.save
+	if save == null or not save.ensure_open() or not NewsStore.available():
+		return false
+	var existing := PLDatabase.row(
+		"SELECT id FROM news_article ORDER BY date DESC, id DESC LIMIT 1;")
+	if not existing.is_empty():
+		return false
+	if save.actives.is_empty():
+		return false
+	var teams: Array = TeamData.team_ids(str(save.actives[0]))
+	if teams.is_empty():
+		return false
+	var club := str(teams[0])
+	var other := str(teams[1]) if teams.size() > 1 else club
+	var player := PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC LIMIT 1;", [other])
+	var facts := NewsIngestFacts.blank()
+	facts["club_id"] = club
+	NewsIngestFacts.club(facts, "club_", club)
+	facts["from_club_id"] = other
+	NewsIngestFacts.club(facts, "from_club_", other)
+	facts["to_club_id"] = club
+	NewsIngestFacts.club(facts, "to_club_", club)
+	NewsIngestFacts.player(facts, str(player.get("id", "")))
+	facts["fee"] = 25000000
+	facts["state"] = "signed"
+	var date := save.current_date()
+	NewsIngestFacts.seal(facts, "transfers", "signed", date)
+	var id := NewsStore.ingest({"category": "transfers", "kind": "signed", "date": date,
+		"dedupe": "robot|news-hub", "saga_key": "robot|news-hub", "facts": facts,
+		"ref_kind": "club", "ref_id": club, "visual_kind": "transfer",
+		"season_index": save.season_index()}, save)
+	if id <= 0:
+		return false
+	if screen.has_method("refresh"):
+		screen.refresh()
+	return true
+
+
 func _run_league_loop() -> bool:
 	if not _wall_ok():
 		return false
@@ -644,7 +691,9 @@ func _run_league_loop() -> bool:
 					await _click_door_by_id("back")
 				if not visited.has("encyclopedia"):
 					await _run_encyclopedia()
-			elif cur == "league-news":
+			elif cur == "league-news" or cur == "league-news-hub":
+				if _ensure_robot_news(ls):
+					await driver.frames(3)
 				if await _click_door_by_id("", "news:open:"):
 					await driver.frames(3)
 					await _audit_current_surface()

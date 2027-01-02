@@ -176,3 +176,67 @@ func test_country_cup_pools_rebuild_with_country_off_in_world_save() -> void:
 	assert_true(bool(rebuilt.get("ok", false)),
 		"country cup pools skipped with country cups off in world save")
 	assert_gt(int(rebuilt.get("written", 0)), 0, "Turkey cup entries not rebuilt from pools")
+
+
+func test_uefa_world_qualification_reads_green_on_a_real_world_save() -> void:
+	UefaAccessConstraints.assert_on_breach = false
+	var season = _world("world_uefa_qualification_green")
+	var save: Variant = season.save
+	var first: Dictionary = UefaAccessWorldScopes.context(save)
+	assert_true(bool(first.get("world", false)), "a world save lost its world mark")
+	assert_true(bool(UefaAccessConstraints.scan("world_qualification", first).get("ok", false)),
+		"season one UEFA entries read red before any archive")
+	var leagues: Array = LeagueEuropePicks.ASSOCIATION_LEAGUE.values()
+	assert_gt(_archive(season, leagues, 0), 0, "UEFA league archives missing")
+	assert_true(bool(LeagueEuropeEntries.regenerate(season, 0, {}).get("ok", false)),
+		"UEFA entries blocked")
+	var ctx: Dictionary = UefaAccessWorldScopes.context(save)
+	assert_gte(int(ctx.get("played", -1)), 0, "published entries carry no played season")
+	assert_true(bool(UefaAccessConstraints.scan("world_qualification", ctx).get("ok", false)),
+		"a world save broke the world qualification predicate")
+	var broken := ctx.duplicate(true)
+	(broken["carried"] as Array).append("ENG")
+	assert_false(bool(UefaAccessConstraints.scan("world_qualification", broken).get("ok", true)),
+		"a shipped carried association read green")
+	UefaAccessConstraints.assert_on_breach = true
+
+
+func test_conmebol_world_qualification_reads_green_on_a_real_world_save() -> void:
+	ConmebolAccessConstraints.assert_on_breach = false
+	var season = _world("world_conmebol_qualification_green")
+	var save: Variant = season.save
+	var leagues := ["BSA", "APD", "CPA", "URU1", "ECU1", "CHI1"]
+	assert_gt(_archive(season, leagues, 0), 0, "CONMEBOL league archives missing")
+	assert_gt(int(LeagueConmebolEntries.regenerate(season, 0, {}).get("written", 0)), 0,
+		"CONMEBOL entries blocked")
+	var carried: Dictionary = LeagueConmebolEntries.carried(save, 0)
+	var ctx := {"enabled": true, "world": true, "carried": carried}
+	assert_true(bool(ConmebolAccessConstraints.scan("access", ctx).get("ok", false)),
+		"a world save broke the CONMEBOL access predicate")
+	assert_true(bool(ConmebolAccessConstraints.scan("projection", ctx).get("ok", false)),
+		"a world save broke the CONMEBOL projection predicate")
+	assert_true(bool(ConmebolAccessConstraints.scan("access", {}).get("ok", false)),
+		"the live CONMEBOL world reading is not green")
+	var broken := ctx.duplicate(true)
+	(broken["carried"] as Dictionary)["BRA"] = 2
+	assert_false(bool(ConmebolAccessConstraints.scan("access", broken).get("ok", true)),
+		"a shipped CONMEBOL carried fallback read green")
+	ConmebolAccessConstraints.assert_on_breach = true
+
+
+func test_afc_world_qualification_reads_green_on_a_real_world_save() -> void:
+	AfcAccessConstraints.assert_on_breach = false
+	var season = _world("world_afc_qualification_green")
+	var save: Variant = season.save
+	assert_gt(_archive(season, ["J1L", "KL1", "ALM"], 0), 0, "AFC league archives missing")
+	assert_gt(int(LeagueAfcEntries.regenerate(season).get("written", 0)), 0,
+		"AFC entries blocked")
+	var ctx: Dictionary = AfcAccessConstraints._with_reads({"world": true})
+	assert_true(bool(AfcAccessConstraints.scan("regeneration", ctx).get("ok", false)),
+		"a world save broke the AFC regeneration predicate: %s"
+		% JSON.stringify(AfcAccessConstraints.scan("regeneration", ctx).get("breaches", [])))
+	var broken := ctx.duplicate(true)
+	broken["shipped"] = {"JPN": []}
+	assert_false(bool(AfcAccessConstraints.scan("regeneration", broken).get("ok", true)),
+		"a shipped AFC authored fallback read green")
+	AfcAccessConstraints.assert_on_breach = true

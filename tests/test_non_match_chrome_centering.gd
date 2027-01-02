@@ -8,7 +8,7 @@ const PROFILES := [
 	{"name": "touch-high-dpi", "density": 2.0, "touch": true, "vp": Vector2(913, 411)},
 	{"name": "readable-20", "density": 2.5, "touch": false, "vp": Vector2(1649, 900)},
 ]
-const LOAD_ROW_H := {"desktop": 45.0, "touch": 52.0, "high-dpi": 56.0,
+const LOAD_ROW_H := {"desktop": 46.0, "touch": 52.0, "high-dpi": 56.0,
 	"touch-high-dpi": 56.0, "readable-20": 64.0}
 var focus: Control = null
 var CHROME_CACHE := TestScratch.dir("cache_test_non_match_chrome_centering")
@@ -873,7 +873,7 @@ func test_load_league_save_rows_follow_the_shared_rhythm() -> void:
 				[line_label, UiTheme.medium(), StartSaveRows.SAVE_LINE_SIZE]]:
 			var label: Label = entry[0]
 			var font: Font = entry[1]
-			var size: int = entry[2]
+			var size: Variant = entry[2]
 			assert_almost_eq(label.position.x, StartSaveRows.ROW_INSET, 0.01,
 				"a save label left its text inset at %s" % tag)
 			assert_lte(label.position.x + ChromeRhythm.width(font, label.text, size),
@@ -929,8 +929,8 @@ func test_a_pooled_save_row_follows_a_density_change() -> void:
 	sheet.load_layout(Vector2(1600, 900), {"saves": saves, "touch": false})
 	var row := _visible(sheet.board.controls("save_row"))[0] as Panel
 	var delete := _visible(sheet.board.controls("delete"))[0] as Panel
-	assert_almost_eq(row.size.y, 45.0, 0.01, "the desktop save row lost its normal-density pitch")
-	assert_eq((row.get_node("Name") as Label).get_theme_font_size("font_size"), 14,
+	assert_almost_eq(row.size.y, 46.0, 0.01, "the desktop save row lost its normal-density pitch")
+	assert_eq((row.get_node("Name") as Label).get_theme_font_size("font_size"), 15,
 		"the desktop save name lost its normal-density size")
 	assert_eq((delete.get_node("Text") as Label).get_theme_font_size("font_size"), 15,
 		"the desktop delete glyph lost its normal-density size")
@@ -2308,3 +2308,60 @@ func test_title_text_rows_place_flags_with_the_heading_helper() -> void:
 	assert_true(stale == null or not stale.visible,
 		"a title row without a club kept a stale flag")
 	holder.queue_free()
+
+
+func test_market_board_rows_keep_one_flag_slot_per_text_row() -> void:
+	_sync(PROFILES[0])
+	var view := {
+		"date": "2026-07-03", "touch": false, "club_id": "ENG-MUN1",
+		"club_name": "Manchester United", "query": "",
+		"shortlist": [{"manager_id": "MGR-1", "name": "A. One", "fit": 0.9, "blocked": false}],
+		"unemployed": [{"manager_id": "MGR-2", "name": "B. Two", "line": "REP 60"}],
+		"employed": [{"manager_id": "MGR-3", "name": "C. Three", "club_id": "ENG-X",
+			"club_name": "Ex FC"}],
+	}
+	var vp := Vector2(1600, 900)
+	var sheet := LeagueJobPickSheet.new()
+	var items: Array = sheet.layout(vp, view)
+	var board := sheet.body_board()
+	add_child(board)
+	sheet.settle(items, vp)
+	var title_flag := board.get_node_or_null("Flag0") as TextureRect
+	assert_not_null(title_flag, "the appoint sheet title lost its club flag")
+	assert_true(title_flag.visible, "a later caption row hid the appoint sheet title flag")
+	var title_label := board.get_node_or_null("Text0") as Label
+	assert_not_null(title_label, "the appoint sheet lost its title row")
+	assert_almost_eq(title_label.position.x,
+		title_flag.position.x + title_flag.size.x + 8.0, 0.01,
+		"the appoint sheet title flag no longer sets the title indent")
+	var visible_flags := 0
+	for child in board.get_children():
+		if child is TextureRect and child.has_meta("entity_flag") \
+				and (child as Control).visible:
+			visible_flags += 1
+	assert_eq(visible_flags, 1, "a caption row kept a stray club flag")
+	board.queue_free()
+	var two_row := MarketBoard.new()
+	add_child(two_row)
+	two_row.settle([
+		{"rect": Rect2(24.0, 20.0, 400.0, 24.0), "kind": "title", "label": "CLUB A",
+			"flag": EntityLabel.flag("ENG")},
+		{"rect": Rect2(24.0, 48.0, 400.0, 20.0), "kind": "caption", "label": "SHORTLIST"},
+		{"rect": Rect2(24.0, 76.0, 400.0, 24.0), "kind": "title", "label": "CLUB B",
+			"flag": EntityLabel.flag("ESP")},
+	], vp)
+	var first := two_row.get_node_or_null("Flag0") as TextureRect
+	var second := two_row.get_node_or_null("Flag2") as TextureRect
+	assert_true(first != null and first.visible,
+		"the first flagged title row lost its club flag")
+	assert_true(second != null and second.visible,
+		"the second flagged title row lost its club flag")
+	var subhead := UiTypography.font(&"subhead")
+	var heading_px: int = UiTypography.size(&"subhead")
+	var base: float = maxf(16.0, ChromeRhythm.ascent(subhead, &"subhead"))
+	var cap: float = subhead.get_ascent(heading_px)
+	assert_almost_eq(first.position.y + first.size.y * 0.5, 20.0 + base - cap * 0.5,
+		0.01, "the first title flag left its cap box")
+	assert_almost_eq(second.position.y + second.size.y * 0.5, 76.0 + base - cap * 0.5,
+		0.01, "the second title flag left its cap box")
+	two_row.queue_free()

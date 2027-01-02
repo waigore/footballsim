@@ -68,6 +68,7 @@ static func build(home_id: String, away_id: String, fixture: Dictionary,
 		"relegation_places": int(rules.get("relegation_places", 0)),
 		"milestones": MatchNarrativeLines.MILESTONES,
 		"home_starters": lineup["home"], "away_starters": lineup["away"],
+		"giant_killing": _giant_killing(date, fixture),
 	}
 	MatchNarrativeLines.apply(ctx)
 	return ctx
@@ -121,6 +122,19 @@ static func _positions(table: Dictionary, home_id: String, away_id: String) -> A
 	var by_club: Dictionary = table.get("by_club", {})
 	return [int((by_club.get(home_id, {}) as Dictionary).get("position", 0)),
 		int((by_club.get(away_id, {}) as Dictionary).get("position", 0))]
+
+
+static func _giant_killing(date: String, fixture: Dictionary) -> Dictionary:
+	var id := str(fixture.get("id", ""))
+	if date == "" or id == "":
+		return {}
+	var stories := MatchStorylines.day(date)
+	var entries: Dictionary = stories.get("entries", {})
+	var entry: Dictionary = entries.get(id, {})
+	if str(entry.get("tag", "")) != "GIANT-KILLING":
+		return {}
+	var raw: Variant = entry.get("facts", {})
+	return raw if raw is Dictionary else {}
 
 
 static func _final_flag(aggregate: Dictionary, cid: String, stage: String) -> bool:
@@ -209,6 +223,7 @@ static func exhibition(home_id: String, away_id: String, home: Dictionary,
 		"milestones": MatchNarrativeLines.MILESTONES,
 		"home_starters": [], "away_starters": [],
 		"news_tag": "", "news_detail": "", "stakes_line": "", "subplots": [],
+		"giant_killing": {},
 	}
 
 

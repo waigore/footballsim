@@ -462,20 +462,25 @@ def _git_show_file(ref: str, rel: str) -> str | None:
         return None
 
 
-def format_allowlist(entries: dict[str, dict[str, int]], issue: int) -> str:
+def format_allowlist_entries(entries: dict[str, dict], default_issue: int = 0) -> str:
     lines = ["{", '  "version": 1,', '  "entries": {']
     keys = sorted(entries)
     for idx, rel in enumerate(keys):
         c = entries[rel]
         tail = "," if idx < len(keys) - 1 else ""
+        issue = int(c.get("issue") or default_issue)
         lines.append(
             f'    "{rel}": {{"fixed_height_with_scaled_text": '
-            f'{c[RULE_HEIGHT]}, "fixed_container_rect_height": {c[RULE_RECT]}, '
-            f'"issue": {issue}}}{tail}'
+            f'{int(c.get(RULE_HEIGHT, 0))}, "fixed_container_rect_height": '
+            f'{int(c.get(RULE_RECT, 0))}, "issue": {issue}}}{tail}'
         )
     lines.append("  }")
     lines.append("}")
     return "\n".join(lines) + "\n"
+
+
+def format_allowlist(entries: dict[str, dict[str, int]], issue: int) -> str:
+    return format_allowlist_entries(entries, issue)
 
 
 def generate_allowlist(issue: int) -> int:

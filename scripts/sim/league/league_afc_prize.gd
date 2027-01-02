@@ -25,7 +25,7 @@ static func amount(competition_id: String, payment: String) -> int:
 static func _pay(club_id: String, competition_id: String, payment: String, where: String,
 		date: String) -> bool:
 	return MarketPrize.pay(club_id, date, amount(competition_id, payment),
-		MarketPrize.tag(competition_id, where), MarketPrize.season_index())
+		MarketPrize.tag(competition_id, where), MarketPrize.season_index(competition_id))
 
 
 static func fixture(competition_id: String, row: Dictionary, date: String) -> int:

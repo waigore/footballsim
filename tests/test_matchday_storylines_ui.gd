@@ -176,6 +176,92 @@ func test_a_tagged_row_grows_below_the_midline_and_keeps_its_chip() -> void:
 		"the row pill crowds line one")
 
 
+func test_story_cues_follow_pills_fit_progressively_and_clear_pooled_rows() -> void:
+	var tagged := _cue_fixture("cue-row", false)
+	var tagged_items := LeaguePlanSheet.layout([tagged], {}, 24.0, 600.0, 72.0, false)
+	strip.position = Vector2.ZERO
+	strip.size = Vector2(600.0, 300.0)
+	strip.settle(tagged_items)
+	var row := strip._rows[0] as PlanRow
+	var pill := row.get_node_or_null("StoryTag") as StoryPill
+	var cue := row.get_node_or_null("StoryCue") as StoryCue
+	assert_not_null(pill, "a cue row lost its pill")
+	assert_not_null(cue, "a cue row lost its StoryCue")
+	if pill == null or cue == null:
+		return
+	assert_true(cue.visible, "a cue row hid its StoryCue")
+	assert_eq(cue.text, "◈ Wrexham · Tier 3 vs Tier 1", "the wide cue text drifted")
+	assert_gte(cue.position.x, pill.position.x + pill.size.x + StoryCue.GAP - 0.1,
+		"the cue crowds its pill")
+	assert_lte(cue.position.x + cue.size.x,
+		row.size.x - LeagueReportCompact.NAME_INSET + 0.5,
+		"the cue crosses the row right border")
+	assert_gte(row.size.y, pill.position.y + pill.size.y + StoryCue.BOTTOM_PAD - 0.1,
+		"the row border crowds the sub-line")
+	var plain := _fixture("cue-row-clear")
+	var plain_items := LeaguePlanSheet.layout([plain], {}, 24.0, 600.0, 72.0, false)
+	strip.settle(plain_items)
+	var reused := strip._rows[0] as PlanRow
+	assert_eq(reused, row, "the row pool did not reuse the row")
+	assert_false(cue.visible, "a pooled row kept a stale cue")
+	var fx := {"storyline_cue": "Wrexham · Tier 3 vs Tier 1",
+		"storyline_cue_compact": "Wrexham · T3vT1"}
+	assert_eq(StoryCue.fit_cue(fx, 500.0), "Wrexham · Tier 3 vs Tier 1",
+		"the full cue lost its first choice")
+	var compact_room := StoryCue.width_for("Wrexham · T3vT1") + 1.0
+	assert_eq(StoryCue.fit_cue(fx, compact_room), "Wrexham · T3vT1",
+		"the compact cue did not step in")
+	var narrow := StoryCue.fit_cue(fx, 90.0)
+	assert_true(narrow.begins_with("Wrexham"), "the narrow cue lost the underdog name")
+	assert_lte(StoryCue.width_for(narrow), 90.0 + 0.01, "the narrow cue overran its room")
+	assert_eq(StoryCue.fit_cue(fx, 10.0), "", "an impossible room printed a cue")
+	var card := PlanCompactCard.new()
+	add_child(card)
+	var card_h := LeagueReportCompact.row_h(false)
+	card.size = Vector2(280.0, card_h)
+	var played := _cue_fixture("cue-card", true)
+	card.show_result(played, 0.0, 0.0, card_h)
+	var card_cue := card.get_node_or_null("StoryCue") as StoryCue
+	var card_pill := card.get_node("StoryTag") as StoryPill
+	assert_not_null(card_cue, "a compact card lost its StoryCue")
+	if card_cue != null:
+		assert_true(card_cue.visible, "a compact card hid its cue")
+		assert_gte(card_cue.position.x, card_pill.position.x + card_pill.size.x
+			+ StoryCue.GAP - 0.1, "the compact cue crowds its pill")
+		assert_lte(card_cue.position.x + card_cue.size.x,
+			card.size.x - LeagueReportCompact.NAME_INSET + 0.5,
+			"the compact cue crosses the card")
+	card.queue_free()
+	var panel := Panel.new()
+	add_child(panel)
+	ReportRows.build_result(panel)
+	var plain_played := _fixture("cue-result-plain")
+	plain_played["status"] = "played"
+	plain_played["home_goals"] = 2
+	plain_played["away_goals"] = 1
+	ReportRows.result(panel, Rect2(24.0, 24.0, 460.0, 60.0),
+		{"report": {"fixture": played, "events": []}}, {}, null)
+	var result_cue := panel.get_node_or_null("StoryCue") as StoryCue
+	assert_not_null(result_cue, "a results row lost its StoryCue")
+	if result_cue != null:
+		assert_true(result_cue.visible, "a results row hid its cue")
+		ReportRows.result(panel, Rect2(24.0, 24.0, 460.0, 60.0),
+			{"report": {"fixture": plain_played, "events": []}}, {}, null)
+		assert_false(result_cue.visible, "a pooled results row kept its cue")
+	panel.queue_free()
+
+
+func _cue_fixture(id: String, played: bool) -> Dictionary:
+	var fx := _fixture(id, "GIANT-KILLING")
+	fx["storyline_cue"] = "Wrexham · Tier 3 vs Tier 1"
+	fx["storyline_cue_compact"] = "Wrexham · T3vT1"
+	if played:
+		fx["status"] = "played"
+		fx["home_goals"] = 1
+		fx["away_goals"] = 0
+	return fx
+
+
 func test_the_match_story_block_wraps_and_shifts_the_event_columns() -> void:
 	var story := {"tag": "LATE WINNER", "text":
 		"Saka struck in the 92nd minute to complete a 2-1 North London derby comeback."}
@@ -467,6 +553,35 @@ func test_the_first_competition_header_clears_the_headline_strip() -> void:
 			(result_cards[result_cards.size() - 1] as Rect2).end.y \
 				+ HeadlineStrip.BOTTOM_GAP - 0.5,
 			"a Results header sits on the headline cards at %s x%.1f" % [vp, density])
+
+
+func test_story_cue_trims_edges_and_shows_row_entries() -> void:
+	var cue := StoryCue.new()
+	add_child(cue)
+	assert_false(cue.show_cue(""), "an empty cue showed")
+	assert_eq(cue.text, "", "an empty cue kept text")
+	var long_cue := "Wrexham · Tier 3 vs Tier 1 with a long trailing phrase"
+	assert_true(cue.show_cue(long_cue, 120.0), "a trimmed cue failed to show")
+	assert_true(cue.visible, "a trimmed cue hid itself")
+	assert_true(cue.text.begins_with(StoryCue.PREFIX), "a trimmed cue lost its prefix")
+	assert_lte(cue.size.x, 120.0 + 0.01, "a trimmed cue overran its room")
+	assert_false(cue.show_cue("x", 1.0), "an impossible cue showed")
+	assert_false(cue.visible, "an impossible cue stayed visible")
+	var entry := {"tag": "GIANT-KILLING", "facts": {"underdog_name": "Wrexham",
+		"giant_name": "Arsenal", "reason": "tier_gap", "underdog_tier": 3,
+		"giant_tier": 1, "gap": 2.0, "gap_basis": "tier"}}
+	assert_true(cue.show_entry(entry), "a giant-killing entry showed no cue")
+	assert_true(cue.text.contains("Wrexham"), "the entry cue lost the underdog")
+	var full_only := {"storyline_cue": "Wrexham · Tier 3 vs Tier 1"}
+	assert_eq(StoryCue.fit_cue(full_only, 500.0), "Wrexham · Tier 3 vs Tier 1",
+		"a full-only fixture lost its cue")
+	var narrow := StoryCue.fit_cue(full_only, 90.0)
+	assert_true(narrow == "" or narrow.begins_with("Wrexham"),
+		"a narrow full-only fixture printed stray text")
+	assert_eq(StoryCue.fit_cue({"storyline_cue_compact": "Only compact"}, 500.0),
+		"Only compact", "a compact-only fixture lost its cue")
+	assert_eq(StoryCue.fit_cue({}, 500.0), "", "an empty fixture printed a cue")
+	cue.queue_free()
 
 
 func _count(items: Array, kind: String) -> int:

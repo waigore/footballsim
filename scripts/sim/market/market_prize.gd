@@ -157,8 +157,17 @@ static func pay(club_id: String, date: String, amount: int, counterparty: String
 		amount, counterparty)
 
 
-static func season_index() -> int:
-	return LeagueSave.current.season_index() if LeagueSave.current != null else 0
+static func season_index(competition_id: String = "") -> int:
+	var save: LeagueSave = LeagueSave.current
+	if save == null:
+		return 0
+	if competition_id != "":
+		return LeagueCycles.index_for(save, competition_id)
+	return save.season_index()
+
+
+static func financially_active(club_id: String) -> bool:
+	return not _fast_only_club(club_id)
 
 
 static func _fast_only_club(club_id: String) -> bool:

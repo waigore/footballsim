@@ -572,11 +572,11 @@ func test_story_copy_renders_giant_killing_streak_and_shootout_hooks() -> void:
 	var tier_entry := {"tag": "GIANT-KILLING", "home_name": "Home", "away_name": "Away",
 		"facts": {"underdog_name": "Dog", "giant_name": "Giant", "reason": "tier_gap",
 			"underdog_tier": 6, "giant_tier": 1}}
-	assert_eq(MatchStoryCopy.hook(tier_entry), "Tier-6 underdogs Dog take on tier-1 Giant",
+	assert_eq(MatchStoryCopy.hook(tier_entry), "Tier-6 Dog host Tier-1 Giant",
 		"the tier giant-killing hook drifted")
 	var strength_entry := tier_entry.duplicate(true)
 	(strength_entry["facts"] as Dictionary)["reason"] = "strength_gap"
-	assert_eq(MatchStoryCopy.hook(strength_entry), "Underdog Dog take on Giant",
+	assert_eq(MatchStoryCopy.hook(strength_entry), "Dog host heavy favourites Giant",
 		"the strength giant-killing hook drifted")
 	var fallback_entry := {"tag": "GIANT-KILLING", "facts": {"home_tier": 4, "away_tier": 1}}
 	assert_eq(MatchStoryCopy.hook(fallback_entry),
@@ -592,6 +592,111 @@ func test_story_copy_renders_giant_killing_streak_and_shootout_hooks() -> void:
 		"Penalties settle it 4–3 after 2–2", "the shootout hook drifted")
 	assert_eq(MatchStoryCopy.hook({"tag": "SHOOTOUT", "facts": {"score_text": "2–2"}}),
 		"Penalties settle it after 2–2", "the shootout fallback hook drifted")
+
+
+func test_grounded_story_cues_hooks_and_briefings_cover_legacy_and_thresholds() -> void:
+	var tier := {"tag": "GIANT-KILLING", "fixture": {"id": "fx-tier"},
+		"home_name": "Wrexham", "away_name": "Arsenal",
+		"facts": {"underdog_name": "Wrexham", "giant_name": "Arsenal",
+			"underdog_side": "home", "reason": "tier_gap", "gap": 2,
+			"gap_basis": "tier", "underdog_tier": 3, "giant_tier": 1}}
+	assert_eq(MatchStoryCopy.hook(tier), "Tier-3 Wrexham host Tier-1 Arsenal",
+		"the tier giant-killing host hook drifted")
+	assert_eq(MatchStoryCopy.row_cue(tier), "Wrexham · Tier 3 vs Tier 1",
+		"the tier giant-killing cue drifted")
+	assert_eq(MatchStoryCopy.row_cue(tier, true), "Wrexham · T3vT1",
+		"the compact tier cue drifted")
+	assert_eq(MatchStoryCopy.briefing_giant_killing(tier["facts"], "Racecourse Ground",
+		"FA Cup", "They trail 2–0."),
+		"Tier-3 Wrexham host Tier-1 Arsenal at Racecourse Ground — Arsenal sit 2 divisions higher. They trail 2–0.",
+		"the tier giant-killing briefing drifted")
+	var away := tier.duplicate(true)
+	away["fixture"] = {"id": "fx-away", "home_goals": 1, "away_goals": 0}
+	away["home_name"] = "Arsenal"
+	away["away_name"] = "Wrexham"
+	var away_facts: Dictionary = away["facts"]
+	away_facts["underdog_name"] = "Wrexham"
+	away_facts["giant_name"] = "Arsenal"
+	away_facts["underdog_side"] = "away"
+	away_facts["underdog_tier"] = 2
+	away_facts["giant_tier"] = 1
+	away_facts["gap"] = 1
+	assert_eq(MatchStoryCopy.hook(away), "Tier-2 Wrexham visit Tier-1 Arsenal",
+		"the away giant-killing hook drifted")
+	assert_eq(MatchStoryCopy.briefing_giant_killing(away_facts, "", "FA Cup", ""),
+		"Tier-2 Wrexham visit Tier-1 Arsenal — Arsenal sit one division higher.",
+		"the single-tier briefing drifted")
+	var legacy := {"tag": "GIANT-KILLING", "home_name": "Home", "away_name": "Away",
+		"facts": {"home_tier": 4, "away_tier": 1}}
+	assert_eq(MatchStoryCopy.hook(legacy), "Tier-4 Home host Tier-1 Away",
+		"a legacy giant-killing did not derive its underdog")
+	assert_eq(MatchStoryCopy.row_cue(legacy), "Home · Tier 4 vs Tier 1",
+		"a legacy giant-killing lost its cue")
+	var missing := tier.duplicate(true)
+	var missing_facts: Dictionary = missing["facts"]
+	missing_facts["underdog_tier"] = 0
+	missing_facts["facts"] = {}
+	assert_false(MatchStoryCopy.row_cue(missing).contains("Tier 0"),
+		"a missing tier leaked division wording")
+	assert_true(MatchStoryCopy.hook(missing) != "", "a missing tier dropped the hook")
+	var halved := tier.duplicate(true)
+	var half_facts: Dictionary = halved["facts"]
+	half_facts["reason"] = "strength_gap"
+	half_facts["gap_basis"] = "ovr"
+	half_facts["gap"] = 14.0
+	halved["fixture"] = {"id": "fx-major", "home_goals": 1, "away_goals": 0}
+	assert_eq(MatchStoryCopy.hook(halved), "Wrexham host heavy favourites Arsenal",
+		"the strength giant-killing hook drifted")
+	assert_eq(MatchStoryCopy.row_cue(halved), "Wrexham · major underdog",
+		"the major underdog cue drifted")
+	assert_eq(MatchStoryCopy.briefing_giant_killing(half_facts, "Racecourse Ground",
+		"FA Cup", ""),
+		"Wrexham host heavy favourites Arsenal at Racecourse Ground — a major step up in squad strength.",
+		"the major strength briefing drifted")
+	var minor := halved.duplicate(true)
+	var minor_facts: Dictionary = minor["facts"]
+	minor_facts["gap"] = 13.9
+	assert_eq(MatchStoryCopy.row_cue(minor), "Wrexham · big underdog",
+		"the minor underdog cue drifted")
+	assert_eq(MatchStoryCopy.briefing_giant_killing(minor_facts, "", "FA Cup", ""),
+		"Wrexham host favourites Arsenal — a clear step up in squad strength.",
+		"the minor strength briefing drifted")
+	var major_upset := {"tag": "UPSET", "fixture": {"id": "fx-major",
+		"home_goals": 1, "away_goals": 0}, "home_name": "Wrexham", "away_name": "Arsenal",
+		"facts": {"winner_name": "Wrexham", "loser_name": "Arsenal", "score_text": "1–0",
+			"underdog_name": "Wrexham", "giant_name": "Arsenal", "underdog_side": "home",
+			"reason": "strength_gap", "gap": 14.0, "gap_basis": "ovr"}}
+	assert_eq(MatchStoryCopy.story(major_upset),
+		"Underdogs Wrexham stunned favourites Arsenal 1–0."
+			if posmod(MatchStoryCopy.stable_seed("fx-major"), 3) % 2 == 1
+			else "Heavy underdogs Wrexham pulled off an upset, beating Arsenal 1–0.",
+		"the major strength story drifted")
+	var upset := {"tag": "UPSET", "fixture": {"id": "fx-upset",
+		"home_goals": 0, "away_goals": 1}, "home_name": "Arsenal", "away_name": "Bux",
+		"facts": {"winner_name": "Bux", "loser_name": "Arsenal", "score_text": "0–1",
+			"underdog_name": "Bux", "giant_name": "Arsenal", "underdog_side": "away",
+			"reason": "tier_gap", "gap": 5, "gap_basis": "tier",
+			"underdog_tier": 6, "giant_tier": 1}}
+	assert_eq(MatchStoryCopy.hook(upset), "Tier-6 Bux stun Tier-1 Arsenal",
+		"the away upset hook drifted")
+	assert_eq(MatchStoryCopy.row_cue(upset), "Bux · Tier 6 beat Tier 1",
+		"the upset tier cue drifted")
+	assert_eq(MatchStoryCopy.row_cue(upset, true), "Bux · T6 beat T1",
+		"the compact upset cue drifted")
+	var upset_story := MatchStoryCopy.story(upset)
+	assert_true(upset_story.contains("Tier-6 Bux") and upset_story.contains("Tier-1 Arsenal"),
+		"the upset story lost its tiers: %s" % upset_story)
+	var old_upset := {"tag": "UPSET", "fixture": {"id": "fx-old", "home_name": "Home",
+		"away_name": "Away", "home_goals": 2, "away_goals": 1},
+		"facts": {"winner_name": "Home", "loser_name": "Away", "score_text": "2–1"}}
+	assert_eq(MatchStoryCopy.hook(old_upset), "Home stun Away",
+		"the legacy upset hook drifted")
+	assert_eq(MatchStoryCopy.row_cue(old_upset), "Home stunned Away",
+		"the legacy upset cue drifted")
+	assert_eq(MatchStoryCopy.row_cue(old_upset, true), "Home · upset",
+		"the compact legacy upset cue drifted")
+	assert_eq(MatchStoryCopy.story(old_upset), "Home upset Away 2–1.",
+		"the legacy upset story drifted")
 
 
 func test_oracle_bounds_catch_order_repeats_and_missing_entries() -> void:

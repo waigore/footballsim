@@ -2,10 +2,10 @@ class_name StartSaveRows
 extends RefCounted
 
 
-const SAVE_NAME_SIZE := 14
-const SAVE_LINE_SIZE := 10
-const CAPTION_SIZE := 10
-const FIELD_SIZE := 15
+const SAVE_NAME_SIZE := &"lead"
+const SAVE_LINE_SIZE := &"caption"
+const CAPTION_SIZE := &"caption"
+const FIELD_SIZE := &"lead"
 const ROW_INSET := 12.0
 const ROW_PAD := ChromeRhythm.INSET_Y
 const ROW_GAP := 6.0
@@ -90,7 +90,7 @@ func _save_at(parent: Node, index: int, rect: Rect2, item: Dictionary,
 	var bases: Array = ChromeRhythm.stack_baselines(rect.size.y, ROW_PAD, bold,
 		SAVE_NAME_SIZE, SAVE_LINE_SIZE, ChromeRhythm.CLEAR)
 	var name := panel.get_node("Name") as Label
-	name.add_theme_font_size_override("font_size", ChromeDensity.read_size(SAVE_NAME_SIZE))
+	UiTypography.apply(name, SAVE_NAME_SIZE)
 	WikiText.fill_color(name, UiTheme.color(&"text"))
 	WikiText.fill(name, ChromeRhythm.fit(str(save["name"]), bold, SAVE_NAME_SIZE, room),
 		Vector2(ROW_INSET, float(bases[0])), room)
@@ -109,7 +109,7 @@ func _save_at(parent: Node, index: int, rect: Rect2, item: Dictionary,
 		parts.append(played)
 	var line: String = " · ".join(PackedStringArray(parts))
 	var sub := panel.get_node("Line") as Label
-	sub.add_theme_font_size_override("font_size", ChromeDensity.read_size(SAVE_LINE_SIZE))
+	UiTypography.apply(sub, SAVE_LINE_SIZE)
 	WikiText.fill_color(sub, UiTheme.color(&"dim"))
 	var medium := UiTheme.medium()
 	WikiText.fill(sub, ChromeRhythm.fit(line, medium, SAVE_LINE_SIZE, room),
@@ -122,10 +122,10 @@ func _save_at(parent: Node, index: int, rect: Rect2, item: Dictionary,
 
 func _delete_at(parent: Node, index: int, rect: Rect2, _item: Dictionary) -> void:
 	var panel := BoardPool.at(BoardPool.texted(_deletes, parent, index, "Delete",
-		ChromeDensity.read_size(FIELD_SIZE), true, &"text"), rect,
+		FIELD_SIZE, true, &"text"), rect,
 		UiTheme.color(&"danger").darkened(0.35), 5, UiTheme.color(&"danger"))
 	var x := panel.get_node("Text") as Label
-	x.add_theme_font_size_override("font_size", ChromeDensity.read_size(FIELD_SIZE))
+	UiTypography.apply(x, FIELD_SIZE)
 	WikiText.fill_color(x, UiTheme.color(&"text"))
 	WikiText.center(x, "X", rect.size.x * 0.5,
 		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), FIELD_SIZE))
@@ -134,7 +134,7 @@ func _delete_at(parent: Node, index: int, rect: Rect2, _item: Dictionary) -> voi
 
 func _inline_at(parent: Node, index: int, rect: Rect2, item: Dictionary) -> void:
 	var label := BoardPool.leaf(_inline, parent, index, "Inline",
-		ChromeDensity.read_size(CAPTION_SIZE), true, &"dim")
+		CAPTION_SIZE, true, &"dim")
 	label.text = str(item.get("label", ""))
 	WikiText.fill_color(label, UiTheme.color(StringName(str(item.get("tone", "dim")))))
 	label.position = rect.position
@@ -143,7 +143,7 @@ func _inline_at(parent: Node, index: int, rect: Rect2, item: Dictionary) -> void
 
 
 func _build_save(panel: Panel) -> void:
-	WikiText.label(panel, "Name", ChromeDensity.read_size(SAVE_NAME_SIZE), true,
+	WikiText.label(panel, "Name", SAVE_NAME_SIZE, true,
 		UiTheme.color(&"text"))
-	WikiText.label(panel, "Line", ChromeDensity.read_size(SAVE_LINE_SIZE), false,
+	WikiText.label(panel, "Line", SAVE_LINE_SIZE, false,
 		UiTheme.color(&"dim"))

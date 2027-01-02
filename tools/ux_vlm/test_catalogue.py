@@ -815,6 +815,8 @@ def main() -> int:
         "league-podium",
         "league-transfers",
         "league-news",
+        "league-news-hub",
+        "league-news-article",
         "league-interest-news",
         "league-jobs-pick",
     ):

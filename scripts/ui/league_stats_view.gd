@@ -78,15 +78,13 @@ static func _fill_hub(view: Dictionary, filters: Dictionary, state: Dictionary,
 		kind: String, family_key: String = "family", metric_key: String = "metric") -> void:
 	var is_club := kind == StatMetrics.CLUB
 	var families: Array = StatMetrics.CLUB_FAMILIES if is_club else StatMetrics.PLAYER_FAMILIES
-	var family := str(state.get(family_key, families[0]))
-	if not families.has(family):
-		family = str(families[0])
+	var pick := StatMetricCatalog.resolve_selection(kind, str(state.get(family_key, "")),
+		str(state.get(metric_key, "")))
+	var family := str(pick["family"])
+	var metric := str(pick["metric"])
 	state[family_key] = family
-	var entries: Array = StatMetricCatalog.for_family(kind, family)
-	var metric := str(state.get(metric_key, ""))
-	if StatMetricCatalog.find_entry(entries, metric).is_empty():
-		metric = str((entries[0] as Dictionary).get("id", "")) if not entries.is_empty() else ""
 	state[metric_key] = metric
+	var entries: Array = StatMetricCatalog.for_family(kind, family)
 	var scope := StatMetricCatalog.resolve_scope(str(state.get("scope", "")), metric, kind)
 	state["scope"] = scope
 	var index := StatCohortIndex.shared()

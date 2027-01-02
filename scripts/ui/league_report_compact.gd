@@ -126,7 +126,11 @@ static func append_rows(items: Array, rows: Array, flags: Dictionary, vp: Vector
 		if col == 0:
 			row_top = y
 		var tagged := str(fx.get("storyline_tag", "")) != ""
-		var extra: float = 8.0 + StoryPill.height_for() if tagged else 0.0
+		var has_sub := tagged or str(fx.get("storyline_cue_compact", "")) != ""
+		var extra := 0.0
+		if has_sub:
+			var sub_y := StoryCue.subline_y(line_h, line_h, true, UiTheme.bold(), name_px())
+			extra = maxf(0.0, sub_y + StoryPill.height_for() + StoryCue.BOTTOM_PAD - line_h)
 		var h := line_h + extra
 		var row := Rect2(float((place["x"] as Array)[col]), y, float(place["w"]), h)
 		items.append({"id": "match:" + str(fx.get("id", "")), "kind": "result",
