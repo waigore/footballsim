@@ -907,6 +907,7 @@ func _scan_headline_dates(season: LeagueSeason) -> bool:
 	var mk := _active_competition_marks(season)
 	if (mk["binds"] as Array).is_empty():
 		return false
+	var original := str(season.save.current_date())
 	var sql := "SELECT DISTINCT substr(kickoff, 1, 10) AS d FROM league_fixture " \
 		+ "WHERE status <> 'played' AND competition_id IN (" + str(mk["marks"]) \
 		+ ") ORDER BY kickoff LIMIT 40;"
@@ -923,6 +924,7 @@ func _scan_headline_dates(season: LeagueSeason) -> bool:
 		if bool(day.get("has_suggestions", false)) \
 				and not (day.get("headlines", []) as Array).is_empty():
 			return true
+	_set_season_date(season, original)
 	return false
 
 
