@@ -49,6 +49,12 @@ func new_save_dir(suffix: String) -> String:
 	var pid := OS.get_process_id()
 	return _make("user://%s%s_saves_%d_%s" % [PREFIX, leg, pid, suffix])
 
+
+func new_cache_dir(suffix: String) -> String:
+	var pid := OS.get_process_id()
+	return _make("user://%s%s_cache_%d_%s" % [PREFIX, leg, pid, suffix])
+
+
 func cleanup() -> void:
 	LeagueSave.close()
 	PLDatabase.reset()

@@ -165,6 +165,10 @@ func tap_h(height: float) -> float:
 	return UiChrome.tap_h(height, _touch)
 
 
+func row_h() -> float:
+	return tap_h(ChromeRhythm.pitch(ROW_H, UiTypography.font(&"body"), &"body", 0.0))
+
+
 func touch_slot(height: float) -> Control:
 	return slot(tap_h(height))
 
@@ -209,7 +213,7 @@ func fit_line(text: String, px: Variant, bold: bool = false) -> String:
 
 func zone_row(stack: VBoxContainer, row: Dictionary, band: String, ink: Color,
 		position: int = 0) -> void:
-	var row_out := slot(tap_h(ROW_H))
+	var row_out := slot(row_h())
 	stack.add_child(row_out)
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 8)

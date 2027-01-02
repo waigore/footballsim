@@ -51,16 +51,6 @@ static func needs_main_visit(only: Dictionary) -> bool:
 	return false
 
 
-func run_scoped_main() -> bool:
-	if not needs_main_visit(only_screens):
-		return true
-	if not await _run_season_start():
-		return false
-	await _audit_current_surface()
-	await _clear_to_menu()
-	return true
-
-
 func run_off_main() -> bool:
 	if not only_screens.is_empty() and driver.viewport_name == "phone_landscape":
 		return true
@@ -356,7 +346,7 @@ func _boot_region_season(prefix: String, region_id: String, country: String, flo
 		return false
 	var cache_key := ("boot_%s_%s_%s_%s_%s" % [region_id, country, floor_id,
 		continental_key, expect_start]).replace(" ", "_")
-	var cache_dir := _shared_cache_dir(cache_key)
+	var cache_dir := _cache_dir(cache_key)
 	var cached := _cached_save_file(cache_dir)
 	if cached != "":
 		return await _load_cached_region_save(prefix, cached)
@@ -824,7 +814,7 @@ func _route_podium() -> bool:
 	if scratch == null:
 		_flow_fail("league-podium", "scratch save helper unavailable")
 		return false
-	var cache_dir := _shared_cache_dir("podium_cache")
+	var cache_dir := _cache_dir("podium_cache")
 	var cached := _cached_save_file(cache_dir)
 	var dest_dir := scratch.new_save_dir("%s_podium" % driver.viewport_name)
 	if cached != "":
@@ -855,15 +845,13 @@ func ls_of_driver():
 	return driver._league_screen()
 
 
-func _shared_cache_dir(suffix: String) -> String:
-	var run := OS.get_environment("GITHUB_RUN_ID")
-	if run.is_empty():
-		run = OS.get_environment("UI_PLAYTEST_SHARED_CACHE")
-	if run.is_empty():
-		run = "local"
-	var folder := "user://e2e_ui-playtest_shared_%s_%s" % [run, suffix]
-	DirAccess.make_dir_recursive_absolute(folder)
-	return folder
+func _cache_dir(suffix: String) -> String:
+	var root := OS.get_environment("UI_PLAYTEST_SHARED_CACHE").strip_edges()
+	if root.is_empty():
+		return scratch.new_cache_dir(suffix)
+	var dir := root.path_join(suffix)
+	DirAccess.make_dir_recursive_absolute(dir)
+	return dir
 
 
 func _cached_save_file(cache_dir: String) -> String:
@@ -968,9 +956,7 @@ func _advance_to_podium(ls, competition_id: String) -> bool:
 		if not await _click_league_scrolled(ls, LeagueBusy.ADVANCE):
 			_flow_fail("league-podium", "ADVANCE TO DATE door missing")
 			return false
-		var prev_asserts := _silence_asserts()
 		var ok := await driver.wait_not_busy(600000)
-		_restore_asserts(prev_asserts)
 		_record(UiRobotAudit.check_flow_health("league-podium", not ok, "Advance to date stalled"))
 		await driver.frames(5)
 	if str(ls.mode) != LeagueScreen.MODE_PODIUM:
@@ -1001,37 +987,3 @@ func _podium_interact(ls) -> bool:
 	if not await _verify_league_mode(ls, LeagueScreen.MODE_PODIUM, "league-podium"):
 		return false
 	return true
-
-
-func _silence_asserts() -> Dictionary:
-	var prev := {}
-	for key in ["geometry", "availability", "afc", "rollover", "market", "conmebol", "oracles", "report", "storyline", "lineup", "uefa", "subs"]:
-		match key:
-			"geometry": prev[key] = SeasonGeometryConstraints.assert_on_breach; SeasonGeometryConstraints.assert_on_breach = false
-			"availability": prev[key] = AvailabilityConstraints.assert_on_breach; AvailabilityConstraints.assert_on_breach = false
-			"afc": prev[key] = AfcAccessConstraints.assert_on_breach; AfcAccessConstraints.assert_on_breach = false
-			"rollover": prev[key] = RolloverConstraints.assert_on_breach; RolloverConstraints.assert_on_breach = false
-			"market": prev[key] = MarketConstraints.assert_on_breach; MarketConstraints.assert_on_breach = false
-			"conmebol": prev[key] = ConmebolAccessConstraints.assert_on_breach; ConmebolAccessConstraints.assert_on_breach = false
-			"oracles": prev[key] = ConstraintOracles.assert_on_breach; ConstraintOracles.assert_on_breach = false
-			"report": prev[key] = MatchReportConstraints.assert_on_breach; MatchReportConstraints.assert_on_breach = false
-			"storyline": prev[key] = StorylineConstraints.assert_on_breach; StorylineConstraints.assert_on_breach = false
-			"lineup": prev[key] = LineupConstraints.assert_on_breach; LineupConstraints.assert_on_breach = false
-			"uefa": prev[key] = UefaAccessConstraints.assert_on_breach; UefaAccessConstraints.assert_on_breach = false
-			"subs": prev[key] = SubstitutionsConstraints.assert_on_breach; SubstitutionsConstraints.assert_on_breach = false
-	return prev
-
-
-func _restore_asserts(prev: Dictionary) -> void:
-	SeasonGeometryConstraints.assert_on_breach = bool(prev.get("geometry", true))
-	AvailabilityConstraints.assert_on_breach = bool(prev.get("availability", true))
-	AfcAccessConstraints.assert_on_breach = bool(prev.get("afc", true))
-	RolloverConstraints.assert_on_breach = bool(prev.get("rollover", true))
-	MarketConstraints.assert_on_breach = bool(prev.get("market", true))
-	ConmebolAccessConstraints.assert_on_breach = bool(prev.get("conmebol", true))
-	ConstraintOracles.assert_on_breach = bool(prev.get("oracles", true))
-	MatchReportConstraints.assert_on_breach = bool(prev.get("report", true))
-	StorylineConstraints.assert_on_breach = bool(prev.get("storyline", true))
-	LineupConstraints.assert_on_breach = bool(prev.get("lineup", true))
-	UefaAccessConstraints.assert_on_breach = bool(prev.get("uefa", true))
-	SubstitutionsConstraints.assert_on_breach = bool(prev.get("subs", true))

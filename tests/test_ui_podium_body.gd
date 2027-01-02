@@ -410,3 +410,52 @@ func test_the_champion_hero_flag_scales_with_the_headline_role() -> void:
 	for node in plain_nodes:
 		assert_false(node is TextureRect,
 			"a champion without a club id reserved blank flag space")
+
+
+func _zone_view() -> Dictionary:
+	return {"summary": {"competitions": [{
+		"id": "KL1", "name": "K League 1", "short": "KL1",
+		"champion": {"club": "Ulsan", "points": 70},
+		"runner_up": {"club": "Jeonbuk", "points": 68},
+		"asia": [
+			{"position": 1, "club_name": "Ulsan", "reason": "ACLE LS", "points": 70},
+			{"position": 2, "club_name": "Jeonbuk", "reason": "ACLE LS", "points": 68},
+			{"position": 3, "club_name": "Pohang", "reason": "ACLE PS", "points": 60},
+		],
+		"relegated": [], "rules": {"clubs": 12},
+	}]}, "name": "K League", "season": "2026/27", "continental": [], "touch": false}
+
+
+func _has_text(node: Node, text: String) -> bool:
+	if node is Label and (node as Label).text == text:
+		return true
+	for child in node.get_children():
+		if _has_text(child, text):
+			return true
+	return false
+
+
+func _zone_row_height(text: String) -> float:
+	var stack := sheet.body.get_child(0) as VBoxContainer
+	for child in stack.get_children():
+		if _has_text(child, text):
+			return (child as Control).custom_minimum_size.y
+	return -1.0
+
+
+func test_zone_rows_grow_with_display_density() -> void:
+	var view := _zone_view()
+	TestUiGridProbe.sync(1.0)
+	sheet.layout(DESKTOP, view)
+	var one_x := _zone_row_height("ACLE PS")
+	assert_almost_eq(one_x, LeaguePodiumBody.ROW_H, 0.01,
+		"a zone row did not keep its design height at 1x")
+	TestUiGridProbe.sync(2.0)
+	sheet.layout(DESKTOP, view)
+	var two_x := _zone_row_height("ACLE PS")
+	var need := ChromeRhythm.box_h(UiTypography.font(&"body"), &"body")
+	assert_almost_eq(two_x, maxf(LeaguePodiumBody.ROW_H, need), 0.01,
+		"a zone row did not grow with its text at 2x density")
+	assert_gte(two_x, need - 0.01,
+		"a zone row was shorter than its body text at 2x density")
+	TestUiGridProbe.sync(1.0)
