@@ -61,11 +61,11 @@ class ScreenStub extends RefCounted:
 
 
 func after_each() -> void:
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	UiClipStress.reset_state()
 
 
 func after_all() -> void:
-	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	UiClipStress.reset_state()
 
 
 func test_control_widgets_clip_stress_matrix() -> void:
