@@ -122,12 +122,16 @@ static func stature(draft: CustomClubDraft) -> Array:
 	out.append(CustomWizardRows.info("Squad strength",
 		"%d OVR" % CustomClubStature.strength(stature)))
 	var grades := CustomClubStature.academy_defaults(stature)
-	out.append(CustomWizardRows.info("Academy defaults", "%d / %d / %d" % [int(grades["facilities"]),
-		int(grades["coaching"]), int(grades["mentoring"])]))
+	out.append(CustomWizardRows.info("Academy defaults",
+		AcademyGradeEffects.defaults_summary(grades)))
+	out.append(CustomWizardRows.note(AcademyGradeEffects.defaults_note()))
 	if draft.squad_kept_notice:
 		out.append(CustomWizardRows.note(
 			"Custom squad kept — open Step 5 (Squad) to regenerate at %s strength (%d)."
 			% [CustomClubStature.label(stature), CustomClubStature.strength(stature)]))
+	if draft.academy_kept_notice:
+		out.append(CustomWizardRows.note(
+			"Custom academy grades kept — edit them on Step 8 (Academy)."))
 	return out
 
 

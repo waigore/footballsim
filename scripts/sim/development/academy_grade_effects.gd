@@ -44,6 +44,20 @@ static func dashboard_value(grades: Dictionary, key: String) -> String:
 	return "%d / %d · %s" % [value, MAX_GRADE, word(value).to_upper()]
 
 
+static func defaults_summary(grades: Dictionary) -> String:
+	var parts: Array = []
+	for key in AXES:
+		var value := grade(grades, key)
+		parts.append("%s %d/%d (%s)" % [str(key).capitalize(), value, MAX_GRADE, word(value)])
+	return " · ".join(parts)
+
+
+static func defaults_note() -> String:
+	return ("Grades run 1 (Poor) to 5 (Elite). Facilities and Coaching shape youth "
+		+ "intake ratings, potential and whole-squad growth or decline; Mentoring boosts "
+		+ "developing players with a senior mentor. Edit each grade on Step 8 (Academy).")
+
+
 static func percent(value: float) -> String:
 	var rounded := snappedf(value, 0.01)
 	if absf(rounded) < 0.005:

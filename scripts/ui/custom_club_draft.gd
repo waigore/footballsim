@@ -21,6 +21,8 @@ var squad_sort := ""
 var squad_desc := false
 var squad_customized := false
 var squad_kept_notice := false
+var academy_customized := false
+var academy_kept_notice := false
 var legacy_overrides_cleared := false
 var date_open := false
 var date_year_focus := false
@@ -42,6 +44,8 @@ func _init(doc: Dictionary = {}, fresh: bool = true) -> void:
 	club = doc.duplicate(true)
 	is_new = fresh
 	squad_customized = false
+	academy_customized = false
+	academy_kept_notice = false
 	locks = CustomClubPlayerGen.default_locks()
 	if not fresh and club.get("players") is Array:
 		var seed_value: Variant = read("squad_seed")
@@ -51,6 +55,13 @@ func _init(doc: Dictionary = {}, fresh: bool = true) -> void:
 			int(seed_value) if seed_value != null else 0)
 		squad_customized = CustomClubSchema.canonical_text({"players": club.get("players", [])}) \
 			!= CustomClubSchema.canonical_text({"players": generated})
+	if not fresh:
+		var saved := CustomClubStature.academy(club)
+		var defaults := CustomClubStature.academy_defaults(str(club.get("stature", "")))
+		for key in CustomClubSchema.ACADEMY_KEYS:
+			if int(saved.get(key, 0)) != int(defaults.get(key, 0)):
+				academy_customized = true
+				break
 	_saved = "" if fresh else CustomClubSchema.fingerprint(club)
 
 
@@ -107,6 +118,10 @@ func read(path: String) -> Variant:
 
 func write(path: String, value: Variant) -> void:
 	var parts := path.split("/")
+	var before_academy := -1
+	if path.begins_with("academy/") and parts.size() == 2 \
+			and club.get("academy") is Dictionary:
+		before_academy = AcademyGradeEffects.grade(club["academy"], str(parts[1]))
 	var node: Variant = club
 	for i in range(parts.size() - 1):
 		node = node[int(parts[i])] if node is Array else node.get(parts[i])
@@ -120,6 +135,13 @@ func write(path: String, value: Variant) -> void:
 	if path.begins_with("players/"):
 		squad_customized = true
 		_player_changed(parts)
+	elif path.begins_with("academy/"):
+		var after_academy := before_academy
+		if parts.size() == 2 and club.get("academy") is Dictionary:
+			after_academy = AcademyGradeEffects.grade(club["academy"], str(parts[1]))
+		if before_academy >= 0 and after_academy != before_academy:
+			academy_customized = true
+			academy_kept_notice = false
 
 
 func _player_changed(parts: PackedStringArray) -> void:

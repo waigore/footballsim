@@ -767,6 +767,15 @@ func test_grade_words_clamp_and_default() -> void:
 		"wizard stepper display drifted")
 	assert_eq(AcademyGradeEffects.dashboard_value({"coaching": 4}, "coaching"),
 		"4 / 5 · GOOD", "dashboard grade display drifted")
+	assert_eq(AcademyGradeEffects.defaults_summary({"facilities": 4, "coaching": 4, "mentoring": 4}),
+		"Facilities 4/5 (Good) · Coaching 4/5 (Good) · Mentoring 4/5 (Good)",
+		"stature academy defaults summary drifted")
+	assert_eq(AcademyGradeEffects.defaults_summary({"facilities": 0, "coaching": 99}),
+		"Facilities 1/5 (Poor) · Coaching 5/5 (Elite) · Mentoring 3/5 (Average)",
+		"stature academy defaults summary clamping drifted")
+	assert_eq(AcademyGradeEffects.defaults_note(),
+		"Grades run 1 (Poor) to 5 (Elite). Facilities and Coaching shape youth intake ratings, potential and whole-squad growth or decline; Mentoring boosts developing players with a senior mentor. Edit each grade on Step 8 (Academy).",
+		"stature academy helper note drifted")
 	assert_eq(AcademyGradeEffects.description("facilities"),
 		"Training ground quality. Adds to Coaching to lift youth starting ratings, potential, and whole-squad growth.",
 		"facilities description drifted")

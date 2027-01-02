@@ -153,6 +153,10 @@ static func pick(draft: CustomClubDraft, arg: String) -> void:
 			draft.squad_kept_notice = true
 		else:
 			draft.regenerate()
+		if draft.academy_customized:
+			draft.academy_kept_notice = true
+		else:
+			draft.club["academy"] = CustomClubStature.academy_defaults(value)
 	else:
 		draft.write(path, value)
 

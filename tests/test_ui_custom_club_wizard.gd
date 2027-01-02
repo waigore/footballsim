@@ -534,7 +534,9 @@ func test_stature_shows_league_neutral_descriptors_and_syncs_squad() -> void:
 	assert_true(descriptors.contains("55% of revenue"), descriptors)
 	assert_true(descriptors.contains("15% of revenue + league prize"), descriptors)
 	assert_true(descriptors.contains("74 OVR"), descriptors)
-	assert_true(descriptors.contains("3 / 3 / 3"), descriptors)
+	assert_true(descriptors.contains("Facilities 3/5 (Average) · Coaching 3/5 (Average) · "
+		+ "Mentoring 3/5 (Average)"), descriptors)
+	assert_false(descriptors.contains("3 / 3 / 3"), descriptors)
 	assert_false(descriptors.contains("£"), "Step 4 still showed pound figures: %s" % descriptors)
 	assert_false(descriptors.contains("Preview at Premier League scale"),
 		"Step 4 kept the league preview note")
@@ -547,7 +549,11 @@ func test_stature_shows_league_neutral_descriptors_and_syncs_squad() -> void:
 	descriptors = _rows_text()
 	assert_true(descriptors.contains("1.35×"), descriptors)
 	assert_true(descriptors.contains("85 OVR"), descriptors)
-	assert_true(descriptors.contains("5 / 5 / 5"), descriptors)
+	assert_true(descriptors.contains("Facilities 5/5 (Elite) · Coaching 5/5 (Elite) · "
+		+ "Mentoring 5/5 (Elite)"), descriptors)
+	assert_false(descriptors.contains("5 / 5 / 5"), descriptors)
+	assert_eq(draft.club["academy"], CustomClubStature.academy_defaults("giant"),
+		"an untouched academy did not follow stature")
 	assert_false(draft.squad_customized, "a fresh squad started customised")
 	assert_ne(draft.club["players"], squad, "an untouched squad did not auto-regenerate")
 	assert_eq(draft.club["players"], CustomClubSquad.generate(CustomClubStature.strength("giant"),
@@ -611,6 +617,153 @@ func test_reopened_squad_customisation_detection_ignores_json_number_types() -> 
 		"a hand-edited saved squad read as untouched")
 	draft.write("players/0/name", "Changed")
 	assert_true(draft.squad_customized, "writing a player field did not mark customised")
+
+
+func test_stature_academy_defaults_row_is_labelled_with_helper_note_beneath() -> void:
+	_new()
+	_tap("step:3")
+	var form := shell.wizard.form
+	var value := _info("Academy defaults")
+	assert_eq(value, "Facilities 3/5 (Average) · Coaching 3/5 (Average) · Mentoring 3/5 (Average)",
+		"the Step 4 academy defaults row drifted")
+	assert_false(_rows_text().contains("3 / 3 / 3"), "Step 4 still showed bare numbers")
+	var info_at := -1
+	for i in range(form.rows.size()):
+		var row: Dictionary = form.rows[i]
+		if str(row.get("kind", "")) == "info" and str(row.get("label", "")) == "Academy defaults":
+			info_at = i
+	var note_at := _note_index(form, AcademyGradeEffects.defaults_note())
+	assert_true(note_at >= 0, "the academy helper note is missing")
+	assert_eq(note_at, info_at + 1, "the academy helper note is not directly under Academy defaults")
+	for label in ["Revenue scale", "Wage budget", "Opening cash", "Squad strength"]:
+		assert_ne(_info(label), "", "Step 4 lost the %s row" % label)
+	_tap("pick:stature=contender")
+	assert_eq(_info("Academy defaults"),
+		"Facilities 4/5 (Good) · Coaching 4/5 (Good) · Mentoring 4/5 (Good)",
+		"the selected stature defaults did not update the row")
+	shell.wizard_flow.discard()
+
+
+func test_academy_grades_follow_stature_until_customised_and_keep_notice_shows() -> void:
+	var draft := _new()
+	_tap("step:3")
+	assert_false(draft.academy_customized, "a fresh academy started customised")
+	assert_false(draft.academy_kept_notice, "a fresh academy raised the kept notice")
+	assert_eq(draft.club["academy"], CustomClubStature.academy_defaults("established"),
+		"a fresh academy did not match stature defaults")
+	_tap("pick:stature=giant")
+	assert_eq(draft.club["academy"], CustomClubStature.academy_defaults("giant"),
+		"an untouched academy did not follow stature")
+	assert_false(draft.academy_kept_notice, "an untouched academy raised the kept notice")
+	assert_eq(_info("Academy defaults"),
+		"Facilities 5/5 (Elite) · Coaching 5/5 (Elite) · Mentoring 5/5 (Elite)",
+		"the labelled defaults did not update")
+	_tap("pick:stature=giant")
+	assert_eq(draft.club["academy"], CustomClubStature.academy_defaults("giant"),
+		"re-picking the same stature changed the academy")
+	assert_false(draft.academy_kept_notice, "re-picking the same stature raised the notice")
+	_tap("step:7")
+	_tap("dec:academy/facilities")
+	assert_eq(int(draft.read("academy/facilities")), 4, "the facilities dec missed")
+	assert_true(draft.academy_customized, "editing a grade did not mark the academy customised")
+	assert_false(draft.academy_kept_notice, "an edit left the kept notice raised")
+	_tap("step:3")
+	var capacity := int(draft.read("stadium/capacity"))
+	var stadium_name := str(draft.read("stadium/name"))
+	_tap("pick:stature=minnow")
+	assert_eq(int(draft.read("academy/facilities")), 4, "a custom academy was overwritten")
+	assert_eq(int(draft.read("academy/coaching")), 5, "a custom academy was overwritten")
+	assert_eq(int(draft.read("academy/mentoring")), 5, "a custom academy was overwritten")
+	assert_true(draft.academy_kept_notice, "the kept-academy notice did not raise")
+	assert_eq(_info("Academy defaults"),
+		"Facilities 1/5 (Poor) · Coaching 1/5 (Poor) · Mentoring 1/5 (Poor)",
+		"the defaults row did not show the selected stature")
+	assert_true(_note_index(shell.wizard.form,
+		"Custom academy grades kept — edit them on Step 8 (Academy).") >= 0,
+		"the kept-academy notice is missing")
+	assert_eq(int(draft.read("stadium/capacity")), capacity, "stature changed stadium capacity")
+	assert_eq(str(draft.read("stadium/name")), stadium_name, "stature changed the stadium name")
+	assert_eq(draft.club["players"], CustomClubSquad.generate(
+		CustomClubStature.strength("minnow"), "ENG", str(draft.read("tactics/formation")),
+		int(draft.read("squad_seed"))), "the untouched squad did not follow stature")
+	_tap("step:7")
+	_tap("dec:academy/facilities")
+	assert_false(draft.academy_kept_notice, "an academy edit did not clear the kept notice")
+	_tap("step:3")
+	_tap("pick:stature=contender")
+	assert_true(draft.academy_kept_notice, "the kept notice did not re-raise")
+	assert_eq(int(draft.read("academy/facilities")), 3, "stature overwrote custom grades")
+	_tap("pick:stature=contender")
+	assert_true(draft.academy_kept_notice, "re-picking the same stature cleared the notice")
+	assert_eq(int(draft.read("academy/facilities")), 3, "re-picking the same stature changed grades")
+	shell.wizard_flow.discard()
+
+
+func test_academy_and_squad_customisation_and_regenerate_stay_independent() -> void:
+	var draft := _edit()
+	_tap("step:3")
+	_tap("pick:stature=giant")
+	assert_eq(draft.club["academy"], CustomClubStature.academy_defaults("giant"),
+		"the example academy did not follow stature")
+	_tap("step:7")
+	_tap("dec:academy/mentoring")
+	assert_eq(int(draft.read("academy/mentoring")), 4, "the mentoring dec missed")
+	var academy: Dictionary = draft.club["academy"].duplicate(true)
+	_tap("step:4")
+	_tap("player:0")
+	_tap("edit:players/0/name")
+	_type("X")
+	assert_true(draft.squad_customized, "the squad edit did not mark customised")
+	_tap("step:3")
+	_tap("pick:stature=minnow")
+	assert_eq(draft.club["academy"], academy, "stature change overwrote a customised academy")
+	assert_true(draft.academy_kept_notice, "the kept-academy notice did not raise")
+	assert_true(draft.squad_kept_notice, "the kept-squad notice did not raise")
+	var form := shell.wizard.form
+	var squad_notice := _note_index(form,
+		"Custom squad kept — open Step 5 (Squad) to regenerate at Minnow strength (62).")
+	var academy_notice := _note_index(form,
+		"Custom academy grades kept — edit them on Step 8 (Academy).")
+	assert_true(squad_notice >= 0, "the kept-squad notice is missing")
+	assert_true(academy_notice >= 0, "the kept-academy notice is missing")
+	assert_gt(academy_notice, squad_notice, "the kept-academy notice is not after the squad notice")
+	var kept_squad: Array = draft.club["players"].duplicate(true)
+	_tap("step:4")
+	_tap("act:regen")
+	assert_eq(draft.club["academy"], academy, "REGENERATE changed a customised academy")
+	assert_true(draft.academy_customized, "REGENERATE cleared academy customised")
+	assert_true(draft.academy_kept_notice, "REGENERATE cleared the kept-academy notice")
+	assert_false(draft.squad_customized, "REGENERATE did not clear squad customised")
+	assert_false(draft.squad_kept_notice, "REGENERATE did not clear the kept-squad notice")
+	assert_ne(draft.club["players"], kept_squad, "REGENERATE kept the custom squad")
+	shell.wizard_flow.discard()
+
+
+func test_reopened_academy_customisation_detection_ignores_json_number_types() -> void:
+	var club := CustomClubDefaults.build("Academy Club", "established", "ENG", 7)
+	var parsed: Dictionary = JSON.parse_string(JSON.stringify(club))
+	assert_eq(int(parsed.get("version", 0)), 2, "the saved club format version drifted")
+	assert_eq(CustomClubSchema.fingerprint(parsed), CustomClubSchema.fingerprint(club),
+		"the reopened club fingerprint drifted")
+	var draft := CustomClubDraft.new(parsed, false)
+	assert_false(draft.academy_customized, "a generated saved academy read as customised")
+	assert_false(draft.academy_kept_notice, "reopening raised the kept-academy notice")
+	assert_false(draft.dirty(), "reopening a generated club read dirty")
+	(parsed["academy"] as Dictionary)["coaching"] = 5
+	assert_true(CustomClubDraft.new(parsed, false).academy_customized,
+		"a hand-edited saved academy read as untouched")
+	var low: Dictionary = JSON.parse_string(JSON.stringify(
+		CustomClubDefaults.build("Low Club", "minnow", "ENG", 8)))
+	var low_draft := CustomClubDraft.new(low, false)
+	low_draft.write("academy/facilities", 1)
+	assert_false(low_draft.academy_customized, "a clamped low no-op marked the academy customised")
+	var high: Dictionary = JSON.parse_string(JSON.stringify(
+		CustomClubDefaults.build("High Club", "giant", "ENG", 9)))
+	var high_draft := CustomClubDraft.new(high, false)
+	high_draft.write("academy/mentoring", 5)
+	assert_false(high_draft.academy_customized, "a clamped high no-op marked the academy customised")
+	low_draft.write("academy/facilities", 2)
+	assert_true(low_draft.academy_customized, "a real academy edit did not mark customised")
 
 
 func test_style_and_manager_presets_sliders_and_levers() -> void:
@@ -2326,6 +2479,80 @@ func test_academy_info_rows_wrap_on_a_narrow_phone() -> void:
 	assert_gte(value.size.y, tall - CustomClubForm.CAPTION_H - 0.5,
 		"the info label is shorter than its wrapped row")
 	assert_false(draft == null, "the draft closed")
+
+
+func _info_need(text: String, width: float) -> float:
+	var font: Font = UiTypography.font(&"body")
+	if font == null:
+		font = ThemeDB.fallback_font
+	var px := UiTypography.size(&"body")
+	var measured := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width,
+		px, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND)
+	var line_h := maxf(font.get_height(px), 1.0)
+	var lines := maxf(1.0, roundf(measured.y / line_h))
+	var spacing := 3.0
+	var loaded := UiTheme.theme()
+	if loaded != null and loaded.has_constant(&"line_spacing", &"Label"):
+		spacing = float(loaded.get_constant(&"line_spacing", &"Label"))
+	return measured.y + (lines - 1.0) * spacing
+
+
+func test_stature_academy_defaults_and_notices_wrap_without_clipping_or_overlap() -> void:
+	var cases := [[DESK, false], [Vector2(411, 914), true], [Vector2(913, 411), true]]
+	for item in cases:
+		shell.size = item[0]
+		shell.touch = bool(item[1])
+		_edit()
+		shell.wizard_flow.press("step:3")
+		shell.wizard_flow.press("pick:stature=giant")
+		shell.wizard_flow.press("step:7")
+		shell.wizard_flow.press("dec:academy/facilities")
+		shell.wizard_flow.press("step:4")
+		shell.wizard_flow.press("player:0")
+		shell.wizard_flow.press("edit:players/0/name")
+		_type("X")
+		shell.wizard_flow.press("step:3")
+		shell.wizard_flow.press("pick:stature=minnow")
+		var form := shell.wizard.form
+		form.settle()
+		var seen := {}
+		var notes_needed := [
+			AcademyGradeEffects.defaults_note(),
+			"Custom squad kept — open Step 5 (Squad) to regenerate at Minnow strength (62).",
+			"Custom academy grades kept — edit them on Step 8 (Academy)."]
+		for i in range(form.rows.size()):
+			var row: Dictionary = form.rows[i]
+			var holder := form._holders[i] as Control
+			var kind := str(row.get("kind", ""))
+			if kind == "info" and str(row.get("label", "")) == "Academy defaults":
+				var value := holder.get_node("Value") as Label
+				assert_eq(value.text, AcademyGradeEffects.defaults_summary(
+					CustomClubStature.academy_defaults("minnow")),
+					"the defaults text drifted at %s" % item[0])
+				assert_gte(value.size.y, _info_need(value.text, value.size.x) - 0.5,
+					"the Academy defaults value clips at %s" % item[0])
+				assert_gte(holder.size.y, value.position.y + _info_need(value.text, value.size.x) - 0.5,
+					"the Academy defaults row is too short at %s" % item[0])
+				seen["info"] = true
+			elif kind == "note":
+				var note := holder.get_node("Note") as Label
+				var text := str(row.get("label", ""))
+				if notes_needed.has(text):
+					assert_gte(holder.size.y, _note_need(note.text, note.size.x) - 0.5,
+						"note row too short at %s: %s" % [item[0], text])
+					assert_gte(note.size.y, _note_need(note.text, note.size.x) - 0.5,
+						"note clipped at %s: %s" % [item[0], text])
+					seen[text] = true
+			if i > 0:
+				var prev := form._holders[i - 1] as Control
+				assert_gte(holder.position.y, prev.position.y + prev.size.y + CustomClubForm.GAP - 0.5,
+					"rows overlap at %s: %s" % [item[0], str(row.get("label", ""))])
+		assert_true(seen.has("info"), "Academy defaults row missing at %s" % item[0])
+		for text in notes_needed:
+			assert_true(seen.has(text), "note missing at %s: %s" % [item[0], text])
+		shell.wizard_flow.discard()
+
+
 func _row(path: String) -> Dictionary:
 	for form in [shell.wizard.form, shell.wizard.inspector_form]:
 		for raw in form.rows:
