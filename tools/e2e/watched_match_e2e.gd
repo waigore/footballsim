@@ -56,7 +56,7 @@ func _watched_run() -> void:
 	scratch = E2EScratch.new()
 	scratch.setup(LEG)
 	seed(run_seed)
-	if not await _boot_scene():
+	if not await _wm_boot_scene():
 		return
 	if not await _open_lean_save():
 		return
@@ -80,7 +80,7 @@ func _arg(name: String, fallback: String) -> String:
 			return text.substr(prefix.length())
 	return fallback
 
-func _elapsed() -> float:
+func _wm_elapsed() -> float:
 	return float(Time.get_ticks_msec() - started_msec) / 1000.0
 
 func _await_frames(n: int) -> void:
@@ -103,15 +103,15 @@ func _fail(message: String, check_runtime := true) -> void:
 	var text := "[%s] %s" % [phase, message]
 	printerr("WATCHED_MATCH FAIL %s" % text)
 	printerr("WATCHED_MATCH replay: godot --headless --path . --script %s" % SCRIPT_PATH)
-	printerr("WATCHED_MATCH elapsed=%.1fs" % _elapsed())
+	printerr("WATCHED_MATCH elapsed=%.1fs" % _wm_elapsed())
 	var wrote := false
 	if check_runtime and gate != null and gate.is_attached():
 		wrote = not gate.check(phase)
 	if not wrote:
-		_write_fail_file(text)
-	_shutdown(1)
+		_wm_write_fail_file(text)
+	_wm_shutdown(1)
 
-func _write_fail_file(text: String) -> void:
+func _wm_write_fail_file(text: String) -> void:
 	if gate == null or gate.fail_file.is_empty():
 		return
 	var payload := {
@@ -134,7 +134,7 @@ func _write_fail_file(text: String) -> void:
 	handle.store_string(JSON.stringify(payload, "  "))
 	handle.close()
 
-func _check_gate(phase_name: String) -> bool:
+func _wm_check_gate(phase_name: String) -> bool:
 	if gate == null:
 		return true
 	if gate.check(phase_name):
@@ -142,7 +142,7 @@ func _check_gate(phase_name: String) -> bool:
 	_fail("runtime gate reported an unexpected error in %s" % phase_name, false)
 	return false
 
-func _shutdown(code: int) -> void:
+func _wm_shutdown(code: int) -> void:
 	if closed:
 		return
 	closed = true
@@ -160,15 +160,15 @@ func _shutdown(code: int) -> void:
 
 func _finish() -> void:
 	phase = "finish"
-	if not _require(_elapsed() <= WALL_BUDGET_SEC, "wall budget %.1fs exceeded %.1fs" % [_elapsed(), WALL_BUDGET_SEC]):
+	if not _require(_wm_elapsed() <= WALL_BUDGET_SEC, "wall budget %.1fs exceeded %.1fs" % [_wm_elapsed(), WALL_BUDGET_SEC]):
 		return
-	if not _check_gate("finish"):
+	if not _wm_check_gate("finish"):
 		return
 	print("WATCHED_MATCH_OK phases=5 date=%s league_score=%s ko_score=%s wall=%.1fs" % [
-		str(season.save.current_date()), str(league_score), str(ko_score), _elapsed()])
-	_shutdown(0)
+		str(season.save.current_date()), str(league_score), str(ko_score), _wm_elapsed()])
+	_wm_shutdown(0)
 
-func _boot_scene() -> bool:
+func _wm_boot_scene() -> bool:
 	phase = "boot"
 	scene = load(MAIN_SCENE).instantiate() as Node2D
 	if scene == null:
@@ -188,7 +188,7 @@ func _boot_scene() -> bool:
 		return false
 	if not _require(league.layer != null and not league.layer.visible, "league layer open at boot"):
 		return false
-	return _check_gate("boot")
+	return _wm_check_gate("boot")
 
 func _open_lean_save() -> bool:
 	phase = "save"
@@ -267,7 +267,7 @@ func _open_lean_save() -> bool:
 					"matchday fixture %d is %s, expected %s" % [i, str(picked[i]), str(PLAN_FIXTURES[i])]):
 				return false
 	fixture_ids = [str(picked[0]), str(picked[1]), str(picked[2]), str(picked[3])]
-	return _check_gate("save")
+	return _wm_check_gate("save")
 
 func _fixture_row(fixture_id: String) -> Dictionary:
 	return PLDatabase.row("SELECT * FROM league_fixture WHERE id = ?;", [fixture_id])
@@ -376,7 +376,7 @@ func _phase1_prematch() -> bool:
 			and int(_table_row(home_id).get("ga", 0)) >= ag,
 			"standings totals do not include the skipped result"):
 		return false
-	return _check_gate("phase1")
+	return _wm_check_gate("phase1")
 
 func _table_row(club_id: String) -> Dictionary:
 	return PLDatabase.row(
@@ -492,7 +492,7 @@ func _drive_skip_to_full_time(ko: bool) -> bool:
 			_fail("skip drive exceeded guard at %s / clock %.1f" % [
 				str(engine.phase), float(engine.clock)])
 			return false
-		if guard % 64 == 0 and _elapsed() > WALL_BUDGET_SEC:
+		if guard % 64 == 0 and _wm_elapsed() > WALL_BUDGET_SEC:
 			_fail("wall budget exhausted during skip drive at %s / clock %.1f" % [
 				str(engine.phase), float(engine.clock)])
 			return false
@@ -792,7 +792,7 @@ func _phase2_league_roundtrip() -> bool:
 		return false
 	if not _check_highlights_match_events("phase2", fx2, home, away):
 		return false
-	return _check_gate("phase2")
+	return _wm_check_gate("phase2")
 
 func _fixture_sig(fixture_id: String) -> String:
 	var fx := _fixture_row(fixture_id)
@@ -837,7 +837,7 @@ func _phase3_goal_replay() -> bool:
 	var guard := 0
 	while scene.replay == null and bool(screen.clip_loading):
 		guard += 1
-		if guard > 200000 or _elapsed() > WALL_BUDGET_SEC:
+		if guard > 200000 or _wm_elapsed() > WALL_BUDGET_SEC:
 			_fail("goal clip build did not open a replay")
 			return false
 		await process_frame
@@ -859,7 +859,7 @@ func _phase3_goal_replay() -> bool:
 		if guard > 2000000:
 			_fail("GoalReplay did not finish naturally")
 			return false
-		if guard % 64 == 0 and _elapsed() > WALL_BUDGET_SEC:
+		if guard % 64 == 0 and _wm_elapsed() > WALL_BUDGET_SEC:
 			_fail("wall budget exhausted waiting for the GoalReplay to finish")
 			return false
 		await process_frame
@@ -889,7 +889,7 @@ func _phase3_goal_replay() -> bool:
 			and _highlight_rows(fx2).size() == clips_before,
 			"GoalReplay duplicated report rows"):
 		return false
-	return _check_gate("phase3")
+	return _wm_check_gate("phase3")
 
 func _to_hub() -> bool:
 	if str(screen.mode) != str(screen.MODE_HUB):
@@ -905,7 +905,7 @@ func _advance_into_first_half(label: String) -> bool:
 	var guard := 0
 	while guard < 40000:
 		guard += 1
-		if _elapsed() > WALL_BUDGET_SEC:
+		if _wm_elapsed() > WALL_BUDGET_SEC:
 			_fail("%s wall budget exhausted before the first half" % label)
 			return false
 		await process_frame
@@ -990,7 +990,7 @@ func _phase4a_resume() -> bool:
 	if not _check_league_record("phase4a", fx3, home, away, score,
 			summary["appeared"], before):
 		return false
-	return _check_gate("phase4a")
+	return _wm_check_gate("phase4a")
 
 func _phase4b_background() -> bool:
 	phase = "phase4b-background"
@@ -1019,7 +1019,7 @@ func _phase4b_background() -> bool:
 		if guard > 2000000:
 			_fail("background finish did not settle fixture %s" % fx4)
 			return false
-		if guard % 64 == 0 and _elapsed() > WALL_BUDGET_SEC:
+		if guard % 64 == 0 and _wm_elapsed() > WALL_BUDGET_SEC:
 			_fail("wall budget exhausted during background finish")
 			return false
 		await process_frame
@@ -1044,7 +1044,7 @@ func _phase4b_background() -> bool:
 	if not _check_league_record("phase4b", fx4, home, away, score,
 			summary["appeared"], before):
 		return false
-	return _check_gate("phase4b")
+	return _wm_check_gate("phase4b")
 
 func _wait_busy(label: String) -> bool:
 	var guard := 0
@@ -1053,7 +1053,7 @@ func _wait_busy(label: String) -> bool:
 		if guard > 4000000:
 			_fail("%s did not release the busy loop" % label)
 			return false
-		if guard % 256 == 0 and _elapsed() > WALL_BUDGET_SEC:
+		if guard % 256 == 0 and _wm_elapsed() > WALL_BUDGET_SEC:
 			_fail("%s wall budget exhausted in the busy loop" % label)
 			return false
 		await process_frame
@@ -1075,7 +1075,7 @@ func _advance_on_auto(target_date: String) -> bool:
 			_fail("Auto advance did not reach %s (date=%s)" % [
 				target_date, str(season.save.current_date())])
 			return false
-		if _elapsed() > WALL_BUDGET_SEC:
+		if _wm_elapsed() > WALL_BUDGET_SEC:
 			_fail("wall budget exhausted advancing to %s" % target_date)
 			return false
 		if NewsQuery.has_unread(season.save, ""):
@@ -1283,4 +1283,4 @@ func _phase5_knockout() -> bool:
 			"FA Cup tie mutated the Premier League table"):
 		return false
 	before.clear()
-	return _check_gate("phase5")
+	return _wm_check_gate("phase5")
