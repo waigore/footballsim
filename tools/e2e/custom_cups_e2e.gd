@@ -60,7 +60,7 @@ func _run_custom_cups() -> void:
 	gate.attach(LEG)
 	scratch = E2EScratch.new()
 	scratch.setup(LEG)
-	await _boot()
+	await _cups_boot()
 	if failures.is_empty():
 		await _phase_a()
 	if failures.is_empty():
@@ -88,7 +88,7 @@ func _finish() -> void:
 		code = 1
 		printerr("CUSTOM_CUPS_E2E FAIL count=%d first=%s" % [failures.size(),
 			str(failures[0])])
-		_write_fail_file()
+		_cups_write_fail_file()
 	LeagueSave.close()
 	if main != null:
 		main.free()
@@ -98,7 +98,7 @@ func _finish() -> void:
 	quit(code)
 
 
-func _write_fail_file() -> void:
+func _cups_write_fail_file() -> void:
 	if gate == null or gate.fail_file.is_empty():
 		return
 	var rows: Array = []
@@ -133,7 +133,7 @@ func _over_budget() -> bool:
 	return _elapsed_sec() > WALL_BUDGET_SEC
 
 
-func _phase(name: String) -> void:
+func _cups_phase(name: String) -> void:
 	var clean := gate.check(phase)
 	if not clean and failures.is_empty():
 		_fail("unexpected engine error during %s" % phase)
@@ -148,229 +148,229 @@ func _fail(msg: String) -> void:
 	printerr("CUSTOM_CUPS_E2E FAIL [%s] %s" % [phase, msg])
 
 
-func _check(cond: bool, msg: String) -> bool:
+func _cups_check(cond: bool, msg: String) -> bool:
 	if not cond:
 		_fail(msg)
 	return cond
 
 
-func _frames(n: int) -> void:
+func _cups_frames(n: int) -> void:
 	for i in range(n):
 		await process_frame
 
 
-func _boot() -> void:
-	_phase("boot")
+func _cups_boot() -> void:
+	_cups_phase("boot")
 	main = load(MAIN_SCENE).instantiate()
 	root.add_child(main)
-	await _frames(4)
-	if not _check(main.get("menus") != null, "main scene has no menus"):
+	await _cups_frames(4)
+	if not _cups_check(main.get("menus") != null, "main scene has no menus"):
 		return
 	shell = main.menus.shell
 	league = main.menus.league
 	wiki = main.wiki_host
 	shell.prefs_path = scratch.prefs_path
-	await _frames(2)
-	_check(shell.screen == AppShell.SCREEN_MENU, "main menu open at boot (screen=%s)"
+	await _cups_frames(2)
+	_cups_check(shell.screen == AppShell.SCREEN_MENU, "main menu open at boot (screen=%s)"
 		% str(shell.screen))
-	_check(not league.is_open(), "league layer closed at boot")
-	_check(shell.menu.rect_for("custom_clubs").size.x > 0.0,
+	_cups_check(not league.is_open(), "league layer closed at boot")
+	_cups_check(shell.menu.rect_for("custom_clubs").size.x > 0.0,
 		"custom_clubs menu door is laid out")
-	_check(shell.menu.rect_for("custom_competitions").size.x > 0.0,
+	_cups_check(shell.menu.rect_for("custom_competitions").size.x > 0.0,
 		"custom_competitions menu door is laid out")
 
 
 func _phase_a() -> void:
-	_phase("phase-a-custom-club-wizard")
+	_cups_phase("phase-a-custom-club-wizard")
 	if not _menu_press("custom_clubs"):
 		_fail("custom_clubs menu door did not respond")
 		return
-	await _frames(2)
-	if not _check(shell.screen == AppShell.SCREEN_CLUBS,
+	await _cups_frames(2)
+	if not _cups_check(shell.screen == AppShell.SCREEN_CLUBS,
 			"custom_clubs opened the list (screen=%s)" % str(shell.screen)):
 		return
 	if not _tap("new"):
 		return
-	await _frames(1)
-	if not _check(shell.screen == AppShell.SCREEN_CLUB_EDIT,
+	await _cups_frames(1)
+	if not _cups_check(shell.screen == AppShell.SCREEN_CLUB_EDIT,
 			"NEW CLUB opened the wizard (screen=%s)" % str(shell.screen)):
 		return
 	var draft: CustomClubDraft = shell.wizard_flow.draft
-	if not _check(draft != null, "the club wizard has no draft"):
+	if not _cups_check(draft != null, "the club wizard has no draft"):
 		return
 	_edit_field(draft, "identity/name", CLUB_NAME)
-	_check(str(draft.read("identity/name")) == CLUB_NAME,
+	_cups_check(str(draft.read("identity/name")) == CLUB_NAME,
 		"club name typed as %s" % str(draft.read("identity/name")))
-	_check(draft.dirty(), "typing the club name left the draft clean")
+	_cups_check(draft.dirty(), "typing the club name left the draft clean")
 	_tap("step:1")
-	_check(draft.step == 1, "step:1 did not open Colours (step=%d)" % draft.step)
+	_cups_check(draft.step == 1, "step:1 did not open Colours (step=%d)" % draft.step)
 	_tap("step:4")
-	_check(draft.step == 4, "step:4 did not open Squad (step=%d)" % draft.step)
-	_check(_editor_door("player:0") != null, "the squad step has no player:0 door")
+	_cups_check(draft.step == 4, "step:4 did not open Squad (step=%d)" % draft.step)
+	_cups_check(_editor_door("player:0") != null, "the squad step has no player:0 door")
 	_tap("player:0")
-	_check(draft.player == 0, "player:0 did not select a player")
-	_check(shell.wizard.inspector_form.visible, "the player inspector did not open")
+	_cups_check(draft.player == 0, "player:0 did not select a player")
+	_cups_check(shell.wizard.inspector_form.visible, "the player inspector did not open")
 	_tap("act:close")
-	_check(draft.player == -1, "act:close did not close the player inspector")
-	_check(bool(draft.check()["ok"]), "the new club draft is invalid: %s"
+	_cups_check(draft.player == -1, "act:close did not close the player inspector")
+	_cups_check(bool(draft.check()["ok"]), "the new club draft is invalid: %s"
 		% str(draft.check()["errors"]))
-	_check(not shell.wizard._save.disabled, "save is disabled on a valid club")
+	_cups_check(not shell.wizard._save.disabled, "save is disabled on a valid club")
 	if not _tap("save"):
 		return
-	await _frames(2)
-	if not _check(shell.screen == AppShell.SCREEN_CLUBS,
+	await _cups_frames(2)
+	if not _cups_check(shell.screen == AppShell.SCREEN_CLUBS,
 			"save returned to the club list (screen=%s)" % str(shell.screen)):
 		return
-	_check(shell.clubs.banner_text == "✓ Saved \"%s\"" % CLUB_NAME,
+	_cups_check(shell.clubs.banner_text == "✓ Saved \"%s\"" % CLUB_NAME,
 		"saved banner is %s" % shell.clubs.banner_text)
-	_check(shell.clubs._banner.visible, "the saved banner did not show")
+	_cups_check(shell.clubs._banner.visible, "the saved banner did not show")
 	var listed: Array = CustomClubStore.list().get("clubs", [])
 	for raw in listed:
 		var club: Dictionary = (raw as Dictionary).get("club", {})
 		if str((club.get("identity", {}) as Dictionary).get("name", "")) == CLUB_NAME:
 			club_id = str(club.get("id", ""))
-	_check(club_id != "", "the saved custom club is not in CustomClubStore.list()")
+	_cups_check(club_id != "", "the saved custom club is not in CustomClubStore.list()")
 	if club_id == "":
 		return
 	if not _tap("edit:" + club_id):
 		return
-	await _frames(1)
-	if not _check(shell.screen == AppShell.SCREEN_CLUB_EDIT,
+	await _cups_frames(1)
+	if not _cups_check(shell.screen == AppShell.SCREEN_CLUB_EDIT,
 			"edit:<id> opened the club wizard (screen=%s)" % str(shell.screen)):
 		return
 	draft = shell.wizard_flow.draft
-	if not _check(draft != null, "the edit club wizard has no draft"):
+	if not _cups_check(draft != null, "the edit club wizard has no draft"):
 		return
-	_check(not draft.is_new, "the edit draft marks itself as new")
+	_cups_check(not draft.is_new, "the edit draft marks itself as new")
 	_edit_field(draft, "identity/nickname", CLUB_NICKNAME)
-	_check(str(draft.read("identity/nickname")) == CLUB_NICKNAME,
+	_cups_check(str(draft.read("identity/nickname")) == CLUB_NICKNAME,
 		"nickname typed as %s" % str(draft.read("identity/nickname")))
-	_check(draft.dirty(), "editing the nickname left the draft clean")
+	_cups_check(draft.dirty(), "editing the nickname left the draft clean")
 	if not _tap("save"):
 		return
-	await _frames(2)
-	_check(shell.screen == AppShell.SCREEN_CLUBS, "the club edit save returned to the list")
+	await _cups_frames(2)
+	_cups_check(shell.screen == AppShell.SCREEN_CLUBS, "the club edit save returned to the list")
 	var stored := CustomClubStore.read(club_id)
-	_check(bool(stored.get("ok", false)), "the edited club no longer reads: %s"
+	_cups_check(bool(stored.get("ok", false)), "the edited club no longer reads: %s"
 		% str(stored.get("errors", [])))
-	_check(str(((stored.get("club", {}) as Dictionary).get("identity", {})
+	_cups_check(str(((stored.get("club", {}) as Dictionary).get("identity", {})
 		as Dictionary).get("nickname", "")) == CLUB_NICKNAME,
 		"the edited nickname did not persist")
 	if not _tap("back"):
 		return
-	await _frames(1)
-	_check(shell.screen == AppShell.SCREEN_MENU,
+	await _cups_frames(1)
+	_cups_check(shell.screen == AppShell.SCREEN_MENU,
 		"BACK from Custom Clubs returned to the menu (screen=%s)" % str(shell.screen))
 
 
 func _phase_b() -> void:
-	_phase("phase-b-custom-cup-wizard")
+	_cups_phase("phase-b-custom-cup-wizard")
 	if not _menu_press("custom_competitions"):
 		_fail("custom_competitions menu door did not respond")
 		return
-	await _frames(2)
-	if not _check(shell.screen == AppShell.SCREEN_COMPETITIONS,
+	await _cups_frames(2)
+	if not _cups_check(shell.screen == AppShell.SCREEN_COMPETITIONS,
 			"custom_competitions opened the list (screen=%s)" % str(shell.screen)):
 		return
 	if not _tap("new"):
 		return
-	await _frames(1)
-	if not _check(shell.screen == AppShell.SCREEN_COMP_EDIT,
+	await _cups_frames(1)
+	if not _cups_check(shell.screen == AppShell.SCREEN_COMP_EDIT,
 			"NEW COMPETITION opened the wizard (screen=%s)" % str(shell.screen)):
 		return
 	var draft: CustomCompetitionDraft = shell.comps_flow.editor.draft
-	if not _check(draft != null, "the competition wizard has no draft"):
+	if not _cups_check(draft != null, "the competition wizard has no draft"):
 		return
 	if not _tap("act:kind=cup"):
 		return
-	_check(draft.kind() == "cup", "act:kind=cup left kind %s" % draft.kind())
-	_check(draft.steps() == CustomCompetitionDraft.CUP_STEPS,
+	_cups_check(draft.kind() == "cup", "act:kind=cup left kind %s" % draft.kind())
+	_cups_check(draft.steps() == CustomCompetitionDraft.CUP_STEPS,
 		"a cup uses steps %s" % str(draft.steps()))
-	_check(shell.comp_wizard.rail.size() == 5, "the cup rail is not five steps")
+	_cups_check(shell.comp_wizard.rail.size() == 5, "the cup rail is not five steps")
 	_edit_field(draft, "identity/name", CUP_NAME)
 	_edit_field(draft, "identity/short", CUP_SHORT)
 	_edit_field(draft, "identity/code", CUP_CODE)
-	_check(str(draft.read("identity/name")) == CUP_NAME,
+	_cups_check(str(draft.read("identity/name")) == CUP_NAME,
 		"cup name typed as %s" % str(draft.read("identity/name")))
-	_check(str(draft.read("identity/short")) == CUP_SHORT,
+	_cups_check(str(draft.read("identity/short")) == CUP_SHORT,
 		"cup short name typed as %s" % str(draft.read("identity/short")))
-	_check(str(draft.read("identity/code")) == CUP_CODE,
+	_cups_check(str(draft.read("identity/code")) == CUP_CODE,
 		"cup code typed as %s" % str(draft.read("identity/code")))
 	_tap("step:2")
-	_check(draft.step_name() == "Format", "step:2 did not open Format (%s)" % draft.step_name())
+	_cups_check(draft.step_name() == "Format", "step:2 did not open Format (%s)" % draft.step_name())
 	var rounds := (draft.rules().get("rounds", []) as Array).size()
-	_check(rounds == 3, "the blank cup opened with %d rounds, not 3" % rounds)
+	_cups_check(rounds == 3, "the blank cup opened with %d rounds, not 3" % rounds)
 	_tap("act:add_round")
-	_check((draft.rules().get("rounds", []) as Array).size() == 4,
+	_cups_check((draft.rules().get("rounds", []) as Array).size() == 4,
 		"act:add_round did not add a round")
-	_check(CustomCompetitionCupRules.arithmetic(draft.rules()).is_empty(),
+	_cups_check(CustomCompetitionCupRules.arithmetic(draft.rules()).is_empty(),
 		"the added round broke the bracket arithmetic: %s"
 		% str(CustomCompetitionCupRules.arithmetic(draft.rules())))
 	_tap("act:drop_round")
-	_check((draft.rules().get("rounds", []) as Array).size() == 3,
+	_cups_check((draft.rules().get("rounds", []) as Array).size() == 3,
 		"act:drop_round did not return to three rounds")
-	_check(CustomCompetitionCupRules.arithmetic(draft.rules()).is_empty(),
+	_cups_check(CustomCompetitionCupRules.arithmetic(draft.rules()).is_empty(),
 		"the dropped round broke the bracket arithmetic: %s"
 		% str(CustomCompetitionCupRules.arithmetic(draft.rules())))
 	var extra_before := bool((draft.rules()["rounds"][0] as Dictionary).get("extra_time", false))
 	_tap("act:flag=0/extra_time")
-	_check(bool((draft.rules()["rounds"][0] as Dictionary).get("extra_time", false))
+	_cups_check(bool((draft.rules()["rounds"][0] as Dictionary).get("extra_time", false))
 		!= extra_before, "act:flag=0/extra_time did not toggle")
 	_tap("act:flag=0/extra_time")
-	_check(bool((draft.rules()["rounds"][0] as Dictionary).get("extra_time", false))
+	_cups_check(bool((draft.rules()["rounds"][0] as Dictionary).get("extra_time", false))
 		== extra_before, "act:flag=0/extra_time did not toggle back")
 	_tap("inc:rules/rounds/0/legs")
-	_check(int((draft.rules()["rounds"][0] as Dictionary).get("legs", 1)) == 2,
+	_cups_check(int((draft.rules()["rounds"][0] as Dictionary).get("legs", 1)) == 2,
 		"inc:rules/rounds/0/legs did not reach two legs")
-	_check(_editor_door("act:flag=0/away_goals") != null,
+	_cups_check(_editor_door("act:flag=0/away_goals") != null,
 		"two-legged QF kept no away-goals toggle")
 	_tap("dec:rules/rounds/0/legs")
-	_check(int((draft.rules()["rounds"][0] as Dictionary).get("legs", 1)) == 1,
+	_cups_check(int((draft.rules()["rounds"][0] as Dictionary).get("legs", 1)) == 1,
 		"dec:rules/rounds/0/legs did not return to one leg")
-	_check(_editor_door("act:flag=0/away_goals") == null,
+	_cups_check(_editor_door("act:flag=0/away_goals") == null,
 		"one-legged QF still shows the away-goals toggle")
 	_tap("step:3")
-	_check(draft.step_name() == "Clubs", "step:3 did not open Clubs (%s)" % draft.step_name())
-	_check((draft.club.get("participants", []) as Array).size() == 8,
+	_cups_check(draft.step_name() == "Clubs", "step:3 did not open Clubs (%s)" % draft.step_name())
+	_cups_check((draft.club.get("participants", []) as Array).size() == 8,
 		"the blank cup did not start with eight clubs")
 	_tap("act:slot=0")
-	_check(draft.slot == 0, "act:slot=0 did not select the first club")
+	_cups_check(draft.slot == 0, "act:slot=0 did not select the first club")
 	_tap("act:drop")
-	_check((draft.club.get("participants", []) as Array).size() == 7,
+	_cups_check((draft.club.get("participants", []) as Array).size() == 7,
 		"act:drop did not remove the inline club")
 	_tap("next:ui/saved")
-	_check(str(draft.ui.get("saved", "")) == club_id,
+	_cups_check(str(draft.ui.get("saved", "")) == club_id,
 		"next:ui/saved selected %s, not %s" % [str(draft.ui.get("saved", "")), club_id])
 	_tap("act:add_saved")
 	var slots: Array = draft.club.get("participants", [])
-	_check(slots.size() == 8, "act:add_saved left %d clubs, not 8" % slots.size())
+	_cups_check(slots.size() == 8, "act:add_saved left %d clubs, not 8" % slots.size())
 	var linked := false
 	for raw in slots:
 		var slot: Dictionary = raw
 		if str(slot.get("kind", "")) == "custom_club" \
 				and str(slot.get("custom_club_id", "")) == club_id:
 			linked = true
-	_check(linked, "the saved custom club joined the participant list")
+	_cups_check(linked, "the saved custom club joined the participant list")
 	var sources: Array = draft.club.get("entrant_sources", [])
-	_check(not sources.is_empty()
+	_cups_check(not sources.is_empty()
 		and str((sources[0] as Dictionary).get("kind", "")) == "explicit_clubs",
 		"the cup lost its explicit QF entrant source")
 	if not sources.is_empty():
-		_check((sources[0] as Dictionary).get("clubs", []).has(club_id),
+		_cups_check((sources[0] as Dictionary).get("clubs", []).has(club_id),
 			"the saved custom club was not added to the QF entrant source")
-		_check(((sources[0] as Dictionary).get("clubs", []) as Array).size() == 8,
+		_cups_check(((sources[0] as Dictionary).get("clubs", []) as Array).size() == 8,
 			"the QF entrant source is not eight clubs")
 	_tap("step:4")
-	_check(draft.step_name() == "Review", "step:4 did not open Review (%s)" % draft.step_name())
-	_check(bool(draft.check()["ok"]), "the custom cup draft is invalid: %s"
+	_cups_check(draft.step_name() == "Review", "step:4 did not open Review (%s)" % draft.step_name())
+	_cups_check(bool(draft.check()["ok"]), "the custom cup draft is invalid: %s"
 		% str(draft.check()["errors"]))
-	_check(not shell.comp_wizard._save.disabled, "save is disabled on a valid cup")
+	_cups_check(not shell.comp_wizard._save.disabled, "save is disabled on a valid cup")
 	cup_id = str(draft.club.get("id", ""))
-	_check(cup_id != "", "the cup draft has no id")
+	_cups_check(cup_id != "", "the cup draft has no id")
 	if not _tap("save"):
 		return
-	await _frames(2)
-	if not _check(shell.screen == AppShell.SCREEN_COMPETITIONS,
+	await _cups_frames(2)
+	if not _cups_check(shell.screen == AppShell.SCREEN_COMPETITIONS,
 			"cup save returned to the competition list (screen=%s)" % str(shell.screen)):
 		return
 	var card := {}
@@ -378,85 +378,85 @@ func _phase_b() -> void:
 		var row: Dictionary = raw
 		if str(row.get("id", "")) == cup_id:
 			card = row
-	_check(not card.is_empty(), "the saved cup card is missing")
+	_cups_check(not card.is_empty(), "the saved cup card is missing")
 	if not card.is_empty():
 		var detail := str(card.get("detail", ""))
-		_check(detail.begins_with("CUP"), "the cup card detail is %s" % detail)
-		_check(detail.contains("8 clubs"), "the cup card misses 8 clubs: %s" % detail)
-		_check(detail.contains("3 rounds"), "the cup card misses 3 rounds: %s" % detail)
+		_cups_check(detail.begins_with("CUP"), "the cup card detail is %s" % detail)
+		_cups_check(detail.contains("8 clubs"), "the cup card misses 8 clubs: %s" % detail)
+		_cups_check(detail.contains("3 rounds"), "the cup card misses 3 rounds: %s" % detail)
 	if not _tap("edit:" + cup_id):
 		return
-	await _frames(1)
-	if not _check(shell.screen == AppShell.SCREEN_COMP_EDIT,
+	await _cups_frames(1)
+	if not _cups_check(shell.screen == AppShell.SCREEN_COMP_EDIT,
 			"edit:<cup_id> opened the cup wizard (screen=%s)" % str(shell.screen)):
 		return
 	draft = shell.comps_flow.editor.draft
-	if not _check(draft != null, "the cup edit wizard has no draft"):
+	if not _cups_check(draft != null, "the cup edit wizard has no draft"):
 		return
 	_edit_field(draft, "identity/short", CUP_SHORT_EDITED)
-	_check(draft.dirty(), "editing the cup short name left the draft clean")
+	_cups_check(draft.dirty(), "editing the cup short name left the draft clean")
 	if not _tap("save"):
 		return
-	await _frames(2)
-	_check(shell.screen == AppShell.SCREEN_COMPETITIONS, "the cup edit save returned to the list")
+	await _cups_frames(2)
+	_cups_check(shell.screen == AppShell.SCREEN_COMPETITIONS, "the cup edit save returned to the list")
 	var stored_cup := CustomCompetitionStore.read(cup_id)
-	_check(bool(stored_cup.get("ok", false)), "the cup no longer reads: %s"
+	_cups_check(bool(stored_cup.get("ok", false)), "the cup no longer reads: %s"
 		% str(stored_cup.get("errors", [])))
-	_check(str(((stored_cup.get("competition", {}) as Dictionary).get("identity", {})
+	_cups_check(str(((stored_cup.get("competition", {}) as Dictionary).get("identity", {})
 		as Dictionary).get("short", "")) == CUP_SHORT_EDITED,
 		"the edited cup short name did not persist")
 	if not _tap("edit:" + cup_id):
 		return
-	await _frames(1)
+	await _cups_frames(1)
 	draft = shell.comps_flow.editor.draft
-	_check(draft != null, "the dirty-leave cup draft is missing")
+	_cups_check(draft != null, "the dirty-leave cup draft is missing")
 	if draft == null:
 		return
 	_edit_field(draft, "identity/name", CUP_NAME + " X")
-	_check(draft.dirty(), "the dirty-leave edit did not dirty the cup draft")
+	_cups_check(draft.dirty(), "the dirty-leave edit did not dirty the cup draft")
 	_tap("back")
-	await _frames(1)
-	if not _check(shell.screen == AppShell.SCREEN_CONFIRM,
+	await _cups_frames(1)
+	if not _cups_check(shell.screen == AppShell.SCREEN_CONFIRM,
 			"BACK on a dirty cup did not ask to discard (screen=%s)" % str(shell.screen)):
 		return
-	_check(shell.confirm.title == "DISCARD CHANGES?",
+	_cups_check(shell.confirm.title == "DISCARD CHANGES?",
 		"the discard dialog title is %s" % shell.confirm.title)
 	if not _confirm_press("cancel"):
 		return
-	await _frames(1)
-	_check(shell.screen == AppShell.SCREEN_COMP_EDIT,
+	await _cups_frames(1)
+	_cups_check(shell.screen == AppShell.SCREEN_COMP_EDIT,
 		"cancelling the discard left the editor (screen=%s)" % str(shell.screen))
-	_check(shell.comps_flow.editor.draft != null and shell.comps_flow.editor.draft.dirty(),
+	_cups_check(shell.comps_flow.editor.draft != null and shell.comps_flow.editor.draft.dirty(),
 		"cancelling the discard dropped the unsaved edits")
 	_tap("back")
-	await _frames(1)
-	if not _check(shell.screen == AppShell.SCREEN_CONFIRM,
+	await _cups_frames(1)
+	if not _cups_check(shell.screen == AppShell.SCREEN_CONFIRM,
 			"the second BACK did not ask to discard (screen=%s)" % str(shell.screen)):
 		return
 	if not _confirm_press("confirm"):
 		return
-	await _frames(2)
-	_check(shell.screen == AppShell.SCREEN_COMPETITIONS,
+	await _cups_frames(2)
+	_cups_check(shell.screen == AppShell.SCREEN_COMPETITIONS,
 		"confirming the discard did not return to the list (screen=%s)" % str(shell.screen))
 	var after_discard := CustomCompetitionStore.read(cup_id)
-	_check(str(((after_discard.get("competition", {}) as Dictionary).get("identity", {})
+	_cups_check(str(((after_discard.get("competition", {}) as Dictionary).get("identity", {})
 		as Dictionary).get("name", "")) == CUP_NAME,
 		"discarding the edit wrote the unsaved cup name")
 	if not _tap("back"):
 		return
-	await _frames(1)
-	_check(shell.screen == AppShell.SCREEN_MENU,
+	await _cups_frames(1)
+	_cups_check(shell.screen == AppShell.SCREEN_MENU,
 		"BACK from Custom Competitions returned to the menu (screen=%s)" % str(shell.screen))
 
 
 func _phase_c() -> void:
-	_phase("phase-c-new-league-and-surfaces")
+	_cups_phase("phase-c-new-league-and-surfaces")
 	if not _menu_press("new_league"):
 		_fail("new_league menu door did not respond")
 		return
-	await _frames(3)
+	await _cups_frames(3)
 	screen = league.screen
-	if not _check(screen != null and str(screen.mode) == LeagueScreen.MODE_WIZARD,
+	if not _cups_check(screen != null and str(screen.mode) == LeagueScreen.MODE_WIZARD,
 			"New League opened the wizard (mode=%s)" % (str(screen.mode) if screen != null else "none")):
 		return
 	if LeagueWizardActions.cups_on(screen).has("England"):
@@ -464,85 +464,85 @@ func _phase_c() -> void:
 	for key in ["uefa", "conmebol", "afc"]:
 		if bool(screen.state.wizard.get(key, false)):
 			screen.click("w" + key)
-	_check(not LeagueWizardActions.cups_on(screen).has("England"),
+	_cups_check(not LeagueWizardActions.cups_on(screen).has("England"),
 		"English domestic cups stayed on for the lean save")
 	for key in ["uefa", "conmebol", "afc"]:
-		_check(not bool(screen.state.wizard.get(key, false)),
+		_cups_check(not bool(screen.state.wizard.get(key, false)),
 			"%s stayed on for the lean save" % key)
 	screen.click("wcustom:" + cup_id)
-	_check(LeagueWizardCustom.selected_ids(screen.state.wizard).has(cup_id),
+	_cups_check(LeagueWizardCustom.selected_ids(screen.state.wizard).has(cup_id),
 		"wcustom:<cup_id> did not select the custom cup")
 	var cup_ref := CustomCompetitionSchema.ref_for(cup_id)
 	var comps := LeagueWizardActions.competitions_of(screen)
-	_check(comps.has("PL"), "the wizard lost the Premier League")
-	_check(comps.has(cup_ref), "the wizard competitions miss the custom cup ref %s" % cup_ref)
+	_cups_check(comps.has("PL"), "the wizard lost the Premier League")
+	_cups_check(comps.has(cup_ref), "the wizard competitions miss the custom cup ref %s" % cup_ref)
 	screen.click("name")
 	_clear_screen_text(screen.state.wizard, "name")
 	_screen_type(SAVE_NAME)
-	await _frames(1)
-	_check(str(screen.state.wizard.get("name", "")) == SAVE_NAME,
+	await _cups_frames(1)
+	_cups_check(str(screen.state.wizard.get("name", "")) == SAVE_NAME,
 		"wizard name typed as %s" % str(screen.state.wizard.get("name", "")))
-	await _click(LeagueBusy.CREATE)
-	await _frames(2)
-	if not _check(str(screen.mode) == LeagueModes.MODE_PLACE,
+	await _cups_click(LeagueBusy.CREATE)
+	await _cups_frames(2)
+	if not _cups_check(str(screen.mode) == LeagueModes.MODE_PLACE,
 			"CREATE SEASON skipped Place Custom Clubs (mode=%s)" % str(screen.mode)):
 		return
 	var place_view: Dictionary = screen.current_view()
-	_check(int(place_view.get("hidden", 0)) == 1,
+	_cups_check(int(place_view.get("hidden", 0)) == 1,
 		"placement hides %d participant clubs, not 1" % int(place_view.get("hidden", 0)))
-	_check((place_view.get("customs", []) as Array).is_empty(),
+	_cups_check((place_view.get("customs", []) as Array).is_empty(),
 		"the participant custom club stayed available in placement")
-	_check(str(place_view.get("hidden_note", "")).contains("1 CLUB HIDDEN"),
+	_cups_check(str(place_view.get("hidden_note", "")).contains("1 CLUB HIDDEN"),
 		"the hidden participant note is missing: %s" % str(place_view.get("hidden_note", "")))
-	_check(LeaguePlaceDoors.placements_of(screen).is_empty(),
+	_cups_check(LeaguePlaceDoors.placements_of(screen).is_empty(),
 		"placements started non-empty")
 	screen.click("place:skip")
 	LeagueBusy.run_to_end(screen)
-	await _frames(2)
-	if not _check(screen.season != null, "the season was not created: %s"
+	await _cups_frames(2)
+	if not _cups_check(screen.season != null, "the season was not created: %s"
 			% str(screen.state.wizard.get("error", ""))):
 		return
 	if str(screen.mode) == "setup":
-		await _click("setup:skip")
-		await _frames(1)
+		await _cups_click("setup:skip")
+		await _cups_frames(1)
 	season = screen.season
 	save = season.save
 	slug = str(save.slug)
-	_check(str(screen.mode) == LeagueScreen.MODE_HUB,
+	_cups_check(str(screen.mode) == LeagueScreen.MODE_HUB,
 		"the new save landed on the hub (mode=%s)" % str(screen.mode))
 	cup_cid = CustomCompetitionInstall.internal_id(cup_id)
-	_check(LeagueCupActive.ids(save).has(cup_cid),
+	_cups_check(LeagueCupActive.ids(save).has(cup_cid),
 		"the custom cup %s is not active: %s" % [cup_cid, str(LeagueCupActive.ids(save))])
 	var comp_row: Dictionary = PLRepository.shared().competition(cup_cid)
-	_check(str(comp_row.get("name", "")) == CUP_NAME,
+	_cups_check(str(comp_row.get("name", "")) == CUP_NAME,
 		"the stored cup name is %s" % str(comp_row.get("name", "")))
-	_check(str(comp_row.get("short_name", "")) == "HKC",
+	_cups_check(str(comp_row.get("short_name", "")) == "HKC",
 		"the stored cup code is %s" % str(comp_row.get("short_name", "")))
 	var double_use := CustomClubRewrite.apply(save, [{"slot_id": "ENG-ARS1",
 		"custom_club_id": club_id}])
-	_check(not bool(double_use.get("ok", true)),
+	_cups_check(not bool(double_use.get("ok", true)),
 		"a participant custom club was also accepted by Place Custom Clubs")
 	LeaguePanelDoors.nav(screen, "cups")
-	_check(str(screen.mode) == LeagueScreen.MODE_CUPS,
+	_cups_check(str(screen.mode) == LeagueScreen.MODE_CUPS,
 		"the cups screen did not open (mode=%s)" % str(screen.mode))
 	var cards: Array = LeagueCupView.cups(season)
 	var found_cup := false
 	for raw in cards:
 		if str((raw as Dictionary).get("id", "")) == cup_cid:
 			found_cup = true
-	_check(found_cup, "LeagueCupView.cups misses %s" % cup_cid)
+	_cups_check(found_cup, "LeagueCupView.cups misses %s" % cup_cid)
 	screen.click("cup:" + cup_cid)
-	_check(str(screen.mode) == LeagueScreen.MODE_CUP,
+	_cups_check(str(screen.mode) == LeagueScreen.MODE_CUP,
 		"cup:<cid> did not open the cup sheet (mode=%s)" % str(screen.mode))
 	var cup_view: Dictionary = screen.current_view()
-	_check(not cup_view.is_empty(), "the cup sheet view is empty")
+	_cups_check(not cup_view.is_empty(), "the cup sheet view is empty")
 	screen.click("cupbracket:" + cup_cid)
-	_check(str(screen.mode) == LeagueScreen.MODE_BRACKET,
+	_cups_check(str(screen.mode) == LeagueScreen.MODE_BRACKET,
 		"cupbracket:<cid> did not open the bracket (mode=%s)" % str(screen.mode))
-	_check(not screen.current_view().is_empty(), "the bracket view is empty")
+	_cups_check(not screen.current_view().is_empty(), "the bracket view is empty")
 	screen.click("nav:fixtures")
-	await _frames(1)
-	_check(str(screen.mode) == LeagueScreen.MODE_HUB,
+	await _cups_frames(1)
+	_cups_check(str(screen.mode) == LeagueScreen.MODE_HUB,
 		"nav:fixtures did not return to the hub (mode=%s)" % str(screen.mode))
 	EntitySearch.invalidate()
 	var found_search_cup := false
@@ -550,16 +550,16 @@ func _phase_c() -> void:
 		var row: Dictionary = raw
 		if str(row.get("id", "")) == cup_cid:
 			found_search_cup = true
-	_check(found_search_cup, "EntitySearch misses %s (%s)" % [CUP_NAME, cup_cid])
+	_cups_check(found_search_cup, "EntitySearch misses %s (%s)" % [CUP_NAME, cup_cid])
 	var found_search_club := false
 	for raw in EntitySearch.run(CLUB_NAME):
 		var row: Dictionary = raw
 		if str(row.get("type", "")) == EntitySearch.CLUB \
 				and str(row.get("name", "")) == CLUB_NAME:
 			found_search_club = true
-	_check(found_search_club, "EntitySearch misses %s" % CLUB_NAME)
+	_cups_check(found_search_club, "EntitySearch misses %s" % CLUB_NAME)
 	var page := WikiCup.page(cup_cid)
-	_check(str(page.get("title", "")) == CUP_NAME.to_upper(),
+	_cups_check(str(page.get("title", "")) == CUP_NAME.to_upper(),
 		"WikiCup title is %s" % str(page.get("title", "")))
 	var facts: Dictionary = {}
 	for block in page.get("blocks", []):
@@ -567,7 +567,7 @@ func _phase_c() -> void:
 			for item in (block as Dictionary).get("items", []):
 				var pair: Array = item
 				facts[str(pair[0])] = str(pair[1])
-	_check(str(facts.get("ROUNDS", "")) == "3",
+	_cups_check(str(facts.get("ROUNDS", "")) == "3",
 		"WikiCup ROUNDS is %s, not 3" % str(facts.get("ROUNDS", "")))
 	var has_bracket := false
 	var has_fixtures := false
@@ -578,18 +578,18 @@ func _phase_c() -> void:
 		if str(row.get("k", "")) == "section" \
 				and str(row.get("text", "")) == "FIXTURES AHEAD":
 			has_fixtures = true
-	_check(has_bracket, "WikiCup misses the bracket section")
-	_check(has_fixtures, "WikiCup misses the fixtures-ahead section")
+	_cups_check(has_bracket, "WikiCup misses the bracket section")
+	_cups_check(has_fixtures, "WikiCup misses the fixtures-ahead section")
 	var index_hit := false
 	for raw in WikiCompetitions.index(cup_cid).get("items", []):
 		var item: Dictionary = raw
 		if str(item.get("text", "")) == "HKC":
 			index_hit = true
-	_check(index_hit, "WikiCompetitions.index misses the custom cup code")
+	_cups_check(index_hit, "WikiCompetitions.index misses the custom cup code")
 
 
 func _phase_d() -> void:
-	_phase("phase-d-season-one-and-rollover")
+	_cups_phase("phase-d-season-one-and-rollover")
 	save.put_meta(MarketTick.AI_KEY, "off")
 	save.put_meta(JobTick.ENABLED_KEY, "off")
 	var steps := 0
@@ -610,51 +610,51 @@ func _phase_d() -> void:
 	save.put_meta(MarketTick.AI_KEY, "on")
 	save.put_meta(JobTick.ENABLED_KEY, "on")
 	print("CUSTOM_CUPS_E2E simulated %d steps to %s" % [steps, str(save.current_date())])
-	if not _check(save.status() == "complete", "Season 1 did not complete"):
+	if not _cups_check(save.status() == "complete", "Season 1 did not complete"):
 		return
 	var expected := {"QF": 4, "SF": 2, "F": 1}
 	var field := {}
 	for round_id in expected.keys():
 		var ties := _cup_ties(cup_cid, str(round_id))
-		_check(ties.size() == int(expected[round_id]),
+		_cups_check(ties.size() == int(expected[round_id]),
 			"%s has %d ties, not %d" % [str(round_id), ties.size(),
 				int(expected[round_id])])
 		for raw in ties:
 			var tie: Dictionary = raw
-			_check(str(tie.get("winner_club_id", "")) != "",
+			_cups_check(str(tie.get("winner_club_id", "")) != "",
 				"%s tie %s was not played" % [str(round_id), str(tie.get("tie_index", ""))])
 			if str(round_id) == "QF":
 				field[str(tie["home_club_id"])] = true
 				field[str(tie["away_club_id"])] = true
-	_check(field.size() == 8, "the QF field has %d clubs, not 8" % field.size())
+	_cups_check(field.size() == 8, "the QF field has %d clubs, not 8" % field.size())
 	season_one_winner = LeagueCupState.winner(cup_cid)
 	season_one_runner = LeagueCupState.runner_up(cup_cid)
-	_check(season_one_winner != "" and season_one_runner != "",
+	_cups_check(season_one_winner != "" and season_one_runner != "",
 		"the cup did not crown a winner and runner-up")
-	_check(season_one_winner != season_one_runner,
+	_cups_check(season_one_winner != season_one_runner,
 		"the winner and runner-up are the same club")
-	_check(field.has(season_one_winner), "the cup winner is not from the 8-club field")
-	_check(field.has(season_one_runner), "the runner-up is not from the 8-club field")
+	_cups_check(field.has(season_one_winner), "the cup winner is not from the 8-club field")
+	_cups_check(field.has(season_one_runner), "the runner-up is not from the 8-club field")
 	var honour := LeagueCupState.honours(cup_cid)
 	season_one_winner_name = str(honour.get("winner_name", ""))
-	_check(season_one_winner_name != "" and str(honour.get("winner", "")) == season_one_winner,
+	_cups_check(season_one_winner_name != "" and str(honour.get("winner", "")) == season_one_winner,
 		"LeagueCupState.honours misses the winner: %s" % str(honour))
-	_check(str(honour.get("runner_up", "")) == season_one_runner,
+	_cups_check(str(honour.get("runner_up", "")) == season_one_runner,
 		"LeagueCupState.honours misses the runner-up: %s" % str(honour))
-	_check(bool(LeagueCupView.card(season, cup_cid).get("complete", false)),
+	_cups_check(bool(LeagueCupView.card(season, cup_cid).get("complete", false)),
 		"LeagueCupView.card is not complete after the final")
 	var cup_page := WikiCup.page(cup_cid)
-	_check(str(cup_page.get("subtitle", "")) == "WINNER  ·  %s" % season_one_winner_name,
+	_cups_check(str(cup_page.get("subtitle", "")) == "WINNER  ·  %s" % season_one_winner_name,
 		"WikiCup subtitle is %s" % str(cup_page.get("subtitle", "")))
 	for row in LeagueCup.rounds(cup_cid):
 		season_one_dates.append(str((row as Dictionary).get("date", "")))
 	var result: Dictionary = SeasonRollover.apply(season)
-	if not _check(bool(result.get("ok", false)), "the rollover refused: %s" % str(result)):
+	if not _cups_check(bool(result.get("ok", false)), "the rollover refused: %s" % str(result)):
 		return
 	var hemisphere := str(result.get("hemisphere", ""))
 	var rolled_index: int = SeasonHemisphereRollover.index_of(save, hemisphere) \
 		if hemisphere != "" else save.season_index()
-	_check(rolled_index == 1, "the rollover landed on Season %d, not Season 2"
+	_cups_check(rolled_index == 1, "the rollover landed on Season %d, not Season 2"
 		% rolled_index)
 	print("CUSTOM_CUPS_E2E rollover hemisphere=%s index=%d meta_index=%d" % [
 		hemisphere, rolled_index, save.season_index()])
@@ -662,28 +662,29 @@ func _phase_d() -> void:
 	print("CUSTOM_CUPS_E2E after rollover honours=%s" % str(after_honour))
 	var archived := _archived_cup_honour(cup_cid, season_one_winner)
 	print("CUSTOM_CUPS_E2E archived honour rows=%s" % str(archived))
-	_check(not archived.is_empty(), "Season 1's custom cup winner was not archived in honours history")
+	_cups_check(not archived.is_empty(),
+		"Season 1's custom cup winner was not archived in honours history")
 	if not archived.is_empty():
 		var archived_row: Dictionary = archived[archived.size() - 1]
-		_check(int(archived_row.get("season_index", -1)) == 0,
+		_cups_check(int(archived_row.get("season_index", -1)) == 0,
 			"the archived honour carries season_index %s" % str(archived_row.get(
 				"season_index", "")))
-		_check(str(archived_row.get("runner_up_club_id", "")) == season_one_runner,
+		_cups_check(str(archived_row.get("runner_up_club_id", "")) == season_one_runner,
 			"the archived honour lost the runner-up")
-	_check(LeagueCupActive.ids(save).has(cup_cid),
+	_cups_check(LeagueCupActive.ids(save).has(cup_cid),
 		"the custom cup left LeagueCupActive.ids after rollover")
 	var shifted: Array = []
 	for raw in LeagueCup.rounds(cup_cid):
 		shifted.append(str((raw as Dictionary).get("date", "")))
-	_check(shifted.size() == season_one_dates.size(),
+	_cups_check(shifted.size() == season_one_dates.size(),
 		"the rollover changed the round count (%d -> %d)" % [season_one_dates.size(),
 			shifted.size()])
 	for i in range(mini(shifted.size(), season_one_dates.size())):
-		_check(_plus_one_year(str(season_one_dates[i])) == str(shifted[i]),
+		_cups_check(_plus_one_year(str(season_one_dates[i])) == str(shifted[i]),
 			"round %d date %s did not shift to %s" % [i, str(season_one_dates[i]),
 				_plus_one_year(str(season_one_dates[i]))])
 	var season_two_pool := LeagueCup.entrants(cup_cid, "QF")
-	_check(season_two_pool.size() == 8,
+	_cups_check(season_two_pool.size() == 8,
 		"the Season 2 entrant pool has %d clubs, not 8" % season_two_pool.size())
 	var qf_steps := 0
 	while qf_steps < MAX_QF_ADVANCES and not LeagueCup.round_complete(cup_cid, "QF"):
@@ -700,94 +701,94 @@ func _phase_d() -> void:
 		if qf_steps % 25 == 0:
 			print("CUSTOM_CUPS_E2E season2-qf step=%d date=%s wall=%.1fs" % [qf_steps,
 				str(save.current_date()), _elapsed_sec()])
-	_check(LeagueCup.round_complete(cup_cid, "QF"),
+	_cups_check(LeagueCup.round_complete(cup_cid, "QF"),
 		"Season 2 QF did not complete after %d steps" % qf_steps)
 	for raw in _cup_ties(cup_cid, "QF"):
 		var tie: Dictionary = raw
-		_check(int(tie.get("season_index", -1)) == 1,
+		_cups_check(int(tie.get("season_index", -1)) == 1,
 			"a Season 2 QF tie carries season_index %s" % str(tie.get("season_index", "")))
-		_check(str(tie.get("winner_club_id", "")) != "",
+		_cups_check(str(tie.get("winner_club_id", "")) != "",
 			"a Season 2 QF tie was not played")
 
 
 func _phase_e() -> void:
-	_phase("phase-e-reload-drift-and-delete")
+	_cups_phase("phase-e-reload-drift-and-delete")
 	await _leave_to_menu()
 	if not _menu_press("load_league"):
 		_fail("load_league menu door did not respond")
 		return
-	await _frames(2)
-	if not _check(str(screen.mode) == LeagueScreen.MODE_LOAD,
+	await _cups_frames(2)
+	if not _cups_check(str(screen.mode) == LeagueScreen.MODE_LOAD,
 			"Load League opened (mode=%s)" % str(screen.mode)):
 		return
-	_check(_load_slugs().has(slug), "the save is listed on Load League")
-	await _open_from_load(slug)
-	if not _check(screen.season != null, "a clean Season 2 save did not reopen: %s"
+	_cups_check(_load_slugs().has(slug), "the save is listed on Load League")
+	await _cups_open_from_load(slug)
+	if not _cups_check(screen.season != null, "a clean Season 2 save did not reopen: %s"
 			% str(screen.state.load_error)):
 		return
 	season = screen.season
 	save = season.save
-	_check(str(screen.state.load_error) == "", "a clean load raised a banner")
-	_check(_drift_notice() == "", "a clean load showed a drift notice")
-	_check(LeagueCupActive.ids(save).has(cup_cid),
+	_cups_check(str(screen.state.load_error) == "", "a clean load raised a banner")
+	_cups_check(_cups_drift_notice() == "", "a clean load showed a drift notice")
+	_cups_check(LeagueCupActive.ids(save).has(cup_cid),
 		"the clean reload lost the custom cup")
-	_check(_archived_cup_honour(cup_cid, season_one_winner).size() > 0,
+	_cups_check(_archived_cup_honour(cup_cid, season_one_winner).size() > 0,
 		"the clean reload lost the archived Season 1 honour")
 	await _leave_to_menu()
 	var before := _cup_snapshot()
 	if not _menu_press("custom_competitions"):
 		_fail("custom_competitions menu door did not respond")
 		return
-	await _frames(2)
+	await _cups_frames(2)
 	if not _tap("edit:" + cup_id):
 		return
-	await _frames(1)
+	await _cups_frames(1)
 	var draft: CustomCompetitionDraft = shell.comps_flow.editor.draft
-	if not _check(draft != null, "the drift edit opened no cup draft"):
+	if not _cups_check(draft != null, "the drift edit opened no cup draft"):
 		return
 	_edit_field(draft, "identity/name", CUP_NAME_EDITED)
 	if not _tap("save"):
 		return
-	await _frames(2)
-	_check(shell.screen == AppShell.SCREEN_COMPETITIONS,
+	await _cups_frames(2)
+	_cups_check(shell.screen == AppShell.SCREEN_COMPETITIONS,
 		"the drift edit did not return to the competition list")
 	var edited := CustomCompetitionStore.read(cup_id)
-	_check(str(((edited.get("competition", {}) as Dictionary).get("identity", {})
+	_cups_check(str(((edited.get("competition", {}) as Dictionary).get("identity", {})
 		as Dictionary).get("name", "")) == CUP_NAME_EDITED,
 		"the wizard drift edit did not save the renamed cup")
 	if not _tap("back"):
 		return
-	await _frames(1)
+	await _cups_frames(1)
 	if not _menu_press("load_league"):
 		_fail("Load League did not open after the drift edit")
 		return
-	await _frames(2)
-	await _open_from_load(slug)
-	if not _check(screen.season != null, "the edited cup JSON blocked the load: %s"
+	await _cups_frames(2)
+	await _cups_open_from_load(slug)
+	if not _cups_check(screen.season != null, "the edited cup JSON blocked the load: %s"
 			% str(screen.state.load_error)):
 		return
 	season = screen.season
 	save = season.save
-	var notice := _drift_notice()
-	_check(notice.contains("\"%s\"" % CUP_NAME) and notice.contains("edited"),
+	var notice := _cups_drift_notice()
+	_cups_check(notice.contains("\"%s\"" % CUP_NAME) and notice.contains("edited"),
 		"no drift notice names the custom cup: %s" % notice)
-	_check(_cup_snapshot() == before,
+	_cups_check(_cup_snapshot() == before,
 		"loading an edited cup JSON mutated the save's cup data")
 	screen.click("drift:dismiss")
-	_check(_drift_notice() == "", "DISMISS kept the drift notice")
+	_cups_check(_cups_drift_notice() == "", "DISMISS kept the drift notice")
 	await _leave_to_menu()
 	if not _menu_press("load_league"):
 		_fail("Load League did not open for the deleted-cup block")
 		return
-	await _frames(2)
+	await _cups_frames(2)
 	CustomCompetitionStore.delete(cup_id)
 	gate.allow_next("is missing", 4)
-	await _open_from_load(slug)
+	await _cups_open_from_load(slug)
 	var error := str(screen.state.load_error)
-	_check(str(screen.mode) == LeagueScreen.MODE_LOAD,
+	_cups_check(str(screen.mode) == LeagueScreen.MODE_LOAD,
 		"a blocked load left Load League (mode=%s)" % str(screen.mode))
-	_check(screen.season == null, "a blocked load kept a season attached")
-	_check(error.contains("\"%s\" is missing" % CUP_NAME),
+	_cups_check(screen.season == null, "a blocked load kept a season attached")
+	_cups_check(error.contains("\"%s\" is missing" % CUP_NAME),
 		"the block did not name the missing competition: %s" % error)
 
 
@@ -911,13 +912,13 @@ func _where() -> String:
 func _edit_field(draft: CustomClubDraft, path: String, text: String) -> void:
 	if not _tap("edit:" + path):
 		return
-	_check(draft.focus == path, "edit:%s did not focus the field (focus=%s)" % [path,
+	_cups_check(draft.focus == path, "edit:%s did not focus the field (focus=%s)" % [path,
 		draft.focus])
 	for i in range(draft.text_of(path).length()):
 		_key(KEY_BACKSPACE)
 	_type(text)
 	_key(KEY_ENTER)
-	_check(draft.focus == "", "Enter did not blur %s" % path)
+	_cups_check(draft.focus == "", "Enter did not blur %s" % path)
 
 
 func _type(text: String) -> void:
@@ -950,7 +951,7 @@ func _clear_screen_text(state, key: String) -> void:
 		screen.key(KEY_BACKSPACE)
 
 
-func _click(id: String) -> void:
+func _cups_click(id: String) -> void:
 	if screen == null:
 		_fail("screen missing for click %s" % id)
 		return
@@ -967,16 +968,16 @@ func _click(id: String) -> void:
 func _leave_to_menu() -> void:
 	if main != null and main.menus != null:
 		main.menus.open_menu()
-		await _frames(2)
+		await _cups_frames(2)
 	shell = main.menus.shell if main != null and main.menus != null else shell
 	if shell != null:
-		_check(shell.screen == AppShell.SCREEN_MENU,
+		_cups_check(shell.screen == AppShell.SCREEN_MENU,
 			"main menu open after leaving the season (screen=%s)" % str(shell.screen))
 
 
-func _open_from_load(target_slug: String) -> void:
-	await _click("open:" + target_slug)
-	await _frames(2)
+func _cups_open_from_load(target_slug: String) -> void:
+	await _cups_click("open:" + target_slug)
+	await _cups_frames(2)
 
 
 func _load_slugs() -> Array:
@@ -986,7 +987,7 @@ func _load_slugs() -> Array:
 	return out
 
 
-func _drift_notice() -> String:
+func _cups_drift_notice() -> String:
 	if screen == null or screen.season == null:
 		return ""
 	screen.mode = LeagueModes.MODE_HUB
