@@ -298,6 +298,7 @@
     "tests/test_ui_body_board.gd": 0.6,
     "tests/test_ui_calendar_board.gd": 0.5,
     "tests/test_ui_confirm_sheet.gd": 0.1,
+    "tests/test_ui_component_clipping.gd": 17.1,
     "tests/test_ui_cups.gd": 0.1,
     "tests/test_ui_custom_club_wizard.gd": 37.5,
     "tests/test_ui_custom_clubs.gd": 3.0,
