@@ -35,13 +35,13 @@ All `SceneTree` runners under `tools/e2e/` register in [`e2e_manifest.toml`](../
 
 Every leg attaches [`e2e_runtime_gate.gd`](../tools/e2e/e2e_runtime_gate.gd) (fails on unexpected engine errors; intentional ones use `allow_next` / `expect_error`) and [`e2e_scratch.gd`](../tools/e2e/e2e_scratch.gd) (per-PID saves/custom content, cleaned on exit). Pass `-- --fail-file=<path>` for the JSON failure payload.
 
-PR `ux-vlm` runs deterministic geometry audits (`--audit-only --audit-diff-local`, desktop + phone portrait) and scoped headless [`ui_playtest.gd`](../tools/e2e/ui_playtest.gd) (`--screens=`, `--diff-local`). Live VLM grading runs in Tier 2/3.
+PR `ux-vlm` runs deterministic geometry audits (`--audit-only --audit-diff-local`, desktop + phone portrait) and headless [`ui_playtest.gd`](../tools/e2e/ui_playtest.gd) (`--screens=`, `--diff-local`; off-main routes). Live VLM grading runs in Tier 2/3.
 
 ## UI clipping stress
 
 [`lint_layout_scaling.py`](../tools/lint/lint_layout_scaling.py) in `static-lints` blocks raw font/pixel scaling bypassing shared helpers and rejects fixed-height UI containers combining scaled text or raw heights without a rhythm/scaling helper; legacy files use shrink-only [`layout_scaling_allowlist.json`](../data/layout_scaling_allowlist.json) (diff-local on PRs, fail-closed on trunk, self-tested). Tier-1 [`test_ui_component_clipping.gd`](../tests/test_ui_component_clipping.gd) mounts covered card, row, pill, dialog and HUD widgets headlessly, stress-tests shared UI components, and audits clipping, border crowding, box overflow and font metrics across `1.0×`–`2.0×` scales, desktop/touch modes and `411`/`913`/`1280`/`1600` widths; known defects use linked shrink-only exceptions checked for staleness.
 
-- Populated audit sub-poses (for example `league-hub-headlines`) replay under their parent screen; an empty populated pose fails closed as `pose_unpopulated`.
+- Populated audit sub-poses (e.g. `league-hub-headlines`) replay under their parent screen; an empty populated pose fails closed as `pose_unpopulated`.
 - Geometry and playtest failures print structured bounds, a one-line local replay command, and JSON. Render-backed failures save annotated crops under `.gd-tools/layout-audit-crops/` (max 30 per run), uploaded in `ux-vlm-layout-failures` / `ux-vlm-failures`.
 
 ## Local

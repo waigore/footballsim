@@ -34,7 +34,7 @@ paths = [
 name = "ui-playtest"
 script = "tools/e2e/ui_playtest.gd"
 tier = "pr_scoped_and_tier2"
-budget_seconds = 150
+budget_seconds = 900
 paths = [
   "scenes/**",
   "ui/**",
