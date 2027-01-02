@@ -54,6 +54,14 @@ static func interest_news(screen: Object) -> Dictionary:
 	return LeagueInterestNewsView.build(screen, ctx["state"], ctx["season"])
 
 
+static func news_hub(screen: Object) -> Dictionary:
+	return LeagueNewsHubView.build(screen)
+
+
+static func news_article(screen: Object) -> Dictionary:
+	return LeagueNewsArticleView.build(screen)
+
+
 static func player_interest(screen: Object) -> Dictionary:
 	var ctx := LeagueViewBuilders.context(screen)
 	return LeaguePlayerInterestView.build(screen, ctx["state"], ctx["season"])

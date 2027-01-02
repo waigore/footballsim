@@ -3,13 +3,13 @@
   "predicates": [
     {
       "id": "C-STORY-01",
-      "text": "At most one pre-match tag per competitive fixture, equal to the lexicographic-top qualifying pre-match signal, every pre-match tag implies its recorded save fact, and knockout FINAL, SEMI-FINAL and KNOCKOUT entries record the fixture leg and round legs with leg-truthful headline hooks.",
+      "text": "At most one pre-match tag per competitive fixture, equal to the top composite headline signal, every pre-match tag implies its recorded save fact including truthful underdog and giant facts on GIANT-KILLING, knockout ties exclude league-phase and group-stage stages, and knockout FINAL, SEMI-FINAL and KNOCKOUT entries record the fixture leg and round legs with leg-truthful headline hooks.",
       "tiers": ["A", "B"],
       "scope": "pre"
     },
     {
       "id": "C-STORY-02",
-      "text": "At most one post-match tag per played competitive result, equal to the lexicographic-top qualifying post-match signal, and every post-match tag implies its recorded save fact.",
+      "text": "At most one post-match tag per played competitive result, equal to the top composite headline signal, every post-match tag implies its recorded save fact, and UPSET claims a real division-tier gap or a top-11 squad-strength gap of at least 9.0, or a reputation gap of at least 25 only when squad strength is absent, in either home or away direction.",
       "tiers": ["A", "B"],
       "scope": "post"
     },
@@ -46,19 +46,19 @@
     },
     {
       "id": "C-STORY-08",
-      "text": "An UPSET or GIANT-KILLING tag implies a recorded division-tier gap or reputation gap between the two clubs; a division-tier gap requires both clubs to have known positive tiers resolved from the domestic pyramid or a stored club tier above zero, with no missing-league fallback.",
+      "text": "Every GIANT-KILLING or UPSET entry implies a real recorded division-tier gap with both clubs on known positive tiers from the pyramid or a stored club tier, or a qualifying squad-strength gap of at least 9.0 in top-11 mean ovr or a reputation gap of at least 25 when either squad strength is zero, in either home or away direction, and carries truthful underdog_id, underdog_name, underdog_side, giant_id, giant_name, reason, gap and gap_basis facts plus underdog_tier and giant_tier on tier gaps.",
       "tiers": ["A", "B"],
       "scope": "post"
     },
     {
       "id": "C-STORY-09",
-      "text": "Headlines return one to three distinct qualifying fixtures from the unfiltered day or roundup when at least one qualifies, and zero otherwise.",
+      "text": "Whole-day headlines and roundup stories hold one to three distinct qualifying fixtures from the unfiltered day or roundup ordered strictly by descending composite headline_score with tag priority rank and fixture id as tie-breaks, matching the Suggest Watches ordering, and zero when nothing qualifies.",
       "tiers": ["A", "B"],
       "scope": "headline"
     },
     {
       "id": "C-STORY-10",
-      "text": "Identical save state produces identical tags, headlines and stories across repeated calls after cache clearing.",
+      "text": "Identical save state produces identical tags, headline_score values, headline ordering, underdog and giant facts, and stories across repeated calls after cache clearing.",
       "tiers": ["B"],
       "scope": "headline"
     },

@@ -13,7 +13,7 @@ var season = null
 
 
 func before_all() -> void:
-	season = LeagueSeasonCore.create("Austrian Play-off", "generated", "fixture_days", SEED,
+	season = TestWorldCache.open("Austrian Play-off", "generated", "fixture_days", SEED,
 		["ABL"], false, [], true)
 	assert_not_null(season, "the Austrian season was not created")
 	TestSeasonMint.mark_finished(season)

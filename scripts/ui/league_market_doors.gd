@@ -1,12 +1,40 @@
 class_name LeagueMarketDoors
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"transfer:news": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"transfer:networks": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"networks:filter:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"tpage:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"war:pick:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"war:more": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"loan:pick:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"deal:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"war:rationale:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"war:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"market:act:force": {"category": "god", "scope": "world", "sim_entry": ["MarketDeals.force"], "god_coupled": false},
+	"market:act:forceback": {"category": "god", "scope": "world", "sim_entry": ["MarketLoanBack.force"], "god_coupled": false},
+	"market:act:block": {"category": "god", "scope": "world", "sim_entry": ["MarketDeals.block"], "god_coupled": false},
+	"market:act:rewrite": {"category": "god", "scope": "world", "sim_entry": ["MarketDeals.rewrite"], "god_coupled": false},
+	"market:act:forcewar": {"category": "god", "scope": "world", "sim_entry": ["MarketWars.force"], "god_coupled": false},
+	"market:act:blockwar": {"category": "god", "scope": "world", "sim_entry": ["MarketWars.block"], "god_coupled": false},
+	"market:act:recall": {"category": "manager", "scope": "loan_parent", "sim_entry": ["MarketLoans.recall"], "god_coupled": true},
+	"market:act:exercise": {"category": "manager", "scope": "loan_loanee", "sim_entry": ["MarketLoans.exercise_option"], "god_coupled": false},
+	"god:force:": {"category": "god", "scope": "world", "sim_entry": ["MarketDeals.force"], "god_coupled": false},
+	"god:forceback:": {"category": "god", "scope": "world", "sim_entry": ["MarketLoanBack.force"], "god_coupled": false},
+	"god:block:": {"category": "god", "scope": "world", "sim_entry": ["MarketDeals.block"], "god_coupled": false},
+	"god:rewrite:": {"category": "god", "scope": "world", "sim_entry": ["MarketDeals.rewrite"], "god_coupled": false},
+	"god:forcewar:": {"category": "god", "scope": "world", "sim_entry": ["MarketWars.force"], "god_coupled": false},
+	"god:blockwar:": {"category": "god", "scope": "world", "sim_entry": ["MarketWars.block"], "god_coupled": false},
+	"god:recall:": {"category": "manager", "scope": "loan_parent", "sim_entry": ["MarketLoans.recall"], "god_coupled": true},
+	"god:exercise:": {"category": "manager", "scope": "loan_loanee", "sim_entry": ["MarketLoans.exercise_option"], "god_coupled": false},
+}
+
+
 
 static var ROUTES := {
 	"transfer:news": func(screen: Object, _rest: String) -> bool:
-		LeagueDoors.go(screen, screen.MODE_NEWS)
-		screen.refresh()
-		return true,
+		return LeagueNewsDoors.open_hub(screen, {"category": "transfers"}),
 	"transfer:networks": func(screen: Object, _rest: String) -> bool:
 		LeagueDoors.go(screen, screen.MODE_NETWORKS)
 		screen.refresh()

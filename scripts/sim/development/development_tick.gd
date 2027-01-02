@@ -56,6 +56,11 @@ static func month(save: LeagueSave, day: String) -> Dictionary:
 	save.put_meta(LAST_MONTH_KEY, month_key)
 	_invalidate()
 	var promoted := AcademyPromotion.run_ai_month(save, day)
+	DevelopmentConstraints.scan("promote", {
+		"records": promoted.get("records", []),
+		"trigger": "monthly",
+		"cap": AcademyPromotion.AI_MONTH_CAP,
+	})
 	for player_id in promoted.get("ids", []):
 		DevelopmentConstraints.scan("promote", {"player_id": str(player_id)})
 	DevelopmentConstraints.scan("tick", {"month": month_key})

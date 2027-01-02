@@ -15,7 +15,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("Two Leagues", "generated", "", SEED, ["PL", "LL"])
+	season = TestWorldCache.open("Two Leagues", "generated", "", SEED, ["PL", "LL"])
 	assert_not_null(season, "the multi-league season was not created")
 	var first_league := str(PLDatabase.row(
 		"SELECT MIN(kickoff) AS d FROM league_fixture WHERE competition_id IN ('PL', 'LL');").get(
@@ -23,7 +23,7 @@ func before_all() -> void:
 	assert_true(first_league != "", "the multi-league calendar has no opening day")
 	LeagueSeasonAdvance.to_date(season, first_league).run_to_end()
 	TestSeasonMint.snapshot(season, SAVE_DIR, PRISTINE)
-	var solo := LeagueSeason.create("Old World", "generated", "", SEED + 1)
+	var solo := TestWorldCache.open("Old World", "generated", "", SEED + 1)
 	assert_not_null(solo, "the PL-only calendar was not minted")
 	FriendliesMint._clear()
 	PLRepository.shared().invalidate()
@@ -1102,7 +1102,278 @@ func test_the_stat_hub_back_requests_the_wiki_when_it_was_stashed() -> void:
 		"BACK stayed enabled with no stash and no nav page")
 	screen.queue_free()
 
+func test_stat_hub_tabs_keep_independent_defaults_and_state() -> void:
+	assert_not_null(season, "the season fixture did not open")
+	var screen := FakeStats.new()
+	screen.season = season
+	var filters: Dictionary = screen.state.stats_filter
+	var index := StatCohortIndex.shared()
+	var overview_view := LeagueStatsView.build(screen, season.state())
+	assert_eq(str(overview_view["hub"]), "overview", "a fresh hub did not open on overview")
+	assert_eq(str(overview_view["hub_scope"]), "league", "fresh overview scope drifted")
+	var leagues: Array = index.scope_ids("league")
+	assert_eq(str(overview_view["hub_scope_id"]), str(leagues[0]),
+		"fresh overview did not pick the first league")
+	assert_eq(int((filters["overview"] as Dictionary)["page"]), 0,
+		"fresh overview page drifted")
+	LeagueStatsActions.press(screen, "statscycle:1")
+	var chosen_league := str((filters["overview"] as Dictionary)["scope_id"])
+	assert_ne(chosen_league, str(leagues[0]), "cycling did not move the overview league")
+	var switched := LeagueStatsActions.press(screen, "statstab:players")
+	assert_true(switched, "the players tab door refused")
+	var players_view := LeagueStatsView.build(screen, season.state())
+	assert_eq(str(players_view["hub"]), "players", "the hub did not switch to players")
+	assert_eq(str(players_view["hub_family"]), "overall", "players did not default to overall")
+	assert_eq(str(players_view["hub_metric"]), "player.overall", "players did not default to overall rating")
+	assert_eq(str(players_view["hub_scope"]), "league", "players inherited the overview scope")
+	assert_eq(str(players_view["hub_scope_id"]), str(leagues[0]),
+		"players did not open on the first active league")
+	assert_eq(str(filters["position"]), "", "players did not start on all positions")
+	assert_eq(bool(filters["sort_desc"]), true, "players did not start best-first")
+	assert_eq(int((filters["players"] as Dictionary)["page"]), 0, "players did not start on page 1")
+	assert_eq(str((filters["overview"] as Dictionary)["scope_id"]), chosen_league,
+		"opening players overwrote the overview league")
+	assert_true(LeagueStatsActions.press(screen, "statspos:ST"), "the ST position door refused")
+	assert_true(LeagueStatsActions.press(screen, "statssort:value"), "the sort door refused")
+	(filters["players"] as Dictionary)["page"] = 1
+	assert_true(LeagueStatsActions.press(screen, "statstab:clubs"), "returning to clubs refused")
+	var clubs_view := LeagueStatsView.build(screen, season.state())
+	assert_eq(str(clubs_view["hub"]), "clubs", "the hub did not switch to clubs")
+	assert_eq(str(clubs_view["hub_family"]), "coefficients", "fresh clubs family drifted")
+	assert_eq(str(clubs_view["hub_metric"]), "club.uefa_five_year", "fresh clubs metric drifted")
+	assert_eq(str(clubs_view["hub_scope"]), "league", "fresh clubs scope drifted")
+	assert_eq(str(clubs_view["hub_scope_id"]), str(leagues[0]),
+		"clubs did not open on the first active league")
+	assert_eq(bool(clubs_view["hub_sort_desc"]), true, "fresh clubs sort drifted")
+	assert_eq(int((filters["clubs"] as Dictionary)["page"]), 0, "the players page leaked into clubs")
+	var players: Dictionary = filters["players"]
+	assert_eq(str(players["position"]), "ST", "players lost its position filter")
+	assert_eq(bool(players["sort_desc"]), false, "players lost its sort order")
+	assert_eq(int(players["page"]), 1, "players lost its saved page")
+	assert_true(LeagueStatsActions.press(screen, "statstab:players"), "returning to players refused")
+	assert_eq(str(filters["scope"]), "league", "players lost its scope")
+	assert_eq(str(filters["scope_id"]), str(leagues[0]), "players lost its selected league")
+	assert_eq(str(filters["position"]), "ST", "players did not restore its position")
+	assert_eq(bool(filters["sort_desc"]), false, "players did not restore its sort order")
+	assert_eq(int((filters["players"] as Dictionary)["page"]), 1, "players did not restore its page")
+
+
+func test_stat_hub_switching_clears_search_focus_and_search_page() -> void:
+	assert_not_null(season, "the season fixture did not open")
+	var screen := FakeStats.new()
+	screen.season = season
+	var filters: Dictionary = screen.state.stats_filter
+	assert_true(LeagueStatsActions.press(screen, "statstab:players"), "players tab refused")
+	LeagueStatsView.build(screen, season.state())
+	assert_true(LeagueDoors.text_key(screen, 0, "A".unicode_at(0)), "search typing refused")
+	assert_eq(str(filters["query"]), "A", "typed search text was not stored")
+	assert_eq(int((filters["players"] as Dictionary)["page"]), 0, "typing search did not reset the page")
+	filters["focus"] = {"page": "player", "id": "P1"}
+	assert_true(LeagueDoors.text_key(screen, 0, "R".unicode_at(0)), "second search key refused")
+	assert_true((filters["focus"] as Dictionary).is_empty(), "typing search kept the row highlight")
+	(filters["players"] as Dictionary)["page"] = 2
+	assert_true(LeagueStatsActions.press(screen, "statstab:clubs"), "clubs tab refused")
+	assert_eq(int((filters["players"] as Dictionary)["page"]), 0,
+		"leaving an active search did not reset the players page")
+	assert_eq(str(filters["query"]), "", "switching tabs kept the search text")
+	assert_true((filters["focus"] as Dictionary).is_empty(), "switching tabs kept the highlight")
+	(filters["clubs"] as Dictionary)["page"] = 1
+	assert_true(LeagueStatsActions.press(screen, "statstab:players"), "players tab refused again")
+	assert_true(LeagueStatsActions.press(screen, "statstab:clubs"), "clubs tab refused again")
+	assert_eq(int((filters["clubs"] as Dictionary)["page"]), 1,
+		"leaving without a search lost the clubs page")
+
+
+func test_stat_hub_filter_changes_reset_only_the_active_tab_page() -> void:
+	assert_not_null(season, "the season fixture did not open")
+	var screen := FakeStats.new()
+	screen.season = season
+	var filters: Dictionary = screen.state.stats_filter
+	assert_true(LeagueStatsActions.press(screen, "statstab:players"), "players tab refused")
+	LeagueStatsView.build(screen, season.state())
+	var doors: Array = ["statsfamily:attributes", "statsmetric:player.overall",
+		"statsscope:league", "statscycle:1", "statspos:ST", "statssort:value"]
+	for door in doors:
+		(filters["players"] as Dictionary)["page"] = 2
+		filters["focus"] = {"page": "player", "id": "P1"}
+		(filters["clubs"] as Dictionary)["page"] = 4
+		assert_true(LeagueStatsActions.press(screen, str(door)), "%s refused" % str(door))
+		assert_eq(int((filters["players"] as Dictionary)["page"]), 0,
+			"%s kept the active tab page" % str(door))
+		assert_true((filters["focus"] as Dictionary).is_empty(),
+			"%s kept the focused highlight" % str(door))
+		assert_eq(int((filters["clubs"] as Dictionary)["page"]), 4,
+			"%s touched the other tab page" % str(door))
+
+
+func test_stat_hub_jump_leaves_the_other_tab_untouched() -> void:
+	var screen := FakeJumpScreen.new()
+	var filters: Dictionary = screen.state.stats_filter
+	var players: Dictionary = filters["players"]
+	players["family"] = "attributes"
+	players["metric"] = "player.pac"
+	players["scope"] = "country"
+	players["scope_id"] = "ESP"
+	players["position"] = "ST"
+	players["sort_desc"] = false
+	players["page"] = 2
+	assert_true(LeagueStatsActions.press(screen, "statjump:club.uefa_five_year:continent"),
+		"the leaderboard jump refused")
+	assert_eq(str(filters["tab"]), "clubs", "the jump opened the wrong tab")
+	assert_eq(str((filters["clubs"] as Dictionary)["metric"]), "club.uefa_five_year",
+		"the jump lost its metric")
+	assert_eq(str(players["family"]), "attributes", "the jump changed the players family")
+	assert_eq(str(players["metric"]), "player.pac", "the jump changed the players metric")
+	assert_eq(str(players["scope"]), "country", "the jump changed the players scope")
+	assert_eq(str(players["scope_id"]), "ESP", "the jump changed the players scope choice")
+	assert_eq(str(players["position"]), "ST", "the jump changed the players position")
+	assert_eq(bool(players["sort_desc"]), false, "the jump changed the players sort")
+	assert_eq(int(players["page"]), 2, "the jump changed the players page")
+
+
+func test_stat_hub_leaderboard_focus_opens_the_focused_page() -> void:
+	assert_not_null(season, "the season fixture did not open")
+	var index := StatCohortIndex.shared()
+	var full := index.leaderboard("player.overall", "league", "PL")
+	assert_gt(full.size(), 75, "the PL player cohort is too small for a page jump")
+	var target: Dictionary = full[73]
+	var target_id := str(target.get("id", ""))
+	var screen := FakeStats.new()
+	screen.season = season
+	var filters: Dictionary = screen.state.stats_filter
+	filters["tab"] = "players"
+	var players: Dictionary = filters["players"]
+	players["family"] = "overall"
+	players["metric"] = "player.overall"
+	players["scope"] = "league"
+	players["scope_id"] = "PL"
+	players["position"] = ""
+	players["sort_desc"] = true
+	players["page"] = 0
+	filters["query"] = ""
+	filters["focus"] = {"page": "player", "id": target_id}
+	filters["focus_scroll"] = true
+	var view := LeagueStatsView.build(screen, season.state())
+	assert_eq(int(view["hub_page"]), 1, "the hub did not jump to the focused page")
+	assert_eq(int(players["page"]), 1, "the focused page was not saved on the tab")
+	var rows: Array = view["hub_rows"]
+	assert_lte(rows.size(), 50, "the focused page returned more than 50 rows")
+	var seen := false
+	for raw in rows:
+		var row: Dictionary = raw
+		if str(row.get("id", "")) == target_id:
+			seen = true
+			assert_true(bool(row.get("focus", false)), "the focused row lost its highlight")
+		else:
+			assert_false(bool(row.get("focus", false)), "an unfocused row stayed highlighted")
+	assert_true(seen, "the focused player is missing from its page")
+	filters["focus"] = {"page": "player", "id": "missing-player"}
+	players["page"] = 0
+	filters["focus_scroll"] = true
+	var missing := LeagueStatsView.build(screen, season.state())
+	assert_eq(int(missing["hub_page"]), 0, "a missing focused entity did not open on page 1")
+	for raw in missing["hub_rows"]:
+		assert_false(bool((raw as Dictionary).get("focus", false)),
+			"a missing focused entity left a highlight")
+
+
+func test_the_stat_catalog_scope_helpers_fall_back_to_the_league() -> void:
+	var clubs: Array = StatMetricCatalog.for_family(StatMetrics.CLUB, "coefficients")
+	assert_true(StatMetricCatalog.find_entry(clubs, "").is_empty(),
+		"an empty metric id matched a catalog entry")
+	assert_eq(StatMetricCatalog.default_scope_for("club.cash", StatMetrics.CLUB),
+		StatMetrics.LEAGUE, "a league club metric did not default to the league scope")
+	assert_eq(StatMetricCatalog.default_scope_for("club.nope", StatMetrics.CLUB),
+		StatMetrics.LEAGUE, "an unknown club metric did not default to the league scope")
+	assert_eq(StatMetricCatalog.resolve_scope(StatMetrics.POSITION_LEAGUE,
+		"player.overall", StatMetrics.PLAYER), StatMetrics.LEAGUE,
+		"a position-in-league scope did not collapse to the league scope")
+	assert_eq(StatMetricCatalog.resolve_scope("nope", "club.cash", StatMetrics.CLUB),
+		StatMetrics.LEAGUE, "an unknown scope did not fall back to the metric default")
+
+
+func test_the_stat_hub_guards_reject_unknown_choices() -> void:
+	assert_not_null(season, "the season fixture did not open")
+	var screen := FakeStats.new()
+	screen.season = season
+	assert_true(LeagueStatsActions.press(screen, "statstab:explorer"), "the explorer tab refused")
+	var filters: Dictionary = screen.state.stats_filter
+	var explorer: Dictionary = filters["explorer"]
+	explorer["player_metric"] = ""
+	assert_true(LeagueStatsActions.press(screen, "statskind:players"),
+		"the explorer players switch refused")
+	assert_eq(str(explorer["player_metric"]), "player.overall",
+		"an empty explorer metric did not fall back to the first entry")
+	assert_false(LeagueStatsActions.press(screen, "statsscope:nope"),
+		"an unknown scope door was accepted")
+	assert_false(LeagueStatsActions.press(screen, "statspos:NOPE"),
+		"an unknown position door was accepted")
+	explorer["scope"] = "nope"
+	assert_false(LeagueStatsActions.press(screen, "statscycle:1"),
+		"an unknown scope answered the cycle door")
+
+
+func test_the_stat_hub_view_all_and_scope_fallbacks_keep_the_league() -> void:
+	assert_not_null(season, "the season fixture did not open")
+	var screen := FakeStats.new()
+	screen.season = season
+	var filters: Dictionary = screen.state.stats_filter
+	var overview: Dictionary = filters["overview"]
+	overview["scope"] = "country"
+	overview["scope_id"] = "ENG"
+	assert_true(LeagueStatsActions.press(screen, "statscard:view_all:top_scorers"),
+		"the top scorers VIEW ALL door refused")
+	var players: Dictionary = filters["players"]
+	assert_eq(str(players["scope"]), "country", "VIEW ALL did not copy a valid scope")
+	assert_eq(str(players["scope_id"]), "ENG", "VIEW ALL did not copy the scope id")
+	assert_eq(str(players["metric"]), "player.season_goals", "VIEW ALL lost its metric")
+	assert_true(LeagueStatsActions.press(screen, "statstab:overview"), "the overview tab refused")
+	overview["scope"] = "nope"
+	assert_true(LeagueStatsActions.press(screen, "statscard:view_all:top_scorers"),
+		"the top scorers VIEW ALL door refused an invalid scope")
+	assert_eq(str(players["scope"]), "league",
+		"an invalid overview scope did not fall back to the league scope")
+
+
+func test_the_stat_hub_view_clamps_unknown_and_world_scopes() -> void:
+	assert_not_null(season, "the season fixture did not open")
+	var screen := FakeStats.new()
+	screen.season = season
+	var filters: Dictionary = screen.state.stats_filter
+	var clubs: Dictionary = filters["clubs"]
+	clubs["scope"] = "world"
+	clubs["scope_id"] = "PL"
+	filters["tab"] = "clubs"
+	var world := LeagueStatsView.build(screen, season.state())
+	assert_eq(str(world["hub_scope"]), "world", "the world scope did not stick on the clubs tab")
+	assert_eq(str(world["hub_scope_id"]), "", "the world scope kept a cohort id")
+	assert_eq(str(world["hub_scope_label"]), "WORLD", "the world scope label was not WORLD")
+	filters["tab"] = "overview"
+	(filters["overview"] as Dictionary)["scope"] = "nope"
+	var fallback := LeagueStatsView.build(screen, season.state())
+	assert_eq(str(fallback["hub_scope"]), "league",
+		"an unknown overview scope did not fall back to the league scope")
+
+
+func test_the_stat_jump_without_a_scope_takes_the_metric_default() -> void:
+	var screen := FakeJumpScreen.new()
+	assert_true(LeagueStatsActions.press(screen, "statjump:player.overall"),
+		"the scoped jump refused a bare metric")
+	assert_eq(screen.mode, LeagueScreen.MODE_STATS, "the bare jump did not open the hub")
+	var filters: Dictionary = screen.state.stats_filter
+	assert_eq(str(filters["tab"]), "players", "the bare jump did not open the players tab")
+	assert_eq(str((filters["players"] as Dictionary)["scope"]), "league",
+		"a bare jump did not take the metric default scope")
+
+
 class FakeStats:
+	const MODE_STATS := LeagueScreen.MODE_STATS
+	const MODE_WIZARD := ""
+	const MODE_SYSTEM := ""
+	const MODE_INTEREST := ""
+	const MODE_PLAYER_INTEREST := ""
+	const MODE_JOB_PICK := ""
+	var mode := LeagueScreen.MODE_STATS
 	var state := LeagueUiState.new()
 	var season = null
 	var touch := false

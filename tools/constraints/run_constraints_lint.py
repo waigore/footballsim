@@ -15,6 +15,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -102,6 +103,67 @@ def run_cross_domain(root: Path = ROOT) -> int:
     return exit_code
 
 
+def _git_show_text(root: Path, ref: str, rel: str) -> str | None:
+    try:
+        return subprocess.check_output(
+            ["git", "show", f"{ref}:{rel}"],
+            cwd=str(root),
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return None
+
+
+def _predicate_ids(raw_json: str) -> dict[str, dict]:
+    try:
+        data = json.loads(raw_json)
+    except (json.JSONDecodeError, ValueError):
+        return {}
+    out: dict[str, dict] = {}
+    for item in data.get("predicates") or []:
+        if isinstance(item, dict) and item.get("id"):
+            out[str(item["id"])] = item
+    return out
+
+
+def check_monotonic_predicates(
+    root: Path,
+    base_ref: str,
+    changed_files: list[str] | None = None,
+) -> list[str]:
+    if changed_files is None:
+        try:
+            out = subprocess.check_output(
+                ["git", "diff", "--name-only", "--diff-filter=M", f"{base_ref}...HEAD"],
+                cwd=str(root),
+                text=True,
+                stderr=subprocess.DEVNULL,
+            )
+            changed_files = [ln.strip().replace("\\", "/") for ln in out.splitlines() if ln.strip()]
+        except (subprocess.CalledProcessError, FileNotFoundError):
+            return []
+    problems: list[str] = []
+    for rel in sorted(changed_files):
+        if not (rel.startswith("data/") and rel.endswith("_constraints.json")):
+            continue
+        base_raw = _git_show_text(root, base_ref, rel)
+        head_path = root / rel
+        if base_raw is None or not head_path.is_file():
+            continue
+        base_preds = _predicate_ids(base_raw)
+        head_preds = _predicate_ids(head_path.read_text(encoding="utf-8"))
+        for pid, meta in sorted(base_preds.items()):
+            if pid in head_preds:
+                continue
+            if str(meta.get("status", "")).lower() == "deprecated":
+                continue
+            problems.append(
+                f"{rel}: predicate {pid} was removed without status='deprecated' relative to {base_ref}"
+            )
+    return problems
+
+
 def self_test() -> int:
     problems: list[str] = []
     with tempfile.TemporaryDirectory() as scratch:
@@ -134,6 +196,9 @@ def self_test() -> int:
             problems.append("self-test: conditions should skip --plants")
         if any("--alloy" in cmd for cmd in cond_cmds):
             problems.append("self-test: conditions should skip --alloy")
+        b_ids = _predicate_ids('{"predicates":[{"id":"C-1"},{"id":"C-2","status":"deprecated"}]}')
+        if sorted(b_ids) != ["C-1", "C-2"]:
+            problems.append(f"self-test: predicate id parsing failed: {b_ids}")
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
@@ -145,10 +210,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workers", type=int, default=0,
                         help="process pool size (0 = cpu count)")
+    parser.add_argument("--base", default="",
+                        help="optional git base ref for diff-local predicate monotonicity")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
     if args.self_test:
         return self_test()
+
+    mono_failures = check_monotonic_predicates(ROOT, args.base.strip()) if args.base.strip() else []
 
     domains = landed_domains()
     if not domains:
@@ -173,9 +242,12 @@ def main(argv: list[str] | None = None) -> int:
     cross = run_cross_domain()
     elapsed = time.perf_counter() - started
     print(f"constraints-lint finished in {elapsed:.2f}s")
-    if failures or cross != 0:
+    if failures or cross != 0 or mono_failures:
         if failures:
             print("FAIL domains: " + ", ".join(sorted(failures)), file=sys.stderr)
+        if mono_failures:
+            for line in mono_failures:
+                print(f"FAIL monotonic: {line}", file=sys.stderr)
         if cross != 0:
             print("FAIL cross-domain pass", file=sys.stderr)
         return 1

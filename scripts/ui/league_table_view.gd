@@ -1,6 +1,15 @@
 class_name LeagueTableView
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"tbl:filter:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"tbl:group:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"tbl:league:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"tbl:mode:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"tbl:sort:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 const COMPACT := LeagueTableLayout.COMPACT
 const FULL := LeagueTableLayout.FULL
@@ -133,7 +142,11 @@ func _group_rows(rows: Array, groups: Array, grouped: bool) -> Array:
 
 
 static func row_height(view: Dictionary) -> float:
-	return TAP_ROW_H if bool(view.get("touch", false)) else ROW_H
+	var pitched := ChromeRhythm.pitch(ROW_H, UiTheme.bold(), TableRow.CLUB_WIDE)
+	if bool(view.get("touch", false)):
+		return maxf(TAP_ROW_H, maxf(pitched, ChromeRhythm.pitch(TAP_ROW_H, UiTheme.bold(),
+			TableRow.CLUB_WIDE)))
+	return pitched
 
 
 func _reading(vp: Vector2) -> String:

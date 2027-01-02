@@ -201,24 +201,22 @@ func open_stat_hub_from_wiki(metric: String, scope: String, position: String) ->
 	var focus_page := str(top.get("page", ""))
 	if focus_page != "team" and focus_page != "player":
 		focus_page = "player" if kind == StatMetrics.PLAYER else "team"
-	if kind == StatMetrics.PLAYER:
-		filters["tab"] = "players"
-		filters["player_family"] = str(entry.get("hub_family", StatMetrics.family(metric)))
-		filters["player_metric"] = metric
-		filters["position"] = str(position)
-	else:
-		filters["tab"] = "clubs"
-		filters["club_family"] = str(entry.get("hub_family", StatMetrics.family(metric)))
-		filters["club_metric"] = metric
-		filters["position"] = ""
-	filters["scope"] = resolved
-	filters["scope_id"] = ""
+	var tab := "players" if kind == StatMetrics.PLAYER else "clubs"
+	var state := LeagueUiState.stats_tab_of(filters, tab)
+	state["family"] = str(entry.get("hub_family", StatMetrics.family(metric)))
+	state["metric"] = metric
+	state["position"] = "" if position == "all" or kind != StatMetrics.PLAYER else str(position)
+	state["scope"] = resolved
+	state["scope_id"] = ""
 	if resolved != StatMetrics.WORLD:
-		filters["scope_id"] = StatCohortIndex.shared().scope_id_of(metric, entity_id, resolved)
+		state["scope_id"] = StatCohortIndex.shared().scope_id_of(metric, entity_id, resolved)
+	state["sort_desc"] = true
+	state["page"] = 0
+	filters["tab"] = tab
 	filters["query"] = ""
-	filters["sort_desc"] = true
 	filters["focus"] = {"page": focus_page, "id": entity_id}
 	filters["focus_scroll"] = true
+	LeagueUiState.stats_project(filters)
 	if wiki.layer != null:
 		wiki.layer.visible = false
 	layer.visible = true
@@ -230,8 +228,55 @@ func open_stat_hub_from_wiki(metric: String, scope: String, position: String) ->
 	screen.refresh()
 
 
+func open_news_from_wiki(kind: String, id: String) -> void:
+	if screen == null or layer == null:
+		return
+	var wiki = menu_port.wiki()
+	if wiki == null or wiki.screen == null or not bool(wiki.from_league):
+		return
+	if id == "" or (kind != "club" and kind != "player" and kind != "competition"):
+		return
+	if screen.state.news_return.is_empty():
+		screen.state.news_return = {"mode": screen.mode,
+			"nav": screen.nav.entries.duplicate(true)}
+	LeagueNewsFilters.reset(screen.state)
+	var filter: Dictionary = screen.state.news_filter as Dictionary
+	if kind == "club":
+		filter["club_id"] = id
+	elif kind == "player":
+		filter["player_id"] = id
+	else:
+		filter["competition_id"] = id
+	screen.nav.clear()
+	screen.mode = LeagueScreen.MODE_NEWS_HUB
+	if wiki.layer != null:
+		wiki.layer.visible = false
+	layer.visible = true
+	var scale := port.chrome_scale()
+	layer.transform = Transform2D.IDENTITY.scaled(Vector2(scale, scale))
+	screen.ui_scale = scale
+	screen.touch = port.touch()
+	screen.visible = true
+	LeagueNewsBadge.sync(screen)
+	screen.refresh()
+
+
 func _on_wiki_return_requested() -> void:
-	if screen == null or screen.state.stats_return.is_empty():
+	if screen == null:
+		return
+	if not screen.state.news_return.is_empty():
+		var back: Dictionary = screen.state.news_return
+		screen.state.news_return = {}
+		screen.mode = str(back.get("mode", screen.MODE_HUB))
+		screen.nav.entries = (back.get("nav", []) as Array).duplicate(true)
+		var wiki = menu_port.wiki()
+		if wiki != null and wiki.is_open() and bool(wiki.from_league):
+			layer.visible = false
+			wiki.reveal_from_stat_hub()
+			return
+		screen.refresh()
+		return
+	if screen.state.stats_return.is_empty():
 		return
 	var back: Dictionary = screen.state.stats_return
 	screen.state.stats_return = {}

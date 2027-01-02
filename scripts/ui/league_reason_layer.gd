@@ -10,6 +10,8 @@ const LINE_H := 18.0
 const MAX_TRAY_W := 560.0
 const EDGE := 24.0
 const FLAG_H := 12.0
+const PILL_SIZE := &"label"
+const ROW_SIZE := &"caption"
 
 var screen = null
 var _tick := 0.0
@@ -39,8 +41,7 @@ func _init() -> void:
 	_pill_label.clip_text = true
 	_pill_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pill_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_pill_label.add_theme_font_override("font", UiTheme.bold())
-	_pill_label.add_theme_font_size_override("font_size", 9)
+	UiTypography.apply(_pill_label, PILL_SIZE)
 	_pill.add_child(_pill_label)
 	_tray = Panel.new()
 	_tray.name = "Tray"
@@ -81,7 +82,7 @@ func sync(vp: Vector2) -> void:
 	var label := "YOU ARE SEEING THIS ▾" if not open else "YOU ARE SEEING THIS ▴"
 	_pill_label.text = label
 	var bold := UiTheme.bold()
-	var pill_w: float = bold.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x \
+	var pill_w: float = bold.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTypography.size(PILL_SIZE)).x \
 		+ PILL_PAD * 2.0
 	var top := _top(size_vp)
 	pill_rect = Rect2(size_vp.x - EDGE - pill_w, top, pill_w, PILL_H)
@@ -149,7 +150,7 @@ func _paint_rows(box: Rect2, rows: Array, lines: Array) -> void:
 		WikiText.fill(club, name, Vector2(x + lead, y + 13.0),
 			maxf(width - lead, 40.0))
 		club.add_theme_color_override("font_color", UiTheme.color(&"gold"))
-		var name_w: float = InterestNames.width(bold, name, 10)
+		var name_w: float = InterestNames.width(bold, name, ROW_SIZE)
 		_zones.append({"id": "club:" + club_id,
 			"rect": Rect2(x + lead, y, maxf(name_w, 20.0), LINE_H)})
 		var rest := str((row as Dictionary).get("text", ""))
@@ -166,7 +167,7 @@ func _paint_rows(box: Rect2, rows: Array, lines: Array) -> void:
 
 func _label(index: int) -> Label:
 	var out := WikiNodePool.borrow(_labels, self, "Line", index, func() -> Control:
-		var label := WikiText.new_label(10, false, UiTheme.color(&"dim"))
+		var label := WikiText.new_label(ROW_SIZE, false, UiTheme.color(&"dim"))
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		return label) as Label
 	out.visible = true

@@ -70,7 +70,7 @@ static func _track_group_findings(screen_id: String, group: Node, rows: Array) -
 		var rect := track.get_global_rect()
 		if rect.size.x <= 0.5 or rect.size.y <= 0.5:
 			continue
-		pairs.append({"row": row, "start": rect.position.x, "end": rect.end.x})
+		pairs.append({"row": row, "start": rect.position.x, "end": rect.end.x, "rect": rect})
 	if pairs.size() < 2:
 		return out
 	var starts: Array = []
@@ -86,10 +86,12 @@ static func _track_group_findings(screen_id: String, group: Node, rows: Array) -
 		if absf(start - ref_start) <= ALIGN_EPS and absf(end - ref_end) <= ALIGN_EPS:
 			continue
 		var row := p["row"] as Control
-		out.append(UiRobotAudit.make_finding(
+		var track_rect: Rect2 = p["rect"]
+		out.append(UiRobotAudit.spatial_finding(
 			screen_id, "track_misaligned",
 			"%s/%s" % [str(group.name), str(row.name)],
-			"track %.0f..%.0f vs group %.0f..%.0f" % [start, end, ref_start, ref_end]))
+			"track %.0f..%.0f vs group %.0f..%.0f" % [start, end, ref_start, ref_end],
+			track_rect, Rect2(), "none"))
 	return out
 
 
@@ -135,10 +137,11 @@ static func _flag_metric(screen_id: String, group: Node, entries: Array, what: S
 		if absf(value - ref) <= ALIGN_EPS:
 			continue
 		var row := e["row"] as Control
-		out.append(UiRobotAudit.make_finding(
+		out.append(UiRobotAudit.spatial_finding(
 			screen_id, "column_misaligned",
 			"%s/%s" % [str(group.name), str(row.name)],
-			"%s %.0f vs group %.0f" % [what, value, ref]))
+			"%s %.0f vs group %.0f" % [what, value, ref],
+			row.get_global_rect(), Rect2(), "none"))
 	return out
 
 
@@ -155,18 +158,52 @@ static func _row_column_findings(screen_id: String, root_control: Control,
 		var band := row.get_parent()
 		if band == null:
 			continue
-		var key := band.get_instance_id()
+		var key := "%d|%s" % [band.get_instance_id(), _row_profile(row)]
 		if not by_band.has(key):
-			by_band[key] = {"group": band, "rows": []}
+			by_band[key] = {"group": band, "lanes": []}
 			order.append(key)
-		(by_band[key]["rows"] as Array).append(row)
+		var entry: Dictionary = by_band[key]
+		var lane := _lane_entry(entry["lanes"] as Array, row)
+		(lane["rows"] as Array).append(row)
 	var out: Array = []
 	for key in order:
 		var entry: Dictionary = by_band[key]
-		var rows: Array = entry["rows"]
-		if rows.size() < 2:
+		for raw_lane in entry["lanes"]:
+			var rows: Array = (raw_lane as Dictionary)["rows"]
+			if rows.size() < 2:
+				continue
+			out.append_array(_column_findings(screen_id, entry["group"], rows))
+	return out
+
+
+static func _row_profile(row: Control) -> String:
+	var icon := row.get_node_or_null("Icon") as Control
+	var mark := row.get_node_or_null("Mark") as Control
+	var body := row.get("body")
+	var lead := row.get("lead_inset")
+	var trailing := row.get("trailing_inset")
+	return "%s|%s|%s|%s|%s" % [
+		str(body),
+		str(icon != null and icon.visible and icon.is_visible_in_tree()),
+		str(mark != null and mark.visible and mark.is_visible_in_tree()),
+		str(lead),
+		str(trailing),
+	]
+
+
+static func _lane_entry(lanes: Array, row: Control) -> Dictionary:
+	var rect := row.get_global_rect()
+	for raw in lanes:
+		var lane := raw as Dictionary
+		var anchor: Rect2 = lane["rect"]
+		if absf(rect.size.x - anchor.size.x) > ALIGN_EPS:
 			continue
-		out.append_array(_column_findings(screen_id, entry["group"], rows))
+		var span := minf(rect.end.x, anchor.end.x) - maxf(rect.position.x, anchor.position.x)
+		var room := maxf(rect.size.x, anchor.size.x)
+		if room > 0.5 and span >= room * 0.5:
+			return lane
+	var out := {"rect": rect, "rows": []}
+	lanes.append(out)
 	return out
 
 
@@ -224,10 +261,11 @@ static func _flag_column(screen_id: String, group: Node, labels: Array, nm: Stri
 		if absf(value - ref) <= ALIGN_EPS:
 			continue
 		var lbl := labels[i] as Label
-		out.append(UiRobotAudit.make_finding(
+		out.append(UiRobotAudit.spatial_finding(
 			screen_id, "column_misaligned",
 			"%s/%s/%s" % [str(group.name), str(lbl.name), nm],
-			"column %s edge %.0f vs group %.0f" % [what, value, ref]))
+			"column %s edge %.0f vs group %.0f" % [what, value, ref],
+			lbl.get_global_rect(), Rect2(), "none"))
 	return out
 
 

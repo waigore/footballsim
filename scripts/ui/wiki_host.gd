@@ -41,6 +41,7 @@ func build() -> void:
 	screen.interest_toggled.connect(_on_interest_toggled)
 	screen.player_interest_toggled.connect(_on_player_interest_toggled)
 	screen.stat_hub_requested.connect(_on_stat_hub_requested)
+	screen.news_requested.connect(_on_news_requested)
 	pointer = SheetPointer.new(screen)
 
 	pointer.hold = screen.interest
@@ -93,6 +94,7 @@ func _open(page: String, id: String, over_select: bool, over_league: bool) -> vo
 	screen.touch = port.touch()
 	screen.ui_scale = port.chrome_scale()
 	screen.stat_hub_available = stat_hub_available()
+	screen.news_available = stat_hub_available()
 	var scale := port.chrome_scale()
 	layer.transform = Transform2D.IDENTITY.scaled(Vector2(scale, scale))
 	screen.visible = true
@@ -126,6 +128,12 @@ func _on_stat_hub_requested(metric: String, scope: String, position: String) -> 
 	var league = league_host()
 	if league != null and league.has_method("open_stat_hub_from_wiki"):
 		league.open_stat_hub_from_wiki(metric, scope, position)
+
+
+func _on_news_requested(kind: String, id: String) -> void:
+	var league = league_host()
+	if league != null and league.has_method("open_news_from_wiki"):
+		league.open_news_from_wiki(kind, id)
 
 
 func _on_data_changed(scope: String) -> void:
@@ -173,6 +181,7 @@ func reveal_from_stat_hub() -> void:
 	layer.visible = true
 	screen.visible = true
 	screen.stat_hub_available = stat_hub_available()
+	screen.news_available = stat_hub_available()
 	screen.queue_redraw()
 
 func _on_screen_closed() -> void:

@@ -87,7 +87,7 @@ static func append_block(rows: Array, block: Dictionary, width: float,
 		open_slot: String = "", open_stat: String = "") -> float:
 	match str(block.get("k", "")):
 		"section":
-			return WikiBlockLayout.append_section(rows, block, width, compact, y)
+			return WikiBlockLayout.append_section(rows, block, width, compact, y, touch)
 		"note":
 			return WikiBlockLayout.append_note(rows, block, width, y)
 		"kv":

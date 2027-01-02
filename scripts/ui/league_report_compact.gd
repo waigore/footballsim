@@ -15,11 +15,13 @@ const KICK_INSET := 8.0
 
 
 static func name_px() -> int:
-	return ChromeDensity.read_size(NAME_SIZE)
+	return UiTypography.size(NAME_SIZE)
 
 
 static func row_h(touch: bool = false) -> float:
-	return UiChrome.tap_h(ChromeRhythm.pitch(COMPACT_H, UiTheme.bold(), NAME_SIZE), touch)
+	var fit: float = maxf(ChromeRhythm.box_h(UiTheme.bold(), NAME_SIZE),
+		float(name_px()) * 1.4) + ChromeRhythm.INSET_Y * 2.0
+	return UiChrome.tap_h(maxf(COMPACT_H, fit), touch)
 
 
 static func grid(vp: Vector2, touch: bool = false) -> Dictionary:

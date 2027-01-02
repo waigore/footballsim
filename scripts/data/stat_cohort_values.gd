@@ -33,12 +33,16 @@ var _epoch := -1
 var _stamp := -1
 var _cache := {}
 var _base := {}
+var _rows := {}
+var _filtered := {}
 
 
 func _sync() -> void:
 	if _epoch != PLDatabase.db_epoch or _stamp != PLDatabase.write_stamp:
 		_cache.clear()
 		_base.clear()
+		_rows.clear()
+		_filtered.clear()
 		_epoch = PLDatabase.db_epoch
 		_stamp = PLDatabase.write_stamp
 
@@ -168,6 +172,8 @@ func _club_values(metric_id: String, eff: String, scope_id: String) -> Dictionar
 			if academy.has(cid):
 				out[cid] = float((academy[cid] as Dictionary).get(field, 0.0))
 		return out
+	if StatCohortExtraValues.handles_club(metric_id):
+		return StatCohortExtraValues.club_values(self, metric_id, eff, scope_id, allowed)
 	_club_special_values(metric_id, allowed, clubs, out)
 	return out
 
@@ -246,17 +252,17 @@ func _player_values(metric_id: String, eff: String, scope_id: String) -> Diction
 				out[pid] = float((contracts[pid] as Dictionary).get("wage", 0.0))
 		return out
 	if metric_id == "player.wage_ask":
-		var values := _market_values(eff, scope_id)
+		var bases := _base_values(eff, scope_id)
 		var contracts := {}
 		if PLDatabase.table_exists("player_contract"):
 			contracts = _base_dict("contracts", func() -> Dictionary:
 				return StatCohortPlayerReads.contracts())
 		for raw_id in players.keys():
 			var pid := str(raw_id)
-			if not values.has(pid):
+			if not bases.has(pid):
 				continue
 			var wage := int((contracts.get(pid, {}) as Dictionary).get("wage", 0))
-			out[pid] = float(MarketValuation.weekly_wage(int(values[pid]), wage))
+			out[pid] = float(MarketValuation.weekly_wage(int(bases[pid]), wage))
 		return out
 	if metric_id == "player.form":
 		if not PLDatabase.table_exists("player_form"):
@@ -268,6 +274,8 @@ func _player_values(metric_id: String, eff: String, scope_id: String) -> Diction
 		return _season_values(metric_id, players)
 	if metric_id.begins_with("player.career_"):
 		return _career_values(metric_id, players)
+	if StatCohortExtraValues.handles_player(metric_id):
+		return StatCohortExtraValues.player_values(self, metric_id, eff, scope_id, players)
 	return out
 
 
@@ -276,6 +284,9 @@ func _season_values(metric_id: String, players: Dictionary) -> Dictionary:
 	var save := LeagueSave.current
 	if save != null and (metric_id == "player.season_starts"
 			or metric_id == "player.season_minutes"):
+		return out
+	if metric_id == "player.season_clean_sheets" \
+			and not StatCohortPlayerReads.clean_sheets_available("season"):
 		return out
 	var stats := _base_dict("season_stats", func() -> Dictionary:
 		return StatCohortPlayerReads.season_stats())
@@ -296,12 +307,21 @@ func _season_values(metric_id: String, players: Dictionary) -> Dictionary:
 			out[pid] = float(line.get("assists", 0.0))
 		elif metric_id == "player.season_cards":
 			out[pid] = float(line.get("yellow", 0.0)) + float(line.get("red", 0.0))
+		elif metric_id == "player.season_goal_contributions":
+			out[pid] = float(line.get("goals", 0.0)) + float(line.get("assists", 0.0))
+		elif metric_id == "player.season_clean_sheets":
+			if not _is_keeper(players[raw_id]):
+				continue
+			out[pid] = float(line.get("clean_sheets", 0.0))
 	return out
 
 
 func _career_values(metric_id: String, players: Dictionary) -> Dictionary:
 	var out := {}
 	if LeagueSave.current == null and metric_id == "player.career_cards":
+		return out
+	if metric_id == "player.career_clean_sheets" \
+			and not StatCohortPlayerReads.clean_sheets_available("career"):
 		return out
 	var stats := _base_dict("career_stats", func() -> Dictionary:
 		return StatCohortPlayerReads.career_stats())
@@ -318,7 +338,17 @@ func _career_values(metric_id: String, players: Dictionary) -> Dictionary:
 			out[pid] = float(line.get("assists", 0.0))
 		elif metric_id == "player.career_cards":
 			out[pid] = float(line.get("yellow", 0.0)) + float(line.get("red", 0.0))
+		elif metric_id == "player.career_goal_contributions":
+			out[pid] = float(line.get("goals", 0.0)) + float(line.get("assists", 0.0))
+		elif metric_id == "player.career_clean_sheets":
+			if not _is_keeper(players[raw_id]):
+				continue
+			out[pid] = float(line.get("clean_sheets", 0.0))
 	return out
+
+
+func _is_keeper(row: Dictionary) -> bool:
+	return str(row.get("role", "")) == "GK" or str(row.get("pos", "")) == "GK"
 
 
 func _restrict(source: Dictionary, allowed: Dictionary) -> Dictionary:
@@ -343,6 +373,26 @@ func _market_values(eff: String, scope_id: String) -> Dictionary:
 			return StatCohortPlayerReads.contracts())
 	var season := _base_dict("season_stats", func() -> Dictionary:
 		return StatCohortPlayerReads.season_stats())
-	var out := StatCohortPlayerReads.market_values(players, contracts, season)
+	var potentials := _base_dict("potentials", func() -> Dictionary:
+		return StatCohortPlayerReads.potentials())
+	var out := StatCohortPlayerReads.market_values(players, contracts, season, potentials)
+	_base[key] = out
+	return out
+
+
+func _base_values(eff: String, scope_id: String) -> Dictionary:
+	_sync()
+	var key := "base_values|%s|%s" % [eff, scope_id]
+	if _base.has(key):
+		var cached: Variant = _base[key]
+		return cached if cached is Dictionary else {}
+	var players := _players(eff, scope_id)
+	var contracts := {}
+	if PLDatabase.table_exists("player_contract"):
+		contracts = _base_dict("contracts", func() -> Dictionary:
+			return StatCohortPlayerReads.contracts())
+	var season := _base_dict("season_stats", func() -> Dictionary:
+		return StatCohortPlayerReads.season_stats())
+	var out := StatCohortPlayerReads.base_values(players, contracts, season)
 	_base[key] = out
 	return out

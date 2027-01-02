@@ -12,14 +12,7 @@ const AFC_IDS := ["ACLE", "ACL2"]
 
 
 static func confederation_of(competition_id: String) -> String:
-	if EUROPE_IDS.has(competition_id):
-		return UEFA
-	if CONMEBOL_IDS.has(competition_id):
-		return CONMEBOL
-	if AFC_IDS.has(competition_id):
-		return AFC
-	var rules := LeagueCup.rules(competition_id)
-	return str(rules.get("confederation", ""))
+	return CompetitionRules.confederation(competition_id)
 
 
 static func is_continental(competition_id: String) -> bool:
@@ -62,15 +55,21 @@ static func active_ids_of(save: LeagueSave, confederation: String) -> Array:
 
 
 static func detail_of(save: LeagueSave, competition_id: String) -> String:
-	if save == null or competition_id == "":
-		return "full"
-	var confederation := confederation_of(competition_id)
-	var region := "europe"
-	if confederation == CONMEBOL:
-		region = "south_america"
-	elif confederation == AFC:
-		region = "asia_oceania"
-	return "full" if has_full_region(save, region) else "fast"
+	return CompetitionDetail.detail_of(save, competition_id)
+
+
+static func active_ids_for(save: LeagueSave, ids: Array, toggle: String, region_id: String) -> Array:
+	if save == null:
+		return []
+	if not save.is_world() and str(save.meta.get(toggle, "off")) != "on":
+		return []
+	if not save.is_world() and not has_full_region(save, region_id):
+		return []
+	var out: Array = []
+	for cid in ids:
+		if CompetitionRules.is_continental(str(cid)):
+			out.append(str(cid))
+	return out
 
 
 static func has_full_region(save: LeagueSave, region_id: String) -> bool:
@@ -226,6 +225,69 @@ static func prize(club_id: String, competition_id: String) -> int:
 		"SELECT COALESCE(SUM(amount), 0) AS total FROM club_ledger WHERE club_id = ? "
 		+ "AND kind = 'prize' AND counterparty LIKE ?;", [club_id, competition_id + ":%"])
 	return int(row.get("total", 0))
+
+
+static func first_round(competition_id: String) -> String:
+	var ids := CompetitionRules.round_ids(competition_id)
+	return str(ids[0]) if not ids.is_empty() else ""
+
+
+static func has_stage(competition_id: String, round_id: String, table_stage: String) -> bool:
+	var key := "stage|" + competition_id + "|" + round_id
+	var cached: Variant = LeagueTieQuietCache.lookup(key)
+	if cached != null:
+		return bool(cached)
+	if LeagueCup.has_round(competition_id, round_id):
+		LeagueTieQuietCache.put(key, true)
+		return true
+	if table_stage == "" or round_id != table_stage:
+		LeagueTieQuietCache.put(key, false)
+		return false
+	var found := not PLDatabase.row(
+		"SELECT 1 AS n FROM league_fixture WHERE competition_id = ? AND stage = ? LIMIT 1;",
+		[competition_id, round_id]).is_empty()
+	LeagueTieQuietCache.put(key, found)
+	return found
+
+
+static func stage_complete(competition_id: String, round_id: String, table_stage: String) -> bool:
+	if table_stage == "" or round_id != table_stage:
+		return LeagueCup.round_complete(competition_id, round_id)
+	var key := "stage_done|" + competition_id + "|" + round_id
+	var cached: Variant = LeagueTieQuietCache.lookup(key)
+	if cached != null:
+		return bool(cached)
+	var row := PLDatabase.row(
+		"SELECT COUNT(*) AS total, "
+		+ "SUM(CASE WHEN status <> 'played' THEN 1 ELSE 0 END) AS open "
+		+ "FROM league_fixture WHERE competition_id = ? AND stage = ?;",
+		[competition_id, round_id])
+	var total := int(row.get("total", 0))
+	var open := int(row.get("open", 0)) if row.get("open", null) != null else 0
+	var complete := total > 0 and open == 0
+	LeagueTieQuietCache.put(key, complete)
+	return complete
+
+
+static func stage_of(competition_id: String, table_stage: String) -> String:
+	var last := ""
+	for rid in CompetitionRules.round_ids(competition_id):
+		var round_id := str(rid)
+		if not has_stage(competition_id, round_id, table_stage):
+			continue
+		if not stage_complete(competition_id, round_id, table_stage):
+			return round_id
+		last = round_id
+	return last
+
+
+static func table_stage_alive(competition_id: String, stage: String) -> int:
+	var row := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM (SELECT home_club_id AS c FROM league_fixture "
+		+ "WHERE competition_id = ? AND stage = ? UNION SELECT away_club_id FROM league_fixture "
+		+ "WHERE competition_id = ? AND stage = ?);",
+		[competition_id, stage, competition_id, stage])
+	return int(row.get("n", 0))
 
 
 static func alive_from_ties(competition_id: String, stage: String) -> int:

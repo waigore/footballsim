@@ -35,6 +35,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		"disabled": pending_n <= 0, "primary": pending_n > 0,
 		"rect": LeagueExtra.primary_rect(vp, CANCEL_W, touch)})
 	var w := vp.x - 48.0
+	var compact_mode := NationLabel.compact(w)
 	var y := HEADER + 6.0
 	for line in LeagueTableChrome.notice_lines(banner_text(vp, touch), UiTheme.medium(),
 			w, BANNER_SIZE):
@@ -84,7 +85,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			var rect := Rect2(x, row_top, cell_w,
 				card_height(nation, floor_h, chip_h))
 			items.append_array(nation_items(nation, rect, floor_h, chip_h,
-				open == str(nation["country"])))
+				open == str(nation["country"]), compact_mode))
 			if open == str(nation["country"]):
 				anchor = floor_rect(rect, floor_h)
 				open_labels = nation.get("labels", [])
@@ -120,7 +121,7 @@ static func card_height(nation: Dictionary, floor_h: float, chip_h: float) -> fl
 
 
 static func nation_items(nation: Dictionary, rect: Rect2, floor_h: float, chip_h: float,
-		open: bool) -> Array:
+		open: bool, compact: bool) -> Array:
 	var items: Array = [{"id": "", "kind": "panel", "locked": bool(nation.get("locked", false)),
 		"rect": rect}]
 	var badge := str(nation.get("badge", ""))
@@ -132,14 +133,21 @@ static func nation_items(nation: Dictionary, rect: Rect2, floor_h: float, chip_h
 	items.append({"id": "", "kind": "chip", "label": badge,
 		"selected": str(nation.get("kind", "")) in ["full", "locked", "to_full"],
 		"rect": badge_rect})
-	items.append({"id": "", "kind": "title", "label": str(nation.get("name", "")),
-		"rect": Rect2(rect.position.x + CARD_PAD, rect.position.y + 5.0,
-			maxf(rect.size.x - CARD_PAD * 2.0 - badge_w - 8.0, 40.0), BADGE_H)})
+	var country := str(nation["country"])
+	var title_rect := Rect2(rect.position.x + CARD_PAD, rect.position.y + 5.0,
+		maxf(rect.size.x - CARD_PAD * 2.0 - badge_w - 8.0, 40.0), BADGE_H)
+	var flag := NationLabel.flag_for(country)
+	var lead := 0.0
+	if flag != null:
+		lead = EntityLabel.icon_size(title_rect.size.y).x + NationLabel.FLAG_GAP
+	var shown := LeagueColumns.fit_name(NationLabel.text_for(country, compact),
+		UiTheme.bold(), LeagueDetailBoard.TITLE_SIZE, maxf(title_rect.size.x - lead, 0.0))
+	items.append({"id": "", "kind": "nation", "country": country, "compact": compact,
+		"flag": flag, "label": shown, "rect": title_rect})
 	var select := floor_rect(rect, floor_h)
-	items.append({"id": "detail:floor:" + str(nation["country"]), "kind": "floor",
+	items.append({"id": "detail:floor:" + country, "kind": "floor",
 		"options": nation.get("labels", []), "chosen": int(nation.get("chosen", 0)),
-		"open": open, "flag": LeaguePicker.flag_for(str(nation["country"])),
-		"rect": select})
+		"open": open, "rect": select})
 	var note_y := select.end.y + 2.0
 	var lock_reason := str(nation.get("lock_reason", ""))
 	if lock_reason != "":
@@ -189,7 +197,7 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 		parts.append(label)
 	var right: float = LeagueExtra.primary_right(vp, CANCEL_W, touch)
 	LeagueExtra.header(c, vp, fonts, "SIMULATION DETAIL",
-		" · ".join(PackedStringArray(parts)), right, true, touch)
+		" · ".join(PackedStringArray(parts)), right, true, touch, false)
 	var date := str(view.get("date", ""))
 	if date != "" and label != "":
 		hints_out.add(DateHints.strip(UiTheme.medium(), label, Vector2(24.0, 24.0), 10), date)

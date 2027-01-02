@@ -14,7 +14,8 @@ static func append_academy(out: Dictionary, club_id: String, club: Dictionary) -
 	var heading := "ACADEMY"
 	if not youth.is_empty():
 		heading = "ACADEMY  ·  %d YOUTH" % youth.size()
-	out["blocks"].append({"k": "section", "text": heading})
+	out["blocks"].append({"k": "section", "text": heading,
+		"action": {"text": "? EXAMPLES", "short": "?", "id": "dev_examples:open"}})
 	var grades: Array = []
 	for key in AcademyGradeEffects.AXES:
 		grades.append([str(key).to_upper(),
@@ -34,7 +35,7 @@ static func append_academy(out: Dictionary, club_id: String, club: Dictionary) -
 			"value": str(effect["value"])})
 	out["blocks"].append({"k": "facts", "items": facts})
 	out["blocks"].append({"k": "note", "text": AcademyGradeEffects.mentor_note(false)})
-	out["blocks"].append({"k": "note", "text": AcademyGradeEffects.WHAT_CHANGES})
+	out["blocks"].append({"k": "note", "text": AcademyGradeEffects.what_changes()})
 	if youth.is_empty():
 		out["blocks"].append({"k": "note",
 			"text": "NO ACADEMY PLAYERS — NEXT INTAKE AT SEASON ROLLOVER"})

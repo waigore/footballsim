@@ -30,6 +30,7 @@ support_paths:
 - scripts/ui/ui_chrome.gd
 - scripts/ui/ui_tokens.gd
 - scripts/ui/ui_typography.gd
+- scripts/ui/entity_label.gd
 - scripts/ui/chrome_rhythm.gd
 - scripts/ui/interest_news_geometry.gd
 - scripts/ui/responsive_grid.gd
@@ -45,6 +46,7 @@ support_paths:
 - scripts/ui/league_busy.gd
 - scripts/ui/league_text_field.gd
 - scripts/ui/league_door_registry.gd
+- scripts/ui/action_authority.gd
 - scripts/ui/league_head_hover.gd
 - scripts/ui/state/shell_ui_state.gd
 - scripts/ui/state/host_port.gd
@@ -58,6 +60,11 @@ support_paths:
 - scripts/ui/news/news_backdrop_catalog.gd
 - scripts/ui/news/news_pixel_draw.gd
 - scripts/ui/news/news_procedural_tex.gd
+- scripts/ui/news/news_tex_facts.gd
+- scripts/ui/news/news_tex_match.gd
+- scripts/ui/news/news_tex_motif.gd
+- scripts/ui/news/news_tex_palette.gd
+- scripts/ui/news/news_tex_route.gd
 - scripts/ui/news/news_visual_cache.gd
 - scripts/ui/news/news_hero_copy.gd
 - scripts/ui/news/news_hero_plate.gd
@@ -522,6 +529,7 @@ screens:
   - scripts/ui/stats_board_rows.gd
   - scripts/ui/league_stats_view.gd
   - scripts/ui/league_stats_actions.gd
+  - scripts/ui/league_stats_pager.gd
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
   - scripts/ui/attr_view.gd
@@ -680,7 +688,6 @@ screens:
   - scripts/ui/league_deal_sheet.gd
   - scripts/ui/league_war_sheet.gd
   - scripts/ui/league_war_bids.gd
-  - scripts/ui/entity_label.gd
   - scripts/ui/market_menu.gd
   - scripts/ui/league_market_notice.gd
   - scripts/ui/league_market_scroll.gd
@@ -753,6 +760,15 @@ screens:
   kind: browse
   scripts:
   - scripts/ui/league_news_sheet.gd
+  - scripts/ui/league_news_hub_sheet.gd
+  - scripts/ui/league_news_hub_view.gd
+  - scripts/ui/league_news_article_sheet.gd
+  - scripts/ui/league_news_article_view.gd
+  - scripts/ui/league_news_filters.gd
+  - scripts/ui/league_news_doors.gd
+  - scripts/ui/league_news_badge.gd
+  - scripts/ui/news/news_board.gd
+  - scripts/ui/news/news_board_rows.gd
   - scripts/ui/league_board_sheet.gd
   - scripts/ui/league_market_pager.gd
   - scripts/ui/chrome_density.gd

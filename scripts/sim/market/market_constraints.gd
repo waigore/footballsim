@@ -25,12 +25,14 @@ const CLAUSE := preload("res://scripts/sim/market/constraints/constraint_clause.
 const NEWS := preload("res://scripts/sim/market/constraints/constraint_news.gd")
 const RATIONAL := preload("res://scripts/sim/market/constraints/constraint_rationale.gd")
 const FAST := preload("res://scripts/sim/market/constraints/constraint_fast.gd")
+const VALUATION := preload("res://scripts/sim/market/constraints/constraint_valuation.gd")
+const SELLER := preload("res://scripts/sim/market/constraints/constraint_seller_pricing.gd")
 
 const FAMILIES := {
 	"deal": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, LISTING, FORCE, CASH, LOAN, PERMIT,
-		CLEARANCE, RATIONAL],
+		CLEARANCE, RATIONAL, SELLER],
 	"world": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, LISTING, FORCE, LOAN, WAGE, ARREARS,
-		PRIZE, PERMIT, CLEARANCE, RATIONAL, FAST, CLAUSE],
+		PRIZE, PERMIT, CLEARANCE, RATIONAL, FAST, CLAUSE, VALUATION, SELLER],
 	"month": [WAGE, ARREARS, PRIZE],
 	"rollback": [MONEY],
 	"boot": [BOOT, MONEY],
@@ -49,6 +51,20 @@ static func after_deal(deal_id: String) -> Dictionary:
 
 static func after_world() -> Dictionary:
 	return _finish("world", _run("world", ""))
+
+
+static func after_creation(low: int, high: int = -1, seed_value: int = -1) -> Array:
+	if not MarketFinance.available():
+		return []
+	var through := high if high >= 0 else MarketClauses.top_rowid()
+	if through <= low:
+		return []
+	var seed := seed_value if seed_value >= 0 else MarketClauses.seed_value()
+	var found := ConstraintClause.creation_breaches(low, through, seed)
+	if found.is_empty():
+		return []
+	_finish("world", found)
+	return found
 
 
 static func after_month() -> Dictionary:

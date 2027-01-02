@@ -94,12 +94,28 @@ static func run(options: Dictionary) -> Dictionary:
 		if not found.is_empty():
 			breaches = found
 			break
+	var clause_probe := {}
+	var clause_failure := ""
+	if plant == "" and stop_at < 0 and breaches.is_empty():
+		clause_probe = _clause_rule_probe(season)
+		if bool(clause_probe.get("covered", false)):
+			covered["clause_rule"] = true
+			covered["clause_mandatory"] = true
+			covered["clause_prohibited"] = true
+			covered["clause_prospect"] = true
+		if not bool(clause_probe.get("ok", false)):
+			clause_failure = "the clause rule probe failed: %s" % ", ".join(PackedStringArray(
+				clause_probe.get("problems", [])))
 	var ai_probe := {}
 	var ai_failure := ""
-	if not lite and plant == "" and stop_at < 0 and breaches.is_empty():
+	if not lite and plant == "" and stop_at < 0 and breaches.is_empty() and clause_failure == "":
 		ai_probe = _ai_rationale(season)
 		if bool(ai_probe.get("covered", false)):
 			covered["ai_rationale"] = true
+		if bool(ai_probe.get("valuation", false)):
+			covered["valuation"] = true
+		if bool(ai_probe.get("seller_pricing", false)):
+			covered["seller_pricing"] = true
 		if not bool(ai_probe.get("ok", false)):
 			ai_failure = "the AI rationale probe failed: %s" % ", ".join(PackedStringArray(
 				ai_probe.get("problems", [])))
@@ -110,7 +126,7 @@ static func run(options: Dictionary) -> Dictionary:
 	var completed := stop_at < 0 or stop_at >= actions.size()
 	var out := {
 		"ok": breaches.is_empty() and (plant == "" or planted or not completed)
-			and ai_failure == "",
+			and ai_failure == "" and clause_failure == "",
 		"seed": seed_value, "clubs": club_ids.size(), "days": days,
 		"deals": deals, "steps": actions.size(), "executed": executed,
 		"transcript": transcript, "actions": transcript, "hash": hash, "covered": covered,
@@ -125,13 +141,17 @@ static func run(options: Dictionary) -> Dictionary:
 		}
 	if not ai_probe.is_empty():
 		out["ai"] = ai_probe
-	if ai_failure != "":
+	if clause_failure != "":
+		out["ok"] = false
+		out["reason"] = clause_failure
+	elif ai_failure != "":
 		out["ok"] = false
 		out["reason"] = ai_failure
 	if plant != "" and not planted and completed:
 		out["ok"] = false
 		out["reason"] = "the plant was never reached"
-	if completed and not lite and ai_failure == "" and _coverage_missing(covered, days):
+	if completed and not lite and ai_failure == "" and clause_failure == "" \
+			and _coverage_missing(covered, days):
 		out["ok"] = false
 		out["reason"] = "the corpus did not cover every required action"
 	if bench:
@@ -184,10 +204,15 @@ static func _replay(seed_value: int, clubs: int, days: int, deals: int,
 static func _coverage_missing(covered: Dictionary, days: int) -> bool:
 	var required := ["window_edge", "clearance_pass", "clearance_fail", "force", "block",
 		"obligation", "wage_budget", "wage_override", "arrears_refuse",
-		"arrears_completeness", "cup_settle", "uefa_win", "clause"]
+		"arrears_completeness", "cup_settle", "uefa_win", "clause", "valuation",
+		"seller_pricing"]
 	if days >= 30:
 		required.append("month_tick")
 	required.append("ai_rationale")
+	required.append("clause_rule")
+	required.append("clause_mandatory")
+	required.append("clause_prohibited")
+	required.append("clause_prospect")
 	for key in required:
 		if not covered.has(str(key)):
 			return true
@@ -222,21 +247,34 @@ static func _ai_rationale(season: LeagueSeason) -> Dictionary:
 	var new_loans := _new_rows("player_loan", before_loans)
 	var problems: Array = []
 	var clause_rows := 0
+	var pricing_rows := 0
 	for row in new_bids:
 		_check_row(row, "bid", problems)
 		if _has_clause(row):
 			clause_rows += 1
+		if _has_pricing(row):
+			pricing_rows += 1
 	for row in new_deals:
 		_check_row(row, "deal", problems)
 		if _has_clause(row):
 			clause_rows += 1
+		if _has_pricing(row):
+			pricing_rows += 1
 	for row in new_loans:
 		_check_row(row, "loan", problems)
 	if clause_rows == 0:
 		problems.append("no AI bid or deal recorded a release clause block")
+	if pricing_rows == 0:
+		problems.append("no AI bid or deal recorded a seller pricing block")
+	var valuation_ok := true
+	var seller_ok := true
 	for item in MarketConstraints.scan("world").get("breaches", []):
 		var raw_id := str((item as Dictionary).get("id", ""))
-		if raw_id.begins_with("C-RAT"):
+		if raw_id.begins_with("C-RAT") or raw_id == "C-VAL-01" or raw_id == "C-SELL-01":
+			if raw_id == "C-VAL-01":
+				valuation_ok = false
+			if raw_id == "C-SELL-01":
+				seller_ok = false
 			problems.append("%s: %s" % [raw_id, str((item as Dictionary).get("detail", ""))])
 	if new_bids.is_empty() or new_deals.is_empty() or new_loans.is_empty():
 		problems.append("the AI created %d bids, %d deals and %d loans" % [new_bids.size(),
@@ -244,8 +282,94 @@ static func _ai_rationale(season: LeagueSeason) -> Dictionary:
 	return {"ok": problems.is_empty(),
 		"covered": problems.is_empty() and not new_bids.is_empty() and not new_deals.is_empty()
 			and not new_loans.is_empty(),
+		"valuation": valuation_ok and problems.is_empty(),
+		"seller_pricing": seller_ok and problems.is_empty() and pricing_rows > 0,
 		"bids": new_bids.size(), "deals": new_deals.size(), "loans": new_loans.size(),
-		"clause_rows": clause_rows, "problems": problems}
+		"clause_rows": clause_rows, "pricing_rows": pricing_rows, "problems": problems}
+
+
+static func _clause_rule_probe(season: LeagueSeason) -> Dictionary:
+	var save: LeagueSave = season.save
+	var problems: Array = []
+	var marker := MarketClauses.marker()
+	if marker < 0:
+		return {"ok": false, "covered": false, "problems": ["no clause rule marker"]}
+	for item in _breaches_of(MarketConstraints.scan("world")):
+		if str((item as Dictionary).get("id", "")) == "C-CLAUSE-03":
+			problems.append("%s: %s" % ["C-CLAUSE-03",
+				str((item as Dictionary).get("detail", ""))])
+	var deals_checked := 0
+	var seed_value := MarketClauses.db_seed()
+	for raw in PLDatabase.rows(
+			"SELECT c.player_id, c.start_date, c.end_date, c.release_clause, "
+			+ "p.pos, p.role, p.ovr, p.age, p.extras, COALESCE(d.potential, 0) AS dev_potential, "
+			+ "COALESCE(cl.competition_id, '') AS competition_id, COALESCE(cl.country, '') AS country "
+			+ "FROM player_contract c JOIN player p ON p.id = c.player_id "
+			+ "LEFT JOIN club cl ON cl.id = c.club_id "
+			+ "LEFT JOIN player_development d ON d.player_id = p.id "
+			+ "WHERE c.deal_id <> '' AND c.rowid > ? ORDER BY c.rowid LIMIT 4000;", [marker]):
+		var row: Dictionary = raw
+		deals_checked += 1
+		var ovr := int(row.get("ovr", 0))
+		var facts := {"id": str(row.get("player_id", "")),
+			"pos": str(row.get("pos", row.get("role", ""))),
+			"role": str(row.get("role", "")), "ovr": ovr, "age": int(row.get("age", 0))}
+		var potential := MarketClauses.resolve_potential(ovr,
+			int(row.get("dev_potential", 0)), row.get("extras", null))
+		var expected := MarketClauses.price(facts,
+			{"competition_id": str(row.get("competition_id", "")),
+				"country": str(row.get("country", ""))},
+			str(row.get("start_date", "")), str(row.get("end_date", "")), seed_value, potential)
+		if int(row.get("release_clause", 0)) != expected:
+			problems.append("the signed contract of %s stores clause %d but the rule expects %d"
+				% [str(facts["id"]), int(row.get("release_clause", 0)), expected])
+	var assoc_by_club := {}
+	if PLDatabase.table_exists("club"):
+		for crow in PLDatabase.rows("SELECT id, competition_id, country FROM club;"):
+			var club_row: Dictionary = crow
+			assoc_by_club[str(club_row.get("id", ""))] = MarketEligibility.association_of_club(
+				club_row)
+	var mandatory := MarketClauses.associations("mandatory_associations")
+	var prohibited := MarketClauses.associations("prohibited_associations")
+	var mandatory_count := 0
+	var prohibited_count := 0
+	for crow in PLDatabase.rows(
+			"SELECT club_id, COUNT(*) AS n, "
+			+ "SUM(CASE WHEN release_clause > 0 THEN 1 ELSE 0 END) AS pos "
+			+ "FROM player_contract WHERE rowid > ? GROUP BY club_id;", [marker]):
+		var row: Dictionary = crow
+		var assoc := str(assoc_by_club.get(str(row.get("club_id", "")), ""))
+		var positive := int(row.get("pos", 0))
+		if mandatory.has(assoc):
+			mandatory_count += positive
+		elif prohibited.has(assoc) and positive == 0:
+			prohibited_count += int(row.get("n", 0))
+	var prospect := 0
+	var max_age := MarketRules.count("clause", "prospect_max_age", 21)
+	var gap := MarketRules.count("clause", "prospect_pot_gap", 4)
+	for crow in PLDatabase.rows(
+			"SELECT p.ovr, p.age, p.extras, COALESCE(d.potential, 0) AS dev_potential "
+			+ "FROM player_contract c JOIN player p ON p.id = c.player_id "
+			+ "LEFT JOIN player_development d ON d.player_id = p.id "
+			+ "WHERE c.rowid > ? AND c.release_clause > 0 AND p.age > 0 AND p.age <= ?;",
+			[marker, max_age]):
+		var row: Dictionary = crow
+		var ovr := int(row.get("ovr", 0))
+		var potential := MarketClauses.resolve_potential(ovr,
+			int(row.get("dev_potential", 0)), row.get("extras", null))
+		if potential >= ovr + gap:
+			prospect += 1
+	if deals_checked == 0:
+		problems.append("no new-rule signed contract was scanned")
+	if mandatory_count == 0:
+		problems.append("no new-rule contract at a mandatory association club")
+	if prohibited_count == 0:
+		problems.append("no new-rule contract at a prohibited association club")
+	if prospect == 0:
+		problems.append("no new-rule prospect contract")
+	return {"ok": problems.is_empty(), "covered": problems.is_empty(),
+		"problems": problems, "deals_checked": deals_checked, "prospect": prospect,
+		"mandatory": mandatory_count, "prohibited": prohibited_count}
 
 
 static func _settle_wars(day: String) -> void:
@@ -301,6 +425,11 @@ static func _new_rows(table: String, before: Dictionary) -> Array:
 static func _has_clause(row: Dictionary) -> bool:
 	var parsed: Variant = JSON.parse_string(str(row.get("rationale", "{}")))
 	return parsed is Dictionary and (parsed as Dictionary).has("release_clause")
+
+
+static func _has_pricing(row: Dictionary) -> bool:
+	var parsed: Variant = JSON.parse_string(str(row.get("rationale", "{}")))
+	return parsed is Dictionary and (parsed as Dictionary).has("pricing")
 
 
 static func _check_row(row: Dictionary, label: String, problems: Array) -> void:

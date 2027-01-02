@@ -11,6 +11,29 @@ const LONG_QUOTE := (
 	+ "be ready when the whistle goes."
 )
 
+class FakeClubInterest extends RefCounted:
+	var followed_ids: Array = []
+	func _init(ids_in: Array = []) -> void:
+		followed_ids = ids_in
+	func interests() -> Array:
+		return followed_ids
+	func is_interested(club_id: String) -> bool:
+		return followed_ids.has(club_id)
+
+
+class FakeClubRecord extends RefCounted:
+	var interest: FakeClubInterest = null
+	var player_interest = null
+	func _init(interest_in: FakeClubInterest) -> void:
+		interest = interest_in
+
+
+class FakeClubSeason extends RefCounted:
+	var record: FakeClubRecord = null
+	func _init(interest_in: FakeClubInterest) -> void:
+		record = FakeClubRecord.new(interest_in)
+
+
 var screen: PreMatchScreen = null
 
 
@@ -582,4 +605,459 @@ func test_the_strip_is_controls_only() -> void:
 	assert_false(text.is_empty(), "the subplots strip did not load")
 	assert_eq(text.find("func _draw("), -1, "the strip grew a canvas paint")
 	assert_eq(text.find("draw_rect"), -1, "the strip draws rectangles by hand")
+
+
+func _full_strip() -> void:
+	screen.view["home_preferred"] = "4-3-3"
+	screen.view["home_formation"] = "4-1-4-1"
+	screen.view["home_position"] = 7
+	screen.view["home_form"] = "W D L W W"
+	screen.view["away_preferred"] = "4-2-3-1"
+	screen.view["away_formation"] = "4-2-3-1"
+	screen.view["away_position"] = 2
+	screen.view["away_form"] = "W W D W W"
+
+
+func _open_header(vp: Vector2, touch: bool) -> PreMatchSide:
+	_open(vp, touch)
+	_full_strip()
+	screen.layout(vp)
+	return screen.screen._sides[0] as PreMatchSide
+
+
+func test_a_wide_club_header_leads_with_a_heading_flag_full_name_and_muted_code() -> void:
+	var side := _open_header(DESKTOP, false)
+	var pitch: Rect2 = screen.screen._geo["home_pitch"]
+	var sizes := UiTypography.pair(&"section", &"label")
+	assert_eq(side._name.text, "MANCHESTER UNITED", "the header lost the full club name")
+	assert_eq(side._abbr.text, "MUN", "the header lost the muted 3-letter code")
+	assert_true(side._abbr.visible, "the wide header hid the 3-letter code")
+	assert_eq(side._name.get_theme_font_size("font_size"), sizes.x,
+		"the club name left the primary heading role")
+	assert_eq(side._abbr.get_theme_font_size("font_size"), sizes.y,
+		"the club code left the secondary label role")
+	var flag := side.get_node_or_null("Flag0") as TextureRect
+	assert_not_null(flag, "the club header has no country flag")
+	assert_true(flag.visible, "the club header hid its country flag")
+	var box: Vector2 = EntityLabel.heading_flag_size(float(sizes.x))
+	assert_almost_eq(flag.size.y, box.y, 0.001, "the header flag is not heading-sized")
+	assert_almost_eq(flag.size.x / flag.size.y, 4.0 / 3.0, 0.001,
+		"the header flag is not 4:3")
+	assert_almost_eq(side._name.position.x - flag.position.x - flag.size.x,
+		EntityLabel.heading_flag_gap(float(sizes.x)), 0.01,
+		"the heading flag lost its 8-unit gap")
+	var bold := UiTheme.bold()
+	var name_w: float = bold.get_string_size(side._name.text,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, sizes.x).x
+	assert_almost_eq(side._abbr.position.x - side._name.position.x, name_w + 8.0, 0.01,
+		"the muted code lost its 8-unit gap")
+	var door_h: float = PreMatchGeometry.club_door_h(false)
+	var mid: float = pitch.position.y - door_h * 0.5
+	assert_almost_eq(flag.position.y + flag.size.y * 0.5, mid, 0.01,
+		"the flag is not centred in the header band")
+	assert_almost_eq(side._accent.position.y + side._accent.size.y * 0.5, mid, 0.01,
+		"the accent bar is not centred with the flag")
+	assert_almost_eq(side._name.position.y + bold.get_ascent(sizes.x) * 0.5, mid, 0.01,
+		"the club name is not centred with the flag")
+
+
+func test_the_club_header_drops_the_code_then_promotes_it_on_narrow_widths() -> void:
+	var medium := _open_header(Vector2(640.0, 480.0), true)
+	assert_eq(medium._name.text, "MANCHESTER UNITED",
+		"a medium header dropped the full name before the code")
+	assert_false(medium._abbr.visible, "a medium header kept the muted code")
+	assert_eq(medium._abbr.text, "", "a hidden code kept its text")
+	var narrow := _open_header(SMALL, true)
+	assert_eq(narrow._name.text, "MUN", "a portrait header did not promote the 3-letter code")
+	assert_false(narrow._abbr.visible, "a promoted code was duplicated in the muted slot")
+	assert_eq(narrow._abbr.text, "", "a promoted code stayed in the muted slot")
+	var sizes := UiTypography.pair(&"section", &"label")
+	assert_eq(narrow._name.get_theme_font_size("font_size"), sizes.x,
+		"the promoted code left the primary heading role")
+
+
+func test_a_header_without_a_distinct_code_never_duplicates_it() -> void:
+	var side := _open_header(DESKTOP, false)
+	var home: Dictionary = (screen.view["home"] as Dictionary).duplicate()
+	screen.view["home"] = home
+	home["abbr"] = str(home.get("name", "")).to_upper()
+	screen.layout(DESKTOP)
+	assert_eq(side._name.text, "MANCHESTER UNITED", "a same-text header lost its full name")
+	assert_false(side._abbr.visible, "a same-text header duplicated its name as a code")
+	home["abbr"] = ""
+	screen.layout(DESKTOP)
+	assert_false(side._abbr.visible, "a code-less header kept a muted code")
+
+
+func test_a_portrait_header_keeps_both_formations_inside_the_column() -> void:
+	for vp in [SMALL, Vector2(411.0, 914.0)]:
+		var side := _open_header(vp, true)
+		var strip := side._strip as Label
+		assert_true(strip.text.contains("4-3-3") and strip.text.contains("4-1-4-1"),
+			"a portrait strip dropped a formation: %s" % strip.text)
+		var w: float = UiTheme.bold().get_string_size(strip.text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, strip.get_theme_font_size("font_size")).x
+		assert_lte(w, strip.size.x + 0.01, "a portrait strip was clipped: %s" % strip.text)
+		assert_true(side._name.visible, "a portrait header hid the club identity")
+		var flag := side.get_node_or_null("Flag0") as TextureRect
+		assert_not_null(flag, "a portrait header lost its flag")
+		var pitch: Rect2 = screen.screen._geo["home_pitch"]
+		assert_lte(side._name.position.x + side._name.size.x, pitch.end.x + 0.01,
+			"the portrait club identity runs past its column")
+
+
+func test_an_ultra_narrow_column_steps_the_heading_down_to_keep_both_formations() -> void:
+	var side := _open_header(Vector2(360.0, 780.0), true)
+	var section_px: int = UiTypography.pair(&"section", &"label").x
+	assert_lt(side._name.get_theme_font_size("font_size"), section_px,
+		"an ultra-narrow column kept the section heading")
+	var strip := side._strip as Label
+	assert_true(strip.text.contains("4-3-3") and strip.text.contains("4-1-4-1"),
+		"the stepped header dropped a formation: %s" % strip.text)
+	var w: float = UiTheme.bold().get_string_size(strip.text,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, strip.get_theme_font_size("font_size")).x
+	assert_lte(w, strip.size.x + 0.01, "the stepped header clipped the strip")
+	assert_eq(side._name.text, "MUN", "the stepped header lost the club code")
+
+
+func test_a_missing_flag_starts_the_club_name_at_the_inner_edge() -> void:
+	var side := _open_header(DESKTOP, false)
+	screen.view["home"] = {"id": "CUSTOM-1", "name": "Custom Club FC", "abbr": "CCF",
+		"color": Color(0.8, 0.2, 0.2), "formation": "4-4-2"}
+	screen.layout(DESKTOP)
+	var pitch: Rect2 = screen.screen._geo["home_pitch"]
+	var flag := side.get_node_or_null("Flag0") as TextureRect
+	assert_true(flag == null or not flag.visible, "a missing flag node stayed visible")
+	assert_eq(side._name.text, "CUSTOM CLUB FC", "the custom header lost its name")
+	assert_almost_eq(side._name.position.x, pitch.position.x + 10.0, 0.01,
+		"a missing flag left a blank gap before the name")
+
+
+func test_a_narrow_club_without_a_code_ellipsizes_its_full_name() -> void:
+	var side := _open_header(SMALL, true)
+	screen.view["home"] = {"id": "CUSTOM-1", "name": "Custom Club FC", "abbr": "",
+		"color": Color(0.8, 0.2, 0.2), "formation": "4-4-2"}
+	screen.layout(SMALL)
+	assert_true(side._name.text.ends_with("…"),
+		"a narrow code-less club did not ellipsize its name: %s" % side._name.text)
+	assert_false(side._abbr.visible, "a code-less narrow header painted a muted code")
+
+
+func test_an_impossibly_narrow_header_falls_back_to_the_code() -> void:
+	var side := _open_header(Vector2(300.0, 780.0), true)
+	assert_eq(side._name.text, "MUN", "the narrowest header did not fall back to the code")
+	assert_false(side._abbr.visible, "the narrowest header duplicated the code")
+	assert_eq(side._name.get_theme_font_size("font_size"),
+		UiTypography.pair(&"lead", &"label").x, "the narrowest header did not step to the lead role")
+
+
+func test_a_dense_display_grows_the_club_header_band_and_keeps_its_clearance() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 4.0)
+	var dense_h: float = PreMatchGeometry.club_door_h(false)
+	assert_gt(dense_h, 26.0, "a dense display kept the 26-unit club band")
+	_open(DESKTOP, false)
+	var geo := screen.screen._geo
+	var pitch: Rect2 = geo["home_pitch"]
+	var kick: Rect2 = screen.rect_for("kick")
+	var back: Rect2 = screen.rect_for("back")
+	var club: Rect2 = screen.rect_for("club:ENG-MUN1")
+	assert_almost_eq(club.end.y, pitch.position.y, 0.01,
+		"the dense club band is not aligned with the pitch")
+	assert_gte(club.position.y, maxf(kick.end.y, back.end.y) + 1.0 - 0.01,
+		"the dense club band touches the header doors")
+	assert_gte(club.position.y, PreMatchGeometry.HEADER - 8.0 + 1.0 - 0.01,
+		"the dense club band touches the header rule")
+	assert_gte(pitch.size.y, PreMatchGeometry.PITCH_MIN - 0.01,
+		"the dense club band squeezed the pitch")
+	var side := screen.screen._sides[0] as PreMatchSide
+	var strip := side._strip as Label
+	var w: float = UiTheme.bold().get_string_size(strip.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		strip.get_theme_font_size("font_size")).x
+	assert_lte(w, strip.size.x + 0.01, "the dense header clipped the strip")
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func test_a_club_header_is_a_band_tall_tap_and_hold_target_that_tints_when_followed() -> void:
+	var interest := FakeClubInterest.new(["ENG-MUN1"])
+	var fake_season := FakeClubSeason.new(interest)
+	var prior := screen.interest.season_of
+	screen.interest.season_of = func(): return fake_season
+	for vp in [DESKTOP, PHONE]:
+		var touch: bool = vp == PHONE
+		_open(vp, touch)
+		var geo := screen.screen._geo
+		var door_h: float = PreMatchGeometry.club_door_h(touch)
+		for key in ["home", "away"]:
+			var pitch: Rect2 = geo[key + "_pitch"]
+			var club := str((screen.view[key] as Dictionary).get("id", ""))
+			var rect: Rect2 = screen.rect_for("club:" + club)
+			assert_almost_eq(rect.end.y, pitch.position.y, 0.01,
+				"the %s club door left the header band at %s" % [key, vp])
+			assert_almost_eq(rect.size.y, door_h, 0.01,
+				"the %s club door lost its band height at %s" % [key, vp])
+			if touch:
+				assert_gte(rect.size.y, UiTokens.TAP_H,
+					"the %s club door is under a finger at %s" % [key, vp])
+			var hit: Dictionary = screen.names.entity_at(rect.get_center())
+			assert_eq(str(hit.get("kind", "")), InterestNames.CLUB,
+				"the %s club header is not a hold target at %s" % [key, vp])
+			assert_eq(str(hit.get("id", "")), club,
+				"the %s club header lost its club id at %s" % [key, vp])
+			assert_eq(screen.button_at(rect.get_center()), "club:" + club,
+				"the %s club header is not a tap door at %s" % [key, vp])
+	_open(DESKTOP)
+	var side := screen.screen._sides[0] as PreMatchSide
+	var home_club := str((screen.view["home"] as Dictionary).get("id", ""))
+	assert_eq(home_club, "ENG-MUN1", "the fixture changed under the tint check")
+	assert_eq(side._name.get_theme_color("font_color"), UiTheme.color(&"gold"),
+		"a followed club name is not gold")
+	var away := screen.screen._sides[1] as PreMatchSide
+	assert_eq(away._name.get_theme_color("font_color"), UiTheme.color(&"text"),
+		"an unfollowed club name took the gold tint")
+	interest.followed_ids = []
+	screen.interest.on_changed.call()
+	screen._sync()
+	assert_eq(side._name.get_theme_color("font_color"), UiTheme.color(&"text"),
+		"an unfollowed club kept the gold tint")
+	screen.interest.season_of = prior
+
+
+func test_the_interest_marks_read_the_model_snapshot() -> void:
+	screen.setup(PreMatchModel.build("ENG-MUN1", "ENG-MCI1", {}, null))
+	screen.view["followed_clubs"] = ["ENG-MUN1"]
+	screen.view["starred_players"] = ["ENG-MUN1-P1"]
+	assert_eq(screen.followed_clubs(), {"ENG-MUN1": true},
+		"the followed clubs snapshot was not honoured")
+	assert_eq(screen.starred(), {"ENG-MUN1-P1": true},
+		"the starred players snapshot was not honoured")
+
+
+func _label_width(label: Label) -> float:
+	var font: Font = label.get_theme_font("font")
+	if font == null:
+		return 0.0
+	return font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		label.get_theme_font_size("font_size")).x
+
+
+func _ink_top(label: Label) -> float:
+	return label.position.y
+
+
+func _ink_bottom(label: Label) -> float:
+	var font: Font = label.get_theme_font("font")
+	var px: int = label.get_theme_font_size("font_size")
+	return label.position.y + ChromeRhythm.box_h(font, px)
+
+
+func _long_subplot_item() -> Dictionary:
+	return {"kind": "player", "category": "GOLDEN BOOT", "entity_id": "p-long",
+		"club_id": "ENG-MUN1", "name": "Alexandros Papadopoulos",
+		"fact": "22 goals, 1 clear at the top of the scoring race"}
+
+
+func test_the_strip_resolves_typography_once_for_measure_fit_and_render() -> void:
+	for density in [1.0, 2.0, 2.5]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		_narr_open_sub(DESKTOP, false, [_narr_player_item(), _narr_club_item()])
+		var cap_px: int = UiTypography.size(&"caption")
+		var lab_px: int = UiTypography.size(&"label")
+		var sub := screen.screen._sub
+		assert_eq(sub._eyebrow.get_theme_font_size("font_size"), cap_px,
+			"the eyebrow left the resolved caption size at %s" % density)
+		for i in range(2):
+			assert_eq(sub._cats[i].get_theme_font_size("font_size"), cap_px,
+				"category %d left the resolved caption size at %s" % [i, density])
+			assert_eq(sub._entities[i].get_theme_font_size("font_size"), lab_px,
+				"entity %d left the resolved label size at %s" % [i, density])
+			assert_eq(sub._facts[i].get_theme_font_size("font_size"), lab_px,
+				"fact %d left the resolved label size at %s" % [i, density])
+		if density > 1.0:
+			assert_gt(float(cap_px), 10.0, "a dense caption kept the raw 10 size")
+			assert_gt(float(lab_px), 11.0, "a dense label kept the raw 11 size")
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func test_a_dense_display_shows_the_full_entity_and_fact_without_truncation() -> void:
+	for density in [2.0, 2.5]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		_narr_open_sub(DESKTOP, false, [_narr_player_item(), _narr_club_item()])
+		var sub := screen.screen._sub
+		var strip: Rect2 = screen.screen._geo["subplots"]
+		var lane_end: float = strip.end.x - 12.0
+		assert_eq(sub._entities[0].text, "Haaland",
+			"a dense display truncated the player name at %s" % density)
+		assert_eq(sub._facts[0].text, "— 22 goals, 1 clear at top",
+			"a dense display truncated the player fact at %s" % density)
+		assert_eq(sub._entities[1].text, "Arsenal",
+			"a dense display truncated the club name at %s" % density)
+		assert_eq(sub._facts[1].text, "— manager under pressure",
+			"a dense display truncated the club fact at %s" % density)
+		for i in range(2):
+			var entity := sub._entities[i] as Label
+			var fact := sub._facts[i] as Label
+			var entity_end: float = entity.position.x + _label_width(entity)
+			var fact_end: float = fact.position.x + _label_width(fact)
+			assert_lte(entity_end, lane_end + 0.01,
+				"row %d entity ran past the lane at %s" % [i, density])
+			assert_lte(fact_end, lane_end + 0.01,
+				"row %d fact ran past the lane at %s" % [i, density])
+			assert_gte(fact.position.x, entity_end + 4.0,
+				"row %d left no gap before the em-dash at %s" % [i, density])
+			assert_gte(_ink_top(entity), strip.position.y - 0.01,
+				"row %d entity escaped the strip top at %s" % [i, density])
+			assert_lte(_ink_bottom(entity), strip.end.y + 0.01,
+				"row %d entity escaped the strip bottom at %s" % [i, density])
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func test_the_strip_height_and_row_height_grow_with_display_density() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	var bold := UiTheme.bold()
+	var px1: int = UiTypography.size(&"label")
+	var h1: float = PreMatchSubplots.row_height()
+	assert_eq(h1, maxf(22.0, ceilf(bold.get_height(px1)) + 4.0),
+		"the 1x row height ignored the label line height")
+	assert_eq(PreMatchSubplots.height(DESKTOP, false, [_narr_player_item()]),
+		PreMatchSubplots.ONE_ROW, "a 1x single row lost its 30-unit floor")
+	assert_eq(PreMatchSubplots.height(DESKTOP, false,
+		[_narr_player_item(), _narr_club_item()]), PreMatchSubplots.TWO_ROWS,
+		"a 1x two-row strip lost its 54-unit floor")
+	assert_eq(PreMatchSubplots.height(PHONE, true, [_narr_player_item()]),
+		UiTokens.TAP_H, "a 1x touch row lost its 44-unit tap floor")
+	ChromeDensity.sync(ChromeDensity.BASE, null, 2.5)
+	var px2: int = UiTypography.size(&"label")
+	var h2: float = PreMatchSubplots.row_height()
+	assert_gt(h2, h1, "a dense display kept the 1x row height")
+	assert_eq(h2, maxf(22.0, ceilf(bold.get_height(px2)) + 4.0),
+		"the dense row height ignored the scaled label line height")
+	var one: float = PreMatchSubplots.height(DESKTOP, false, [_narr_player_item()])
+	var two: float = PreMatchSubplots.height(DESKTOP, false,
+		[_narr_player_item(), _narr_club_item()])
+	assert_gte(one, h2 + 2.0 * PreMatchSubplots.PAD_Y - 0.01,
+		"the dense single-row strip is shorter than its scaled row")
+	assert_gte(two, 2.0 * h2 + PreMatchSubplots.ROW_GAP
+		+ 2.0 * PreMatchSubplots.PAD_Y - 0.01,
+		"the dense two-row strip is shorter than its scaled rows")
+	_narr_open_sub(DESKTOP, false, [_narr_player_item(), _narr_club_item()])
+	var sub := screen.screen._sub
+	var strip: Rect2 = screen.screen._geo["subplots"]
+	for i in range(2):
+		var entity := sub._entities[i] as Label
+		var cat := sub._cats[i] as Label
+		for label in [entity, cat]:
+			assert_gte(_ink_top(label as Label), strip.position.y - 0.01,
+				"row %d ink escaped the strip top" % i)
+			assert_lte(_ink_bottom(label as Label), strip.end.y + 0.01,
+				"row %d ink escaped the strip bottom" % i)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func test_a_narrow_touch_strip_shows_the_short_eyebrow_and_keeps_the_full_name() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	_narr_open_sub(SMALL, true, [_narr_player_item()])
+	var geo: Dictionary = screen.screen._geo
+	var strip: Rect2 = geo["subplots"]
+	var sub := screen.screen._sub
+	assert_eq(sub._eyebrow.text, "WATCH", "a narrow phone kept the long eyebrow")
+	assert_eq(float(geo["subplot_h"]), UiTokens.TAP_H,
+		"a narrow touch strip lost its tap floor")
+	assert_eq(sub._entities[0].text, "Haaland",
+		"a narrow phone truncated a name that fits")
+	var cat := sub._cats[0] as Label
+	var eyebrow := sub._eyebrow as Label
+	var eyebrow_end: float = eyebrow.position.x + _label_width(eyebrow)
+	assert_gte(cat.position.x, eyebrow_end + 8.0,
+		"the narrowed eyebrow collided with the category")
+	assert_gte(_label_width(eyebrow), 0.0, "the eyebrow lost its text")
+	var entity := sub._entities[0] as Label
+	assert_lte(entity.position.x + _label_width(entity), strip.end.x - 12.0 + 0.01,
+		"a narrow phone let the name run past the panel")
+	assert_gte(_ink_top(entity), strip.position.y - 0.01,
+		"the touch row ink escaped the strip top")
+	assert_lte(_ink_bottom(entity), strip.end.y + 0.01,
+		"the touch row ink escaped the strip bottom")
+
+
+func test_a_dense_touch_strip_keeps_the_tap_floor_and_full_name() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
+	_narr_open_sub(SMALL, true, [_narr_player_item()])
+	var geo: Dictionary = screen.screen._geo
+	var strip: Rect2 = geo["subplots"]
+	var sub := screen.screen._sub
+	assert_gte(float(geo["subplot_h"]), UiTokens.TAP_H,
+		"a dense touch strip dropped below the tap floor")
+	assert_eq(sub._entities[0].text, "Haaland",
+		"a dense narrow phone truncated a name that fits")
+	var entity := sub._entities[0] as Label
+	assert_lte(entity.position.x + _label_width(entity), strip.end.x - 12.0 + 0.01,
+		"a dense narrow phone let the name run past the panel")
+	assert_gte(_ink_top(entity), strip.position.y - 0.01,
+		"the dense touch row ink escaped the strip top")
+	assert_lte(_ink_bottom(entity), strip.end.y + 0.01,
+		"the dense touch row ink escaped the strip bottom")
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func test_a_long_name_truncates_only_when_the_lane_is_too_narrow() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	_narr_open_sub(DESKTOP, false, [_long_subplot_item()])
+	var wide := screen.screen._sub
+	assert_eq(wide._entities[0].text, "Alexandros Papadopoulos",
+		"a wide desktop truncated a long name that fits")
+	assert_eq(wide._facts[0].text, "— 22 goals, 1 clear at the top of the scoring race",
+		"a wide desktop truncated a long fact that fits")
+	_narr_open_sub(SMALL, true, [_long_subplot_item()])
+	var narrow := screen.screen._sub
+	var strip: Rect2 = screen.screen._geo["subplots"]
+	var lane_end: float = strip.end.x - 12.0
+	var entity := narrow._entities[0] as Label
+	var fact := narrow._facts[0] as Label
+	assert_true(entity.text != "Alexandros Papadopoulos",
+		"a narrow lane kept a long name untruncated")
+	assert_true(entity.text.ends_with("…"), "the truncated name lost its ellipsis")
+	assert_true(entity.text.length() > 2,
+		"the narrow lane collapsed the name to a fragment")
+	assert_true(fact.visible and fact.text.begins_with("— "),
+		"the truncated row lost its fact")
+	var entity_end: float = entity.position.x + _label_width(entity)
+	assert_lte(entity_end, lane_end + 0.01, "the narrow entity ran past the lane")
+	assert_lte(fact.position.x + _label_width(fact), lane_end + 0.01,
+		"the narrow fact ran past the lane")
+	assert_gte(fact.position.x, entity_end + 4.0,
+		"the narrow row left no gap before the em-dash")
+
+
+func _no_fact_long_item() -> Dictionary:
+	return {"kind": "player", "category": "GOLDEN BOOT", "entity_id": "p-long",
+		"club_id": "ENG-MUN1", "name": "Alexandros Papadopoulos-Constantinou",
+		"fact": ""}
+
+
+func test_a_row_without_a_fact_gives_the_entity_the_whole_remaining_lane() -> void:
+	for density in [1.0, 2.0]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		var item := _no_fact_long_item()
+		_narr_open_sub(SMALL, true, [item])
+		var sub := screen.screen._sub
+		var strip: Rect2 = screen.screen._geo["subplots"]
+		var lane_end: float = strip.end.x - 12.0
+		var cat := sub._cats[0] as Label
+		var entity := sub._entities[0] as Label
+		var fact := sub._facts[0] as Label
+		var lab_px: int = UiTypography.size(&"label")
+		var bold: Font = entity.get_theme_font("font")
+		var name := str(item["name"])
+		var x: float = cat.position.x + _label_width(cat) + PreMatchSubplots.CAT_GAP
+		var remaining: float = lane_end - x
+		var natural: float = bold.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, lab_px).x
+		assert_gt(natural,
+			maxf(remaining * PreMatchSubplots.ENTITY_SHARE, PreMatchSubplots.ENTITY_FLOOR),
+			"the no-fact fixture name did not exceed the half-lane cap at %s" % density)
+		assert_eq(entity.text, LeagueColumns.fit_name(name, bold, lab_px, remaining),
+			"a no-fact row did not fit its entity to the whole remaining lane at %s" % density)
+		assert_lte(entity.position.x + _label_width(entity), lane_end + 0.01,
+			"a no-fact entity ran past the lane at %s" % density)
+		assert_false(fact.visible, "a no-fact row drew a fact at %s" % density)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
 

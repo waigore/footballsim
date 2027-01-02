@@ -28,6 +28,10 @@ static func commit(save: LeagueSave, state: Dictionary, moves: Array, clubs: Dic
 		return true
 	var built := _rows(save, state, moves, clubs, assoc, window_id, seed, day)
 	PLDatabase.transaction("BEGIN TRANSACTION;")
+	if not save.meta.has(MarketClauses.MARKER_KEY) and not MarketClauses.arm_marker(save):
+		PLDatabase.transaction("ROLLBACK;")
+		save.reload()
+		return false
 	var ok := _update_players(moves)
 	var ids: Array = []
 	for raw in moves:
@@ -78,7 +82,9 @@ static func _rows(save: LeagueSave, state: Dictionary, moves: Array, clubs: Dict
 	var contracts: Array = []
 	var history: Array = []
 	var season_index := save.season_index()
-	var clause_years := maxi(MarketRules.count("contract", "clause_years", 2), 1)
+	var player_facts: Dictionary = state.get("player_facts", {})
+	if player_facts.is_empty() and not moves.is_empty():
+		player_facts = _player_facts(moves)
 	var buyers := {}
 	for raw in moves:
 		var move: Dictionary = raw
@@ -110,9 +116,30 @@ static func _rows(save: LeagueSave, state: Dictionary, moves: Array, clubs: Dict
 			var years := 2 + int(floorf(MarketSeed.unit(seed,
 				"%s|%s|%s|term" % [assoc, window_id, pid], 7) * 3.0))
 			var end_date := FixtureCalendar.add_days(FixtureCalendar.add_years(day, years), -1)
+			var held: Dictionary = player_facts.get(pid, {})
+			var ovr := int(held.get("ovr", 0))
+			var player := {"id": pid, "pos": str(held.get("pos", held.get("role", ""))),
+				"role": str(held.get("role", "")), "ovr": ovr,
+				"age": int(held.get("age", 0))}
+			var potential := MarketClauses.resolve_potential(ovr,
+				int(held.get("dev_potential", 0)), held.get("extras", null))
+			var clause := MarketClauses.price(player, club, day, end_date, seed, potential)
 			contracts.append([pid, str(move["to_club"]), season_index, day, end_date, wage,
-				0, 0, wage * 52 * clause_years, 0, "active", "", 0])
+				0, 0, clause, 0, "active", "", 0])
 	return {"contracts": contracts, "history": history}
+
+
+static func _player_facts(moves: Array) -> Dictionary:
+	var ids: Array = []
+	for raw in moves:
+		ids.append(str((raw as Dictionary).get("player_id", "")))
+	var out := {}
+	for row in PLDatabase.select_in(
+			"SELECT p.id, p.pos, p.role, p.ovr, p.age, p.extras, "
+			+ "COALESCE(d.potential, 0) AS dev_potential FROM player p "
+			+ "LEFT JOIN player_development d ON d.player_id = p.id WHERE", "p.id", ids):
+		out[str(row["id"])] = row
+	return out
 
 
 static func _update_players(moves: Array) -> bool:

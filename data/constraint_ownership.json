@@ -435,6 +435,11 @@
       "cited_by": []
     },
     {
+      "id": "C-CLAUSE-03",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
       "id": "C-DEV-01",
       "owner": "development",
       "cited_by": []
@@ -476,6 +481,16 @@
     },
     {
       "id": "C-DEV-09",
+      "owner": "development",
+      "cited_by": []
+    },
+    {
+      "id": "C-DEV-10",
+      "owner": "development",
+      "cited_by": []
+    },
+    {
+      "id": "C-DEV-11",
       "owner": "development",
       "cited_by": []
     },
@@ -1716,6 +1731,11 @@
       ]
     },
     {
+      "id": "C-ROLL-03",
+      "owner": "rollover",
+      "cited_by": []
+    },
+    {
       "id": "C-FAST-01",
       "owner": "market",
       "cited_by": []
@@ -2382,6 +2402,16 @@
       "cited_by": []
     },
     {
+      "id": "C-STAT-08",
+      "owner": "stat-cohorts",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAT-09",
+      "owner": "stat-cohorts",
+      "cited_by": []
+    },
+    {
       "id": "C-RAT-01",
       "owner": "market",
       "cited_by": []
@@ -2452,6 +2482,16 @@
       "cited_by": []
     },
     {
+      "id": "C-NHUB-08",
+      "owner": "news",
+      "cited_by": []
+    },
+    {
+      "id": "C-NHUB-09",
+      "owner": "news",
+      "cited_by": []
+    },
+    {
       "id": "C-FRIEND-13",
       "owner": "friendlies",
       "cited_by": []
@@ -2459,6 +2499,16 @@
     {
       "id": "C-FRIEND-12",
       "owner": "friendlies",
+      "cited_by": []
+    },
+    {
+      "id": "C-VAL-01",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-SELL-01",
+      "owner": "market",
       "cited_by": []
     }
   ]

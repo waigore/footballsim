@@ -88,21 +88,21 @@ static func rule() -> ColorRect:
 	return out
 
 
-static func right_text(text: String, px: int, ink: Color, bold: bool) -> Label:
+static func right_text(text: String, px: Variant, ink: Color, bold: bool) -> Label:
 	var out := _label(text, px, ink, bold, HORIZONTAL_ALIGNMENT_RIGHT, VERTICAL_ALIGNMENT_CENTER,
 		false)
 	out.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return out
 
 
-static func right_label(text: String, px: int, ink: Color, bold: bool) -> Label:
+static func right_label(text: String, px: Variant, ink: Color, bold: bool) -> Label:
 	var out := _label(text, px, ink, bold, HORIZONTAL_ALIGNMENT_RIGHT, VERTICAL_ALIGNMENT_CENTER,
 		false)
 	out.size_flags_horizontal = Control.SIZE_SHRINK_END
 	return out
 
 
-static func _label(text: String, px: int, ink: Color, bold: bool, align: int, valign: int,
+static func _label(text: String, px: Variant, ink: Color, bold: bool, align: int, valign: int,
 		clip: bool = true) -> Label:
 	var out := Label.new()
 	out.text = text
@@ -110,9 +110,7 @@ static func _label(text: String, px: int, ink: Color, bold: bool, align: int, va
 	out.vertical_alignment = valign
 	out.clip_text = clip
 	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	out.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
-	out.add_theme_font_size_override("font_size", px)
-	out.add_theme_color_override("font_color", ink)
+	WikiText.style(out, px, bold, ink)
 	return out
 
 
@@ -146,13 +144,13 @@ func _resolve(stack: VBoxContainer) -> void:
 		y += (child as Control).custom_minimum_size.y
 
 
-func club_flag(club_id: String) -> TextureRect:
+func club_flag(club_id: String, height: float = 11.0) -> TextureRect:
 	var tex: Texture2D = EntityLabel.club_flag(club_id)
 	if tex == null:
 		return null
 	var icon := TextureRect.new()
 	icon.texture = tex
-	icon.custom_minimum_size = EntityLabel.flag_box(11.0)
+	icon.custom_minimum_size = EntityLabel.flag_box(height)
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -160,13 +158,17 @@ func club_flag(club_id: String) -> TextureRect:
 	return icon
 
 
-func club_line(text: String, club_id: String, px: int, ink: Color, bold: bool,
-		height: float) -> Control:
+func club_line(text: String, club_id: String, px: Variant, ink: Color, bold: bool,
+		height: float, heading: bool = false) -> Control:
 	var out := slot(height)
 	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 7)
+	var px_num: float = float(UiTypography.size(px)) if px is StringName \
+		else float(UiTypography.resolve(px))
+	var gap: float = EntityLabel.heading_flag_gap(px_num) if heading else 7.0
+	line.add_theme_constant_override("separation", int(round(gap)))
 	fill(out, line)
-	var icon := club_flag(club_id)
+	var icon_h: float = EntityLabel.heading_flag_size(px_num).y if heading else 11.0
+	var icon := club_flag(club_id, icon_h)
 	if icon != null:
 		line.add_child(icon)
 	var name := _label(text, px, ink, bold, HORIZONTAL_ALIGNMENT_LEFT,
@@ -183,14 +185,14 @@ func _clear() -> void:
 		child.free()
 
 
-func text_slot(text: String, px: int, ink: Color, bold: bool, height: float) -> Control:
+func text_slot(text: String, px: Variant, ink: Color, bold: bool, height: float) -> Control:
 	var out := slot(height)
 	fill(out, _label(text, px, ink, bold, HORIZONTAL_ALIGNMENT_LEFT, VERTICAL_ALIGNMENT_CENTER))
 	return out
 
 
-func fit_line(text: String, px: int, bold: bool = false) -> String:
-	var font: Font = UiTheme.bold() if bold else UiTheme.medium()
+func fit_line(text: String, px: Variant, bold: bool = false) -> String:
+	var font: Font = UiTypography.font(px) if (px is StringName or px is String) else (UiTheme.bold() if bold else UiTheme.medium())
 	return WikiChrome.fit(font, text, px, maxf(_width - 4.0, 80.0))
 
 
@@ -207,7 +209,7 @@ func zone_row(stack: VBoxContainer, row: Dictionary, band: String, ink: Color,
 	bar.color = LeagueChrome.zone_color(band)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.add_child(bar)
-	var number := _label("%d" % int(row.get("position", position)), 10, UiChrome.C_DIM, false,
+	var number := _label("%d" % int(row.get("position", position)), &"caption", UiChrome.C_DIM, false,
 		HORIZONTAL_ALIGNMENT_LEFT, VERTICAL_ALIGNMENT_CENTER, false)
 	number.custom_minimum_size.x = 20.0
 	line.add_child(number)
@@ -215,18 +217,18 @@ func zone_row(stack: VBoxContainer, row: Dictionary, band: String, ink: Color,
 	var icon := club_flag(club_id)
 	if icon != null:
 		line.add_child(icon)
-	var club := _label(str(row.get("club_name", row.get("club", ""))), 11, ink, false,
+	var club := _label(str(row.get("club_name", row.get("club", ""))), &"body", ink, false,
 		HORIZONTAL_ALIGNMENT_LEFT, VERTICAL_ALIGNMENT_CENTER)
 	club.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(club)
 	var reason := str(row.get("reason", ""))
 	if reason != "":
-		line.add_child(right_label(reason, 9, UiChrome.C_DIM, true))
-	line.add_child(right_label(str(row.get("points", "")), 10, UiChrome.C_SOFT, true))
+		line.add_child(right_label(reason, &"caption", UiChrome.C_DIM, true))
+	line.add_child(right_label(str(row.get("points", "")), &"caption", UiChrome.C_SOFT, true))
 	track(row_out, club_id, 26.0, _width - 120.0)
 
 
-func right_line(stack: VBoxContainer, text: String, px: int, ink: Color, bold: bool,
+func right_line(stack: VBoxContainer, text: String, px: Variant, ink: Color, bold: bool,
 		height: float) -> void:
 	var line_out := slot(height)
 	stack.add_child(line_out)
@@ -237,7 +239,7 @@ func right_line(stack: VBoxContainer, text: String, px: int, ink: Color, bold: b
 	line.add_child(right_label(text, px, ink, bold))
 
 
-func scorer_line(stack: VBoxContainer, player_id: String, text: String, px: int, ink: Color,
+func scorer_line(stack: VBoxContainer, player_id: String, text: String, px: Variant, ink: Color,
 		bold: bool, height: float) -> void:
 	right_line(stack, text, px, ink, bold, height)
 	track_player(stack.get_child(stack.get_child_count() - 1), player_id, 0.0, _width)
@@ -248,5 +250,5 @@ func _tie(stack: VBoxContainer, summary: Dictionary) -> void:
 	if tie.is_empty():
 		return
 	stack.add_child(slot(8.0))
-	stack.add_child(text_slot("RELEGATION  %s" % str(tie.get("text", "")), 10,
+	stack.add_child(text_slot("RELEGATION  %s" % str(tie.get("text", "")), &"caption",
 		UiChrome.C_GOLD, true, ROW_H))

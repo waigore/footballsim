@@ -1,10 +1,12 @@
 extends GdToolsTest
 
 
+const PRISTINE := "_rules_ui_1490.sqlite"
+
 var SAVE_DIR := TestScratch.dir("saves_rules_ui_1490")
 var CACHE_DIR := TestScratch.dir("cache_rules_ui_1490")
-
-var _the_season: LeagueSeasonClock = null
+var opened: Array = []
+var pristine_ready := false
 
 
 func before_all() -> void:
@@ -14,12 +16,19 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
+	var built := TestWorldCache.open("_rules_1490", "generated", "fixture_days", 9107,
+		["PL"], true, [], true)
+	assert_not_null(built, "_rules_1490 was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE)
+	built.close()
+	pristine_ready = true
 
 
 func after_all() -> void:
-	if _the_season != null:
-		_the_season.close()
-		_the_season = null
+	pristine_ready = false
+	for item in opened:
+		item.close()
+	opened.clear()
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -29,10 +38,11 @@ func after_all() -> void:
 
 
 func _season() -> LeagueSeasonClock:
-	if _the_season == null:
-		_the_season = LeagueSeasonClock.create("_rules_1490", "generated", "fixture_days", 9107,
-			["PL"], true, [], true)
-	return _the_season
+	assert_true(pristine_ready, "_rules_1490 was never snapped")
+	var season := TestSeasonMint.restore(SAVE_DIR, "_rules_1490", PRISTINE)
+	assert_not_null(season, "_rules_1490 was not restored")
+	opened.append(season)
+	return season
 
 
 class StubTable extends RefCounted:
@@ -167,7 +177,8 @@ func test_a_long_tiebreak_chain_wraps_and_keeps_every_step() -> void:
 				continue
 			var label := str(entry.get("label", ""))
 			assert_lte(font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1,
-				RulesBoard.NOTE_SIZE).x, (entry["rect"] as Rect2).size.x,
+				maxi(UiTheme.font_size(&"TypeCaption"), ChromeDensity.min_units())).x,
+				(entry["rect"] as Rect2).size.x,
 				"a note runs past its column at %s: %s" % [vp, label])
 			if label.begins_with("TIEBREAK") or not lines.is_empty() \
 					and str(lines[-1]).ends_with("›"):
@@ -593,7 +604,8 @@ func test_a_long_info_note_wraps_inside_its_grid_cell() -> void:
 			var rect: Rect2 = item["rect"]
 			var label := str(item.get("label", ""))
 			assert_lte(font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1,
-				RulesBoard.NOTE_SIZE).x, rect.size.x + 0.01,
+				maxi(UiTheme.font_size(&"TypeCaption"), ChromeDensity.min_units())).x,
+				rect.size.x + 0.01,
 				"a rules note runs past its column at %s: %s" % [vp, label])
 			if absf(rect.size.x - cell_w) < 0.01:
 				cell_notes += 1

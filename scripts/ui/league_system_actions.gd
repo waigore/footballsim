@@ -1,6 +1,19 @@
 class_name LeagueSystemActions
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"sys:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"sys:cancel": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"sys:commit": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"sys:detail": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"sys:load": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"sys:menu": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"sys:quick": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"sys:quit": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"sys:save": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 static func open(screen) -> void:
 	if screen.season == null:

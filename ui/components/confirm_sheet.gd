@@ -11,10 +11,8 @@ const PAD_BOTTOM := 14.0
 const ACCENT_H := 3.0
 const GAP := 12.0
 const DOOR_H := 44.0
-const TITLE_SIZE := 26
-const BODY_SIZE := 11
-const TITLE_ROLE := &"Band"
-const BODY_ROLE := &"Dim"
+const TITLE_ROLE := &"title"
+const BODY_ROLE := &"body"
 
 var title := ""
 var body := ""
@@ -94,9 +92,9 @@ func _build() -> void:
 	rows.add_theme_constant_override("separation", int(GAP))
 	pad.add_child(rows)
 
-	_title_label = _label("Title", TITLE_ROLE, TITLE_SIZE)
+	_title_label = _label("Title", TITLE_ROLE)
 	rows.add_child(_title_label)
-	_body_label = _label("Body", BODY_ROLE, BODY_SIZE)
+	_body_label = _label("Body", BODY_ROLE)
 	rows.add_child(_body_label)
 
 	var doors := HBoxContainer.new()
@@ -111,15 +109,14 @@ func _build() -> void:
 	doors.add_child(_no)
 
 
-func _label(node_name: String, role: StringName, px: int) -> Label:
+func _label(node_name: String, role: StringName) -> Label:
 	var label := Label.new()
 	label.name = node_name
-	label.theme_type_variation = role
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", px)
+	UiTypography.apply(label, role)
 	return label
 
 
@@ -168,8 +165,8 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	_scrim.size = vp
 	var wide: float = minf(WIDE, maxf(vp.x - 2.0 * EDGE, 1.0))
 	var inner: float = maxf(wide - 2.0 * EDGE, 1.0)
-	var title_h: float = _text_height(title, TITLE_ROLE, TITLE_SIZE, inner)
-	var body_h: float = _text_height(body, BODY_ROLE, BODY_SIZE, inner)
+	var title_h: float = _text_height(title, TITLE_ROLE, inner)
+	var body_h: float = _text_height(body, BODY_ROLE, inner)
 	_title_label.custom_minimum_size = Vector2(inner, title_h)
 	_body_label.custom_minimum_size = Vector2(inner, body_h)
 	_title_label.size.x = inner
@@ -188,8 +185,9 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	_sort(self)
 
 
-static func _text_height(text: String, role: StringName, px: int, width: float) -> float:
-	var font := UiTheme.font(role)
+static func _text_height(text: String, role: StringName, width: float) -> float:
+	var px: int = UiTypography.size(role)
+	var font := UiTypography.font(role)
 	if text == "" or font == null:
 		return float(px) * 1.25
 	var measured := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER,

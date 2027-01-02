@@ -87,11 +87,12 @@ static func playable(save: LeagueSave, rows: Array) -> Array:
 static func _empty_index(save: LeagueSave, rows: Array) -> Dictionary:
 	if save == null or rows.is_empty():
 		return {}
-	var index := FixtureScheduleIndex.build(save)
-	for fixture_id in (index["rows"] as Dictionary).keys():
-		var row: Dictionary = index["rows"][fixture_id]
-		FixtureScheduleIndex.release(index, str(fixture_id), str(row["kickoff"]), row)
-	return index
+	var order := {}
+	for i in range(save.actives.size()):
+		order[str(save.actives[i])] = i
+	return {"rows": {}, "on": {}, "order": order, "final": {},
+		"reserved": FixtureScheduleIndex.reservations(save), "pending": {},
+		"dirty": {}, "_built": true}
 
 
 static func deferred(save: LeagueSave, rows: Array) -> Array:

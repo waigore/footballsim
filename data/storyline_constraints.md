@@ -20,16 +20,16 @@ The storyline scorer's named invariants live in one machine-readable registry,
 
 | ID | Predicate |
 |----|-----------|
-| C-STORY-01 | Pre-match tags are unique per fixture, lexicographic-top, fact-backed, and knockout hooks reflect the tie's leg and total legs. |
-| C-STORY-02 | Post-match tags are unique per result, lexicographic-top, and fact-backed. |
+| C-STORY-01 | Pre-match tags are unique per fixture, top of the composite headline score, fact-backed, and knockout hooks reflect the tie's leg and total legs; knockout excludes league-phase and group-stage stages. |
+| C-STORY-02 | Post-match tags are unique per result, top of the composite headline score, fact-backed; UPSET needs a division-tier gap, a top-11 squad-strength gap of 9.0 or more, or a reputation gap of 25 or more only when squad strength is absent, in either direction. |
 | C-STORY-03 | DERBY implies a pair in the shared derby catalogue. |
 | C-STORY-04 | LATE WINNER implies a decisive winning goal at minute 85 or later. |
 | C-STORY-05 | 10-MAN WIN implies a winning-side red card. |
 | C-STORY-06 | HAT-TRICK implies three or more non-own goals by one player. |
 | C-STORY-07 | COMEBACK implies the winner trailed in the goal sequence. |
-| C-STORY-08 | UPSET / GIANT-KILLING implies a division-tier gap (known positive tiers from the pyramid or a stored club tier) or an independent reputation gap. |
-| C-STORY-09 | Whole-day headlines hold one to three distinct qualifying fixtures, else zero. |
-| C-STORY-10 | Repeated calls and reloads are deterministic. |
+| C-STORY-08 | GIANT-KILLING / UPSET implies a division-tier gap on known positive tiers in either direction, or a top-11 squad-strength gap of 9.0 or more, or a reputation gap of 25 or more when one squad strength is zero, with truthful underdog and giant facts. |
+| C-STORY-09 | Whole-day headlines and roundup stories hold one to three distinct qualifying fixtures ordered by descending composite headline_score, matching Suggest Watches, else zero. |
+| C-STORY-10 | Repeated calls and reloads keep identical tags, headline_score values, headline ordering, underdog and giant facts, and stories. |
 | C-STORY-11 | Pre-season friendlies emit no tag, headline, story, or suggestion. |
 | C-STORY-12 | Competitive played reports carry a truthful story; friendly, forfeit and void reports carry none. |
 

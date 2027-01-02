@@ -12,7 +12,7 @@ const CHIP_TOP := LeagueReportFilters.CHIP_TOP
 const CHIP_MIN_W := 44.0
 const CHIP_MAX_W := 150.0
 const CHIP_PAD := 16.0
-const CHIP_SIZE := 12
+const CHIP_SIZE := &"label"
 const SHORT_W := 60.0
 
 

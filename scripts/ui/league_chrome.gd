@@ -19,7 +19,10 @@ const TAP_ROW_GAP := 6.0
 
 static func plan_row_h(touch: bool) -> float:
 	var design := TAP_ROW_H if touch else ROW_H
-	return ChromeRhythm.pitch(design, UiTheme.bold(), LeagueReportCompact.NAME_SIZE)
+	var name_px: int = UiTypography.size(PlanRow.NAME_SIZE)
+	var fit: float = maxf(ChromeRhythm.box_h(UiTheme.bold(), PlanRow.NAME_SIZE),
+		float(name_px) * 1.4) + ChromeRhythm.INSET_Y * 2.0
+	return maxf(design, fit)
 
 
 static func plan_row_gap(touch: bool) -> float:

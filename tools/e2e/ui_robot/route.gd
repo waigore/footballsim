@@ -38,9 +38,8 @@ func _wall_ok() -> bool:
 func _record(list: Array) -> void:
 	for f in list:
 		var row: Dictionary = f.duplicate()
-		row["viewport"] = driver.viewport_name
-		row["seed"] = driver.seed_value
-		row["density"] = driver.density_tag
+		UiRobotAuditReport.stamp_playtest(row, driver.viewport_name, driver.density_tag,
+			driver.seed_value)
 		findings.append(row)
 
 
@@ -65,9 +64,10 @@ func _audit_current_surface() -> String:
 	var type_surface: StringName = &"hud" if is_match else &"chrome"
 	_record(UiRobotAudit.check_typography(sid, root_ctrl, type_surface))
 	_record(UiRobotAudit.check_typography_records(sid, Rect2(Vector2.ZERO, dvp), type_surface))
+	_record(UiRobotAudit.check_font_metrics(sid, root_ctrl, type_surface))
 	UiTypography.clear_records()
 	await _audit_scroll_if_overflowed(sid, surface)
-	if not is_match and root_ctrl != null:
+	if root_ctrl != null:
 		await _audit_layout_rules(sid, root_ctrl)
 	return sid
 
@@ -78,6 +78,8 @@ func _layout_findings(sid: String, root_ctrl: Control) -> Array:
 	out.append_array(UiRobotAudit.check_column_alignment(sid, root_ctrl))
 	out.append_array(UiRobotAudit.check_global_overlaps(sid, root_ctrl))
 	out.append_array(UiRobotAudit.check_row_containment(sid, root_ctrl))
+	out.append_array(UiRobotAudit.check_label_border_crowded(sid, root_ctrl))
+	out.append_array(UiRobotAudit.check_label_box_overflow(sid, root_ctrl))
 	out.append_array(UiRobotAudit.check_outer_margins(sid, root_ctrl))
 	out.append_array(UiRobotAudit.check_band_clearance(sid, root_ctrl))
 	return out
@@ -92,7 +94,7 @@ func _audit_layout_rules(sid: String, root_ctrl: Control) -> void:
 		return
 	density_2x_done[sid] = true
 	var base_scale := driver.active_scale()
-	await _density_pass(sid, base_scale, 2.0, "2x")
+	await _density_pass(sid, base_scale, 2.0, "2x_retina")
 	await _restore_density(base_scale, 1.0)
 
 
@@ -106,6 +108,8 @@ func _density_pass(sid: String, base_scale: float, density: float, tag: String) 
 	if root_ctrl == null:
 		return
 	_record(_layout_findings(sid, root_ctrl))
+	var font_surface: StringName = &"hud" if (sid == "match-hud" or sid == "match-hud-hidden") else &"chrome"
+	_record(UiRobotAudit.check_font_metrics(sid, root_ctrl, font_surface))
 	var swept := await UiRobotAuditScroll.sweep(sid, root_ctrl,
 		func() -> Array: return _layout_findings(sid, root_ctrl))
 	_record(swept)
@@ -377,6 +381,8 @@ func _visible_league_doors(ls) -> Array:
 		var door := {
 			"id": id,
 			"rect": rect,
+			"raw_rect": item.get("raw_rect", rect),
+			"nested": bool(item.get("nested", false)),
 			"visible": true,
 			"disabled": bool(item.get("disabled", false)),
 			"calendar_cell": id.begins_with("cal:"),
@@ -535,7 +541,7 @@ func _run_season_start() -> bool:
 		await _audit_current_surface()
 		if not await _click_door_by_id("start:create"):
 			await _click_door_by_id("", "create")
-		var ok := await driver.wait_not_busy(600)
+		var ok := await driver.wait_not_busy()
 		_record(UiRobotAudit.check_flow_health("new-league", not ok, "Create Season stalled"))
 		await driver.frames(4)
 	if UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids) == "league-placement":
@@ -545,7 +551,7 @@ func _run_season_start() -> bool:
 		await _click_door_by_id("", "setup:follow:")
 		if not await _click_door_by_id("setup:start"):
 			await _click_door_by_id("setup:skip")
-		var ok := await driver.wait_not_busy(360)
+		var ok := await driver.wait_not_busy()
 		_record(UiRobotAudit.check_flow_health("league-setup", not ok, "Start Season stalled"))
 		await driver.frames(4)
 	return true
@@ -569,7 +575,7 @@ func _run_placement() -> void:
 	await _click_door_by_id("", "place:swap:")
 	await _audit_current_surface()
 	await _click_door_by_id(LeagueBusy.CREATE)
-	var ok := await driver.wait_not_busy(600)
+	var ok := await driver.wait_not_busy()
 	_record(UiRobotAudit.check_flow_health("league-placement", not ok, "Create Season stalled"))
 	await driver.frames(4)
 
@@ -598,7 +604,7 @@ func _run_league_loop() -> bool:
 		if not await _click_door_by_id("continue"):
 			if not await _click_door_by_id("", "continue"):
 				break
-		var ok := await driver.wait_not_busy(600)
+		var ok := await driver.wait_not_busy()
 		_record(UiRobotAudit.check_flow_health(sid, not ok, "CONTINUE stalled"))
 		await driver.frames(3)
 		if UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids) == "match-report":
@@ -635,6 +641,11 @@ func _run_league_loop() -> bool:
 					await _click_door_by_id("back")
 				if not visited.has("encyclopedia"):
 					await _run_encyclopedia()
+			elif cur == "league-news":
+				if await _click_door_by_id("", "news:open:"):
+					await driver.frames(3)
+					await _audit_current_surface()
+					await _click_door_by_id("back")
 			elif cur == "league-transfers":
 				_scroll_league_door_into_view(ls, "transfer:news")
 				await driver.frames(2)

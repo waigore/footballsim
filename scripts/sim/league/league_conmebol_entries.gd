@@ -5,6 +5,7 @@ extends RefCounted
 const META := "conmebol_entries"
 
 const ASSOCIATIONS := ["BRA", "ARG", "BOL", "CHI", "COL", "ECU", "PAR", "PER", "URU", "VEN"]
+const PLAYABLE := ["BRA", "ARG", "COL", "URU", "ECU", "CHI"]
 const ASSOCIATION_NAMES := {
 	"BRA": "Brazil", "ARG": "Argentina", "BOL": "Bolivia", "CHI": "Chile",
 	"COL": "Colombia", "ECU": "Ecuador", "PAR": "Paraguay", "PER": "Peru",
@@ -28,15 +29,16 @@ const SUD_SLOTS := {
 }
 
 
-static func regenerate(season: LeagueSeason, played_index: int) -> Dictionary:
+static func regenerate(season: LeagueSeason, played_index: int,
+		overrides: Dictionary = {}) -> Dictionary:
 	if season == null or season.save == null:
 		return {"written": 0}
-	if str(season.save.meta.get("conmebol", "off")) != "on":
+	if LeagueConmebol.active_ids(season.save).is_empty():
 		return {"written": 0}
 	if PLRepository.shared().competition("LIB").is_empty():
 		return {"written": 0}
 	var tables := _archived_tables(season, played_index)
-	var planned := plan(season, tables)
+	var planned := plan(season, tables, overrides)
 	var written := 0
 	for cid in LeagueConmebol.IDS:
 		var competition_id := str(cid)
@@ -59,18 +61,21 @@ static func plan(season: LeagueSeason, tables_by_iso: Dictionary,
 	var lib := {"GS": [], "F2": [], "F1": []}
 	var sud := {"GS": [], "F1": []}
 	var stubs := _stub_rows()
+	var world := season != null and season.save != null and season.save.is_world()
 	for iso in ASSOCIATIONS:
 		var code := str(iso)
 		var entry: Dictionary = tables_by_iso.get(code, {})
 		var rows: Array = entry.get("rows", []) if entry is Dictionary else []
 		var league_id := str(entry.get("league_id", "")) if entry is Dictionary else ""
 		var cups := cup_winners
-		if rows.is_empty():
+		var shipped := world and PLAYABLE.has(code)
+		if rows.is_empty() and not shipped:
 			rows = _ranked_pool(code)
 			cups = {}
 		if rows.is_empty():
-			_carry_stubs(code, "LIB", LIB_ROUNDS, lib, stubs)
-			_carry_stubs(code, "SUD", SUD_ROUNDS, sud, stubs)
+			if not shipped:
+				_carry_stubs(code, "LIB", LIB_ROUNDS, lib, stubs)
+				_carry_stubs(code, "SUD", SUD_ROUNDS, sud, stubs)
 			continue
 		_fill_association(code, league_id, rows, cups, holders, lib, sud)
 	return {
@@ -117,6 +122,7 @@ static func _archived_tables(season: LeagueSeason, played_index: int) -> Diction
 static func _cup_winners(overrides: Dictionary) -> Dictionary:
 	var out := {}
 	var custom: Variant = overrides.get("cup_winners", {})
+	var captured: Variant = overrides.get("winners", null)
 	var by_country := _competitions_by_country()
 	for iso in ASSOCIATIONS:
 		var code := str(iso)
@@ -134,7 +140,11 @@ static func _cup_winners(overrides: Dictionary) -> Dictionary:
 			var continental: Variant = (rules as Dictionary).get("europe", {})
 			if not (continental is Dictionary) or str((continental as Dictionary).get("competition", "")) != "LIB":
 				continue
-			var winner := str(LeagueCupState.winner(cid))
+			var winner := ""
+			if captured is Dictionary:
+				winner = str((captured as Dictionary).get(cid, ""))
+			else:
+				winner = str(LeagueCupState.winner(cid))
 			if winner != "":
 				out[code] = {"club_id": winner, "cup_id": cid}
 				break
@@ -154,8 +164,14 @@ static func _competitions_by_country() -> Dictionary:
 
 
 static func _title_holders(overrides: Dictionary) -> Dictionary:
-	var lib := str(overrides.get("LIB_holder", LeagueCupState.winner("LIB")))
-	var sud := str(overrides.get("SUD_holder", LeagueCupState.winner("SUD")))
+	var captured: Variant = overrides.get("winners", null)
+	var lib := str(LeagueCupState.winner("LIB"))
+	var sud := str(LeagueCupState.winner("SUD"))
+	if captured is Dictionary:
+		lib = str((captured as Dictionary).get("LIB", ""))
+		sud = str((captured as Dictionary).get("SUD", ""))
+	lib = str(overrides.get("LIB_holder", lib))
+	sud = str(overrides.get("SUD_holder", sud))
 	return {"LIB": lib, "SUD": sud}
 
 

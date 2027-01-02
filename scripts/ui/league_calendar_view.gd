@@ -15,13 +15,17 @@ const LEGEND := "FIXTURES PLAYED / TOTAL"
 
 const LEGEND_SHORT := "PLAYED / TOTAL"
 
-const LEGEND_SIZE := 10
+const MONTH_SIZE := &"section"
+
+const LEGEND_SIZE := &"caption"
 
 const WEEKDAY_BAND := 24.0
 
 
 static func cell_pitch(vp: Vector2, touch: bool) -> float:
 	var base: float = CELL_H if vp.y < COMPACT_H else CELL_H_TALL
+	var day_box: float = ChromeRhythm.box_h(UiTheme.medium(), LeagueCalendarBoard.DAY_SIZE)
+	base = maxf(base, day_box * 2.0 + CELL_GAP)
 	return maxf(base, UiChrome.TAP_H + CELL_GAP) if touch else base
 
 
@@ -30,11 +34,13 @@ static func has_filters(view: Dictionary) -> bool:
 
 
 static func chips_top(touch: bool) -> float:
-	return HEADER + (4.0 + UiChrome.TAP_H + 6.0 if touch else 38.0)
+	var base: float = HEADER + (4.0 + UiChrome.TAP_H + 6.0 if touch else 38.0)
+	return maxf(base, body_top({}) + 8.0)
 
 
 static func chip_h(touch: bool) -> float:
-	return UiChrome.tap_h(22.0, touch)
+	return UiChrome.tap_h(ChromeRhythm.pitch(22.0, UiTheme.bold(),
+		LeagueCalendarBoard.CHIP_SIZE), touch)
 
 
 static func chip_rects(vp: Vector2, view: Dictionary) -> Array:
@@ -56,6 +62,13 @@ static func chip_rects(vp: Vector2, view: Dictionary) -> Array:
 
 static func grid_top(touch: bool, filters: bool = false) -> float:
 	var out: float = HEADER + 4.0 + UiChrome.TAP_H + 20.0 if touch else HEADER + 50.0
+	var door_bottom: float = month_door_rects(Vector2.ZERO, touch)[0].end.y
+	var ink_half: float = (WEEKDAY_BAND + ChromeRhythm.box_h(UiTheme.medium(),
+		LeagueCalendarBoard.WEEKDAY_SIZE)) * 0.5
+	out = maxf(out, door_bottom + 2.0 + ink_half)
+	var month_bottom: float = HEADER + 25.0 + ChromeRhythm.descent(UiTheme.bold(), MONTH_SIZE)
+	out = maxf(out, month_bottom + 2.0 + WEEKDAY_BAND)
+	out = maxf(out, body_top({}) + WEEKDAY_BAND)
 	if filters:
 		out = maxf(out, chips_top(touch) + chip_h(touch) + WEEKDAY_BAND)
 	return out
@@ -86,10 +99,18 @@ static func primary_shift(vp: Vector2, view: Dictionary) -> float:
 static func month_door_rects(vp: Vector2, touch: bool, shift: float = 0.0) -> Array:
 	if touch:
 		var w: float = UiChrome.TAP_H
-		return [Rect2(vp.x - 24.0 - shift - w * 2.0 - 8.0, HEADER + 4.0, w, w),
-			Rect2(vp.x - 24.0 - shift - w, HEADER + 4.0, w, w)]
-	return [Rect2(vp.x - 24.0 - shift - 132.0, HEADER + 8.0, 28.0, 24.0),
-		Rect2(vp.x - 24.0 - shift - 28.0, HEADER + 8.0, 28.0, 24.0)]
+		return [Rect2(vp.x - 24.0 - shift - w * 2.0 - 8.0, 6.0, w, w),
+			Rect2(vp.x - 24.0 - shift - w, 6.0, w, w)]
+	return [Rect2(vp.x - 24.0 - shift - 132.0, 12.0, 28.0, 24.0),
+		Rect2(vp.x - 24.0 - shift - 28.0, 12.0, 28.0, 24.0)]
+
+
+static func body_top(view: Dictionary) -> float:
+	var month_px := UiTypography.size(&"body")
+	var legend_px := UiTypography.size(&"caption")
+	var ink_bottom := HEADER + 25.0 + maxf(UiTheme.bold().get_descent(month_px),
+		UiTheme.bold().get_descent(legend_px))
+	return ink_bottom + 6.0
 
 var hints := DateHints.new()
 
@@ -107,14 +128,15 @@ static func legend_rect(vp: Vector2, view: Dictionary, fonts: Dictionary) -> Dic
 		return {}
 	var bold: Font = fonts["bold"]
 	var label: String = LeagueMonth.label(str(view.get("month", "")))
-	var left: float = 24.0 + UiChrome.text_width(bold, label, 13) + 12.0
+	var left: float = 24.0 + UiChrome.text_width(bold, label, MONTH_SIZE) + 12.0
 	var right: float = month_door_rects(vp, bool(view.get("touch", false)),
 		primary_shift(vp, view))[0].position.x - 12.0
 	var room: float = right - left
 	for text in [_legend_text(view), LEGEND_SHORT]:
 		var width: float = UiChrome.text_width(bold, str(text), LEGEND_SIZE)
 		if width <= room:
-			return {"text": str(text), "rect": Rect2(left, HEADER + 13.0, width, 12.0)}
+			var box: float = ChromeRhythm.box_h(bold, LEGEND_SIZE)
+			return {"text": str(text), "rect": Rect2(left, HEADER + 25.0 - box, width, box)}
 	return {}
 
 
@@ -182,9 +204,11 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			if _has_many_comps(view) or stage != "" or Friendlies.is_friendly(comp):
 				var head := _day_head(comp, fx, touch, comp_doors, y, vp.x - 48.0)
 				items.append(head)
-				y += (head["rect"] as Rect2).size.y + 2.0
+				y += (head["rect"] as Rect2).size.y + 2.0 + _home_rise()
 				row_top = y
-		var h: float = maxf(UiChrome.tap_h(22.0, touch), LeagueBlock.height(fx, true))
+		var h: float = maxf(UiChrome.tap_h(22.0, touch),
+			maxf(LeagueBlock.height(fx, true), ResultCard.min_height()))
+		h = maxf(h, ChromeRhythm.pitch(22.0, UiTheme.bold(), LeagueReportCompact.NAME_SIZE))
 		if col == 0:
 			row_top = y
 		items.append({"id": "match:" + str(fx["id"]), "kind": "fixture",
@@ -214,10 +238,15 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	return items
 
 
+static func _home_rise() -> float:
+	var px := LeagueReportCompact.name_px()
+	return maxf(UiTheme.bold().get_ascent(px) - 15.0, 0.0)
+
+
 static func _day_head(comp: String, fx: Dictionary, touch: bool, comp_doors: Dictionary,
 		y: float, width: float) -> Dictionary:
 	var door := str(comp_doors.get(comp, ""))
-	var head_h := 16.0
+	var head_h := ChromeRhythm.pitch(16.0, UiTheme.bold(), LeagueCalendarBoard.HEAD_SIZE)
 	if door != "" and touch:
 		head_h = maxf(head_h, UiChrome.TAP_H)
 	return {"id": door, "kind": "league_head", "competition": comp,
@@ -262,7 +291,7 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	var right: float = LeagueExtra.primary_width(vp, 140.0, touch) + 12.0
 	LeagueExtra.header(c, vp, fonts, "CALENDAR", caption, right, true, touch)
 	UiChrome.text(c, Vector2(24.0, HEADER + 25.0), LeagueMonth.label(str(view.get("month", ""))),
-		13, UiChrome.C_TEXT, fonts["bold"])
+		MONTH_SIZE, UiChrome.C_TEXT, fonts["bold"])
 	var legend := legend_rect(vp, view, fonts)
 	if not legend.is_empty():
 		var rect: Rect2 = legend["rect"]

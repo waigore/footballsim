@@ -4,7 +4,7 @@ extends RefCounted
 
 const GAP := 10.0
 const PAD := 10.0
-const TEXT_SIZE := 11
+const TEXT_SIZE := &"caption"
 const TAG_GAP := 6.0
 
 
@@ -32,7 +32,7 @@ static func content_height(vp: Vector2, story: Dictionary) -> float:
 
 static func wrap_lines(text: String, width: float) -> Array:
 	var font := UiTheme.medium()
-	var px := ChromeDensity.read_size(TEXT_SIZE)
+	var px: int = UiTypography.size(TEXT_SIZE)
 	var out: Array = []
 	for paragraph in text.split("\n"):
 		var line := ""
@@ -60,8 +60,8 @@ static func layout(vp: Vector2, story: Dictionary, top: float) -> Dictionary:
 		"lines": lines}, "height": height, "next_y": top + height}
 
 
-static func top_y(shift := 0.0) -> float:
-	return ReportChrome.date_y() + shift \
+static func top_y(shift := 0.0, head_role: StringName = ReportChrome.HEAD_SIZE) -> float:
+	return ReportChrome.date_y(head_role) + shift \
 		+ ChromeRhythm.descent(UiTheme.bold(), ReportChrome.DATE_SIZE) + GAP
 
 

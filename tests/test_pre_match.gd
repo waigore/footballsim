@@ -71,13 +71,13 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var uefa := LeagueSeasonReport.create("_uefa_caption", "generated", "fixture_days", SEED,
+	var uefa := TestWorldCache.open("_uefa_caption", "generated", "fixture_days", SEED,
 		["PL"], false, [], true)
 	assert_not_null(uefa, "the UEFA caption pristine was not created")
 	TestSeasonMint.snapshot(uefa, SAVE_DIR, UEFA_SNAP)
 	uefa.close()
 	uefa_ready = true
-	season = LeagueSeasonReport.create("Briefing Season", "generated", "fixture_days", SEED)
+	season = TestWorldCache.open("Briefing Season", "generated", "fixture_days", SEED)
 	assert_not_null(season, "the briefing season was not created")
 	briefing_slug = str(season.save.slug)
 func after_all() -> void:
@@ -185,6 +185,20 @@ func test_a_league_briefing_reads_the_fixture_and_the_season() -> void:
 	assert_true(str((view["home_quote"] as Dictionary).get("line", "")) != "", "no home quote")
 	assert_true(str((view["news"] as Dictionary).get("line", "")) != "", "no desk blurb")
 	assert_true(str(view["home_captain"]) != "", "no captain was marked")
+func test_a_briefing_with_unset_interest_stores_reads_empty_lists() -> void:
+	var fx := _fixture()
+	var record: LeagueRecord = season.record
+	var interest: LeagueInterest = record.interest
+	var player_interest: LeaguePlayerInterest = record.player_interest
+	record.interest = null
+	record.player_interest = null
+	var view := PreMatchModel.build(str(fx["home_club_id"]), str(fx["away_club_id"]), fx, season)
+	record.interest = interest
+	record.player_interest = player_interest
+	assert_eq((view.get("followed_clubs", []) as Array).size(), 0,
+		"a briefing without an interest store followed a club")
+	assert_eq((view.get("starred_players", []) as Array).size(), 0,
+		"a briefing without a player store starred a player")
 func test_a_single_match_briefing_says_kick_off_and_has_no_absences() -> void:
 	var view := PreMatchModel.build("ENG-MUN1", "ENG-MCI1", {}, null)
 	assert_eq(str(view["kick"]), "KICK OFF", "a single match does not say KICK OFF")
@@ -507,7 +521,9 @@ func test_the_picker_chips_never_cut_through_the_heading() -> void:
 		var bold: FontFile = load("res://fonts/BarlowCondensed-SemiBold.ttf")
 
 		if bool(head["title"]):
-			var size := int(head["title_size"])
+			var variation := &"TypeHeadline" if str(head["title_size"]) == "headline" \
+				else &"TypeHero"
+			var size: int = UiTheme.font_size(variation)
 			var ink_h: float = bold.get_ascent(size) - bold.get_ascent(size) * 0.28
 			var title_rect := Rect2(0.0, float(head["title_y"]) - ink_h, vp.x, ink_h)
 			assert_false(title_rect.intersects(band),

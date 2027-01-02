@@ -13,6 +13,10 @@ class WatchPlayer:
 class WatchEngine:
 	var appeared: Array = []
 	var teams: Array = []
+	var players: Array = []
+	var score: Array = [0, 0]
+	var abandoned := false
+	var abandon_reason := ""
 
 
 var SAVE_DIR := TestScratch.dir("saves_test_availability")
@@ -27,7 +31,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeasonReport.create("Availability Season", "generated", "fixture_days", SEED)
+	season = TestWorldCache.open("Availability Season", "generated", "fixture_days", SEED)
 
 func after_all() -> void:
 	if season != null:

@@ -26,32 +26,75 @@ jobs:
     timeout-minutes: 5
     outputs:
       run: ${{ steps.gate.outputs.run }}
+      last_sha: ${{ steps.gate.outputs.last_sha }}
+      formal: ${{ steps.gate.outputs.formal }}
+      match_ai: ${{ steps.gate.outputs.match_ai }}
+      e2e: ${{ steps.gate.outputs.e2e }}
     steps:
-      - name: Decide whether main moved
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Decide whether main moved and which domains changed
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          set_all_true() {
+            for k in formal match_ai; do
+              echo "${k}=true" >> "$GITHUB_OUTPUT"
+            done
+            echo "e2e=$(python tools/ci/select_e2e.py --tier tier2-only --all --format matrix)" >> "$GITHUB_OUTPUT"
+          }
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "workflow_dispatch: always run."
+            echo "workflow_dispatch: always run all domains."
             echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "last_sha=" >> "$GITHUB_OUTPUT"
+            set_all_true
             exit 0
           fi
           last="$(gh run list --workflow=tier2.yml --branch=main --status=success --limit 1 --json headSha --jq '.[0].headSha // empty')"
           if [ -z "$last" ]; then
-            echo "No previous successful tier-2 run; run."
+            echo "No previous successful tier-2 run; run all domains."
             echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "last_sha=" >> "$GITHUB_OUTPUT"
+            set_all_true
             exit 0
           fi
           if [ "$last" = "${{ github.sha }}" ]; then
             echo "main ${{ github.sha }} already has a successful tier-2 run; skip."
             echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "last_sha=${last}" >> "$GITHUB_OUTPUT"
+            for k in formal match_ai; do
+              echo "${k}=false" >> "$GITHUB_OUTPUT"
+            done
+            echo "e2e=[]" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "Last successful tier-2 SHA ${last} != ${{ github.sha }}; run."
           echo "run=true" >> "$GITHUB_OUTPUT"
+          echo "last_sha=${last}" >> "$GITHUB_OUTPUT"
+          CHANGED="$(git diff --name-only "${last}...HEAD" || true)"
+          if echo "$CHANGED" | grep -Eq '^(tools/formal/|tools/constraints/|data/.*_(constraints|plants)\.json$)'; then
+            echo "formal=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "formal=false" >> "$GITHUB_OUTPUT"
+          fi
+          if echo "$CHANGED" | grep -Eq '^(scripts/sim/match/|scripts/sim/match_engine/|data/match_movement_|playtests/census/)'; then
+            echo "match_ai=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "match_ai=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "e2e=$(python tools/ci/select_e2e.py --tier tier2-only --base "$last" --format matrix)" >> "$GITHUB_OUTPUT"
 
   tests-full:
     needs: check-changed
@@ -113,20 +156,22 @@ jobs:
             > ".gd-tools/shard-suites-${{ matrix.shard }}.txt"
           echo "Shard ${{ matrix.shard }}/12: $(wc -l < ".gd-tools/shard-suites-${{ matrix.shard }}.txt") suite(s)"
 
-      - name: Full suite with coverage (shard)
+      - name: Full suite with coverage (shard, batched)
         if: steps.project.outputs.ready == 'true'
         run: |
           set -euo pipefail
           mapfile -t SUITES < ".gd-tools/shard-suites-${{ matrix.shard }}.txt"
-          python tools/ci/run_test_shard.py \
+          python tools/ci/run_batched_tests.py \
+            --coverage-mode full \
             --label "${{ matrix.shard }}/12" \
             --watchdog-seconds 1020 \
+            --timeout 600 \
+            --parallel-pure 4 \
+            --parallel-db 2 \
             --status-file ".gd-tools/shard-status-${{ matrix.shard }}.json" \
-            --suites "${SUITES[@]}" \
-            -- gd-tools test --coverage --parallel 4 --timeout 600 \
-              --durations 20 \
-              --junit-xml ".gd-tools/results-${{ matrix.shard }}.xml" \
-              "${SUITES[@]}"
+            --junit-xml ".gd-tools/results-${{ matrix.shard }}.xml" \
+            --coverage-out-dir ".gd-tools/coverage" \
+            --suites "${SUITES[@]}"
 
       - name: Upload shard status
         if: always()
@@ -242,7 +287,7 @@ jobs:
   # workflow is dispatchable for a bigger manual censuses (census.yml).
   census:
     needs: check-changed
-    if: ${{ needs.check-changed.outputs.run == 'true' }}
+    if: ${{ needs.check-changed.outputs.run == 'true' && needs.check-changed.outputs.match_ai == 'true' }}
     name: census
     uses: ./.github/workflows/census.yml
     with:
@@ -256,7 +301,7 @@ jobs:
   # that stays inside its frozen bands must still clear Poisson agreement.
   movement-final:
     needs: check-changed
-    if: ${{ needs.check-changed.outputs.run == 'true' }}
+    if: ${{ needs.check-changed.outputs.run == 'true' && needs.check-changed.outputs.match_ai == 'true' }}
     name: movement-final
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -466,66 +511,11 @@ jobs:
         if: steps.project.outputs.ready != 'true'
         run: echo 'match clock fuzz skipped (no project).'
 
-  # Tier B: the engine tick fuzz family (#812 clock, #837 added time). A run
-  # proves the period limit and the published added-time boards. Never the PR
-  # merge gate.
-  added-time-fuzz:
-    needs: check-changed
-    if: ${{ needs.check-changed.outputs.run == 'true' }}
-    name: added-time-fuzz
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Detect project ready
-        id: project
-        run: |
-          if [ -f project.godot ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "No project.godot — added-time fuzz no-op."
-          fi
-
-      - name: Setup Python
-        if: steps.project.outputs.ready == 'true'
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-
-      - name: Install gd-tools
-        if: steps.project.outputs.ready == 'true'
-        run: pip install -r .github/gd-tools-requirements.txt
-
-      - name: Setup Godot
-        if: steps.project.outputs.ready == 'true'
-        uses: chickensoft-games/setup-godot@v2
-        with:
-          version: 4.8.0
-          use-dotnet: false
-          include-templates: false
-
-      - name: Import project
-        if: steps.project.outputs.ready == 'true'
-        run: godot --headless --path . --import --quit
-
-      - name: Run the engine fuzz family (clock, added time)
-        if: steps.project.outputs.ready == 'true'
-        run: gd-tools test --timeout 300 tests/test_match_engine_fuzz.gd
-
-      - name: Skip complete
-        if: steps.project.outputs.ready != 'true'
-        run: echo 'added-time fuzz skipped (no project).'
-
   # Tier C: an Alloy model and its broken variants, one job per domain
-  # (#592, #669). One job each keeps the ten-minute wall clock per model and
-  # stops one broken model from masking the rest. The jar is pinned by URL and
-  # SHA-256; never the PR merge gate.
+  # (#592, #669). Change-gated in Tier 2; unconditional every night in Tier 3.
   alloy:
     needs: check-changed
-    if: ${{ needs.check-changed.outputs.run == 'true' }}
+    if: ${{ needs.check-changed.outputs.run == 'true' && needs.check-changed.outputs.formal == 'true' }}
     name: alloy (${{ matrix.domain }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -671,6 +661,7 @@ jobs:
           path: |
             .gd-tools/ux_vlm_failures.json
             .gd-tools/layout-audit.json
+            .gd-tools/layout-audit-crops/
             shots/ux_vlm/
           if-no-files-found: ignore
 
@@ -864,15 +855,20 @@ jobs:
             .gd-tools/query_ratchet_trace.*.json
           if-no-files-found: ignore
 
-  # Tier-2 only (#1687): follow Manchester United and Real Madrid through the
-  # end of August on the real Interest News / CONTINUE door path with fast
-  # settle for watched fixtures. Never the PR merge gate.
-  toi-august-e2e:
+  # Tier-2 only (#1687/#2271/#2420/#2239): one manifest-driven matrix job
+  # (tools/e2e/e2e_manifest.toml via select_e2e.py) running each changed leg
+  # within its budget window under the shared zero-error runtime gate (#3168).
+  # Never the PR merge gate.
+  e2e-tier2:
     needs: check-changed
-    if: ${{ needs.check-changed.outputs.run == 'true' }}
-    name: toi-august-e2e
+    if: ${{ needs.check-changed.outputs.run == 'true' && needs.check-changed.outputs.e2e != '[]' }}
+    name: e2e (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.check-changed.outputs.e2e) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -880,11 +876,11 @@ jobs:
       - name: Detect project ready
         id: project
         run: |
-          if [ -f project.godot ] && [ -f tools/e2e/toi_august.gd ]; then
+          if [ -f project.godot ] && [ -f "${{ matrix.script }}" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "No project.godot or toi_august.gd — toi-august-e2e no-op."
+            echo "No project.godot or ${{ matrix.script }} — ${{ matrix.name }} no-op."
           fi
 
       - name: Setup Godot
@@ -899,103 +895,37 @@ jobs:
         if: steps.project.outputs.ready == 'true'
         run: godot --headless --path . --import --quit
 
-      - name: Run ToI August e2e
+      - name: Run E2E leg
         if: steps.project.outputs.ready == 'true'
-        run: godot --headless --path . --script res://tools/e2e/toi_august.gd
-
-      - name: Skip complete
-        if: steps.project.outputs.ready != 'true'
-        run: echo 'toi-august-e2e skipped (no project).'
-
-  # Tier-2 only (#2271): custom club placement end to end on the real
-  # LeagueScreen door path — place over ENG-ARS1, simulate league + cup, reload,
-  # edit the JSON (drift notice, save unchanged), delete it (named block).
-  custom-clubs-e2e:
-    needs: check-changed
-    if: ${{ needs.check-changed.outputs.run == 'true' }}
-    name: custom-clubs-e2e
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Detect project ready
-        id: project
+        timeout-minutes: ${{ matrix.budget_minutes }}
         run: |
-          if [ -f project.godot ] && [ -f tools/e2e/custom_clubs_e2e.gd ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "No project.godot or custom_clubs_e2e.gd — custom-clubs-e2e no-op."
+          set -euo pipefail
+          mkdir -p .gd-tools
+          fail_file=".gd-tools/e2e-${{ matrix.name }}-failures.json"
+          if [ "${{ matrix.name }}" = "ui-playtest" ]; then
+            fail_file=".gd-tools/ui-playtest-failures.json"
           fi
+          godot --headless --path . --script "res://${{ matrix.script }}" \
+            -- --fail-file="$fail_file"
 
-      - name: Setup Godot
-        if: steps.project.outputs.ready == 'true'
-        uses: chickensoft-games/setup-godot@v2
+      - name: Upload E2E failure report
+        if: failure() && !cancelled()
+        uses: actions/upload-artifact@v7
         with:
-          version: 4.8.0
-          use-dotnet: false
-          include-templates: false
-
-      - name: Import project
-        if: steps.project.outputs.ready == 'true'
-        run: godot --headless --path . --import --quit
-
-      - name: Run custom clubs e2e
-        if: steps.project.outputs.ready == 'true'
-        run: godot --headless --path . --script res://tools/e2e/custom_clubs_e2e.gd
+          name: e2e-${{ matrix.name }}-failures
+          path: |
+            .gd-tools/e2e-${{ matrix.name }}-failures.json
+            .gd-tools/ui-playtest-failures.json
+          if-no-files-found: ignore
 
       - name: Skip complete
         if: steps.project.outputs.ready != 'true'
-        run: echo 'custom-clubs-e2e skipped (no project).'
+        run: echo '${{ matrix.name }} skipped (no project).'
 
-  # Tier-2 only (#2420): custom competitions selected in New League end to end
-  # on the real LeagueScreen door path — attached Sunday Premier + standalone
-  # dual-league, rollover clamp, views, reload, drift, delete block.
-  custom-competitions-e2e:
-    needs: check-changed
-    if: ${{ needs.check-changed.outputs.run == 'true' }}
-    name: custom-competitions-e2e
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Detect project ready
-        id: project
-        run: |
-          if [ -f project.godot ] && [ -f tools/e2e/custom_competitions_e2e.gd ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "No project.godot or custom_competitions_e2e.gd — custom-competitions-e2e no-op."
-          fi
-
-      - name: Setup Godot
-        if: steps.project.outputs.ready == 'true'
-        uses: chickensoft-games/setup-godot@v2
-        with:
-          version: 4.8.0
-          use-dotnet: false
-          include-templates: false
-
-      - name: Import project
-        if: steps.project.outputs.ready == 'true'
-        run: godot --headless --path . --import --quit
-
-      - name: Run custom competitions e2e
-        if: steps.project.outputs.ready == 'true'
-        run: godot --headless --path . --script res://tools/e2e/custom_competitions_e2e.gd
-
-      - name: Skip complete
-        if: steps.project.outputs.ready != 'true'
-        run: echo 'custom-competitions-e2e skipped (no project).'
-
-  # Tier-2 only (#2239): headless UI playtesting robot across desktop,
-  # phone landscape, and phone portrait viewports with fail-closed catalogue
-  # coverage reconciliation. Never the PR merge gate.
+  # Always-on Tier-2 UI playtest leg (#3168/#3172): the manifest's
+  # pr_scoped_and_tier2 `ui-playtest` entry is excluded from the
+  # `tier2-only` matrix, so this job runs the full robot playtest on every
+  # Tier-2 run instead of duplicating it inside `e2e-tier2`.
   ui-playtest-e2e:
     needs: check-changed
     if: ${{ needs.check-changed.outputs.run == 'true' }}
@@ -1051,7 +981,7 @@ jobs:
   # Sticky issue for fix-tests / UX agents (at most one open ci-tier2).
   sticky:
     name: sticky ci-tier2 issue
-    needs: [check-changed, tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-clock-fuzz, added-time-fuzz, alloy, sql-loops, query-ceilings, query-ratchet, toi-august-e2e, custom-clubs-e2e, custom-competitions-e2e, ui-playtest-e2e]
+    needs: [check-changed, tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-clock-fuzz, alloy, sql-loops, query-ceilings, query-ratchet, e2e-tier2, ui-playtest-e2e]
     if: ${{ failure() && !cancelled() && needs.check-changed.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1059,147 +989,37 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Download UX failure report
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Download failure artifacts
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: "*-failure*"
+          path: .gd-tools
+          merge-multiple: true
+
+      - name: Download UX failures
         continue-on-error: true
         uses: actions/download-artifact@v8
         with:
           name: ux-vlm-failures
           path: .gd-tools
 
-      - name: Download fuzz failure report
-        continue-on-error: true
-        uses: actions/download-artifact@v8
-        with:
-          name: fuzz-failure
-          path: .gd-tools
-
-      - name: Download Alloy failure report
-        continue-on-error: true
-        uses: actions/download-artifact@v8
-        with:
-          name: alloy-failure
-          path: .gd-tools
-
-      - name: Download UI playtest failure report
-        continue-on-error: true
-        uses: actions/download-artifact@v8
-        with:
-          name: ui-playtest-failures
-          path: .gd-tools
-
       - name: Open or refresh sticky ci-tier2 issue
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+          FAILED_JOBS: >-
+            {"tests-full":"${{ needs.tests-full.result }}","coverage-gate":"${{ needs.coverage-gate.result }}","census":"${{ needs.census.result }}","movement-final":"${{ needs.movement-final.result }}","ux-vlm-catalogue":"${{ needs.ux-vlm-catalogue.result }}","fuzz":"${{ needs.fuzz.result }}","match-clock-fuzz":"${{ needs.match-clock-fuzz.result }}","alloy":"${{ needs.alloy.result }}","sql-loops":"${{ needs.sql-loops.result }}","query-ceilings":"${{ needs.query-ceilings.result }}","query-ratchet":"${{ needs.query-ratchet.result }}","e2e-tier2":"${{ needs.e2e-tier2.result }}","ui-playtest-e2e":"${{ needs.ui-playtest-e2e.result }}"}
         run: |
-          set -euo pipefail
-          gh label create ci-tier2 \
-            --description "Sticky issue for failed CI tier-2 full suite; fix-tests agent" \
-            --color B60205 2>/dev/null || true
-
-          ux_block=""
-          if [ -f .gd-tools/ux_vlm_failures.json ]; then
-            ux_block="$(python - <<'PY'
-          import json
-          from pathlib import Path
-          path = Path(".gd-tools/ux_vlm_failures.json")
-          fails = json.loads(path.read_text(encoding="utf-8"))
-          if not fails:
-              print("")
-          else:
-              lines = ["", "**UX VLM failures** (live catalogue):", ""]
-              for fail in fails:
-                  sid = fail.get("screen_id", "?")
-                  scripts = fail.get("scripts") or []
-                  joined = ", ".join(scripts) if scripts else "(no scripts)"
-                  lines.append(f"- `{sid}` ← `{joined}`")
-              print("\n".join(lines))
-          PY
-          )"
-          fi
-
-          fuzz_block=""
-          if [ -f .gd-tools/fuzz-ci.json ] \
-            && [ "$(jq -r '.ok // false' .gd-tools/fuzz-ci.json 2>/dev/null)" = "false" ]; then
-            fuzz_seed=$(jq -r '.seed // "?"' .gd-tools/fuzz-ci.json)
-            fuzz_step=$(jq -r '.step // "?"' .gd-tools/fuzz-ci.json)
-            fuzz_predicate=$(jq -r '.predicate // "?"' .gd-tools/fuzz-ci.json)
-            fuzz_block=$(printf '\n**Tier B fuzz** (seed, predicate):\n`seed=%s step=%s predicate=%s`' \
-              "$fuzz_seed" "$fuzz_step" "$fuzz_predicate")
-          fi
-
-          alloy_block=""
-          if [ -f .gd-tools/alloy-ci.json ] \
-            && [ "$(jq -r '.ok // false' .gd-tools/alloy-ci.json 2>/dev/null)" = "false" ]; then
-            alloy_assert=$(jq -r '.assert // "?"' .gd-tools/alloy-ci.json)
-            alloy_block=$(printf '\n**Tier C Alloy** (failing assert):\n`%s`' "$alloy_assert")
-          fi
-
-          ui_playtest_block=""
-          if [ -f .gd-tools/ui-playtest-failures.json ]; then
-            ui_playtest_block="$(python - <<'PY'
-          import json
-          from pathlib import Path
-          path = Path(".gd-tools/ui-playtest-failures.json")
-          fails = json.loads(path.read_text(encoding="utf-8"))
-          if not fails:
-              print("")
-          else:
-              lines = ["", "**UI playtest robot failures** (`ui-playtest-e2e`):", ""]
-              for fail in fails[:20]:
-                  vp = fail.get("viewport", "?")
-                  seed = fail.get("seed", "?")
-                  sid = fail.get("screen_id", "?")
-                  rule = fail.get("rule", "?")
-                  loc = fail.get("locator", "?")
-                  lines.append(f"- `{vp}` (seed `{seed}`) `{sid}` `{rule}` `{loc}`")
-              lines.append("")
-              lines.append("Replay locally: `godot --headless --path . --script res://tools/e2e/ui_playtest.gd`")
-              print("\n".join(lines))
-          PY
-          )"
-          fi
-
-          open=$(gh issue list --label ci-tier2 --state open --limit 5 --json number \
-            --jq '.[].number')
-          body="$(cat <<EOF
-          Operational CI ticket, not a product report. Labels: \`ci-tier2\` + \`todo\`. Skip elucidation.
-
-          **Owner:** fix-tests-agent. Reproduce the failed jobs, restore the full gate, open a fix PR, then close this issue as completed after the fix lands.
-
-          Scheduled tier-2 gate failed on \`main\`.
-
-          **Run:** ${RUN_URL}
-          **Jobs:** tests-full shards 1-12 (full suite), coverage-gate (merged 90%), census, movement-final, ux-vlm-catalogue, fuzz (Tier B), match-clock-fuzz, added-time-fuzz, alloy (Tier C), sql-loops, query-ceilings, query-ratchet, toi-august-e2e, custom-clubs-e2e, custom-competitions-e2e, ui-playtest-e2e
-          ${ux_block}
-          ${fuzz_block}
-          ${alloy_block}
-          ${ui_playtest_block}
-
-          The **fix-tests** agent should clear suite/coverage failures; for UX
-          VLM failures, fix the mapped scripts or the live capture pose.
-          A Tier B failure names the seed and predicate; a Tier C failure names
-          the assert. Replay the fuzz with the printed command before closing.
-          EOF
-          )"
-          # Trim leading spaces from heredoc indent.
-          body=$(printf '%s\n' "$body" | sed 's/^          //')
-
-          if [ -n "$open" ]; then
-            issue=$(printf '%s\n' "$open" | head -n1)
-            gh issue comment "$issue" --body "$body"
-            gh issue edit "$issue" --add-label ci-tier2 --add-label todo
-            extras=$(printf '%s\n' "$open" | tail -n +2)
-            for dup in $extras; do
-              gh issue close "$dup" --reason "not planned" \
-                --comment "Duplicate sticky ci-tier2; tracking in #${issue}."
-            done
-            echo "Refreshed sticky issue #${issue}"
-          else
-            url=$(gh issue create \
-              --title "CI tier 2: gate failed on main" \
-              --label ci-tier2 \
-              --label todo \
-              --body "$body")
-            echo "Opened sticky issue: ${url}"
-          fi
+          python tools/ci/report_trunk_failure.py \
+            --tier tier2 \
+            --run-url "$RUN_URL" \
+            --sha "$SHA" \
+            --failed-jobs "$FAILED_JOBS" \
+            --artifacts-dir .gd-tools

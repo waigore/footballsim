@@ -1,6 +1,11 @@
 class_name LeagueTableSort
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"sort:column": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 const META_SORT := "table_sort"
 const META_DIR := "table_dir"

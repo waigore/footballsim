@@ -1,6 +1,12 @@
 class_name LeagueDelete
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"delete_no": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"delete_yes": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 const NAME_MAX := 28
 

@@ -16,12 +16,14 @@ const NAME_INSET := LeagueReportCompact.NAME_INSET
 const ALL_CHIP := LeagueReportFilters.ALL_CHIP
 const INTEREST_CHIP := LeagueReportFilters.INTEREST_CHIP
 
-static func caption_y(story_h: float = 0.0, shift: float = 0.0) -> float:
-	return ReportChrome.caption_y() + shift + MatchStoryBlock.caption_shift(story_h)
+static func caption_y(story_h: float = 0.0, shift: float = 0.0,
+		head_role: StringName = ReportChrome.HEAD_SIZE) -> float:
+	return ReportChrome.caption_y(head_role) + shift + MatchStoryBlock.caption_shift(story_h)
 
 
-static func events_top(story_h: float = 0.0, shift: float = 0.0) -> float:
-	return ReportChrome.events_top() + shift + MatchStoryBlock.caption_shift(story_h)
+static func events_top(story_h: float = 0.0, shift: float = 0.0,
+		head_role: StringName = ReportChrome.HEAD_SIZE) -> float:
+	return ReportChrome.events_top(head_role) + shift + MatchStoryBlock.caption_shift(story_h)
 
 
 static func _touch_top(vp: Vector2, touch: bool) -> float:
@@ -98,21 +100,26 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var numbered: Array = plan["numbered"]
 
 
+	var head_plan := ReportChrome.head_plan(view.get("fixture", {}), vp.x, UiTheme.bold())
+	var head_role := StringName(head_plan["role"])
+	var head_px := float(head_plan["px"])
 	var head_shift := 0.0
 	if touch:
-		var head_top: float = ReportChrome.head_y() \
-			- float(ReportChrome.HEAD_SIZE) * 1.1
+		var flag_box: Vector2 = EntityLabel.heading_flag_size(head_px)
+		var head_top: float = EntityLabel.heading_flag_y(ReportChrome.head_y(),
+			UiTheme.bold(), head_px, flag_box.y)
 		head_shift = maxf(0.0,
 			SearchBand.field_over_band(vp).end.y + 10.0 - head_top)
 	view["head_shift"] = head_shift
 	var story: Dictionary = view.get("match_story", {})
 	var story_h := MatchStoryBlock.content_height(vp, story)
 	view["story_height"] = story_h
-	var story_block := MatchStoryBlock.layout(vp, story, MatchStoryBlock.top_y(head_shift))
+	var story_block := MatchStoryBlock.layout(vp, story,
+		MatchStoryBlock.top_y(head_shift, head_role))
 	if not (story_block.get("item", {}) as Dictionary).is_empty():
 		items.append(story_block["item"])
 	var places := columns(vp)
-	var top := events_top(story_h, head_shift)
+	var top := events_top(story_h, head_shift, head_role)
 	if bool(view.get("summary_only", false)) and str(view.get("summary_note", "")) != "":
 		items.append(_summary_note_item(view, vp, top))
 	var cursors := {"home": top, "away": top}

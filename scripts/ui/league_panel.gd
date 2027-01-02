@@ -4,6 +4,7 @@ extends RefCounted
 
 const ITEMS := [
 	{"id": "nav:fixtures", "label": "TODAY'S FIXTURES", "icon": "fixtures", "pose": "hub"},
+	{"id": "nav:news", "label": "NEWS", "icon": "news", "pose": "news_hub"},
 	{"id": "nav:pulse", "label": "PULSE", "icon": "pulse", "pose": "pulse"},
 	{"id": "nav:table", "label": "TABLES", "icon": "table", "pose": "table"},
 	{"id": "nav:europe", "label": "EUROPE", "icon": "europe", "pose": "europe"},
@@ -61,6 +62,8 @@ var conmebol_on := false
 var afc_on := true
 
 var cups := false
+
+var news_unread := 0
 
 
 static func rows(has_cups: bool) -> Array:
@@ -140,10 +143,10 @@ func panel_rect(vp: Vector2) -> Rect2:
 
 
 func tab_rect(vp: Vector2) -> Rect2:
+	var door: Rect2 = LeagueExtra.nav_rect(vp, touch)
+	if door.size.x > 0.0:
+		return door
 	if touch:
-		var door: Rect2 = LeagueExtra.nav_rect(vp)
-		if door.size.x > 0.0:
-			return door
 		return Rect2(TAB_INSET, vp.y * 0.5 - TAP_DOOR * 0.5, TAP_DOOR, TAP_DOOR)
 	return Rect2(TAB_MARGIN, vp.y * 0.5 - TAB_H * 0.5, TAB_W, TAB_H)
 
@@ -155,6 +158,11 @@ func items() -> Array:
 		if not conmebol_on and str(item["id"]) == "nav:conmebol":
 			continue
 		if not afc_on and str(item["id"]) == "nav:afc":
+			continue
+		if str(item["id"]) == "nav:news" and news_unread > 0:
+			var copy: Dictionary = item.duplicate()
+			copy["badge"] = news_unread
+			out.append(copy)
 			continue
 		out.append(item)
 	return out

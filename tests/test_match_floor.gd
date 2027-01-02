@@ -18,7 +18,7 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeasonReport.create("Floor Evidence", "generated", "fixture_days", SEED, [COMP],
+	season = TestWorldCache.open("Floor Evidence", "generated", "fixture_days", SEED, [COMP],
 		true, ["England"])
 
 

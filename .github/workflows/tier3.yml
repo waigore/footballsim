@@ -1,0 +1,332 @@
+name: CI tier 3 (nightly)
+
+# Unconditional nightly deep verification on main (Alloy 22 models, census,
+# movement-final, full E2E matrix, live UX VLM catalogue, architecture
+# telemetry) plus automated shrink-only baseline ratchet PR.
+# Failures surface into the same shared `ci-tier2` + `todo` sticky issue.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 18 * * *"
+
+concurrency:
+  group: ci-tier3
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+  actions: read
+
+jobs:
+  alloy:
+    name: alloy (${{ matrix.domain }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        domain:
+          - market
+          - lineup
+          - season_geometry
+          - availability
+          - rollover
+          - substitutions
+          - fixtures
+          - match_report
+          - interest
+          - knockout
+          - match_phase
+          - match_clock
+          - handball
+          - fouls
+          - added_time
+          - stamina
+          - uefa_access
+          - conmebol_access
+          - afc_access
+          - season_advance
+          - development
+          - feeder_network
+    env:
+      ALLOY_VERSION: "6.2.0"
+      ALLOY_URL: https://github.com/AlloyTools/org.alloytools.alloy/releases/download/v6.2.0/org.alloytools.alloy.dist.jar
+      ALLOY_SHA256: 6b8c1cb5bc93bedfc7c61435c4e1ab6e688a242dc702a394628d9a9801edb78d
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Download and verify pinned Alloy jar
+        run: |
+          set -euo pipefail
+          mkdir -p .gd-tools
+          curl -fsSL -o "$RUNNER_TEMP/alloy.jar" "$ALLOY_URL"
+          echo "${ALLOY_SHA256}  ${RUNNER_TEMP}/alloy.jar" | sha256sum -c -
+
+      - name: Drift gate
+        run: python tools/constraints/check.py --domain ${{ matrix.domain }} --check --alloy tools/formal/${{ matrix.domain }}/model.als
+
+      - name: Prove model and broken variants
+        run: |
+          set -euo pipefail
+          python tools/formal/alloy_check.py --jar "$RUNNER_TEMP/alloy.jar" \
+            --model tools/formal/${{ matrix.domain }}/model.als \
+            --broken-from data/${{ matrix.domain }}_plants.json \
+            --fail-file .gd-tools/alloy-${{ matrix.domain }}-ci.json 2>&1 | tee .gd-tools/alloy-${{ matrix.domain }}.log
+
+      - name: Upload Alloy failure report
+        if: failure() && !cancelled()
+        uses: actions/upload-artifact@v7
+        with:
+          name: alloy-failure-${{ matrix.domain }}
+          path: |
+            .gd-tools/alloy-${{ matrix.domain }}.log
+            .gd-tools/alloy-${{ matrix.domain }}-ci.json
+          if-no-files-found: ignore
+
+  census:
+    name: census
+    uses: ./.github/workflows/census.yml
+    with:
+      n: 32
+      budget_ms: 150000
+
+  movement-final:
+    name: movement-final
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - run: godot --headless --path . --import --quit
+      - run: python tools/sim/match_movement_eval.py --final
+
+  e2e-plan:
+    name: e2e-plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Plan nightly E2E legs from the manifest
+        id: plan
+        run: |
+          set -euo pipefail
+          echo "matrix=$(python tools/ci/select_e2e.py --tier tier2 --all --format matrix)" >> "$GITHUB_OUTPUT"
+
+  e2e-nightly:
+    name: e2e (${{ matrix.name }})
+    needs: e2e-plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.e2e-plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - run: godot --headless --path . --import --quit
+      - name: Run E2E
+        timeout-minutes: ${{ matrix.budget_minutes }}
+        run: |
+          set -euo pipefail
+          mkdir -p .gd-tools
+          fail_file=".gd-tools/e2e-${{ matrix.name }}-failures.json"
+          if [ "${{ matrix.name }}" = "ui-playtest" ]; then
+            fail_file=".gd-tools/ui-playtest-failures.json"
+          fi
+          godot --headless --path . --script "res://${{ matrix.script }}" \
+            -- --fail-file="$fail_file"
+      - name: Upload E2E failure report
+        if: failure() && !cancelled()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-${{ matrix.name }}-failures
+          path: |
+            .gd-tools/e2e-${{ matrix.name }}-failures.json
+            .gd-tools/ui-playtest-failures.json
+          if-no-files-found: ignore
+
+  ux-vlm-catalogue:
+    name: ux-vlm-catalogue
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: pip install -r tools/ux_vlm/requirements.txt
+      - run: python tools/ux_vlm/test_catalogue.py
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb
+          godot --headless --path . --import --quit
+      - run: |
+          set -euo pipefail
+          mkdir -p shots/ux_vlm
+          xvfb-run -a --server-args="-screen 0 1920x1080x24" \
+            godot --path . --resolution 1600x900 \
+              --script res://tools/shots/run.gd \
+                -- --theme=ux_catalogue_shots --audit-geometry \
+                  --audit-baseline=tools/e2e/ui_robot/known_findings.json \
+                  --audit-json=.gd-tools/layout-audit.json
+      - env:
+          CHEAPER_INFERENCE_API_KEY: ${{ secrets.CHEAPER_INFERENCE_API_KEY }}
+          CHEAPER_INFERENCE_BASE_URL: ${{ vars.CHEAPER_INFERENCE_BASE_URL }}
+          CHEAPER_INFERENCE_MODEL: ${{ vars.CHEAPER_INFERENCE_MODEL }}
+        run: |
+          set -euo pipefail
+          mkdir -p .gd-tools
+          python tools/ux_vlm/check_screens.py \
+            --mode live \
+            --shots-dir shots/ux_vlm \
+            --fail-file .gd-tools/ux_vlm_failures.json
+      - if: failure() && !cancelled()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ux-vlm-failures
+          path: |
+            .gd-tools/ux_vlm_failures.json
+            .gd-tools/layout-audit.json
+            .gd-tools/layout-audit-crops/
+            shots/ux_vlm/
+          if-no-files-found: ignore
+
+  arch-telemetry:
+    name: arch-telemetry
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Report fan-out and test purity telemetry
+        run: |
+          echo "### Dependency fan-out (informational)" >> "$GITHUB_STEP_SUMMARY"
+          python tools/ci/dep_graph.py --fan-out --threshold 16 >> "$GITHUB_STEP_SUMMARY" || true
+          echo "### Test purity summary" >> "$GITHUB_STEP_SUMMARY"
+          python tools/lint/lint_test_purity.py >> "$GITHUB_STEP_SUMMARY" || true
+
+  sticky:
+    name: sticky ci-tier2 issue (tier 3)
+    needs: [alloy, census, movement-final, e2e-plan, e2e-nightly, ux-vlm-catalogue]
+    if: ${{ failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Download Alloy failure artifacts
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: "alloy-failure-*"
+          path: .gd-tools
+          merge-multiple: true
+      - name: Download UX failures
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: ux-vlm-failures
+          path: .gd-tools
+      - name: Download E2E failure reports
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: "e2e-*-failures"
+          path: .gd-tools
+          merge-multiple: true
+      - name: Open or refresh shared sticky ci-tier2 issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+          FAILED_JOBS: >-
+            {"alloy":"${{ needs.alloy.result }}","census":"${{ needs.census.result }}","movement-final":"${{ needs.movement-final.result }}","e2e-plan":"${{ needs.e2e-plan.result }}","e2e-nightly":"${{ needs.e2e-nightly.result }}","ux-vlm-catalogue":"${{ needs.ux-vlm-catalogue.result }}"}
+        run: |
+          python tools/ci/report_trunk_failure.py \
+            --tier tier3 \
+            --run-url "$RUN_URL" \
+            --sha "$SHA" \
+            --failed-jobs "$FAILED_JOBS" \
+            --artifacts-dir .gd-tools
+
+  auto-ratchet:
+    name: auto-ratchet baselines
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    continue-on-error: true
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Shrink baselines and open/update auto-merge PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python tools/ci/ratchet_baselines.py --json
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Baselines already tight — nothing to ratchet."
+            exit 0
+          fi
+          BRANCH="chore/ci-ratchet-baselines"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add -A
+          git commit -m "chore(ci): ratchet testing baselines"
+          git push --force-with-lease origin "$BRANCH"
+          EXISTING="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -z "$EXISTING" ]; then
+            gh pr create --base main --head "$BRANCH" \
+              --title "chore(ci): ratchet testing baselines" \
+              --body "Automated nightly shrink-only ratchet of allowlists and baselines."
+          fi
+          gh pr merge "$BRANCH" --squash --auto --delete-branch || true

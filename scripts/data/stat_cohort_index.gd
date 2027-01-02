@@ -7,6 +7,7 @@ const CONTINENT := StatMetrics.CONTINENT
 const WORLD := StatMetrics.WORLD
 const POSITION_LEAGUE := StatMetrics.POSITION_LEAGUE
 const SCOPES := [LEAGUE, COUNTRY, CONTINENT, WORLD]
+const PAGE_SIZE := 50
 
 static var _shared: StatCohortIndex = null
 
@@ -20,6 +21,8 @@ static func shared() -> StatCohortIndex:
 func invalidate() -> void:
 	_cache.clear()
 	_base.clear()
+	_rows.clear()
+	_filtered.clear()
 	_epoch = -1
 	_stamp = -1
 
@@ -230,22 +233,86 @@ func distribution(metric_id: String, scope: String, scope_id: String,
 func leaderboard(metric_id: String, scope: String, scope_id: String,
 		position: String = "", query: String = "", descending: bool = true) -> Array:
 	_sync()
+	var matched_rows: Array = _leaderboard_match(metric_id, scope, scope_id, position, query, descending).get("rows", [])
+	var rows: Array = []
+	for raw in matched_rows:
+		rows.append((raw as Dictionary).duplicate())
+	return rows
+
+
+func leaderboard_page(metric_id: String, scope: String, scope_id: String,
+		position: String = "", query: String = "", descending: bool = true,
+		page: int = 0, page_size: int = PAGE_SIZE, focus: Dictionary = {}) -> Dictionary:
+	_sync()
+	var empty := {"rows": [], "total": 0, "page": 0, "total_pages": 0, "focus_index": -1, "focus_page": 0}
+	var meta := StatMetrics.meta(metric_id)
+	if meta.is_empty() or _eff_scope(scope) == "":
+		return empty
+	var matched := _leaderboard_match(metric_id, scope, scope_id, position, query, descending)
+	var rows: Array = matched.get("rows", [])
+	var total := rows.size()
+	if total == 0:
+		return empty
+	var size := clampi(int(page_size), 1, PAGE_SIZE)
+	var pages := ceili(float(total) / float(size))
+	var target_kind := "team" if str(meta["kind"]) == StatMetrics.CLUB else "player"
+	var focus_index := -1
+	if str(focus.get("page", "")) == target_kind and str(focus.get("id", "")) != "":
+		focus_index = int((matched["index"] as Dictionary).get(str(focus.get("id", "")), -1))
+	var focus_page := 0
+	if focus_index >= 0:
+		focus_page = focus_index / size
+	var current := clampi(int(page), 0, pages - 1)
+	var slice: Array = []
+	for i in range(current * size, mini((current + 1) * size, total)):
+		slice.append((rows[i] as Dictionary).duplicate())
+	return {"rows": slice, "total": total, "page": current, "total_pages": pages, "focus_index": focus_index, "focus_page": focus_page}
+
+
+func _leaderboard_match(metric_id: String, scope: String, scope_id: String,
+		position: String, query: String, descending: bool) -> Dictionary:
+	_sync()
 	var meta := StatMetrics.meta(metric_id)
 	var dist := distribution(metric_id, scope, scope_id, position)
-	if meta.is_empty() or dist.is_empty():
-		return []
 	var eff := _eff_scope(scope)
-	if eff == "":
-		return []
+	if meta.is_empty() or dist.is_empty() or eff == "":
+		return {"rows": [], "index": {}}
+	var pos := str(position) if str(meta["kind"]) == StatMetrics.PLAYER else ""
+	var key := "%s|%s|%s|%s|%s" % [metric_id, eff, str(scope_id), pos, "1" if descending else "0"]
+	var cached: Variant = _filtered.get(key)
+	if cached is Dictionary and str((cached as Dictionary).get("q", "")) == EntitySearchText.fold(str(query)):
+		return cached as Dictionary
+	var rows := _sorted_rows(key, meta, dist, eff, scope_id, descending)
+	var q := EntitySearchText.fold(str(query))
+	var out_rows: Array = []
+	var index: Dictionary = {}
+	if q == "":
+		out_rows = rows
+	else:
+		for raw in rows:
+			var row: Dictionary = raw
+			var hay := EntitySearchText.fold("%s|%s|%s" % [str(row.get("name", "")), str(row.get("club_name", "")), str(row.get("abbr", ""))])
+			if hay.find(q) < 0:
+				continue
+			out_rows.append(row)
+	for i in range(out_rows.size()):
+		index[str((out_rows[i] as Dictionary).get("id", ""))] = i
+	var entry := {"q": q, "rows": out_rows, "index": index}
+	_filtered[key] = entry
+	return entry
+
+
+func _sorted_rows(key: String, meta: Dictionary, dist: Dictionary, eff: String,
+		scope_id: String, descending: bool) -> Array:
+	var cached: Variant = _rows.get(key)
+	if cached is Array:
+		return cached as Array
 	var values: Dictionary = dist["values"]
 	var sorted: Array = dist["sorted"]
 	var direction := str(meta["direction"])
 	var kind := str(meta["kind"])
 	var clubs := _clubs()
-	var players := {}
-	if kind == StatMetrics.PLAYER:
-		players = _players(eff, "" if eff == WORLD else str(scope_id))
-	var q := EntitySearchText.fold(str(query))
+	var players: Dictionary = _players(eff, "" if eff == WORLD else str(scope_id)) if kind == StatMetrics.PLAYER else {}
 	var rows: Array = []
 	for raw_id in values.keys():
 		var id := str(raw_id)
@@ -272,13 +339,10 @@ func leaderboard(metric_id: String, scope: String, scope_id: String,
 			row["club_name"] = str(club.get("name", ""))
 			row["country"] = str(club.get("country", ""))
 			row["position_group"] = str(MarketValuation.FAMILY.get(pos, pos))
-		if q != "":
-			var hay := EntitySearchText.fold("%s|%s|%s" % [str(row["name"]),
-				str(row["club_name"]), str(row["abbr"])])
-			if hay.find(q) < 0:
-				continue
 		rows.append(row)
-	return _sort_rows(rows, direction, descending)
+	_sort_rows(rows, direction, descending)
+	_rows[key] = rows
+	return rows
 
 
 func _eff_scope(scope: String) -> String:

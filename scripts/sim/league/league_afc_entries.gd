@@ -31,11 +31,13 @@ static func plan(save: LeagueSave, overrides: Dictionary = {}) -> Dictionary:
 	var lists := {}
 	var reserves := {}
 	var taken := {}
+	var world := save != null and save.is_world()
 	for iso in associations():
 		var code := str(iso)
 		var table: Array = tables.get(code, []) if tables.has(code) else archived(save, code)
 		if table.is_empty():
-			lists[code] = _authored(code, taken)
+			var shipped := world and NATIONS.has(code) and _archive_exists(save, code)
+			lists[code] = [] if shipped else _authored(code, taken)
 			reserves[code] = []
 			continue
 		var winner := str(cups.get(code, "")) if cups.has(code) else cup_winner(save, code)
@@ -92,6 +94,17 @@ static func archived(save: LeagueSave, iso: String) -> Array:
 	for row in SeasonArchive.table(int(latest["n"]), league):
 		out.append(str((row as Dictionary).get("club_id", "")))
 	return out
+
+
+static func _archive_exists(save: LeagueSave, iso: String) -> bool:
+	if save == null or not NATIONS.has(iso):
+		return false
+	var league := str((NATIONS[iso] as Dictionary)["league"])
+	if not save.actives.has(league):
+		return false
+	var row := PLDatabase.row(
+		"SELECT 1 AS n FROM season_archive WHERE competition_id = ? LIMIT 1;", [league])
+	return not row.is_empty()
 
 
 static func cup_winner(save: LeagueSave, iso: String) -> String:

@@ -18,12 +18,12 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var solo := LeagueSeasonReport.create("_aus_solo_base", "generated", "fixture_days", 2602,
+	var solo := TestWorldCache.open("_aus_solo_base", "generated", "fixture_days", 2602,
 		["ALM"], false, [], false)
 	assert_not_null(solo, "the A-League pristine was not created")
 	TestSeasonMint.snapshot(solo, save_path, SOLO_SNAP)
 	solo.close()
-	var mixed := LeagueSeasonReport.create("_aus_mixed_base", "generated", "fixture_days", 2603,
+	var mixed := TestWorldCache.open("_aus_mixed_base", "generated", "fixture_days", 2603,
 		["PL", "ALM"], false, [], false)
 	assert_not_null(mixed, "the Europe and Australia pristine was not created")
 	TestSeasonMint.snapshot(mixed, save_path, MIXED_SNAP)

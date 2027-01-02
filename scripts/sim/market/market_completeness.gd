@@ -58,6 +58,8 @@ static func ensure_club(club_id: String, day: String) -> int:
 static func _promote_ready(club_id: String, day: String, want_players: int,
 		want_keepers: int) -> int:
 	var promoted := 0
+	MarketClauses.arm_marker(LeagueSave.current)
+	var low := MarketClauses.top_rowid()
 	for row in PLDatabase.rows(
 			"SELECT id, pos FROM player WHERE club_id = ? AND roster = 'academy' "
 			+ "ORDER BY ovr DESC, id;", [club_id]):
@@ -69,13 +71,14 @@ static func _promote_ready(club_id: String, day: String, want_players: int,
 			continue
 		if not keeper and want_players <= 0:
 			continue
-		if not bool(AcademyPromotion.promote(player_id, day, "ai").get("ok", false)):
+		if not bool(AcademyPromotion.promote(player_id, day, "ai", true, false).get("ok", false)):
 			continue
 		promoted += 1
 		if keeper:
 			want_keepers -= 1
 		else:
 			want_players -= 1
+	MarketConstraints.after_creation(low, MarketClauses.top_rowid())
 	return promoted
 
 
@@ -105,8 +108,8 @@ static func _sign(club_id: String, player: Dictionary, day: String) -> bool:
 	var player_id := str(player.get("id", ""))
 	if player_id == "":
 		return false
-	var worth := MarketValuation.value(player, {}, day)
-	var wage := MarketValuation.weekly_wage(worth, 0)
+	var base := MarketValuation.base_value(player, {}, day)
+	var wage := MarketValuation.weekly_wage(base, 0)
 	var terms := {
 		"fee": 0, "wage": wage, "years": 1,
 		"agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0,

@@ -16,7 +16,7 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeasonReport.create("Storyline Constraints", "generated", "fixture_days", SEED)
+	season = TestWorldCache.open("Storyline Constraints", "generated", "fixture_days", SEED)
 	assert_not_null(season, "the storyline constraints season was not created")
 	var guard := 0
 	while season.record.fixtures.played() < 20 and guard < 80:
@@ -255,6 +255,8 @@ func test_an_unknown_scope_fails_closed() -> void:
 
 
 func test_the_oracle_checks_tier_claims_against_real_club_rows() -> void:
+	PLDatabase.execute("UPDATE player SET ovr = 80 WHERE club_id IN "
+		+ "('ALB-ALBR11', 'ENG-ARS1', 'ENG-BUX1');")
 	assert_true(StorylineChecks._claim_breaches("KNOCKOUT", {}).is_empty(),
 		"a non-upset tag asked for a tier claim")
 	var stub := {"home_club_id": "ALB-ALBR11", "away_club_id": "ENG-ARS1",
@@ -275,3 +277,491 @@ func test_the_oracle_checks_tier_claims_against_real_club_rows() -> void:
 		"home_goals": 1, "away_goals": 0}
 	assert_false(StorylineChecks._real_gap(missing, "UPSET"),
 		"the oracle trusted a missing club row")
+
+
+func test_the_oracle_checks_strength_and_reputation_gap_facts() -> void:
+	PLDatabase.execute("UPDATE player SET ovr = 80 WHERE club_id IN "
+		+ "('ALB-ALBR11', 'ENG-ARS1', 'ENG-BUX1');")
+	PLDatabase.execute("UPDATE player SET ovr = 60 WHERE club_id = 'ALB-ALBR11';")
+	var stub := {"home_club_id": "ALB-ALBR11", "away_club_id": "ENG-ARS1",
+		"home_name": "Home", "away_name": "Away", "home_goals": 1, "away_goals": 0}
+	var strength_claim := {"underdog_id": "ALB-ALBR11", "underdog_name": "Home",
+		"underdog_side": "home", "giant_id": "ENG-ARS1", "giant_name": "Away",
+		"reason": "strength_gap", "gap_basis": "ovr", "gap": 20.0}
+	assert_true(StorylineChecks._claim_breaches("GIANT-KILLING", stub,
+		strength_claim).is_empty(), "the oracle rejected truthful strength-gap facts")
+	var tier_claim := strength_claim.duplicate(true)
+	tier_claim["reason"] = "tier_gap"
+	tier_claim["gap_basis"] = "tier"
+	tier_claim["underdog_tier"] = 2
+	tier_claim["giant_tier"] = 1
+	assert_false(StorylineChecks._claim_breaches("GIANT-KILLING", stub,
+		tier_claim).is_empty(), "the oracle accepted a fabricated tier gap")
+	var wrong_gap := strength_claim.duplicate(true)
+	wrong_gap["gap"] = 19.5
+	assert_false(StorylineChecks._claim_breaches("GIANT-KILLING", stub,
+		wrong_gap).is_empty(), "the oracle accepted a wrong strength gap")
+	var wrong_name := strength_claim.duplicate(true)
+	wrong_name["underdog_name"] = "Someone Else"
+	assert_false(StorylineChecks._claim_breaches("GIANT-KILLING", stub,
+		wrong_name).is_empty(), "the oracle accepted a false underdog name")
+	var wrong_side := strength_claim.duplicate(true)
+	wrong_side["underdog_side"] = "away"
+	assert_false(StorylineChecks._claim_breaches("GIANT-KILLING", stub,
+		wrong_side).is_empty(), "the oracle accepted a false underdog side")
+
+	var upset := {"home_club_id": "ENG-ARS1", "away_club_id": "ENG-BUX1",
+		"home_name": "Home", "away_name": "Away", "home_goals": 0, "away_goals": 1}
+	var upset_facts := {"winner_id": "ENG-BUX1", "winner_name": "Away",
+		"loser_id": "ENG-ARS1", "loser_name": "Home",
+		"underdog_id": "ENG-BUX1", "underdog_name": "Away", "underdog_side": "away",
+		"giant_id": "ENG-ARS1", "giant_name": "Home", "reason": "tier_gap",
+		"gap": 5, "gap_basis": "tier", "underdog_tier": 6, "giant_tier": 1,
+		"home_tier": 1, "away_tier": 6}
+	assert_true(StorylineChecks._claim_breaches("UPSET", upset, upset_facts).is_empty(),
+		"the oracle rejected truthful tier-gap upset facts")
+	var giant_win := {"home_club_id": "ENG-ARS1", "away_club_id": "ENG-BUX1",
+		"home_name": "Home", "away_name": "Away", "home_goals": 1, "away_goals": 0}
+	assert_false(StorylineChecks._real_gap(giant_win, "UPSET"),
+		"the oracle called a higher-division winner an upset")
+	var strength_upset := {"home_club_id": "ENG-ARS1", "away_club_id": "ALB-ALBR11",
+		"home_name": "Home", "away_name": "Away", "home_goals": 0, "away_goals": 1}
+	assert_true(StorylineChecks._real_gap(strength_upset, "UPSET"),
+		"the oracle missed a real squad-strength upset")
+	PLDatabase.execute("DELETE FROM player WHERE club_id = 'ALB-ALBR11';")
+	PLDatabase.execute("INSERT OR IGNORE INTO club_finance (club_id, reputation) "
+		+ "VALUES ('ENG-ARS1', 80);")
+	PLDatabase.execute("INSERT OR IGNORE INTO club_finance (club_id, reputation) "
+		+ "VALUES ('ALB-ALBR11', 40);")
+	PLDatabase.execute("UPDATE club_finance SET reputation = 80 WHERE club_id = 'ENG-ARS1';")
+	PLDatabase.execute("UPDATE club_finance SET reputation = 40 WHERE club_id = 'ALB-ALBR11';")
+	assert_true(StorylineChecks._real_gap(stub, "GIANT-KILLING"),
+		"the oracle missed the reputation fallback giant-killing")
+	assert_true(StorylineChecks._real_gap(strength_upset, "UPSET"),
+		"the oracle missed the reputation fallback upset")
+	var rep_facts := {"winner_id": "ALB-ALBR11", "winner_name": "Away",
+		"loser_id": "ENG-ARS1", "loser_name": "Home",
+		"underdog_id": "ALB-ALBR11", "underdog_name": "Away", "underdog_side": "away",
+		"giant_id": "ENG-ARS1", "giant_name": "Home", "reason": "strength_gap",
+		"gap": 40, "gap_basis": "reputation"}
+	assert_true(StorylineChecks._claim_breaches("UPSET", strength_upset, rep_facts).is_empty(),
+		"the oracle rejected truthful reputation upset facts")
+
+func _mismatch_ctx() -> Dictionary:
+	return {"clubs": {
+		"T1": {"tier": 1, "strength": 80.0},
+		"T6": {"tier": 6, "strength": 70.0},
+		"A": {"tier": 2, "strength": 70.0},
+		"B": {"tier": 2, "strength": 85.0},
+		"C": {"tier": 2, "strength": 75.0},
+		"R1": {"tier": 0, "strength": 0.0},
+		"R2": {"tier": 0, "strength": 0.0},
+		"R3": {"tier": 0, "strength": 0.0}}, "reps": {
+		"R1": 80, "R2": 30, "R3": 70}}
+
+
+func test_mismatch_pre_facts_cover_tier_strength_and_reputation() -> void:
+	var ctx := _mismatch_ctx()
+	var tier_fx := {"id": "m1", "home_club_id": "T6", "away_club_id": "T1",
+		"home_name": "Alpha", "away_name": "Beta"}
+	var tier := MatchStorylinesMismatch.pre(tier_fx, ctx)
+	assert_eq(str(tier.get("reason", "")), "tier_gap", "the tier upset was missed")
+	assert_eq(str(tier.get("underdog_id", "")), "T6", "the underdog club drifted")
+	assert_eq(str(tier.get("giant_id", "")), "T1", "the giant club drifted")
+	assert_eq(str(tier.get("underdog_side", "")), "home", "the underdog side drifted")
+	assert_eq(str(tier.get("underdog_name", "")), "Alpha", "the underdog name drifted")
+	assert_eq(str(tier.get("giant_name", "")), "Beta", "the giant name drifted")
+	assert_eq(int(tier.get("gap", 0)), 5, "the tier gap drifted")
+	assert_eq(int(tier.get("underdog_tier", 0)), 6, "the underdog tier drifted")
+	assert_eq(int(tier.get("giant_tier", 0)), 1, "the giant tier drifted")
+	var away_fx := {"id": "m2", "home_club_id": "T1", "away_club_id": "T6"}
+	var away := MatchStorylinesMismatch.pre(away_fx, ctx)
+	assert_eq(str(away.get("underdog_id", "")), "T6", "the away underdog drifted")
+	assert_eq(str(away.get("underdog_side", "")), "away", "the away side drifted")
+	assert_eq(str(away.get("underdog_name", "")), "T6",
+		"the name fallback lost the club id")
+	var strength := MatchStorylinesMismatch.pre(
+		{"id": "m3", "home_club_id": "A", "away_club_id": "B"}, ctx)
+	assert_eq(str(strength.get("reason", "")), "strength_gap", "an ovr gap was missed")
+	assert_eq(str(strength.get("underdog_id", "")), "A", "the weaker side drifted")
+	assert_eq(str(strength.get("gap_basis", "")), "ovr", "the ovr basis drifted")
+	assert_almost_eq(float(strength.get("gap", 0.0)), 15.0, 0.001, "the ovr gap drifted")
+	assert_true(MatchStorylinesMismatch.pre(
+		{"id": "m4", "home_club_id": "A", "away_club_id": "C"}, ctx).is_empty(),
+		"a narrow ovr gap produced upset facts")
+	var rep_fx := {"id": "m5", "home_club_id": "R1", "away_club_id": "R2",
+		"home_name": "Rich", "away_name": "Poor"}
+	var rep := MatchStorylinesMismatch.pre(rep_fx, ctx)
+	assert_eq(str(rep.get("gap_basis", "")), "reputation", "a reputation gap was missed")
+	assert_eq(str(rep.get("underdog_id", "")), "R2", "the low-reputation host drifted")
+	assert_almost_eq(float(rep.get("gap", 0.0)), 50.0, 0.001, "the reputation gap drifted")
+	assert_true(MatchStorylinesMismatch.pre(
+		{"id": "m6", "home_club_id": "R1", "away_club_id": "R3"}, ctx).is_empty(),
+		"a small reputation gap produced upset facts")
+	assert_true(MatchStorylinesMismatch.pre(
+		{"id": "m7", "home_club_id": "X1", "away_club_id": "X2"}, ctx).is_empty(),
+		"unknown clubs produced upset facts")
+
+
+func test_mismatch_post_facts_cover_tier_strength_and_reputation() -> void:
+	var ctx := _mismatch_ctx()
+	assert_true(MatchStorylinesMismatch.post(
+		{"home_club_id": "A", "away_club_id": "B", "home_goals": 1, "away_goals": 1},
+		ctx, {}).is_empty(), "a draw produced upset facts")
+	var tier_fx := {"id": "p1", "home_club_id": "T6", "away_club_id": "T1",
+		"home_name": "Alpha", "away_name": "Beta", "home_goals": 2, "away_goals": 0}
+	var tier := MatchStorylinesMismatch.post(tier_fx, ctx, {"tag": "UPSET"})
+	assert_eq(str(tier.get("reason", "")), "tier_gap", "the tier upset was missed")
+	assert_eq(str(tier.get("underdog_id", "")), "T6", "the winning underdog drifted")
+	assert_eq(str(tier.get("underdog_side", "")), "home", "the winner side drifted")
+	assert_eq(int(tier.get("underdog_tier", 0)), 6, "the underdog tier was not attached")
+	assert_eq(int(tier.get("home_tier", 0)), 6, "the home tier drifted")
+	assert_eq(int(tier.get("away_tier", 0)), 1, "the away tier drifted")
+	assert_eq(str(tier.get("tag", "")), "UPSET", "the base facts were not kept")
+	assert_true(MatchStorylinesMismatch.post(
+		{"id": "p2", "home_club_id": "T1", "away_club_id": "T6",
+		"home_goals": 1, "away_goals": 0}, ctx, {}).is_empty(),
+		"a higher-tier winner produced upset facts")
+	var strength := MatchStorylinesMismatch.post(
+		{"id": "p3", "home_club_id": "A", "away_club_id": "B",
+		"home_goals": 1, "away_goals": 0}, ctx, {})
+	assert_eq(str(strength.get("reason", "")), "strength_gap", "the ovr upset was missed")
+	assert_eq(str(strength.get("gap_basis", "")), "ovr", "the ovr basis drifted")
+	assert_almost_eq(float(strength.get("gap", 0.0)), 15.0, 0.001, "the ovr gap drifted")
+	assert_eq(str(strength.get("underdog_name", "")), "A",
+		"the post name fallback lost the club id")
+	assert_true(MatchStorylinesMismatch.post(
+		{"id": "p4", "home_club_id": "A", "away_club_id": "C",
+		"home_goals": 1, "away_goals": 0}, ctx, {}).is_empty(),
+		"a narrow ovr win produced upset facts")
+	var rep := MatchStorylinesMismatch.post(
+		{"id": "p5", "home_club_id": "R2", "away_club_id": "R1",
+		"home_goals": 2, "away_goals": 0}, ctx, {})
+	assert_eq(str(rep.get("gap_basis", "")), "reputation", "a reputation upset was missed")
+	assert_eq(str(rep.get("underdog_id", "")), "R2", "the reputation underdog drifted")
+	assert_almost_eq(float(rep.get("gap", 0.0)), 50.0, 0.001, "the reputation gap drifted")
+	assert_true(MatchStorylinesMismatch.post(
+		{"id": "p6", "home_club_id": "R1", "away_club_id": "R3",
+		"home_goals": 1, "away_goals": 0}, ctx, {}).is_empty(),
+		"a small reputation win produced upset facts")
+
+
+func test_headline_rank_orders_scores_ranks_and_fixture_ids() -> void:
+	var high := {"headline_score": 9.0, "rank": 3, "fixture": {"id": "z"}}
+	var low := {"headline_score": 4.0, "rank": 1, "fixture": {"id": "a"}}
+	assert_true(MatchStorylinesRank.compare_entries(high, low), "the higher score should win")
+	assert_false(MatchStorylinesRank.compare_entries(low, high), "the lower score should lose")
+	assert_true(MatchStorylinesRank.compare_entries(
+		{"headline_score": 9.0, "rank": 1, "fixture": {"id": "z"}}, high),
+		"the lower rank should break a score tie")
+	assert_true(MatchStorylinesRank.compare_entries(
+		{"headline_score": 9.0, "rank": 3, "fixture": {"id": "a"}}, high),
+		"the fixture id should break a full tie")
+	assert_true(MatchStorylinesRank.compare_entries({"weight": 7.0}, {"weight": 2.0}),
+		"weight should stand in for headline score")
+
+
+func test_storyline_rank_bases_bonuses_and_prestige() -> void:
+	assert_eq(MatchStorylinesRank.tag_base("", "pre", {}), 0.0, "an unknown pre tag scored")
+	assert_eq(MatchStorylinesRank.tag_base("", "post", {}), 0.0, "an unknown post tag scored")
+	assert_eq(MatchStorylinesRank.tag_base("DERBY", "other", {}), 0.0, "a stray phase scored")
+	assert_eq(MatchStorylinesRank.tag_base("DERBY", "pre", {}), 70.0, "the pre derby base drifted")
+	assert_eq(MatchStorylinesRank.tag_base("DERBY", "post", {}), 62.0, "the post derby base drifted")
+	assert_almost_eq(MatchStorylinesRank.tag_base("TITLE RACE", "pre", {"gap": 2}),
+		75.0, 0.001, "the title-race base drifted")
+	assert_almost_eq(MatchStorylinesRank.tag_base("TITLE RACE", "pre", {"gap": 9}),
+		73.5, 0.001, "the title-race gap cap drifted")
+	assert_almost_eq(MatchStorylinesRank.tag_base("TOP-4 CLASH", "pre",
+		{"home_pos": 2, "away_pos": 6}), 63.0, 0.001, "the top-four base drifted")
+	assert_almost_eq(MatchStorylinesRank.tag_base("GIANT-KILLING", "pre",
+		{"gap_basis": "tier", "gap": 3}), 78.0, 0.001, "the giant-killing bonus drifted")
+	assert_almost_eq(MatchStorylinesRank.tag_base("STREAK", "pre", {"run": 9}),
+		54.0, 0.001, "the pre streak bonus drifted")
+	assert_almost_eq(MatchStorylinesRank.tag_base("HOT SEAT", "pre", {"pressure": 1.5}),
+		54.0, 0.001, "the hot-seat bonus drifted")
+	assert_eq(MatchStorylinesRank.tag_base("SHOOTOUT", "post", {}), 100.0,
+		"the shootout base drifted")
+	assert_almost_eq(MatchStorylinesRank.tag_base("UPSET", "post",
+		{"gap_basis": "tier", "gap": 3}), 90.0, 0.001, "the upset bonus drifted")
+	assert_almost_eq(MatchStorylinesRank.tag_base("LATE WINNER", "post", {"minute": 95}),
+		80.0, 0.001, "the late-winner bonus drifted")
+	assert_almost_eq(MatchStorylinesRank.tag_base("HAT-TRICK", "post", {"goals": 5}),
+		70.0, 0.001, "the hat-trick bonus drifted")
+	assert_almost_eq(MatchStorylinesRank.tag_base("STREAK", "post", {"run": 10}),
+		54.0, 0.001, "the post streak bonus drifted")
+	assert_almost_eq(MatchStorylinesRank.tag_base("STREAK SNAPPED", "post", {"run": 8}),
+		59.2, 0.001, "the snapped streak bonus drifted")
+	assert_almost_eq(MatchStorylinesRank.gap_bonus({"gap_basis": "tier", "gap": 3}),
+		6.0, 0.001, "the tier gap bonus drifted")
+	assert_almost_eq(MatchStorylinesRank.gap_bonus({"gap_basis": "ovr", "gap": 19}),
+		4.0, 0.001, "the ovr gap bonus drifted")
+	assert_almost_eq(MatchStorylinesRank.gap_bonus({"gap_basis": "reputation", "gap": 45}),
+		4.0, 0.001, "the reputation gap bonus drifted")
+	assert_eq(MatchStorylinesRank.gap_bonus({"gap_basis": "none"}), 0.0,
+		"an unknown gap basis scored")
+
+
+func test_storyline_rank_stage_stature_prestige_and_score() -> void:
+	assert_eq(MatchStorylinesRank.competition_prestige("", {}), 0.0,
+		"an empty competition scored prestige")
+	assert_eq(MatchStorylinesRank.competition_prestige("X",
+		{"rules_by": {"X": {"prestige": 7.5}}}), 7.5, "the prestige override drifted")
+	var continental := {"rules_by": {
+		"UCL": {"kind": "continental"}, "UEL": {"kind": "continental"},
+		"UECL": {"kind": "continental"}, "ZED": {"kind": "continental"},
+		"C1": {}}}
+	assert_eq(MatchStorylinesRank.competition_prestige("UCL", continental), 30.0,
+		"the UCL prestige drifted")
+	assert_eq(MatchStorylinesRank.competition_prestige("UEL", continental), 22.0,
+		"the UEL prestige drifted")
+	assert_eq(MatchStorylinesRank.competition_prestige("UECL", continental), 14.0,
+		"the UECL prestige drifted")
+	assert_eq(MatchStorylinesRank.competition_prestige("ZED", continental), 18.0,
+		"the continental fallback prestige drifted")
+	assert_eq(MatchStorylinesRank.competition_prestige("C1", continental), 22.0,
+		"the shared rules fallback prestige drifted")
+	assert_eq(MatchStorylinesRank.competition_prestige("SC",
+		{"rules_by": {"SC": {"kind": "supercup"}}}), 20.0, "the supercup prestige drifted")
+	assert_eq(MatchStorylinesRank.competition_prestige("CUP",
+		{"rules_by": {"CUP": {"kind": "cup"}}}), 18.0, "the cup prestige drifted")
+	assert_eq(MatchStorylinesRank.competition_prestige("EFLC",
+		{"rules_by": {"EFLC": {"kind": "cup"}}}), 14.0,
+		"the secondary cup prestige drifted")
+	assert_eq(MatchStorylinesRank.competition_prestige("CUP2",
+		{"rules_by": {"CUP2": {"kind": "cup", "cup_tier": "secondary"}}}), 14.0,
+		"the cup tier prestige drifted")
+	assert_eq(MatchStorylinesRank.stage_bonus("F"), 20.0, "the final stage bonus drifted")
+	assert_eq(MatchStorylinesRank.stage_bonus("F3"), 2.0, "the F3 stage bonus drifted")
+	assert_eq(MatchStorylinesRank.stage_bonus("POCH"), 2.0, "the play-off bonus drifted")
+	assert_eq(MatchStorylinesRank.stage_bonus("Q3CH"), 1.0, "the Q3 stage bonus drifted")
+	assert_eq(MatchStorylinesRank.stage_bonus("Q2CH"), 0.5, "the Q2 stage bonus drifted")
+	assert_eq(MatchStorylinesRank.stage_bonus("F2"), 0.5, "the F2 stage bonus drifted")
+	assert_eq(MatchStorylinesRank.stage_bonus("XX"), 0.0, "an unknown stage scored")
+	assert_eq(MatchStorylinesRank.club_stature_bonus({}, {}), 0.0,
+		"an empty fixture gained a stature bonus")
+	assert_almost_eq(MatchStorylinesRank.club_stature_bonus(
+		{"home_club_id": "A", "away_club_id": "B"},
+		{"clubs": {"A": {"strength": 60.0}, "B": {"strength": 80.0}}}),
+		12.0 * 15.0 / 35.0, 0.001, "the strength stature bonus drifted")
+	assert_almost_eq(MatchStorylinesRank.club_stature_bonus(
+		{"home_club_id": "A", "away_club_id": "B"},
+		{"clubs": {}, "reps": {"A": 60, "B": 80}}),
+		12.0 * 70.0 / 100.0, 0.001, "the reputation stature bonus drifted")
+	assert_almost_eq(MatchStorylinesRank.club_stature_bonus(
+		{"competition_id": "UCL", "home_club_id": "A", "away_club_id": "B"},
+		{"clubs": {"A": {"strength": 60.0}, "B": {"strength": 80.0}},
+			"uefa": {"A": 20.0, "B": 50.0}}),
+		12.0 * 15.0 / 35.0 + 4.0, 0.001, "the UEFA stature lift drifted")
+	assert_almost_eq(MatchStorylinesRank.club_stature_bonus(
+		{"competition_id": "LIB", "home_club_id": "A", "away_club_id": "B"},
+		{"clubs": {"A": {"strength": 60.0}, "B": {"strength": 80.0}},
+			"conmebol": {"A": 40.0, "B": 60.0}}),
+		12.0 * 15.0 / 35.0 + 2.0, 0.001, "the CONMEBOL stature lift drifted")
+	assert_almost_eq(MatchStorylinesRank.club_stature_bonus(
+		{"competition_id": "ACLE", "home_club_id": "A", "away_club_id": "B"},
+		{"clubs": {"A": {"strength": 60.0}, "B": {"strength": 80.0}},
+			"afc": {"A": 20.0, "B": 40.0}}),
+		12.0 * 15.0 / 35.0 + 1.2, 0.001, "the AFC stature lift drifted")
+	assert_almost_eq(MatchStorylinesRank.score(
+		{"competition_id": "", "stage": "R16", "home_club_id": "A", "away_club_id": "B"},
+		{"tag": "DERBY"}, {"clubs": {}}, "pre"), 77.0, 0.001,
+		"the combined headline score drifted")
+
+
+func test_story_copy_renders_giant_killing_streak_and_shootout_hooks() -> void:
+	var tier_entry := {"tag": "GIANT-KILLING", "home_name": "Home", "away_name": "Away",
+		"facts": {"underdog_name": "Dog", "giant_name": "Giant", "reason": "tier_gap",
+			"underdog_tier": 6, "giant_tier": 1}}
+	assert_eq(MatchStoryCopy.hook(tier_entry), "Tier-6 underdogs Dog take on tier-1 Giant",
+		"the tier giant-killing hook drifted")
+	var strength_entry := tier_entry.duplicate(true)
+	(strength_entry["facts"] as Dictionary)["reason"] = "strength_gap"
+	assert_eq(MatchStoryCopy.hook(strength_entry), "Underdog Dog take on Giant",
+		"the strength giant-killing hook drifted")
+	var fallback_entry := {"tag": "GIANT-KILLING", "facts": {"home_tier": 4, "away_tier": 1}}
+	assert_eq(MatchStoryCopy.hook(fallback_entry),
+		"Tier-4 hosts take on tier-1 opposition", "the fallback giant-killing hook drifted")
+	var streak_entry := {"tag": "STREAK", "home_name": "Home",
+		"facts": {"run_club_name": "Club", "run": 6, "streak_kind": "winning"}}
+	assert_eq(MatchStoryCopy.hook(streak_entry), "Club on a 6-match winning run",
+		"the typed streak hook drifted")
+	assert_eq(MatchStoryCopy.hook({"tag": "STREAK", "home_name": "Home", "facts": {"run": 5}}),
+		"Home on a 5-match unbeaten run", "the unbeaten streak hook drifted")
+	assert_eq(MatchStoryCopy.hook({"tag": "SHOOTOUT", "facts": {
+		"pens_home": 4, "pens_away": 3, "score_text": "2–2"}}),
+		"Penalties settle it 4–3 after 2–2", "the shootout hook drifted")
+	assert_eq(MatchStoryCopy.hook({"tag": "SHOOTOUT", "facts": {"score_text": "2–2"}}),
+		"Penalties settle it after 2–2", "the shootout fallback hook drifted")
+
+
+func test_oracle_bounds_catch_order_repeats_and_missing_entries() -> void:
+	var first := {"fixture": {"id": "fx1"}, "headline_score": 5.0, "rank": 1}
+	var second := {"fixture": {"id": "fx2"}, "headline_score": 4.0, "rank": 2}
+	assert_false(StorylineChecks._bounds([first], [], "day", {}).is_empty(),
+		"a non-qualifying headline passed")
+	assert_false(StorylineChecks._bounds([], ["fx1"], "day", {}).is_empty(),
+		"an empty headline list passed with qualifying fixtures")
+	assert_false(StorylineChecks._bounds([first, first], ["fx1"], "day", {}).is_empty(),
+		"a repeated headline passed")
+	assert_false(StorylineChecks._bounds([second, first], ["fx1", "fx2"], "day",
+		{"fx1": first, "fx2": second}).is_empty(), "an unordered headline list passed")
+	assert_false(StorylineChecks._bounds([first], ["fx1", "fx2"], "day",
+		{"fx1": first}).is_empty(), "a qualifying fixture with no scored entry passed")
+	var ordered := StorylineChecks._bounds([first, second], ["fx1", "fx2"], "day",
+		{"fx1": first, "fx2": second})
+	assert_true(ordered.is_empty(), "a valid headline list failed: %s" % str(ordered))
+
+
+func test_oracle_specific_checks_cover_post_tags_and_upset_claims() -> void:
+	assert_false(StorylineChecks._specific("UPSET", "UPSET", {}, {}, {}).is_empty(),
+		"an upset claim without clubs passed")
+	var fx := {"id": "spec", "home_club_id": "ENG-BUX1", "away_club_id": "ENG-ARS1",
+		"home_goals": 1, "away_goals": 0}
+	for tag in ["LATE WINNER", "10-MAN WIN", "HAT-TRICK", "COMEBACK"]:
+		assert_false(StorylineChecks._specific(tag, tag, fx, {}, {}).is_empty(),
+			"%s specific claim passed" % tag)
+	var derby := StorylineChecks._specific("DERBY", "DERBY",
+		{"id": "d", "home_club_id": "ENG-ARS1", "away_club_id": "ENG-BUX1"}, {"e": {}}, {})
+	assert_true(derby.size() >= 2, "the derby specific checks lost a breach")
+
+
+func test_stature_load_uses_continental_coefficients_and_rankings() -> void:
+	PLDatabase.execute("UPDATE player SET ovr = 80 WHERE club_id = 'ENG-ARS1';")
+	assert_true((MatchStorylinesStature.load([], false, []).get("strength", {}) as Dictionary)
+		.is_empty(), "an empty club list loaded strength")
+	var uefa_row := PLDatabase.row(
+		"SELECT club_id FROM uefa_club_prior WHERE season_index BETWEEN -4 AND -1 "
+		+ "ORDER BY coefficient DESC LIMIT 1;")
+	var uefa_club := str(uefa_row.get("club_id", ""))
+	var top_row := PLDatabase.row(
+		"SELECT club_id FROM conmebol_club_ranking ORDER BY score DESC LIMIT 1;")
+	var low_row := PLDatabase.row(
+		"SELECT club_id FROM conmebol_club_ranking ORDER BY score ASC LIMIT 1;")
+	var afc_row := PLDatabase.row(
+		"SELECT club_id FROM afc_club_order ORDER BY slot ASC LIMIT 1;")
+	var conmebol_top := str(top_row.get("club_id", ""))
+	var conmebol_low := str(low_row.get("club_id", ""))
+	var afc_club := str(afc_row.get("club_id", ""))
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO uefa_club_coefficient "
+		+ "(season_index, club_id, association, total) VALUES (0, ?, '', 12.5);", [uefa_club])
+	var rules_by := {"UCL": {"kind": "continental"}, "LIB": {"kind": "continental"},
+		"ACLE": {"kind": "continental"}}
+	var clubs := ["ENG-ARS1", uefa_club, conmebol_top, conmebol_low, afc_club, "ZZ-NONE"]
+	var stature := MatchStorylinesContext._stature(clubs, ["UCL", "LIB", "ACLE"], rules_by)
+	PLDatabase.execute("DELETE FROM uefa_club_coefficient WHERE season_index = 0 "
+		+ "AND club_id = ?;", [uefa_club])
+	var strengths: Dictionary = stature.get("strength", {})
+	assert_true(float(strengths.get("ENG-ARS1", 0.0)) > 0.0,
+		"the strength table lost the club")
+	var uefa: Dictionary = stature.get("uefa", {})
+	assert_true(float(uefa.get(uefa_club, 0.0)) >= 12.5,
+		"the UEFA coefficients lost the current season")
+	var conmebol: Dictionary = stature.get("conmebol", {})
+	assert_almost_eq(float(conmebol.get(conmebol_top, 0.0)), 100.0, 0.001,
+		"the CONMEBOL ranking top club drifted")
+	assert_almost_eq(float(conmebol.get(conmebol_low, 0.0)), 0.0, 0.001,
+		"the CONMEBOL ranking bottom club drifted")
+	assert_eq(float(conmebol.get("ZZ-NONE", -1.0)), 0.0, "an unranked CONMEBOL club scored")
+	var afc: Dictionary = stature.get("afc", {})
+	assert_true(float(afc.get(afc_club, 0.0)) > 0.0, "the AFC order lost its top club")
+	assert_eq(float(afc.get("ZZ-NONE", -1.0)), 0.0, "an unlisted AFC club scored")
+	var fallback: Dictionary = MatchStorylinesContext._stature(["ENG-ARS1"], ["UCL"], {})
+	assert_true((fallback.get("uefa", {}) as Dictionary).has("ENG-ARS1"),
+		"the shared competition rules fallback lost UEFA")
+
+
+func test_storyline_claims_cover_pre_post_and_fact_fallbacks() -> void:
+	var pre_rep := StorylineClaims._pre_claim("H", "A", 0, 0, 0.0, 0.0, 30, 80)
+	assert_eq(str(pre_rep.get("gap_basis", "")), "reputation", "a pre rep gap was missed")
+	assert_eq(str(pre_rep.get("underdog_id", "")), "H", "the pre rep underdog drifted")
+	assert_almost_eq(float(pre_rep.get("gap", 0.0)), 50.0, 0.001, "the pre rep gap drifted")
+	assert_true(StorylineClaims._pre_claim("H", "A", 0, 0, 0.0, 0.0, 80, 70).is_empty(),
+		"a narrow pre reputation gap qualified")
+	assert_true(StorylineClaims._pre_claim("H", "A", 2, 2, 70.0, 75.0, 0, 0).is_empty(),
+		"a narrow pre strength gap qualified")
+	var post_rep := StorylineClaims._post_claim(
+		{"home_goals": 1, "away_goals": 0}, "H", "A", 0, 0, 0.0, 0.0, 30, 80)
+	assert_eq(str(post_rep.get("gap_basis", "")), "reputation", "a post rep gap was missed")
+	assert_eq(str(post_rep.get("underdog_id", "")), "H", "the post rep underdog drifted")
+	assert_almost_eq(float(post_rep.get("gap", 0.0)), 50.0, 0.001, "the post rep gap drifted")
+	assert_true(StorylineClaims._post_claim(
+		{"home_goals": 1, "away_goals": 1}, "H", "A", 1, 2, 70.0, 80.0, 0, 0).is_empty(),
+		"a draw qualified for a post claim")
+	assert_true(StorylineClaims._post_claim(
+		{"home_goals": 1, "away_goals": 0}, "H", "A", 1, 2, 70.0, 80.0, 0, 0).is_empty(),
+		"a higher-tier winner qualified for an upset claim")
+	assert_true(StorylineClaims._post_claim(
+		{"home_goals": 1, "away_goals": 0}, "H", "A", 2, 2, 70.0, 75.0, 0, 0).is_empty(),
+		"a narrow post strength gap qualified")
+	var post_strength := StorylineClaims._post_claim(
+		{"home_goals": 1, "away_goals": 0}, "H", "A", 2, 2, 70.0, 80.0, 0, 0)
+	assert_eq(str(post_strength.get("gap_basis", "")), "ovr", "a post ovr gap was missed")
+	assert_true(StorylineClaims.claim({}, "UPSET").is_empty(), "a clubless fixture made a claim")
+
+
+func test_storyline_claim_facts_reject_missing_wrong_and_unnamed_fields() -> void:
+	PLDatabase.execute("UPDATE player SET ovr = 80 WHERE club_id IN "
+		+ "('ENG-BUX1', 'ENG-ARS1');")
+	var cup := {"id": "cup-1", "home_club_id": "ENG-BUX1", "away_club_id": "ENG-ARS1",
+		"home_name": "Home", "away_name": "Away", "home_goals": 1, "away_goals": 0}
+	assert_true(StorylineClaims.breaches("KNOCKOUT", cup).is_empty(),
+		"a non-upset tag asked for upset breaches")
+	assert_false(StorylineClaims.breaches("GIANT-KILLING", cup,
+		{"underdog_id": "ENG-BUX1"}).is_empty(), "missing upset facts passed")
+	assert_false(StorylineClaims.breaches("GIANT-KILLING", cup,
+		{"underdog_id": ""}).is_empty(), "empty upset facts passed")
+	var good := {"underdog_id": "ENG-BUX1", "underdog_name": "Home", "underdog_side": "home",
+		"giant_id": "ENG-ARS1", "giant_name": "Away", "reason": "tier_gap",
+		"gap": 5, "gap_basis": "tier", "underdog_tier": 6, "giant_tier": 1,
+		"home_tier": 6, "away_tier": 1}
+	assert_true(StorylineClaims.breaches("GIANT-KILLING", cup, good).is_empty(),
+		"truthful tier facts failed")
+	var wrong_ids := good.duplicate(true)
+	wrong_ids["giant_id"] = "ALB-ALBR11"
+	assert_false(StorylineClaims.breaches("GIANT-KILLING", cup, wrong_ids).is_empty(),
+		"a wrong giant id passed")
+	var wrong_basis := good.duplicate(true)
+	wrong_basis["gap_basis"] = "ovr"
+	assert_false(StorylineClaims.breaches("GIANT-KILLING", cup, wrong_basis).is_empty(),
+		"a wrong gap basis passed")
+	var wrong_tiers := good.duplicate(true)
+	wrong_tiers["underdog_tier"] = 2
+	assert_false(StorylineClaims.breaches("GIANT-KILLING", cup, wrong_tiers).is_empty(),
+		"a wrong underdog tier passed")
+	var wrong_home := good.duplicate(true)
+	wrong_home["home_tier"] = 1
+	wrong_home["away_tier"] = 6
+	assert_false(StorylineClaims.breaches("GIANT-KILLING", cup, wrong_home).is_empty(),
+		"a wrong home tier passed")
+	var named := {"id": "cup-2", "home_club_id": "ENG-BUX1", "away_club_id": "ENG-ARS1",
+		"home_goals": 1, "away_goals": 0}
+	var fallback := good.duplicate(true)
+	fallback["underdog_name"] = "ENG-BUX1"
+	fallback["giant_name"] = "ENG-ARS1"
+	assert_true(StorylineClaims.breaches("GIANT-KILLING", named, fallback).is_empty(),
+		"the club-name fallback failed")
+	var wrong_name := fallback.duplicate(true)
+	wrong_name["giant_name"] = "Other"
+	assert_false(StorylineClaims.breaches("GIANT-KILLING", named, wrong_name).is_empty(),
+		"an unnamed fixture accepted a wrong club name")
+
+
+func test_predicate_fallbacks_use_reputation_when_strength_is_absent() -> void:
+	var gap_ctx := {"clubs": {"H": {"tier": 0, "strength": 0.0},
+		"A": {"tier": 0, "strength": 0.0}}, "reps": {"H": 30, "A": 80}}
+	var fx := {"competition_id": "ENG-PL", "stage": "", "status": "pending",
+		"home_club_id": "H", "away_club_id": "A"}
+	assert_true(StorylinePredicates.pre_mismatch(fx, gap_ctx),
+		"the pre mismatch ignored a reputation gap")
+	var played := {"competition_id": "ENG-PL", "stage": "", "status": "played",
+		"result_kind": "", "home_club_id": "H", "away_club_id": "A",
+		"home_goals": 1, "away_goals": 0, "kickoff": "2026-09-01"}
+	assert_eq(StorylinePredicates.raw_post(played, [], gap_ctx), "UPSET",
+		"the post predicate ignored a reputation gap")
+	var close_ctx := {"clubs": {"H": {"tier": 0, "strength": 0.0},
+		"A": {"tier": 0, "strength": 0.0}}, "reps": {"H": 80, "A": 70}}
+	assert_false(StorylinePredicates.pre_mismatch(fx, close_ctx),
+		"a narrow reputation gap triggered a mismatch")
+	assert_eq(StorylinePredicates.raw_post(played, [], close_ctx), "",
+		"a narrow reputation gap triggered a post upset")

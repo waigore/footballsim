@@ -29,6 +29,7 @@ static func clear_fixtures(hemisphere_comps: Array) -> void:
 	for cid in hemisphere_comps:
 		binds.append([str(cid)])
 	PLDatabase.transaction("BEGIN TRANSACTION;")
+	SeasonArchive.clear_match_events(hemisphere_comps)
 	PLDatabase.update_many("DELETE FROM league_fixture WHERE competition_id = ?;", binds)
 	PLDatabase.update_many("DELETE FROM league_table WHERE competition_id = ?;", binds)
 	PLDatabase.update_many("DELETE FROM league_player_stat WHERE competition_id = ?;", binds)
@@ -58,14 +59,4 @@ static func install_fixtures(season: LeagueSeason, hemisphere_comps: Array, inde
 
 
 static func restart_cups(season: LeagueSeason, hemisphere: String, label: String) -> int:
-	var ids := SeasonHemisphere.cups(season, hemisphere)
-	if ids.is_empty():
-		return 0
-	var binds: Array = []
-	for cid in ids:
-		SeasonCalendar.shift_competition(str(cid), 1, label)
-		binds.append([str(cid)])
-	for table in ["cup_tie", "cup_round", "league_fixture", "league_table"]:
-		PLDatabase.update_many("DELETE FROM %s WHERE competition_id = ?;" % table, binds)
-	PLRepository.shared().invalidate()
-	return ids.size()
+	return SeasonRolloverCups.restart_cups(season, hemisphere, label)
