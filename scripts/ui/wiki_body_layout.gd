@@ -56,6 +56,9 @@ static func build(blocks: Array, width: float, compact: bool = false,
 	while index < blocks.size():
 		var block: Dictionary = blocks[index]
 		var kind := str(block.get("k", ""))
+		if bool(block.get("compact_only", false)) and not compact:
+			index += 1
+			continue
 		if kind == "chips" and bool(block.get("strip", false)) and compact:
 			index += 1
 			continue

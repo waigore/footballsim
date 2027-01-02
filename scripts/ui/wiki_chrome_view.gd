@@ -113,6 +113,7 @@ static func _paint_size(size: Variant) -> Variant:
 func label(baseline: Vector2, text: String, size: Variant, bold: bool, colour: Color) -> void:
 	var node := _labels.take(_l) as Label
 	_l += 1
+	_single_line(node)
 	node.text = text
 	WikiText.style(node, _paint_size(size), bold, colour)
 	WikiText.place(node, baseline)
@@ -123,6 +124,7 @@ func text_right(right_x: float, baseline_y: float, text: String, size: Variant, 
 		colour: Color) -> void:
 	var node := _labels.take(_l) as Label
 	_l += 1
+	_single_line(node)
 	WikiText.style(node, _paint_size(size), bold, colour)
 	WikiText.right(node, text, right_x, baseline_y)
 	node.visible = true
@@ -132,9 +134,32 @@ func text_center(cx: float, baseline_y: float, text: String, size: Variant, bold
 		colour: Color) -> void:
 	var node := _labels.take(_l) as Label
 	_l += 1
+	_single_line(node)
 	WikiText.style(node, _paint_size(size), bold, colour)
 	WikiText.center(node, text, cx, baseline_y)
 	node.visible = true
+
+
+func wrapped(rect: Rect2, text: String, size: Variant, bold: bool, colour: Color) -> void:
+	var node := _labels.take(_l) as Label
+	_l += 1
+	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	node.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	node.clip_text = false
+	node.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	node.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	WikiText.style(node, _paint_size(size), bold, colour)
+	node.position = rect.position
+	node.size = rect.size
+	node.text = text
+	node.visible = true
+
+
+static func _single_line(node: Label) -> void:
+	node.autowrap_mode = TextServer.AUTOWRAP_OFF
+	node.clip_text = true
+	node.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	node.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 
 func line(a: Vector2, b: Vector2, colour: Color, width: float) -> void:

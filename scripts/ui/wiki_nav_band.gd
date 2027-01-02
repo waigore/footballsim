@@ -23,10 +23,13 @@ static func _head(screen: Object, vp: Vector2) -> float:
 	var compact := HudLayout.is_compact(vp)
 	var touch: bool = bool(screen.touch) if screen != null else false
 	var strip := false
+	var full_name := ""
 	if screen != null and screen.get("strip") != null:
 		strip = not (screen.strip as WikiPageStrip).chips.is_empty()
+	if screen != null and screen.get("page_data") is Dictionary:
+		full_name = str((screen.get("page_data") as Dictionary).get("full_name", ""))
 	return float(WikiHeader.metrics(vp, compact, touch, strip,
-		WikiHeader.crumbs_present(screen))["head"])
+		WikiHeader.crumbs_present(screen), full_name)["head"])
 
 
 static func _search_field(screen: Object, vp: Vector2) -> Rect2:

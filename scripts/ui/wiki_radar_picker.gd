@@ -161,6 +161,8 @@ func layout(vp: Vector2) -> Dictionary:
 		var entry: Dictionary = items[i]
 		rows.append({"index": i, "id": str(entry.get("id", "")),
 			"name": str(entry.get("name", "")), "caption": str(entry.get("caption", "")),
+			"full_name": str(entry.get("full_name", "")),
+			"matched_full_name": bool(entry.get("matched_full_name", false)),
 			"full": full, "rect": full.intersection(list_rect)})
 	if _field != null:
 		_field.position = field_rect.position
@@ -224,11 +226,32 @@ static func _paint_rows(view: WikiChromeView, built: Dictionary, list: Rect2,
 		var caption := str(row.get("caption", ""))
 		var caption_w: float = WikiText.width(cap_font, caption, cap_role) + 14.0
 		var room: float = maxf(list.size.x - 20.0 - caption_w, 20.0)
-		view.label(Vector2(list.position.x + 10.0, baseline),
-			WikiChrome.fit(name_font, str(row.get("name", "")), name_role, room), name_role, true,
+		var label_text := str(row.get("name", ""))
+		var fitted := WikiChrome.fit(name_font, label_text, name_role, room)
+		view.label(Vector2(list.position.x + 10.0, baseline), fitted, name_role, true,
 			UiTheme.color(&"text"))
+		_paint_detail(view, row, fitted, label_text, Vector2(list.position.x + 10.0, baseline),
+			name_role, room, baseline)
 		view.text_right(list.position.x + list.size.x - 8.0, baseline, caption, cap_role, true,
 			UiTheme.color(&"soft"))
+
+
+static func _paint_detail(view: WikiChromeView, row: Dictionary, fitted: String,
+		label_text: String, at: Vector2, name_role: StringName, room: float,
+		baseline: float) -> void:
+	if not bool(row.get("matched_full_name", false)):
+		return
+	var full := str(row.get("full_name", "")).strip_edges()
+	if full == "" or full.to_lower() == label_text.strip_edges().to_lower():
+		return
+	var name_w: float = ChromeRhythm.width(UiTypography.font(name_role), fitted, name_role)
+	var remain: float = room - name_w
+	if remain < 28.0:
+		return
+	var detail_role: StringName = &"caption"
+	view.label(Vector2(at.x + name_w, baseline),
+		WikiChrome.fit(UiTypography.font(detail_role), " · " + full, detail_role, remain),
+		detail_role, true, UiTheme.color(&"dim"))
 
 
 func button_at(p: Vector2) -> String:

@@ -19,6 +19,8 @@ const CRUMB_PILL_H := 24.0
 const EYEBROW_ROLE := &"caption"
 const TITLE_ROLE := &"display"
 const SUB_ROLE := &"meta"
+const FULL_ROLE := &"subhead"
+const FULL_LANE_PAD := 16.0
 
 
 static func crumbs_present(screen: Object) -> bool:
@@ -29,7 +31,7 @@ static func crumbs_present(screen: Object) -> bool:
 
 
 static func metrics(vp: Vector2, compact: bool, touch: bool, has_strip: bool,
-		has_crumbs := false) -> Dictionary:
+		has_crumbs := false, full_name := "") -> Dictionary:
 	var width: float = ResponsiveGrid.usable_width(vp)
 	if not compact:
 		var bold_font: Font = UiTheme.bold()
@@ -43,7 +45,15 @@ static func metrics(vp: Vector2, compact: bool, touch: bool, has_strip: bool,
 		var title_y: float = title_top + ChromeRhythm.ascent(bold_font, TITLE_ROLE)
 		var title_bottom: float = maxf(title_y + ChromeRhythm.descent(bold_font, TITLE_ROLE),
 			title_y + TITLE_SWATCH_BOTTOM)
-		var sub_top: float = title_bottom + BAND_CLEAR
+		var full_top: float = title_bottom + BAND_CLEAR
+		var full_lines := 0
+		var full_h := 0.0
+		var lane_w: float = maxf(width - FULL_LANE_PAD, 80.0)
+		if full_name != "":
+			var full_font: Font = UiTypography.font(FULL_ROLE)
+			full_lines = WikiWrap.lines(full_font, full_name, FULL_ROLE, lane_w)
+			full_h = float(full_lines) * ChromeRhythm.box_h(full_font, FULL_ROLE)
+		var sub_top: float = full_top + (full_h + BAND_CLEAR if full_h > 0.0 else 0.0)
 		var sub_y: float = sub_top + ChromeRhythm.ascent(med_font, SUB_ROLE)
 		var sub_bottom: float = sub_y + ChromeRhythm.descent(med_font, SUB_ROLE)
 		var crumb_top: float = sub_bottom + BAND_CLEAR
@@ -54,6 +64,7 @@ static func metrics(vp: Vector2, compact: bool, touch: bool, has_strip: bool,
 			"width": width, "door_y": DOOR_Y, "door_h": door_h, "top_end": top_end,
 			"eyebrow_top": eyebrow_top, "eyebrow_y": eyebrow_y, "eyebrow_bottom": eyebrow_bottom,
 			"title_y": title_y, "title_top": title_top, "title_bottom": title_bottom,
+			"full_top": full_top, "full_h": full_h, "full_lines": full_lines, "full_lane": lane_w,
 			"sub_top": sub_top, "sub_y": sub_y, "sub_bottom": sub_bottom,
 			"crumb_top": crumb_top, "crumb_h": crumb_h, "content_bottom": content_bottom,
 			"title": true, "strip_y": 0.0,
@@ -81,8 +92,9 @@ static func strip_band(vp: Vector2, touch: bool) -> Rect2:
 
 
 static func body_rect(vp: Vector2, compact: bool, touch := false, has_strip := false,
-		nav_h := 0.0, bar_shown := true, has_crumbs := false) -> Rect2:
-	var m := metrics(vp, compact, touch, has_strip, has_crumbs)
+		nav_h := 0.0, bar_shown := true, has_crumbs := false,
+		full_name := "") -> Rect2:
+	var m := metrics(vp, compact, touch, has_strip, has_crumbs, full_name)
 	var w: float = m["width"]
 	var head: float = float(m["head"]) + nav_h
 	var safe: float = DisplayCaps.safe_bottom(vp)
@@ -100,7 +112,7 @@ static func body_for(screen: WikiScreen) -> Rect2:
 	var bar_shown: bool = screen.status_bar == null or screen.status_bar.shown()
 	return body_rect(screen.design_vp(), compact(screen), screen.touch,
 		not screen.strip.chips.is_empty(), WikiNavBand.height(screen), bar_shown,
-		crumbs_present(screen))
+		crumbs_present(screen), str(screen.page_data.get("full_name", "")))
 
 
 static func page_column(vp: Vector2) -> Rect2:

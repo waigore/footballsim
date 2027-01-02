@@ -6,6 +6,9 @@ static func append_kv(rows: Array, block: Dictionary, width: float, compact: boo
 		y: float, open_stat: String = "") -> float:
 	var stack := compact and bool(block.get("stack_compact", false))
 	var cols: int = 1 if stack else ResponsiveGrid.columns(width)
+	var declared := int(block.get("cols", 0))
+	if not stack and declared > 0:
+		cols = declared
 	var gutter := ResponsiveGrid.GUTTER
 	var cell_w: float = ResponsiveGrid.cell_width(width, cols, gutter)
 	var wrap := bool(block.get("wrap", false))
@@ -34,6 +37,14 @@ static func append_kv(rows: Array, block: Dictionary, width: float, compact: boo
 	return y
 
 
+static func value_role(big: bool) -> StringName:
+	return &"subhead" if big else &"body"
+
+
+static func value_line_h(role: StringName) -> float:
+	return maxf(WikiBodyLayout.KV_VALUE_LINE, ChromeRhythm.box_h(UiTypography.font(role), role))
+
+
 static func _item_height(item: Variant, col_w: float, stack: bool,
 		wrap: bool, open_stat: String = "") -> float:
 	var parts: Array = item
@@ -44,20 +55,23 @@ static func _item_height(item: Variant, col_w: float, stack: bool,
 	var extra := WikiStatCues.kv_extra(item, col_w)
 	var room := WikiStatCues.kv_value_room(item, col_w, open_stat)
 	if stack:
-		var title_lines := WikiWrap.lines(UiTheme.bold(), "%s · %s" % [label, value], 10, room)
-		var title_desc_lines := WikiWrap.lines(UiTheme.medium(), desc, 10, col_w) \
+		var stack_font: Font = UiTypography.font(&"caption")
+		var title_lines := WikiWrap.lines(stack_font, "%s · %s" % [label, value],
+			&"caption", room)
+		var title_desc_lines := WikiWrap.lines(stack_font, desc, &"caption", col_w) \
 			if desc != "" else 0
 		return maxf(WikiBodyLayout.KV_H, float(title_lines) * WikiBodyLayout.KV_LABEL_H
 			+ float(title_desc_lines) * WikiBodyLayout.KV_DESC_LINE
 			+ WikiBodyLayout.KV_BOTTOM) + extra
+	var role := value_role(big)
 	var value_lines := 1
 	if wrap:
-		value_lines = WikiWrap.lines(UiTheme.bold(), value, 17 if big else 13, room)
+		value_lines = WikiWrap.lines(UiTypography.font(role), value, role, room)
 	var desc_lines := 0
 	if wrap and desc != "":
-		desc_lines = WikiWrap.lines(UiTheme.medium(), desc, 10, col_w)
+		desc_lines = WikiWrap.lines(UiTypography.font(&"caption"), desc, &"caption", col_w)
 	return maxf(WikiBodyLayout.KV_H, WikiBodyLayout.KV_LABEL_H
-		+ float(value_lines) * WikiBodyLayout.KV_VALUE_LINE
+		+ float(value_lines) * value_line_h(role)
 		+ float(desc_lines) * WikiBodyLayout.KV_DESC_LINE
 		+ WikiBodyLayout.KV_BOTTOM) + extra
 

@@ -29,10 +29,14 @@ static func page(player_id: String, mode: String = "SIMPLIFIED", radar: WikiRada
 
 static func _frame(p: Dictionary, player_id: String, club: Dictionary,
 		view: String) -> Dictionary:
+	var full := str(p.get("full_name", "")).strip_edges()
+	if full.to_lower() == str(p.get("name", "")).strip_edges().to_lower():
+		full = ""
 	return {
 		"page": WikiModel.PLAYER,
 		"id": player_id,
 		"title": str(p["name"]).to_upper(),
+		"full_name": full,
 		"eyebrow": str(club.get("abbr", "")),
 		"subtitle": _identity(p, _club_name(club)),
 		"accent": club.get("color", Color.WHITE),
@@ -70,6 +74,10 @@ static func _squad_label(p: Dictionary) -> String:
 
 
 static func _summary(out: Dictionary, p: Dictionary, player_id: String) -> void:
+	var full := str(out.get("full_name", ""))
+	if full != "":
+		out["blocks"].append({"k": "kv", "items": [["FULL NAME", full, false]],
+			"cols": 1, "wrap": true, "card": true, "compact_only": true})
 	var items: Array = [
 		["OVERALL", str(int(p["ovr"])), true],
 		["POSITION", str(p["pos"]), false],
