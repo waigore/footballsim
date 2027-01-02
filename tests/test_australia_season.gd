@@ -513,6 +513,41 @@ func test_the_australia_cup_crowns_one_winner_and_redraws_on_its_own_rollover() 
 		"the rebuilt Australia Cup pool breaches its geometry")
 
 
+func test_a_scoped_rollover_relists_eligible_players_while_the_window_is_open() -> void:
+	var season = _fresh("mixed_europe_unlisted", MIXED_SNAP)
+	_finish("PL")
+	_finish("ALM")
+	season.save.set_date("2027-05-23")
+	var club := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1;").get("id", ""))
+	var player := str(PLDatabase.row(
+		"SELECT player_id FROM player_registration WHERE club_id = ? AND competition_id = 'PL' "
+		+ "AND state = 'registered' ORDER BY player_id LIMIT 1;", [club]).get("player_id", ""))
+	assert_true(club != "" and player != "", "no registered PL player was available to unlist")
+	PLDatabase.execute("UPDATE player_registration SET state = 'unlisted' "
+		+ "WHERE club_id = ? AND player_id = ? AND competition_id = 'PL';", [club, player])
+	var prev := MarketConstraints.assert_on_breach
+	MarketConstraints.assert_on_breach = false
+	var result := _roll(season)
+	var report := MarketConstraints.scan("world")
+	MarketConstraints.assert_on_breach = prev
+	assert_true(bool(result.get("ok", false)), "the scoped Europe rollover failed")
+	assert_eq(str(result.get("hemisphere", "")), SeasonHemisphere.EUROPE,
+		"the wrong cycle rolled")
+	var state := str(PLDatabase.row(
+		"SELECT state FROM player_registration WHERE club_id = ? AND player_id = ? "
+		+ "AND competition_id = 'PL';", [club, player]).get("state", ""))
+	assert_eq(state, "registered",
+		"the scoped rollover left an eligible player unlisted after the window opened")
+	var listing := false
+	for item in report.get("breaches", []):
+		if str((item as Dictionary).get("id", "")) == "C-ELIG-12":
+			listing = true
+			break
+	assert_false(listing, "the scoped rollover tripped C-ELIG-12: %s"
+		% JSON.stringify(report.get("breaches", [])))
+
+
 func test_the_landing_only_pulls_the_australian_cycle_back_to_june() -> void:
 	var season = _fresh("landing", MIXED_SNAP)
 	assert_eq(SeasonHemisphere.landing(season, SeasonHemisphere.AUSTRALIA, "2027-10-23"),

@@ -15,12 +15,12 @@ static func cup_round(competition_id: String, round_id: String, date: String) ->
 	if clubs.is_empty():
 		return 0
 	var pot := MarketPrize.cup_round_pot(competition_id, shape, index, rounds.size())
-	var posted := _pay_each(clubs, pot, MarketPrize.tag(competition_id, round_id), date)
+	var posted := _pay_each(competition_id, clubs, pot, MarketPrize.tag(competition_id, round_id), date)
 	if index >= rounds.size() - 1:
 		var winner := LeagueTieStore.winner_of(competition_id, round_id)
 		if winner != "" and MarketPrize.pay(winner, date,
 				MarketPrize.cup_champion(competition_id, shape),
-				MarketPrize.tag(competition_id, "champion"), MarketPrize.season_index()):
+				MarketPrize.tag(competition_id, "champion"), MarketPrize.season_index(competition_id)):
 			posted += 1
 	return posted
 
@@ -32,7 +32,7 @@ static func uefa_round(competition_id: String, round_id: String, date: String) -
 	if clubs.is_empty():
 		return 0
 	var pot := MarketPrize.uefa_round_pot(competition_id, round_id)
-	return _pay_each(clubs, pot, MarketPrize.tag(competition_id, round_id), date)
+	return _pay_each(competition_id, clubs, pot, MarketPrize.tag(competition_id, round_id), date)
 
 
 static func uefa_win(competition_id: String, fixture_id: String, home: String, away: String,
@@ -42,7 +42,7 @@ static func uefa_win(competition_id: String, fixture_id: String, home: String, a
 	var won := home if home_goals > away_goals else away
 	return MarketPrize.pay(won, date,
 		MarketPrize.uefa_win(competition_id),
-		MarketPrize.tag(competition_id, "win:%s" % fixture_id), MarketPrize.season_index())
+		MarketPrize.tag(competition_id, "win:%s" % fixture_id), MarketPrize.season_index(competition_id))
 
 
 static func uefa_place(competition_id: String, date: String) -> int:
@@ -52,7 +52,7 @@ static func uefa_place(competition_id: String, date: String) -> int:
 	if rows.is_empty():
 		return 0
 	var clubs := rows.size()
-	var season_index := MarketPrize.season_index()
+	var season_index := MarketPrize.season_index(competition_id)
 	var posted := 0
 	for i in range(clubs):
 		var club_id := str((rows[i] as Dictionary).get("club_id", ""))
@@ -67,7 +67,7 @@ static func conmebol_round(competition_id: String, round_id: String, date: Strin
 	if competition_id == "" or round_id == "" or date == "":
 		return 0
 	var posted := 0
-	var season_index := MarketPrize.season_index()
+	var season_index := MarketPrize.season_index(competition_id)
 	if round_id == LeagueConmebol.GROUP_STAGE:
 		var per_club := MarketPrize.conmebol_group_participation(competition_id)
 		if per_club > 0:
@@ -81,7 +81,7 @@ static func conmebol_round(competition_id: String, round_id: String, date: Strin
 	if clubs.is_empty():
 		return 0
 	var pot := MarketPrize.conmebol_round_pot(competition_id, round_id)
-	posted += _pay_each(clubs, pot, MarketPrize.tag(competition_id, round_id), date)
+	posted += _pay_each(competition_id, clubs, pot, MarketPrize.tag(competition_id, round_id), date)
 	if round_id == "F":
 		var winner := LeagueTieStore.winner_of(competition_id, round_id)
 		var bonus := MarketPrize.conmebol_champion(competition_id)
@@ -100,7 +100,7 @@ static func conmebol_win(competition_id: String, fixture_id: String, home: Strin
 		return false
 	var won := home if home_goals > away_goals else away
 	return MarketPrize.pay(won, date, bonus,
-		MarketPrize.tag(competition_id, "win:%s" % fixture_id), MarketPrize.season_index())
+		MarketPrize.tag(competition_id, "win:%s" % fixture_id), MarketPrize.season_index(competition_id))
 
 
 static func _participants(competition_id: String, round_id: String) -> Array:
@@ -115,11 +115,12 @@ static func _participants(competition_id: String, round_id: String) -> Array:
 	return out
 
 
-static func _pay_each(clubs: Array, pot: int, counterparty: String, date: String) -> int:
+static func _pay_each(competition_id: String, clubs: Array, pot: int, counterparty: String,
+		date: String) -> int:
 	var amount := MarketPrize.share(pot, clubs.size())
 	if amount <= 0:
 		return 0
-	var season_index := MarketPrize.season_index()
+	var season_index := MarketPrize.season_index(competition_id)
 	var posted := 0
 	for club_id in clubs:
 		if MarketPrize.pay(str(club_id), date, amount, counterparty, season_index):

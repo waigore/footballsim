@@ -19,4 +19,5 @@ static func map_clubs(save: LeagueSave, competitions: Array) -> Dictionary:
 
 static func bootstrap(save: LeagueSave, before: Dictionary, start: String,
 		index: int) -> Array:
+	MarketRegistrationBoot.migrate_moves(save, before, index)
 	return SimulationDetailBootstrap.bootstrap_promoted(save, before, start, index)

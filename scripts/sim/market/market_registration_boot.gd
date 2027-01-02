@@ -43,6 +43,44 @@ static func _first_player(club_id: String) -> String:
 		[club_id]).get("id", ""))
 
 
+static func migrate_moves(save: LeagueSave, before: Dictionary,
+		season_index: int = -1) -> Dictionary:
+	if save == null or before.is_empty() or not MarketRegistration.available():
+		return {"clubs": 0, "registered": 0}
+	var index := season_index
+	if index < 0:
+		index = save.season_index()
+	var ids: Array = []
+	for raw in before.keys():
+		ids.append(str(raw))
+	var clubs := 0
+	var written := 0
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for row in PLDatabase.select_in(
+			"SELECT id, competition_id FROM club WHERE stub = 0 AND", "id", ids,
+			" ORDER BY id;"):
+		var club_id := str(row.get("id", ""))
+		var old_comp := str(before.get(club_id, ""))
+		var new_comp := str(row.get("competition_id", ""))
+		if new_comp == "" or old_comp == "" or new_comp == old_comp:
+			continue
+		if not save.is_full(new_comp):
+			continue
+		clubs += 1
+		PLDatabase.execute(
+			"UPDATE player_registration SET state = 'closed', reason = 'moved' "
+			+ "WHERE club_id = ? AND competition_id = ? AND state <> 'closed';",
+			[club_id, old_comp])
+		for found in PLDatabase.rows(
+				"SELECT id FROM player WHERE club_id = ?" + PlayerRoster.senior()
+				+ " ORDER BY ord, id;", [club_id]):
+			MarketRegistrationGate.verify(str(found["id"]), club_id, new_comp, "permanent",
+				"", index)
+			written += 1
+	PLDatabase.transaction("COMMIT;")
+	return {"clubs": clubs, "registered": written}
+
+
 static func declare_entrants(save: LeagueSave) -> Dictionary:
 	if save == null or not save.ensure_open() or not MarketRegistration.available():
 		return {"ok": false, "reason": "no_save"}

@@ -178,7 +178,7 @@ static func draw_round(state: Dictionary, cid: String, rid: String, index: int,
 	var season: LeagueSeason = state["season"]
 	var position := LeagueCup.round_index(cid, rid) + 1
 	LeagueTieStore.install_round(cid, rid, position, pairs, LeagueCup.round_rule(cid, rid),
-		"cup", season.save.season_index(), cid != "TSK")
+		"cup", LeagueCycles.index_for(season.save, cid), cid != "TSK")
 	return true
 
 

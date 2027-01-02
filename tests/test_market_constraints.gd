@@ -458,6 +458,23 @@ func test_a_finished_but_unsettled_cup_round_is_green_on_the_month_scan() -> voi
 		"the world scan skipped the unsettled cup round's unpaid clubs")
 
 
+func test_fast_only_cup_participants_are_not_owed_prizes() -> void:
+	var season = _fresh("prize_cup_fast")
+	var home := _club(0)
+	var away := _club(1)
+	season.save.detail_by["PL"] = "fast"
+	PLDatabase.execute("DELETE FROM club_finance WHERE club_id IN (?, ?);", [home, away])
+	PLDatabase.execute("INSERT OR REPLACE INTO cup_round (competition_id, round_id, position, "
+		+ "status) VALUES ('FAC', 'F', 1, 'complete');")
+	PLDatabase.execute("INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, "
+		+ "home_club_id, away_club_id, winner_club_id) VALUES ('FAC', 'F', 0, ?, ?, ?);",
+		[home, away, home])
+	var after := MarketConstraints.scan("world")
+	assert_false(_ids(after).has("C-PRIZE-01"),
+		"fast-only cup participants were owed prizes: %s"
+		% JSON.stringify(after.get("breaches", [])))
+
+
 func test_a_cup_final_with_no_champion_and_split_days_is_reported() -> void:
 	var season = _fresh("prize_cup_final")
 	var home := _club(0)
