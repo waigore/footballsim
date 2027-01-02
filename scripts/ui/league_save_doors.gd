@@ -113,8 +113,9 @@ static func create(screen: Object) -> LeagueBusyJob:
 	var conmebol := bool(screen.state.wizard.get("conmebol", false)) and LeagueConmebol.available()
 	var afc := bool(screen.state.wizard.get("afc", false)) and LeagueAfc.available()
 	var start := str(screen.state.wizard.get("season_start", "europe"))
+	var seed_value := int(screen.state.wizard.get("seed", 0))
 	var job: LeagueBusyJob = LeagueSeasonBoot.begin_create(name,
-		str(screen.state.wizard["calendar_mode"]), "", 0,
+		str(screen.state.wizard["calendar_mode"]), "", seed_value,
 		comps, not countries.is_empty() or custom_cups, countries, uefa, conmebol, start,
 		LeaguePlaceDoors.placements_of(screen), afc, custom_refs, true)
 	if job == null:
