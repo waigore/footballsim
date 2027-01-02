@@ -42,6 +42,7 @@ static func nudge(holder: Control, doors: Dictionary, node_name: String, text: S
 	var door := CompactDoorButton.new()
 	door.name = node_name
 	door.setup(text)
+	UiTypography.apply(door, &"body")
 	door.set_compact(true)
 	holder.add_child(door)
 	doors[id] = door

@@ -215,9 +215,9 @@ static func plain_bar_row(item: Array, width: float, touch: bool, open_stat: Str
 		y: float) -> Dictionary:
 	var stat := bar_stat(item)
 	var meta := bar_meta(item, stat, open_stat)
-	var h: float = WikiBodyLayout.BAR_H
+	var h: float = WikiBarLayout.plain_height()
 	if touch and not stat.is_empty():
-		h = WikiBodyLayout.TAP_ROW_H
+		h = maxf(WikiBodyLayout.TAP_ROW_H, h)
 	var row := {"k": "bar", "rect": Rect2(0.0, y, width, h),
 		"label": str(item[0]), "value": float(item[1])}
 	if not meta.is_empty():

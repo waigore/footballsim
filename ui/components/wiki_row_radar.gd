@@ -142,7 +142,9 @@ static func _axis_labels(parent: Control, labels: Array, values: Array, centre: 
 
 static func _legend(parent: Control, row: Dictionary, palette: Dictionary) -> void:
 	var x := 0.0
-	var y := 4.0
+	var line_h: float = float(row.get("line_h", 16.0))
+	var box: float = ChromeRhythm.box_h(UiTheme.bold(), &"caption")
+	var y: float = maxf((parent.size.y - line_h) * 0.5, 0.0)
 	var swatch := 10.0
 	for raw in row.get("legend", []):
 		var item: Dictionary = raw
@@ -151,9 +153,10 @@ static func _legend(parent: Control, row: Dictionary, palette: Dictionary) -> vo
 		var w: float = WikiText.width(UiTheme.bold(), label, &"caption")
 		if x > 0.0 and x + swatch + 4.0 + w > parent.size.x:
 			x = 0.0
-			y += 16.0
-		WikiText.block(parent, "Swatch" + id, _ink(id, palette), Vector2(x, y + 2.0),
-			Vector2(swatch, swatch))
+			y += line_h
+		WikiText.block(parent, "Swatch" + id, _ink(id, palette),
+			Vector2(x, y + (line_h - swatch) * 0.5), Vector2(swatch, swatch))
 		WikiRowPaint.text(parent, "Legend" + id, &"caption", true, UiTheme.color(&"text"),
-			label, Vector2(x + swatch + 4.0, y + 11.0), w + 4.0)
+			label, Vector2(x + swatch + 4.0, y + (line_h - box) * 0.5
+				+ ChromeRhythm.ascent(UiTheme.bold(), &"caption")), w + 4.0)
 		x += swatch + 4.0 + w + 12.0

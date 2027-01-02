@@ -26,7 +26,7 @@ func _ready() -> void:
 	_rule.color = Color(UiTheme.color(&"gold"), 0.85)
 	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rule)
-	_label = WikiText.label(self, "Label", ChromeDensity.read_size(10), true,
+	_label = WikiText.label(self, "Label", &"caption", true,
 		UiTheme.color(&"gold"))
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 

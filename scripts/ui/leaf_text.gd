@@ -27,7 +27,7 @@ static func place_right(label: Label, end: Vector2, px: Variant) -> void:
 		UiTypography.apply(label, StringName(px))
 	else:
 		label.add_theme_font_size_override("font_size", size)
-	label.clip_text = false
+	label.clip_text = true
 	var font: Font = label.get_theme_font("font")
 	var text_w: float = font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	label.position = Vector2(maxf(end.x - float(text_w), 0.0),

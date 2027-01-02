@@ -22,7 +22,8 @@ static func card_h(touch: bool) -> float:
 
 
 static func chip_h(touch: bool) -> float:
-	return UiChrome.tap_h(CHIP_H, touch)
+	return UiChrome.tap_h(maxf(CHIP_H,
+		ceilf(ChromeRhythm.box_h(UiTheme.bold(), &"label")) + 8.0), touch)
 
 
 static func _fast_item(vp: Vector2, width: float, y: float) -> Dictionary:

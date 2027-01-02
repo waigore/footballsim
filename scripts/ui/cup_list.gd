@@ -65,8 +65,9 @@ func settle(items: Array) -> void:
 
 func _caption(index: int) -> Label:
 	return WikiNodePool.borrow(_captions, self, "Caption", index, func() -> Control:
-		return WikiText.new_label(UiTypography.size(&"caption"), true,
-			UiTheme.color(&"gold"))) as Label
+		var label := WikiText.new_label(&"caption", true, UiTheme.color(&"gold"))
+		label.add_theme_font_override("font", UiTheme.bold())
+		return label) as Label
 
 
 func _card(index: int) -> CupCard:

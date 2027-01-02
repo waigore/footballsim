@@ -56,7 +56,7 @@ static func append_note(rows: Array, block: Dictionary, width: float, y: float) 
 	var text := str(block.get("text", ""))
 	var count := WikiWrap.lines(UiTheme.medium(), text, &"caption", width)
 	var h: float = maxf(WikiBodyLayout.NOTE_H, WikiBodyLayout.NOTE_TOP
-		+ float(count) * WikiBodyLayout.NOTE_LINE_H + WikiBodyLayout.NOTE_BOTTOM)
+		+ float(count) * WikiBodyLayout.note_line_h() + WikiBodyLayout.NOTE_BOTTOM)
 	rows.append({"k": "note", "rect": Rect2(0.0, y, width, h), "text": text})
 	return y + h
 
@@ -108,10 +108,7 @@ static func append_grid(rows: Array, block: Dictionary, width: float,
 		open_stat: String = "") -> float:
 	var max_cols: int = maxi(int(block.get("cols", ResponsiveGrid.MAX_COLS)), 1)
 	var grid_cols: int = ResponsiveGrid.columns(width, ResponsiveGrid.MIN_COL_W, max_cols)
-	var grid_row_h: float = WikiBodyLayout.GRID_COMPACT_ROW if compact \
-		else WikiBodyLayout.GRID_ROW
-	if touch:
-		grid_row_h = WikiBodyLayout.TAP_ROW_H
+	var grid_row_h: float = WikiBodyLayout.grid_row_h(compact, touch)
 	var groups: Array = WikiStatCues.grid_groups(block.get("groups", []), open_stat)
 	var lines := int(ceil(float(groups.size()) / float(maxi(grid_cols, 1))))
 	for line in range(lines):
@@ -161,14 +158,15 @@ static func append_chips(rows: Array, block: Dictionary, width: float,
 	var per := 4 if compact else 8
 	var chips: Array = block.get("items", [])
 	var chip_w := width / float(per)
+	var chip_h: float = WikiBodyLayout.chip_h()
 	for i in range(chips.size()):
 		var line := int(i / per)
-		var rect := Rect2(float(i % per) * chip_w, y + float(line) * WikiBodyLayout.CHIP_H,
-			chip_w - 8.0, WikiBodyLayout.CHIP_H - 6.0)
+		var rect := Rect2(float(i % per) * chip_w, y + float(line) * chip_h,
+			chip_w - 8.0, chip_h - 6.0)
 		var chip: Dictionary = chips[i]
 		rows.append({
 			"k": "chip", "rect": rect, "text": str(chip.get("text", "")),
 			"accent": str(chip.get("accent", "")), "target": chip.get("target", {}),
 			"flag": chip.get("flag", null),
 		})
-	return y + WikiBodyLayout.CHIP_H * float(ceil(float(chips.size()) / float(per)))
+	return y + chip_h * float(ceil(float(chips.size()) / float(per)))

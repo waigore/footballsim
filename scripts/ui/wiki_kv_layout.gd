@@ -48,8 +48,8 @@ static func _item_height(item: Variant, col_w: float, stack: bool,
 			&"caption", room)
 		var title_desc_lines := WikiWrap.lines(UiTheme.medium(), desc, &"caption", col_w) \
 			if desc != "" else 0
-		return maxf(WikiBodyLayout.KV_H, float(title_lines) * WikiBodyLayout.KV_LABEL_H
-			+ float(title_desc_lines) * WikiBodyLayout.KV_DESC_LINE
+		return maxf(WikiBodyLayout.KV_H, float(title_lines) * WikiBodyLayout.kv_label_h()
+			+ float(title_desc_lines) * WikiBodyLayout.kv_desc_line()
 			+ WikiBodyLayout.KV_BOTTOM) + extra
 	var value_lines := 1
 	if wrap:
@@ -58,9 +58,9 @@ static func _item_height(item: Variant, col_w: float, stack: bool,
 	var desc_lines := 0
 	if wrap and desc != "":
 		desc_lines = WikiWrap.lines(UiTheme.medium(), desc, &"caption", col_w)
-	return maxf(WikiBodyLayout.KV_H, WikiBodyLayout.KV_LABEL_H
-		+ float(value_lines) * WikiBodyLayout.KV_VALUE_LINE
-		+ float(desc_lines) * WikiBodyLayout.KV_DESC_LINE
+	return maxf(WikiBodyLayout.KV_H, WikiBodyLayout.kv_label_h()
+		+ float(value_lines) * WikiBodyLayout.kv_value_line()
+		+ float(desc_lines) * WikiBodyLayout.kv_desc_line()
 		+ WikiBodyLayout.KV_BOTTOM) + extra
 
 
