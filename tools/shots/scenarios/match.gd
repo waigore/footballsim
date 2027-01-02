@@ -2380,15 +2380,26 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 	func _ensure_hub_headline_day(season: LeagueSeason) -> void:
 		var guard := 0
 		while guard < 60:
+			guard += 1
 			MatchStorylines.clear_cache()
 			var day := MatchStorylines.day(str(season.save.current_date()))
 			if bool(day.get("has_suggestions", false)) \
 					and not (day.get("headlines", []) as Array).is_empty():
 				break
+			var before := str(season.save.current_date())
 			season.advance()
-			guard += 1
+			if str(season.save.current_date()) != before:
+				continue
+			_release_hub_watch(season)
+			season.advance()
+			if str(season.save.current_date()) == before:
+				break
 		league.screen.refresh()
 		await _frames(3)
+
+	func _release_hub_watch(season: LeagueSeason) -> void:
+		for raw in LeagueInterest.ids(season.save):
+			season.set_interest(str(raw), false)
 
 	func _match_report_audit_subposes(season: LeagueSeason) -> void:
 		var screen = league.screen
