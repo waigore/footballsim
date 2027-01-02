@@ -844,10 +844,14 @@ jobs:
             echo "No gradeable screens — skip scoped UI playtest."
             exit 0
           fi
-          godot --headless --path . --script res://tools/e2e/ui_playtest.gd \
-            -- --viewport=desktop --screens="${AFFECTED}" --diff-local
-          godot --headless --path . --script res://tools/e2e/ui_playtest.gd \
-            -- --viewport=phone_portrait --screens="${AFFECTED}" --diff-local
+          UI_CACHE_DIR="$(mktemp -d "${RUNNER_TEMP:-/tmp}/ui-playtest-shared.XXXXXX")"
+          trap 'rm -rf "${UI_CACHE_DIR}"' EXIT
+          UI_PLAYTEST_SHARED_CACHE="${UI_CACHE_DIR}" \
+            godot --headless --path . --script res://tools/e2e/ui_playtest.gd \
+              -- --viewport=desktop --screens="${AFFECTED}" --diff-local
+          UI_PLAYTEST_SHARED_CACHE="${UI_CACHE_DIR}" \
+            godot --headless --path . --script res://tools/e2e/ui_playtest.gd \
+              -- --viewport=phone_portrait --screens="${AFFECTED}" --diff-local
 
       - name: Upload UX layout audit failures
         if: failure() && !cancelled() && needs.changes.outputs.ui == 'true'
