@@ -249,11 +249,12 @@ static func check_label_border_crowded(screen_id: String, root_control: Control)
 			or ir.end.y > inner.end.y + CROWD_EPS
 		if not past:
 			continue
-		out.append(UiRobotAudit.make_finding(
+		out.append(UiRobotAudit.spatial_finding(
 			screen_id, "label_border_crowded",
 			"%s/%s" % [str(plate.name), str(lbl.name)],
 			"label '%s' ink %s crowds '%s' inner %s (pad %.1f)" % [
-				lbl.text.left(32), str(ir), str(plate.name), str(inner), pad]))
+				lbl.text.left(32), str(ir), str(plate.name), str(inner), pad],
+			ir, inner, "parent_inner"))
 	return out
 
 
@@ -286,11 +287,12 @@ static func check_label_box_overflow(screen_id: String, root_control: Control) -
 				and lr.position.y >= pr.position.y - BOUNDS_EPS \
 				and lr.end.y <= pr.end.y + BOUNDS_EPS:
 			continue
-		out.append(UiRobotAudit.make_finding(
+		out.append(UiRobotAudit.spatial_finding(
 			screen_id, "label_box_overflows_parent",
 			"%s/%s" % [str(plate.name), str(lbl.name)],
 			"label '%s' box %s protrudes beyond '%s' %s" % [
-				lbl.text.left(32), str(lr), str(plate.name), str(pr)]))
+				lbl.text.left(32), str(lr), str(plate.name), str(pr)],
+			lr, pr, "parent_outer"))
 	return out
 
 
