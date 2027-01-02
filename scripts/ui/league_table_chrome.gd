@@ -11,6 +11,15 @@ const ACTION_MIN := 44.0
 const ACTION_EDGE := 24.0
 
 
+static func header_right(vp: Vector2, touch: bool, has_finals: bool) -> float:
+	var right: float = LeagueExtra.primary_right(vp, SEARCH_RIGHT_W, touch)
+	right += LeagueExtra.primary_right(vp, RULES_W, touch)
+	right += LeagueExtra.primary_right(vp, RULES_W, touch)
+	if has_finals:
+		right += LeagueExtra.primary_right(vp, RULES_W, touch)
+	return right
+
+
 static func header_actions(vp: Vector2, touch: bool, has_finals: bool) -> Dictionary:
 	var count := 3 if has_finals else 2
 	var right: float = vp.x - ACTION_EDGE
@@ -160,11 +169,8 @@ static func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	var label := FixtureCalendar.day_label(date)
 	var touch := bool(view.get("touch", false))
 	var bar_shown := bool(view.get("bar_shown", true))
-	var right: float = LeagueExtra.primary_right(vp, SEARCH_RIGHT_W, touch)
-	right += LeagueExtra.primary_right(vp, RULES_W, touch)
-	right += LeagueExtra.primary_right(vp, RULES_W, touch)
-	if (view.get("rules", {}) as Dictionary).has("finals"):
-		right += LeagueExtra.primary_right(vp, RULES_W, touch)
+	var right: float = header_right(vp, touch,
+		(view.get("rules", {}) as Dictionary).has("finals"))
 	var band: Dictionary = LeagueExtra.header(c, vp, fonts, "LEAGUE TABLE", caption(view, label),
 		right, true, touch, true, hairline_y(vp))
 	var actions: Dictionary = header_actions(vp, touch,

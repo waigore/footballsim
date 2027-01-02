@@ -2,10 +2,24 @@ class_name ResultEventList
 extends Control
 
 const NOTE_SIZE := &"caption"
-const LINE_TOP := 3.0
 const COMMENT_SIZE := &"caption"
-const COMMENT_TOP := 32.0
 const COMMENT_INSET := 14.0
+
+
+static func line_top(rect: Rect2, stacked: bool) -> float:
+	var font: Font = UiTheme.bold()
+	if stacked:
+		var bases := ChromeRhythm.stack_baselines(rect.size.y, ChromeRhythm.ROW_PAD, font,
+			ResultEventLine.NAME_SIZE, COMMENT_SIZE)
+		return float(bases[0]) - ChromeRhythm.ascent(font, ResultEventLine.NAME_SIZE)
+	return ChromeRhythm.row_baseline(rect.size.y, font, ResultEventLine.NAME_SIZE) \
+		- ChromeRhythm.ascent(font, ResultEventLine.NAME_SIZE)
+
+
+static func comment_baseline(rect: Rect2) -> float:
+	var bases := ChromeRhythm.stack_baselines(rect.size.y, ChromeRhythm.ROW_PAD,
+		UiTheme.bold(), ResultEventLine.NAME_SIZE, COMMENT_SIZE)
+	return float(bases[1])
 
 
 var _cards: Array = []
@@ -43,15 +57,16 @@ func settle(items: Array, fixture: Dictionary = {}, rooms: Array = []) -> void:
 		match str(item.get("kind", "")):
 			"event":
 				var clip: Dictionary = item.get("clip", {})
+				var stacked := not clip.is_empty()
 				var room: float = float(item.get("room", rect.size.x - ResultEventLine.EDGE * 2.0))
 				var line := _line(lines)
 				lines += 1
-				line.position = Vector2(rect.position.x, rect.position.y + LINE_TOP)
+				line.position = Vector2(rect.position.x, rect.position.y + line_top(rect, stacked))
 				line.visible = true
 				var event: Dictionary = item.get("event", {})
 				line.show_event(event, maxf(room, 0.0))
 				line.set_ink(item.get("ink", UiTheme.color(&"text")))
-				if not clip.is_empty():
+				if stacked:
 					_comment_at(comments, str(clip.get("commentary", "")), rect, room)
 					comments += 1
 			"fixture":
@@ -106,7 +121,8 @@ func _comment_at(index: int, text: String, rect: Rect2, room: float) -> void:
 	var label := _comment(index)
 	label.text = text
 	label.visible = text != ""
-	ResultLabels.place(label, Vector2(rect.position.x + COMMENT_INSET, rect.position.y + COMMENT_TOP),
+	ResultLabels.place(label, Vector2(rect.position.x + COMMENT_INSET,
+		rect.position.y + comment_baseline(rect)),
 		COMMENT_SIZE, maxf(room - COMMENT_INSET - ResultEventLine.EDGE, 0.0))
 
 
