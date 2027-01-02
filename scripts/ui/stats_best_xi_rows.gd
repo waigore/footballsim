@@ -106,8 +106,7 @@ static func card_at(node: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var third := float(pair[1]) + 14.0
 	var output_text := str(item.get("output", ""))
 	var output_label: Label = node["output"] as Label
-	WikiText.right(output_label, output_text, rect.size.x - CARD_PAD,
-		ChromeRhythm.row_baseline(rect.size.y, UiTypography.font(CLUB_SIZE), CLUB_SIZE))
+	WikiText.right(output_label, output_text, rect.size.x - CARD_PAD, third)
 	var output_w: float = WikiText.width(output_label.get_theme_font("font"), output_text,
 		CLUB_SIZE)
 	var cursor := CARD_PAD

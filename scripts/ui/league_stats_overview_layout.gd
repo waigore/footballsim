@@ -32,7 +32,8 @@ const META := {
 	"in_form_clubs": {"eyebrow": "CLUB PERFORMANCE", "tab": "clubs",
 		"category": "table_form", "sub": "form", "value": "form"},
 	"transfer_spend": {"eyebrow": "MARKET & FINANCE", "tab": "clubs",
-		"category": "finances", "sub": "transfers", "value": "money"},
+		"category": "finances", "sub": "transfers", "metric": "club.transfer_spend",
+		"value": "money"},
 	"most_valuable": {"eyebrow": "MARKET & VALUE", "tab": "players",
 		"category": "market_value", "sub": "value", "value": "money"},
 	"best_youngsters": {"eyebrow": "SQUAD & TALENT", "tab": "players",
@@ -46,9 +47,9 @@ const META := {
 	"top_rated": {"eyebrow": "SQUAD & TALENT", "tab": "players",
 		"category": "squad_talent", "sub": "rated", "value": "ovr"},
 	"richest_clubs": {"eyebrow": "FINANCES & TRANSFERS", "tab": "clubs",
-		"category": "finances", "sub": "finance", "value": "money"},
+		"category": "finances", "sub": "finance", "metric": "club.cash", "value": "money"},
 	"highest_wage_bills": {"eyebrow": "FINANCES & TRANSFERS", "tab": "clubs",
-		"category": "finances", "sub": "finance", "value": "money"},
+		"category": "finances", "sub": "finance", "metric": "club.wage_bill", "value": "money"},
 }
 
 

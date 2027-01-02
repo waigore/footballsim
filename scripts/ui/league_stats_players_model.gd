@@ -97,8 +97,26 @@ static func _slice(fetch: Callable, query: String, pos: String, page: int,
 	var all := LeagueStatsTableData.collect(fetch)
 	var kept := LeagueStatsTableData.filtered(all["rows"], query, pos)
 	if custom:
-		kept = LeagueStatsTableData.sort_rows(kept, sort_col, sort_desc)
+		kept = _sort_rows(kept, sort_col, sort_desc)
 	return LeagueStatsTableData.paged(kept, page, int(all["played"]))
+
+
+static func _sort_rows(rows: Array, sort_col: String, sort_desc: bool) -> Array:
+	var pairs: Array = []
+	for raw in rows:
+		pairs.append({"raw": raw, "row": _row(raw as Dictionary, {}, "")})
+	pairs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var av := LeagueStatsTableData.number_of(a["row"] as Dictionary, sort_col)
+		var bv := LeagueStatsTableData.number_of(b["row"] as Dictionary, sort_col)
+		if av != bv:
+			return av > bv if sort_desc else av < bv
+		return StatHubReads.compare_name(a["raw"] as Dictionary,
+			b["raw"] as Dictionary) < 0
+	)
+	var out: Array = []
+	for item in pairs:
+		out.append(item["raw"])
+	return out
 
 
 static func _category(state: Dictionary, played: int) -> String:

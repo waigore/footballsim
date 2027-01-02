@@ -663,3 +663,32 @@ func test_explorer_switches_kind_and_keeps_its_own_state() -> void:
 		"explorer players did not take the players catalog default scope")
 	assert_eq(str(filters.get("player_metric", "")), "player.overall",
 		"explorer players did not default to overall")
+
+
+func test_overview_finance_cards_keep_formatted_values() -> void:
+	var screen := _screen()
+	var view := _view(screen)
+	var items := _open(DESKTOP, view)
+	var rich := _card_rows(items, "richest_clubs")
+	assert_false(rich.is_empty(), "the day-one richest clubs card listed no rows")
+	var cash_top: Dictionary = (StatHubClubs.finances(StatMetrics.LEAGUE, PL, "cash", 1)["rows"] as Array)[0]
+	assert_eq(str(((rich[0] as Dictionary)["row"] as Dictionary).get("value", "")),
+		StatMetricCatalog.format("club.cash", float((cash_top as Dictionary).get("cash", 0.0))),
+		"the richest clubs card lost its formatted cash value")
+	var wages := _card_rows(items, "highest_wage_bills")
+	assert_false(wages.is_empty(), "the day-one highest wage bills card listed no rows")
+	var bill_top: Dictionary = (StatHubClubs.finances(StatMetrics.LEAGUE, PL, "wage_bill", 1)["rows"] as Array)[0]
+	assert_eq(str(((wages[0] as Dictionary)["row"] as Dictionary).get("value", "")),
+		StatMetricCatalog.format("club.wage_bill",
+			float((bill_top as Dictionary).get("wage_bill", 0.0))),
+		"the highest wage bills card lost its formatted wage value")
+	_seed_season()
+	view = _view(screen)
+	items = _open(DESKTOP, view)
+	var spend := _card_rows(items, "transfer_spend")
+	assert_false(spend.is_empty(), "the season transfer spend card listed no rows")
+	var spend_top: Dictionary = (StatHubClubs.finances(StatMetrics.LEAGUE, PL, "transfer_spend", 1)["rows"] as Array)[0]
+	assert_eq(str(((spend[0] as Dictionary)["row"] as Dictionary).get("value", "")),
+		StatMetricCatalog.format("club.transfer_spend",
+			float((spend_top as Dictionary).get("transfer_spend", 0.0))),
+		"the transfer spend card lost its formatted money value")
