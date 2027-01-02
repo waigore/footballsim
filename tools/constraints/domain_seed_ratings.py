@@ -228,6 +228,7 @@ def _sheet_name_index(sheet: list[dict], seed_module) -> dict:
     """Sanitized sheet long/short names for the C-SEED-05 matched-player proof."""
     every_long: set[str] = set()
     every_short: set[str] = set()
+    short_with_long: set[str] = set()
     for row in sheet:
         entry = seed_module.sheet_player(row)
         if entry is None:
@@ -238,7 +239,9 @@ def _sheet_name_index(sheet: list[dict], seed_module) -> dict:
             every_short.add(short_name)
         if long_name:
             every_long.add(long_name)
-    return {"long": every_long, "short": every_short}
+            if short_name:
+                short_with_long.add(short_name)
+    return {"long": every_long, "short": every_short, "short_with_long": short_with_long}
 
 
 def _text_field_problems(tag: str, field: str, value: str) -> list[str]:
@@ -307,10 +310,14 @@ def name_problems(
                 seen_names.add(normal_name)
                 seen_full.add(normal_full)
             elif int(player.get("ratings_matched", 0)) and sheet_index is not None:
+                short_name = seed_module.sanitize_full_name(name)
                 fallback_ok = (
-                    full_name == seed_module.sanitize_full_name(name)
-                    or full_name == seed_module.sanitize_full_name(
-                        str(player.get("espn_full_name", "") or ""))
+                    short_name not in sheet_index["short_with_long"]
+                    and (
+                        full_name == short_name
+                        or full_name == seed_module.sanitize_full_name(
+                            str(player.get("espn_full_name", "") or ""))
+                    )
                 )
                 if not fallback_ok and full_name not in sheet_index["long"]:
                     problems.append(

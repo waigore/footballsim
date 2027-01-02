@@ -1210,6 +1210,10 @@ func test_seed_real_players_carry_their_clean_full_name() -> void:
 		"FRA-PSG2|K. Kvaratskhelia": "Khvicha Kvaratskhelia",
 		"ENG-BHA1|K. Mitoma": "Kaoru Mitoma",
 		"GER-FCB1|K. Min-Jae": "Min-jae Kim",
+		"KSA-AHL1|É. Mendy": "Édouard Osoque Mendy",
+		"KSA-AHL1|R. Mahrez": "Riyad Mahrez",
+		"KSA-AHL1|I. Toney": "Ivan Benjamin Elijah Toney",
+		"KSA-NAS1|Bento": "Bento Matheus Krepski",
 	}
 	for key in cases:
 		var parts := str(key).split("|")
