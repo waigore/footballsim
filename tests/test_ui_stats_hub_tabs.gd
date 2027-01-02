@@ -524,6 +524,26 @@ func test_overview_pager_turns_pages_and_resets_scroll() -> void:
 	assert_almost_eq(body.scrolled, 0.0, 0.01, "explorer paging did not scroll back to the top")
 
 
+func test_pager_covers_every_paged_tab_and_ignores_non_paged_tabs() -> void:
+	var screen := _screen()
+	_view(screen)
+	assert_false(LeagueStatsActions.press(screen, "statspage:1"),
+		"overview should not page")
+	LeagueStatsActions.press(screen, "statstab:clubs")
+	assert_true(LeagueStatsActions.press(screen, "statspage:1"),
+		"the clubs tab should page")
+	LeagueStatsActions.press(screen, "statstab:players")
+	assert_true(LeagueStatsActions.press(screen, "statspage:1"),
+		"the players tab should page")
+	LeagueStatsActions.press(screen, "statstab:explorer")
+	assert_true(LeagueStatsActions.press(screen, "statspage:1"),
+		"the explorer clubs tab should page")
+	assert_true(LeagueStatsActions.press(screen, "statskind:players"),
+		"the explorer players switch did not fire")
+	assert_true(LeagueStatsActions.press(screen, "statspage:1"),
+		"the explorer players tab should page")
+
+
 func test_overview_view_all_buttons_anchor_to_equal_height_card_bottoms() -> void:
 	var screen := _screen()
 	var view := _view(screen)
