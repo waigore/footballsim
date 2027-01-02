@@ -656,3 +656,52 @@ func test_a_save_older_than_26_still_refuses_to_open() -> void:
 	assert_null(LeagueSave.open(slug), "a save older than the migratable floor opened")
 	assert_eq(LeagueSave.last_error, LeagueSave.NEW_SAVE_MESSAGE,
 		"an old save refused without the new-save message")
+
+
+func test_a_new_save_carries_player_full_names() -> void:
+	var save := _fresh("Full Names New")
+	assert_not_null(save, "the save was not created: %s" % LeagueSave.last_error)
+	assert_true(_columns("player").has("full_name"), "the player table lost full_name")
+	var row := PLDatabase.row(
+		"SELECT full_name FROM player WHERE id = '01f6c74d-0a2a-5c42-b21e-2d08e0d17267';")
+	assert_eq(str(row.get("full_name", "")), "Bukayo Saka",
+		"a new save lost its seeded full names")
+
+
+func test_a_schema_31_save_migrates_and_backfills_player_full_names() -> void:
+	var save := _fresh("Migrate Full Names 31")
+	assert_not_null(save, "the save was not created: %s" % LeagueSave.last_error)
+	PLDatabase.execute("ALTER TABLE player DROP COLUMN full_name;")
+	assert_false(_columns("player").has("full_name"), "the probe save started with full_name")
+	save.put_meta("db_version", "31")
+	var slug := save.slug
+	LeagueSave.close()
+	var reopened := LeagueSave.open(slug)
+	assert_not_null(reopened, "a v31 save did not migrate: %s" % LeagueSave.last_error)
+	assert_eq(int(str(reopened.meta.get("db_version", "0"))), LeagueSave.SCHEMA_VERSION,
+		"the migration did not stamp schema 32")
+	assert_true(_columns("player").has("full_name"), "the migrated save lacks full_name")
+	var blank := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM player WHERE TRIM(full_name) = '';")
+	assert_eq(int(blank["n"]), 0, "the migration left blank full_name rows")
+	var row := PLDatabase.row("SELECT name, full_name FROM player LIMIT 1;")
+	assert_eq(str(row["full_name"]), str(row["name"]),
+		"a migrated v31 save did not fall back to name")
+
+
+func test_a_schema_26_save_migrates_and_backfills_player_full_names() -> void:
+	var save := _fresh("Migrate Full Names 26")
+	assert_not_null(save, "the save was not created: %s" % LeagueSave.last_error)
+	PLDatabase.execute("ALTER TABLE player DROP COLUMN full_name;")
+	save.put_meta("db_version", "26")
+	var slug := save.slug
+	LeagueSave.close()
+	var reopened := LeagueSave.open(slug)
+	assert_not_null(reopened, "a v26 save did not migrate: %s" % LeagueSave.last_error)
+	assert_true(_columns("player").has("full_name"), "the v26 migration lacks full_name")
+	var blank := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM player WHERE TRIM(full_name) = '';")
+	assert_eq(int(blank["n"]), 0, "the v26 migration left blank full_name rows")
+	var row := PLDatabase.row("SELECT name, full_name FROM player LIMIT 1;")
+	assert_eq(str(row["full_name"]), str(row["name"]),
+		"the v26 migration did not fall back to name")

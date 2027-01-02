@@ -116,7 +116,7 @@ func test_the_cap_the_order_and_the_empty_answer() -> void:
 	assert_eq(EntitySearch.run("a", EntitySearch.ALL, 3).size(), 3, "the cap was ignored")
 	assert_eq(EntitySearch.run("a"), EntitySearch.run("a"),
 		"the same world and query returned a different order")
-	var mixed := EntitySearch.run("jo")
+	var mixed := EntitySearch.run("al")
 	var types := {}
 	for row in mixed:
 		types[str(row["type"])] = true
@@ -355,3 +355,98 @@ func test_player_search_offers_typed_rows_and_honours_exclude() -> void:
 	for row in excluded:
 		assert_ne(str((row as Dictionary)["id"]), str(first["id"]), "the excluded player returned")
 	assert_true(EntitySearch.players("zzzzzz").is_empty(), "a nonsense query found a player")
+
+
+func _player_hit(rows: Array, id: String) -> Dictionary:
+	for row in rows:
+		if str((row as Dictionary)["id"]) == id:
+			return row
+	return {}
+
+
+func test_global_search_finds_players_by_full_name_and_keeps_compact_labels() -> void:
+	var rows := EntitySearch.run("bukayo", EntitySearch.PLAYER, EntitySearch.CAP)
+	var hit := _player_hit(rows, "01f6c74d-0a2a-5c42-b21e-2d08e0d17267")
+	assert_false(hit.is_empty(), "a full-name query missed the player")
+	assert_eq(str(hit["label"]), "B. Saka", "a full-name hit changed the compact label")
+	assert_eq(str(hit["full_name"]), "Bukayo Saka", "a player row lost its full name")
+	assert_true(bool(hit["matched_full_name"]), "a full-name-only hit was not attributed")
+	assert_true(str(hit["f_hay"]).contains("bukayo"), "the full name was not in the haystack")
+
+
+func test_full_name_matching_ranks_and_attributes_only_better_matches() -> void:
+	var saka := "01f6c74d-0a2a-5c42-b21e-2d08e0d17267"
+	var exact := _player_hit(
+		EntitySearch.run("Bukayo Saka", EntitySearch.PLAYER, EntitySearch.CAP), saka)
+	assert_false(exact.is_empty(), "an exact full-name query missed the player")
+	assert_eq(int(exact["band"]), EntitySearch.BAND_EXACT, "an exact full-name hit is not exact")
+	assert_true(bool(exact["matched_full_name"]), "an exact full-name hit was not attributed")
+	var compact := _player_hit(
+		EntitySearch.run("B. Saka", EntitySearch.PLAYER, EntitySearch.CAP), saka)
+	assert_false(compact.is_empty(), "a compact-name query missed the player")
+	assert_false(bool(compact["matched_full_name"]),
+		"a compact-name hit claimed full-name attribution")
+	var mid := _player_hit(EntitySearch.run("Saka", EntitySearch.PLAYER, EntitySearch.CAP), saka)
+	assert_false(mid.is_empty(), "a shared-token query missed the player")
+	assert_false(bool(mid["matched_full_name"]),
+		"equal-band full and compact hits claimed full-name attribution")
+
+
+func test_players_search_rows_carry_full_name_and_matched_flag() -> void:
+	var rows := EntitySearch.players("bukayo")
+	assert_false(rows.is_empty(), "player search found nobody by full name")
+	var first: Dictionary = rows[0]
+	assert_eq(str(first["name"]), "B. Saka", "the player search changed the compact name")
+	assert_eq(str(first["full_name"]), "Bukayo Saka", "the player search lost the full name")
+	assert_true(bool(first["matched_full_name"]), "the player search lost its full-name flag")
+	var compact := EntitySearch.players("B. Saka")
+	assert_false(compact.is_empty(), "compact player search found nobody")
+	assert_false(bool((compact[0] as Dictionary)["matched_full_name"]),
+		"a compact player hit claimed full-name attribution")
+
+
+func test_full_name_band_helpers_cover_field_band() -> void:
+	assert_eq(EntitySearchText.field_band("", "bukayo"), EntitySearchText.BAND_NONE,
+		"an empty field query banded")
+	assert_eq(EntitySearchText.field_band("b", ""), EntitySearchText.BAND_NONE,
+		"an empty field banded")
+	assert_eq(EntitySearchText.field_band("bukayo", "bukayo"), EntitySearchText.BAND_EXACT,
+		"an exact field is not band 0")
+	assert_eq(EntitySearchText.field_band("b", "bukayo"), EntitySearchText.BAND_PREFIX,
+		"a field prefix is not band 1")
+	assert_eq(EntitySearchText.field_band("kayo", "bukayo"), EntitySearchText.BAND_ANY,
+		"a mid-field hit is not band 3")
+	assert_eq(EntitySearchText.field_band("z", "bukayo"), EntitySearchText.BAND_NONE,
+		"a field miss is not none")
+	assert_eq(EntitySearch.band_of("Bukayo", "B. Saka", "ARS", "RW", "Bukayo Saka"),
+		EntitySearch.BAND_PREFIX, "band_of ignored the full name")
+	assert_eq(EntitySearch.band_prefold("bukayo", "b. saka", "", "", "bukayo saka"),
+		EntitySearch.BAND_PREFIX, "band_prefold ignored the full name")
+	assert_eq(EntitySearch.band_hay("bukayo", "b. saka rw bukayo saka", "b. saka", "", "rw",
+		"bukayo saka"), EntitySearch.BAND_PREFIX, "band_hay ignored the full name")
+
+
+func test_an_unmigrated_player_table_without_full_name_still_indexes() -> void:
+	var folder := TestScratch.new_dir("search_legacy_seed")
+	var path := folder.path_join("legacy.sqlite")
+	var out := FileAccess.open(path, FileAccess.WRITE)
+	out.close()
+	assert_true(PLDatabase.open_path(path), "the legacy database did not open")
+	assert_true(PLDatabase.execute(
+		"CREATE TABLE player (id TEXT PRIMARY KEY, name TEXT, club_id TEXT, pos TEXT);"),
+		"the legacy player table was not created")
+	PLDatabase.execute(
+		"INSERT INTO player (id, name, club_id, pos) VALUES ('p1', 'B. Saka', 'ENG-ARS1', 'RW');")
+	var rows: Array = []
+	EntitySearchIndex.player_rows(rows, {"ENG-ARS1": "ARS"})
+	assert_eq(rows.size(), 1, "a legacy player row was not indexed")
+	assert_eq(str(rows[0]["full_name"]), "B. Saka",
+		"a missing full_name column did not fall back to name")
+	assert_eq(str(rows[0]["label"]), "B. Saka", "a legacy row changed the compact label")
+	assert_eq(str(rows[0]["f_full_name"]), "b. saka", "a legacy row lost its folded fallback")
+	assert_eq(str(rows[0]["f_hay"]), "b. saka ars rw",
+		"the haystack repeated the fallback name")
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+	EntitySearch.invalidate()
+	TestScratch.clear(folder)

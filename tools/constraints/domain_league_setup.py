@@ -58,6 +58,8 @@ REFERENCE_DATE = (2026, 7, 1)
 _MIRROR_CACHE: dict = {}
 CLUB_FORMAT = "footballsim.custom_club"
 CLUB_VERSION = 2
+MAX_PLAYER_NAME = 32
+MAX_PLAYER_FULL_NAME = 64
 FINANCE_KEYS = ("cash", "revenue_base", "wage_budget", "reputation")
 AWAY_PATTERNS = ("solid", "halves", "stripes", "hoops", "sash")
 HEX_RE = re.compile(r"^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
@@ -827,6 +829,22 @@ def custom_club_problems(doc: object, stem: str) -> list[str]:
         if not isinstance(player, dict):
             problems.append(f"{tag}: {label} is not an object")
             continue
+        name = player.get("name")
+        if not isinstance(name, str):
+            problems.append(f"{tag}: {label}.name: must be text")
+        elif not name.strip():
+            problems.append(f"{tag}: {label}.name: must not be empty")
+        elif len(name.strip()) > MAX_PLAYER_NAME:
+            problems.append(f"{tag}: {label}.name: must be at most {MAX_PLAYER_NAME} characters")
+        if "full_name" in player:
+            full_name = player.get("full_name")
+            if not isinstance(full_name, str):
+                problems.append(f"{tag}: {label}.full_name: must be text")
+            elif not full_name.strip():
+                problems.append(f"{tag}: {label}.full_name: must not be empty")
+            elif len(full_name.strip()) > MAX_PLAYER_FULL_NAME:
+                problems.append(
+                    f"{tag}: {label}.full_name: must be at most {MAX_PLAYER_FULL_NAME} characters")
         number = player.get("number")
         if not whole_in(number, 1, 99) or int(number) in numbers:
             problems.append(f"{tag}: {label} shirt number {number} is invalid or repeated")

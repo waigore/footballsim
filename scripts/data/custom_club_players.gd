@@ -7,6 +7,8 @@ const MAX_PLAYERS := 35
 const MIN_KEEPERS := 2
 const MIN_AGE := 16
 const MAX_AGE := 42
+const MAX_NAME := 32
+const MAX_FULL_NAME := 64
 const FACE_COLUMNS := {
 	"pace": "pac", "shooting": "sho", "passing": "pas",
 	"dribbling": "dri", "defending": "def", "physic": "phy",
@@ -56,8 +58,26 @@ static func _player(player: Dictionary, label: String) -> Array:
 	var errors: Array = []
 	if str(player.get("id", "")).strip_edges() == "":
 		errors.append("%s.id: must not be empty" % label)
-	if str(player.get("name", "")).strip_edges() == "":
-		errors.append("%s.name: must not be empty" % label)
+	var name_raw: Variant = player.get("name", "")
+	if not name_raw is String:
+		errors.append("%s.name: must be text" % label)
+	else:
+		var player_name := (name_raw as String).strip_edges()
+		if player_name == "":
+			errors.append("%s.name: must not be empty" % label)
+		elif player_name.length() > MAX_NAME:
+			errors.append("%s.name: must be at most %d characters" % [label, MAX_NAME])
+	if player.has("full_name"):
+		var full_raw: Variant = player["full_name"]
+		if not full_raw is String:
+			errors.append("%s.full_name: must be text" % label)
+		else:
+			var full := (full_raw as String).strip_edges()
+			if full == "":
+				errors.append("%s.full_name: must not be empty" % label)
+			elif full.length() > MAX_FULL_NAME:
+				errors.append("%s.full_name: must be at most %d characters"
+					% [label, MAX_FULL_NAME])
 	if not CustomClubSchema.whole_in(player.get("number"), 1, 99):
 		errors.append("%s.number: must be 1 to 99" % label)
 	var role := str(player.get("role", ""))
@@ -99,6 +119,19 @@ static func _ratings(player: Dictionary, role: String, label: String) -> Array:
 	if errors.is_empty():
 		derive(player, clean, role)
 	return errors
+
+
+static func normalize(club: Dictionary) -> void:
+	var players: Variant = club.get("players")
+	if not players is Array:
+		return
+	for raw in (players as Array):
+		if not raw is Dictionary:
+			continue
+		var player: Dictionary = raw
+		var name := str(player.get("name", "")).strip_edges()
+		var full := str(player.get("full_name", "")).strip_edges()
+		player["full_name"] = full if full != "" else name
 
 
 static func derive(player: Dictionary, subs: Dictionary, role: String) -> void:
