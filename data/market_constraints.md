@@ -112,7 +112,7 @@ deferred table may only name them.
 | C-RAT-01 | Every non-empty `rationale` stored on a bid, deal or loan is a valid v1 snapshot: a known track, bounded player, buyer position-group (at most four incumbents, severity in `0.0..1.0`) and finance blocks, a `prospect` block iff the track is `prospect`, a `loan` block matching `dev_loan` or `option_exercise`, and an optional `release_clause` block that, when present, is an object with a whole-number `amount > 0`, boolean `met` and `capped` flags, `met == (finance.fee >= amount)`, and `capped` true only when `met` is true and `finance.fee == amount`; and an optional `pricing` block that, when present, is an object with whole-number `base_value` in `0..player.value`, numeric `potential_mult` in `1.0..valuation.potential.cap`, numeric `ask_mult` in `0.0..seller_pricing.max_ask_mult`, whole-number `refusal_floor >= 0`, and `factors` as a list of unique strings from the five canonical codes in canonical order with `homegrown_prospect` and `prized_prospect` mutually exclusive, where a listed player carries no factors and a zero refusal floor (snapshots omitting `pricing` remain valid). | A, B |
 | C-RAT-02 | Every AI-created bid, non-god AI deal and AI loan records a non-empty valid rationale at creation; legacy pre-migration rows and direct god creations are exempt. | A, B |
 | C-RAT-03 | When a bidding war settles into a deal or loan, the resulting record's rationale matches the winning bid's frozen rationale verbatim. | A, B |
-| C-FAST-01 | Fast transfer-window checkpoints are idempotent per association and window marker, deterministic for the save seed, association and window id, only move players between Fast clubs and free agents (never from Full clubs or players in a live deal, war or loan), leave every moved player at one club with a unique 1..99 shirt number, an active contract at the destination and the prior contract marked moved, write zero deal, ledger, war or bid rows, and leave every selling Fast club with at least 18 senior players and 2 senior goalkeepers. | A |
+| C-FAST-01 | Fast transfer-window checkpoints are idempotent per association and window marker, deterministic for the save seed, association and window id, only move players between Fast clubs and free agents (never from Full clubs or players in a live deal, war or loan), leave every moved player at one club with a unique 1..99 shirt number, an active contract at the destination and the prior contract marked moved, write zero deal, ledger, war or bid rows, and leave every selling Fast club with at least 18 senior players and 2 senior goalkeepers. | A, B |
 | C-VAL-01 | For every evaluated player, market value `>=` base value; a positive-value player aged at most `valuation.potential.max_age` whose potential exceeds current overall by at least `valuation.potential.min_gap` is worth more than base value and no more than `round(base value × valuation.potential.cap)`; any other player is worth exactly base value; and `weekly_wage` derives solely from base value, never inflated by the potential multiplier. | A, B |
 | C-SELL-01 | Seller pricing holds for every permanent AI transfer: a listed player bypasses refusal with no factors, a zero refusal floor and `ask_mult <= 1.0`; an unlisted player never carries both `homegrown_prospect` and `prized_prospect`, lists unique canonical factors, is never discounted below worth when `homegrown_prospect`, `prized_prospect`, `key_star` or `wealthy_seller` applies, keeps a homegrown or domestic-rival refusal floor at or above `seller_pricing.protected_refusal_floor` times player value, and records no fee below the refusal floor unless a release clause was met; live evaluations honour listed bypass, protected pricing, symmetric domestic-rival detection and refusal-floor bounds. | A, B |
 
@@ -225,6 +225,15 @@ above 120 s.
 twice, mode parity, `--plant signed_after_commit` (C-MONEY-02) with a stop-at
 replay, and the bench budget. Tier 1 runs `test_market_constraints.gd` only for
 oracle edits; the fuzz never enters the merge gate.
+
+### Fast window scope
+
+`tests/test_phase3_seeded_fuzz.gd` runs a seeded five-season world with Full and
+Fast leagues: it drives `FastMarketTransfers` checkpoints at each association
+window close and checks `C-FAST-01` (markers, active contracts, unique shirts,
+Fast-club floors, no Full-club moves and no Full-only rows), annual
+`FastDevelopment` at rollovers, queued Full↔Fast round-trips and custom-club
+relegation auto-promotion.
 
 ### News scope
 

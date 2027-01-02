@@ -31,7 +31,7 @@ static func tick_gates(season: LeagueSave, date: String) -> int:
 	if season == null or not MarketFinance.available() or date == "":
 		return 0
 	var upto := str(season.meta.get("gates_through", ""))
-	var comps: Array = season.actives
+	var comps: Array = season.full_actives()
 	if comps.is_empty():
 		return 0
 	var marks := PackedStringArray()
@@ -108,7 +108,11 @@ static func month(date: String) -> int:
 	var share := float(MarketRules.section("finance").get("commercial_share", 0.4))
 	var posted := 0
 	PLDatabase.transaction("BEGIN TRANSACTION;")
-	for row in PLDatabase.rows("SELECT club_id, revenue_base FROM club_finance ORDER BY club_id;"):
+	for row in PLDatabase.rows(
+			"SELECT f.club_id, f.revenue_base FROM club_finance f "
+			+ "JOIN club c ON c.id = f.club_id "
+			+ "JOIN save_competition sc ON sc.competition_id = c.competition_id "
+			+ "WHERE sc.active = 1 AND sc.detail = 'full' ORDER BY f.club_id;"):
 		var club_id := str(row["club_id"])
 		var commercial := int(round(float(row.get("revenue_base", 0)) * share / 12.0))
 		if commercial > 0:
@@ -119,7 +123,9 @@ static func month(date: String) -> int:
 			MarketFinance.post(club_id, date, MarketFinance.KIND_WAGE, -wages, "squad")
 	PLDatabase.execute(
 		"UPDATE club_finance SET in_arrears = CASE WHEN cash < 0 THEN 1 ELSE 0 END, "
-		+ "updated_on = ?;", [date])
+		+ "updated_on = ? WHERE club_id IN (SELECT c.id FROM club c "
+		+ "JOIN save_competition sc ON sc.competition_id = c.competition_id "
+		+ "WHERE sc.active = 1 AND sc.detail = 'full');", [date])
 	PLDatabase.transaction("COMMIT;")
 	invalidate()
 	return posted
@@ -150,11 +156,12 @@ static func season_end(season: LeagueSave, played_index: int) -> int:
 	var date := season.current_date()
 	var posted := 0
 	var tables := {}
+	var full: Array = season.full_actives()
 	for row in PLDatabase.rows(
 			"SELECT club_id, competition_id FROM league_table "
 			+ "ORDER BY competition_id, points DESC, (gf - ga) DESC, gf DESC, club_id;"):
 		var cid := str(row["competition_id"])
-		if not season.actives.has(cid):
+		if not full.has(cid):
 			continue
 		if not tables.has(cid):
 			tables[cid] = 0
@@ -172,10 +179,11 @@ static func roll(season: LeagueSave, start: String) -> int:
 		return 0
 	var archived := _archived_positions(season.season_index() - 1)
 	var binds: Array = []
+	var full: Array = season.full_actives()
 	for club in PLDatabase.rows("SELECT * FROM club ORDER BY id;"):
 		var club_id := str(club["id"])
 		var cid := str(club.get("competition_id", ""))
-		if not season.actives.has(cid):
+		if not full.has(cid):
 			continue
 		var position := int(archived.get(club_id, 0))
 		var clubs := int(season.rules_for(cid).get("clubs", 20))

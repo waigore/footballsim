@@ -115,10 +115,14 @@ static func search_row(club_id: String) -> Dictionary:
 static func all_vacant() -> Array:
 	if not available():
 		return []
+	var scope := ""
+	if PLDatabase.table_exists("save_competition"):
+		scope = (" JOIN save_competition s ON s.competition_id = c.competition_id "
+			+ "AND s.active = 1 AND s.detail = 'full'")
 	return PLDatabase.rows(
 		"SELECT s.*, c.name AS club_name, c.competition_id, c.country, c.color "
-		+ "FROM club_seat s JOIN club c ON c.id = s.club_id "
-		+ "WHERE s.state = 'vacant' ORDER BY s.vacant_since, s.club_id;")
+		+ "FROM club_seat s JOIN club c ON c.id = s.club_id" + scope
+		+ " WHERE s.state = 'vacant' ORDER BY s.vacant_since, s.club_id;")
 
 
 static func date_now() -> String:

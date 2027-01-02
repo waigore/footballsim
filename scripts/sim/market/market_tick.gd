@@ -82,9 +82,13 @@ static func clubs() -> Array:
 		return _club_ids
 	_clubs_key = key
 	_club_ids = []
+	var scope := ""
+	if PLDatabase.table_exists("save_competition"):
+		scope = (" JOIN save_competition s ON s.competition_id = c.competition_id "
+			+ "AND s.active = 1 AND s.detail = 'full'")
 	for row in PLDatabase.rows(
-			"SELECT c.id FROM club c JOIN club_finance f ON f.club_id = c.id "
-			+ "WHERE c.stub = 0 ORDER BY c.id;"):
+			"SELECT c.id FROM club c JOIN club_finance f ON f.club_id = c.id"
+			+ scope + " WHERE c.stub = 0 ORDER BY c.id;"):
 		_club_ids.append(str(row.get("id", "")))
 	return _club_ids
 
