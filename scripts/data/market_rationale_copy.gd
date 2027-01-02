@@ -6,26 +6,34 @@ const TRACKS := ["prospect", "squad_depth", "quality_upgrade", "first_option", "
 	"dev_loan", "option_exercise", "free_agent_topup"]
 const WEIGHT_SOURCES := {
 	"multi_club": "Multi-club feeder", "affiliation": "Affiliated feeder",
-	"scouting_pact": "Scouting pact", "corridor": "Transfer corridor",
-	"base": "General scouting",
+	"scouting_pact": "Scouting pact", "corridor": "Transfer corridor", "base": "General scouting",
 }
 const GROUP_LABELS := {
 	"GK": "goalkeepers", "DEF": "defenders", "MID": "midfielders", "ATT": "attackers",
 }
+const GROUP_SINGULAR := {
+	"GK": "goalkeeper", "DEF": "defender", "MID": "midfielder", "ATT": "attacker",
+}
 const PRICING_FACTORS := ["homegrown_prospect", "prized_prospect", "key_star",
 	"wealthy_seller", "domestic_rival"]
 const PRICING_LABELS := {
-	"homegrown_prospect": "Prized homegrown prospect",
-	"prized_prospect": "Prized young prospect",
-	"key_star": "Key first-XI player",
-	"wealthy_seller": "Wealthy seller — no pressure to sell",
+	"homegrown_prospect": "Prized homegrown prospect", "prized_prospect": "Prized young prospect",
+	"key_star": "Key first-XI player", "wealthy_seller": "Wealthy seller — no pressure to sell",
 	"domestic_rival": "Direct domestic rival premium",
 }
 
 
 static func parse(raw: Variant) -> Dictionary:
 	var snap := _snap(raw)
-	if snap.is_empty() or not _valid(snap):
+	if snap.is_empty():
+		return {}
+	var version: Variant = snap.get("v", 0)
+	if not (version is int or version is float) or float(version) != 1.0:
+		return {}
+	if not TRACKS.has(str(snap.get("track", ""))):
+		return {}
+	if not (snap.get("player") is Dictionary and snap.get("buyer_group") is Dictionary \
+			and snap.get("finance") is Dictionary):
 		return {}
 	return snap
 
@@ -34,8 +42,16 @@ static func valid(raw: Variant) -> bool:
 	return not parse(raw).is_empty()
 
 
-static func compact(raw: Variant) -> String:
-	return _compact_snap(parse(raw))
+static func compact(raw: Variant, club_name: String = "", current_fee: int = 0,
+		clause_met: bool = false) -> String:
+	var snap := parse(raw)
+	if snap.is_empty():
+		return ""
+	var line := _compact_snap(snap, club_name)
+	if line == "":
+		return ""
+	var suffix := _clause_suffix(snap, current_fee, clause_met)
+	return line + (" · " + suffix if suffix != "" else "")
 
 
 static func subtitle(source: Variant) -> String:
@@ -58,17 +74,26 @@ static func subtitle(source: Variant) -> String:
 	return " · ".join(parts)
 
 
-static func sections(raw: Variant, current_fee: int = 0) -> Array:
+static func sections(raw: Variant, current_fee: int = 0, club_name: String = "") -> Array:
 	var snap := parse(raw)
 	if snap.is_empty():
 		return []
+	var out: Array = []
+	var why := _why_lines(snap)
+	if not why.is_empty():
+		out.append({"heading": "WHY", "lines": why})
+	var player := _player_lines(snap)
+	if not player.is_empty():
+		out.append({"heading": "PLAYER", "lines": player})
 	var group: Dictionary = snap.get("buyer_group", {})
-	return [
-		{"heading": "TRIGGER", "lines": _trigger_lines(snap)},
-		{"heading": "PLAYER", "lines": _player_lines(snap)},
-		{"heading": "BUYER %s" % str(group.get("group", "")), "lines": _group_lines(group)},
-		{"heading": "FINANCES", "lines": _finance_lines(snap, current_fee)},
-	]
+	var buyer := _group_lines(group, club_name)
+	if not buyer.is_empty():
+		out.append({"heading": "BUYER %s" % group_label(str(group.get("group", ""))).to_upper(),
+			"lines": buyer})
+	var finance := _finance_lines(snap, current_fee)
+	if not finance.is_empty():
+		out.append({"heading": "FINANCES", "lines": finance})
+	return out
 
 
 static func severity_band(severity: float) -> String:
@@ -190,155 +215,119 @@ static func _snap(raw: Variant) -> Dictionary:
 	return json.data if json.data is Dictionary else {}
 
 
-static func _valid(snap: Dictionary) -> bool:
-	var version: Variant = snap.get("v", 0)
-	if not (version is int or version is float) or float(version) != 1.0:
-		return false
-	if not TRACKS.has(str(snap.get("track", ""))):
-		return false
-	return snap.get("player") is Dictionary and snap.get("buyer_group") is Dictionary \
-		and snap.get("finance") is Dictionary
-
-
-static func _compact_snap(snap: Dictionary) -> String:
-	if snap.is_empty():
-		return ""
+static func _compact_snap(snap: Dictionary, club_name: String) -> String:
 	var track := str(snap.get("track", ""))
-	var player: Dictionary = snap.get("player", {})
 	var group: Dictionary = snap.get("buyer_group", {})
+	var owner := club_name if club_name != "" else "Buyer"
 	match track:
 		"prospect":
-			var line := _prospect_line(snap)
-			var block: Dictionary = snap.get("prospect", {})
-			var source := str(block.get("weight_kind", "base"))
-			if source != "base":
-				line += " · " + weight_source(source)
-			return line
+			return _prospect_line(snap)
 		"squad_depth":
-			return "Squad depth needed · %d/%d %s (best %d)" % [
-				int(group.get("depth", 0)), int(group.get("required", 0)),
+			return "Squad depth needed · %s has %d of %d %s (best %d OVR)" % [
+				owner, int(group.get("depth", 0)), int(group.get("required", 0)),
 				group_label(str(group.get("group", ""))), int(group.get("best_ovr", 0))]
 		"quality_upgrade":
-			var label := group_label(str(group.get("group", "")))
-			return "Quality upgrade · %s best %d vs league median %d" % [
-				label.substr(0, 1).to_upper() + label.substr(1),
-				int(group.get("best_ovr", 0)), int(group.get("league_median", 0))]
+			var code := str(group.get("group", ""))
+			return "Quality upgrade · Best %s %d OVR vs league median %d OVR" % [
+				str(GROUP_SINGULAR.get(code, "player")), int(group.get("best_ovr", 0)),
+				int(group.get("league_median", 0))]
 		"first_option":
-			return "First-option match · Affiliated parent club right"
+			return "First-option match · Parent club's right to match"
 		"shed_target":
-			return _shed_target_line(group)
+			return _shed_target_line(group, owner)
 		"dev_loan":
-			var loan: Dictionary = snap.get("loan", {})
-			return "Development loan · Non-EU quota relief" \
-				if str(loan.get("why", "")) == "non_eu" \
-				else "Development loan · Surplus U21 minutes"
+			var why := str((snap.get("loan", {}) as Dictionary).get("why", ""))
+			return "Development loan · %s" \
+				% ("Non-EU quota relief" if why == "non_eu" else "Surplus U21 minutes")
 		"option_exercise":
-			var loan: Dictionary = snap.get("loan", {})
-			return "Loan buy-out · Mandatory obligation" \
-				if str(loan.get("kind", "")) == "obligation" \
-				else "Loan buy-out · Option exercised"
+			var kind := str((snap.get("loan", {}) as Dictionary).get("kind", ""))
+			return "Loan buy-out · %s" \
+				% ("Mandatory obligation" if kind == "obligation" else "Option exercised")
 		"free_agent_topup":
 			return "Free-agent cover · Matchday squad floor"
 	return ""
 
 
 static func _prospect_line(snap: Dictionary) -> String:
-	var player: Dictionary = snap.get("player", {})
-	var group: Dictionary = snap.get("buyer_group", {})
-	var block: Dictionary = snap.get("prospect", {})
-	var pot := int(player.get("pot", 0))
-	var gap := int(block.get("pot_gap", pot - int(group.get("league_median", 0))))
-	return "Prospect target · POT %d (%+d vs league median)" % [pot, gap]
+	var pot := int((snap.get("player", {}) as Dictionary).get("pot", 0))
+	var median := int((snap.get("buyer_group", {}) as Dictionary).get("league_median", 0))
+	var gap := int((snap.get("prospect", {}) as Dictionary).get("pot_gap", pot - median))
+	var gap_text := "+%d above league median %d" % [gap, median] if gap >= 0 \
+		else "%d below league median %d" % [absi(gap), median]
+	return "Prospect target · POT %d (%s)" % [pot, gap_text]
 
 
-static func _shed_target_line(group: Dictionary) -> String:
-	var line := "Listed target · Seller marked available"
+static func _shed_target_line(group: Dictionary, owner: String) -> String:
+	var line := "Listed target · Seller marked the player available"
 	var required := int(group.get("required", 0))
 	if required <= 0:
 		return line
-	return "%s · Buying club has %d of %d %s" % [line, int(group.get("depth", 0)),
-		required, group_label(str(group.get("group", "")))]
+	return "%s · %s has %d of %d %s (best %d OVR)" % [line, owner, int(group.get("depth", 0)),
+		required, group_label(str(group.get("group", ""))), int(group.get("best_ovr", 0))]
 
 
-static func _trigger_lines(snap: Dictionary) -> Array:
+static func _why_lines(snap: Dictionary) -> Array:
 	var track := str(snap.get("track", ""))
-	var lines := PackedStringArray()
-	if track == "shed_target":
-		lines.append("Listed target · Seller marked available")
-		return lines
+	var lines: Array = []
 	if track == "prospect":
-		var group: Dictionary = snap.get("buyer_group", {})
 		var block: Dictionary = snap.get("prospect", {})
-		lines.append("Prospect target · POT %d (%+d vs league median %d)" % [
-			int((snap.get("player", {}) as Dictionary).get("pot", 0)),
-			int(block.get("pot_gap", 0)), int(group.get("league_median", 0))])
 		lines.append("Scouting source: %s (%sx weight)" % [
 			weight_source(str(block.get("weight_kind", "base"))),
 			_num(float(block.get("weight", 1.0)))])
-		return lines
-	if track == "dev_loan":
+	elif track == "dev_loan":
 		var loan: Dictionary = snap.get("loan", {})
-		lines.append("Development loan · Non-EU quota relief" \
-			if str(loan.get("why", "")) == "non_eu" \
-			else "Development loan · Surplus U21 minutes")
-		var feeder := "Linked feeder club" if bool(loan.get("linked_feeder", false)) \
+		var feeder := "Linked feeder club" \
+			if bool((snap.get("loan", {}) as Dictionary).get("linked_feeder", false)) \
 			else "No feeder link"
-		lines.append("Parent squad median %d · %s" % [int(loan.get("parent_median", 0)),
-			feeder])
-		return lines
-	if track == "option_exercise":
-		var loan: Dictionary = snap.get("loan", {})
-		lines.append("Loan buy-out · Mandatory obligation" \
-			if str(loan.get("kind", "")) == "obligation" \
-			else "Loan buy-out · Option exercised")
-		var trigger := _trigger_label(str(loan.get("trigger_kind", "")))
+		lines.append("Parent squad median %d OVR · %s" % [
+			int(loan.get("parent_median", 0)), feeder])
+	elif track == "option_exercise":
+		var trigger := _trigger_label(str(
+			(snap.get("loan", {}) as Dictionary).get("trigger_kind", "")))
 		if trigger != "":
 			lines.append("Trigger: %s" % trigger)
-		return lines
-	lines.append(_compact_snap(snap))
 	return lines
 
 
 static func _player_lines(snap: Dictionary) -> Array:
 	var player: Dictionary = snap.get("player", {})
-	var value_line := "Val %s" % MarketCurrency.format(int(player.get("value", 0)))
-	var clause := potential_premium_clause(snap)
-	if clause != "":
-		value_line += " " + clause
-	var parts := PackedStringArray([
-		"%s (%s)" % [str(player.get("pos", "")), str(player.get("group", ""))],
-		"Age %d" % int(player.get("age", 0)),
-		"OVR %d" % int(player.get("ovr", 0)),
-		"POT %d" % int(player.get("pot", 0)),
-		value_line,
-	])
-	if int(player.get("ask", 0)) > 0:
-		parts.append("Seller Ask %s" % MarketCurrency.format(int(player.get("ask", 0))))
+	var premium := potential_premium_clause(snap)
+	var value_line := "Player value %s" % MarketCurrency.format(int(player.get("value", 0)))
+	value_line += " " + premium if premium != "" else ""
+	var parts := PackedStringArray([value_line])
+	var ask := int(player.get("ask", 0))
+	if ask > 0:
+		parts.append("Asking price %s" % MarketCurrency.format(ask))
+	var clause_block: Variant = snap.get("release_clause", null)
+	var amount := int((clause_block as Dictionary).get("amount", 0)) \
+		if clause_block is Dictionary else 0
+	if amount > 0:
+		parts.append("Release clause %s" % MarketCurrency.format(amount))
 	if bool(player.get("listed", false)):
 		parts.append("Listed by seller")
 	var lines: Array = [" · ".join(parts)]
 	var reasons := pricing_reason_line(snap, true)
-	if reasons != "":
-		lines.append("Seller asking-price reasons: %s" % reasons)
-	return lines
+	return lines + (["Seller asking-price reasons: %s" % reasons] if reasons != "" else [])
 
 
-static func _group_lines(group: Dictionary) -> Array:
+static func _group_lines(group: Dictionary, club_name: String) -> Array:
+	var code := str(group.get("group", ""))
+	var owner := club_name if club_name != "" else "The buyer"
+	var singular := str(GROUP_SINGULAR.get(code, "player"))
 	var lines := PackedStringArray([
-		"Depth %d/%d · Best %d · League Median %d · Need %s" % [
-			int(group.get("depth", 0)), int(group.get("required", 0)),
-			int(group.get("best_ovr", 0)), int(group.get("league_median", 0)),
-			severity_band(float(group.get("severity", 0.0)))],
-	])
+		"%s has %d of %d %s · Best %s %d OVR · League median %d OVR · Need: %s" % [
+			owner, int(group.get("depth", 0)), int(group.get("required", 0)),
+			group_label(code), singular, int(group.get("best_ovr", 0)),
+			int(group.get("league_median", 0)), severity_band(float(group.get("severity", 0.0)))]])
 	var incumbents: Array = group.get("incumbents", [])
 	if incumbents.is_empty():
-		lines.append("No senior incumbents on roster at bid time")
+		lines.append("No senior incumbents in this position when the bid was made")
 		return lines
 	var names := PackedStringArray()
 	for raw in incumbents:
 		var row: Dictionary = raw
-		names.append("%s (%s, %d, %d)" % [str(row.get("name", "")), str(row.get("pos", "")),
-			int(row.get("age", 0)), int(row.get("ovr", 0))])
+		names.append("%s (%s, age %d, %d OVR)" % [str(row.get("name", "")),
+			str(row.get("pos", "")), int(row.get("age", 0)), int(row.get("ovr", 0))])
 	lines.append("Incumbents: " + " · ".join(names))
 	return lines
 
@@ -346,17 +335,47 @@ static func _group_lines(group: Dictionary) -> Array:
 static func _finance_lines(snap: Dictionary, current_fee: int) -> Array:
 	var finance: Dictionary = snap.get("finance", {})
 	var fee := int(finance.get("fee", 0))
-	var first := "Budget %s · Offer %s (%d%% of budget)" % [
+	var first := "Available transfer budget %s · Offer %s (%d%% of budget)" % [
 		MarketCurrency.format(int(finance.get("budget_before", 0))),
 		MarketCurrency.format(fee), int(finance.get("budget_share_pct", 0))]
 	if current_fee > 0 and current_fee > fee:
-		first += " · Current bid %s" % MarketCurrency.format(current_fee)
+		first += " · Current fee %s" % MarketCurrency.format(current_fee)
 	var room := int(finance.get("wage_room_before", -1))
 	var room_text := "Uncapped" if room < 0 \
 		else "%s/wk" % MarketCurrency.format(int(round(float(room) / 52.0)))
-	var second := "Wage room %s · Offered %s/wk" % [
+	var second := "Weekly wage room %s · Offered wage %s/wk" % [
 		room_text, MarketCurrency.format(int(finance.get("weekly_wage", 0)))]
-	return [first, second]
+	var lines: Array = [first, second]
+	var clause_block: Variant = snap.get("release_clause", null)
+	if clause_block is Dictionary and int((clause_block as Dictionary).get("amount", 0)) > 0:
+		var clause: Dictionary = clause_block
+		var amount := int(clause.get("amount", 0))
+		var effective := current_fee if current_fee > 0 else fee
+		if bool(clause.get("capped", false)) and effective <= amount:
+			lines.append("Fee was capped at the release clause")
+		elif effective >= amount:
+			lines.append("Fee meets the release clause")
+		else:
+			lines.append("Fee is %s below the release clause" \
+				% MarketCurrency.format(absi(amount - effective)))
+	return lines
+
+
+static func _clause_suffix(snap: Dictionary, current_fee: int, clause_met: bool) -> String:
+	var clause_block: Variant = snap.get("release_clause", null)
+	var found := clause_block is Dictionary \
+		and int((clause_block as Dictionary).get("amount", 0)) > 0
+	if not found:
+		return "Release clause met" if clause_met else ""
+	var clause: Dictionary = clause_block
+	var amount := int(clause.get("amount", 0))
+	var finance: Dictionary = snap.get("finance", {})
+	var fee := current_fee if current_fee > 0 else int(finance.get("fee", 0))
+	if bool(clause.get("capped", false)) and fee <= amount:
+		return "Capped at %s release clause" % MarketCurrency.format(amount)
+	if fee >= amount:
+		return "Release clause met (%s)" % MarketCurrency.format(amount)
+	return ""
 
 
 static func _trigger_label(kind: String) -> String:
