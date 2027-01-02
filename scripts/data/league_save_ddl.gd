@@ -8,9 +8,9 @@ const SIDE_COLUMNS := [
 
 const SEASON_TABLES := [
 	"league_fixture", "league_table", "league_player_stat", "cup_round", "cup_tie",
-	"season_archive", "player_season_archive", "player_history", "player_contract",
-	"player_condition", "uefa_club_coefficient", "uefa_association_coefficient",
-	"uefa_honours", "uefa_access_binding",
+	"cup_honours", "season_archive", "player_season_archive", "player_history",
+	"player_contract", "player_condition", "uefa_club_coefficient",
+	"uefa_association_coefficient", "uefa_honours", "uefa_access_binding",
 ]
 
 const COMPETITION_TABLES := [
@@ -167,6 +167,10 @@ const COMPETITION_TABLES := [
 	+ "association TEXT NOT NULL, club_points REAL NOT NULL DEFAULT 0, "
 	+ "clubs_entered INTEGER NOT NULL DEFAULT 0, coefficient REAL NOT NULL DEFAULT 0, "
 	+ "PRIMARY KEY (season_index, association));",
+	"CREATE TABLE IF NOT EXISTS cup_honours (season_index INTEGER NOT NULL, "
+	+ "competition_id TEXT NOT NULL, winner_club_id TEXT NOT NULL DEFAULT '', "
+	+ "runner_up_club_id TEXT NOT NULL DEFAULT '', "
+	+ "PRIMARY KEY (season_index, competition_id));",
 	"CREATE TABLE IF NOT EXISTS uefa_honours (season_index INTEGER NOT NULL, "
 	+ "competition_id TEXT NOT NULL, winner_club_id TEXT NOT NULL DEFAULT '', "
 	+ "runner_up_club_id TEXT NOT NULL DEFAULT '', "
