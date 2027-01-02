@@ -63,6 +63,11 @@ def tier_matches(entry_tier: str, wanted_tier: str) -> bool:
     return entry_tier == wanted_tier
 
 
+def _is_non_addon_uid(path: str) -> bool:
+    norm = path.replace("\\", "/")
+    return norm.endswith(".uid") and not norm.startswith("addons/")
+
+
 def select_entries(
     entries: list[dict],
     changed_paths: list[str],
@@ -70,6 +75,7 @@ def select_entries(
     select_all: bool = False,
     name_filter: str = "",
 ) -> list[dict]:
+    changed_paths = [c for c in changed_paths if not _is_non_addon_uid(c)]
     selected: list[dict] = []
     for entry in entries:
         if name_filter and str(entry.get("name", "")) != name_filter:
@@ -138,6 +144,10 @@ def self_test() -> int:
         problems.append(f"tier2-only JSON output wrong: {payload}")
     if [e["name"] for e in select_entries(entries, [], "pr", select_all=True)] != ["derby", "leagues"]:
         problems.append("--all --tier pr must return both pr legs")
+    if [e["name"] for e in select_entries(entries, ["scripts/sim/match/ball.gd.uid"], "pr")] != []:
+        problems.append("a non-addon match .uid change must select 0 pr E2E legs")
+    if [e["name"] for e in select_entries(entries, ["scripts/ui/foo.gd.uid"], "pr")] != []:
+        problems.append("a non-addon UI .uid change must select 0 pr E2E legs")
     if not match_glob("scripts/sim/match/a/b.gd", "scripts/sim/match/**"):
         problems.append("recursive ** glob match failed")
     if match_glob("scripts/ui/a.gd", "scripts/sim/match/**"):
