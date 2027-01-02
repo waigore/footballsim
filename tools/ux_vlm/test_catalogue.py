@@ -112,6 +112,13 @@ REQUIRED_POPULATED_SUBPOSES = (
     "match-hud-active",
 )
 
+REQUIRED_POPULATED_SCRIPT_TRIGGERS = {
+    "scripts/ui/headline_strip.gd": ("league-hub", "match-report"),
+    "scripts/ui/headline_card.gd": ("league-hub", "match-report"),
+    "scripts/ui/story_pill.gd": ("league-hub", "match-report"),
+    "ui/components/plan_row.gd": ("league-hub", "match-report"),
+}
+
 
 def _const_block(source: str, name: str) -> str:
     start = source.find(f"const {name} := {{")
@@ -154,7 +161,9 @@ def _geometry_exemptions(source: str) -> dict[str, str]:
     return dict(re.findall(r'"([^"]+)":\s*"([^"]*)"', block))
 
 
-def _check_geometry_poses(screens: list[dict]) -> None:
+def _check_geometry_poses(
+    screens: list[dict], shared: list[str], support: list[str]
+) -> None:
     source = MATCH_SCENARIO.read_text(encoding="utf-8")
     ids = {str(screen["id"]) for screen in screens}
     graded = _catalogue_shot_ids(source)
@@ -192,11 +201,29 @@ def _check_geometry_poses(screens: list[dict]) -> None:
         body = manifests.get(sub, "")
         _assert(body != "", f"sub-pose {sub} has no node-presence manifest")
         _assert(
-            re.search(r'"(labels|state|min_labels)"', body) is not None,
+            re.search(
+                r'"(labels|state|min_labels|min_hud_records)"', body
+            )
+            is not None,
             f"sub-pose {sub} has an empty node-presence manifest",
         )
     for key in manifests:
         _assert(key in all_subs, f"stale node-presence manifest for sub-pose {key}")
+    hud_manifest = manifests.get("match-hud-active", "")
+    _assert(
+        re.search(r'"min_hud_records"\s*:\s*4\b', hud_manifest) is not None,
+        "match-hud-active manifest must require at least four painted hud records",
+    )
+    for script, required in REQUIRED_POPULATED_SCRIPT_TRIGGERS.items():
+        hits = {
+            str(screen["id"])
+            for screen in screens_for_paths([script], screens, shared, support)
+        }
+        for screen_id in required:
+            _assert(
+                screen_id in hits,
+                f"editing {script} must select {screen_id}, got {sorted(hits)}",
+            )
     _assert(
         "--audit-viewports=" in source,
         "match.gd no longer supports single-boot multi-viewport audits",
@@ -890,7 +917,7 @@ def main() -> int:
     ):
         _assert(required in ids, f"{required} missing")
     _check_pose_parity(screens)
-    _check_geometry_poses(screens)
+    _check_geometry_poses(screens, shared, support)
     _check_cta_map(screens)
     _check_cta_requirement(screens)
     _check_cta_enforcement(screens)

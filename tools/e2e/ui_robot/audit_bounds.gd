@@ -9,7 +9,7 @@ const CROWD_EPS := 0.5
 const CROWD_PAD_SINGLE := 2.0
 const CROWD_PAD_MULTI := 4.0
 const BASELINE_TOL := 4.0
-const HUD_SCREENS := ["match-hud", "match-hud-hidden"]
+const HUD_SCREENS := ["match-hud", "match-hud-hidden", "match-hud-active"]
 
 
 static func check_row_containment(screen_id: String, root_control: Control) -> Array:
