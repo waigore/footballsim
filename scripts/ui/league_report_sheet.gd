@@ -35,7 +35,8 @@ static func row_h() -> float:
 
 
 static func clip_h() -> float:
-	return maxf(ReportChrome.CLIP_H, row_h())
+	return ChromeRhythm.stack_pitch(ReportChrome.CLIP_H, ChromeRhythm.ROW_PAD, UiTheme.bold(),
+		ReportChrome.RESULT_SIZE, ResultEventList.COMMENT_SIZE)
 
 var hints := DateHints.new()
 

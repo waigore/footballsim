@@ -245,6 +245,30 @@ func test_the_takers_law_answers_for_itself() -> void:
 	assert_eq(str(item.get("id", "")), "C-KO-04", "the law named another breach id")
 
 
+func test_the_xi_takers_law_keeps_a_stand_in_keeper_last() -> void:
+	_fresh("stand_in_xi")
+	var club := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id LIMIT 1;"
+		).get("id", ""))
+	assert_true(club != "", "the pristine save has no PL club")
+	var team := TeamData.get_team(club)
+	var starters: Array = team.get("starters", [])
+	assert_gte(starters.size(), 2, "the club has too few starters")
+	var first := true
+	for raw in starters:
+		var entry: Dictionary = raw
+		entry["role"] = "ST"
+		entry["pos"] = "ST"
+		if first:
+			entry["def"] = 99
+			entry["phy"] = 99
+			entry["ovr"] = 99
+			first = false
+	var findings := KnockoutTakersLaw._xi_order_ok(club)
+	assert_true(findings.is_empty(), "a stand-in keeper flagged %s" % str(findings))
+	PLRepository.shared().invalidate()
+
+
 func test_rollover_dispatches_the_knockout_domain() -> void:
 	assert_eq(KnockoutConstraints.deferred().size(), 0, "knockout defers nothing")
 	_fresh("oracle_dispatch")

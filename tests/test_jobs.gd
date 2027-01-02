@@ -371,6 +371,16 @@ func test_the_close_season_fill_seats_every_vacancy_it_can() -> void:
 		assert_true(false, "%s holds two contracts after the fill" % str(row.get("manager_id", "")))
 
 
+func test_the_world_scan_skips_fast_clubs_without_seats() -> void:
+	var season := _fresh("fast_skip")
+	var seat_club := _club(season, 0)
+	PLDatabase.execute("DELETE FROM club_seat WHERE club_id = ?;", [seat_club])
+	season.save.detail_by["PL"] = CompetitionDetail.DETAIL_FAST
+	var report := JobsConstraints.scan("world", {})
+	assert_true(bool(report.get("ok", false)),
+		"a fast club without a seat reported %s" % JSON.stringify(report.get("breaches")))
+
+
 func test_the_oracle_reads_clean_on_a_fresh_season() -> void:
 	var season := _fresh("oracle")
 	var report := JobsConstraints.scan("world", {})

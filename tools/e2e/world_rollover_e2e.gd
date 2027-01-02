@@ -11,7 +11,9 @@ extends SceneTree
 ## Season 2 past 30 days and the opening European matchdays, and reloads the
 ## save. Prints WORLD_ROLLOVER_E2E OK / FAIL and exits non-zero on failure.
 
-const SEED := 3170
+const SCRIPT_PATH := "res://tools/e2e/world_rollover_e2e.gd"
+const LEG := "world-rollover"
+const DEFAULT_SEED := 3170
 const WALL_BUDGET_SEC := 900.0
 const MAX_SEASON1_STEPS := 450
 const MAX_SEASON2_STEPS := 140
@@ -31,6 +33,9 @@ const FAST_LEAGUE_COUNT := 62
 
 var started := 0
 var failed := false
+var failures: Array[String] = []
+var phase := "boot"
+var seed_value := DEFAULT_SEED
 var scratch: E2EScratch = null
 var gate: E2ERuntimeGate = null
 var screen: LeagueScreen = null
@@ -43,14 +48,24 @@ var boot_afc_active := false
 
 func _initialize() -> void:
 	started = Time.get_ticks_msec()
+	_parse_args()
 	gate = E2ERuntimeGate.new()
-	gate.attach("world-rollover")
+	gate.attach(LEG)
 	_run_world_rollover.call_deferred()
+
+
+func _parse_args() -> void:
+	for arg in OS.get_cmdline_user_args():
+		var raw := str(arg).strip_edges()
+		if raw.begins_with("--seed="):
+			var text := raw.substr(7).strip_edges()
+			if text.is_valid_int():
+				seed_value = int(text)
 
 
 func _run_world_rollover() -> void:
 	scratch = E2EScratch.new()
-	scratch.setup("world-rollover", false, false)
+	scratch.setup(LEG, false, false)
 	_configure_constraints()
 	screen = LeagueScreen.new()
 	root.add_child(screen)
@@ -75,13 +90,15 @@ func _run_world_rollover() -> void:
 func _configure_constraints() -> void:
 	RolloverConstraints.assert_on_breach = true
 	AvailabilityConstraints.assert_on_breach = true
+	AvailabilityConstraints.audit_enabled = true
 	ConstraintOracles.assert_on_breach = true
 	CompetitionDetail.fast_non_league = true
 
 
 func _create_world() -> bool:
+	phase = "create"
 	var job := LeagueSeasonBoot.begin_create("World Rollover E2E", "generated", "",
-		SEED, BOOT_FULL, true, [], true, true, "europe", [], true, [], true)
+		seed_value, BOOT_FULL, true, [], true, true, "europe", [], true, [], true)
 	var raw: Variant = job.run_to_end()
 	if job.failed or not raw is LeagueSeason:
 		_fail("the 64-league Full/Fast world save was not created (%s)" % str(job.error))
@@ -111,6 +128,7 @@ func _create_world() -> bool:
 func _boot_topology() -> void:
 	if failed:
 		return
+	phase = "topology"
 	var save := season.save
 	if save.actives.size() != WORLD_LEAGUE_COUNT:
 		_fail("the world save runs %d leagues, not %d" % [save.actives.size(),
@@ -188,6 +206,7 @@ func _drop_season1_friendlies() -> void:
 func _phase_detail_switches() -> void:
 	if failed:
 		return
+	phase = "detail_switches"
 	var save := season.save
 	screen.click("detail:open")
 	if screen.mode != LeagueModes.MODE_DETAIL:
@@ -264,6 +283,7 @@ func _phase_detail_switches() -> void:
 func _phase_season1() -> void:
 	if failed:
 		return
+	phase = "season_1"
 	var save := season.save
 	var prev_date := save.current_date()
 	var steps := 0
@@ -395,6 +415,7 @@ func _check_fast_rollover(cycle: String) -> void:
 func _phase_europe_rollover() -> void:
 	if failed:
 		return
+	phase = "europe_rollover"
 	var save := season.save
 	var before_cycles := _cycle_state(save)
 	screen.click("podium")
@@ -598,6 +619,7 @@ func _check_continental_continuity(save: LeagueSave) -> void:
 func _phase_season2() -> void:
 	if failed:
 		return
+	phase = "season_2"
 	var save := season.save
 	var s2_start := save.current_date()
 	var prev_date := s2_start
@@ -660,8 +682,8 @@ func _phase_season2() -> void:
 			break
 	_trace("season 2 advanced %d steps from %s to %s" % [steps, s2_start, save.current_date()])
 	if not done:
-		_fail("season 2 did not reach %d+ days with PL/BL/FL fixtures played "
-			+ "(date %s, PL=%d BL=%d FL=%d)" % [
+		_fail(("season 2 did not reach %d+ days with PL/BL/FL fixtures played "
+			+ "(date %s, PL=%d BL=%d FL=%d)") % [
 				MIN_SEASON2_DAYS, save.current_date(), _played_count("PL"),
 				_played_count(UPGRADE_COMP), _played_count(DOWNGRADE_COMP)])
 		return
@@ -703,6 +725,7 @@ func _check_season2_divergence() -> void:
 func _check_reload() -> void:
 	if failed:
 		return
+	phase = "reload"
 	var save := season.save
 	var slug := str(save.slug)
 	var actives_before := save.actives.duplicate()
@@ -796,11 +819,15 @@ func _check_constraints_clean(tag: String) -> void:
 
 
 func _non_fixture_breaches() -> Dictionary:
+	# Pre-existing full-world schedule-date notices stay out of the failure set:
+	# split-phase fixtures can run past the nominal season end, so the next
+	# season's early continental rounds are briefly past-dated at rollover.
+	var notices := ["fixtures:C-FIX-01", "fixtures:C-FIX-02", "interest:C-INT-07"]
 	var out := {}
 	var all := ConstraintBreaches.breaches()
 	for key in all:
 		var row: Variant = all[key]
-		if row is Dictionary and str((row as Dictionary).get("domain", "")) == "rollover":
+		if row is Dictionary and not notices.has(str(key)):
 			out[key] = row
 	return out
 
@@ -911,11 +938,11 @@ func _standings_snapshot() -> Array:
 		+ "ORDER BY competition_id, club_id;")
 
 
-func _wall_exceeded(phase: String) -> bool:
+func _wall_exceeded(phase_name: String) -> bool:
 	var elapsed := float(Time.get_ticks_msec() - started) / 1000.0
 	if elapsed <= WALL_BUDGET_SEC:
 		return false
-	_fail("%s exceeded the %.0fs wall budget" % [phase, WALL_BUDGET_SEC])
+	_fail("%s exceeded the %.0fs wall budget" % [phase_name, WALL_BUDGET_SEC])
 	return true
 
 
@@ -923,12 +950,50 @@ func _fail(message: String) -> void:
 	if failed:
 		return
 	failed = true
+	failures.append(message)
 	printerr("WORLD_ROLLOVER_E2E FAIL: %s" % message)
 
 
 func _trace(message: String) -> void:
 	print("WORLD_ROLLOVER_E2E %s wall=%.1fs" % [message,
 		float(Time.get_ticks_msec() - started) / 1000.0])
+
+
+func _wr_elapsed() -> float:
+	return float(Time.get_ticks_msec() - started) / 1000.0
+
+
+func _wr_write_fail_file() -> void:
+	if gate == null or gate.fail_file.is_empty():
+		return
+	var rows: Array = []
+	for msg in failures:
+		rows.append({"file": SCRIPT_PATH, "line": 0, "message": str(msg), "frame": ""})
+	for rec in gate.unexpected():
+		rows.append({"file": str(rec.get("file", "")), "line": int(rec.get("line", 0)),
+			"message": str(rec.get("message", "")), "frame": str(rec.get("frame", ""))})
+	if rows.is_empty():
+		return
+	var payload := {
+		"gate": "e2e_runtime_gate",
+		"leg": LEG,
+		"script": SCRIPT_PATH,
+		"phase": phase,
+		"summary": str((rows[0] as Dictionary).get("message", "")),
+		"replay": "godot --headless --path . --script %s -- --seed=%d" % [
+			SCRIPT_PATH, seed_value],
+		"error_count": rows.size(),
+		"errors": rows,
+		"missing_expected": [],
+	}
+	var dir := gate.fail_file.get_base_dir()
+	if not dir.is_empty():
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	var fh := FileAccess.open(gate.fail_file, FileAccess.WRITE)
+	if fh == null:
+		return
+	fh.store_string(JSON.stringify(payload, "  "))
+	fh.close()
 
 
 func _finish() -> void:
@@ -938,13 +1003,18 @@ func _finish() -> void:
 	if screen != null:
 		screen.queue_free()
 	season = null
+	var elapsed := _wr_elapsed()
+	if not failed and elapsed > WALL_BUDGET_SEC:
+		_fail("the run exceeded the %.0fs wall budget (%.1fs)" % [WALL_BUDGET_SEC, elapsed])
 	var clean := gate.check("finished")
 	if not clean:
 		failed = true
+	if failed:
+		_wr_write_fail_file()
 	if scratch != null:
 		scratch.cleanup()
 	CompetitionDetail.fast_non_league = false
+	AvailabilityConstraints.audit_enabled = false
 	gate.detach()
-	print("WORLD_ROLLOVER_E2E %s wall=%.1fs" % ["FAIL" if failed else "OK",
-		float(Time.get_ticks_msec() - started) / 1000.0])
+	print("WORLD_ROLLOVER_E2E %s wall=%.1fs" % ["FAIL" if failed else "OK", elapsed])
 	quit(1 if failed else 0)

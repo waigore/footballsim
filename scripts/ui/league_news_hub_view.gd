@@ -115,25 +115,49 @@ static func _empty(lens: String, category: String, competition_id: String, club_
 
 
 static func _picker_options(pick: String, query: String) -> Array:
-	var out: Array = []
 	if pick == "competition":
-		for row in ActiveCompetitions.active():
-			var id := str((row as Dictionary).get("id", ""))
-			if id == "":
-				continue
-			out.append({"id": id, "label": PLRepository.shared().competition_name(id),
-				"sort": str((row as Dictionary).get("name", id))})
-		out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			return str(a.get("sort", "")) < str(b.get("sort", "")))
-		for entry in out:
-			(entry as Dictionary).erase("sort")
-		return out
+		return _competition_options(query)
 	if pick == "club":
-		for hit in NewsQuery.picker_clubs(query, PICKER_LIMIT):
-			var club := hit as Dictionary
-			out.append({"id": str(club.get("id", "")),
-				"label": "%s (%s)" % [str(club.get("name", "")), str(club.get("abbr", ""))]})
+		return _club_options(query)
+	return []
+
+
+static func _competition_options(query: String) -> Array:
+	var needle := EntitySearch.fold(query.strip_edges())
+	var out: Array = []
+	for row in ActiveCompetitions.active():
+		var entry: Dictionary = row as Dictionary
+		var id := str(entry.get("id", ""))
+		if id == "":
+			continue
+		var named := str(entry.get("name", id))
+		var label := PLRepository.shared().competition_name(id)
+		if needle != "" and not _matches([label, named, id], needle):
+			continue
+		out.append({"id": id, "label": label, "sort": named})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a.get("sort", "")) < str(b.get("sort", "")))
+	if out.size() > PICKER_LIMIT:
+		out = out.slice(0, PICKER_LIMIT)
+	for entry in out:
+		(entry as Dictionary).erase("sort")
 	return out
+
+
+static func _club_options(query: String) -> Array:
+	var out: Array = []
+	for hit in NewsQuery.picker_clubs(query.strip_edges(), PICKER_LIMIT):
+		var club := hit as Dictionary
+		out.append({"id": str(club.get("id", "")),
+			"label": "%s (%s)" % [str(club.get("name", "")), str(club.get("abbr", ""))]})
+	return out
+
+
+static func _matches(haystacks: Array, needle: String) -> bool:
+	for text in haystacks:
+		if EntitySearch.fold(str(text)).contains(needle):
+			return true
+	return false
 
 
 static func _competition_label(competition_id: String) -> String:

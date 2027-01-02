@@ -331,10 +331,14 @@ FOREIGN = {
     "Javier Siverio Toro": "Spain", "Dejan DražićДејан Дражић": "Serbia",
 }
 
-## Synthetic squad name pools for a stub, by association family.
+## Synthetic squad name pools for a stub, by association family. Every given
+## name is a full masculine regional name (no bare initials) so a stub reads as
+## a real team sheet; the declared profile picks the cultural name order.
 _ARAB = {
-    "first": ["A.", "B.", "F.", "H.", "I.", "K.", "M.", "N.", "O.", "R.", "S.", "T.",
-              "Y.", "Z."],
+    "profile": "western_single",
+    "first": ["Abdullah", "Ahmed", "Ali", "Faisal", "Hamad", "Ibrahim", "Khalid",
+              "Mohammed", "Nasser", "Omar", "Rashid", "Salem", "Saud", "Tariq",
+              "Youssef", "Zaid"],
     "last": ["Al-Harbi", "Al-Otaibi", "Al-Shammari", "Al-Dosari", "Al-Ghamdi",
              "Al-Zahrani", "Al-Mutairi", "Al-Qahtani", "Al-Mansouri", "Al-Hammadi",
              "Al-Kaabi", "Al-Marri", "Al-Naimi", "Hassan", "Saleh", "Khalil", "Nasser",
@@ -342,53 +346,78 @@ _ARAB = {
              "Al-Balushi", "Al-Ajmi", "Al-Enezi", "Al-Rumaihi", "Al-Sulaiti", "Abbas"],
 }
 _PERSIAN = {
-    "first": ["A.", "D.", "E.", "H.", "M.", "N.", "O.", "R.", "S.", "V."],
+    "profile": "western_single",
+    "first": ["Amir", "Arash", "Behrad", "Dariush", "Ebrahim", "Farhad", "Hamid",
+              "Hossein", "Javad", "Kamran", "Mehdi", "Navid", "Omid", "Reza",
+              "Saeed", "Vahid"],
     "last": ["Rezaei", "Hosseini", "Mohammadi", "Karimi", "Ahmadi", "Jafari",
              "Rahimi", "Moradi", "Ghasemi", "Ebrahimi", "Nazari", "Sadeghi",
              "Taheri", "Kazemi", "Shirazi", "Abbasi", "Najafi", "Heidari"],
 }
 _CENTRAL = {
-    "first": ["A.", "B.", "D.", "E.", "J.", "O.", "R.", "S.", "U.", "Z."],
+    "profile": "western_single",
+    "first": ["Alisher", "Bekzod", "Doston", "Eldor", "Jasur", "Komil", "Otabek",
+              "Rustam", "Sardor", "Sherzod", "Timur", "Ulugbek", "Zafar", "Doniyor",
+              "Aziz", "Islom"],
     "last": ["Karimov", "Rakhimov", "Tursunov", "Yusupov", "Nurmatov", "Ergashev",
              "Abdullaev", "Mirzaev", "Saidov", "Khamdamov", "Annayev", "Orazov",
              "Atayev", "Gurbanov", "Nazarov", "Hamroyev", "Ismoilov", "Sharipov"],
 }
 _SOUTH = {
-    "first": ["A.", "B.", "D.", "J.", "K.", "L.", "M.", "N.", "P.", "R.", "S.", "V."],
+    "profile": "western_single",
+    "first": ["Aarav", "Arjun", "Deepak", "Karan", "Manish", "Nikhil", "Pranav",
+              "Rahul", "Rohan", "Sandeep", "Sunil", "Vikram", "Ankit", "Dev",
+              "Gaurav", "Harpreet"],
     "last": ["Singh", "Kumar", "Das", "Ghosh", "Fernandes", "Naik", "Sharma",
              "Bose", "Mondal", "Chhetri", "Gurung", "Lalremsanga", "D'Souza",
              "Pereira", "Rao", "Thapa", "Sekar", "Menon"],
 }
 _CHINESE = {
-    "first": ["C.", "F.", "H.", "J.", "L.", "M.", "S.", "T.", "W.", "X.", "Y.", "Z."],
+    "profile": "east_asian_family_first",
+    "first": ["Wei", "Hao", "Jian", "Lei", "Ming", "Qiang", "Tao", "Xiang",
+              "Yang", "Yong", "Zhen", "Jun", "Bo", "Chen", "Feng", "Gang"],
     "last": ["Wang", "Li", "Zhang", "Liu", "Chen", "Yang", "Huang", "Zhao", "Wu",
              "Zhou", "Xu", "Sun", "Ma", "Zhu", "Hu", "Guo", "Lin", "He", "Cheung",
              "Wong", "Chan", "Lau"],
 }
 _THAI = {
-    "first": ["A.", "C.", "K.", "N.", "P.", "S.", "T.", "W."],
+    "profile": "western_single",
+    "first": ["Anan", "Chai", "Kittisak", "Narong", "Prasit", "Somsak", "Surasak",
+              "Tanawat", "Wichai", "Apichat", "Chalerm", "Krit", "Nopparat",
+              "Pattanachai", "Surachai", "Thanakorn"],
     "last": ["Saelim", "Chaiyaphum", "Srisuk", "Thongchai", "Wongsa", "Boonmee",
              "Phromma", "Kaewsri", "Sukprasert", "Inthasan", "Rattana", "Somboon",
              "Chantra", "Panya", "Kongkaew", "Siriwat"],
 }
 _KHMER = {
-    "first": ["B.", "C.", "K.", "P.", "R.", "S.", "T.", "V."],
+    "profile": "east_asian_family_first",
+    "first": ["Dara", "Sokha", "Vichea", "Rithy", "Piseth", "Kalyan", "Borey",
+              "Chanthou", "Visal", "Sopheak", "Ratana", "Mony", "Kosal", "Panha",
+              "Samnang", "Vannak"],
     "last": ["Sok", "Chea", "Keo", "Lim", "Phan", "Sam", "Heng", "Chan", "Ouk",
              "Prak", "Seng", "Touch", "Ly", "Yim", "Mao", "Nhem"],
 }
 _MALAY = {
-    "first": ["A.", "D.", "F.", "H.", "I.", "M.", "N.", "R.", "S.", "Z."],
+    "profile": "western_single",
+    "first": ["Ahmad", "Azlan", "Fikri", "Hafiz", "Iskandar", "Khairul", "Nazrul",
+              "Rizal", "Shahrul", "Zulkifli", "Adib", "Faiz", "Harith", "Irfan",
+              "Naufal", "Syafiq"],
     "last": ["Abdullah", "Ismail", "Rahman", "Hassan", "Ibrahim", "Yusof", "Hamid",
              "Aziz", "Rosli", "Saputra", "Pratama", "Hidayat", "Nugroho", "Tan",
              "Lim", "Wijaya", "Kurniawan", "Shahrul"],
 }
 _VIET = {
-    "first": ["D.", "H.", "K.", "L.", "M.", "N.", "P.", "Q.", "T.", "V."],
+    "profile": "east_asian_family_first",
+    "first": ["Duc", "Hieu", "Hung", "Khanh", "Long", "Minh", "Nam", "Phong",
+              "Quang", "Son", "Tai", "Thanh", "Trung", "Viet", "Vinh", "Anh"],
     "last": ["Nguyen", "Tran", "Le", "Pham", "Hoang", "Phan", "Vu", "Dang", "Bui",
              "Do", "Ho", "Ngo", "Duong", "Ly", "Dinh", "Trinh"],
 }
 _FILIPINO = {
-    "first": ["A.", "C.", "D.", "J.", "K.", "M.", "P.", "R."],
+    "profile": "western_single",
+    "first": ["Andres", "Carlo", "Daniel", "Emilio", "Gabriel", "Jose", "Kier",
+              "Marco", "Miguel", "Paolo", "Rafael", "Rico", "Santino", "Tomas",
+              "Vicente", "Arnel"],
     "last": ["Santos", "Reyes", "Cruz", "Bautista", "Ocampo", "Garcia", "Mendoza",
              "Torres", "Villanueva", "Ramos", "Aquino", "Castillo", "Navarro",
              "Dizon", "Lim", "Ortiz"],

@@ -65,28 +65,34 @@ static func heal_breaches() -> Array:
 	if season != null and season.save != null:
 		today = str(season.save.current_date())
 	for row in PLDatabase.rows(
-			"SELECT * FROM league_absence WHERE kind = ?;",
-			[AvailabilityConstraints.KIND_INJURY]):
+			"SELECT player_id, days_left, due_on FROM league_absence WHERE kind = ? AND ("
+			+ "days_left <= 0 OR (julianday(?) IS NOT NULL AND (due_on = '' "
+			+ "OR julianday(due_on) IS NULL OR CAST(julianday(due_on) - julianday(?) "
+			+ "AS INTEGER) != days_left)));",
+			[AvailabilityConstraints.KIND_INJURY, today, today]):
 		var player_id := str(row.get("player_id", ""))
 		var days := int(row.get("days_left", 0))
 		if days <= 0:
 			found.append(AvailabilityConstraints.breach(AvailabilityConstraints.ID_HEAL,
 				"%s's injury has %d days left after a heal tick" % [player_id, days]))
 			continue
-		if today == "":
-			continue
-		var due := str(row.get("due_on", ""))
-		if due == "" or due != FixtureCalendar.add_days(today, days):
-			found.append(AvailabilityConstraints.breach(
-				AvailabilityConstraints.ID_RETURN_DATE,
-				"%s's return date %s does not match %d days from %s"
-				% [player_id, due, days, today]))
+		found.append(AvailabilityConstraints.breach(AvailabilityConstraints.ID_RETURN_DATE,
+			"%s's return date %s does not match %d days from %s"
+			% [player_id, str(row.get("due_on", "")), days, today]))
 	return found
 
 
-static func boundary_breaches() -> Array:
+static func boundary_breaches(competitions: Array = []) -> Array:
 	var found: Array = []
-	var discipline := PLDatabase.row("SELECT COUNT(*) AS n FROM league_discipline;")
+	var discipline_sql := "SELECT COUNT(*) AS n FROM league_discipline;"
+	var binds: Array = []
+	if not competitions.is_empty():
+		var marks := ConstraintCommon.marks(competitions.size())
+		for raw in competitions:
+			binds.append(str(raw))
+		discipline_sql = "SELECT COUNT(*) AS n FROM league_discipline WHERE competition_id IN (" \
+			+ marks + ");"
+	var discipline := PLDatabase.row(discipline_sql, binds)
 	var marks := int(discipline.get("n", 0))
 	if marks > 0:
 		found.append(AvailabilityConstraints.breach(AvailabilityConstraints.ID_BOUNDARY,

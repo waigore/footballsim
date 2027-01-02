@@ -24,6 +24,7 @@ oracle hook or Alloy model because ratings are fixed when the seed is built.
 | C-SEED-02 | Every unmatched (`ratings_matched = 0`) player on a non-stub club has an overall inside its competition band `low <= ovr <= high` and within 3 of its club anchor, and equals the clamped anchor-plus-wobble target; anchor is `clamp(median(matched club overalls), low, high)` when the matched count is at least 5, otherwise the table-rank interpolation of `[low, high]` (midpoint when there is no table row). | A |
 | C-SEED-03 | For every non-stub club with at least 5 matched players, the unmatched players' mean and median are within 3 of the anchor, and within 3 of the matched median whenever the matched median is inside the band; the shipped `data/pl_snapshot.json` and `data/pl_seed.sqlite` contain no unmatched non-stub player above their competition band ceiling. | A |
 | C-SEED-04 | A ratings run is deterministic and idempotent: stub clubs' authored subs and club_base are unchanged, non-stub club_base is recomputed and never reused, re-running on the same sheet gives identical subs and ovr for every player, and `db_version` changes only with `--bump-version`; the shipped SQLite `metadata.db_version` matches the snapshot and every card re-derives from its subs. | A |
+| C-SEED-05 | Every `player` row in `data/pl_snapshot.json` and `data/pl_seed.sqlite` carries a non-empty trimmed `name` (≤ 32 characters) and non-empty trimmed `full_name` with no leading/trailing whitespace, no repeated internal spaces, no control/format characters and no non-Latin script characters; every real player matched to `data/fc_sheet.csv` (`ratings_matched = 1`, including `_sheet_squad` and AFC `sheet_club` rows) carries the exact sanitized `long_name` or a clean fallback; every synthesized seed player carries a full masculine nationality-conforming `{name, full_name}` pair (`full_name` ≤ 64 characters, never initial-only, no intra-club duplicate `name` or `full_name`), no seed pool file under `tools/seed/` keeps single-letter initial arrays, and re-running `remap_ratings` is deterministic and idempotent on `full_name` as well as ratings. | A |
 
 ## Checker
 
@@ -33,8 +34,9 @@ python tools/constraints/domain_seed_ratings.py --prove --print-summary
 ```
 
 `--prove` also runs a small ratings probe to prove `db_version` moves only on
-`--bump-version`. The GDScript seed suite `tests/test_pl_seed.gd` repeats the
-band and anchor checks against `res://data/pl_seed.sqlite`.
+`--bump-version`, and the C-SEED-05 name sanitizer and generator unit checks.
+The GDScript seed suite `tests/test_pl_seed.gd` repeats the band, anchor and
+full-name checks against `res://data/pl_seed.sqlite`.
 
 ## For agents
 

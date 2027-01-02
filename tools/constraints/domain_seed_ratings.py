@@ -2,11 +2,13 @@
 """Seed ratings constraints: the build-time proof over the shipped seed.
 
 ``--check``/``--plants``/``--oracle``/``--self-test`` are the shared
-``constraints_registry`` pass. ``--prove`` runs C-SEED-01..04 over
+``constraints_registry`` pass. ``--prove`` runs C-SEED-01..05 over
 ``data/pl_snapshot.json`` and ``data/pl_seed.sqlite``: every non-stub club sits
 in a competition band, unmatched players anchor to their club median or table
-place inside that band, the shipped seed matches the rules, and a ratings run
-is deterministic, idempotent and only bumps ``db_version`` on request.
+place inside that band, the shipped seed matches the rules, a ratings run is
+deterministic, idempotent and only bumps ``db_version`` on request, and every
+player carries a clean trimmed ``name`` and ``full_name`` (real players their
+sanitized sheet full name, synthesized players a masculine pool pair).
 
 No runtime oracle hook or Alloy model is needed: ratings are fixed at seed
 build time. ``tools/seed/pl_snapshot.py verify`` calls the same audit so the
@@ -26,6 +28,7 @@ import sqlite3
 import statistics
 import sys
 import tempfile
+import unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -33,10 +36,14 @@ from constraints_registry import ROOT, main_for  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "tools" / "seed"))
 import fc_ratings  # noqa: E402
+import seed_player_names  # noqa: E402
 
 SNAPSHOT_PATH = ROOT / "data" / "pl_snapshot.json"
 SEED_PATH = ROOT / "data" / "pl_seed.sqlite"
 SEED_SOURCE = ROOT / "tools" / "seed" / "pl_snapshot.py"
+SEED_DIR = ROOT / "tools" / "seed"
+INITIAL_ONLY_RE = re.compile(r"^[^\W\d_]{1,3}\.\s", re.UNICODE)
+POOL_INITIAL_RE = re.compile(r"^[^\W\d_]{1,2}\.$", re.UNICODE)
 FACE_COLUMNS = {
     "pace": "pac", "shooting": "sho", "passing": "pas",
     "dribbling": "dri", "defending": "def", "physic": "phy",
@@ -217,36 +224,165 @@ def seed_problems(
     return problems
 
 
+def _sheet_name_index(sheet: list[dict], seed_module) -> dict:
+    """Sanitized sheet long/short names for the C-SEED-05 matched-player proof."""
+    every_long: set[str] = set()
+    every_short: set[str] = set()
+    for row in sheet:
+        entry = seed_module.sheet_player(row)
+        if entry is None:
+            continue
+        long_name = seed_module.sanitize_full_name(entry["long_name"])
+        short_name = seed_module.sanitize_full_name(entry["short_name"])
+        if short_name:
+            every_short.add(short_name)
+        if long_name:
+            every_long.add(long_name)
+    return {"long": every_long, "short": every_short}
+
+
+def _text_field_problems(tag: str, field: str, value: str) -> list[str]:
+    problems: list[str] = []
+    if value == "":
+        return [f"C-SEED-05: {tag} empty {field}"]
+    if value != value.strip():
+        problems.append(f"C-SEED-05: {tag} {field} has leading or trailing whitespace")
+    if "  " in value:
+        problems.append(f"C-SEED-05: {tag} {field} has repeated internal spaces")
+    for ch in value:
+        category = unicodedata.category(ch)
+        if category in ("Cc", "Cf", "Cs"):
+            problems.append(f"C-SEED-05: {tag} {field} carries a control or format character")
+            break
+        if category.startswith("L") and "LATIN" not in unicodedata.name(ch, ""):
+            problems.append(f"C-SEED-05: {tag} {field} carries a non-Latin script character")
+            break
+    return problems
+
+
+def name_problems(
+    snapshot: dict,
+    seed_module,
+    label: str = "snapshot",
+    sheet_index: dict | None = None,
+    club_kinds: dict[str, bool] | None = None,
+) -> list[str]:
+    """C-SEED-05: clean, full, pool-conforming player names across one seed view."""
+    problems: list[str] = []
+    for club in snapshot.get("clubs", []):
+        club_id = str(club.get("id", ""))
+        if club_kinds is not None and club_id in club_kinds:
+            synthesized = bool(club_kinds[club_id])
+        elif club_kinds is not None:
+            synthesized = bool(int(club.get("stub", 0)))
+        else:
+            synthesized = bool(seed_module.is_synthesized_club(club))
+        seen_names: set[str] = set()
+        seen_full: set[str] = set()
+        for player in club.get("players", []):
+            pid = player.get("id", "?")
+            tag = f"{label}/{club_id}/{pid}"
+            name = str(player.get("name", "") or "")
+            full_name = str(player.get("full_name", "") or "")
+            problems.extend(_text_field_problems(tag, "name", name))
+            problems.extend(_text_field_problems(tag, "full_name", full_name))
+            if len(name) > 32:
+                problems.append(f"C-SEED-05: {tag} name is longer than 32 characters")
+            if synthesized:
+                if len(full_name) > 64:
+                    problems.append(f"C-SEED-05: {tag} full_name is longer than 64 characters")
+                if INITIAL_ONLY_RE.match(full_name):
+                    problems.append(f"C-SEED-05: {tag} synthesized full_name is initial-only")
+                nationality = str(player.get("nationality") or club.get("country") or "")
+                if not seed_player_names.pair_valid_for_pool(name, full_name, nationality):
+                    problems.append(
+                        f"C-SEED-05: {tag} synthesized pair {name!r} / {full_name!r} "
+                        f"is not pool-conforming for {nationality!r}")
+                normal_name = seed_player_names.normalise(name)
+                normal_full = seed_player_names.normalise(full_name)
+                if normal_name in seen_names:
+                    problems.append(f"C-SEED-05: {tag} duplicate intra-club name {name!r}")
+                if normal_full in seen_full:
+                    problems.append(f"C-SEED-05: {tag} duplicate intra-club full_name {full_name!r}")
+                seen_names.add(normal_name)
+                seen_full.add(normal_full)
+            elif int(player.get("ratings_matched", 0)) and sheet_index is not None:
+                fallback_ok = (
+                    full_name == seed_module.sanitize_full_name(name)
+                    or full_name == seed_module.sanitize_full_name(
+                        str(player.get("espn_full_name", "") or ""))
+                )
+                if not fallback_ok and full_name not in sheet_index["long"]:
+                    problems.append(
+                        f"C-SEED-05: {tag} matched player full_name {full_name!r} "
+                        "is not a sanitized sheet long_name")
+    return problems
+
+
+def pool_source_problems() -> list[str]:
+    """C-SEED-05: no seed pool module keeps a bare-initial name array."""
+    problems: list[str] = []
+    if not SEED_DIR.is_dir():
+        return problems
+    for path in sorted(SEED_DIR.glob("*.py")):
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+        except (SyntaxError, OSError):
+            continue
+        found: list[str] = []
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.List, ast.Tuple, ast.Set)):
+                continue
+            values = [
+                str(element.value) for element in node.elts
+                if isinstance(element, ast.Constant) and isinstance(element.value, str)
+            ]
+            hits = [value for value in values if POOL_INITIAL_RE.match(value.strip())]
+            if len(hits) >= 2:
+                found = hits[:6]
+                break
+        if found:
+            problems.append(
+                f"C-SEED-05: {path.name} retains a bare-initial name array "
+                f"({', '.join(found)})")
+    return problems
+
+
 def _sqlite_snapshot(db_path: Path) -> tuple[dict, dict]:
     with sqlite3.connect(f"file:{db_path}?mode=ro", uri=True) as db:
         meta = dict(db.execute("SELECT key, value FROM metadata").fetchall())
         clubs: dict[str, dict] = {}
-        for cid, competition_id, stub in db.execute(
-                "SELECT id, competition_id, stub FROM club;").fetchall():
+        for cid, competition_id, stub, country in db.execute(
+                "SELECT id, competition_id, stub, country FROM club;").fetchall():
             clubs[str(cid)] = {
                 "id": str(cid), "competition_id": str(competition_id),
-                "stub": int(stub), "players": [],
+                "stub": int(stub), "country": str(country or ""), "players": [],
             }
         for row in db.execute(
-                "SELECT id, club_id, name, role, ovr, pac, sho, pas, dri, def, phy, "
-                "gk_div, gk_han, gk_kic, gk_ref, gk_spd, subs, extras, ratings_matched "
+                "SELECT id, club_id, name, full_name, role, ovr, pac, sho, pas, dri, "
+                "def, phy, gk_div, gk_han, gk_kic, gk_ref, gk_spd, subs, extras, "
+                "ratings_matched, espn_id, nationality, date_of_birth "
                 "FROM player;").fetchall():
             club = clubs.get(str(row[1]))
             if club is None:
                 continue
             club["players"].append({
-                "id": str(row[0]), "name": str(row[2]), "role": str(row[3]),
-                "ovr": int(row[4]), "pac": int(row[5]), "sho": int(row[6]),
-                "pas": int(row[7]), "dri": int(row[8]), "def": int(row[9]),
-                "phy": int(row[10]),
+                "id": str(row[0]), "name": str(row[2]), "full_name": str(row[3]),
+                "role": str(row[4]),
+                "ovr": int(row[5]), "pac": int(row[6]), "sho": int(row[7]),
+                "pas": int(row[8]), "dri": int(row[9]), "def": int(row[10]),
+                "phy": int(row[11]),
                 "gk": {
-                    "div": int(row[11] or 0), "han": int(row[12] or 0),
-                    "kic": int(row[13] or 0), "ref": int(row[14] or 0),
-                    "spd": int(row[15] or 0),
+                    "div": int(row[12] or 0), "han": int(row[13] or 0),
+                    "kic": int(row[14] or 0), "ref": int(row[15] or 0),
+                    "spd": int(row[16] or 0),
                 },
-                "subs": json.loads(row[16] or "{}"),
-                "extras": json.loads(row[17] or "{}"),
-                "ratings_matched": int(row[18]),
+                "subs": json.loads(row[17] or "{}"),
+                "extras": json.loads(row[18] or "{}"),
+                "ratings_matched": int(row[19]),
+                "espn_id": str(row[20] or ""),
+                "nationality": str(row[21] or ""),
+                "date_of_birth": str(row[22] or ""),
             })
         table = [
             {"club_id": str(row[0]), "competition_id": str(row[1]), "position": int(row[2])}
@@ -257,17 +393,18 @@ def _sqlite_snapshot(db_path: Path) -> tuple[dict, dict]:
 
 
 def _ratings_run_problems(snapshot: dict, sheet: list[dict], seed_module) -> list[str]:
-    """C-SEED-04: stub clubs unchanged, stale club_base ignored, re-run identical."""
+    """C-SEED-04/05: stub clubs unchanged, stale club_base ignored, re-run identical."""
     problems: list[str] = []
     import copy
     work = {"clubs": copy.deepcopy(snapshot.get("clubs", [])),
             "table": snapshot.get("table", [])}
-    stub_before: dict[str, list[tuple[str, object]]] = {}
+    stub_before: dict[str, list[tuple]] = {}
     for club in work["clubs"]:
         club_id = str(club.get("id", ""))
         if int(club.get("stub", 0)):
             stub_before[club_id] = [
-                (json.dumps(player.get("subs"), sort_keys=True), player.get("club_base"))
+                (json.dumps(player.get("subs"), sort_keys=True), player.get("club_base"),
+                 str(player.get("name", "")), str(player.get("full_name", "")))
                 for player in club["players"]
             ]
         else:
@@ -276,14 +413,16 @@ def _ratings_run_problems(snapshot: dict, sheet: list[dict], seed_module) -> lis
     seed_module.remap_ratings(work, sheet)
     shipped = {
         str(player["id"]): (json.dumps(player.get("subs"), sort_keys=True),
-                            int(player.get("ovr", -1)), player.get("club_base"))
+                            int(player.get("ovr", -1)), player.get("club_base"),
+                            str(player.get("name", "")), str(player.get("full_name", "")))
         for club in snapshot.get("clubs", []) for player in club["players"]
     }
     for club in work["clubs"]:
         club_id = str(club.get("id", ""))
         if int(club.get("stub", 0)):
             after = [
-                (json.dumps(player.get("subs"), sort_keys=True), player.get("club_base"))
+                (json.dumps(player.get("subs"), sort_keys=True), player.get("club_base"),
+                 str(player.get("name", "")), str(player.get("full_name", "")))
                 for player in club["players"]
             ]
             if after != stub_before.get(club_id):
@@ -293,7 +432,8 @@ def _ratings_run_problems(snapshot: dict, sheet: list[dict], seed_module) -> lis
         for player in club["players"]:
             pid = str(player["id"])
             key = (json.dumps(player.get("subs"), sort_keys=True),
-                   int(player.get("ovr", -1)), player.get("club_base"))
+                   int(player.get("ovr", -1)), player.get("club_base"),
+                   str(player.get("name", "")), str(player.get("full_name", "")))
             if pid not in shipped or shipped[pid] != key:
                 problems.append(
                     f"C-SEED-04: re-running ratings changed {club_id}/{pid}")
@@ -325,6 +465,8 @@ def _probe_sheet(sheet: list[dict], path: Path) -> None:
             squad.append({
                 "id": row["player_id"], "name": short, "role": "CAM",
                 "pos": "CAM", "squad": "starter",
+                "espn_id": f"probe-{cid}-{index}", "nationality": "England",
+                "date_of_birth": "1990-01-01",
             })
         clubs.append({
             "id": club_id, "name": club_name, "competition_id": cid,
@@ -370,6 +512,29 @@ def _db_version_problems(sheet: list[dict], seed_module) -> list[str]:
     return problems
 
 
+def unit_checks(seed_module) -> list[str]:
+    """C-SEED-05: Python unit checks for sanitize_full_name and seed_player_names."""
+    problems: list[str] = []
+    cases = (
+        ("Achraf Hakimi Mouhأشرف حكيمي", "Achraf Hakimi Mouh"),
+        ("Sergej Milinković-SavićСергеј Милинковић-Савић", "Sergej Milinković-Savić"),
+        ("Heung-min Son손흥민 孙兴慜", "Heung-min Son"),
+        ("Khvicha Kvaratskheliaხვიჩა კვარაცხელია", "Khvicha Kvaratskhelia"),
+        ("  -·'.Test  .-  ", "Test"),
+        ("Test\u200bName\u00ad Jr.", "TestName Jr."),
+        ("Jean-Luc N'Golo Kanté", "Jean-Luc N'Golo Kanté"),
+        ("Łukasz ț ș č ř ğ ı ş ć đ", "Łukasz ț ș č ř ğ ı ş ć đ"),
+    )
+    for raw, expected in cases:
+        got = seed_module.sanitize_full_name(raw)
+        if got != expected:
+            problems.append(
+                f"C-SEED-05: sanitize_full_name({raw!r}) = {got!r}, expected {expected!r}")
+    for problem in seed_player_names.self_test():
+        problems.append(f"C-SEED-05: {problem}")
+    return problems
+
+
 def audit_snapshot(
     snapshot: dict,
     competitions: dict,
@@ -379,17 +544,28 @@ def audit_snapshot(
     sheet: list[dict] | None = None,
     check_run: bool = True,
 ) -> list[str]:
-    """The shared C-SEED-01..04 predicate audit used by --prove and verify."""
+    """The shared C-SEED-01..05 predicate audit used by --prove and verify."""
     problems: list[str] = []
     if source_text is not None:
         problems.extend(band_problems(competitions))
         problems.extend(code_problems(source_text))
+        problems.extend(pool_source_problems())
+    synth_map = {
+        str(club.get("id", "")): bool(seed_module.is_synthesized_club(club))
+        for club in snapshot.get("clubs", [])
+    }
+    sheet_index = _sheet_name_index(sheet, seed_module) if sheet else None
     problems.extend(seed_problems(snapshot, competitions, seed_module, label="snapshot"))
+    problems.extend(name_problems(
+        snapshot, seed_module, "snapshot", sheet_index=sheet_index))
     if db_path is not None and db_path.is_file():
         db_snapshot, meta = _sqlite_snapshot(db_path)
         problems.extend(seed_problems(
             db_snapshot, competitions, seed_module, label="sqlite",
             check_card=True, check_club_base=False))
+        problems.extend(name_problems(
+            db_snapshot, seed_module, "sqlite", sheet_index=sheet_index,
+            club_kinds=synth_map))
         if str(meta.get("db_version")) != str(snapshot.get("db_version")):
             problems.append(
                 f"C-SEED-04: sqlite db_version {meta.get('db_version')} does not match "
@@ -428,12 +604,13 @@ def prove() -> int:
     problems.extend(audit_snapshot(
         snapshot, seed_module.COMPETITIONS, seed_module,
         source_text=source_text, db_path=SEED_PATH, sheet=sheet, check_run=True))
+    problems.extend(unit_checks(seed_module))
     for problem in problems:
         print(f"FAIL {problem}", file=sys.stderr)
     if problems:
         return 1
     print(
-        f"proved C-SEED-01..04 over {len(snapshot.get('clubs', []))} clubs, "
+        f"proved C-SEED-01..05 over {len(snapshot.get('clubs', []))} clubs, "
         f"{len(snapshot.get('table', []))} table rows and {len(sheet)} sheet rows")
     return 0
 

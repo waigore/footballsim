@@ -459,3 +459,27 @@ func test_zone_rows_grow_with_display_density() -> void:
 	assert_gte(two_x, need - 0.01,
 		"a zone row was shorter than its body text at 2x density")
 	TestUiGridProbe.sync(1.0)
+
+
+func test_the_honours_headings_grow_with_display_density() -> void:
+	var view := _honours_view(2, 1)
+	TestUiGridProbe.sync(1.0)
+	sheet.layout(DESKTOP, view)
+	assert_almost_eq(_zone_row_height("DOMESTIC HONOURS"), LeaguePodiumBody.ROW_H, 0.01,
+		"the domestic honours heading did not keep its design height at 1x")
+	assert_almost_eq(_zone_row_height("CONTINENTAL HONOURS"), 20.0, 0.01,
+		"the continental honours heading did not keep its design height at 1x")
+	TestUiGridProbe.sync(2.0)
+	sheet.layout(DESKTOP, view)
+	var need := ChromeRhythm.box_h(UiTypography.font(&"caption"), &"caption")
+	var domestic := _zone_row_height("DOMESTIC HONOURS")
+	var continental := _zone_row_height("CONTINENTAL HONOURS")
+	assert_almost_eq(domestic, maxf(LeaguePodiumBody.ROW_H, need), 0.01,
+		"the domestic honours heading did not grow with its text at 2x density")
+	assert_almost_eq(continental, maxf(20.0, need), 0.01,
+		"the continental honours heading did not grow with its text at 2x density")
+	assert_gte(domestic, need - 0.01,
+		"the domestic honours heading was shorter than its caption at 2x density")
+	assert_gte(continental, need - 0.01,
+		"the continental honours heading was shorter than its caption at 2x density")
+	TestUiGridProbe.sync(1.0)

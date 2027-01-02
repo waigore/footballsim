@@ -746,28 +746,34 @@ func test_the_picker_bar_and_follow_tip_follow_the_open_save() -> void:
 
 
 func test_the_picker_door_hints_stay_inside_their_buttons() -> void:
-	for density in [1.0, 2.0]:
-		ChromeDensity.sync(ChromeDensity.BASE, null, density)
-		_open_picker(Vector2(1280, 720), false, PICKER_SAVE)
+	for row in [[ChromeDensity.BASE, 1.0, Vector2(1280, 720)],
+			[ChromeDensity.BASE, 2.0, Vector2(1280, 720)],
+			[1.0, 2.0, Vector2(1600, 900)]]:
+		var scale: float = row[0]
+		var density: float = row[1]
+		var vp: Vector2 = row[2]
+		var where := "scale %s density %s %s" % [scale, density, vp]
+		ChromeDensity.sync(scale, null, density)
+		_open_picker(vp, false, PICKER_SAVE)
 		for id in ["confirm", "random"]:
 			var door: PickerDoor = sheet.view._chrome[id]
 			assert_true(door._hint.visible,
-				"the %s door lost its key hint at density %s" % [id, density])
+				"the %s door lost its key hint at %s" % [id, where])
 			var label_bottom: float = door._label.position.y + door._label.size.y
 			var hint_bottom: float = door._hint.position.y + door._hint.size.y
 			assert_gte(door._label.position.y, 0.0,
-				"the %s label clipped the top at density %s" % [id, density])
+				"the %s label clipped the top at %s" % [id, where])
 			assert_gte(door._hint.position.y - label_bottom - ChromeRhythm.ROW_PAD + 0.01,
-				0.0, "the %s hint crowded its label at density %s" % [id, density])
+				0.0, "the %s hint crowded its label at %s" % [id, where])
 			assert_lte(hint_bottom, door.size.y + 0.01,
-				"the %s hint left its button at density %s" % [id, density])
+				"the %s hint left its button at %s" % [id, where])
 			assert_gte(door.size.y - hint_bottom, 1.0 - 0.01,
-				"the %s hint sat flush on the bottom edge at density %s" % [id, density])
+				"the %s hint sat flush on the bottom edge at %s" % [id, where])
 			var step: int = door._label.get_theme_font_size("font_size") \
 				- door._hint.get_theme_font_size("font_size")
 			assert_gte(step, UiTypography.MIN_STEP,
-				"the %s label and hint lost their %d-unit step at density %s"
-				% [id, UiTypography.MIN_STEP, density])
+				"the %s label and hint lost their %d-unit step at %s"
+				% [id, UiTypography.MIN_STEP, where])
 	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
 
 
