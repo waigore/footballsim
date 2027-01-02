@@ -70,7 +70,10 @@ static func _stack(items: Array, bids: Array, view: Dictionary, lane: float, lan
 		var is_open := raw != "" and open_id == bid_id
 		var toggle_wide := wide and raw != ""
 		var toggle_label := "SCOUTING" if toggle_wide else ""
-		var toggle_w: float = MarketCardSplit.toggle_width("SCOUTING") if toggle_wide else 0.0
+		var toggle_w := 0.0
+		if toggle_wide:
+			toggle_w = maxf(MarketCardSplit.toggle_width("SCOUTING"),
+				MarketCardSplit.toggle_width("HIDE SCOUTING"))
 		var wanted := -1.0
 		if bubble and wide:
 			wanted = lerpf(BUBBLE_MIN, BUBBLE_MAX,
@@ -81,8 +84,12 @@ static func _stack(items: Array, bids: Array, view: Dictionary, lane: float, lan
 			toggle_label, toggle_w)
 		var card_w: float = (pair["card"] as Rect2).size.x
 		var h: float = base_h
+		var live := bool(bid.get("live", true))
+		var lead := bool(bid.get("lead", false))
+		var note_text := _bid_note(bid, lead, picked, ask)
 		if bubble:
-			var extra: float = MarketBoardLayout.card_extra(compact, card_w, can_act)
+			var extra: float = MarketBoardLayout.card_extra(note_text, compact, card_w,
+				can_act)
 			h = MarketBoardLayout.card_height(BUBBLE_H, touch, extra)
 		else:
 			var room := maxf(card_w - ChromeRhythm.INSET_X * 2.0, 1.0)
@@ -90,14 +97,12 @@ static func _stack(items: Array, bids: Array, view: Dictionary, lane: float, lan
 		pair = MarketCardSplit.card_split(lane, lane_end, y, h, club_id, wanted, toggle_label,
 			toggle_w)
 		var rect: Rect2 = pair["card"]
-		var live := bool(bid.get("live", true))
-		var lead := bool(bid.get("lead", false))
 		var item_id := "war:pick:" + bid_id if live else ""
 		if bubble:
 			items.append({"id": item_id, "kind": "bubble", "row": bid,
 				"name": str(bid.get("buyer_name", "")),
 				"value": MarketCurrency.format(int(bid.get("fee", 0))),
-				"note": _bid_note(bid, lead, picked, ask), "rationale": compact,
+				"note": note_text, "rationale": compact,
 				"flag": EntityLabel.flag(str(bid.get("buyer_country", ""))),
 				"lead": lead, "live": live, "pickable": can_act,
 				"selected": live and bid_id == picked, "rect": rect})
@@ -118,7 +123,7 @@ static func _stack(items: Array, bids: Array, view: Dictionary, lane: float, lan
 			y += toggle_rect.size.y + gap
 		if is_open:
 			var panel := MarketRationalePanel.item(lane, y, maxf(lane_end - lane, 1.0), raw,
-				int(bid.get("fee", 0)))
+				int(bid.get("fee", 0)), str(bid.get("buyer_name", "")))
 			if not panel.is_empty():
 				items.append(panel)
 				y += (panel["rect"] as Rect2).size.y + ChromeRhythm.CLEAR

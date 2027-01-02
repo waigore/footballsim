@@ -1074,22 +1074,27 @@ func test_the_war_view_copies_status_delta_and_timeline() -> void:
 		"COLLAPSED · 2026-08-22", "the collapsed status line lost its case")
 	assert_eq(MarketWarView.status_line(MarketWars.BLOCKED, {}, "2026-08-23"),
 		"BLOCKED · 2026-08-23", "the blocked status line lost its case")
-	assert_eq(MarketWarView.ask_delta(23_200_000, 23_800_000), "−£0.6M (−3%)",
-		"the below-ask delta is not signed money with a percent")
-	assert_eq(MarketWarView.ask_delta(25_000_000, 23_800_000), "+£1.2M (+5%)",
-		"the above-ask delta is not signed money with a percent")
-	assert_eq(MarketWarView.ask_delta(10_000_000, 10_000_000), "AT ASK",
-		"a fee on the ask is not AT ASK")
+	assert_eq(MarketWarView.ask_delta(23_200_000, 23_800_000),
+		"£600K below asking price (−3%)",
+		"the below-ask delta did not name the reference point")
+	assert_eq(MarketWarView.ask_delta(25_000_000, 23_800_000),
+		"£1.2M above asking price (+5%)",
+		"the above-ask delta did not name the reference point")
+	assert_eq(MarketWarView.ask_delta(10_000_000, 10_000_000), "At asking price",
+		"a fee on the ask is not At asking price")
+	assert_eq(MarketWarView.ask_delta(10_000_500, 10_000_000),
+		"£500 above asking price (+0%)", "a tiny above-ask delta printed −0%")
 	assert_eq(MarketWarView.ask_delta(10_000_000, 0), "", "a missing ask invented a delta")
 	var bid := {"id": "bid:a", "state": MarketWars.ACTIVE, "fee": 25_000_000,
 		"seller_score": 0.8, "live": true}
 	var note := MarketWarView.bid_note(bid, true, "bid:a", 23_800_000)
-	assert_eq(note, "LEAD · +£1.2M (+5%) · SELECTED",
+	assert_eq(note, "LEAD · £1.2M above asking price (+5%) · SELECTED",
 		"the bid note lost its token order")
 	assert_false(note.contains("SELLER") or note.contains("80"),
 		"the bid note leaked the seller fit score")
 	var done := {"id": "bid:b", "state": MarketWars.WITHDRAWN, "fee": 10_000_000, "live": false}
-	assert_eq(MarketWarView.bid_note(done, false, "", 20_000_000), "−£10.0M (−50%) · WITHDRAWN",
+	assert_eq(MarketWarView.bid_note(done, false, "", 20_000_000),
+		"£10.0M below asking price (−50%) · WITHDRAWN",
 		"a dead bid lost its terminal state")
 	var events := [
 		{"date": "2026-07-31", "kind": "open", "bidder_id": "ENG-NFO1", "detail": ""},
@@ -1144,11 +1149,6 @@ func test_the_war_view_and_sheet_cover_closed_state_edges() -> void:
 		"ENG-LIV1", "the winner fallback lost the settle bidder")
 	assert_true(MarketWarView.winner_of({}, [], []).is_empty(),
 		"a war with no winner invented one")
-	assert_eq(MarketWarView.signed_money(0), MarketCurrency.format(0), "zero money is signed")
-	assert_eq(MarketWarView.signed_money(500), "+" + MarketCurrency.format(500),
-		"a small gain lost its sign")
-	assert_eq(MarketWarView.signed_money(-500), "−" + MarketCurrency.format(500),
-		"a small loss lost its sign")
 	var events := [
 		{"date": "d", "kind": "open", "bidder_id": "ENG-MUN1"},
 		{"date": "d", "kind": "open", "bidder_id": ""},
@@ -1199,7 +1199,7 @@ func test_the_war_view_and_sheet_cover_closed_state_edges() -> void:
 		"seller_id": "", "seller_country": "", "ask": 0, "total": 1, "sole_bidder": true,
 		"top": [{"id": "bid:a", "state": MarketWars.ACTIVE, "buyer_name": "Buyer",
 			"buyer_id": "", "live": true, "lead": true, "weight": 0.0,
-			"note": "LEAD · AT ASK"}],
+			"note": "LEAD · At asking price"}],
 		"rest": [], "timeline": [],
 	}
 	for vp in [Vector2(1600, 900), Vector2(360, 640)]:
@@ -1246,7 +1246,7 @@ func test_the_war_sheet_paints_a_sold_outcome_without_bid_chrome() -> void:
 		"state": MarketWars.SETTLED, "status_line": "SOLD · 2026-08-21",
 		"player_id": "probe-player", "player_name": "Probe", "opens_on": DATE,
 		"can_act": false, "touch": true, "ask": 23_800_000, "fee": 23_200_000,
-		"ask_delta": "−£0.6M (−3%)", "deal_id": "deal:probe:1", "can_open_deal": true,
+		"ask_delta": "£600K below asking price (−3%)", "deal_id": "deal:probe:1", "can_open_deal": true,
 		"seller_id": "ENG-MUN1", "seller_name": "Man Utd", "seller_country": "ENG",
 		"winner_id": "ENG-NFO1", "winner_name": "Forest", "winner_country": "ENG",
 		"total": 0, "top": [], "rest": [], "timeline": [
@@ -1271,9 +1271,9 @@ func test_the_war_sheet_paints_a_sold_outcome_without_bid_chrome() -> void:
 				has_bids = true
 		assert_false(outcome.is_empty(), "the sold war lost its outcome card at %s" % vp)
 		assert_true(bool(outcome.get("sold", false)), "the sold card is not a sale at %s" % vp)
-		assert_eq(str(outcome.get("metrics", "")), "ASK £23.8M   FEE £23.2M",
-			"the sold card lost ASK or FEE at %s" % vp)
-		assert_eq(str(outcome.get("delta", "")), "−£0.6M (−3%)",
+		assert_eq(str(outcome.get("metrics", "")), "Asking price £23.8M · Fee £23.2M",
+			"the sold card lost Asking price or Fee at %s" % vp)
+		assert_eq(str(outcome.get("delta", "")), "£600K below asking price (−3%)",
 			"the sold card lost its delta at %s" % vp)
 		assert_false(deal.is_empty(), "the sold war lost OPEN DEAL at %s" % vp)
 		assert_false(bool(deal.get("disabled", true)), "OPEN DEAL is disabled at %s" % vp)
@@ -1302,7 +1302,7 @@ func test_the_war_sheet_paints_a_sold_outcome_without_bid_chrome() -> void:
 				((child as Control).get_node("Delta") as Label).text]
 		if (child as Control).has_node("Text"):
 			deal_text = ((child as Control).get_node("Text") as Label).text
-	assert_eq(card_text, "Forest|ASK £23.8M   FEE £23.2M|−£0.6M (−3%)",
+	assert_eq(card_text, "Forest|Asking price £23.8M · Fee £23.2M|£600K below asking price (−3%)",
 		"the outcome card did not paint its buyer, ask, fee and delta")
 	assert_eq(deal_text, "OPEN DEAL", "the outcome card did not paint OPEN DEAL")
 	board.queue_free()
@@ -2254,8 +2254,10 @@ func test_the_war_sheet_shares_card_heights_and_aligns_wide_bids() -> void:
 		for item in bubbles:
 			var rect: Rect2 = item["rect"]
 			bid_rects.append(rect)
+			var extra: float = MarketBoardLayout.card_extra(str(item.get("note", "")),
+				str(item.get("rationale", "")), rect.size.x, bool(item.get("pickable", false)))
 			assert_almost_eq(rect.size.y, MarketBoardLayout.card_height(LeagueWarSheet.BUBBLE_H,
-				touch), 0.01, "a bid bubble left the shared height at %s" % tag)
+				touch, extra), 0.01, "a bid bubble left the shared height at %s" % tag)
 		var bids_rect: Rect2 = bids_caption["rect"]
 		var timeline_rect: Rect2 = timeline["rect"]
 		var first_bid: Rect2 = bid_rects[0]
@@ -2282,7 +2284,7 @@ func test_the_war_outcome_card_and_bands_share_their_heights() -> void:
 			"state": MarketWars.SETTLED, "status_line": "SOLD · 2026-08-21",
 			"player_id": "p1", "player_name": "Probe", "opens_on": DATE,
 			"can_act": false, "touch": touch, "ask": 10_000_000, "fee": 9_000_000,
-			"ask_delta": "−£1.0M (−10%)", "deal_id": "deal:probe:1",
+			"ask_delta": "£1.0M below asking price (−10%)", "deal_id": "deal:probe:1",
 			"can_open_deal": true, "seller_id": "ENG-MUN1", "seller_name": "Man Utd",
 			"seller_country": "ENG", "winner_id": "ENG-NFO1", "winner_name": "Forest",
 			"winner_country": "ENG", "total": 0, "top": [], "rest": [], "timeline": []}

@@ -2,7 +2,7 @@ class_name MarketWarView
 extends RefCounted
 
 
-const AT_ASK := "AT ASK"
+const AT_ASK := "At asking price"
 
 
 static func layout_for(state: String) -> String:
@@ -102,26 +102,17 @@ static func event_bidder(events: Array, kind: String) -> String:
 	return found
 
 
-static func signed_money(amount: int) -> String:
-	var sign := ""
-	if amount > 0:
-		sign = "+"
-	elif amount < 0:
-		sign = "−"
-	var value := absf(MarketCurrency.shown(absi(amount)))
-	if value >= 100000.0:
-		return "%s%s%.1fM" % [sign, MarketCurrency.symbol(), value / 1000000.0]
-	return sign + MarketCurrency.format(absi(amount))
-
-
 static func ask_delta(fee: int, ask: int) -> String:
 	if ask <= 0:
 		return ""
 	var delta := fee - ask
 	if delta == 0:
 		return AT_ASK
-	var pct := int(round(float(delta) * 100.0 / float(ask)))
-	return "%s (%s%d%%)" % [signed_money(delta), "+" if pct > 0 else "−", absi(pct)]
+	var magnitude := MarketCurrency.format(absi(delta))
+	var pct := absi(int(round(float(delta) * 100.0 / float(ask))))
+	if delta < 0:
+		return "%s below asking price (−%d%%)" % [magnitude, pct]
+	return "%s above asking price (+%d%%)" % [magnitude, pct]
 
 
 static func bid_note(bid: Dictionary, lead: bool, picked: String, ask: int) -> String:

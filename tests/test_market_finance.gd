@@ -681,28 +681,31 @@ func test_the_rationale_copy_formats_every_amount_in_the_display_currency() -> v
 	var raw := '{"v":1,"track":"prospect","player":{"pos":"CM","group":"MID","age":18,"ovr":68,"pot":84,"value":45000000,"ask":51500000,"listed":false},"buyer_group":{"group":"MID","league_median":75,"depth":7,"required":6,"best_ovr":88,"severity":0.0,"incumbents":[]},"prospect":{"pot_gap":9,"weight_kind":"corridor","weight":1.5},"finance":{"budget_before":120000000,"fee":59200000,"budget_share_pct":49,"wage_room_before":18460000,"weekly_wage":62000}}'
 	Prefs.save_currency("GBP")
 	var gbp := JSON.stringify(MarketRationaleCopy.sections(raw))
-	assert_true(gbp.contains("Budget %s" % MarketCurrency.format(120000000, "GBP")),
+	assert_true(gbp.contains("Available transfer budget %s"
+		% MarketCurrency.format(120000000, "GBP")),
 		"the pound budget left its currency")
 	Prefs.save_currency("EUR")
 	var eur := JSON.stringify(MarketRationaleCopy.sections(raw))
-	assert_true(eur.contains("Budget %s" % MarketCurrency.format(120000000, "EUR")),
+	assert_true(eur.contains("Available transfer budget %s"
+		% MarketCurrency.format(120000000, "EUR")),
 		"the euro budget left its currency")
 	assert_true(eur.contains("Offer %s (49%% of budget)"
 		% MarketCurrency.format(59200000, "EUR")), "the euro offer left its currency")
-	assert_true(eur.contains("Val %s" % MarketCurrency.format(45000000, "EUR")),
+	assert_true(eur.contains("Player value %s" % MarketCurrency.format(45000000, "EUR")),
 		"the euro valuation left its currency")
-	assert_true(eur.contains("Seller Ask %s" % MarketCurrency.format(51500000, "EUR")),
+	assert_true(eur.contains("Asking price %s" % MarketCurrency.format(51500000, "EUR")),
 		"the euro seller ask left its currency")
-	assert_true(eur.contains("Wage room %s/wk"
+	assert_true(eur.contains("Weekly wage room %s/wk"
 		% MarketCurrency.format(int(round(18460000.0 / 52.0)), "EUR")),
 		"the euro wage room left its currency")
-	assert_true(eur.contains("Offered %s/wk" % MarketCurrency.format(62000, "EUR")),
+	assert_true(eur.contains("Offered wage %s/wk" % MarketCurrency.format(62000, "EUR")),
 		"the euro weekly wage left its currency")
 	Prefs.save_currency("USD")
 	var usd := JSON.stringify(MarketRationaleCopy.sections(raw))
-	assert_true(usd.contains("Budget %s" % MarketCurrency.format(120000000, "USD")),
+	assert_true(usd.contains("Available transfer budget %s"
+		% MarketCurrency.format(120000000, "USD")),
 		"the dollar budget left its currency")
-	assert_true(usd.contains("Offered %s/wk" % MarketCurrency.format(62000, "USD")),
+	assert_true(usd.contains("Offered wage %s/wk" % MarketCurrency.format(62000, "USD")),
 		"the dollar weekly wage left its currency")
 	Prefs.save_currency("GBP")
 	assert_ne(gbp, eur, "switching to the euro changed nothing")

@@ -65,7 +65,7 @@ static func war(screen: Object) -> Dictionary:
 		"winner": winner, "winner_id": str(winner.get("id", "")),
 		"winner_name": str(winner.get("name", "")),
 		"winner_country": str(winner.get("country", "")),
-		"outcome_rationale": MarketRationaleCopy.compact(winner_raw),
+		"outcome_rationale": _outcome_rationale(rows, war, winner),
 		"outcome_rationale_raw": winner_raw,
 		"player_subtitle": player_subtitle,
 		"rationale_open": str(screen.state.war_rationale),
@@ -86,6 +86,14 @@ static func war(screen: Object) -> Dictionary:
 		"more": bool(screen.state.war_more),
 		"notice": LeagueMarketNotice.current(screen, LeagueMarketView.date(screen)),
 	}
+
+
+static func _outcome_rationale(rows: Array, war: Dictionary,
+		winner: Dictionary) -> String:
+	var bid := _winning_bid(rows, war)
+	return MarketRationaleCopy.compact(str(bid.get("rationale_raw", "")),
+		str(winner.get("name", "")), int(winner.get("fee", 0)),
+		int(bid.get("clause_met", 0)) == 1)
 
 
 static func _seller_reasons(rows: Array) -> String:
@@ -155,18 +163,21 @@ static func _warm_identities(seller: String, player: String, bids: Array,
 static func bid_row(bid: Dictionary, rank: int, lead: bool, live: bool,
 		max_fee: int) -> Dictionary:
 	var buyer := str(bid.get("buyer_id", ""))
+	var buyer_name := LeagueMarketView.club_name(buyer)
 	var fee := int(bid.get("fee", 0))
 	var score := float(bid.get("seller_score", 0.0))
 	var fee_norm: float = clampf(float(fee) / maxf(float(max_fee), 1.0), 0.0, 1.0)
 	var raw := str(bid.get("rationale", ""))
 	if not MarketRationaleCopy.valid(raw):
 		raw = ""
+	var clause := int(bid.get("clause_met", 0))
 	return {
 		"id": str(bid.get("id", "")), "state": str(bid.get("state", "")),
-		"buyer_id": buyer, "buyer_name": LeagueMarketView.club_name(buyer),
+		"buyer_id": buyer, "buyer_name": buyer_name,
 		"buyer_country": EntityLabel.club_country(buyer),
 		"fee": fee, "score": score, "rank": rank, "lead": lead, "live": live,
-		"weight": fee_norm, "rationale": MarketRationaleCopy.compact(raw),
+		"weight": fee_norm, "clause_met": clause,
+		"rationale": MarketRationaleCopy.compact(raw, buyer_name, fee, clause == 1),
 		"rationale_raw": raw,
 	}
 

@@ -196,7 +196,9 @@ static func saga_context(keys: Array) -> Dictionary:
 			_push_id(club_ids, str(deal.get("to_club_id", "")))
 			_push_id(player_ids, str(deal.get("player_id", "")))
 	if not war_ids.is_empty() and PLDatabase.table_exists("market_war"):
-		var sql := "SELECT w.*, COALESCE(wd.to_club_id, wb.buyer_id, (SELECT b.buyer_id "
+		var sql := "SELECT w.*, COALESCE(wd.fee, 0) AS fee, "
+		sql += "COALESCE(wb.clause_met, 0) AS clause_met, "
+		sql += "COALESCE(wd.to_club_id, wb.buyer_id, (SELECT b.buyer_id "
 		sql += "FROM market_bid b WHERE b.war_id = w.id AND b.state = 'active' "
 		sql += "ORDER BY b.fee DESC, b.id LIMIT 1), '') AS buyer_id, "
 		sql += "COALESCE(wd.player_id, w.player_id) AS resolved_player_id, "

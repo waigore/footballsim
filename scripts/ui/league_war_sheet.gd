@@ -61,7 +61,8 @@ func _open_body(items: Array, vp: Vector2, view: Dictionary, lane: SheetLane,
 		seller_w = minf(SELLER_W, float(split["cell_w"]))
 		lane_x = 24.0 + seller_w + float(split["gutter"])
 	var seller_reasons := str(view.get("seller_reasons", ""))
-	var seller_extra: float = MarketBoardLayout.card_extra(seller_reasons, seller_w, false)
+	var seller_extra: float = MarketBoardLayout.card_extra("SELLER · ASK", seller_reasons,
+		seller_w, false)
 	var seller_h: float = MarketBoardLayout.card_height(SELLER_H, touch, seller_extra)
 	var seller := lane.at(24.0, seller_w, seller_h)
 	items.append({"id": "club:" + seller_id if seller_id != "" else "",
@@ -114,8 +115,8 @@ func _outcome_body(items: Array, view: Dictionary, lane: SheetLane, touch: bool)
 	var fee := int(view.get("fee", 0))
 	var parts := PackedStringArray()
 	if ask > 0:
-		parts.append("ASK %s" % MarketCurrency.format(ask))
-	parts.append("FEE %s" % MarketCurrency.format(fee))
+		parts.append("Asking price %s" % MarketCurrency.format(ask))
+	parts.append("Fee %s" % MarketCurrency.format(fee))
 	var deal_id := str(view.get("deal_id", ""))
 	var open_deal: bool = sold and bool(view.get("can_open_deal", deal_id != ""))
 	items.append({"id": "", "kind": "outcome", "sold": sold,
@@ -123,7 +124,7 @@ func _outcome_body(items: Array, view: Dictionary, lane: SheetLane, touch: bool)
 		"seller_flag": EntityLabel.flag(str(view.get("seller_country", ""))),
 		"buyer_name": str(view.get("winner_name", "")),
 		"buyer_flag": EntityLabel.flag(str(view.get("winner_country", ""))),
-		"metrics": "   ".join(parts), "delta": str(view.get("ask_delta", "")),
+		"metrics": " · ".join(parts), "delta": str(view.get("ask_delta", "")),
 		"body": str(view.get("outcome_note", "")),
 		"rationale": compact if sold else "", "rationale_rect": rationale_rect,
 		"route_rect": route, "metrics_rect": metrics, "rect": rect})
@@ -147,12 +148,13 @@ func _outcome_body(items: Array, view: Dictionary, lane: SheetLane, touch: bool)
 		"rect": toggle_rect})
 	lane.y = toggle_rect.end.y + 4.0
 	if open_winner:
-		lane.y = _rationale_panel(items, rect.position.x, rect.end.x, lane.y, raw, fee)
+		lane.y = _rationale_panel(items, rect.position.x, rect.end.x, lane.y, raw, fee,
+			str(view.get("winner_name", "")))
 
 
 func _rationale_panel(items: Array, x: float, end_x: float, y: float, raw: String,
-		fee: int) -> float:
-	var panel := MarketRationalePanel.item(x, y, maxf(end_x - x, 1.0), raw, fee)
+		fee: int, club_name: String = "") -> float:
+	var panel := MarketRationalePanel.item(x, y, maxf(end_x - x, 1.0), raw, fee, club_name)
 	if panel.is_empty():
 		return y
 	items.append(panel)

@@ -60,14 +60,15 @@ static func _card(key: String, rows: Array, context: Dictionary) -> Dictionary:
 		_push_club(clubs, str((row as Dictionary).get("other_club_id", "")))
 	var first: Dictionary = rows[0]
 	var card_id := int(first.get("id", 0))
-	var rationale_raw := ""
+	var entry: Dictionary = {}
 	if kind == "war":
-		rationale_raw = str(((context.get("wars", {}) as Dictionary).get(ref_id, {})
-			as Dictionary).get("rationale", ""))
+		entry = ((context.get("wars", {}) as Dictionary).get(ref_id, {}) as Dictionary)
 	elif kind == "deal":
-		rationale_raw = str(((context.get("deals", {}) as Dictionary).get(ref_id, {})
-			as Dictionary).get("rationale", ""))
-	var rationale := MarketRationaleCopy.compact(rationale_raw)
+		entry = ((context.get("deals", {}) as Dictionary).get(ref_id, {}) as Dictionary)
+	var rationale_raw := str(entry.get("rationale", ""))
+	var fee := int(entry.get("fee", 0))
+	var clause_met := int(entry.get("clause_met", 0)) == 1
+	var rationale := MarketRationaleCopy.compact(rationale_raw, buyer_name, fee, clause_met)
 	for row in rows:
 		card_id = mini(card_id, int((row as Dictionary).get("id", 0)))
 	var door := ""
