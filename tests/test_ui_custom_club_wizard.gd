@@ -1093,7 +1093,10 @@ func test_desktop_squad_master_detail_layout_and_overview() -> void:
 	assert_eq(str(head.get("kind", "")), "inspector_bar", "no pinned inspector head")
 	assert_eq(str(head.get("title", "")), "#1 D. Brooks", "inspector head title wrong")
 	assert_eq((wizard.inspector_form.doors["act:close"] as Button).text, "CLOSE", "close label wrong")
-	assert_eq(str(_row_label(wizard.inspector_form.rows, "Name").get("value", "")), "D. Brooks", "name row wrong")
+	assert_eq(str(_row_label(wizard.inspector_form.rows, "Display Name").get("value", "")),
+		"D. Brooks", "display name row wrong")
+	assert_eq(str(_row_label(wizard.inspector_form.rows, "Full Name").get("value", "")),
+		"D. Brooks", "full name fallback row wrong")
 	assert_eq(str(_row_label(wizard.inspector_form.rows, "Role").get("value", "")), "GK", "role row wrong")
 	assert_eq(str(_row_label(wizard.inspector_form.rows, "Nation").get("value", "")),
 		MarketNationalities.label(str(draft.text_of("players/0/nationality"))), "nation row wrong")
@@ -3936,3 +3939,24 @@ func test_custom_club_form_scripts_stay_within_the_line_budget() -> void:
 			"res://scripts/ui/custom_club_form_parts.gd"]:
 		var lines := FileAccess.get_file_as_string(path).split("\n").size()
 		assert_lte(lines, 400, "%s has %d lines" % [path, lines])
+
+
+func test_player_name_fields_use_full_and_display_soft_keyboard_caps() -> void:
+	var seen: Array = []
+	SoftKeyboard.on_show = func(_text: String, _frame: Rect2, max_length: int) -> void:
+		seen.append(max_length)
+	SoftKeyboard.on_hide = func() -> void:
+		pass
+	shell.touch = true
+	shell.size = Vector2(411, 914)
+	shell.nav.relayout()
+	var draft := _edit()
+	CustomClubActions.go(draft, 4)
+	shell.wizard_flow.refresh()
+	_tap("player:0")
+	_tap("edit:players/0/full_name")
+	_tap("edit:players/0/name")
+	assert_eq(seen, [64, 32], "soft keyboard max length ignored Full vs Display Name")
+	_key(KEY_ESCAPE)
+	SoftKeyboard.on_show = Callable()
+	SoftKeyboard.on_hide = Callable()

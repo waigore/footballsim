@@ -7,6 +7,7 @@ var edge: ColorRect = null
 var tag: Panel = null
 var tag_label: Label = null
 var name: Label = null
+var detail: Label = null
 var caption: Label = null
 var shown := false
 
@@ -26,6 +27,10 @@ func build(parent: Node, node_name: String) -> void:
 	tag_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name = WikiText.label(skin, "Name", 12, true, UiTheme.color(&"text"))
 	name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	detail = WikiText.label(skin, "Detail", &"caption", false, UiTheme.color(&"dim"))
+	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	detail.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	detail.visible = false
 	caption = WikiText.label(skin, "Caption", 10, false, UiTheme.color(&"dim"))
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -34,6 +39,8 @@ func build(parent: Node, node_name: String) -> void:
 func hide_all() -> void:
 	shown = false
 	skin.visible = false
+	if detail != null:
+		detail.visible = false
 
 
 func show(hit: Dictionary, rect: Rect2, marked: bool, hot: bool, gold: bool,
@@ -75,8 +82,9 @@ func show(hit: Dictionary, rect: Rect2, marked: bool, hot: bool, gold: bool,
 	name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name.position = Vector2(text_x, 0.0)
 	name.size = Vector2(name_room, rect.size.y)
-	name.text = WikiChrome.fit(name.get_theme_font("font"), str(hit.get("label", "")),
-		12, name_room)
+	var label_text := str(hit.get("label", ""))
+	var fitted_name := WikiChrome.fit(name.get_theme_font("font"), label_text, 12, name_room)
+	name.text = fitted_name
 	name.add_theme_color_override("font_color",
 		UiTheme.color(&"gold") if gold else UiTheme.color(&"text"))
 	caption.visible = cap_text != ""
@@ -84,3 +92,27 @@ func show(hit: Dictionary, rect: Rect2, marked: bool, hot: bool, gold: bool,
 	caption.position = Vector2(rect.size.x - 10.0 - cap_w, 0.0)
 	caption.size = Vector2(cap_w, rect.size.y)
 	caption.text = cap_text
+	_show_detail(hit, kind, label_text, fitted_name, text_x, name_room, name_px, rect)
+
+
+func _show_detail(hit: Dictionary, kind: String, label_text: String, fitted: String,
+		text_x: float, name_room: float, name_px: int, rect: Rect2) -> void:
+	detail.visible = false
+	if kind != EntitySearch.PLAYER or not bool(hit.get("matched_full_name", false)):
+		return
+	var full := str(hit.get("full_name", "")).strip_edges()
+	if full == "" or full.to_lower() == label_text.strip_edges().to_lower():
+		return
+	var font := name.get_theme_font("font")
+	var name_w: float = font.get_string_size(fitted, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		name_px).x if font != null else 0.0
+	var remain: float = name_room - name_w
+	if remain < 28.0:
+		return
+	UiTypography.apply(detail, &"caption")
+	detail.visible = true
+	detail.position = Vector2(text_x + name_w, 0.0)
+	detail.size = Vector2(remain, rect.size.y)
+	detail.text = WikiChrome.fit(detail.get_theme_font("font"), " · " + full, &"caption",
+		remain)
+	detail.add_theme_color_override("font_color", UiTheme.color(&"dim"))

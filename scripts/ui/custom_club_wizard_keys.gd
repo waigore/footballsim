@@ -42,7 +42,7 @@ func sync_keyboard() -> void:
 		door = wizard.form.doors.get("edit:" + draft.focus, null)
 	var rect: Rect2 = door.get_global_rect() if door != null else Rect2()
 	SoftKeyboard.show_field(draft.text_of(draft.focus), SoftKeyboard.frame_of(rect,
-		float(shell.ui_scale)), CustomClubDraft.MAX_TEXT)
+		float(shell.ui_scale)), CustomClubDraft.max_length_for(draft.focus))
 
 
 func key(event: InputEventKey) -> bool:

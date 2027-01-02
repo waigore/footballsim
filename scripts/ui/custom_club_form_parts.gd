@@ -73,5 +73,7 @@ static func field(holder: Control, doors: Dictionary, row: Dictionary, id: Strin
 		tone = &"dim"
 	var value := caption(panel, "Value", shown, tone, &"lead")
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	panel.set_meta("edit_shown", shown)
+	panel.set_meta("edit_focused", focused)
 	if id != "":
 		doors[id] = panel

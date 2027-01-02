@@ -124,6 +124,26 @@ static func lay_field(panel: Control) -> void:
 		inset = 40.0
 	place(panel.get_node("Value") as Control, Vector2(inset, 0.0),
 		Vector2(maxf(panel.size.x - inset, 1.0), panel.size.y))
+	if panel.has_meta("edit_shown"):
+		_fit_field_tail(panel, panel.get_node("Value") as Label, inset)
+
+static func _fit_field_tail(panel: Control, value: Label, inset: float) -> void:
+	var shown := str(panel.get_meta("edit_shown", ""))
+	var focused := bool(panel.get_meta("edit_focused", false))
+	var room := maxf(panel.size.x - inset, 1.0)
+	value.text = shown
+	if not focused:
+		return
+	var font := value.get_theme_font("font")
+	var px := value.get_theme_font_size("font_size")
+	if font == null or font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= room:
+		return
+	var cut := shown
+	while cut.length() > 1 \
+			and font.get_string_size("…" + cut, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room:
+		cut = cut.substr(1)
+	value.text = "…" + cut if cut != shown and \
+		font.get_string_size("…" + cut, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= room else cut
 
 
 static func lay_row(holder: Control, row: Dictionary, wide: float, tall: float,
@@ -143,13 +163,14 @@ static func lay_row(holder: Control, row: Dictionary, wide: float, tall: float,
 	var x0: float = 0.0 if narrow or not (LABELLED.has(kind) or kind == "segments") \
 		else wide * LABEL_SHARE
 	var locked := holder.has_node("Lock")
-	x0 = CustomClubLockParts.label_x(wide, x0, locked)
+	var reserved: bool = locked or bool(row.get("lock_reserve", false))
+	x0 = CustomClubLockParts.label_x(wide, x0, reserved)
 	var y0: float = CAPTION_H if narrow and LABELLED.has(kind) else 0.0
 	if kind == "colour":
 		var picker := holder.get_node("ColourPicker") as ColourPickerPanel
 		place(picker, Vector2(x0, y0), Vector2(maxf(wide - x0, 1.0), tall - y0))
 		picker.settle(maxf(wide - x0, 1.0))
-	CustomClubLockParts.lay_controls(holder, kind, wide, tall, x0, y0, locked, narrow)
+	CustomClubLockParts.lay_controls(holder, kind, wide, tall, x0, y0, reserved, narrow)
 
 
 static func lay_special(holder: Control, kind: String, wide: float, y0: float) -> bool:

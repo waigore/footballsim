@@ -46,7 +46,11 @@ static func inspector(draft: CustomClubDraft, index: int, wide: bool) -> Array:
 		var error_note := CustomWizardRows.note(draft.save_error, &"danger")
 		error_note["pin"] = true
 		out.append(error_note)
-	out.append(locked(CustomWizardRows.text(draft, base + "name", "Name"), draft, "name"))
+	out.append(locked(CustomWizardRows.text(draft, base + "full_name", "Full Name"),
+		draft, "name"))
+	var display_name := CustomWizardRows.text(draft, base + "name", "Display Name")
+	display_name["lock_reserve"] = true
+	out.append(display_name)
 	out.append(locked(CustomWizardRows.stepper(draft, base + "number", "Shirt", 1, 99),
 		draft, "number"))
 	out.append(locked(CustomWizardRows.cycle(draft, base + "role", "Role",

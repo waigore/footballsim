@@ -49,8 +49,9 @@ static func paint(screen: WikiScreen) -> void:
 	var chips: Array = strip.chips
 	var trail: Array = screen.crumb_pages()
 	var followed: Dictionary = screen.body.followed if screen.body != null else {}
+	var full_name := str(screen.page_data.get("full_name", ""))
 	var m := WikiHeader.metrics(vp, is_phone, screen.touch, not chips.is_empty(),
-		not trail.is_empty())
+		not trail.is_empty(), full_name)
 	screen.buttons.clear()
 	screen.hints.clear()
 	screen.names.clear()
@@ -198,6 +199,12 @@ static func _title_block(screen: WikiScreen, view: WikiChromeView, x: float, rig
 		screen.names.add_player(
 			InterestNames.strip(screen.f_bold, title, x + lead + title_offset, title_y, title_px),
 			str(screen.current().get("id", "")))
+	var full := str(screen.page_data.get("full_name", ""))
+	var full_h: float = float(m.get("full_h", 0.0))
+	if full != "" and full_h > 0.0:
+		view.wrapped(Rect2(x + lead + title_offset, float(m["full_top"]),
+			maxf(float(m["width"]) - WikiHeader.FULL_LANE_PAD, 80.0), full_h),
+			full, WikiHeader.FULL_ROLE, true, UiTheme.color(&"soft"))
 	_subtitle(screen, view, x + lead + title_offset, right_x, float(m["sub_y"]))
 
 

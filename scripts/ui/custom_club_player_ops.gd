@@ -4,6 +4,7 @@ extends RefCounted
 
 static func reset(draft: CustomClubDraft) -> void:
 	draft.locks = CustomClubPlayerGen.default_locks()
+	draft.display_name_custom = false
 
 
 static func close(draft: CustomClubDraft) -> void:
@@ -33,6 +34,8 @@ static func randomize(draft: CustomClubDraft) -> bool:
 		return false
 	players[draft.player] = CustomClubPlayerGen.randomize(players[draft.player], draft.club,
 		draft.player, draft.locks, randi())
+	if not locked(draft, "name"):
+		draft.display_name_custom = false
 	draft.squad_customized = true
 	return true
 

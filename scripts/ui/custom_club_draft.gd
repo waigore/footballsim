@@ -6,11 +6,36 @@ const STEPS := ["Identity", "Colours", "Stadium", "Stature", "Squad", "Style", "
 const SECTIONS := [["identity"], ["colours"], ["stadium"], ["stature"],
 	["players", "squad_seed"], ["tactics"], ["manager"], ["academy"], []]
 const MAX_TEXT := 32
+const MAX_FULL_NAME := 64
 
 var club: Dictionary = {}
 var is_new := true
 var step := 0
-var focus := ""
+var display_name_custom := false
+var focus := "":
+	set(value):
+		if focus == value:
+			return
+		var previous := focus
+		focus = value
+		if not previous.begins_with("players/") or not previous.ends_with("/name") \
+				or display_name_custom:
+			return
+		var parts := previous.split("/")
+		var index := int(parts[1])
+		if str(read(previous)).strip_edges() != "":
+			return
+		var full := str(read("players/%d/full_name" % index))
+		if full.strip_edges() == "":
+			return
+		var rows: Variant = club.get("players")
+		var nationality := ""
+		if rows is Array and index >= 0 and index < (rows as Array).size() \
+				and rows[index] is Dictionary:
+			nationality = str((rows[index] as Dictionary).get("nationality", ""))
+		if nationality.strip_edges() == "":
+			nationality = str(read("identity/nation"))
+		write(previous, PlayerNameGen.derive_display_name(full, nationality))
 var nation_open := ""
 var nation_query := ""
 var player := -1
@@ -102,6 +127,13 @@ func read(path: String) -> Variant:
 			node = node[int(part)]
 		else:
 			return null
+	if node == null and path.begins_with("players/") and path.ends_with("/full_name"):
+		var parts := path.split("/")
+		var index := int(parts[1]) if parts.size() == 3 and parts[1].is_valid_int() else -1
+		var rows: Variant = club.get("players")
+		if rows is Array and index >= 0 and index < (rows as Array).size() \
+				and rows[index] is Dictionary and not (rows[index] as Dictionary).has("full_name"):
+			return (rows[index] as Dictionary).get("name", "")
 	return node
 
 
@@ -153,6 +185,10 @@ func text_of(path: String) -> String:
 	return shown(read(path))
 
 
+static func max_length_for(path: String) -> int:
+	return MAX_FULL_NAME if path.ends_with("/full_name") else MAX_TEXT
+
+
 static func shown(value: Variant) -> String:
 	if value == null:
 		return ""
@@ -165,9 +201,11 @@ func type_text(text: String) -> bool:
 	if focus == "":
 		return false
 	var now := text_of(focus)
-	if now.length() + text.length() > MAX_TEXT:
+	if now.length() + text.length() > max_length_for(focus):
 		return false
-	if numeric(focus) and not text.is_valid_int():
+	var current: Variant = read(focus)
+	if (focus.contains("finance_overrides/") or current is int or current is float) \
+			and not text.is_valid_int():
 		return false
 	_store_text(now + text)
 	return true
@@ -181,24 +219,34 @@ func backspace() -> bool:
 	return true
 
 
-func numeric(path: String) -> bool:
-	if path.contains("finance_overrides/"):
-		return true
-	var current: Variant = read(path)
-	return current is int or current is float
-
-
 func _store_text(text: String) -> void:
 	if focus.contains("finance_overrides/"):
 		write(focus, int(text) if text.is_valid_int() else null)
 		return
-	if numeric(focus):
+	var current: Variant = read(focus)
+	if current is int or current is float:
 		write(focus, int(text) if text.is_valid_int() else 0)
 		return
 	var value := text
 	if focus.ends_with("abbr") or focus.ends_with("nation"):
 		value = text.to_upper()
+	if focus.begins_with("players/") and focus.ends_with("/name"):
+		display_name_custom = text.strip_edges() != ""
 	write(focus, value)
+	if not focus.begins_with("players/") or not focus.ends_with("/full_name") \
+			or display_name_custom:
+		return
+	var parts := focus.split("/")
+	var index := int(parts[1])
+	var rows: Variant = club.get("players")
+	var nationality := ""
+	if rows is Array and index >= 0 and index < (rows as Array).size() \
+			and rows[index] is Dictionary:
+		nationality = str((rows[index] as Dictionary).get("nationality", ""))
+	if nationality.strip_edges() == "":
+		nationality = str(read("identity/nation"))
+	write("players/%d/name" % index,
+		PlayerNameGen.derive_display_name(text, nationality))
 
 
 func regenerate() -> void:
