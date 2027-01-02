@@ -6,7 +6,7 @@ signal changed(scope: String)
 
 const STATS_TAB_FIELDS := ["category", "sub", "attr_group", "scope", "scope_id",
 	"position", "sort_col", "sort_desc", "page"]
-const STATS_SUB_TABS := ["overview", "clubs", "players", "explorer"]
+const STATS_SUB_TABS := ["overview", "clubs", "players", "matchdays", "explorer"]
 
 var mode := "wizard"
 var wizard := {"name": "", "calendar_mode": "generated",
@@ -133,16 +133,17 @@ static func default_stats_filter() -> Dictionary:
 	return {
 		"league": "", "month": "", "team": "", "stat": "goals",
 		"tab": "overview", "page": 1, "explore_kind": "clubs",
-		"club_family": str((tabs["clubs"] as Dictionary)["family"]),
-		"club_metric": str((tabs["clubs"] as Dictionary)["metric"]),
+		"club_family": str((tabs["explorer"] as Dictionary)["club_family"]),
+		"club_metric": str((tabs["explorer"] as Dictionary)["club_metric"]),
 		"player_family": str((tabs["explorer"] as Dictionary)["player_family"]),
 		"player_metric": str((tabs["explorer"] as Dictionary)["player_metric"]),
 		"scope": str((tabs["overview"] as Dictionary)["scope"]),
 		"scope_id": str((tabs["overview"] as Dictionary)["scope_id"]),
-		"category": "", "sub": "", "sort_col": "", "attr_group": "",
+		"category": "", "sub": "", "sort_col": "", "sec": "matchdays", "attr_group": "",
 		"position": "", "query": "", "sort_desc": true, "focus": {}, "focus_scroll": false,
 		"overview": tabs["overview"], "clubs": tabs["clubs"],
-		"players": tabs["players"], "explorer": tabs["explorer"],
+		"players": tabs["players"], "matchdays": tabs["matchdays"],
+		"explorer": tabs["explorer"],
 	}
 
 
@@ -154,12 +155,18 @@ static func stats_tab_default(tab: String) -> Dictionary:
 			"page": 0, "explore_kind": "clubs", "attr_group": "",
 			"club_family": "coefficients", "club_metric": "club.uefa_five_year",
 			"player_family": "overall", "player_metric": "player.overall"}
+	if tab == "matchdays":
+		return {"sec": "matchdays", "scope": StatMetrics.LEAGUE, "scope_id": "",
+			"position": "", "sort_col": "", "sort_desc": true, "page": 0}
 	if tab == "players":
+		return {"category": "", "sub": "", "scope": StatMetrics.LEAGUE, "scope_id": "",
+			"position": "", "sort_col": "", "sort_desc": true, "page": 0}
+	if tab == "clubs":
 		return {"category": "", "sub": "", "scope": StatMetrics.LEAGUE, "scope_id": "",
 			"position": "", "sort_col": "", "sort_desc": true, "page": 0}
 	return {"family": "coefficients", "metric": "club.uefa_five_year",
 		"scope": StatMetrics.LEAGUE, "scope_id": "", "position": "",
-		"sort_col": "", "sort_desc": true, "page": 0}
+		"sort_desc": true, "page": 0}
 
 
 static func stats_tab_of(filters: Dictionary, tab: String) -> Dictionary:
@@ -198,9 +205,10 @@ static func stats_project(filters: Dictionary) -> void:
 	var overview := stats_tab_of(filters, "overview")
 	var clubs := stats_tab_of(filters, "clubs")
 	var players := stats_tab_of(filters, "players")
+	var matchdays := stats_tab_of(filters, "matchdays")
 	var explorer := stats_tab_of(filters, "explorer")
-	filters["club_family"] = str(clubs.get("family", ""))
-	filters["club_metric"] = str(clubs.get("metric", ""))
+	filters["club_family"] = str(explorer.get("club_family", ""))
+	filters["club_metric"] = str(explorer.get("club_metric", ""))
 	filters["player_family"] = str(explorer.get("player_family", ""))
 	filters["player_metric"] = str(explorer.get("player_metric", ""))
 	var tab := LeagueStatsTabs.canonical(str(filters.get("tab", "")))
@@ -211,6 +219,9 @@ static func stats_project(filters: Dictionary) -> void:
 		_project_tab(filters, clubs)
 	elif tab == "players":
 		_project_tab(filters, players)
+	elif tab == "matchdays":
+		_project_tab(filters, matchdays)
+		filters["sec"] = str(matchdays.get("sec", "matchdays"))
 	elif tab == "overview":
 		filters["scope"] = str(overview.get("scope", StatMetrics.LEAGUE))
 		filters["scope_id"] = str(overview.get("scope_id", ""))

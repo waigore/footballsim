@@ -16,6 +16,7 @@ const ACTION_AUTHORITY := {
 	"statspage:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
 	"statspos:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
 	"statsquery": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"statsrecsub:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
 	"statsscope:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
 	"statssort:value": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
 	"statssub:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
@@ -56,6 +57,8 @@ static var ROUTES := {
 		return LeagueStatsTableActions.col_sort(screen, rest),
 	"statssub:": func(screen: Object, rest: String) -> bool:
 		return LeagueStatsTableActions.sub_view(screen, rest),
+	"statsrecsub:": func(screen: Object, rest: String) -> bool:
+		return LeagueStatsTableActions.rec_sub(screen, rest),
 	"statsattrgrp:": func(screen: Object, rest: String) -> bool:
 		return LeagueStatsTableActions.attr_group(screen, rest),
 	"statsfamily:": func(screen: Object, rest: String) -> bool:
@@ -156,19 +159,14 @@ static func _view_all(screen: Object, card_id: String) -> bool:
 	target["scope"] = resolved
 	target["scope_id"] = "" if resolved == StatMetrics.WORLD else scope_id
 	var category := str(dest.get("category", ""))
-	if category != "" and tab == LeagueStatsTabs.PLAYERS:
+	if category != "" and (tab == LeagueStatsTabs.CLUBS or tab == LeagueStatsTabs.PLAYERS):
 		target["category"] = category
 		target["sub"] = str(dest.get("sub", ""))
 		target["sort_col"] = ""
 		target["sort_desc"] = true
 		target["position"] = ""
-	var family := str(dest.get("family", ""))
-	var metric := str(dest.get("metric", ""))
-	if family != "" and metric != "" and tab == LeagueStatsTabs.CLUBS:
-		target["family"] = family
-		target["metric"] = metric
-		target["position"] = ""
-		target["sort_desc"] = true
+	if tab == LeagueStatsTabs.MATCHDAYS and dest.has("sec"):
+		target["sec"] = str(dest.get("sec", ""))
 	target["page"] = 0
 	filters["query"] = ""
 	_scroll_top(screen)
@@ -276,8 +274,7 @@ static func _position(screen: Object, group: String) -> bool:
 
 static func _sort(screen: Object) -> bool:
 	var filters: Dictionary = screen.state.stats_filter
-	var tab := LeagueStatsTabs.active(filters)
-	if tab != LeagueStatsTabs.EXPLORER and tab != LeagueStatsTabs.CLUBS:
+	if LeagueStatsTabs.active(filters) != LeagueStatsTabs.EXPLORER:
 		return false
 	var state := _active_state(filters)
 	state["sort_desc"] = not bool(state.get("sort_desc", true))
@@ -317,11 +314,12 @@ static func _jump(screen: Object, rest: String) -> bool:
 	var filters: Dictionary = screen.state.stats_filter
 	if metric == "club.uefa_five_year" and scope == StatMetrics.CONTINENT:
 		var clubs := LeagueUiState.stats_tab_of(filters, LeagueStatsTabs.CLUBS)
-		clubs["family"] = str(entry.get("hub_family", ""))
-		clubs["metric"] = metric
+		clubs["category"] = "continental"
+		clubs["sub"] = "uefa_five_year"
 		clubs["scope"] = StatMetrics.CONTINENT
 		clubs["scope_id"] = "europe"
 		clubs["position"] = ""
+		clubs["sort_col"] = ""
 		clubs["sort_desc"] = true
 		clubs["page"] = 0
 		filters["tab"] = LeagueStatsTabs.CLUBS
