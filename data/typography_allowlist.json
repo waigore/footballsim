@@ -1,27 +1,76 @@
 {
   "version": 1,
   "entries": {
-    "scripts/debug/debug_annotate.gd": {"raw_size": 0, "bypass": 0, "unknown_role": 4, "scene_size": 0},
-    "scripts/debug/debug_key_dialog.gd": {"raw_size": 0, "bypass": 0, "unknown_role": 3, "scene_size": 0},
-    "scripts/debug/debug_pill.gd": {"raw_size": 0, "bypass": 0, "unknown_role": 1, "scene_size": 0},
-    "scripts/ui/hud.gd": {"raw_size": 4, "bypass": 3, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/hud_banners_band.gd": {"raw_size": 13, "bypass": 0, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/hud_commentary.gd": {"raw_size": 1, "bypass": 0, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/hud_controls_band.gd": {"raw_size": 2, "bypass": 0, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/hud_dugout.gd": {"raw_size": 10, "bypass": 0, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/hud_managers.gd": {"raw_size": 1, "bypass": 0, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/hud_player_card_column.gd": {"raw_size": 2, "bypass": 0, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/hud_player_card_ink.gd": {"raw_size": 2, "bypass": 0, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/hud_player_card_strip.gd": {"raw_size": 2, "bypass": 0, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/hud_roster_band.gd": {"raw_size": 21, "bypass": 0, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/hud_top_band.gd": {"raw_size": 19, "bypass": 0, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/league_edge_cues.gd": {"raw_size": 0, "bypass": 2, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/league_scroll_cue.gd": {"raw_size": 0, "bypass": 2, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/plan_row_strip.gd": {"raw_size": 6, "bypass": 3, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/pre_match_side.gd": {"raw_size": 17, "bypass": 0, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/pre_match_view.gd": {"raw_size": 8, "bypass": 0, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/status_bar_layout.gd": {"raw_size": 14, "bypass": 1, "unknown_role": 0, "scene_size": 0},
-    "scripts/ui/ui_chrome.gd": {"raw_size": 0, "bypass": 3, "unknown_role": 0, "scene_size": 0}
+    "scripts/ui/league_edge_cues.gd": {
+      "raw_size": 0,
+      "bypass": 2,
+      "unknown_role": 0,
+      "scene_size": 0
+    },
+    "scripts/ui/league_scroll_cue.gd": {
+      "raw_size": 0,
+      "bypass": 2,
+      "unknown_role": 0,
+      "scene_size": 0
+    },
+    "scripts/ui/plan_row_strip.gd": {
+      "raw_size": 6,
+      "bypass": 3,
+      "unknown_role": 0,
+      "scene_size": 0
+    },
+    "scripts/ui/status_bar_layout.gd": {
+      "raw_size": 14,
+      "bypass": 1,
+      "unknown_role": 0,
+      "scene_size": 0
+    },
+    "scripts/ui/ui_chrome.gd": {
+      "raw_size": 0,
+      "bypass": 3,
+      "unknown_role": 0,
+      "scene_size": 0
+    }
   },
-  "runtime_screens": ["custom-club-editor", "custom-clubs", "custom-competition-editor", "custom-competitions", "encyclopedia", "fixture-picker", "league-afc", "league-afc-stage", "league-calendar", "league-conmebol", "league-cups", "league-detail", "league-europe", "league-hub", "league-interest", "league-interest-news", "league-jobs", "league-jobs-pick", "league-networks", "league-news", "league-placement", "league-player-interest", "league-podium", "league-pulse", "league-rules", "league-setup", "league-stats", "league-system", "league-table", "league-transfers", "load-league", "main-menu", "match-hud", "match-hud-hidden", "match-report", "new-league", "pre-match", "quit-confirm", "settings"]
+  "runtime_screens": [
+    "custom-club-editor",
+    "custom-clubs",
+    "custom-competition-editor",
+    "custom-competitions",
+    "encyclopedia",
+    "fixture-picker",
+    "league-afc",
+    "league-afc-stage",
+    "league-calendar",
+    "league-conmebol",
+    "league-cups",
+    "league-detail",
+    "league-europe",
+    "league-hub",
+    "league-interest",
+    "league-interest-news",
+    "league-jobs",
+    "league-jobs-pick",
+    "league-networks",
+    "league-news",
+    "league-placement",
+    "league-player-interest",
+    "league-podium",
+    "league-pulse",
+    "league-rules",
+    "league-setup",
+    "league-stats",
+    "league-system",
+    "league-table",
+    "league-transfers",
+    "load-league",
+    "main-menu",
+    "match-hud",
+    "match-hud-hidden",
+    "match-report",
+    "new-league",
+    "pre-match",
+    "quit-confirm",
+    "settings"
+  ]
 }
