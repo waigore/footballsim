@@ -17,6 +17,15 @@ var touch := false
 var accent := Color(0.96, 0.78, 0.30)
 
 
+static func _mark_role(label: Label) -> void:
+	var px: int = label.get_theme_font_size("font_size")
+	var role := UiTypography.role_at(px)
+	if role == &"":
+		label.remove_meta(&"typography_role")
+	else:
+		label.set_meta(&"typography_role", role)
+
+
 static func hint_text(touch_in: bool) -> String:
 	if touch_in:
 		return "Search the world"
@@ -49,6 +58,9 @@ func build(parent: Node, node_name: String) -> void:
 	clear_label = WikiText.label(clear, "Glyph", 11, true, UiTheme.color(&"dim"))
 	clear_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	clear_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_mark_role(hint)
+	_mark_role(text)
+	_mark_role(clear_label)
 	collapse = Panel.new()
 	collapse.name = "Collapse"
 	collapse.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -131,6 +143,8 @@ func _settle_query(state: EntitySearchState, field: Rect2, text_x: float, trail:
 	var query_px: int = ChromeDensity.read_size(12)
 	WikiText.style(hint, ChromeDensity.read_size(11), false, UiTheme.color(&"dim"))
 	WikiText.style(text, query_px, false, UiTheme.color(&"text"))
+	_mark_role(hint)
+	_mark_role(text)
 	hint.visible = state.query == ""
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hint.position = Vector2(text_x, field.position.y)

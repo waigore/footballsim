@@ -760,20 +760,51 @@ screens:
   kind: browse
   scripts:
   - scripts/ui/league_news_sheet.gd
-  - scripts/ui/league_news_hub_sheet.gd
-  - scripts/ui/league_news_hub_view.gd
-  - scripts/ui/league_news_article_sheet.gd
-  - scripts/ui/league_news_article_view.gd
-  - scripts/ui/league_news_filters.gd
-  - scripts/ui/league_news_doors.gd
-  - scripts/ui/league_news_badge.gd
-  - scripts/ui/news/news_board.gd
-  - scripts/ui/news/news_board_rows.gd
   - scripts/ui/league_board_sheet.gd
   - scripts/ui/league_market_pager.gd
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
+- id: league-news-hub
+  title: News Hub
+  kind: flow
+  scripts:
+  - scripts/ui/league_news_hub_sheet.gd
+  - scripts/ui/league_news_hub_view.gd
+  - scripts/ui/league_news_filters.gd
+  - scripts/ui/league_news_doors.gd
+  - scripts/ui/league_news_badge.gd
+  - scripts/ui/news/news_board.gd
+  - scripts/ui/news/news_board_rows.gd
+  - scripts/ui/news/news_hero_card.gd
+  - scripts/ui/news/news_hero_visual.gd
+  - scripts/ui/news/news_hero_plate.gd
+  - scripts/ui/news/news_hero_copy.gd
+  - scripts/ui/news/news_backdrop_catalog.gd
+  - scripts/ui/league_board_sheet.gd
+  - scripts/ui/chrome_density.gd
+  - scripts/ui/leaf_text.gd
+  primary_cta:
+    labels:
+    - CONTINUE
+    side: right
+- id: league-news-article
+  title: News Article
+  kind: browse
+  scripts:
+  - scripts/ui/league_news_article_sheet.gd
+  - scripts/ui/league_news_article_view.gd
+  - scripts/ui/league_news_doors.gd
+  - scripts/ui/news/news_board.gd
+  - scripts/ui/news/news_board_rows.gd
+  - scripts/ui/news/news_hero_card.gd
+  - scripts/ui/news/news_hero_visual.gd
+  - scripts/ui/news/news_hero_plate.gd
+  - scripts/ui/news/news_hero_copy.gd
+  - scripts/ui/news/news_backdrop_catalog.gd
+  - scripts/ui/league_board_sheet.gd
+  - scripts/ui/chrome_density.gd
+  - scripts/ui/leaf_text.gd
 - id: league-rules
   title: Competition rules and qualification
   kind: browse

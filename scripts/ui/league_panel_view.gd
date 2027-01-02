@@ -113,6 +113,8 @@ func sync(vp: Vector2, panel: LeaguePanel, active_pose: String) -> void:
 
 
 func _show_tab(vp: Vector2, panel: LeaguePanel) -> void:
+	if _tab_label.get_theme_font_size(&"font_size") != UiTypography.size(&"label"):
+		UiTypography.apply(_tab_label, &"label")
 	_scrim.visible = false
 	_drawer.visible = false
 	_accent.visible = false

@@ -216,6 +216,32 @@ func test_the_control_audit_catches_a_raw_size_and_missing_role() -> void:
 	root.free()
 
 
+func test_the_control_audit_exempts_logo_art_text() -> void:
+	UiRobotAudit.reset_typography_exempt_for_tests()
+	TestTypographyProbe.sync(2.0)
+	var root := Control.new()
+	root.theme = UiTheme.theme()
+	root.size = Vector2(300, 120)
+	add_child(root)
+	var logo := VectorLogo.new()
+	logo.size = Vector2(64, 64)
+	root.add_child(logo)
+	var art := Label.new()
+	art.name = "Text6"
+	art.text = "AFC"
+	art.position = Vector2(8, 8)
+	art.size = Vector2(48, 16)
+	art.add_theme_font_size_override(&"font_size", 11)
+	logo.add_child(art)
+	var findings: Array = UiRobotAudit.check_typography("synthetic-logo-art", root)
+	assert_eq(findings.size(), 0, "logo art text was flagged: %s" % str(findings))
+	var metrics: Array = UiRobotAudit.check_font_metrics("synthetic-logo-art", root)
+	assert_eq(metrics.size(), 0,
+		"logo art text was flagged by font metrics: %s" % str(metrics))
+	root.free()
+	TestTypographyProbe.sync(1.0)
+
+
 func test_the_record_audit_checks_sizes_roles_and_bounds() -> void:
 	UiRobotAudit.reset_typography_exempt_for_tests()
 	TestTypographyProbe.sync_layers(1.0, 1.0)

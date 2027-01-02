@@ -18,7 +18,7 @@ static func check_font_metrics(screen_id: String, root_control: Control,
 		var lbl := raw as Label
 		if not UiRobotAuditGeom.label_auditable(root_control, lbl):
 			continue
-		if _is_art_text(lbl):
+		if is_art_text(lbl):
 			continue
 		var font := lbl.get_theme_font(&"font")
 		var fsize := lbl.get_theme_font_size(&"font_size")
@@ -64,10 +64,10 @@ static func check_font_metrics(screen_id: String, root_control: Control,
 	return out
 
 
-static func _is_art_text(lbl: Label) -> bool:
+static func is_art_text(lbl: Label) -> bool:
 	var cur: Node = lbl
 	while cur != null:
-		if cur is CustomClubCrest:
+		if cur is CustomClubCrest or cur is VectorLogo:
 			return true
 		if cur is Control and ART_ROOTS.has(str(cur.name)):
 			return true
