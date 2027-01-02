@@ -608,6 +608,47 @@ func _activation_of(save) -> Dictionary:
 	}
 
 
+func setup_ctx(save, floors: Dictionary = {"England": "CH"}) -> Dictionary:
+	var full: Array = []
+	var details := {}
+	for raw in save.actives:
+		var cid := str(raw)
+		var detail := CompetitionDetail.detail_of(save, cid)
+		details[cid] = detail
+		if detail == CompetitionDetail.DETAIL_FULL:
+			full.append(cid)
+	var cups := {}
+	var customs: Array = []
+	for raw in LeagueCup.active_ids(save):
+		var cid := str(raw)
+		cups[cid] = CompetitionDetail.detail_of(save, cid)
+		if CustomCompetitionSchema.custom_id(cid) != "":
+			customs.append(cid)
+	var continental := {}
+	for raw in LeagueContinental.active_ids(save):
+		var cid := str(raw)
+		continental[cid] = CompetitionDetail.detail_of(save, cid)
+	var toggles := {}
+	for raw in LeagueRegions.regions():
+		var record: Dictionary = raw
+		var continental_record: Dictionary = record.get("continental", {})
+		var confederation := str(continental_record.get("id", ""))
+		if confederation == "":
+			continue
+		var key := str(CompetitionDetail.TOGGLE.get(confederation, ""))
+		toggles[str(record.get("id", ""))] = str(save.meta.get(key, "off")) == "on"
+	var off: Array = []
+	for part in str(save.meta.get("cups_off", "")).split(",", false):
+		off.append(str(part))
+	return {
+		"world": save.is_world(), "floors": floors,
+		"competitions": save.actives.duplicate(), "cups": [], "full": full,
+		"details": details, "cup_details": cups, "custom_cups": customs,
+		"cups_on": str(save.meta.get("cups", "off")) == "on", "cups_off": off,
+		"continental_details": continental, "toggles": toggles,
+	}
+
+
 func club_ids_of(competition_id: String) -> Array:
 	var out: Array = []
 	for row in PLDatabase.rows(

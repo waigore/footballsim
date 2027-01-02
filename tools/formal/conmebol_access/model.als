@@ -41,6 +41,12 @@ sig Club {
   association: one Association
 }
 
+sig Shipped in Association {}
+
+sig CarriedOver in Club {}
+
+sig FastOnly in Club {}
+
 sig Honour {
   code: one Competition,
   champion: lone Club
@@ -97,6 +103,14 @@ fact conm09 {
     not (p1.club = p2.club and p1.compet = p2.compet and p1.tag = p2.tag)
 }
 
+// C-CONM-01: a world save seats no carried-over stub for a shipped association.
+fact conm01_world {
+  all b: Berth | b.owner in Shipped implies b.entrant not in CarriedOver
+}
+
+// C-CONM-09: a fast-only club without a finance row is never paid a prize.
+fact conm09_fast_only { all p: PrizePayout | p.club not in FastOnly }
+
 // C-CONM-01
 assert C_CONM_01 { all p: Place | one p.holder }
 
@@ -127,6 +141,14 @@ assert C_CONM_09 {
     not (p1.club = p2.club and p1.compet = p2.compet and p1.tag = p2.tag)
 }
 
+// C-CONM-01
+assert C_CONM_01_world {
+  all b: Berth | b.owner in Shipped implies b.entrant not in CarriedOver
+}
+
+// C-CONM-09
+assert C_CONM_09_fast_only { all p: PrizePayout | p.club not in FastOnly }
+
 check C_CONM_01 for 4 Association, 2 Competition, 4 Stage, 8 Place, 6 Club, 2 Honour, 2 Recopa, 4 PrizePayout, 6 Berth, 2 Title, 5 Int
 check C_CONM_01_holder for 4 Association, 2 Competition, 4 Stage, 8 Place, 6 Club, 2 Honour, 2 Recopa, 4 PrizePayout, 6 Berth, 2 Title, 5 Int
 check C_CONM_02 for 4 Association, 2 Competition, 4 Stage, 8 Place, 6 Club, 2 Honour, 2 Recopa, 4 PrizePayout, 6 Berth, 2 Title, 5 Int
@@ -134,5 +156,7 @@ check C_CONM_03 for 4 Association, 2 Competition, 4 Stage, 8 Place, 6 Club, 2 Ho
 check C_CONM_05 for 4 Association, 2 Competition, 4 Stage, 8 Place, 6 Club, 2 Honour, 2 Recopa, 4 PrizePayout, 6 Berth, 2 Title, 5 Int
 check C_CONM_06 for 4 Association, 2 Competition, 4 Stage, 8 Place, 6 Club, 2 Honour, 2 Recopa, 4 PrizePayout, 6 Berth, 2 Title, 5 Int
 check C_CONM_09 for 4 Association, 2 Competition, 4 Stage, 8 Place, 6 Club, 2 Honour, 2 Recopa, 4 PrizePayout, 6 Berth, 2 Title, 5 Int
+check C_CONM_01_world for 4 Association, 2 Competition, 4 Stage, 8 Place, 6 Club, 2 Honour, 2 Recopa, 4 PrizePayout, 6 Berth, 2 Title, 5 Int
+check C_CONM_09_fast_only for 4 Association, 2 Competition, 4 Stage, 8 Place, 6 Club, 2 Honour, 2 Recopa, 4 PrizePayout, 6 Berth, 2 Title, 5 Int
 
 run sanity { } for 4 Association, 2 Competition, 4 Stage, 8 Place, 6 Club, 2 Honour, 2 Recopa, 4 PrizePayout, 6 Berth, 2 Title, 5 Int

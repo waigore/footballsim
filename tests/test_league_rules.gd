@@ -2,6 +2,9 @@ extends GdToolsTest
 
 
 var CACHE_DIR := TestScratch.dir("cache_test_league_rules")
+const SETUP_DETAIL_KEYS := ["world", "full", "details", "replaced", "custom_leagues",
+	"cup_details", "custom_cups", "cups_on", "cups_off", "continental_details", "toggles",
+	"legacy"]
 
 
 func before_all() -> void:
@@ -956,10 +959,17 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 				"competitions": overrides.get("competitions", []),
 				"cups": overrides.get("cups", []),
 			}
-			for key in ["world", "full", "details", "replaced", "custom_leagues"]:
+			for key in SETUP_DETAIL_KEYS:
 				if overrides.has(key):
 					setup_ctx[key] = overrides[key]
 			found.append_array(_ids(LeagueSetupConstraints.scan("league_setup", setup_ctx)))
+		elif overrides.has("cup_details") or overrides.has("continental_details") \
+				or overrides.has("legacy") or overrides.has("toggles"):
+			var detail_ctx := {}
+			for key in SETUP_DETAIL_KEYS:
+				if overrides.has(key):
+					detail_ctx[key] = overrides[key]
+			found.append_array(_ids(LeagueSetupConstraints.scan("league_setup", detail_ctx)))
 		if overrides.has("custom_club"):
 			found.append_array(_club_plant_ids(overrides["custom_club"]))
 		if overrides.has("custom_competition"):

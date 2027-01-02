@@ -61,7 +61,7 @@
   },
   {
    "id": "C-AFC-06",
-   "text": "Regeneration fills every association's places without duplicates: no club holds two entries across ACL Elite and ACL Two (a `drop:` row from the ACL Elite preliminary stage is the only exception), every entrant is a seeded club of an AFC association, each association enters exactly its access-list total save the title-holder borrow (the holder's association may gain one place, the lowest-ranked lender in its zone may lose one), the ACL Elite holder holds a league-stage seat and the ACL Two holder an ACL Elite seat, and every inactive association re-enters exactly its authored clubs.",
+   "text": "Regeneration fills every association's places without duplicates: no club holds two entries across ACL Elite and ACL Two (a `drop:` row from the ACL Elite preliminary stage is the only exception), every entrant is a seeded club of an AFC association, each association enters exactly its access-list total save the title-holder borrow (the holder's association may gain one place, the lowest-ranked lender in its zone may lose one), the ACL Elite holder holds a league-stage seat and the ACL Two holder an ACL Elite seat, and every inactive association re-enters exactly its authored clubs. In a v29+ world save the three fully-assessed associations (Japan, Korea, Australia) draw their ACLE and ACL2 entrants from real archived league tables and remembered cup winners with zero authored fallback while the archive exists, and every unshipped association keeps its authored list.",
    "tiers": [
     "A",
     "B",
@@ -75,7 +75,7 @@
   },
   {
    "id": "C-AFC-07",
-   "text": "Asian prize payouts for ACL Elite and ACL Two come from the published market_rules.json afc tables and settle idempotently: every ledger prize row is positive and pays once per club, per payment, per season, however often a round is settled.",
+   "text": "Asian prize payouts for ACL Elite and ACL Two come from the published market_rules.json afc tables and settle idempotently: every ledger prize row is positive and pays once per club, per payment, per season, however often a round is settled. In a v29+ world save a Fast-only club with no club_finance row is skipped (no club_ledger prize write), while every Full club is paid idempotently.",
    "tiers": [
     "A",
     "B",

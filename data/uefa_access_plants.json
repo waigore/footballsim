@@ -288,6 +288,44 @@
      "reserve": []
     }
    }
+  },
+  {
+   "name": "shipped_association_carried_fallback",
+   "expected": [
+    "C-UEFA-14"
+   ],
+   "scope": "world_qualification",
+   "sql": [],
+   "alloy": {
+    "broken": "carried_shipped"
+   },
+   "overrides": {
+    "world": true,
+    "played": 0,
+    "carried": [
+     "ENG"
+    ],
+    "entries": {}
+   }
+  },
+  {
+   "name": "shipped_association_stub_slot_fallback",
+   "expected": [
+    "C-UEFA-14"
+   ],
+   "scope": "world_qualification",
+   "sql": [],
+   "overrides": {
+    "world": true,
+    "played": 0,
+    "carried": [],
+    "entries": {
+     "UCL|ENG-MCI1": {
+      "association": "ENG",
+      "source": "STUB SLOT"
+     }
+    }
+   }
   }
  ]
 }

@@ -102,18 +102,19 @@ func test_finished_season_audits_clean() -> void:
 func test_every_plant_is_caught() -> void:
 	_fresh("afc_access_plants")
 	var plants := _plants()
-	assert_eq(plants.size(), 9, "the AFC plant corpus changed size")
+	assert_eq(plants.size(), 12, "the AFC plant corpus changed size")
 	for raw in plants:
 		var spec: Dictionary = raw
 		PLDatabase.execute("SAVEPOINT plant;")
 		for step in (spec.get("sql", []) as Array):
 			PLDatabase.execute(str((step as Dictionary)["sql"]))
+		var ctx: Dictionary = (spec.get("overrides", {}) as Dictionary).duplicate(true)
 		var found: Array = []
 		if bool(spec.get("miss", false)):
-			found = AfcAccessConstraints.audit().get("breached", [])
+			found = AfcAccessConstraints.audit(ctx).get("breached", [])
 			assert_true(found.is_empty(), "%s tripped %s" % [spec["name"], found])
 		else:
-			found = _ids(_quiet(str(spec["scope"])))
+			found = _ids(_quiet(str(spec["scope"]), ctx))
 			for id in (spec.get("expected", []) as Array):
 				assert_true(found.has(str(id)), "%s did not trip %s (found %s)"
 					% [spec["name"], id, found])

@@ -4,7 +4,7 @@ extends ConstraintDomain
 
 const DEFERRED := []
 const SCOPES := ["access", "composition", "pots", "ledger", "lag", "reserve", "priors",
-	"projection", "read_only", "window", "club_priors"]
+	"projection", "read_only", "window", "club_priors", "world_qualification"]
 const DOMAIN := "uefa-access"
 
 const ID_PLACES := "C-UEFA-01"
@@ -20,6 +20,7 @@ const ID_PROJECTION := "C-UEFA-10"
 const ID_READ_ONLY := "C-UEFA-11"
 const ID_WINDOW := "C-UEFA-12"
 const ID_CLUB_PRIORS := "C-UEFA-13"
+const ID_WORLD_QUALIFICATION := "C-UEFA-14"
 
 static var assert_on_breach := true
 
@@ -57,6 +58,8 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 			found.append_array(_check_window(ctx))
 		"club_priors":
 			found.append_array(_check_club_priors(ctx))
+		"world_qualification":
+			found.append_array(UefaAccessWorldScopes.qualification(ctx))
 	return _finish(scope, found)
 
 
@@ -318,7 +321,7 @@ static func _check_prior_entries(direct: Array, weak: Array, reserve: Array,
 static func checked_ids() -> Array:
 	return [ID_PLACES, ID_EPS, ID_HOLDERS, ID_POTS, ID_ASSOCIATION, ID_LAG,
 		ID_CLOSURE, ID_RESERVE, ID_PRIORS, ID_PROJECTION, ID_READ_ONLY, ID_WINDOW,
-		ID_CLUB_PRIORS]
+		ID_CLUB_PRIORS, ID_WORLD_QUALIFICATION]
 
 
 static func context(save: LeagueSave, played_season: int) -> Dictionary:

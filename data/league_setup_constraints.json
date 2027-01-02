@@ -24,7 +24,7 @@
     },
     {
       "id": "C-SETUP-03",
-      "text": "Cups run only for a nation whose floor is set, and a create payload carries at least one competition.",
+      "text": "A create payload carries at least one competition, a non-world save runs cups only for a nation whose floor is set, a legacy pre-v29 save keeps its legacy scope and Full cup detail, and a v29+ world save activates every shipped domestic cup and supercup (all 46) plus installed custom cups regardless of the Full selection and cup toggles. A custom cup reports detail full always, and a shipped cup reports full if and only if its country has a Full league, the save cups toggle is on and the country is not in cups_off, otherwise fast.",
       "tiers": [
         "A"
       ],
@@ -43,7 +43,7 @@
     },
     {
       "id": "C-SETUP-05",
-      "text": "Every region's continental toggle is live if and only if at least one nation in that region has a floor set, and it adds only that region's continental competitions.",
+      "text": "Every region's continental toggle is live if and only if at least one nation in that region has a floor set, and it adds only that region's continental competitions. A v29+ world save activates all eight shipped continental competitions regardless of the regional toggles and Full selection, and a continental competition reports detail full if and only if its confederation's toggle is live and at least one nation in its region has a Full league, otherwise fast; a legacy pre-v29 save keeps its legacy scope.",
       "tiers": [
         "A",
         "B"
