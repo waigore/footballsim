@@ -815,22 +815,14 @@ jobs:
             echo "No gradeable screens — skip geometry audit."
             exit 0
           fi
-          echo "Auditing desktop: ${AFFECTED}"
+          echo "Auditing desktop + phone portrait: ${AFFECTED}"
           xvfb-run -a --server-args="-screen 0 1920x1080x24" \
             godot --path . --resolution 1600x900 \
               --script res://tools/shots/run.gd \
               -- --theme=ux_catalogue_shots --screens="${AFFECTED}" \
-                --audit-only --audit-diff-local \
+                --audit-only --audit-viewports=desktop,phone_portrait --audit-diff-local \
                 --audit-json=.gd-tools/layout-audit.json \
                 --audit-crops-dir=.gd-tools/layout-audit-crops
-          echo "Auditing phone portrait: ${AFFECTED}"
-          xvfb-run -a --server-args="-screen 0 1920x1080x24" \
-            godot --path . --resolution 1600x900 \
-              --script res://tools/shots/run.gd \
-              -- --theme=ux_catalogue_shots --screens="${AFFECTED}" \
-                --audit-only --audit-viewport=phone_portrait --audit-diff-local \
-                --audit-json=.gd-tools/layout-audit-phone_portrait.json \
-                --audit-crops-dir=.gd-tools/layout-audit-crops/phone_portrait
 
       - name: Scoped headless UI playtest (desktop + phone portrait)
         if: needs.changes.outputs.ui == 'true'
@@ -860,7 +852,6 @@ jobs:
           name: ux-vlm-layout-failures
           path: |
             .gd-tools/layout-audit.json
-            .gd-tools/layout-audit-phone_portrait.json
             .gd-tools/layout-audit-crops/
             .gd-tools/ui-playtest-failures.json
           if-no-files-found: ignore
