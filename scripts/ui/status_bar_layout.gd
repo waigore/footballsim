@@ -2,7 +2,7 @@ class_name StatusBarLayout
 extends RefCounted
 
 
-const TEXT_SIZE := 10
+const TEXT_ROLE := &"caption"
 const CLEAR := ChromeRhythm.CLEAR
 const BAR_H := 24.0
 const TEXT_PAD := 8.0
@@ -16,15 +16,15 @@ const SNAPSHOT := "SNAPSHOT"
 
 
 static func font_size() -> int:
-	return ChromeDensity.read_size(TEXT_SIZE)
+	return UiTypography.size(TEXT_ROLE)
 
 
 static func text_h(font: Font) -> float:
-	return ChromeRhythm.box_h(font, TEXT_SIZE)
+	return ChromeRhythm.box_h(font, TEXT_ROLE)
 
 
 static func text_width(font: Font, text: String) -> float:
-	return ChromeRhythm.width(font, text, TEXT_SIZE)
+	return ChromeRhythm.width(font, text, TEXT_ROLE)
 
 
 static func height(font: Font) -> float:
@@ -94,7 +94,7 @@ static func context(save_open: bool, save_name: String, season_label: String, da
 static func fit_context(font: Font, save_open: bool, save_name: String, season_label: String,
 		date: String, room_w: float) -> String:
 	var full := context(save_open, save_name, season_label, date)
-	if full == "" or ChromeRhythm.holds(full, font, TEXT_SIZE, room_w):
+	if full == "" or ChromeRhythm.holds(full, font, TEXT_ROLE, room_w):
 		return full
 	var day := FixtureCalendar.day_label(date)
 	if day == "":
@@ -105,14 +105,14 @@ static func fit_context(font: Font, save_open: bool, save_name: String, season_l
 	var season := season_label.strip_edges()
 	var rest := day if season == "" else season + SEP + day
 	if name != "":
-		var sep_w: float = ChromeRhythm.width(font, SEP, TEXT_SIZE) if rest != "" else 0.0
-		var room: float = room_w - sep_w - ChromeRhythm.width(font, rest, TEXT_SIZE)
+		var sep_w: float = ChromeRhythm.width(font, SEP, TEXT_ROLE) if rest != "" else 0.0
+		var room: float = room_w - sep_w - ChromeRhythm.width(font, rest, TEXT_ROLE)
 		var short := _short_name(font, name, room)
 		if short != "":
 			return short + (SEP if rest != "" else "") + rest
 	if season != "":
-		var sep_w2: float = ChromeRhythm.width(font, SEP, TEXT_SIZE)
-		var room2: float = room_w - sep_w2 - ChromeRhythm.width(font, day, TEXT_SIZE)
+		var sep_w2: float = ChromeRhythm.width(font, SEP, TEXT_ROLE)
+		var room2: float = room_w - sep_w2 - ChromeRhythm.width(font, day, TEXT_ROLE)
 		var short2 := _short_name(font, name, room2)
 		if short2 != "":
 			return short2 + SEP + day
@@ -122,9 +122,9 @@ static func fit_context(font: Font, save_open: bool, save_name: String, season_l
 static func _short_name(font: Font, name: String, room_w: float) -> String:
 	if name == "" or room_w < NAME_MIN:
 		return ""
-	if ChromeRhythm.holds(name, font, TEXT_SIZE, room_w):
+	if ChromeRhythm.holds(name, font, TEXT_ROLE, room_w):
 		return name
-	var cut := ChromeRhythm.fit(name, font, TEXT_SIZE, room_w)
+	var cut := ChromeRhythm.fit(name, font, TEXT_ROLE, room_w)
 	if cut == "" or cut == ChromeRhythm.ELLIPSIS:
 		return ""
 	return cut
@@ -133,16 +133,16 @@ static func _short_name(font: Font, name: String, room_w: float) -> String:
 static func fit_tip(font: Font, tip_full: String, tip_short: String, room_w: float) -> String:
 	if room_w <= 0.0:
 		return ""
-	if tip_full != "" and ChromeRhythm.holds(tip_full, font, TEXT_SIZE, room_w):
+	if tip_full != "" and ChromeRhythm.holds(tip_full, font, TEXT_ROLE, room_w):
 		return tip_full
-	if tip_short != "" and ChromeRhythm.holds(tip_short, font, TEXT_SIZE, room_w):
+	if tip_short != "" and ChromeRhythm.holds(tip_short, font, TEXT_ROLE, room_w):
 		return tip_short
 	if room_w < TIP_MIN:
 		return ""
 	var base := tip_full if tip_full != "" else tip_short
 	if base == "":
 		return ""
-	var cut := ChromeRhythm.fit(base, font, TEXT_SIZE, room_w)
+	var cut := ChromeRhythm.fit(base, font, TEXT_ROLE, room_w)
 	if cut == "" or cut == ChromeRhythm.ELLIPSIS:
 		return ""
 	return cut
@@ -154,7 +154,7 @@ static func layout(font: Font, vp: Vector2, margins: Vector4, header_shows: bool
 	var span := bounds(vp, margins, column)
 	var avail := maxf(span.y - span.x, 0.0)
 	var ctx := fit_context(font, save_open, save_name, season_label, date, avail)
-	var ctx_w: float = ChromeRhythm.width(font, ctx, TEXT_SIZE)
+	var ctx_w: float = ChromeRhythm.width(font, ctx, TEXT_ROLE)
 	var room := avail - ctx_w - TIP_GAP
 	var tip := fit_tip(font, tip_full, tip_short, room)
 	var shown := shows(vp, header_shows, ctx != "", tip != "")
@@ -166,7 +166,7 @@ static func layout(font: Font, vp: Vector2, margins: Vector4, header_shows: bool
 		rect = bar_rect(vp, margins.w, font)
 		bottom = rect.position.y - ChromeRhythm.CLEAR
 		if day != "":
-			var date_w: float = ChromeRhythm.width(font, day, TEXT_SIZE)
+			var date_w: float = ChromeRhythm.width(font, day, TEXT_ROLE)
 			var date_right: float = span.x + ctx_w
 			zone = Rect2(date_right - date_w - DATE_PAD, rect.position.y,
 				date_w + DATE_PAD * 2.0, rect.size.y)

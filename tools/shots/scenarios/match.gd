@@ -2307,9 +2307,11 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 
 	func _audit_screen_geometry(screen_id: String, parent_id: String = "") -> void:
 		var ctrl := _active_ui_root()
+		if ctrl != null and ctrl.has_method("refresh"):
+			ctrl.refresh()
+			await _frames(1)
+			ctrl = _active_ui_root()
 		var type_id := screen_id
-		if parent_id != "" and UiRobotAudit.is_typography_exempt(parent_id):
-			type_id = parent_id
 		var match_screen := screen_id == "match-hud" or screen_id == "match-hud-hidden"
 		var surface: StringName = &"hud" if match_screen else &"chrome"
 		var parent_target := parent_id if parent_id != "" else screen_id
@@ -2317,6 +2319,9 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		var prev_audit := UiTypography.audit_enabled()
 		UiTypography.set_audit(true)
 		UiTypography.clear_records()
+		var root_item := _active_ui_root()
+		if root_item != null:
+			root_item.queue_redraw()
 		await _frames(1)
 		RenderingServer.force_draw(false)
 		var tag := "1x" if audit_viewport == "desktop" else audit_viewport
@@ -2345,8 +2350,11 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		_refresh_active_ui()
 		await _frames(2)
 		UiTypography.clear_records()
-		RenderingServer.force_draw(false)
 		ctrl = _active_ui_root()
+		if ctrl != null:
+			ctrl.queue_redraw()
+		await _frames(1)
+		RenderingServer.force_draw(false)
 		design_vp = _design_vp_for(match_screen)
 		var retina_findings: Array = []
 		retina_findings.append_array(UiRobotAudit.check_typography(type_id, ctrl, surface))

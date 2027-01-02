@@ -107,13 +107,22 @@ func _lay_full(inner: float) -> void:
 	_place_currency(left, y, inner, currency_row_h(inner) + 8.0, 4.0)
 
 
-func _place_head(left: float, y: float, inner: float, head_h: float, caption_y: float) -> void:
+static func head_title_h() -> float:
+	return ceilf(ChromeRhythm.box_h(UiTheme.bold(), &"subhead"))
+
+
+static func head_caption_h() -> float:
+	return ceilf(ChromeRhythm.box_h(UiTheme.medium(), &"caption"))
+
+
+func _place_head(left: float, y: float, inner: float, head_h: float, _caption_y: float) -> void:
 	view._music_head_row.position = Vector2(left, y)
 	view._music_head_row.size = Vector2(inner, head_h)
+	var title_height: float = head_title_h()
 	view.music_title.position = Vector2(0.0, 0.0)
-	view.music_title.size = Vector2(inner - 110.0, 22.0)
-	view.music_caption.position = Vector2(0.0, caption_y)
-	view.music_caption.size = Vector2(inner - 110.0, 16.0)
+	view.music_title.size = Vector2(inner - 110.0, title_height)
+	view.music_caption.position = Vector2(0.0, title_height)
+	view.music_caption.size = Vector2(inner - 110.0, head_caption_h())
 	view.music_value.position = Vector2(inner - 106.0, 0.0)
 	view.music_value.size = Vector2(106.0, 34.0)
 
@@ -140,9 +149,10 @@ func _place_hud(left: float, y: float, inner: float, row_h: float, title_h: floa
 	view._hud_row.size = Vector2(inner, row_h)
 	view.hud_title.position = Vector2.ZERO
 	var text_w: float = maxf(inner - SwitchButton.WIDTH - 12.0, 1.0)
-	view.hud_title.size = Vector2(text_w, title_h if title_h > 0.0 else ROW_H)
-	view.hud_hint.position = Vector2(0.0, 22.0)
-	view.hud_hint.size = Vector2(text_w, 16.0)
+	var title_height: float = head_title_h()
+	view.hud_title.size = Vector2(text_w, title_height if title_h > 0.0 else ROW_H)
+	view.hud_hint.position = Vector2(0.0, title_height)
+	view.hud_hint.size = Vector2(text_w, head_caption_h())
 	view.switch.position = Vector2(inner - SwitchButton.WIDTH, switch_y)
 	view.switch.size = Vector2(SwitchButton.WIDTH, SwitchButton.HEIGHT)
 

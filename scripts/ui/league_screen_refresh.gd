@@ -164,11 +164,18 @@ func refresh() -> void:
 
 
 	screen.focus.sync(screen)
+	_sync_reason_layer(screen, vp)
 	screen._last_mode = screen.mode
 	screen.overlay.queue_redraw()
 	_sync_bar(bar, vp, header_shows)
 	paint(vp, view)
 	QueryMeter.end(surface)
+
+
+func _sync_reason_layer(screen: LeagueScreen, vp: Vector2) -> void:
+	var reason_layer = screen.get_meta("reason_layer", null)
+	if reason_layer != null and reason_layer.has_method("sync"):
+		reason_layer.sync(vp)
 
 
 func _sync_panel_flags() -> void:

@@ -123,6 +123,7 @@ func _label(node_name: String, role: StringName) -> Label:
 func _door() -> DoorButton:
 	var door := DoorButton.new()
 	door.custom_minimum_size = Vector2(0.0, DOOR_H)
+	UiTypography.apply(door, &"body")
 	return door
 
 

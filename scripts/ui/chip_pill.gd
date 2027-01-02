@@ -3,6 +3,11 @@ extends Panel
 
 const SIZE := &"label"
 const READ_SIZE := &"body"
+const PAD := 6.0
+
+
+static func height(design_h: float = 0.0) -> float:
+	return maxf(design_h, ChromeRhythm.box_h(UiTypography.font(SIZE), SIZE) + PAD)
 
 
 var label: Label = null
