@@ -127,7 +127,7 @@ func _paint(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 			ink = Color(UiTheme.color(&"dim"), 0.55)
 		panel.add_theme_stylebox_override("panel", BoardPool.plate(fill, 6, edge, 1))
 		label.add_theme_color_override("font_color", ink)
-		label.add_theme_font_size_override("font_size", UiTypography.size(SWITCH_SIZE))
+		UiTypography.apply(label, SWITCH_SIZE)
 		WikiText.center(label, ChromeRhythm.chip(str(item.get("label", "")), UiTheme.bold(),
 			SWITCH_SIZE, rect), rect.size.x * 0.5,
 			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), SWITCH_SIZE))
@@ -135,7 +135,7 @@ func _paint(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 		panel.add_theme_stylebox_override("panel", BoardPool.plate(UiTheme.color(&"panel_light"), 5,
 			Color(0, 0, 0, 0), 0))
 		label.add_theme_color_override("font_color", UiTheme.color(&"text"))
-		label.add_theme_font_size_override("font_size", UiTypography.size(CHIP_SIZE))
+		UiTypography.apply(label, CHIP_SIZE)
 		WikiText.center(label, ChromeRhythm.chip(str(item.get("label", "")), UiTheme.bold(),
 			CHIP_SIZE, rect), rect.size.x * 0.5,
 			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), CHIP_SIZE))
@@ -143,7 +143,8 @@ func _paint(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 		panel.add_theme_stylebox_override("panel", BoardPool.plate(Color(0, 0, 0, 0), 0,
 			Color(0, 0, 0, 0), 0))
 		label.add_theme_color_override("font_color", UiTheme.color(&"dim"))
-		label.add_theme_font_size_override("font_size", UiTypography.size(INLINE_SIZE))
+		UiTypography.apply(label, INLINE_SIZE)
+		label.add_theme_font_override("font", UiTheme.bold())
 		WikiText.fill(label, str(item.get("label", "")),
 			Vector2(0.0, ChromeRhythm.ascent(UiTheme.bold(), INLINE_SIZE)), rect.size.x)
 	else:
@@ -156,7 +157,7 @@ func _paint_button(panel: Panel, rect: Rect2, item: Dictionary, label: Label) ->
 	var primary := bool(item.get("primary", false))
 	var danger := bool(item.get("danger", false))
 	var enabled := not bool(item.get("disabled", false))
-	label.add_theme_font_size_override("font_size", UiTypography.size(BUTTON_SIZE))
+	UiTypography.apply(label, BUTTON_SIZE)
 	if not enabled:
 		panel.add_theme_stylebox_override("panel", BoardPool.plate(UiTheme.color(&"panel"), 7,
 			UiTheme.color(&"border"), 1))
@@ -203,8 +204,7 @@ func _cue(glyph: String, node_name: String) -> Label:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", UiTheme.bold())
-	label.add_theme_font_size_override("font_size", UiTypography.size(SWITCH_SIZE))
+	UiTypography.apply(label, SWITCH_SIZE)
 	label.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	label.visible = false
 	add_child(label)

@@ -172,6 +172,11 @@ func _settle_backdrop() -> void:
 		return
 	backdrop.settle(screen, prev_screen, stills, motion, scrim, design_vp())
 
+func refresh() -> void:
+	if nav != null:
+		nav.relayout()
+
+
 func active() -> bool:
 	return screen != SCREEN_NONE
 

@@ -20,6 +20,8 @@ const ACTIONS := [
 var hints := DateHints.new()
 
 var board := SystemBoard.new()
+var _items: Array = []
+var _focus: bool = false
 
 static func row_h() -> float:
 	return ChromeRhythm.stack_pitch(ROW_H, ChromeRhythm.INSET_Y, UiTheme.bold(),
@@ -68,8 +70,18 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 
 	items.append({"id": "back", "kind": "button", "label": "BACK", "pinned": true,
 		"rect": LeagueExtra.back_rect(touch)})
-	board.settle(items, str(view.get("focus", "")) == LeagueFieldFocus.SYSTEM)
+	_items = items
+	_focus = str(view.get("focus", "")) == LeagueFieldFocus.SYSTEM
+	board.settle(items, _focus)
 	return items
+
+
+func settle(_content: Array, _vp: Vector2) -> void:
+	_reboard.call_deferred()
+
+
+func _reboard() -> void:
+	board.settle(_items, _focus)
 
 
 func system_layer() -> Control:

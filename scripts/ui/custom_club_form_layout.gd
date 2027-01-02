@@ -26,15 +26,15 @@ func row_height(row: Dictionary, wide: float) -> float:
 	if kind == "segments":
 		var count: int = row["options"].size()
 		var lines := ceili(float(count) / float(per_line_segments(wide)))
-		return CAPTION_H + float(lines) * (ROW_H + GAP) - GAP
+		return CustomClubFormRows.caption_h() + float(lines) * (ROW_H + GAP) - GAP
 	if kind in ["summary", "actions_row", "filter_row", "column_header", "player_row",
 			"inspector_bar"]:
 		return ROW_H
 	if kind == "info":
 		return info_height(str(row["value"]), wide, view.narrow(),
-			LABEL_SHARE, ROW_H, CAPTION_H)
+			LABEL_SHARE, ROW_H, CustomClubFormRows.caption_h())
 	if kind == "colour":
-		return (CAPTION_H if view.narrow() else 0.0) \
+		return (CustomClubFormRows.caption_h() if view.narrow() else 0.0) \
 			+ ColourPickerLayout.row_height(row, view.narrow())
 	if kind == "date":
 		return CustomClubDatePicker.row_height(row, wide, view.narrow())
@@ -43,7 +43,7 @@ func row_height(row: Dictionary, wide: float) -> float:
 			or str(row.get("high_text", "")) != ""):
 		extra = CustomClubFormRows.END_H
 	if LABELLED.has(kind) and view.narrow():
-		return CAPTION_H + ROW_H + extra
+		return CustomClubFormRows.caption_h() + ROW_H + extra
 	return ROW_H + extra
 
 
@@ -152,7 +152,7 @@ static func lay_row(holder: Control, row: Dictionary, wide: float, tall: float,
 		else wide * LABEL_SHARE
 	var locked := holder.has_node("Lock")
 	x0 = CustomClubLockParts.label_x(wide, x0, locked)
-	var y0: float = CAPTION_H if narrow and LABELLED.has(kind) else 0.0
+	var y0: float = CustomClubFormRows.caption_h() if narrow and LABELLED.has(kind) else 0.0
 	if kind == "colour":
 		var picker := holder.get_node("ColourPicker") as ColourPickerPanel
 		place(picker, Vector2(x0, y0), Vector2(maxf(wide - x0, 1.0), tall - y0))

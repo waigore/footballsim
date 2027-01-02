@@ -18,6 +18,7 @@ const SWATCH_W := 3.0
 const RESULT_EDGE := 0.35
 const NAME_INSET := 18.0
 const RESULT_DOOR_W := 60.0
+const PLATE_PAD := ChromeRhythm.ROW_PAD + 1.0
 
 var _results: Array = []
 var _clubs: Array = []
@@ -48,17 +49,23 @@ static func player_sizes() -> Vector2i:
 
 static func club_height(min_h: float) -> float:
 	var sizes := club_sizes()
-	return ChromeRhythm.stack_pitch(min_h, ChromeRhythm.ROW_PAD + 1.0,
+	return ChromeRhythm.stack_pitch(min_h, PLATE_PAD,
 		UiTypography.font(CLUB_NAME_SIZE), sizes.x, sizes.y, ChromeRhythm.CLEAR)
 
 
 static func player_height(min_h: float) -> float:
 	var sizes := player_sizes()
-	return ChromeRhythm.stack_pitch(min_h, ChromeRhythm.ROW_PAD + 1.0,
+	return ChromeRhythm.stack_pitch(min_h, PLATE_PAD,
 		UiTypography.font(PLAYER_NAME_SIZE), sizes.x, sizes.y, ChromeRhythm.CLEAR)
 
 
-func result_at(parent: Node, index: int, rect: Rect2, club: Dictionary) -> void:
+static func remove_height(design_h: float, touch: bool = false) -> float:
+	var floor_h: float = ChromeRhythm.box_h(UiTypography.font(&"caption"), &"caption") + 10.0
+	return UiChrome.tap_h(maxf(design_h, floor_h), touch)
+
+
+func result_at(parent: Node, index: int, rect: Rect2, club: Dictionary,
+		right_reserve: float = RESULT_DOOR_W) -> void:
 	var panel := _result(parent, index)
 	panel.visible = true
 	panel.position = rect.position
@@ -68,15 +75,18 @@ func result_at(parent: Node, index: int, rect: Rect2, club: Dictionary) -> void:
 	var name := panel.get_node("Name") as Label
 	var door := panel.get_node("Door") as Label
 	var sizes := UiTypography.apply_pair(name, door, RESULT_NAME_SIZE, RESULT_DOOR_SIZE)
+	var reserve: float = maxf(right_reserve, RESULT_DOOR_W) if not bool(club.get("followed", false)) else maxf(right_reserve, 96.0)
 	WikiText.fill(name, str(club["name"]),
 		Vector2(NAME_INSET + lead,
 			ChromeRhythm.row_baseline(rect.size.y, UiTypography.font(RESULT_NAME_SIZE), sizes.x)),
-		maxf(rect.size.x - NAME_INSET - lead - RESULT_DOOR_W, 0.0))
+		maxf(rect.size.x - NAME_INSET - lead - reserve, 0.0))
 	if bool(club.get("followed", false)):
 		door.text = ""
-	else:
-		WikiText.right(door, "ADD  +", rect.size.x - 12.0,
-			ChromeRhythm.row_baseline(rect.size.y, UiTypography.font(RESULT_DOOR_SIZE), sizes.y))
+		door.visible = false
+		return
+	door.visible = true
+	WikiText.right(door, "ADD  +", rect.size.x - 12.0,
+		ChromeRhythm.row_baseline(rect.size.y, UiTypography.font(RESULT_DOOR_SIZE), sizes.y))
 
 
 func player_result_at(parent: Node, index: int, rect: Rect2, player: Dictionary) -> void:
@@ -111,7 +121,7 @@ func club_at(parent: Node, index: int, rect: Rect2, club: Dictionary,
 	var name := panel.get_node("Name") as Label
 	var abbr := panel.get_node("Abbr") as Label
 	var sizes := UiTypography.apply_pair(name, abbr, CLUB_NAME_SIZE, CLUB_ABBR_SIZE)
-	var bases := ChromeRhythm.stack_baselines(rect.size.y, ChromeRhythm.ROW_PAD + 1.0,
+	var bases := ChromeRhythm.stack_baselines(rect.size.y, PLATE_PAD,
 		UiTypography.font(CLUB_NAME_SIZE), sizes.x, sizes.y, ChromeRhythm.CLEAR)
 	WikiText.fill(name, ChromeRhythm.fit(str(club["name"]), UiTypography.font(CLUB_NAME_SIZE),
 		sizes.x, room), Vector2(NAME_INSET + lead, float(bases[0])), room)
@@ -131,7 +141,7 @@ func player_at(parent: Node, index: int, rect: Rect2, player: Dictionary) -> voi
 	var meta := panel.get_node("Meta") as Label
 	var sizes := UiTypography.apply_pair(name, meta, PLAYER_NAME_SIZE, PLAYER_META_SIZE)
 	UiTypography.apply(status, PLAYER_STATUS_SIZE)
-	var bases := ChromeRhythm.stack_baselines(rect.size.y, ChromeRhythm.ROW_PAD + 1.0,
+	var bases := ChromeRhythm.stack_baselines(rect.size.y, PLATE_PAD,
 		UiTypography.font(PLAYER_NAME_SIZE), sizes.x, sizes.y, ChromeRhythm.CLEAR)
 	var status_size: int = UiTypography.size(PLAYER_STATUS_SIZE)
 	var status_font := UiTypography.font(PLAYER_STATUS_SIZE)

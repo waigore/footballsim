@@ -40,7 +40,7 @@ static func field_h(touch: bool) -> float:
 
 
 func remove_rect(box: Rect2, row: float, touch: bool) -> Rect2:
-	var door_h: float = UiChrome.tap_h(ROW_H - 8.0, touch)
+	var door_h: float = InterestRows.remove_height(ROW_H - 8.0, touch)
 	return Rect2(box.end.x - REMOVE_INSET, box.position.y + (row - door_h) * 0.5,
 		REMOVE_W, door_h)
 

@@ -14,6 +14,8 @@ func relayout() -> void:
 	if shell.menu != null and shell.screen == AppShell.SCREEN_MENU:
 		shell.menu.show_menu(shell.has_match, shell.volume, shell.touch, vp,
 			shell.has_season, shell.menu_context)
+	elif shell.menu != null and shell.menu.visible:
+		shell.menu.settle(vp)
 	if shell.settings != null and shell.settings.is_open():
 		shell.settings.settle(vp)
 	if shell.clubs != null and shell.clubs.is_open():

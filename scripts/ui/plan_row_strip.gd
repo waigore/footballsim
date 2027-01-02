@@ -77,7 +77,7 @@ func settle(items: Array) -> void:
 			"chip":
 				if not (item.get("fixture") is Dictionary):
 					_suggest_at(_suggest_box(used["suggest"]), rect, str(item.get("label", "")),
-						int(item.get("text_size", 0)))
+						item.get("text_size", &"caption"))
 					used["suggest"] += 1
 					continue
 				_place_chip(used, rect, item["fixture"] as Dictionary,
@@ -101,13 +101,12 @@ func settle(items: Array) -> void:
 
 func _note_at(label: Label, rect: Rect2, kind: String, text: String) -> void:
 	label.visible = true
-	var px := 11 if kind == "hint" else 12
-	var font: Font = UiTheme.bold() if kind == "hint" else UiTheme.medium()
-	label.add_theme_font_override("font", font)
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(px))
+	var role: StringName = &"label" if kind == "hint" else &"meta"
+	UiTypography.apply(label, role)
 	label.add_theme_color_override("font_color",
 		UiTheme.color(&"dim") if kind == "hint" else UiTheme.color(&"soft"))
-	var baseline: float = rect.position.y + maxf(14.0, ChromeRhythm.ascent(font, px))
+	var baseline: float = rect.position.y + maxf(14.0,
+		ChromeRhythm.ascent(UiTypography.font(role), role))
 	WikiText.fill(label, text, Vector2(rect.position.x, baseline), rect.size.x)
 	label.size = rect.size
 
@@ -127,7 +126,7 @@ func _gutter(items: Array) -> float:
 	return LeaguePlanRows.gutter(_plan_rows(items))
 
 
-func _suggest_at(panel: Panel, rect: Rect2, text: String, text_size: int = 0) -> void:
+func _suggest_at(panel: Panel, rect: Rect2, text: String, text_size: Variant = &"caption") -> void:
 	panel.position = rect.position
 	panel.size = rect.size
 	panel.visible = true
@@ -138,16 +137,21 @@ func _suggest_at(panel: Panel, rect: Rect2, text: String, text_size: int = 0) ->
 	box.set_border_width_all(1)
 	panel.add_theme_stylebox_override("panel", box)
 	var label := panel.get_node("Text") as Label
-	if text_size <= 0:
-		text_size = ChromeDensity.read_size(10)
-		label.add_theme_font_size_override("font_size", text_size)
-		WikiText.center(label, text, rect.size.x * 0.5,
-			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), 10))
-		return
-	text_size = ChromeDensity.read_size(text_size)
-	label.add_theme_font_size_override("font_size", text_size)
+	var size: Variant = &"caption"
+	if (text_size is StringName or text_size is String) and UiTypography.has_role(StringName(text_size)):
+		size = StringName(text_size)
+		UiTypography.apply(label, size)
+	else:
+		var px: int = 10
+		if text_size is int or text_size is float:
+			px = int(text_size)
+		if px <= 0:
+			px = 10
+		label.add_theme_font_override("font", UiTheme.bold())
+		label.add_theme_font_size_override("font_size", UiTypography.resolve(px))
+		size = px
 	WikiText.center(label, text, rect.size.x * 0.5,
-		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), text_size))
+		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), size))
 
 
 func _suggest_box(index: int) -> Panel:
@@ -156,7 +160,7 @@ func _suggest_box(index: int) -> Panel:
 		panel.name = "Suggest" if _suggests.is_empty() else "Suggest%d" % _suggests.size()
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.visible = false
-		var label := WikiText.label(panel, "Text", 10, true, UiTheme.color(&"gold"))
+		var label := WikiText.label(panel, "Text", &"caption", true, UiTheme.color(&"gold"))
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		add_child(panel)
 		_suggests.append(panel)
@@ -165,7 +169,7 @@ func _suggest_box(index: int) -> Panel:
 
 func _note(index: int) -> Label:
 	return WikiNodePool.borrow(_notes, self, "Note", index, func() -> Control:
-		var label := WikiText.new_label(11, true, UiTheme.color(&"dim"))
+		var label := WikiText.new_label(&"label", true, UiTheme.color(&"dim"))
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		return label) as Label
 
@@ -182,8 +186,8 @@ func _head(index: int) -> Label:
 
 
 func _style_head(head: Label) -> void:
+	UiTypography.apply(head, LeaguePlanSheet.HEAD_SIZE)
 	head.add_theme_font_override("font", UiTheme.bold())
-	head.add_theme_font_size_override("font_size", UiTypography.size(LeaguePlanSheet.HEAD_SIZE))
 	head.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 
 

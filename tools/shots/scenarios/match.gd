@@ -2030,7 +2030,6 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			LeagueDoors.go(league.screen, LeagueScreen.MODE_NEWS)
 			league.screen.refresh()
 			await _catalogue_shot("league-news"))
-		var prior_interest: Array = LeagueInterest.ids(season.save)
 		await _maybe("league-news-hub", func() -> void:
 			_ensure_catalogue_news()
 			LeagueNewsDoors.open_hub(league.screen, {})
@@ -2041,9 +2040,6 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			if article > 0:
 				LeagueNewsDoors.press(league.screen, "news:open:%d" % article)
 			await _catalogue_shot("league-news-article"))
-		for cid in LeagueInterest.ids(season.save):
-			if not prior_interest.has(cid):
-				season.set_interest(str(cid), false)
 		await _maybe("league-pulse", func() -> void:
 			league.screen.mode = LeagueScreen.MODE_PULSE
 			_showcase_pressure(league.screen.season)
@@ -2725,9 +2721,11 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 
 	func _audit_screen_geometry(screen_id: String, parent_id: String = "") -> void:
 		var ctrl := _active_ui_root()
+		if ctrl != null and ctrl.has_method("refresh"):
+			ctrl.refresh()
+			await _frames(1)
+			ctrl = _active_ui_root()
 		var type_id := screen_id
-		if parent_id != "" and UiRobotAudit.is_typography_exempt(parent_id):
-			type_id = parent_id
 		var match_screen := screen_id.begins_with("match-hud")
 		var surface: StringName = &"hud" if match_screen else &"chrome"
 		var parent_target := parent_id if parent_id != "" else screen_id
@@ -2735,6 +2733,9 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		var prev_audit := UiTypography.audit_enabled()
 		UiTypography.set_audit(true)
 		UiTypography.clear_records()
+		var root_item := _active_ui_root()
+		if root_item != null:
+			root_item.queue_redraw()
 		await _frames(1)
 		RenderingServer.force_draw(false)
 		var tag := "1x" if audit_viewport == "desktop" else audit_viewport
@@ -2763,8 +2764,11 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		_refresh_active_ui()
 		await _frames(2)
 		UiTypography.clear_records()
-		RenderingServer.force_draw(false)
 		ctrl = _active_ui_root()
+		if ctrl != null:
+			ctrl.queue_redraw()
+		await _frames(1)
+		RenderingServer.force_draw(false)
 		design_vp = _design_vp_for(match_screen)
 		var retina_findings: Array = []
 		retina_findings.append_array(UiRobotAudit.check_typography(type_id, ctrl, surface))

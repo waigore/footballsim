@@ -10,9 +10,15 @@ const HEAD_H := 24.0
 const CHIP_H := 28.0
 const STEP_W := 44.0
 
+
+static func chip_h(touch: bool) -> float:
+	return UiChrome.tap_h(maxf(CHIP_H,
+		ceilf(ChromeRhythm.box_h(UiTheme.bold(), RulesBoard.CHIP_SIZE)) + 8.0), touch)
+
 var hints := DateHints.new()
 var board := RulesBoard.new()
 var names := InterestNames.new()
+var _items: Array = []
 
 
 func view(screen: Object) -> Dictionary:
@@ -112,6 +118,7 @@ func layout(vp: Vector2, view_data: Dictionary) -> Array:
 		items.append({"id": "", "kind": "empty",
 			"label": "NO TABLE TO PROJECT FOR THIS COMPETITION",
 			"rect": Rect2(24.0, y, width, 20.0)})
+	_items = items
 	board.size = Vector2(vp.x, maxf(vp.y, 1.0))
 	names.clear()
 	board.settle(items)
@@ -125,7 +132,14 @@ func rules_layer() -> Control:
 
 
 func settle(_items: Array, _vp: Vector2) -> void:
-	pass
+	_reboard.call_deferred()
+
+
+func _reboard() -> void:
+	names.clear()
+	board.settle(_items)
+	for zone in board.name_zones():
+		names.add(zone["rect"] as Rect2, str(zone["club_id"]))
 
 
 func _caption(label: String, x: float, width: float, y: float) -> Dictionary:
@@ -238,7 +252,7 @@ func _what_if(items: Array, view_data: Dictionary, width: float, y: float,
 		label = "AS IT STANDS · FOCUS %s" % LeagueUefa.club_name(focus)
 	items.append(_caption(label, 24.0, width, y))
 	y += RulesBoard.caption_pitch(CAPTION_H)
-	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
+	var chip_h: float = chip_h(touch)
 	var rows: Array = (view_data.get("projected", {}) as Dictionary).get("rows", [])
 	var span := rank_limits(rows, focus)
 	var at_down: bool = rank <= span.x
@@ -290,7 +304,7 @@ func _cup_chips(items: Array, view_data: Dictionary, width: float, y: float,
 	if iso == "":
 		return y
 	var cups: Dictionary = view_data.get("cups", {})
-	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
+	var chip_h: float = chip_h(touch)
 	var per_iso: Dictionary = LeagueEuropePicks.CUP_BY_ASSOCIATION.get(iso, {})
 	var x := 24.0
 	for key in per_iso.keys():

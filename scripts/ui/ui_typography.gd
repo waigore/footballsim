@@ -24,6 +24,7 @@ const BOLD := {
 static var _audit := false
 static var _records: Array = []
 static var _seen: Dictionary = {}
+static var _bound: Dictionary = {}
 
 
 static func has_role(role: StringName) -> bool:
@@ -79,6 +80,15 @@ static func font(role: StringName) -> Font:
 	return UiTheme.bold() if bool(BOLD.get(role, false)) else UiTheme.medium()
 
 
+static func _remember(control: Control, role: StringName, other: StringName = &"",
+		side: String = &"") -> void:
+	if control == null:
+		return
+	_bound[control.get_instance_id()] = {
+		"ref": weakref(control), "role": role, "other": other, "side": side,
+	}
+
+
 static func apply(control: Control, role: StringName) -> int:
 	if control == null:
 		return 0
@@ -88,7 +98,37 @@ static func apply(control: Control, role: StringName) -> int:
 	control.add_theme_font_size_override(&"font_size", px)
 	control.theme_type_variation = TYPE_OF[resolved]
 	control.set_meta(&"typography_role", resolved)
+	if control.has_meta(&"typography_pair_id"):
+		control.remove_meta(&"typography_pair_id")
+		control.remove_meta(&"typography_pair_side")
+	_remember(control, resolved)
+	control.get_minimum_size()
 	return px
+
+
+static func reapply_all() -> void:
+	if _bound.is_empty():
+		return
+	for key in _bound.keys():
+		var info: Dictionary = _bound[key]
+		var obj: Variant = (info["ref"] as WeakRef).get_ref()
+		if obj == null or not is_instance_valid(obj):
+			_bound.erase(key)
+			continue
+		var control := obj as Control
+		if control == null:
+			_bound.erase(key)
+			continue
+		var role: StringName = info["role"]
+		var other: StringName = info.get("other", &"")
+		var side := str(info.get("side", ""))
+		var px := size(role)
+		if side == "primary":
+			px = pair(role, other).x
+		elif side == "secondary":
+			px = pair(other, role).y
+		control.add_theme_font_size_override(&"font_size", px)
+		control.get_minimum_size()
 
 
 static func apply_pair(primary: Control, secondary: Control, primary_role: StringName,
@@ -104,6 +144,8 @@ static func apply_pair(primary: Control, secondary: Control, primary_role: Strin
 		primary.set_meta(&"typography_role", primary_key)
 		primary.set_meta(&"typography_pair_id", pair_id)
 		primary.set_meta(&"typography_pair_side", &"primary")
+		_remember(primary, primary_key, secondary_key, "primary")
+		primary.get_minimum_size()
 	if secondary != null:
 		secondary.add_theme_font_override(&"font", font(secondary_key))
 		secondary.add_theme_font_size_override(&"font_size", sizes.y)
@@ -111,6 +153,8 @@ static func apply_pair(primary: Control, secondary: Control, primary_role: Strin
 		secondary.set_meta(&"typography_role", secondary_key)
 		secondary.set_meta(&"typography_pair_id", pair_id)
 		secondary.set_meta(&"typography_pair_side", &"secondary")
+		_remember(secondary, secondary_key, primary_key, "secondary")
+		secondary.get_minimum_size()
 	return sizes
 
 

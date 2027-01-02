@@ -133,6 +133,7 @@ func refresh() -> void:
 	screen.body.layout_cue()
 	var fonts: Dictionary = UiChrome.fonts()
 	var layer: Control = pose.layer_control()
+	screen.body.attach_layer(layer)
 	if layer is PlanRowStrip:
 		(layer as PlanRowStrip).settle(content)
 	elif layer is CupList:
@@ -140,7 +141,6 @@ func refresh() -> void:
 	if owned.has_method("settle") and layer != null:
 		Callable(owned, "settle").call(content, vp)
 	_add_layer_doors(screen, layer)
-	screen.body.attach_layer(layer)
 	screen.pinned.fonts = fonts
 	screen.pinned.cache = screen.sheets.hub.cache
 	screen.pinned.size = vp
@@ -164,11 +164,18 @@ func refresh() -> void:
 
 
 	screen.focus.sync(screen)
+	_sync_reason_layer(screen, vp)
 	screen._last_mode = screen.mode
 	screen.overlay.queue_redraw()
 	_sync_bar(bar, vp, header_shows)
 	paint(vp, view)
 	QueryMeter.end(surface)
+
+
+func _sync_reason_layer(screen: LeagueScreen, vp: Vector2) -> void:
+	var reason_layer = screen.get_meta("reason_layer", null)
+	if reason_layer != null and reason_layer.has_method("sync"):
+		reason_layer.sync(vp)
 
 
 func _sync_panel_flags() -> void:

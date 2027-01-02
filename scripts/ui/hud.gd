@@ -201,6 +201,7 @@ func _read_followed() -> void:
 func _draw() -> void:
 	if game == null or engine == null:
 		return
+	UiTypography.clear_records()
 	var model := HudMatchContext.read_scene(game)
 	chrome.buttons.clear()
 	var vp := design_vp()

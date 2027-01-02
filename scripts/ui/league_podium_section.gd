@@ -15,7 +15,7 @@ func build(stack: VBoxContainer, section: Dictionary, summary: Dictionary) -> vo
 	var view_rules: Dictionary = summary.get("rules", {})
 	var rules: Dictionary = section.get("rules", view_rules)
 	stack.add_child(_body.text_slot(str(section.get("name", section.get("short", ""))).to_upper(),
-		12, UiChrome.C_GOLD, true, 18.0))
+		&"meta", UiChrome.C_GOLD, true, 18.0))
 	stack.add_child(LeaguePodiumBody.rule())
 	stack.add_child(LeaguePodiumBody.slot(11.0))
 	if section.has("groups"):
@@ -37,7 +37,7 @@ func build(stack: VBoxContainer, section: Dictionary, summary: Dictionary) -> vo
 		var runner_copy := "RUNNER-UP · GRAND FINAL  %s" % str(runner_up.get("club", "")) if series \
 			else "RUNNER-UP  %s · %d PTS" % [str(runner_up.get("club", "")),
 				int(runner_up.get("points", 0))]
-		var runner_text := LeaguePodiumBody._label(runner_copy, 12,
+		var runner_text := LeaguePodiumBody._label(runner_copy, &"meta",
 			UiChrome.C_SOFT, true, HORIZONTAL_ALIGNMENT_LEFT, VERTICAL_ALIGNMENT_CENTER, false)
 		runner_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		runner_line.add_child(runner_text)
@@ -75,13 +75,13 @@ func _groups(stack: VBoxContainer, section: Dictionary, rules: Dictionary) -> vo
 				line += " · UP %s" % up_name
 			else:
 				line += " · UP"
-		stack.add_child(_body.club_line(_body.fit_line(line, 12, true),
-			str(champ.get("club_id", "")), 12, UiChrome.C_GOLD, true, 24.0))
+		stack.add_child(_body.club_line(_body.fit_line(line, &"meta", true),
+			str(champ.get("club_id", "")), &"meta", UiChrome.C_GOLD, true, 24.0))
 	if int(rules.get("floor_places", 0)) > 0 \
 			and int(rules.get("relegation_places", 0)) == 0:
 		stack.add_child(_body.text_slot(
 			"CLOSED FLOOR · BOTTOM TWO OF EACH GROUP READ RELEGATED AND STAY",
-			10, UiChrome.C_DIM, true, ROW_H))
+			&"caption", UiChrome.C_DIM, true, ROW_H))
 
 
 func _italy_playouts(stack: VBoxContainer, summary: Dictionary, section: Dictionary) -> void:
@@ -91,7 +91,7 @@ func _italy_playouts(stack: VBoxContainer, summary: Dictionary, section: Diction
 	if str(section.get("id", "")) != "SC3":
 		return
 	stack.add_child(LeaguePodiumBody.slot(6.0))
-	stack.add_child(_body.text_slot("PLAY-OUTS", 10, UiChrome.C_DIM, true, ROW_H))
+	stack.add_child(_body.text_slot("PLAY-OUTS", &"caption", UiChrome.C_DIM, true, ROW_H))
 	for raw in (ties as Array):
 		var tie: Dictionary = raw
 		var group := "GIRONE %s" % str(tie.get("group", "")).replace("Group ", "").to_upper()
@@ -101,7 +101,7 @@ func _italy_playouts(stack: VBoxContainer, summary: Dictionary, section: Diction
 			int(tie.get("low_goals", 0)),
 			LeagueEuropePicks.ordinal(int(tie.get("low_position", 0))),
 			str(tie.get("low_club", "")), str(tie.get("relegated_club", ""))]
-		stack.add_child(_body.text_slot(_body.fit_line(line, 10), 10,
+		stack.add_child(_body.text_slot(_body.fit_line(line, &"caption"), &"caption",
 			UiChrome.C_TEXT, false, ROW_H))
 
 
@@ -111,7 +111,7 @@ func _premiers(stack: VBoxContainer, section: Dictionary) -> void:
 	var premiers: Dictionary = section.get("premiers", {})
 	stack.add_child(_body.club_line("PREMIERS · LADDER 1ST  %s · %d PTS" % [
 		str(premiers.get("club", "")), int(premiers.get("points", 0))],
-		str(premiers.get("club_id", "")), 12, UiChrome.C_GOLD, true, 24.0))
+		str(premiers.get("club_id", "")), &"meta", UiChrome.C_GOLD, true, 24.0))
 
 
 func _finals(stack: VBoxContainer, section: Dictionary) -> void:
@@ -119,16 +119,16 @@ func _finals(stack: VBoxContainer, section: Dictionary) -> void:
 	if rounds.is_empty():
 		return
 	stack.add_child(LeaguePodiumBody.slot(6.0))
-	stack.add_child(_body.text_slot("FINALS SERIES", 10, UiChrome.C_DIM, true, ROW_H))
+	stack.add_child(_body.text_slot("FINALS SERIES", &"caption", UiChrome.C_DIM, true, ROW_H))
 	for raw in rounds:
 		var round: Dictionary = raw
 		var ties: Array = round.get("ties", [])
 		if ties.is_empty():
 			stack.add_child(_body.text_slot("%s  TO BE DECIDED" % str(round.get("name", "")),
-				10, UiChrome.C_DIM, false, ROW_H))
+				&"caption", UiChrome.C_DIM, false, ROW_H))
 		for tie in ties:
 			stack.add_child(_body.text_slot("%s  %s" % [str(round.get("name", "")),
-				tie_line(tie)], 10, UiChrome.C_TEXT, false, ROW_H))
+				tie_line(tie)], &"caption", UiChrome.C_TEXT, false, ROW_H))
 
 
 static func tie_line(tie: Dictionary) -> String:
@@ -145,7 +145,9 @@ func _hero(stack: VBoxContainer, section: Dictionary) -> void:
 	var series := section.has("finals")
 	var champion: Dictionary = section.get("champions", {"club": "TO BE DECIDED"}) if series \
 		else section.get("champion", {})
-	var strip_h := maxf(LeaguePodiumBody.HERO_H, ROW_H + _body.tap_h(36.0))
+	var strip_h := maxf(LeaguePodiumBody.HERO_H,
+		maxf(ROW_H, LeaguePodiumBody.text_need(&"caption"))
+		+ maxf(_body.tap_h(36.0), LeaguePodiumBody.text_need(&"headline")))
 	var strip_slot := LeaguePodiumBody.slot(strip_h)
 	stack.add_child(strip_slot)
 	var strip := HBoxContainer.new()
@@ -155,10 +157,10 @@ func _hero(stack: VBoxContainer, section: Dictionary) -> void:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.add_theme_constant_override("separation", 0)
 	strip.add_child(left)
-	left.add_child(_body.text_slot("CHAMPIONS · GRAND FINAL" if series else "CHAMPIONS", 10,
+	left.add_child(_body.text_slot("CHAMPIONS · GRAND FINAL" if series else "CHAMPIONS", &"caption",
 		UiChrome.C_DIM, true, ROW_H))
 	left.add_child(_body.club_line(str(champion.get("club", "")),
-		str(champion.get("club_id", "")), 30, UiChrome.C_GOLD, true, 36.0, true))
+		str(champion.get("club_id", "")), &"headline", UiChrome.C_GOLD, true, 36.0, true))
 	_body.track(strip_slot, str(champion.get("club_id", "")), 0.0, 320.0)
 	strip.add_child(gap_box())
 	var right := VBoxContainer.new()
@@ -166,16 +168,16 @@ func _hero(stack: VBoxContainer, section: Dictionary) -> void:
 	strip.add_child(right)
 	if not series:
 		right.add_child(LeaguePodiumBody.right_text("%d PTS" % int(champion.get("points", 0)),
-			14, UiChrome.C_TEXT, true))
+			&"body", UiChrome.C_TEXT, true))
 	var prize: int = int(section.get("prize", 0))
 	if prize > 0:
-		right.add_child(LeaguePodiumBody.right_text(MarketCurrency.format(prize), 11,
+		right.add_child(LeaguePodiumBody.right_text(MarketCurrency.format(prize), &"label",
 			UiChrome.C_GOLD, true))
 
 
 func _ladder(stack: VBoxContainer, section: Dictionary, rules: Dictionary) -> void:
 	if section.has("asia"):
-		stack.add_child(_body.text_slot("ASIAN PLACES · DISPLAY ONLY", 10, UiChrome.C_DIM, true,
+		stack.add_child(_body.text_slot("ASIAN PLACES · DISPLAY ONLY", &"caption", UiChrome.C_DIM, true,
 			ROW_H))
 		for row in section.get("asia", []):
 			_body.zone_row(stack, row, "uel", UiChrome.C_TEXT)
@@ -191,7 +193,7 @@ func _ladder(stack: VBoxContainer, section: Dictionary, rules: Dictionary) -> vo
 
 
 func _swiss_uefa(stack: VBoxContainer, section: Dictionary) -> void:
-	stack.add_child(_body.text_slot("UEFA", 10, UiChrome.C_DIM, true, ROW_H))
+	stack.add_child(_body.text_slot("UEFA", &"caption", UiChrome.C_DIM, true, ROW_H))
 	var rows: Array = section.get("swiss_uefa", [])
 	for raw in rows:
 		var row: Dictionary = raw
@@ -199,12 +201,12 @@ func _swiss_uefa(stack: VBoxContainer, section: Dictionary) -> void:
 		var reason := str(row.get("reason", ""))
 		if reason != "":
 			line += "  ·  " + reason
-		stack.add_child(_body.text_slot(_body.fit_line(line, 10), 10, UiChrome.C_TEXT,
+		stack.add_child(_body.text_slot(_body.fit_line(line, &"caption"), &"caption", UiChrome.C_TEXT,
 			false, ROW_H))
 
 
 func _promotion(stack: VBoxContainer, section: Dictionary, promoted: int) -> void:
-	stack.add_child(_body.text_slot("PROMOTION", 10, UiChrome.C_DIM, true, ROW_H))
+	stack.add_child(_body.text_slot("PROMOTION", &"caption", UiChrome.C_DIM, true, ROW_H))
 	var ladder := LeaguePodiumModel.promotion_rows(section)
 	var rows: Array = []
 	for pair in [["promotion", ladder["automatic"]], ["playoff", ladder["playoff"]]]:
@@ -218,7 +220,7 @@ func _promotion(stack: VBoxContainer, section: Dictionary, promoted: int) -> voi
 
 
 func _europe(stack: VBoxContainer, section: Dictionary, rules: Dictionary) -> void:
-	stack.add_child(_body.text_slot("EUROPEAN PLACES", 10, UiChrome.C_DIM, true, ROW_H))
+	stack.add_child(_body.text_slot("EUROPEAN PLACES", &"caption", UiChrome.C_DIM, true, ROW_H))
 	var zones: Array = section.get("europe", [])
 	for i in range(mini(zones.size(), 6)):
 		var row: Dictionary = zones[i]
@@ -243,10 +245,10 @@ func _round_note(stack: VBoxContainer, rounds: Dictionary, section: Dictionary,
 		prefix = "BARRAGE"
 	stack.add_child(LeaguePodiumBody.slot(6.0))
 	stack.add_child(_body.text_slot(_body.fit_line("%s  %s" % [prefix, str(note.get("text", ""))],
-		10, true), 10, UiChrome.C_GOLD, true, ROW_H))
+		&"caption", true), &"caption", UiChrome.C_GOLD, true, ROW_H))
 	for line in LeaguePodiumModel.playoff_lines(note, section.get("rules", {})):
-		stack.add_child(_body.text_slot(_body.fit_line(str(line), 10), 10, UiChrome.C_TEXT,
-			false, ROW_H))
+		stack.add_child(_body.text_slot(_body.fit_line(str(line), &"caption"), &"caption",
+			UiChrome.C_TEXT, false, ROW_H))
 
 
 func _periods(stack: VBoxContainer, section: Dictionary) -> void:
@@ -254,11 +256,11 @@ func _periods(stack: VBoxContainer, section: Dictionary) -> void:
 	if not (periods is Array) or (periods as Array).is_empty():
 		return
 	stack.add_child(LeaguePodiumBody.slot(6.0))
-	stack.add_child(_body.text_slot("PERIOD TITLES", 10, UiChrome.C_DIM, true, ROW_H))
+	stack.add_child(_body.text_slot("PERIOD TITLES", &"caption", UiChrome.C_DIM, true, ROW_H))
 	for entry in (periods as Array):
 		var row: Dictionary = entry
 		stack.add_child(_body.text_slot("P%d  %s" % [int(row.get("period", 0)),
-			str(row.get("club", ""))], 10, UiChrome.C_TEXT, false, ROW_H))
+			str(row.get("club", ""))], &"caption", UiChrome.C_TEXT, false, ROW_H))
 
 
 func _europe_playoff(stack: VBoxContainer, summary: Dictionary, section: Dictionary) -> void:
@@ -267,13 +269,13 @@ func _europe_playoff(stack: VBoxContainer, summary: Dictionary, section: Diction
 		return
 	stack.add_child(LeaguePodiumBody.slot(6.0))
 	stack.add_child(_body.text_slot("%s  %s" % [str(row.get("name", "EUROPEAN PLAY-OFF")),
-		str(row.get("text", ""))], 10, UiChrome.C_GOLD, true, ROW_H))
+		str(row.get("text", ""))], &"caption", UiChrome.C_GOLD, true, ROW_H))
 
 
 func _drop(stack: VBoxContainer, section: Dictionary, rules: Dictionary) -> void:
 	var relegated: Array = section.get("relegated", [])
 	if not (bool(rules.get("closed", false)) and relegated.is_empty()):
-		stack.add_child(_body.text_slot("RELEGATED", 10, UiChrome.C_DIM, true, ROW_H))
+		stack.add_child(_body.text_slot("RELEGATED", &"caption", UiChrome.C_DIM, true, ROW_H))
 	for row in relegated:
 		_body.zone_row(stack, row, "relegation", UiChrome.C_DANGER)
 	var scorers: Array = section.get("top_scorers", [])
@@ -283,7 +285,7 @@ func _drop(stack: VBoxContainer, section: Dictionary, rules: Dictionary) -> void
 			else UiChrome.C_SOFT
 		_body.scorer_line(stack, str(scorers[0].get("player_id", "")),
 			"TOP SCORER  %s (%d)" % [str(scorers[0].get("name", "")),
-				int(scorers[0].get("goals", 0))], 11, ink, true, 12.0)
+				int(scorers[0].get("goals", 0))], &"label", ink, true, 12.0)
 
 
 static func gap_box() -> Control:
@@ -303,5 +305,5 @@ static func _has_section(summary: Dictionary, competition_id: String) -> bool:
 func _sweden_skip(stack: VBoxContainer) -> void:
 	stack.add_child(LeaguePodiumBody.slot(6.0))
 	stack.add_child(_body.text_slot(
-		_body.fit_line("PLAY-OFFS  SUPERETTAN INACTIVE · PLAY-OFF SKIPPED", 10, true),
-		10, UiChrome.C_GOLD, true, ROW_H))
+		_body.fit_line("PLAY-OFFS  SUPERETTAN INACTIVE · PLAY-OFF SKIPPED", &"caption", true),
+		&"caption", UiChrome.C_GOLD, true, ROW_H))

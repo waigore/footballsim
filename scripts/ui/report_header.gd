@@ -42,7 +42,7 @@ static func show(
 	hx = _show_side(home, home_code, names, plan, "home", home_id, role,
 		hx, head_y, interest)
 	hx += ReportChrome.SCORE_AIR
-	UiTypography.apply_pair(score_label, null, role, &"label")
+	UiTypography.apply(score_label, role)
 	WikiText.fill_color(score_label, UiTheme.color(&"text"))
 	WikiText.fill(score_label, str(plan["score"]), Vector2(hx, head_y),
 		float(plan["score_w"]) + 4.0)
