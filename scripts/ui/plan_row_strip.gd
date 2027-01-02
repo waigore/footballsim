@@ -140,14 +140,20 @@ func _suggest_at(panel: Panel, rect: Rect2, text: String, text_size: int = 0) ->
 	panel.add_theme_stylebox_override("panel", box)
 	var label := panel.get_node("Text") as Label
 	if text_size <= 0:
-		text_size = 10
-	text_size = ChromeDensity.read_size(text_size)
+		text_size = UiTypography.size(&"caption")
+	else:
+		text_size = ChromeDensity.read_size(text_size)
 	label.add_theme_font_size_override("font_size", text_size)
+	var font := label.get_theme_font("font")
+	var text_w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x \
+		if font != null else 0.0
+	var baseline := ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), text_size)
 	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.position = Vector2.ZERO
-	label.size = rect.size
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	label.position = Vector2(rect.size.x * 0.5 - text_w * 0.5,
+		baseline - ChromeRhythm.ascent(UiTheme.bold(), text_size))
+	label.size = Vector2(text_w, ChromeRhythm.box_h(UiTheme.bold(), text_size))
 
 
 func _suggest_box(index: int) -> Panel:

@@ -73,16 +73,16 @@ static func interest_view(state: Dictionary) -> Dictionary:
 
 
 static func drift_line() -> float:
-	var px := ChromeDensity.read_size(11)
-	var font := UiTheme.bold()
+	var font := UiTypography.font(&"label")
+	var px := UiTypography.size(&"label")
 	return maxf(DRIFT_LINE, maxf(font.get_height(px),
-		ChromeRhythm.box_h(font, 11)) + 4.0)
+		ChromeRhythm.box_h(font, &"label")) + 4.0)
 
 
 func _plan_lane(vp: Vector2, touch := false, can_suggest := false) -> Dictionary:
 	var top: float = HEADER + (14.0 if not compact(vp) else 8.0)
 	var suggest_h: float = UiChrome.tap_h(maxf(20.0,
-		ChromeRhythm.box_h(UiTheme.bold(), 10) + 4.0), touch)
+		ChromeRhythm.box_h(UiTheme.bold(), &"caption") + 4.0), touch)
 	var drop: float = 24.0
 	if touch:
 		drop = 24.0 + suggest_h + 8.0 if can_suggest else 16.0
@@ -148,7 +148,7 @@ func hub_layout(vp: Vector2, state: Dictionary) -> Array:
 	if shown.is_empty():
 		var label := "No fixtures match these filters." if not full_plan.is_empty() \
 			else "No fixtures on this day — CONTINUE moves the clock."
-		var empty_h := maxf(18.0, ChromeRhythm.box_h(UiTheme.medium(), 12) + 4.0)
+		var empty_h := maxf(18.0, ChromeRhythm.box_h(UiTheme.medium(), &"meta") + 4.0)
 		items.append({"id": "", "kind": "empty", "label": label,
 			"rect": Rect2(24.0, rows_top, vp.x - 48.0, empty_h)})
 	return items
