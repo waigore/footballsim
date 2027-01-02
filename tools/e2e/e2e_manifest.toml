@@ -283,3 +283,29 @@ paths = [
   "tools/e2e/e2e_runtime_gate.gd",
   "tools/e2e/e2e_scratch.gd",
 ]
+
+[[e2e]]
+name = "watched-match"
+script = "tools/e2e/watched_match_e2e.gd"
+tier = "tier2"
+budget_seconds = 900
+paths = [
+  "scenes/main.tscn",
+  "scripts/main.gd",
+  "scripts/ui/league_host.gd",
+  "scripts/ui/league_watch.gd",
+  "scripts/ui/league_result.gd",
+  "scripts/ui/league_goal_doors.gd",
+  "scripts/ui/league_season_doors.gd",
+  "scripts/ui/pre_match*.gd",
+  "scripts/ui/state/match_port.gd",
+  "scripts/view/match_playback.gd",
+  "scripts/view/goal_replay.gd",
+  "scripts/sim/league/league_season_watch.gd",
+  "scripts/sim/league/league_settle.gd",
+  "scripts/sim/league/league_highlights.gd",
+  "scripts/sim/match_engine/**",
+  "tools/e2e/watched_match_e2e.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
+]
