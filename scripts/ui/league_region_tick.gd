@@ -7,7 +7,7 @@ const RADIUS := 6
 const PAD := 8.0
 const BOX := 15.0
 const MARK_W := 1.8
-const LABEL_SIZE := 10
+const LABEL_SIZE := &"caption"
 
 var checked := false
 var partial := false
@@ -63,8 +63,7 @@ func _build() -> void:
 	_text.name = "Text"
 	_text.clip_text = true
 	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_text.add_theme_font_override("font", UiTheme.bold())
-	_text.add_theme_font_size_override("font_size", ChromeDensity.read_size(LABEL_SIZE))
+	UiTypography.apply(_text, LABEL_SIZE)
 	add_child(_text)
 
 
@@ -81,7 +80,7 @@ func _layout() -> void:
 	_dash.size = Vector2(BOX - 6.0, MARK_W)
 	_dash.position = Vector2(3.0, (BOX - MARK_W) * 0.5)
 	var text_x: float = PAD + BOX + 8.0
-	_text.add_theme_font_size_override("font_size", ChromeDensity.read_size(LABEL_SIZE))
+	UiTypography.apply(_text, LABEL_SIZE)
 	_text.position = Vector2(text_x, 0.0)
 	_text.size = Vector2(maxf(size.x - text_x - PAD, 0.0), size.y)
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

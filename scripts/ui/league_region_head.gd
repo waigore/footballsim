@@ -2,9 +2,9 @@ class_name LeagueRegionHead
 extends Control
 
 
-const LABEL_SIZE := 10
-const SUMMARY_SIZE := 10
-const CHEVRON_SIZE := 10
+const LABEL_SIZE := &"caption"
+const SUMMARY_SIZE := &"caption"
+const CHEVRON_SIZE := &"caption"
 const CHEVRON_MIN_W := 12.0
 const CHEVRON_GAP := 4.0
 const SUMMARY_GAP := 8.0
@@ -26,16 +26,16 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
 	clip_contents = false
-	_chevron = WikiText.label(self, "Chevron", ChromeDensity.read_size(CHEVRON_SIZE), true,
+	_chevron = WikiText.label(self, "Chevron", CHEVRON_SIZE, true,
 		UiTheme.color(&"gold"))
 	_chevron.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_chevron.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_label = WikiText.label(self, "Label", ChromeDensity.read_size(LABEL_SIZE), true,
+	_label = WikiText.label(self, "Label", LABEL_SIZE, true,
 		UiTheme.color(&"gold"))
 	_label.clip_text = true
 	_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_summary = WikiText.label(self, "Summary", ChromeDensity.read_size(SUMMARY_SIZE), false,
+	_summary = WikiText.label(self, "Summary", SUMMARY_SIZE, false,
 		UiTheme.color(&"dim"))
 	_summary.clip_text = false
 	_summary.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -60,9 +60,9 @@ func settle(rect: Rect2, rule_width: float) -> void:
 
 
 func _layout() -> void:
-	_chevron.add_theme_font_size_override("font_size", ChromeDensity.read_size(CHEVRON_SIZE))
-	_label.add_theme_font_size_override("font_size", ChromeDensity.read_size(LABEL_SIZE))
-	_summary.add_theme_font_size_override("font_size", ChromeDensity.read_size(SUMMARY_SIZE))
+	UiTypography.apply(_chevron, CHEVRON_SIZE)
+	UiTypography.apply(_label, LABEL_SIZE)
+	UiTypography.apply(_summary, SUMMARY_SIZE)
 	var bold := UiTheme.bold()
 	var chevron_w := maxf(CHEVRON_MIN_W,
 		maxf(_measure(_chevron, "▾"), _measure(_chevron, "▸")) + 2.0)

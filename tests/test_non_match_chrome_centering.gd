@@ -8,7 +8,7 @@ const PROFILES := [
 	{"name": "touch-high-dpi", "density": 2.0, "touch": true, "vp": Vector2(913, 411)},
 	{"name": "readable-20", "density": 2.5, "touch": false, "vp": Vector2(1649, 900)},
 ]
-const LOAD_ROW_H := {"desktop": 45.0, "touch": 52.0, "high-dpi": 56.0,
+const LOAD_ROW_H := {"desktop": 46.0, "touch": 52.0, "high-dpi": 56.0,
 	"touch-high-dpi": 56.0, "readable-20": 64.0}
 var focus: Control = null
 var CHROME_CACHE := TestScratch.dir("cache_test_non_match_chrome_centering")
@@ -873,7 +873,7 @@ func test_load_league_save_rows_follow_the_shared_rhythm() -> void:
 				[line_label, UiTheme.medium(), StartSaveRows.SAVE_LINE_SIZE]]:
 			var label: Label = entry[0]
 			var font: Font = entry[1]
-			var size: int = entry[2]
+			var size: Variant = entry[2]
 			assert_almost_eq(label.position.x, StartSaveRows.ROW_INSET, 0.01,
 				"a save label left its text inset at %s" % tag)
 			assert_lte(label.position.x + ChromeRhythm.width(font, label.text, size),
@@ -929,8 +929,8 @@ func test_a_pooled_save_row_follows_a_density_change() -> void:
 	sheet.load_layout(Vector2(1600, 900), {"saves": saves, "touch": false})
 	var row := _visible(sheet.board.controls("save_row"))[0] as Panel
 	var delete := _visible(sheet.board.controls("delete"))[0] as Panel
-	assert_almost_eq(row.size.y, 45.0, 0.01, "the desktop save row lost its normal-density pitch")
-	assert_eq((row.get_node("Name") as Label).get_theme_font_size("font_size"), 14,
+	assert_almost_eq(row.size.y, 46.0, 0.01, "the desktop save row lost its normal-density pitch")
+	assert_eq((row.get_node("Name") as Label).get_theme_font_size("font_size"), 15,
 		"the desktop save name lost its normal-density size")
 	assert_eq((delete.get_node("Text") as Label).get_theme_font_size("font_size"), 15,
 		"the desktop delete glyph lost its normal-density size")
