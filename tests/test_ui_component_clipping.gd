@@ -28,6 +28,7 @@ const HUD_PLATE_EXCEPTIONS := {
 
 const HUD_LAYOUT_EXCEPTIONS := {
 	"hud_layout|clipped_control": {"count": 2, "issue": 3163},
+	"hud_layout|overlapping_plates": {"count": 4, "issue": 3163},
 }
 
 class HudCanvas extends Control:
@@ -57,6 +58,14 @@ class ScreenStub extends RefCounted:
 
 	func design_vp() -> Vector2:
 		return vp
+
+
+func after_each() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func after_all() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
 
 
 func test_control_widgets_clip_stress_matrix() -> void:
@@ -142,6 +151,13 @@ func test_synthetic_clipping_and_crowding_failures_fail_the_audit() -> void:
 	assert_true(rules.has("clipped_text"), "clipped text was not caught: %s" % str(rules))
 	assert_true(rules.has("font_metric_mismatch"),
 		"font metric mismatch was not caught: %s" % str(rules))
+	var overlap_rules: Dictionary = {}
+	for raw in UiClipStress.audit_rects("clip-synthetic-overlap",
+			{"left": Rect2(0.0, 0.0, 60.0, 60.0), "right": Rect2(30.0, 30.0, 60.0, 60.0)},
+			Vector2(200.0, 200.0)):
+		overlap_rules[str((raw as Dictionary).get("rule", ""))] = true
+	assert_true(overlap_rules.has("overlapping_plates"),
+		"plate overlap was not caught: %s" % str(overlap_rules))
 	root.queue_free()
 	var clean_root := Control.new()
 	add_child(clean_root)
@@ -216,6 +232,8 @@ func _mount_control_widgets(root: Control, vp: Vector2, touch: bool) -> Array:
 			_entry("s3", true, false)]}
 	var layout := HeadlineStrip.layout(vp, stories, 0.0, touch, true, {})
 	var rects := {}
+	var children := {}
+	var card_key := ""
 	var idx := 0
 	for raw in layout.get("items", []):
 		var item: Dictionary = raw
@@ -224,7 +242,8 @@ func _mount_control_widgets(root: Control, vp: Vector2, touch: bool) -> Array:
 		if kind == "headline_head":
 			rects["headline_head_%d" % idx] = rect
 		elif kind == "headline":
-			rects["headline_card_%d" % idx] = rect
+			card_key = "headline_card_%d" % idx
+			rects[card_key] = rect
 			var c := HeadlineCard.new()
 			c.name = "HeadlineStripCard%d" % idx
 			root.add_child(c)
@@ -233,11 +252,14 @@ func _mount_control_widgets(root: Control, vp: Vector2, touch: bool) -> Array:
 			c.show_entry(item["entry"], true, Color.WHITE, Color(0.85, 0.90, 0.95), touch)
 			out.append({"id": "headline_strip_card", "node": c})
 		elif kind == "headline_chip":
-			rects["headline_chip_%d" % idx] = rect
+			var chip_key := "headline_chip_%d" % idx
+			rects[chip_key] = rect
+			if card_key != "":
+				children[chip_key] = card_key
 		if kind != "":
 			idx += 1
 	out.append({"id": "headline_strip", "findings": UiClipStress.audit_rects(
-		"clip-headline_strip_layout", rects, vp)})
+		"clip-headline_strip_layout", rects, vp, children)})
 	var plan := [_fixture("pr-up", false), _fixture("pr-res", true)]
 	var lead := LeaguePlanRows.list_lead(plan)
 	var trail := LeaguePlanRows.chip_trail()
