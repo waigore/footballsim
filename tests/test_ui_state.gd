@@ -174,8 +174,8 @@ func test_the_state_bag_defaults_the_stats_filters_from_the_tab_defaults() -> vo
 		"the overview default did not come from the tab default")
 	assert_eq(str((first.stats_filter["clubs"] as Dictionary)["family"]), "coefficients",
 		"the clubs default did not come from the tab default")
-	assert_eq(str((first.stats_filter["players"] as Dictionary)["metric"]), "player.overall",
-		"the players default did not come from the tab default")
+	assert_eq(str((first.stats_filter["players"] as Dictionary)["category"]), "",
+		"the players tab started on a forced category")
 	assert_eq(str((first.stats_filter["explorer"] as Dictionary)["explore_kind"]), "clubs",
 		"the explorer default did not come from the tab default")
 	assert_eq(str(first.stats_filter["club_family"]), "coefficients",

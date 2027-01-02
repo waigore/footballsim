@@ -28,23 +28,23 @@ const RECORD_TAGS := {"biggest_win": "WIN", "highest_scoring": "HIGH",
 	"clean_sheet_leader": "GK"}
 const META := {
 	"top_scorers": {"eyebrow": "SEASON LEADERS", "tab": "players",
-		"family": "season", "metric": "player.season_goals", "value": "goals"},
+		"category": "season_leaders", "sub": "goals", "value": "goals"},
 	"in_form_clubs": {"eyebrow": "CLUB PERFORMANCE", "tab": "clubs",
 		"family": "season", "metric": "club.season_points", "value": "form"},
 	"transfer_spend": {"eyebrow": "MARKET & FINANCE", "tab": "clubs",
 		"family": "finances", "metric": "club.transfer_spend", "value": "money"},
 	"most_valuable": {"eyebrow": "MARKET & VALUE", "tab": "players",
-		"family": "value", "metric": "player.market_value", "value": "money"},
+		"category": "market_value", "sub": "value", "value": "money"},
 	"best_youngsters": {"eyebrow": "SQUAD & TALENT", "tab": "players",
-		"family": "overall", "metric": "player.overall", "value": "ovr"},
+		"category": "squad_talent", "sub": "youngsters", "value": "ovr"},
 	"best_xi": {"eyebrow": "4-3-3 BEST XI · 11 PLAYERS", "tab": "matchdays",
 		"family": "", "metric": "", "value": "rating"},
 	"season_records": {"eyebrow": "CAREER & MATCHDAYS", "tab": "matchdays",
 		"family": "", "metric": "", "value": "record"},
 	"career_top_scorers": {"eyebrow": "CAREER & MATCHDAYS", "tab": "players",
-		"family": "career", "metric": "player.career_goals", "value": "career"},
+		"category": "career", "sub": "goals", "value": "career"},
 	"top_rated": {"eyebrow": "SQUAD & TALENT", "tab": "players",
-		"family": "overall", "metric": "player.overall", "value": "ovr"},
+		"category": "squad_talent", "sub": "rated", "value": "ovr"},
 	"richest_clubs": {"eyebrow": "FINANCES & TRANSFERS", "tab": "clubs",
 		"family": "finances", "metric": "club.cash", "value": "money"},
 	"highest_wage_bills": {"eyebrow": "FINANCES & TRANSFERS", "tab": "clubs",
@@ -74,8 +74,9 @@ static func destination(card_id: String) -> Dictionary:
 	var meta: Dictionary = META.get(card_id, {})
 	if meta.is_empty():
 		return {}
-	return {"tab": str(meta.get("tab", "")), "family": str(meta.get("family", "")),
-		"metric": str(meta.get("metric", ""))}
+	return {"tab": str(meta.get("tab", "")),
+		"family": str(meta.get("family", "")), "metric": str(meta.get("metric", "")),
+		"category": str(meta.get("category", "")), "sub": str(meta.get("sub", ""))}
 
 
 static func layout(items: Array, vp: Vector2, top: float, overview: Dictionary,
