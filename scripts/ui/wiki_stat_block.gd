@@ -6,10 +6,24 @@ const PAD_X := 12.0
 const PAD_Y := 10.0
 const HEADER_H := 24.0
 const GAP := 6.0
-const MEANING_PX := 11
 const MEANING_LINE := 16.0
-const LINE_PX := 10
 const LINE_H := 14.0
+const LABEL_ROLE := &"label"
+const VALUE_ROLE := &"lead"
+const MEANING_ROLE := &"meta"
+const LINE_ROLE := &"label"
+
+
+static func header_height() -> float:
+	return ChromeRhythm.pitch(HEADER_H, UiTheme.bold(), VALUE_ROLE)
+
+
+static func meaning_line_height() -> float:
+	return ChromeRhythm.pitch(MEANING_LINE, UiTheme.medium(), MEANING_ROLE)
+
+
+static func text_line_height() -> float:
+	return ChromeRhythm.pitch(LINE_H, UiTheme.bold(), LINE_ROLE)
 
 
 static func stat_at(rows: Array, point: Vector2) -> Dictionary:
@@ -304,16 +318,23 @@ static func append_card(rows: Array, block: Dictionary, width: float, _compact: 
 	var compare := str(block.get("compare", ""))
 	var dist := str(block.get("distribution", ""))
 	var text_w: float = maxf(width - PAD_X * 2.0, 20.0)
+	var head_h: float = header_height()
+	var meaning_line: float = meaning_line_height()
+	var line_h: float = text_line_height()
 	var meaning_h: float = float(WikiWrap.lines(UiTheme.medium(), meaning,
-		MEANING_PX, text_w)) * MEANING_LINE
+		MEANING_ROLE, text_w)) * meaning_line
 	var compare_h: float = float(WikiWrap.lines(UiTheme.bold(), compare,
-		LINE_PX, text_w)) * LINE_H
+		LINE_ROLE, text_w)) * line_h
 	var dist_h: float = float(WikiWrap.lines(UiTheme.bold(), dist,
-		LINE_PX, text_w)) * LINE_H
-	var h: float = PAD_Y + HEADER_H + GAP + meaning_h + GAP + compare_h + GAP + dist_h + PAD_Y
+		LINE_ROLE, text_w)) * line_h
+	var h: float = PAD_Y + head_h + GAP + meaning_h + GAP + compare_h + GAP + dist_h + PAD_Y
 	var row: Dictionary = block.duplicate(true)
 	row["k"] = "statcard"
 	row["rect"] = Rect2(0.0, y, width, h)
+	row["pad_x"] = PAD_X
+	row["pad_y"] = PAD_Y
+	row["gap"] = GAP
+	row["header_h"] = head_h
 	row["meaning_h"] = meaning_h
 	row["compare_h"] = compare_h
 	row["dist_h"] = dist_h
@@ -323,7 +344,8 @@ static func append_card(rows: Array, block: Dictionary, width: float, _compact: 
 	var chip_w := 0.0
 	for raw_chip in block.get("chips", []):
 		var chip: Dictionary = raw_chip
-		var tw: float = WikiText.width(UiTheme.bold(), str(chip.get("text", "")), 11) + 24.0
+		var tw: float = WikiText.width(UiTheme.bold(), str(chip.get("text", "")),
+			LABEL_ROLE) + 24.0
 		if not chip_items.is_empty() and chip_w + tw > width:
 			y = WikiBlockLayout.append_door(rows, {"k": "door", "items": chip_items},
 				width, y, touch)

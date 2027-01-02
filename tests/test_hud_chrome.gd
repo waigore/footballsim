@@ -177,7 +177,7 @@ func test_the_manager_card_wraps_a_long_change_and_grows() -> void:
 	assert_false(joined.contains("…"), "the card still cut the announcement short: %s" % joined)
 	assert_true(joined.contains(line), "the card lost part of the announcement: %s" % joined)
 	assert_gt(rows.size(), 2, "the long announcement never wrapped")
-	assert_eq(hud.manager_card.box.size.y, 70.0 + float(rows.size()) * 16.0,
+	assert_eq(hud.manager_card.box.size.y, HudManagersLayout.card_height(rows.size()),
 		"the card did not grow to its wrapped rows")
 	assert_false(HudControlsPage.rect(vp).intersects(hud.manager_card.box),
 		"the taller card covers the control bar")

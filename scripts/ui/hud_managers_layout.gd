@@ -5,79 +5,79 @@ extends RefCounted
 const WIDTH := 332.0
 const TOP := 140.0
 const PAD := 16.0
+const HEAD_H := 44.0
+const LINE_H := 16.0
+const FOOT_MIN := 12.0
 const FOOT_GAP := 8.0
 const PILL_GAP := 8.0
 const COMPACT_GAP := 4.0
+const COMPACT_HEAD_H := 30.0
 const COMPACT_EMPTY_H := 38.0
-const COMPACT_PAD_TOP := 1.0
-const HEADER_ROLE := &"caption"
-const NAME_ROLE := &"body"
-const ROW_ROLE := &"body"
-const HINT_ROLE := &"caption"
-const NAME_GAP := 3.0
-const COMPACT_NAME_GAP := 1.0
+const COMPACT_LINE_H := 14.0
+const COMPACT_FOOT_MIN := 12.0
+const EDGE := 8.0
+const COMPACT_EDGE := 4.0
+const HEAD_INSET := 4.0
+const COMPACT_HEAD_INSET := 2.0
+const COMPACT_AIR := 2.0
+const TEXT_PAD := 4.0
+const COMPACT_TEXT_PAD := 2.0
+const ROW_ROLE := &"meta"
+const COMPACT_ROW_ROLE := &"label"
+const HEAD_ROLE := &"caption"
+const SUBJECT_ROLE := &"lead"
+const COMPACT_SUBJECT_ROLE := &"meta"
+const FOOTER_ROLE := &"caption"
+const SURFACE := &"hud"
 
 
-static func header_baseline() -> float:
-	var font: Font = UiTypography.font(HEADER_ROLE)
-	return 10.0 + ChromeRhythm.ascent(font, HEADER_ROLE, &"hud")
+static func row_px(vp: Vector2) -> int:
+	return UiTypography.hud_size(
+		COMPACT_ROW_ROLE if HudLayout.is_compact(vp) else ROW_ROLE)
 
 
-static func name_baseline() -> float:
-	var font: Font = UiTypography.font(HEADER_ROLE)
-	return header_baseline() + ChromeRhythm.descent(font, HEADER_ROLE, &"hud") + NAME_GAP \
-		+ ChromeRhythm.ascent(font, NAME_ROLE, &"hud")
+static func row_height() -> float:
+	return ChromeRhythm.pitch(LINE_H, UiTheme.medium(), ROW_ROLE, TEXT_PAD, SURFACE)
 
 
-static func rows_offset() -> float:
-	var font: Font = UiTypography.font(ROW_ROLE)
-	return name_baseline() + ChromeRhythm.descent(font, NAME_ROLE, &"hud") + 2.0 \
-		+ ChromeRhythm.ascent(font, ROW_ROLE, &"hud")
+static func compact_row_height() -> float:
+	return ChromeRhythm.pitch(COMPACT_LINE_H, UiTheme.medium(), COMPACT_ROW_ROLE,
+		COMPACT_TEXT_PAD, SURFACE)
 
 
-static func head_h() -> float:
-	var font: Font = UiTypography.font(HEADER_ROLE)
-	return rows_offset() + ChromeRhythm.box_h(font, HEADER_ROLE, &"hud") + 2.0
+static func header_height() -> float:
+	return ChromeRhythm.stack_pitch(HEAD_H, HEAD_INSET, UiTheme.bold(), HEAD_ROLE,
+		SUBJECT_ROLE, ChromeRhythm.CLEAR, SURFACE)
 
 
-static func line_h() -> float:
-	return ChromeRhythm.box_h(UiTypography.font(ROW_ROLE), ROW_ROLE, &"hud")
+static func compact_header_height() -> float:
+	return ChromeRhythm.stack_pitch(COMPACT_HEAD_H, COMPACT_HEAD_INSET, UiTheme.bold(),
+		HEAD_ROLE, COMPACT_SUBJECT_ROLE, COMPACT_AIR, SURFACE)
 
 
-static func desktop_height(rows: int) -> float:
-	return head_h() + float(rows) * line_h()
+static func footer_height() -> float:
+	return ChromeRhythm.pitch(FOOT_MIN, UiTheme.medium(), FOOTER_ROLE, TEXT_PAD, SURFACE)
 
 
-static func compact_header_baseline() -> float:
-	var font: Font = UiTypography.font(HEADER_ROLE)
-	return COMPACT_PAD_TOP + ChromeRhythm.ascent(font, HEADER_ROLE, &"hud")
+static func compact_footer_height() -> float:
+	return ChromeRhythm.pitch(COMPACT_FOOT_MIN, UiTheme.medium(), FOOTER_ROLE,
+		COMPACT_TEXT_PAD, SURFACE)
 
 
-static func compact_name_baseline() -> float:
-	var font: Font = UiTypography.font(HEADER_ROLE)
-	return compact_header_baseline() + ChromeRhythm.descent(font, HEADER_ROLE, &"hud") \
-		+ COMPACT_NAME_GAP + ChromeRhythm.ascent(font, NAME_ROLE, &"hud")
+static func compact_chrome_height() -> float:
+	return COMPACT_EDGE * 2.0 + compact_header_height() + compact_footer_height()
 
 
-static func compact_rows_offset() -> float:
-	var font: Font = UiTypography.font(ROW_ROLE)
-	return compact_name_baseline() + ChromeRhythm.descent(font, NAME_ROLE, &"hud") \
-		+ COMPACT_NAME_GAP + ChromeRhythm.ascent(font, ROW_ROLE, &"hud")
-
-
-static func compact_hint_space() -> float:
-	return ChromeRhythm.box_h(UiTypography.font(HINT_ROLE), HINT_ROLE, &"hud") + 2.0
-
-
-static func compact_empty_h() -> float:
-	return maxf(COMPACT_EMPTY_H, compact_rows_offset() + compact_hint_space())
+static func card_height(rows: int) -> float:
+	return EDGE * 2.0 + header_height() + float(maxi(rows, 0)) * row_height() \
+		+ footer_height()
 
 
 static func _slot_rows(slot: Rect2) -> int:
-	if slot.size.y < compact_empty_h():
+	if slot.size.y < compact_chrome_height():
 		return -1
-	var room: float = slot.size.y - compact_rows_offset() - compact_hint_space()
-	return maxi(0, int(floor(room / line_h())))
+	return maxi(0, int(floor((slot.size.y - compact_chrome_height())
+		/ compact_row_height())))
 
 
 static func compact_slot(vp: Vector2) -> Rect2:
@@ -110,8 +110,8 @@ static func _clear_pill(slot: Rect2, pill: Rect2) -> Rect2:
 
 static func compact_height(rows: int) -> float:
 	if rows <= 0:
-		return compact_empty_h()
-	return compact_rows_offset() + float(rows) * line_h() + compact_hint_space()
+		return maxf(COMPACT_EMPTY_H, compact_chrome_height())
+	return compact_chrome_height() + float(rows) * compact_row_height()
 
 
 static func origin(vp: Vector2) -> Vector2:
@@ -129,10 +129,46 @@ static func width_for(vp: Vector2) -> float:
 static func card_rect(rows: int, vp: Vector2) -> Rect2:
 	var at := origin(vp)
 	if HudLayout.is_compact(vp):
-		if compact_slot(vp).size.y < compact_empty_h():
+		if compact_slot(vp).size.y < compact_height(0):
 			return Rect2()
 		return Rect2(at.x, at.y, width_for(vp), compact_height(rows))
-	return Rect2(at.x, at.y, width_for(vp), desktop_height(rows))
+	return Rect2(at.x, at.y, width_for(vp), card_height(rows))
+
+
+static func baseline_layout(rows: int, vp: Vector2) -> Dictionary:
+	if HudLayout.is_compact(vp):
+		var head_h: float = compact_header_height()
+		var head: Array = ChromeRhythm.stack_baselines(head_h, COMPACT_HEAD_INSET,
+			UiTheme.bold(), HEAD_ROLE, COMPACT_SUBJECT_ROLE, COMPACT_AIR, SURFACE)
+		var row_h: float = compact_row_height()
+		var foot_h: float = compact_footer_height()
+		return {
+			"eyebrow": COMPACT_EDGE + float(head[0]),
+			"subject": COMPACT_EDGE + float(head[1]),
+			"rows": COMPACT_EDGE + head_h,
+			"row_h": row_h,
+			"row_baseline": ChromeRhythm.row_baseline(row_h, UiTheme.medium(),
+				COMPACT_ROW_ROLE, SURFACE),
+			"footer": compact_height(rows) - COMPACT_EDGE - foot_h \
+				+ ChromeRhythm.row_baseline(foot_h, UiTheme.medium(), FOOTER_ROLE,
+					SURFACE),
+		}
+	var head_d: float = header_height()
+	var lines: Array = ChromeRhythm.stack_baselines(head_d, HEAD_INSET, UiTheme.bold(),
+		HEAD_ROLE, SUBJECT_ROLE, ChromeRhythm.CLEAR, SURFACE)
+	var step: float = row_height()
+	var foot_d: float = footer_height()
+	return {
+		"eyebrow": EDGE + float(lines[0]),
+		"subject": EDGE + float(lines[1]),
+		"rows": EDGE + head_d,
+		"row_h": step,
+		"row_baseline": ChromeRhythm.row_baseline(step, UiTheme.medium(), ROW_ROLE,
+			SURFACE),
+		"footer": card_height(rows) - EDGE - foot_d \
+			+ ChromeRhythm.row_baseline(foot_d, UiTheme.medium(), FOOTER_ROLE,
+				SURFACE),
+	}
 
 
 static func wrap_text(text: String, font: Font, width: float,
@@ -167,8 +203,8 @@ static func fit(rows: Array, vp: Vector2) -> Array:
 		var cut: Array = rows.slice(0, most - 1)
 		cut.append("…")
 		return cut
-	var room: float = HudControlsPage.rect(vp).position.y - FOOT_GAP - TOP - head_h()
-	var most: int = maxi(1, int(room / line_h()))
+	var room: float = HudControlsPage.rect(vp).position.y - FOOT_GAP - TOP - card_height(0)
+	var most: int = maxi(1, int(room / row_height()))
 	if rows.size() <= most:
 		return rows
 	var cut: Array = rows.slice(0, maxi(0, most - 1))

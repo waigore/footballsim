@@ -263,3 +263,132 @@ func test_dev_examples_scales_rows_cards_and_legend_rows() -> void:
 		"the example cards did not grow at 2x density")
 	assert_gt(float(intros[2.0]), float(intros[1.0]),
 		"the intro line did not grow at 2x density")
+
+
+func test_hud_manager_card_derives_heights_on_the_hud_surface() -> void:
+	var desktop := {}
+	var compact := {}
+	for density in [1.0, 2.0]:
+		_sync(density)
+		var vp := Vector2(1600.0, 900.0)
+		var rows: Array = []
+		for i in range(4):
+			rows.append("change %d" % i)
+		var fitted: Array = HudManagersLayout.fit(rows, vp)
+		assert_eq(fitted.size(), 4, "the desktop manager card dropped a row at %s" % density)
+		var rect: Rect2 = HudManagersLayout.card_rect(fitted.size(), vp)
+		desktop[density] = rect.size.y
+		var row_h: float = HudManagersLayout.row_height()
+		assert_gte(row_h,
+			ChromeRhythm.box_h(UiTheme.medium(), HudManagersLayout.ROW_ROLE, &"hud")
+			+ 4.0 - 0.01, "a desktop row lost its line box at %s" % density)
+		assert_almost_eq(rect.size.y, HudManagersLayout.card_height(fitted.size()), 0.01,
+			"the desktop card drifted from its scaled rows at %s" % density)
+		var at: Dictionary = HudManagersLayout.baseline_layout(fitted.size(), vp)
+		var top: float = float(at["eyebrow"]) - ChromeRhythm.ascent(UiTheme.bold(),
+			HudManagersLayout.HEAD_ROLE, &"hud")
+		assert_gte(top, 2.0 - 0.01,
+			"the desktop eyebrow crowded the card border at %s" % density)
+		var sub_bottom: float = float(at["subject"]) + ChromeRhythm.descent(UiTheme.bold(),
+			HudManagersLayout.SUBJECT_ROLE, &"hud")
+		assert_lte(sub_bottom, float(at["rows"]) + 0.01,
+			"the desktop subject ran into the rows at %s" % density)
+		var first_row: float = float(at["rows"]) + float(at["row_baseline"])
+		assert_gte(first_row - ChromeRhythm.ascent(UiTheme.medium(),
+			HudManagersLayout.ROW_ROLE, &"hud"), float(at["rows"]) - 0.01,
+			"the first desktop row overlapped the header at %s" % density)
+		var last_row: float = first_row + 3.0 * float(at["row_h"])
+		var footer_top: float = float(at["footer"]) - ChromeRhythm.ascent(UiTheme.medium(),
+			HudManagersLayout.FOOTER_ROLE, &"hud")
+		assert_lte(last_row + ChromeRhythm.descent(UiTheme.medium(),
+			HudManagersLayout.ROW_ROLE, &"hud"), footer_top + 0.01,
+			"the last desktop row ran into the footer at %s" % density)
+		assert_lte(float(at["footer"]) + ChromeRhythm.descent(UiTheme.medium(),
+			HudManagersLayout.FOOTER_ROLE, &"hud"), rect.size.y - 2.0 + 0.01,
+			"the desktop footer crowded the card border at %s" % density)
+		var compact_vp := Vector2(1280.0, 600.0)
+		var cfit: Array = HudManagersLayout.fit(rows, compact_vp)
+		assert_gte(cfit.size(), 1, "the compact manager card lost every row at %s" % density)
+		var slot: Rect2 = HudManagersLayout.compact_slot(compact_vp)
+		var crect: Rect2 = HudManagersLayout.card_rect(cfit.size(), compact_vp)
+		compact[density] = crect.size.y
+		assert_lte(crect.end.y - slot.position.y, slot.size.y + 0.01,
+			"the compact card overflowed its slot at %s" % density)
+		assert_almost_eq(crect.size.y, HudManagersLayout.compact_height(cfit.size()), 0.01,
+			"the compact card drifted from its scaled rows at %s" % density)
+		var cat: Dictionary = HudManagersLayout.baseline_layout(cfit.size(), compact_vp)
+		var ctop: float = float(cat["eyebrow"]) - ChromeRhythm.ascent(UiTheme.bold(),
+			HudManagersLayout.HEAD_ROLE, &"hud")
+		assert_gte(ctop, 2.0 - 0.01,
+			"the compact eyebrow crowded the card border at %s" % density)
+		var cfoot: float = float(cat["footer"]) + ChromeRhythm.descent(UiTheme.medium(),
+			HudManagersLayout.FOOTER_ROLE, &"hud")
+		assert_lte(cfoot, crect.size.y - 2.0 + 0.01,
+			"the compact footer crowded the card border at %s" % density)
+		assert_eq(HudManagersLayout.row_px(compact_vp),
+			UiTypography.hud_size(HudManagersLayout.COMPACT_ROW_ROLE),
+			"the compact wrap size left the HUD layer at %s" % density)
+	assert_gt(float(desktop[2.0]), float(desktop[1.0]),
+		"the desktop manager card did not grow at 2x density")
+	assert_gt(float(compact[2.0]), float(compact[1.0]),
+		"the compact manager card did not grow at 2x density")
+
+
+func test_wiki_stat_card_heights_derive_from_scaled_typography() -> void:
+	var heights := {}
+	for density in [1.0, 2.0]:
+		_sync(density)
+		var block := {
+			"label": "CAPACITY",
+			"value": "74,310",
+			"meaning": "How many spectators the club's stadium can hold right now.",
+			"compare": "RANK #4 OF 20 · HIGHER THAN 82% OF CLUBS",
+			"distribution": "MEDIAN 38,000 · AVERAGE 41,500",
+			"chips": [{"text": "WORLD", "scope": "world", "active": true,
+				"id": "statscope:club.capacity:world"}],
+		}
+		var width := 320.0
+		var rows: Array = []
+		WikiStatBlock.append_card(rows, block, width, false, true, 0.0)
+		var card: Dictionary = rows[0]
+		var rect: Rect2 = card["rect"]
+		heights[density] = rect.size.y
+		var head_h: float = float(card["header_h"])
+		assert_gte(head_h,
+			ChromeRhythm.box_h(UiTheme.bold(), WikiStatBlock.VALUE_ROLE) + 4.0 - 0.01,
+			"the stat header lost its inner padding at %s" % density)
+		var text_w: float = maxf(width - WikiStatBlock.PAD_X * 2.0, 20.0)
+		var meaning_lines := WikiWrap.lines(UiTheme.medium(), str(block["meaning"]),
+			WikiStatBlock.MEANING_ROLE, text_w)
+		assert_almost_eq(float(card["meaning_h"]),
+			float(meaning_lines) * WikiStatBlock.meaning_line_height(), 0.01,
+			"the meaning lines lost their scaled pitch at %s" % density)
+		var line_h: float = WikiStatBlock.text_line_height()
+		assert_almost_eq(float(card["compare_h"]),
+			float(WikiWrap.lines(UiTheme.bold(), str(block["compare"]),
+				WikiStatBlock.LINE_ROLE, text_w)) * line_h, 0.01,
+			"the compare lines lost their scaled pitch at %s" % density)
+		assert_almost_eq(float(card["dist_h"]),
+			float(WikiWrap.lines(UiTheme.bold(), str(block["distribution"]),
+				WikiStatBlock.LINE_ROLE, text_w)) * line_h, 0.01,
+			"the distribution lines lost their scaled pitch at %s" % density)
+		var inner := WikiStatBlock.PAD_Y * 2.0 + head_h + WikiStatBlock.GAP * 3.0 \
+			+ float(card["meaning_h"]) + float(card["compare_h"]) + float(card["dist_h"])
+		assert_almost_eq(rect.size.y, inner, 0.01,
+			"the stat card drifted from its scaled rows at %s" % density)
+		var view := WikiRow.new()
+		add_child(view)
+		view.size = rect.size
+		view.show_row(card, false)
+		for raw_name in ["Label", "Value", "Meaning", "Compare", "Distribution"]:
+			var lbl := view.get_node_or_null(str(raw_name)) as Label
+			assert_not_null(lbl, "the stat card lost its %s label at %s" % [raw_name, density])
+			assert_gte(lbl.position.y, -0.01,
+				"%s left the stat card top at %s" % [raw_name, density])
+			assert_lte(lbl.position.y + lbl.size.y, rect.size.y + 0.01,
+				"%s left the stat card bottom at %s" % [raw_name, density])
+			assert_gte(lbl.size.y, _label_need(lbl) - 0.01,
+				"%s clipped its copy at %s" % [raw_name, density])
+		view.free()
+	assert_gt(float(heights[2.0]), float(heights[1.0]),
+		"the stat card did not grow at 2x density")
