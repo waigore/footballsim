@@ -84,6 +84,14 @@ static func _player_detail_problems(player: Dictionary) -> Array:
 		problems.append("date of birth is not synced to age on the reference date")
 	if not MarketNationalities.known(str(player.get("nationality", ""))):
 		problems.append("nationality is not known")
+	var player_name := str(player.get("name", ""))
+	if player_name == "" or player_name != PlayerNameRules.tidy(player_name) \
+			or player_name.length() > PlayerNameRules.NAME_CAP:
+		problems.append("name is empty, untidy or too long")
+	var player_full := str(player.get("full_name", ""))
+	if player_full == "" or player_full != PlayerNameRules.tidy(player_full) \
+			or player_full.length() > PlayerNameRules.FULL_CAP:
+		problems.append("full name is empty, untidy or too long")
 	if not CustomClubSchema.whole(player.get("height")) \
 			or not FCRatings.height_ok(int(player["height"])):
 		problems.append("height is outside 160 to 210")
@@ -175,6 +183,9 @@ static func _lock_problems(before: Dictionary, after: Dictionary, locks: Diction
 		if CustomClubPlayerGen.locked(locks, field) \
 				and str(before.get(field, "")) != str(after.get(field, "")):
 			problems.append("locked %s changed" % field)
+	if CustomClubPlayerGen.locked(locks, "name") \
+			and _resolved_full(before) != str(after.get("full_name", "")):
+		problems.append("locked name changed the full name")
 	for field in ["number", "age", "height"]:
 		if CustomClubPlayerGen.locked(locks, field) \
 				and int(before.get(field, -1)) != int(after.get(field, -2)):
@@ -197,7 +208,7 @@ static func _lock_problems(before: Dictionary, after: Dictionary, locks: Diction
 
 static func _sub_only_problems(before: Dictionary, after: Dictionary) -> Array:
 	var problems: Array = []
-	for field in ["id", "name", "role", "nationality", "date_of_birth", "pos"]:
+	for field in ["id", "name", "full_name", "role", "nationality", "date_of_birth", "pos"]:
 		if str(before.get(field, "")) != str(after.get(field, "")):
 			problems.append("sub-stats-only mode changed %s" % field)
 	for field in ["number", "age", "height"]:
@@ -262,50 +273,42 @@ static func _coupling_problems(kind: String, club: Dictionary, before: Dictionar
 	if name_unlocked:
 		var taken := {}
 		for raw in others:
-			taken[str((raw as Dictionary).get("name", ""))] = true
-		var avoid := "" if kind == "generate" else str(before.get("name", ""))
+			var row: Dictionary = raw
+			taken[JobPeople.normalise_name(str(row.get("name", "")))] = true
+			taken[JobPeople.normalise_name(_resolved_full(row))] = true
+		var avoid := {}
+		if kind != "generate":
+			avoid["name"] = str(before.get("name", ""))
+			avoid["full_name"] = _resolved_full(before)
 		problems.append_array(_name_problems(str(after.get("name", "")),
-			str(after.get("nationality", "")), taken, avoid))
+			str(after.get("full_name", "")), str(after.get("nationality", "")), taken, avoid))
 	if kind != "generate" and str(after.get("id", "")) != str(before.get("id", "")):
 		problems.append("the player id changed")
 	return problems
 
 
-static func _name_problems(name: String, nationality: String, taken: Dictionary,
-		avoid: String) -> Array:
-	var pool := CustomClubSquad.name_pool(nationality)
-	var firsts: Array = pool.get("first", ["Alex"])
-	var lasts: Array = pool.get("last", ["Novak"])
-	var initials := {}
-	for first in firsts:
-		initials[str(first).substr(0, 1)] = true
-	var lasts_set := {}
-	for last in lasts:
-		lasts_set[str(last)] = true
-	if not _pool_name_ok(name, initials, lasts_set):
-		return ["name is not from the effective nation's pool"]
-	var total := initials.size() * lasts_set.size()
-	var used := {}
-	for other in taken:
-		var text := str(other)
-		if _pool_name_ok(text, initials, lasts_set):
-			used[text] = true
-	if used.size() < total and taken.has(name):
-		return ["name duplicates another squad player while a free pool name exists"]
-	if avoid != "" and name == avoid and used.size() < total:
-		var free := total - used.size()
-		if _pool_name_ok(avoid, initials, lasts_set) and not taken.has(avoid):
-			free -= 1
-		if free > 0:
-			return ["name kept the current name while a free different name exists"]
-	return []
+static func _resolved_full(player: Dictionary) -> String:
+	var full := str(player.get("full_name", ""))
+	return full if full != "" else str(player.get("name", ""))
 
 
-static func _pool_name_ok(text: String, initials: Dictionary, lasts_set: Dictionary) -> bool:
-	var dot := text.find(". ")
-	if dot != 1:
-		return false
-	return initials.has(text.substr(0, 1)) and lasts_set.has(text.substr(dot + 2))
+static func _name_problems(name: String, full_name: String, nationality: String,
+		taken: Dictionary, avoid: Dictionary) -> Array:
+	if not PlayerNameGen.pair_valid_for_pool(name, full_name, nationality):
+		return ["name or full name is not from the effective nation's pool"]
+	var problems: Array = []
+	var free_space := PlayerNameGen.space_size(nationality)
+	var key_name := JobPeople.normalise_name(name)
+	var key_full := JobPeople.normalise_name(full_name)
+	if (taken.has(key_name) or taken.has(key_full)) and taken.size() < free_space:
+		problems.append("name duplicates another squad player while a free pool name exists")
+	var avoid_name := str(avoid.get("name", ""))
+	var avoid_full := str(avoid.get("full_name", ""))
+	if avoid_name != "" and key_name == JobPeople.normalise_name(avoid_name) \
+			and key_full == JobPeople.normalise_name(avoid_full) \
+			and taken.size() < free_space:
+		problems.append("name kept the current name while a free different name exists")
+	return problems
 
 
 static func _calibration_problems(kind: String, club: Dictionary, before: Dictionary,

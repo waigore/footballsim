@@ -9,7 +9,6 @@
     "scripts/sim/development/development_families.gd",
     "scripts/sim/market/fast_market_plan.gd",
     "scripts/sim/market/market_ffp.gd",
-    "scripts/sim/market/market_seed.gd",
     "scripts/sim/match/match_ai_choices.gd",
     "scripts/sim/match/match_ai_passes.gd",
     "scripts/sim/match/match_ai_shots.gd",

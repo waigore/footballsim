@@ -33,8 +33,9 @@ func _build() -> void:
 
 
 static func item(x: float, y: float, width: float, raw: String,
-		current_fee: int = 0) -> Dictionary:
-	var made := {"id": "", "kind": "rationale", "raw": raw, "current_fee": current_fee}
+		current_fee: int = 0, club_name: String = "") -> Dictionary:
+	var made := {"id": "", "kind": "rationale", "raw": raw, "current_fee": current_fee,
+		"club_name": club_name}
 	var height := height_for(made, width)
 	if height <= 0.0:
 		return {}
@@ -43,7 +44,8 @@ static func item(x: float, y: float, width: float, raw: String,
 
 
 static func height_for(item: Dictionary, width: float) -> float:
-	var sections := MarketRationaleCopy.sections(item.get("raw", ""), int(item.get("current_fee", 0)))
+	var sections := MarketRationaleCopy.sections(item.get("raw", ""),
+		int(item.get("current_fee", 0)), str(item.get("club_name", "")))
 	if sections.is_empty():
 		return 0.0
 	var inner := maxf(width - PAD_X * 2.0, 1.0)
@@ -90,7 +92,7 @@ func apply(rect: Rect2, item: Dictionary) -> void:
 	size = rect.size
 	visible = true
 	var sections := MarketRationaleCopy.sections(item.get("raw", ""),
-		int(item.get("current_fee", 0)))
+		int(item.get("current_fee", 0)), str(item.get("club_name", "")))
 	if sections.is_empty():
 		visible = false
 		return
