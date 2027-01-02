@@ -133,10 +133,6 @@ func settle() -> void:
 	_sync()
 
 
-func refresh() -> void:
-	settle()
-
-
 func layout(vp: Vector2) -> Dictionary:
 	if screen != null:
 		buttons = screen.layout(vp)["buttons"]
@@ -215,7 +211,7 @@ static func shapes_line(preferred: String, today: String, position: int = 0, for
 
 
 static func strip_fit(preferred: String, today: String, position: int, form: String,
-		font: Font, px: Variant, width: float) -> String:
+		font: Font, px: int, width: float) -> String:
 	var steps: Array = [
 		shapes_line(preferred, today, position, form, true),
 		shapes_line(preferred, today, position, form, false),
@@ -228,5 +224,5 @@ static func strip_fit(preferred: String, today: String, position: int, form: Str
 	return LeagueColumns.fit_name(str(steps[steps.size() - 1]), font, px, width)
 
 
-static func _fits(text: String, font: Font, px: Variant, width: float) -> bool:
-	return ChromeRhythm.width(font, text, px) <= width
+static func _fits(text: String, font: Font, px: int, width: float) -> bool:
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= width

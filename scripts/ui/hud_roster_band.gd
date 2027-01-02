@@ -2,25 +2,6 @@ class_name HudRosterBand
 extends RefCounted
 
 
-const STAT_HEAD_ROLE := &"label"
-const STAT_TEAM_ROLE := &"meta"
-const STAT_LABEL_ROLE := &"caption"
-const STAT_VALUE_ROLE := &"lead"
-const MOMENTUM_ROLE := &"caption"
-const STATUS_ROLE := &"label"
-const STATUS_HINT_ROLE := &"caption"
-const TOOLTIP_NAME_ROLE := &"subhead"
-const TOOLTIP_META_ROLE := &"caption"
-const TOOLTIP_OVR_ROLE := &"title"
-const TOOLTIP_LABEL_ROLE := &"caption"
-const TOOLTIP_VALUE_ROLE := &"caption"
-const TOOLTIP_HINT_ROLE := &"caption"
-const TOOLTIP_W := 258.0
-const TOOLTIP_PAD := 14.0
-const TOOLTIP_META_GAP := 2.0
-const TOOLTIP_SECTION_GAP := 8.0
-const TOOLTIP_COL_W := 39.0
-
 var ui_scale := 1.0
 var touch := false
 var mouse := Vector2.ZERO
@@ -43,8 +24,6 @@ func world_labels(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMat
 
 
 	var draw_num: bool = not p.compact() or r >= 6.0
-	var was_quiet: bool = p.ink.quiet
-	p.ink.quiet = true
 	for pl in engine.players:
 		if pl.sent_off:
 			continue
@@ -74,48 +53,29 @@ func world_labels(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMat
 			var name_box := Rect2(sp.x - sw * 0.5, ny - fs * 0.78, sw, fs * 1.05)
 			if not label_blocked(name_box, block):
 				p.text(c, Vector2(sp.x - sw * 0.5, ny), pl.surname_text(), fs, Color(0.97, 0.99, 0.99, 0.92), f_bold, 4, Color(0.00, 0.02, 0.02, 0.85))
-	p.ink.quiet = was_quiet
 
 func stats(p: HudPaint, c: CanvasItem, engine, f_bold: Font, f_med: Font, scroll: int = 0) -> void:
 	var box := HudStatsPage.rect(p.vp)
 	var w := box.size.x
 	var x := box.position.x
 	var y := box.position.y
-	var rows := stat_rows(engine)
-	var label_w: float = ChromeRhythm.width(f_bold, "MATCH STATS", STAT_HEAD_ROLE, &"hud")
-	for row in rows:
-		label_w = maxf(label_w, ChromeRhythm.width(f_med, str(row[0]), STAT_LABEL_ROLE, &"hud"))
-	var val_w: float = maxf(
-		ChromeRhythm.width(f_bold, str(engine.teams[0]["data"]["abbr"]), STAT_TEAM_ROLE, &"hud"),
-		ChromeRhythm.width(f_bold, str(engine.teams[1]["data"]["abbr"]), STAT_TEAM_ROLE, &"hud"))
-	for row in rows:
-		val_w = maxf(val_w, ChromeRhythm.width(f_bold, str(row[1]), STAT_VALUE_ROLE, &"hud"))
-		val_w = maxf(val_w, ChromeRhythm.width(f_bold, str(row[2]), STAT_VALUE_ROLE, &"hud"))
-	var col_gap := 10.0
-	var col_home: float = maxf(x + w * 0.40, x + 14.0 + label_w + col_gap + val_w * 0.5)
-	var col_away: float = maxf(x + w * 0.72, col_home + val_w + col_gap)
-	col_away = minf(col_away, x + w - 14.0 - val_w * 0.5)
-	if col_away - col_home < val_w + 2.0:
-		col_home = maxf(x + 14.0 + label_w + col_gap + val_w * 0.5,
-			col_away - val_w - 2.0)
+	var col_home := x + w * 0.40
+	var col_away := x + w * 0.72
 	p.panel(c, UiChrome.C_PANEL, box, 10, Color(1, 1, 1, 0.07))
-	var head_y: float = y + HudStatsPage.header_baseline(0.0)
-	p.text(c, Vector2(x + 14, head_y), "MATCH STATS", STAT_HEAD_ROLE, UiChrome.C_DIM, f_bold)
+	p.text(c, Vector2(x + 14, y + 21), "MATCH STATS", 11, UiChrome.C_DIM, f_bold)
 
-	p.text_c(c, col_home, head_y, engine.teams[0]["data"]["abbr"], STAT_TEAM_ROLE,
-		engine.teams[0]["data"]["color"].lightened(0.35), f_bold)
-	p.text_c(c, col_away, head_y, engine.teams[1]["data"]["abbr"], STAT_TEAM_ROLE,
-		engine.teams[1]["data"]["color"].lightened(0.35), f_bold)
-	var rule_y: float = y + HudStatsPage.rule_y(0.0)
-	c.draw_line(Vector2(x + 14, rule_y), Vector2(x + w - 14, rule_y), Color(1, 1, 1, 0.07), 1)
+	p.text_c(c, col_home, y + 21, engine.teams[0]["data"]["abbr"], 12, engine.teams[0]["data"]["color"].lightened(0.35), f_bold)
+	p.text_c(c, col_away, y + 21, engine.teams[1]["data"]["abbr"], 12, engine.teams[1]["data"]["color"].lightened(0.35), f_bold)
+	c.draw_line(Vector2(x + 14, y + 28), Vector2(x + w - 14, y + 28), Color(1, 1, 1, 0.07), 1)
+	var rows := stat_rows(engine)
 	var window := HudStatsPage.window(p.vp, scroll)
 	var shown: Array = rows.slice(window.x, window.y)
 	var step := HudStatsPage.step(p.vp)
-	var yy := y + HudStatsPage.rows_offset()
+	var yy := y + 45.0
 	for row in shown:
-		p.text(c, Vector2(x + 14, yy), str(row[0]), STAT_LABEL_ROLE, UiChrome.C_DIM, f_med)
-		p.text_c(c, col_home, yy, str(row[1]), STAT_VALUE_ROLE, UiChrome.C_TEXT, f_bold)
-		p.text_c(c, col_away, yy, str(row[2]), STAT_VALUE_ROLE, UiChrome.C_TEXT, f_bold)
+		p.text(c, Vector2(x + 14, yy), str(row[0]), 10, UiChrome.C_DIM, f_med)
+		p.text_c(c, col_home, yy, str(row[1]), 15, UiChrome.C_TEXT, f_bold)
+		p.text_c(c, col_away, yy, str(row[2]), 15, UiChrome.C_TEXT, f_bold)
 		c.draw_line(Vector2(x + 14, yy + 5), Vector2(x + w - 14, yy + 5), Color(1, 1, 1, 0.05), 1)
 		yy += step
 	if HudStatsPage.scroll_max(p.vp) > 0:
@@ -171,8 +131,8 @@ func momentum(p: HudPaint, c: CanvasItem, engine, f_bold: Font, f_med: Font) -> 
 	var track := HudStatsPage.momentum_rect(p.vp)
 	var rule_y := HudStatsPage.momentum_rule_y(p.vp)
 	c.draw_line(Vector2(box.position.x + 14, rule_y), Vector2(box.end.x - 14, rule_y), Color(1, 1, 1, 0.07), 1)
-	var label_y: float = HudStatsPage.momentum_label_y(p.vp)
-	p.text(c, Vector2(box.position.x + 14, label_y), "MOMENTUM", MOMENTUM_ROLE, UiChrome.C_DIM, f_bold)
+	var label_y: float = rule_y + HudStatsPage.MOMENTUM_LABEL_Y
+	p.text(c, Vector2(box.position.x + 14, label_y), "MOMENTUM", 9, UiChrome.C_DIM, f_bold)
 	var lvl: Vector2 = engine.momentum_level()
 	var mid: float = track.position.x + track.size.x * 0.5
 	var half: float = track.size.x * 0.5 - 1.0
@@ -197,32 +157,20 @@ func momentum(p: HudPaint, c: CanvasItem, engine, f_bold: Font, f_med: Font) -> 
 
 		col = engine.teams[lead]["data"]["color"].lightened(0.35)
 		font = f_bold
-	p.text_r(c, box.end.x - 14, label_y, label, MOMENTUM_ROLE, col, font)
+	p.text_r(c, box.end.x - 14, label_y, label, 9, col, font)
 
 
 static func status_baselines(vp: Vector2) -> Array:
-	var bottom: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
-	var font: Font = UiTypography.font(STATUS_ROLE)
-	var hint_font: Font = UiTypography.font(STATUS_HINT_ROLE)
-	var status_asc: float = ChromeRhythm.ascent(font, STATUS_ROLE, &"hud")
-	var hint_asc: float = ChromeRhythm.ascent(hint_font, STATUS_HINT_ROLE, &"hud")
-	var status_desc: float = ChromeRhythm.descent(font, STATUS_ROLE, &"hud")
+	var y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - 72.0
 	if HudLayout.is_compact(vp):
-		return [bottom - 96.0]
-	var second: float = bottom - 40.0
-	var first: float = second - status_desc - 2.0 - hint_asc
-	return [first, second]
-
-
-static func _status_size(role: StringName) -> int:
-	return UiTypography.hud_size(role)
+		return [y - 24.0]
+	return [y + 16.0, y + 32.0]
 
 
 static func _status_rect(vp: Vector2, font: Font, text: String, baseline: float) -> Rect2:
-	var px: int = _status_size(STATUS_ROLE)
-	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	return Rect2(vp.x - 24.0 - w, baseline - font.get_ascent(px), w,
-		font.get_ascent(px) + font.get_descent(px))
+	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	return Rect2(vp.x - 24.0 - w, baseline - font.get_ascent(11), w,
+		font.get_ascent(11) + font.get_descent(11))
 
 
 static func compact_status_baseline(vp: Vector2, font: Font, text: String) -> float:
@@ -230,11 +178,10 @@ static func compact_status_baseline(vp: Vector2, font: Font, text: String) -> fl
 	var pill: Rect2 = HudLayout.camera_pill_rect(vp, true)
 	if not _status_rect(vp, font, text, base).intersects(pill):
 		return base
-	var px: int = _status_size(STATUS_ROLE)
-	var height: float = font.get_ascent(px) + font.get_descent(px)
+	var height: float = font.get_ascent(11) + font.get_descent(11)
 	var bar_top: float = HudControlsPage.rect(vp, true).position.y
 	var gap: float = minf(4.0, maxf(bar_top - pill.end.y - height, 0.0) * 0.5)
-	return pill.end.y + gap + font.get_ascent(px)
+	return pill.end.y + gap + font.get_ascent(11)
 
 
 static func compact_status_rect(vp: Vector2, font: Font, text: String) -> Rect2:
@@ -255,20 +202,13 @@ func status(p: HudPaint, c: CanvasItem, model: HudMatchContext, speed_label: Str
 		col = Color(0.55, 0.82, 0.86)
 	elif model.mode != "full":
 		col = Color(0.62, 0.88, 0.66)
-	if p.compact() or touch:
-		var base: float
-		if p.compact():
-			base = compact_status_baseline(p.vp, f_bold, label)
-		else:
-			var bar: Rect2 = HudControlsPage.rect(p.vp, true)
-			base = bar.position.y - 8.0 \
-				- ChromeRhythm.descent(f_bold, STATUS_ROLE, &"hud")
-		p.text_r(c, p.vp.x - 24.0, base, label, STATUS_ROLE, col, f_bold)
+	if p.compact():
+		p.text_r(c, p.vp.x - 24.0, compact_status_baseline(p.vp, f_bold, label), label, 11,
+			col, f_bold)
 		return
-	p.text_r(c, p.vp.x - 24.0, float(baselines[0]), label, STATUS_ROLE, col, f_bold)
+	p.text_r(c, p.vp.x - 24.0, float(baselines[0]), label, 11, col, f_bold)
 	p.text_r(c, p.vp.x - 24.0, float(baselines[1]),
-		"HOVER A PLAYER  ·  CLICK TO TRACK THEIR MATCH", STATUS_HINT_ROLE, UiChrome.C_DIM,
-		f_med)
+		"HOVER A PLAYER  ·  CLICK TO TRACK THEIR MATCH", 9, UiChrome.C_DIM, f_med)
 
 
 static func is_over(phase: String) -> bool:
@@ -294,42 +234,14 @@ static func skip_label(engine: MatchEngine) -> String:
 	return "SKIPPING  ·  TO %s" % target
 
 
-static func tooltip_metrics() -> Dictionary:
-	var name_font: Font = UiTypography.font(TOOLTIP_NAME_ROLE)
-	var meta_font: Font = UiTypography.font(TOOLTIP_META_ROLE)
-	var name_y: float = TOOLTIP_PAD * 0.5 + 2.0 \
-		+ ChromeRhythm.ascent(name_font, TOOLTIP_NAME_ROLE, &"hud")
-	var meta_y: float = name_y + ChromeRhythm.descent(name_font, TOOLTIP_NAME_ROLE, &"hud") \
-		+ TOOLTIP_META_GAP + ChromeRhythm.ascent(meta_font, TOOLTIP_META_ROLE, &"hud")
-	var meta_bottom: float = meta_y + ChromeRhythm.descent(meta_font, TOOLTIP_META_ROLE, &"hud")
-	var label_y: float = meta_bottom + TOOLTIP_SECTION_GAP \
-		+ ChromeRhythm.ascent(meta_font, TOOLTIP_LABEL_ROLE, &"hud")
-	var bar_y: float = label_y + ChromeRhythm.descent(meta_font, TOOLTIP_LABEL_ROLE, &"hud") + 2.0
-	var value_y: float = bar_y + 4.0 + 2.0 \
-		+ ChromeRhythm.ascent(meta_font, TOOLTIP_VALUE_ROLE, &"hud")
-	var value_bottom: float = value_y + ChromeRhythm.descent(meta_font, TOOLTIP_VALUE_ROLE, &"hud")
-	var stats_y: float = value_bottom + TOOLTIP_SECTION_GAP \
-		+ ChromeRhythm.ascent(meta_font, TOOLTIP_LABEL_ROLE, &"hud")
-	var stats_bottom: float = stats_y + ChromeRhythm.descent(meta_font, TOOLTIP_META_ROLE, &"hud")
-	var hint_y: float = stats_bottom + TOOLTIP_SECTION_GAP \
-		+ ChromeRhythm.ascent(meta_font, TOOLTIP_HINT_ROLE, &"hud")
-	var hint_bottom: float = hint_y + ChromeRhythm.descent(meta_font, TOOLTIP_HINT_ROLE, &"hud")
-	return {
-		"name_y": name_y, "meta_y": meta_y, "label_y": label_y, "bar_y": bar_y,
-		"value_y": value_y, "stats_y": stats_y, "hint_y": hint_y,
-		"height": hint_bottom + TOOLTIP_SECTION_GAP,
-	}
-
-
 func tooltip(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMatchContext, f_bold: Font, f_med: Font) -> void:
 	if model.hover_id < 0 or model.focus_id == model.hover_id:
 		return
 	var pl = engine.by_id.get(model.hover_id, null)
 	if pl == null:
 		return
-	var m: Dictionary = tooltip_metrics()
-	var w := TOOLTIP_W
-	var h: float = float(m["height"])
+	var w := 258.0
+	var h := 128.0
 	var floor_y: float = ChromeRhythm.usable_bottom(p.vp, DisplayCaps.safe_bottom(p.vp))
 	var x: float = mouse.x + 18.0
 	var y: float = mouse.y + 16.0
@@ -341,34 +253,23 @@ func tooltip(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMatchCon
 	p.panel(c, Color(0.03, 0.05, 0.06, 0.97), Rect2(x, y, w, h), 10, Color(1, 1, 1, 0.14))
 	var team: Dictionary = engine.teams[pl.team]["data"]
 	c.draw_rect(Rect2(x + 1, y + 1, w - 2, 3), team["color"])
-	p.text(c, Vector2(x + 14, y + float(m["name_y"])), pl.name, TOOLTIP_NAME_ROLE,
-		UiChrome.C_TEXT, f_bold)
-	p.text(c, Vector2(x + 14, y + float(m["meta_y"])),
-		"%s  ·  %s  ·  #%d" % [team["name"].to_upper(), pl.pos_label, pl.number],
-		TOOLTIP_META_ROLE, UiChrome.C_DIM, f_med)
-	p.text_r(c, x + w - 14, y + float(m["name_y"]), str(pl.attr["ovr"]), TOOLTIP_OVR_ROLE,
-		UiChrome.C_GOLD, f_bold)
+	p.text(c, Vector2(x + 14, y + 26), pl.name, 17, UiChrome.C_TEXT, f_bold)
+	p.text(c, Vector2(x + 14, y + 42), "%s  ·  %s  ·  #%d" % [team["name"].to_upper(), pl.pos_label, pl.number], 9, UiChrome.C_DIM, f_med)
+	p.text_r(c, x + w - 14, y + 28, str(pl.attr["ovr"]), 22, UiChrome.C_GOLD, f_bold)
 	var attrs := [["PAC", "pac"], ["SHO", "sho"], ["PAS", "pas"], ["DRI", "dri"], ["DEF", "def"], ["PHY", "phy"]]
 	if pl.is_gk:
 		attrs = [["DIV", "div"], ["HAN", "han"], ["REF", "ref"]]
 	var ax := x + 14.0
-	var ay: float = y + float(m["label_y"])
-	var bar_y: float = y + float(m["bar_y"])
-	var value_y: float = y + float(m["value_y"])
+	var ay := y + 62.0
 	for a in attrs:
 		var val: float = float(pl.gk[a[1]]) if pl.is_gk else float(pl.attr[a[1]])
-		p.text(c, Vector2(ax, ay), a[0], TOOLTIP_LABEL_ROLE, UiChrome.C_DIM, f_bold)
-		c.draw_rect(Rect2(ax, bar_y, 30, 4), Color(1, 1, 1, 0.08))
-		c.draw_rect(Rect2(ax, bar_y, 30 * val / 100.0, 4), team["color"].lightened(0.15))
-		p.text(c, Vector2(ax, value_y), str(int(val)), TOOLTIP_VALUE_ROLE, UiChrome.C_TEXT, f_bold)
-		ax += TOOLTIP_COL_W
-	var stats_y: float = y + float(m["stats_y"])
-	p.text(c, Vector2(x + 14, stats_y), "PASSES", TOOLTIP_LABEL_ROLE, UiChrome.C_DIM, f_bold)
-	p.text(c, Vector2(x + 62, stats_y), "%d/%d" % [pl.stats["passes_ok"], pl.stats["passes"]],
-		TOOLTIP_VALUE_ROLE, UiChrome.C_TEXT, f_med)
-	p.text(c, Vector2(x + 120, stats_y), "SHOTS", TOOLTIP_LABEL_ROLE, UiChrome.C_DIM, f_bold)
-	p.text(c, Vector2(x + 162, stats_y), str(pl.stats["shots"]), TOOLTIP_VALUE_ROLE,
-		UiChrome.C_TEXT, f_med)
-	p.text(c, Vector2(x + 14, y + float(m["hint_y"])),
-		"TAP TO TRACK THIS PLAYER" if touch else "CLICK TO TRACK THIS PLAYER",
-		TOOLTIP_HINT_ROLE, UiChrome.C_GOLD, f_med)
+		p.text(c, Vector2(ax, ay), a[0], 8, UiChrome.C_DIM, f_bold)
+		c.draw_rect(Rect2(ax, ay + 5, 30, 4), Color(1, 1, 1, 0.08))
+		c.draw_rect(Rect2(ax, ay + 5, 30 * val / 100.0, 4), team["color"].lightened(0.15))
+		p.text(c, Vector2(ax, ay + 20), str(int(val)), 9, UiChrome.C_TEXT, f_bold)
+		ax += 39.0
+	p.text(c, Vector2(x + 14, y + 100), "PASSES", 8, UiChrome.C_DIM, f_bold)
+	p.text(c, Vector2(x + 62, y + 100), "%d/%d" % [pl.stats["passes_ok"], pl.stats["passes"]], 10, UiChrome.C_TEXT, f_med)
+	p.text(c, Vector2(x + 120, y + 100), "SHOTS", 8, UiChrome.C_DIM, f_bold)
+	p.text(c, Vector2(x + 162, y + 100), str(pl.stats["shots"]), 10, UiChrome.C_TEXT, f_med)
+	p.text(c, Vector2(x + 14, y + 118), "TAP TO TRACK THIS PLAYER" if touch else "CLICK TO TRACK THIS PLAYER", 8, UiChrome.C_GOLD, f_med)

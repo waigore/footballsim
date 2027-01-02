@@ -2,12 +2,6 @@ class_name HudCommentary
 extends RefCounted
 
 
-const HEADING_ROLE := &"lead"
-const LINE_ROLE := &"body"
-const READY_ROLE := &"body"
-const META_ROLE := &"caption"
-const LINE_AIR := 2.0
-
 var text := ""
 var label := ""
 var minute := 0
@@ -84,18 +78,16 @@ func _freshness(kind: String) -> float:
 			h = 2.6
 	return h
 
-
-static func fit_text(s: String, font: Font, max_width: float,
-		role: Variant = &"body") -> String:
+static func fit_text(s: String, font: Font, max_width: float, px: int = 13) -> String:
 	if s == "" or font == null or max_width <= 0.0:
 		return s
-	if ChromeRhythm.width(font, s, role, &"hud") <= max_width:
+	if font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= max_width:
 		return s
 	var n := s.length()
 	while n > 1:
 		var cut := s.substr(0, n).strip_edges()
 		var probe := cut + "…"
-		if ChromeRhythm.width(font, probe, role, &"hud") <= max_width:
+		if font.get_string_size(probe, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= max_width:
 			var space := cut.rfind(" ")
 			if space > 0 and space >= cut.length() - 18:
 				probe = cut.substr(0, space).strip_edges() + "…"
@@ -115,48 +107,15 @@ func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, game) -> void:
 	if text == "":
 		var home: Dictionary = game.engine.teams[0]["data"]
 		var away: Dictionary = game.engine.teams[1]["data"]
-		var first: Dictionary = _ready_baselines(y, h, f_bold, f_med)
-		_text(c, Vector2(x + 16, float(first["top"])),
-			"%s IS READY" % game.engine.venue().to_upper(), READY_ROLE, text_col, f_bold)
-		_text(c, Vector2(x + 16, float(first["bottom"])),
-			"%s v %s" % [home["name"], away["name"]], META_ROLE, dim, f_med)
+		_text(c, Vector2(x + 16, y + 21), "%s IS READY" % game.engine.venue().to_upper(), 13, text_col, f_bold)
+		_text(c, Vector2(x + 16, minf(y + 37, y + h - 3)), "%s v %s" % [home["name"], away["name"]], 10, dim, f_med)
 		return
 	var tag: String = label
 	if game.in_highlight:
 		tag = "◀ " + tag
 	var col := gold if label == "GOAL" else text_col
-	var lines: Dictionary = _event_baselines(y, h, f_med)
-	_text(c, Vector2(x + 16, float(lines["heading"])), "%d'  %s" % [minute, tag], HEADING_ROLE,
-		gold, f_bold)
-	_text(c, Vector2(x + 16, float(lines["body"])),
-		fit_text(text, f_med, w - 32.0, LINE_ROLE), LINE_ROLE, col, f_med)
+	_text(c, Vector2(x + 16, y + 18), "%d'  %s" % [minute, tag], 10, gold, f_bold)
+	_text(c, Vector2(x + 16, minf(y + 36, y + h - 3)), fit_text(text, f_med, w - 32.0, 13), 13, col, f_med)
 
-
-static func _event_baselines(y: float, h: float, f_med: Font) -> Dictionary:
-	var font: Font = UiTypography.font(&"lead")
-	var content: float = ChromeRhythm.box_h(font, HEADING_ROLE, &"hud") + LINE_AIR \
-		+ ChromeRhythm.box_h(font, LINE_ROLE, &"hud")
-	var top: float = y + maxf((h - content) * 0.5, 0.0)
-	var heading: float = top + ChromeRhythm.ascent(font, HEADING_ROLE, &"hud")
-	var body: float = heading + ChromeRhythm.descent(font, HEADING_ROLE, &"hud") + LINE_AIR \
-		+ ChromeRhythm.ascent(font, LINE_ROLE, &"hud")
-	return {"heading": heading, "body": minf(body, y + h - 1.0)}
-
-
-static func _ready_baselines(y: float, h: float, f_bold: Font, f_med: Font) -> Dictionary:
-	var first_font: Font = UiTypography.font(&"body")
-	var second_font: Font = UiTypography.font(&"caption")
-	var content: float = ChromeRhythm.box_h(first_font, READY_ROLE, &"hud") + LINE_AIR \
-		+ ChromeRhythm.box_h(second_font, META_ROLE, &"hud")
-	var top: float = y + maxf((h - content) * 0.5, 0.0)
-	var first: float = top + ChromeRhythm.ascent(first_font, READY_ROLE, &"hud")
-	var second: float = first + ChromeRhythm.descent(first_font, READY_ROLE, &"hud") + LINE_AIR \
-		+ ChromeRhythm.ascent(second_font, META_ROLE, &"hud")
-	return {"top": first, "bottom": minf(second, y + h - 1.0)}
-
-
-func _text(c: CanvasItem, pos: Vector2, s: String, role: StringName, color: Color, font: Font) -> void:
-	var px: int = UiTypography.hud_size(role)
-	c.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
-	UiTypography.record(&"hud", role, px, Rect2(pos.x, pos.y - font.get_ascent(px),
-		font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, font.get_height(px)))
+func _text(c: CanvasItem, pos: Vector2, s: String, size: int, color: Color, font: Font) -> void:
+	c.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)

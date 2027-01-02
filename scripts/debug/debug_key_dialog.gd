@@ -18,8 +18,8 @@ func _init() -> void:
 	var parts := DebugChromeKit.sheet("KeySheet")
 	add_child(parts[0])
 	var rows: VBoxContainer = parts[1]
-	rows.add_child(DebugChromeKit.label("Incident saved", &"section"))
-	rows.add_child(DebugChromeKit.label(COPY_HINT, &"meta"))
+	rows.add_child(DebugChromeKit.label("Incident saved", &"Band"))
+	rows.add_child(DebugChromeKit.label(COPY_HINT, &"Dim"))
 	field = LineEdit.new()
 	field.name = "Key"
 	field.editable = false
@@ -28,7 +28,7 @@ func _init() -> void:
 	copy_door = DebugChromeKit.door("Copy", copy)
 	copy_door.size_flags_horizontal = Control.SIZE_SHRINK_END
 	rows.add_child(DebugChromeKit.row([field, copy_door]))
-	summary = DebugChromeKit.label("", &"caption")
+	summary = DebugChromeKit.label("", &"Caption")
 	rows.add_child(summary)
 	var close_door := DebugChromeKit.door("Close", closed.emit)
 	close_door.size_flags_horizontal = Control.SIZE_SHRINK_END

@@ -5,79 +5,21 @@ extends RefCounted
 const WIDTH := 332.0
 const TOP := 140.0
 const PAD := 16.0
+const HEAD_H := 70.0
+const LINE_H := 16.0
 const FOOT_GAP := 8.0
 const PILL_GAP := 8.0
 const COMPACT_GAP := 4.0
+const COMPACT_HEAD_H := 40.0
 const COMPACT_EMPTY_H := 38.0
-const COMPACT_PAD_TOP := 1.0
-const HEADER_ROLE := &"caption"
-const NAME_ROLE := &"body"
-const ROW_ROLE := &"body"
-const HINT_ROLE := &"caption"
-const NAME_GAP := 3.0
-const COMPACT_NAME_GAP := 1.0
-
-
-static func header_baseline() -> float:
-	var font: Font = UiTypography.font(HEADER_ROLE)
-	return 10.0 + ChromeRhythm.ascent(font, HEADER_ROLE, &"hud")
-
-
-static func name_baseline() -> float:
-	var font: Font = UiTypography.font(HEADER_ROLE)
-	return header_baseline() + ChromeRhythm.descent(font, HEADER_ROLE, &"hud") + NAME_GAP \
-		+ ChromeRhythm.ascent(font, NAME_ROLE, &"hud")
-
-
-static func rows_offset() -> float:
-	var font: Font = UiTypography.font(ROW_ROLE)
-	return name_baseline() + ChromeRhythm.descent(font, NAME_ROLE, &"hud") + 2.0 \
-		+ ChromeRhythm.ascent(font, ROW_ROLE, &"hud")
-
-
-static func head_h() -> float:
-	var font: Font = UiTypography.font(HEADER_ROLE)
-	return rows_offset() + ChromeRhythm.box_h(font, HEADER_ROLE, &"hud") + 2.0
-
-
-static func line_h() -> float:
-	return ChromeRhythm.box_h(UiTypography.font(ROW_ROLE), ROW_ROLE, &"hud")
-
-
-static func desktop_height(rows: int) -> float:
-	return head_h() + float(rows) * line_h()
-
-
-static func compact_header_baseline() -> float:
-	var font: Font = UiTypography.font(HEADER_ROLE)
-	return COMPACT_PAD_TOP + ChromeRhythm.ascent(font, HEADER_ROLE, &"hud")
-
-
-static func compact_name_baseline() -> float:
-	var font: Font = UiTypography.font(HEADER_ROLE)
-	return compact_header_baseline() + ChromeRhythm.descent(font, HEADER_ROLE, &"hud") \
-		+ COMPACT_NAME_GAP + ChromeRhythm.ascent(font, NAME_ROLE, &"hud")
-
-
-static func compact_rows_offset() -> float:
-	var font: Font = UiTypography.font(ROW_ROLE)
-	return compact_name_baseline() + ChromeRhythm.descent(font, NAME_ROLE, &"hud") \
-		+ COMPACT_NAME_GAP + ChromeRhythm.ascent(font, ROW_ROLE, &"hud")
-
-
-static func compact_hint_space() -> float:
-	return ChromeRhythm.box_h(UiTypography.font(HINT_ROLE), HINT_ROLE, &"hud") + 2.0
-
-
-static func compact_empty_h() -> float:
-	return maxf(COMPACT_EMPTY_H, compact_rows_offset() + compact_hint_space())
+const COMPACT_LINE_H := 14.0
+const TEXT_PX := 12
 
 
 static func _slot_rows(slot: Rect2) -> int:
-	if slot.size.y < compact_empty_h():
+	if slot.size.y < COMPACT_EMPTY_H:
 		return -1
-	var room: float = slot.size.y - compact_rows_offset() - compact_hint_space()
-	return maxi(0, int(floor(room / line_h())))
+	return maxi(0, int(floor((slot.size.y - COMPACT_HEAD_H) / COMPACT_LINE_H)))
 
 
 static func compact_slot(vp: Vector2) -> Rect2:
@@ -110,8 +52,8 @@ static func _clear_pill(slot: Rect2, pill: Rect2) -> Rect2:
 
 static func compact_height(rows: int) -> float:
 	if rows <= 0:
-		return compact_empty_h()
-	return compact_rows_offset() + float(rows) * line_h() + compact_hint_space()
+		return COMPACT_EMPTY_H
+	return COMPACT_HEAD_H + float(rows) * COMPACT_LINE_H
 
 
 static func origin(vp: Vector2) -> Vector2:
@@ -129,14 +71,13 @@ static func width_for(vp: Vector2) -> float:
 static func card_rect(rows: int, vp: Vector2) -> Rect2:
 	var at := origin(vp)
 	if HudLayout.is_compact(vp):
-		if compact_slot(vp).size.y < compact_empty_h():
+		if compact_slot(vp).size.y < COMPACT_EMPTY_H:
 			return Rect2()
 		return Rect2(at.x, at.y, width_for(vp), compact_height(rows))
-	return Rect2(at.x, at.y, width_for(vp), desktop_height(rows))
+	return Rect2(at.x, at.y, width_for(vp), HEAD_H + float(rows) * LINE_H)
 
 
-static func wrap_text(text: String, font: Font, width: float,
-		role: StringName = ROW_ROLE) -> Array:
+static func wrap_text(text: String, font: Font, width: float, px: int) -> Array:
 	var out: Array = []
 	if text == "":
 		return out
@@ -146,7 +87,7 @@ static func wrap_text(text: String, font: Font, width: float,
 	var line := ""
 	for word in text.split(" ", false):
 		var trial := word if line == "" else line + " " + word
-		if ChromeRhythm.width(font, trial, role, &"hud") <= width:
+		if font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= width:
 			line = trial
 			continue
 		if line != "":
@@ -167,8 +108,8 @@ static func fit(rows: Array, vp: Vector2) -> Array:
 		var cut: Array = rows.slice(0, most - 1)
 		cut.append("…")
 		return cut
-	var room: float = HudControlsPage.rect(vp).position.y - FOOT_GAP - TOP - head_h()
-	var most: int = maxi(1, int(room / line_h()))
+	var room: float = HudControlsPage.rect(vp).position.y - FOOT_GAP - TOP - HEAD_H
+	var most: int = maxi(1, int(room / LINE_H))
 	if rows.size() <= most:
 		return rows
 	var cut: Array = rows.slice(0, maxi(0, most - 1))

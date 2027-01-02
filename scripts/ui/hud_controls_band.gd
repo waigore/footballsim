@@ -18,10 +18,9 @@ func controls(p: HudPaint, c: CanvasItem, game, touch: bool, mouse: Vector2, f_b
 
 
 		var dead: bool = not bool(spec[3])
-		var row_h: float = HudControlsPage.height(touch)
 		var row := i / per
 		var r := Rect2(bar.position.x + float(i % per) * (bw + gap),
-			bar.position.y + float(row) * (row_h + gap), bw, row_h)
+			bar.position.y + float(row) * (HudControlsPage.H + gap), bw, HudControlsPage.H)
 		var hovered := not dead and r.has_point(mouse)
 
 
@@ -40,17 +39,12 @@ func controls(p: HudPaint, c: CanvasItem, game, touch: bool, mouse: Vector2, f_b
 		var ink: Color = UiChrome.C_TEXT if hovered else Color(0.85, 0.90, 0.92)
 		if dead:
 			ink = Color(UiChrome.C_DIM.r, UiChrome.C_DIM.g, UiChrome.C_DIM.b, 0.55)
-		var cap_y: float = HudControlsPage.label_baseline(r.position.y, touch, r.size.y)
-		p.text_c(c, r.position.x + r.size.x * 0.5, cap_y, spec[1],
-			HudControlsPage.LABEL_ROLE, ink, f_bold)
+		var cap_y: float = r.position.y + (r.size.y * 0.5 + 5.0 if touch else 22.0)
+		p.text_c(c, r.position.x + r.size.x * 0.5, cap_y, spec[1], 13, ink, f_bold)
 
 
 		if not touch and not (dead and (held or watch)):
-			p.text_c(c, r.position.x + r.size.x * 0.5,
-				HudControlsPage.hint_baseline(r.position.y), spec[2],
-				HudControlsPage.HINT_ROLE,
-				UiChrome.C_DIM if not dead else Color(UiChrome.C_DIM.r, UiChrome.C_DIM.g, UiChrome.C_DIM.b, 0.35),
-				f_med)
+			p.text_c(c, r.position.x + r.size.x * 0.5, r.position.y + 36, spec[2], 9, UiChrome.C_DIM if not dead else Color(UiChrome.C_DIM.r, UiChrome.C_DIM.g, UiChrome.C_DIM.b, 0.35), f_med)
 		if not dead:
 			p.add_button(spec[0], r, spec[1], spec[2])
 

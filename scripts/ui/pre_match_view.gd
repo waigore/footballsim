@@ -36,12 +36,12 @@ func _build() -> void:
 	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rule)
 
-	_title = LeafText.label("Title", &"subhead", HORIZONTAL_ALIGNMENT_LEFT, true)
+	_title = LeafText.label("Title", 16, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_title.text = "PRE-MATCH"
 	_title.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_title)
 
-	_caption = LeafText.label("Caption", &"caption", HORIZONTAL_ALIGNMENT_RIGHT, true)
+	_caption = LeafText.label("Caption", 10, HORIZONTAL_ALIGNMENT_RIGHT, true)
 	_caption.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_caption)
 
@@ -59,11 +59,11 @@ func _build() -> void:
 		news_box.border_color = Color(1.0, 1.0, 1.0, 0.10)
 		_news.add_theme_stylebox_override("panel", news_box)
 	add_child(_news)
-	_news_title = LeafText.label("NewsTitle", &"caption", HORIZONTAL_ALIGNMENT_LEFT, true)
+	_news_title = LeafText.label("NewsTitle", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_news_title.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_news_title)
 	for i in range(PreMatchGeometry.NEWS_LINES_MAX):
-		var line := LeafText.label("NewsLine%d" % i, &"label", HORIZONTAL_ALIGNMENT_LEFT, false)
+		var line := LeafText.label("NewsLine%d" % i, 11, HORIZONTAL_ALIGNMENT_LEFT, false)
 		line.add_theme_color_override("font_color", UiTheme.color(&"text"))
 		add_child(line)
 		_news_lines.append(line)
@@ -171,51 +171,49 @@ func _doors_left(vp: Vector2) -> float:
 func _place_header(vp: Vector2) -> void:
 	var bold := UiTheme.bold()
 	var door_left := _doors_left(vp)
-	var title_px: int = UiTypography.size(&"subhead")
-	var caption_px: int = UiTypography.size(&"caption")
 	var title_room: float = door_left - 12.0 - 136.0
 	var full := "PRE-MATCH"
-	var full_w: float = bold.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, title_px).x
+	var full_w: float = bold.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	var title := ""
 	var title_w := 0.0
 	if title_room >= full_w:
 		title = full
 		title_w = full_w
 	elif title_room >= 40.0:
-		title = LeagueColumns.fit_name(full, bold, &"subhead", title_room)
-		title_w = bold.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_px).x
+		title = LeagueColumns.fit_name(full, bold, 16, title_room)
+		title_w = bold.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	_title.text = title
 	_title.visible = title != ""
-	LeafText.place(_title, Vector2(136.0, 36.0), &"subhead", title_w + 8.0)
+	LeafText.place(_title, Vector2(136.0, 36.0), 16, title_w + 8.0)
 	var title_end: float = 136.0 + title_w
 	var room: float = door_left - 12.0 - title_end
 	var line := ""
 	if title != "" and room >= 60.0:
-		line = LeagueColumns.fit_name(_kicker(), bold, &"caption", room)
+		line = LeagueColumns.fit_name(_kicker(), bold, 10, room)
 	_caption.text = line
 	_caption.visible = line != ""
-	LeafText.place(_caption, Vector2(title_end, 34.0), &"caption", maxf(room, 0.0))
+	LeafText.place(_caption, Vector2(title_end, 34.0), 10, maxf(room, 0.0))
 	_rule.position = Vector2(PreMatchGeometry.EDGE, PreMatchGeometry.HEADER - 8.0)
 	_rule.size = Vector2(maxf(vp.x - 2.0 * PreMatchGeometry.EDGE, 0.0), 1.0)
 
 
 func _place_doors(vp: Vector2) -> void:
 	_place_door("back", LeagueExtra.back_rect(bool(sheet.touch)), "‹  BACK",
-		PickerDoor.PLAIN, &"body")
+		PickerDoor.PLAIN, 13)
 	_place_door("kick", rect_for("kick"), str(sheet.view.get("kick", "KICK OFF")),
-		PickerDoor.PRIMARY, &"subhead")
+		PickerDoor.PRIMARY, 16)
 	if _offers_skip():
-		_place_door("skip", rect_for("skip"), "SKIP", PickerDoor.PLAIN, &"body")
+		_place_door("skip", rect_for("skip"), "SKIP", PickerDoor.PLAIN, 12)
 	else:
 		(_doors["skip"] as PickerDoor).visible = false
 
 
-func _place_door(id: String, rect: Rect2, label: String, mode: String, role: StringName) -> void:
+func _place_door(id: String, rect: Rect2, label: String, mode: String, px: int) -> void:
 	var door: PickerDoor = _doors[id]
 	door.position = rect.position
 	door.size = rect.size
 	door.visible = true
-	door.setup(label, mode, role)
+	door.setup(label, mode, px)
 
 
 func _place_news(geo: Dictionary) -> void:

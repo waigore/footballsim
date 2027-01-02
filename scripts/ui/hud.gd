@@ -9,8 +9,9 @@ const C_GOLD := UiChrome.C_GOLD
 var game = null
 var engine = null
 
-var f_bold: Font
-var f_med: Font
+var f_bold: FontFile
+var f_med: FontFile
+var f_body: FontFile
 
 
 var interest := InterestHold.new()
@@ -56,8 +57,9 @@ var banners_band := HudBannersBand.new()
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	f_bold = UiTypography.font(&"label")
-	f_med = UiTypography.font(&"body")
+	f_bold = load("res://fonts/BarlowCondensed-SemiBold.ttf")
+	f_med = load("res://fonts/BarlowCondensed-Medium.ttf")
+	f_body = load("res://fonts/Inter-Regular.ttf")
 	ticker = HudCommentary.new(C_PANEL, C_GOLD, C_TEXT, C_DIM)
 	manager_card = HudManagers.new(C_PANEL, C_GOLD, C_TEXT, C_DIM)
 	dugout = HudDugout.new(C_GOLD, C_TEXT, C_DIM)
@@ -286,15 +288,15 @@ func _draw_toggle(p: HudPaint, vp: Vector2, dead: bool = false) -> void:
 	var label := toggle_label()
 	p.panel(self, Color(0.02, 0.03, 0.04, 0.92 if hovered else 0.62), r, 8,
 		Color(1, 1, 1, 0.18 if hovered else 0.10))
+	var size := 11
+	var x: float = r.position.x + 12.0
 	var ink: Color = UiChrome.C_TEXT if hovered or not hud_visible else UiChrome.C_DIM
 	if dead:
 		ink = Color(UiChrome.C_DIM.r, UiChrome.C_DIM.g, UiChrome.C_DIM.b, 0.55)
-	var px: float = float(UiTypography.hud_size(&"label"))
-	p.text(self, Vector2(r.position.x + 12.0, r.position.y + r.size.y * 0.5 + px * 0.36), label,
-		&"label", ink, f_bold)
+	p.text(self, Vector2(x, r.position.y + r.size.y * 0.5 + float(size) * 0.36), label, size,
+		ink, f_bold)
 	if not touch and not dead:
-		p.text_r(self, r.end.x - 12.0, r.position.y + r.size.y * 0.5 + 4.0, "U", &"caption",
-			UiChrome.C_DIM, f_med)
+		p.text_r(self, r.end.x - 12.0, r.position.y + r.size.y * 0.5 + 4.0, "U", 10, UiChrome.C_DIM, f_med)
 
 
 func _camera_host() -> Variant:
@@ -315,16 +317,16 @@ func _draw_camera_pill(p: HudPaint, vp: Vector2, dead: bool) -> void:
 	var hovered := not dead and r.has_point(mouse)
 	p.panel(self, Color(0.02, 0.03, 0.04, 0.92 if hovered else 0.62), r, 8,
 		Color(1, 1, 1, 0.18 if hovered else 0.10))
+	var size := 11
+	var x: float = r.position.x + 12.0
 	var ink: Color = UiChrome.C_TEXT if hovered or not hud_visible else UiChrome.C_DIM
 	if dead:
 		ink = Color(UiChrome.C_DIM.r, UiChrome.C_DIM.g, UiChrome.C_DIM.b, 0.55)
-	var px: float = float(UiTypography.hud_size(&"label"))
-	var x: float = r.position.x + 12.0
-	p.text(self, Vector2(x, r.position.y + r.size.y * 0.5 + px * 0.36), label, &"label", ink,
-		f_bold)
+	p.text(self, Vector2(x, r.position.y + r.size.y * 0.5 + float(size) * 0.36), label, size,
+		ink, f_bold)
 	var hint: String = str(cam.pill_hint(phone))
 	if not phone and not dead:
-		p.text_r(self, r.end.x - 12.0, r.position.y + r.size.y * 0.5 + 4.0, hint, &"caption",
+		p.text_r(self, r.end.x - 12.0, r.position.y + r.size.y * 0.5 + 4.0, hint, 10,
 			UiChrome.C_DIM, f_med)
 	if not dead:
 		chrome.add_button("camera", r, label, hint)

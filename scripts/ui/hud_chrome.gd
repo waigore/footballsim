@@ -27,10 +27,8 @@ func _px(role: Variant) -> int:
 		return UiTypography.hud_size(StringName(role))
 	return int(role)
 
-var quiet := false
-
 func _record(role: Variant, px: int, pos: Vector2, s: String, font: Font) -> void:
-	if quiet or not UiTypography.audit_enabled():
+	if not UiTypography.audit_enabled():
 		return
 	var r := StringName(role) if (role is StringName or role is String) else UiTypography.role_at(px, true)
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
