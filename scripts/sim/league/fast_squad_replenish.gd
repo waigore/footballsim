@@ -65,8 +65,7 @@ static func _write_plan(save: LeagueSave, plan: Dictionary) -> bool:
 	if not MarketClauses.arm_marker(save):
 		PLDatabase.transaction("ROLLBACK;")
 		return false
-	var wrote_players := PLDatabase.insert_many("player", YouthIntake.PLAYER_COLUMNS,
-		plan["players"] as Array)
+	var wrote_players := YouthIntake.write_players(plan["players"] as Array)
 	var wrote_contracts := wrote_players and PLDatabase.insert_many("player_contract",
 		CONTRACT_COLUMNS, plan["contracts"] as Array)
 	if not wrote_players or not wrote_contracts:

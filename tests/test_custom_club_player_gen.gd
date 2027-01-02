@@ -80,20 +80,9 @@ func _height_band(role: String) -> Array:
 	return [168, 188]
 
 
-func _name_in_pool(name: String, nationality: String) -> bool:
-	var pool := CustomClubSquad.name_pool(nationality)
-	var firsts: Array = pool.get("first", ["Alex"])
-	var lasts: Array = pool.get("last", ["Novak"])
-	var initials := {}
-	for first in firsts:
-		initials[str(first).substr(0, 1)] = true
-	var lasts_set := {}
-	for last in lasts:
-		lasts_set[str(last)] = true
-	var dot := name.find(". ")
-	if dot != 1:
-		return false
-	return initials.has(name.substr(0, 1)) and lasts_set.has(name.substr(dot + 2))
+func _pair_in_pool(after: Dictionary) -> bool:
+	return PlayerNameGen.pair_valid_for_pool(str(after.get("name", "")),
+		str(after.get("full_name", "")), str(after.get("nationality", "")))
 
 
 func _assert_generated(after: Dictionary, club: Dictionary) -> void:
@@ -127,18 +116,13 @@ func _assert_generated(after: Dictionary, club: Dictionary) -> void:
 			int((card["gk"] as Dictionary)[key]), "generated keeper stat missed its card")
 	var names := {}
 	for raw in club["players"]:
-		names[str((raw as Dictionary)["name"])] = true
-	if names.has(str(after["name"])):
-		var pool := CustomClubSquad.name_pool(str(after["nationality"]))
-		var initials := {}
-		for first in pool.get("first", ["Alex"]):
-			initials[str(first).substr(0, 1)] = true
-		var free := false
-		for initial in initials:
-			for last in pool.get("last", ["Novak"]):
-				if not names.has("%s. %s" % [initial, str(last)]):
-					free = true
-		assert_false(free, "generated a duplicate name while a free pool name exists")
+		var row: Dictionary = raw
+		names[JobPeople.normalise_name(str(row["name"]))] = true
+		names[JobPeople.normalise_name(str(row.get("full_name", row["name"])))] = true
+	assert_false(names.has(JobPeople.normalise_name(str(after["name"]))),
+		"generated a duplicate name")
+	assert_false(names.has(JobPeople.normalise_name(str(after["full_name"]))),
+		"generated a duplicate full name")
 	assert_lte(int(str(after["id"]).length()), 40, "generated id is unbounded")
 
 
@@ -174,9 +158,7 @@ func test_generate_builds_valid_varied_players_that_cover_every_role() -> void:
 		var names := {}
 		for raw in base_club["players"]:
 			names[str((raw as Dictionary)["name"])] = true
-		if not names.has(str(after["name"])):
-			assert_true(_name_in_pool(str(after["name"]), str(after["nationality"])),
-				"generated name is not in the nation pool")
+		assert_true(_pair_in_pool(after), "generated pair is not in the nation pool")
 	for role in Formations.CANONICAL_ROLES:
 		assert_true(roles.has(str(role)), "generation never rolled %s" % str(role))
 	var first := CustomClubPlayerGen.generate(base_club, 9001)
@@ -342,14 +324,17 @@ func test_randomize_coupling_for_name_height_shirt_and_role() -> void:
 		var band := _height_band(role)
 		assert_between(int(after["height"]), int(band[0]), int(band[1]),
 			"unlocked height left the effective role band")
-		assert_true(_name_in_pool(str(after["name"]), str(after["nationality"])),
-			"unlocked name left the effective nation pool")
+		assert_true(_pair_in_pool(after), "unlocked pair left the effective nation pool")
 		var taken := {}
 		for i in range((base_club["players"] as Array).size()):
 			if i != index:
-				taken[str(((base_club["players"] as Array)[i] as Dictionary)["name"])] = true
-		assert_false(taken.has(str(after["name"])),
+				var row: Dictionary = (base_club["players"] as Array)[i]
+				taken[JobPeople.normalise_name(str(row["name"]))] = true
+				taken[JobPeople.normalise_name(str(row.get("full_name", row["name"])))] = true
+		assert_false(taken.has(JobPeople.normalise_name(str(after["name"]))),
 			"a duplicate name passed while the pool had free names")
+		assert_false(taken.has(JobPeople.normalise_name(str(after["full_name"]))),
+			"a duplicate full name passed while the pool had free names")
 		assert_ne(int(after["number"]), int(before["number"]),
 			"unlocked shirt number did not change")
 		var shirt_count := 0
@@ -363,8 +348,7 @@ func test_randomize_coupling_for_name_height_shirt_and_role() -> void:
 		var kept := CustomClubPlayerGen.randomize(before, base_club, index, locked_nation, seed)
 		assert_eq(str(kept["nationality"]), str(before["nationality"]),
 			"locked nation changed")
-		assert_true(_name_in_pool(str(kept["name"]), str(before["nationality"])),
-			"name did not follow the locked effective nation")
+		assert_true(_pair_in_pool(kept), "name did not follow the locked effective nation")
 		var locked_height := locks.duplicate(true)
 		locked_height["height"] = true
 		locked_height["role"] = false
