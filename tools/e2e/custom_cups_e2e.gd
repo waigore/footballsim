@@ -56,6 +56,7 @@ func _initialize() -> void:
 
 
 func _run_custom_cups() -> void:
+	seed(SEED)
 	gate = E2ERuntimeGate.new()
 	gate.attach(LEG)
 	scratch = E2EScratch.new()
@@ -482,6 +483,7 @@ func _phase_c() -> void:
 	await _cups_frames(1)
 	_cups_check(str(screen.state.wizard.get("name", "")) == SAVE_NAME,
 		"wizard name typed as %s" % str(screen.state.wizard.get("name", "")))
+	screen.state.wizard["seed"] = SEED
 	await _cups_click(LeagueBusy.CREATE)
 	await _cups_frames(2)
 	if not _cups_check(str(screen.mode) == LeagueModes.MODE_PLACE,
@@ -508,6 +510,11 @@ func _phase_c() -> void:
 	season = screen.season
 	save = season.save
 	slug = str(save.slug)
+	_cups_check(str(save.meta.get("seed", "")) == str(SEED),
+		"the New League save did not carry the fixed seed: %s"
+		% str(save.meta.get("seed", "")))
+	_cups_check(int(season.rng.seed) == SEED,
+		"the season RNG seed is %d, not %d" % [int(season.rng.seed), SEED])
 	_cups_check(str(screen.mode) == LeagueScreen.MODE_HUB,
 		"the new save landed on the hub (mode=%s)" % str(screen.mode))
 	cup_cid = CustomCompetitionInstall.internal_id(cup_id)
