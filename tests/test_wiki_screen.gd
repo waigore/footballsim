@@ -825,6 +825,24 @@ class _NoInterest:
 		pass
 
 
+class _FitScreen:
+	extends RefCounted
+	var body = null
+
+
+class _FitBody:
+	extends RefCounted
+	var size := Vector2.ZERO
+	var scroll := 0.0
+	var rows_data: Array = []
+
+	func rows() -> Array:
+		return rows_data
+
+	func scroll_to(y: float) -> void:
+		scroll = y
+
+
 func _picker_team_page(club_id: String = "ENG-MUN1") -> void:
 	WikiSquadColumns.reset()
 	if wiki.picker != null and wiki.picker.is_open():
@@ -2974,6 +2992,28 @@ func test_opening_and_switching_a_stat_card_keeps_the_row_and_card_in_view() -> 
 		wiki.body.scroll + wiki.body.size.y + 0.5,
 		"tapping near the bottom opened the card below the viewport")
 	wiki.open(WikiModel.LEAGUE, "")
+
+
+func test_fit_view_scrolls_a_card_that_sits_outside_the_viewport() -> void:
+	var body := _FitBody.new()
+	body.size = Vector2(300.0, 400.0)
+	body.rows_data = [
+		{"k": "statcard", "metric": "club.capacity", "rect": Rect2(0.0, 600.0, 300.0, 120.0)},
+	]
+	var screen := _FitScreen.new()
+	screen.body = body
+	WikiStatBlock.fit_view(screen, "club.capacity")
+	assert_almost_eq(body.scroll, 328.0, 0.01,
+		"a card below the viewport was not scrolled fully into view")
+	var tall := _FitBody.new()
+	tall.size = Vector2(300.0, 400.0)
+	tall.rows_data = [
+		{"k": "statcard", "metric": "club.capacity", "rect": Rect2(0.0, 600.0, 300.0, 500.0)},
+	]
+	screen.body = tall
+	WikiStatBlock.fit_view(screen, "club.capacity")
+	assert_almost_eq(tall.scroll, 592.0, 0.01,
+		"an oversized card was not aligned to the top margin")
 
 
 func test_escape_collapses_the_bar_drawer_before_stepping_back() -> void:
