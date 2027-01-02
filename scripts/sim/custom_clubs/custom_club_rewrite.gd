@@ -23,7 +23,8 @@ static func apply(save: LeagueSave, placements: Array) -> Dictionary:
 	if loaded.has("error"):
 		return {"ok": false, "error": str(loaded["error"])}
 	var clubs := PLDatabase.rows("SELECT id, competition_id, stub FROM club;")
-	var bad := CustomClubPlacement.problems(placements, clubs, save.full_actives(), loaded["ids"])
+	var bad := CustomClubPlacement.problems(placements, clubs, save.full_competition_ids(),
+		loaded["ids"], save.fast_competition_ids())
 	if not bad.is_empty():
 		return {"ok": false, "error": "; ".join(PackedStringArray(bad))}
 	var removed: Array = []
