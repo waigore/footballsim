@@ -21,6 +21,8 @@ var squad_sort := ""
 var squad_desc := false
 var squad_customized := false
 var squad_kept_notice := false
+var academy_customized := false
+var academy_kept_notice := false
 var legacy_overrides_cleared := false
 var date_open := false
 var date_year_focus := false
@@ -42,6 +44,8 @@ func _init(doc: Dictionary = {}, fresh: bool = true) -> void:
 	club = doc.duplicate(true)
 	is_new = fresh
 	squad_customized = false
+	academy_customized = false
+	academy_kept_notice = false
 	locks = CustomClubPlayerGen.default_locks()
 	if not fresh and club.get("players") is Array:
 		var seed_value: Variant = read("squad_seed")
@@ -51,6 +55,10 @@ func _init(doc: Dictionary = {}, fresh: bool = true) -> void:
 			int(seed_value) if seed_value != null else 0)
 		squad_customized = CustomClubSchema.canonical_text({"players": club.get("players", [])}) \
 			!= CustomClubSchema.canonical_text({"players": generated})
+	if not fresh:
+		academy_customized = CustomClubStature.academy(club) \
+			!= CustomClubStature.academy_defaults(
+				str(club.get("stature", CustomClubStature.DEFAULT_STATURE)))
 	_saved = "" if fresh else CustomClubSchema.fingerprint(club)
 
 
@@ -107,6 +115,12 @@ func read(path: String) -> Variant:
 
 func write(path: String, value: Variant) -> void:
 	var parts := path.split("/")
+	var academy_key := ""
+	if path.begins_with("academy/") and parts.size() == 2 \
+			and AcademyGradeEffects.AXES.has(parts[1]):
+		academy_key = parts[1]
+	var previous := AcademyGradeEffects.grade(CustomClubStature.academy(club), academy_key) \
+		if academy_key != "" else 0
 	var node: Variant = club
 	for i in range(parts.size() - 1):
 		node = node[int(parts[i])] if node is Array else node.get(parts[i])
@@ -117,6 +131,11 @@ func write(path: String, value: Variant) -> void:
 		node[int(last)] = value
 	else:
 		node[last] = value
+	if academy_key != "" and value != null and str(value) != "" \
+			and clampi(int(value), AcademyGradeEffects.MIN_GRADE,
+				AcademyGradeEffects.MAX_GRADE) != previous:
+		academy_customized = true
+		academy_kept_notice = false
 	if path.begins_with("players/"):
 		squad_customized = true
 		_player_changed(parts)

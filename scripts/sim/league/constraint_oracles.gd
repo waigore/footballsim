@@ -13,12 +13,15 @@ const REGISTRY := {
 }
 
 static var assert_on_breach := true
+static var domain_filter: Array = []
 
 
 static func after(commit: String, ctx: Dictionary = {}) -> Dictionary:
 	var reports: Array = []
 	var breached: Array = []
 	for domain in REGISTRY.get(commit, []):
+		if not domain_filter.is_empty() and not domain_filter.has(str(domain)):
+			continue
 		var report := _scan(str(domain), ctx, commit)
 		if report.is_empty():
 			continue

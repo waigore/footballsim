@@ -38,6 +38,29 @@ static func keep(stem: String, bytes: PackedByteArray) -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
 
 
+static func cached_text(stem: String) -> String:
+	var path := _text_file(stem)
+	if not FileAccess.file_exists(path):
+		return ""
+	return FileAccess.get_file_as_string(path)
+
+
+static func keep_text(stem: String, text: String) -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ROOT))
+	var path := _text_file(stem)
+	if FileAccess.file_exists(path):
+		return
+	var tmp := "%s.%d.tmp" % [path, OS.get_process_id()]
+	var out := FileAccess.open(tmp, FileAccess.WRITE)
+	if out == null:
+		return
+	out.store_string(text)
+	out.close()
+	if DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),
+			ProjectSettings.globalize_path(path)) != OK:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
+
+
 static func prune(now: int) -> void:
 	var dir := DirAccess.open(ROOT)
 	if dir == null:
@@ -51,6 +74,10 @@ static func prune(now: int) -> void:
 
 static func _file(stem: String) -> String:
 	return ROOT.path_join("%s_%s.sqlite" % [stem, _stamp_value()])
+
+
+static func _text_file(stem: String) -> String:
+	return ROOT.path_join("%s_%s.txt" % [stem, _stamp_value()])
 
 
 static func _stamp_value() -> String:
