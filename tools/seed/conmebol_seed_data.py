@@ -380,19 +380,6 @@ CLUB_RANKING = {
 ## reads as that country's real contenders; the reserve is the ninth-ranked club.
 STUB_SLOTS = ("LIB", "LIB", "LIB", "LIB", "SUD", "SUD", "SUD", "SUD", "RES")
 
-## Synthetic squad name pools for a stub, by association.
-STUB_NAMES = {
-    "first": ["A.", "B.", "C.", "D.", "E.", "F.", "G.", "H.", "J.", "L.",
-              "M.", "N.", "P.", "R.", "S.", "T."],
-    "last": [
-        "Silva", "Santos", "Souza", "Oliveira", "Pereira", "Lima", "Costa",
-        "Ferreira", "Almeida", "Rodríguez", "González", "Martínez", "López",
-        "García", "Fernández", "Romero", "Sosa", "Torres", "Ramírez", "Flores",
-        "Vargas", "Rojas", "Mendoza", "Castro", "Ortiz", "Núñez", "Cabrera",
-        "Reyes", "Medina", "Herrera", "Aguirre", "Vega", "Campos", "Ríos",
-    ],
-}
-
 ## The Copa do Brasil's 52 lower-tier clubs (Série C/D and state entrants),
 ## distinct from the 40 league clubs. (name, abbr, city, band).
 BRA_CUP_STUBS = [
