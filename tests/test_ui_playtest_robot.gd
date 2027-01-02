@@ -852,7 +852,7 @@ func test_off_main_route_targets_cover_contract_and_scope_by_screens() -> void:
 	for sid in off_screens:
 		assert_true((cat["ids"] as Array).has(sid), "catalogue lost %s" % str(sid))
 		assert_false(off.has(sid), "coverage.yaml still exempts %s" % str(sid))
-		var cf := UiRobotAudit.reconcile_coverage([str(sid)], {}, off)
+		var cf := UiRobotAudit.reconcile_coverage([str(sid), "league-news"], {}, off)
 		assert_eq(cf.size(), 1, "a skipped off-main sub-route was not caught for %s" % str(sid))
 		assert_eq(str(cf[0]["rule"]), "coverage_unmapped")
 	assert_eq(str(UiRobotAudit.LEAGUE_MODE_MAP.get("afc", "")), "league-afc")
