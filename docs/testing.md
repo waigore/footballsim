@@ -18,7 +18,7 @@ Push-main, Tier-2, and Tier-3 failures report to sticky `ci-tier2` + `todo` via 
 - Suite edits run alone.
 - Foundation hubs ([`arch_test_hubs.toml`](../tools/arch/arch_test_hubs.toml)) pin ≤15 suites; 0-suite orphans fail closed.
 - DB suites ≥30 s defer to Tier 2/3 unless directly edited; deferred files list in `.gd-tools/deferred-files.txt`.
-- [`run_batched_tests.py`](../tools/ci/run_batched_tests.py) builds a diff-only coverage plan (`origin/main...HEAD`), batches pure suites (`parallel=4`, batch=16), and isolates stateful/DB suites (`parallel=2`). Full-repo coverage runs in Tier 2 only.
+- [`run_batched_tests.py`](../tools/ci/run_batched_tests.py) builds a diff-only plan (`origin/main...HEAD`); batches pure (`parallel=4`, batch=16); Tier 2 batches stateful/DB (`parallel=2`, batch=16) to amortise boot. Tier 1 isolates them; full coverage is Tier 2 only.
 
 ## Test purity rules
 
