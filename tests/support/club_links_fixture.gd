@@ -20,7 +20,7 @@ static func open(name: String, seed_value: int = SEED) -> void:
 	PLRepository.shared().invalidate()
 	_ready = true
 	TestScratch.clear(_cache_dir)
-	var built := LeagueSeasonCore.create("_%s_pristine" % name, "generated", "fixture_days",
+	var built := TestWorldCache.open("_%s_pristine" % name, "generated", "fixture_days",
 		seed_value, ["PL"], false)
 	if built == null:
 		_ready = false

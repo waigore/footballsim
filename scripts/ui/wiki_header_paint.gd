@@ -20,6 +20,28 @@ static func _door(screen: WikiScreen, id: String, r: Rect2) -> void:
 	screen.buttons.append({"id": id, "rect": r})
 
 
+static func _news_page(kind: String) -> bool:
+	return kind == WikiModel.TEAM or kind == WikiModel.PLAYER or kind == WikiModel.LEAGUE \
+		or kind == WikiModel.CUP
+
+
+static func _news_door(screen: WikiScreen, view: WikiChromeView, back_rect: Rect2,
+		follow: Dictionary, close_rect: Rect2, is_phone: bool) -> Rect2:
+	var page: Dictionary = screen.current()
+	if not bool(screen.get("news_available")) or not _news_page(str(page.get("page", ""))):
+		return Rect2()
+	var news_w: float = 44.0 if (is_phone or screen.touch) else 72.0
+	var anchor_x: float = (follow["rect"] as Rect2).position.x if not follow.is_empty() \
+		else close_rect.position.x
+	var rect := Rect2(anchor_x - news_w - SNAP_GAP, back_rect.position.y, news_w,
+		back_rect.size.y)
+	if rect.position.x < back_rect.end.x + SNAP_GAP:
+		return Rect2()
+	view.button(rect, "NEWS", &"label", rect.has_point(screen.mouse), false)
+	_door(screen, "news", rect)
+	return rect
+
+
 static func paint(screen: WikiScreen) -> void:
 	var vp: Vector2 = screen.design_vp()
 	var is_phone: bool = WikiHeader.compact(screen)
@@ -56,10 +78,9 @@ static func paint(screen: WikiScreen) -> void:
 		view.strip(band.position, strip.rects, chips, strip.short, strip.scroll, band.size.x,
 			followed, screen.mouse, strip.cue_left(), strip.cue_right())
 		_cover_band(view, vp, band, wash if themed else _backdrop())
-	var door_px := UiTypography.size(&"body")
-	view.button(back_rect, "‹  BACK", door_px, back_rect.has_point(screen.mouse), false)
+	view.button(back_rect, "‹  BACK", &"label", back_rect.has_point(screen.mouse), false)
 	_door(screen, "back", back_rect)
-	view.button(close_rect, "✕", door_px, close_rect.has_point(screen.mouse), false)
+	view.button(close_rect, "✕", &"label", close_rect.has_point(screen.mouse), false)
 	_door(screen, "close", close_rect)
 	var follow := WikiInterest.door(screen.current(), LeagueSeason.active, vp, back_rect,
 		close_rect, is_phone)
@@ -67,8 +88,10 @@ static func paint(screen: WikiScreen) -> void:
 		WikiInterest.show(view, follow["rect"], str(follow["text"]),
 			bool(follow["followed"]), (follow["rect"] as Rect2).has_point(screen.mouse), is_phone)
 		_door(screen, str(follow["id"]), follow["rect"])
-	var reading_right: float = (follow["rect"] as Rect2).position.x - 12.0 if not follow.is_empty() \
-		else close_rect.position.x - 12.0
+	var news_rect := _news_door(screen, view, back_rect, follow, close_rect, is_phone)
+	var reading_right: float = news_rect.position.x - 12.0 if news_rect.size.x > 0.0 \
+		else ((follow["rect"] as Rect2).position.x - 12.0 if not follow.is_empty() \
+		else close_rect.position.x - 12.0)
 	if not is_phone:
 		var column_right: float = vp.x - ResponsiveGrid.MARGIN
 		_title_block(screen, view, 24.0, column_right, m, palette)
@@ -104,7 +127,8 @@ static func _cover_band(view: WikiChromeView, vp: Vector2, band: Rect2,
 static func _reading(screen: WikiScreen, view: WikiChromeView, left: float, right: float,
 		baseline: float, trail: Array, palette: Dictionary) -> void:
 	var x := left
-	var crumb_px := UiTypography.size(&"label")
+	var crumb_role: StringName = &"label"
+	var crumb_px := UiTypography.size(crumb_role)
 	for i in range(trail.size()):
 		var entry: Dictionary = trail[i]
 		var label := WikiModel.label(str(entry["page"]), str(entry["id"]))
@@ -116,7 +140,7 @@ static func _reading(screen: WikiScreen, view: WikiChromeView, left: float, righ
 		var hovered := r.has_point(screen.mouse)
 		view.panel(r, WikiChrome.PANEL_LIGHT if hovered else WikiChrome.PANEL, 6,
 			Color(1, 1, 1, 0.12 if hovered else 0.06), 1)
-		view.label(Vector2(x + 11.0, baseline - 1.0), label, crumb_px, true,
+		view.label(Vector2(x + 11.0, baseline - 1.0), label, crumb_role, true,
 			WikiChrome.TEXT if hovered else WikiChrome.DIM)
 		_door(screen, "crumb:%d" % i, r)
 		x += w + 6.0
@@ -131,10 +155,10 @@ static func _reading(screen: WikiScreen, view: WikiChromeView, left: float, righ
 		title_x += 12.0
 		room -= 12.0
 	var title := str(screen.page_data.get("title", ""))
-	var size := crumb_px if not trail.is_empty() else UiTypography.size(&"body")
+	var title_role: StringName = crumb_role if not trail.is_empty() else &"body"
 	var ink: Color = WikiChrome.GOLD if not trail.is_empty() else WikiChrome.TEXT
-	view.label(Vector2(title_x, baseline), WikiChrome.fit(screen.f_bold, title, size, room),
-		size, true, ink)
+	view.label(Vector2(title_x, baseline), WikiChrome.fit(screen.f_bold, title, title_role, room),
+		title_role, true, ink)
 
 
 static func _title_block(screen: WikiScreen, view: WikiChromeView, x: float, right_x: float,
@@ -142,25 +166,31 @@ static func _title_block(screen: WikiScreen, view: WikiChromeView, x: float, rig
 	var title_y: float = m["title_y"]
 	var themed := bool(palette.get("themed", false))
 	var ink: Color = palette.get("ink", UiTokens.C_GOLD)
-	var title_px := UiTypography.size(&"display")
+	var title_role: StringName = &"display"
+	var title_px := UiTypography.size(title_role)
 	view.label(Vector2(x, float(m["eyebrow_y"])),
-		str(screen.page_data.get("eyebrow", "")), UiTypography.size(&"caption"), true, ink)
+		str(screen.page_data.get("eyebrow", "")), &"caption", true, ink)
 	var tex: Texture2D = screen.page_data.get("flag", null) as Texture2D
 	var lead := 0.0
 	if tex != null:
-		var box := EntityLabel.flag_box(26.0)
-		view.flag(Rect2(x, title_y - box.y, box.x, box.y), tex)
-		lead = box.x + 8.0
+		var box: Vector2 = EntityLabel.heading_flag_size(float(title_px))
+		var flag_y: float = EntityLabel.heading_flag_y(title_y, screen.f_bold,
+			float(title_px), box.y)
+		view.flag(Rect2(x, flag_y, box.x, box.y), tex)
+		lead = box.x + EntityLabel.heading_flag_gap(float(title_px))
+	var cap_top: float = EntityLabel.heading_flag_y(title_y, screen.f_bold,
+		float(title_px), screen.f_bold.get_ascent(title_px))
+	var cap_h: float = title_y - cap_top
 	var title_offset := 12.0
 	if themed:
-		view.fill(Rect2(x + lead, title_y - 30.0, 5.0, 34.0), palette.get("bar", UiTokens.C_GOLD))
-		view.fill(Rect2(x + lead + 5.0, title_y - 30.0, 5.0, 34.0),
+		view.fill(Rect2(x + lead, cap_top, 5.0, cap_h), palette.get("bar", UiTokens.C_GOLD))
+		view.fill(Rect2(x + lead + 5.0, cap_top, 5.0, cap_h),
 			palette.get("secondary", UiTokens.C_PANEL_LIGHT))
 		title_offset = 16.0
 	else:
-		view.fill(Rect2(x + lead, title_y - 28.0, 3, 28), ink)
+		view.fill(Rect2(x + lead, cap_top, 3, cap_h), ink)
 	var title := str(screen.page_data.get("title", ""))
-	view.label(Vector2(x + lead + title_offset, title_y), title, title_px, true, WikiChrome.TEXT)
+	view.label(Vector2(x + lead + title_offset, title_y), title, title_role, true, WikiChrome.TEXT)
 	if str(screen.current().get("page", "")) == WikiModel.TEAM:
 		screen.names.add(InterestNames.strip(screen.f_bold, title,
 			x + lead + title_offset, title_y, title_px), str(screen.current().get("id", "")))
@@ -178,21 +208,22 @@ static func _subtitle(screen: WikiScreen, view: WikiChromeView, sub_x: float, ri
 	var date_label := ""
 	if snap != "" and not LeagueLedger.bound():
 		date_label = FixtureCalendar.day_label(snap)
-	var px := UiTypography.size(&"caption")
+	var sub_role: StringName = &"meta"
+	var px := UiTypography.size(sub_role)
 	var date_w: float = DateHints.width(screen.f_med, date_label, px) if date_label != "" else 0.0
 	var reserve: float = date_w + SNAP_GAP if date_label != "" else 0.0
 	var room: float = maxf(right_x - sub_x - reserve, 0.0)
-	var fitted: String = ChromeRhythm.fit(sub, screen.f_med, px, room)
-	view.label(Vector2(sub_x, y), fitted, px, false, WikiChrome.DIM)
+	var fitted: String = ChromeRhythm.fit(sub, screen.f_med, sub_role, room)
+	view.label(Vector2(sub_x, y), fitted, sub_role, false, WikiChrome.DIM)
 	if date_label == "" or fitted == "" and sub != "":
 		return
 	var gap: float = SNAP_GAP if fitted != "" else 0.0
-	var text_w: float = ChromeRhythm.width(screen.f_med, fitted, px)
+	var text_w: float = ChromeRhythm.width(screen.f_med, fitted, sub_role)
 	var at := Vector2(sub_x + text_w + gap, y)
-	var shown: String = ChromeRhythm.fit(date_label, screen.f_med, px, maxf(right_x - at.x, 0.0))
+	var shown: String = ChromeRhythm.fit(date_label, screen.f_med, sub_role, maxf(right_x - at.x, 0.0))
 	if shown == "":
 		return
-	view.label(at, shown, px, false, WikiChrome.DIM)
+	view.label(at, shown, sub_role, false, WikiChrome.DIM)
 	screen.hints.add(DateHints.strip(screen.f_med, shown, at, px), snap)
 
 
@@ -240,10 +271,11 @@ static func _crumbs(screen: WikiScreen, view: WikiChromeView, trail: Array, righ
 			WikiHeaderCrumbs.SIZE, true, WikiChrome.DIM)
 		x += sep
 	var title := str(screen.page_data.get("title", ""))
-	var title_px := UiTypography.size(&"caption")
-	var fitted: String = ChromeRhythm.fit(title, font, title_px, title_room)
-	var title_base: float = top + WikiHeaderCrumbs.row_base(h, title_px)
-	view.label(Vector2(x, title_base), fitted, title_px, true, WikiChrome.GOLD)
+	var title_role: StringName = &"caption"
+	var title_px := UiTypography.size(title_role)
+	var fitted: String = ChromeRhythm.fit(title, font, title_role, title_room)
+	var title_base: float = top + WikiHeaderCrumbs.row_base(h, title_role)
+	view.label(Vector2(x, title_base), fitted, title_role, true, WikiChrome.GOLD)
 
 
 static func _add_bar_hint(screen: WikiScreen) -> void:

@@ -185,6 +185,32 @@ func test_conmebol_entries_regenerate_from_the_archive() -> void:
 	assert_gte(int(recopa.get("written", 0)), 1, "Recopa entries should rewrite after finals")
 
 
+func test_conmebol_entries_read_captured_winners_after_live_clear() -> void:
+	var season = _fresh("conmebol_captured")
+	TestSeasonMint.mark_finished(season)
+	SeasonArchive.write(season, 0)
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, home_club_id, "
+		+ "away_club_id, winner_club_id, home_goals, away_goals) VALUES "
+		+ "('LIB', 'F', 0, 'BRA-FLA1', 'ARG-CABJ1', 'BRA-FLA1', 2, 1);")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, home_club_id, "
+		+ "away_club_id, winner_club_id, home_goals, away_goals) VALUES "
+		+ "('SUD', 'F', 0, 'BRA-PAL1', 'ARG-RIV1', 'BRA-PAL1', 1, 0);")
+	var winners := SeasonRolloverCups.winners()
+	PLDatabase.execute("DELETE FROM cup_tie WHERE competition_id IN ('LIB', 'SUD');")
+	var written := LeagueConmebolEntries.regenerate(season, 0, {"winners": winners})
+	assert_gte(int(written.get("written", 0)), 1, "the captured winners wrote no entries")
+	var rows := PLDatabase.rows(
+		"SELECT member_id FROM competition_member WHERE competition_id = 'REC' "
+		+ "AND role = 'F';")
+	var ids: Array = []
+	for row in rows:
+		ids.append(str(row["member_id"]))
+	assert_true(ids.has("BRA-FLA1"), "the cleared Libertadores winner was lost")
+	assert_true(ids.has("BRA-PAL1"), "the cleared Sudamericana winner was lost")
+
+
 func test_a_europe_only_save_boots_with_conmebol_off() -> void:
 	var season = _fresh("conmebol_europe_only", EUROPE_ONLY_SNAP)
 	assert_eq(LeagueSaveMeta.conmebol_on(season.save), false,
@@ -465,7 +491,7 @@ func test_the_live_view_and_actions_open_the_hub() -> void:
 	assert_true(LeagueConmebolActions.press(fake, "conmebol:tab:groups"),
 		"a tab press should be handled")
 	assert_false(LeagueConmebolActions.press(fake, "other"), "an unknown id should not be handled")
-	LeagueConmebolActions.open_stage(fake, "")
+	LeagueContinentalDoors.open_stage_region(fake, "", "conmebol:")
 	assert_eq(str(fake.state.europe.get("comp", "")), "LIB",
 		"an empty stage open should leave the competition alone")
 	var blank := Fake.new()

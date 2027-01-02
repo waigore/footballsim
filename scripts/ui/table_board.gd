@@ -1,10 +1,10 @@
 class_name TableBoard
 extends Control
 
-const CHIP_SIZE := 10
-const CAPTION_SIZE := 7
-const HEAD_SIZE := 8
-const TAP_HEAD_SIZE := 9
+const CHIP_SIZE := &"label"
+const CAPTION_SIZE := &"caption"
+const HEAD_SIZE := &"label"
+const TAP_HEAD_SIZE := &"label"
 const RULE_H := 1.0
 const CHIP_RADIUS := 5
 
@@ -122,8 +122,8 @@ func _show_head(head: Control, item: Dictionary, _compact: bool, full: bool) -> 
 	var sorted := bool(item.get("sorted", false))
 	var sortable := bool(item.get("sortable", false))
 	var touch := bool(item.get("touch", false))
-	var size_px: int = TAP_HEAD_SIZE if touch else HEAD_SIZE
-	var px := ChromeDensity.read_size(size_px)
+	var size_px: Variant = TAP_HEAD_SIZE if touch else HEAD_SIZE
+	var px: int = UiTypography.size(size_px)
 	var font := UiTheme.bold()
 	label.add_theme_font_size_override("font_size", px)
 	var ink := &"gold" if sorted else (&"soft" if full else &"dim")
@@ -164,7 +164,7 @@ func _show_head(head: Control, item: Dictionary, _compact: bool, full: bool) -> 
 
 func _show_caption(caption: Label, rect: Rect2, item: Dictionary, full: bool) -> void:
 	caption.visible = true
-	caption.add_theme_font_size_override("font_size", ChromeDensity.read_size(CAPTION_SIZE))
+	caption.add_theme_font_size_override("font_size", UiTypography.size(CAPTION_SIZE))
 	caption.add_theme_color_override("font_color", UiTheme.color(&"soft" if full else &"dim"))
 	caption.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	caption.text = str(item.get("label", ""))
@@ -191,7 +191,7 @@ func _show_chip(chip: Panel, rect: Rect2, item: Dictionary) -> void:
 	label.text = ChromeRhythm.chip(str(item.get("label", "")), bold, CHIP_SIZE, rect)
 	label.position = Vector2.ZERO
 	label.size = rect.size
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CHIP_SIZE))
+	label.add_theme_font_size_override("font_size", UiTypography.size(CHIP_SIZE))
 	WikiText.fill_color(label, UiTheme.color(&"ink") if on else UiTheme.color(&"soft"))
 
 
@@ -286,7 +286,7 @@ func _show_divider(node: Control, rect: Rect2, item: Dictionary, full: bool) -> 
 	label.size = Vector2(maxf(rect.size.x - 2.0, 0.0),
 		maxf(rect.size.y - 1.0, 0.0))
 	label.text = str(item.get("label", ""))
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CAPTION_SIZE))
+	label.add_theme_font_size_override("font_size", UiTypography.size(CAPTION_SIZE))
 	var ink := &"gold" if locked else (&"soft" if full else &"dim")
 	label.add_theme_color_override("font_color", UiTheme.color(ink))
 	var rule := node.get_node("Rule") as ColorRect

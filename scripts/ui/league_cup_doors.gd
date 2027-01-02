@@ -1,6 +1,17 @@
 class_name LeagueCupDoors
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"cup:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"cupbracket:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"cupdraw:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"cupmatch:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"cupround:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"cups:filter:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"skiptodraw": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 static func nav(screen: Object, pose: String) -> bool:
 	if pose != "cups":

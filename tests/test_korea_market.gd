@@ -145,7 +145,7 @@ func test_the_korea_cup_caps_the_matchday_sheet_by_club_league() -> void:
 
 
 func test_a_korean_season_plays_clean_and_a_plant_is_caught() -> void:
-	var season = LeagueSeasonBoot.create("_kor_market", "generated", "", SEED, KOREA)
+	var season = TestWorldCache.open("_kor_market", "generated", "", SEED, KOREA)
 	assert_not_null(season, "the Korean save was not created")
 	opened.append(season)
 	var guard := 0

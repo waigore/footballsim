@@ -12,10 +12,8 @@ const ROW_GAP := 8.0
 const DOOR_H := 44.0
 const TITLE_H := 30.0
 const BODY_H := 16.0
-const TITLE_SIZE := 24
-const BODY_SIZE := 11
-const TITLE_ROLE := &"Band"
-const BODY_ROLE := &"Dim"
+const TITLE_SIZE := &"title"
+const BODY_SIZE := &"body"
 const OPTION_MAX := 3
 const TITLE_TEXT := "STOP WATCHING?"
 const CONFIRM_TEXT := "CONFIRM"
@@ -76,9 +74,9 @@ static func build(sheet: Control) -> Dictionary:
 	rows.add_theme_constant_override("separation", GAP)
 	pad.add_child(rows)
 
-	var title := _label("Title", TITLE_ROLE, TITLE_SIZE, TITLE_H, false)
+	var title := _label("Title", TITLE_SIZE, TITLE_H, false)
 	rows.add_child(title)
-	var body := _label("Body", BODY_ROLE, BODY_SIZE, BODY_H, true)
+	var body := _label("Body", BODY_SIZE, BODY_H, true)
 	rows.add_child(body)
 
 	var option_box := VBoxContainer.new()
@@ -111,18 +109,17 @@ static func build(sheet: Control) -> Dictionary:
 		"ok": ok, "no": no}
 
 
-static func _label(node_name: String, role: StringName, px: int, height: float,
+static func _label(node_name: String, role: StringName, height: float,
 		wrap: bool) -> Label:
 	var label := Label.new()
 	label.name = node_name
-	label.theme_type_variation = role
+	UiTypography.apply(label, role)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.clip_text = not wrap
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
 	label.custom_minimum_size = Vector2(0.0, height)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(px))
 	return label
 
 
@@ -150,12 +147,12 @@ static func body(fixture_label: String, sides: Array, chosen: Dictionary) -> Str
 	return "%s — choose how far this goes." % fixture_label
 
 
-static func text_height(text: String, role: StringName, px: int, width: float) -> float:
+static func text_height(text: String, role: StringName, width: float) -> float:
 	if text == "":
 		return 0.0
-	var font := UiTheme.font(role)
+	var font: Font = UiTypography.font(role)
 	if font == null:
-		return float(ChromeDensity.read_size(px)) * 1.4
+		return float(UiTypography.size(role)) * 1.4
 	var measured := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER,
-		maxf(width, 1.0), ChromeDensity.read_size(px))
+		maxf(width, 1.0), UiTypography.size(role))
 	return ceilf(measured.y)

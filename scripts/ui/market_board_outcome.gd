@@ -49,11 +49,11 @@ static func _paint_route(panel: Panel, item: Dictionary, route: Rect2, sold: boo
 	buyer_flag.visible = sold and buyer_tex != null
 	if not sold:
 		return
-	var bold := UiTheme.bold()
-	var route_px: int = ChromeDensity.read_size(MarketBoardLayout.ROUTE_SIZE)
-	var box := EntityLabel.flag_box(minf(float(route_px), MarketBoardLayout.FLAG_CAP))
-	var route_baseline: float = route.position.y + ChromeRhythm.row_baseline(route.size.y, bold,
-		MarketBoardLayout.ROUTE_SIZE)
+	var route_font: Font = UiTypography.font(MarketBoardLayout.ROUTE_SIZE)
+	var route_px: float = float(UiTypography.size(MarketBoardLayout.ROUTE_SIZE))
+	var box := EntityLabel.flag_box(minf(route_px, MarketBoardLayout.FLAG_CAP))
+	var route_baseline: float = route.position.y + ChromeRhythm.row_baseline(route.size.y,
+		route_font, MarketBoardLayout.ROUTE_SIZE)
 	seller_flag.texture = seller_tex
 	seller_flag.size = box
 	seller_flag.position = Vector2(route.position.x,
@@ -61,24 +61,26 @@ static func _paint_route(panel: Panel, item: Dictionary, route: Rect2, sold: boo
 	var seller_gap: float = box.x + MarketBoardLayout.FLAG_GAP if seller_tex != null \
 		else 0.0
 	var name_x := route.position.x + seller_gap
-	var seller_room := maxf(route.size.x * 0.5 - seller_gap, 0.0)
-	WikiText.style(seller, route_px, true, UiTheme.color(&"text"))
-	WikiText.fill(seller, ChromeRhythm.fit(str(item.get("seller_name", "")), bold,
+	var arrow_w: float = UiChrome.text_width(route_font, "→", MarketBoardLayout.ROUTE_SIZE)
+	var arrow_room: float = arrow_w * 0.5 + MarketBoardLayout.FLAG_GAP
+	var seller_room := maxf(route.size.x * 0.5 - seller_gap - arrow_room, 0.0)
+	WikiText.style(seller, MarketBoardLayout.ROUTE_SIZE, true, UiTheme.color(&"text"))
+	WikiText.fill(seller, ChromeRhythm.fit(str(item.get("seller_name", "")), route_font,
 		MarketBoardLayout.ROUTE_SIZE, seller_room), Vector2(name_x, route_baseline),
 		seller_room)
 	var buyer_gap: float = box.x + MarketBoardLayout.FLAG_GAP if buyer_tex != null else 0.0
-	var buyer_room := maxf(route.size.x * 0.5 - buyer_gap, 0.0)
-	var buyer_text := ChromeRhythm.fit(str(item.get("buyer_name", "")), bold,
+	var buyer_room := maxf(route.size.x * 0.5 - buyer_gap - arrow_room, 0.0)
+	var buyer_text := ChromeRhythm.fit(str(item.get("buyer_name", "")), route_font,
 		MarketBoardLayout.ROUTE_SIZE, buyer_room)
-	var buyer_w: float = UiChrome.text_width(bold, buyer_text,
+	var buyer_w: float = UiChrome.text_width(route_font, buyer_text,
 		MarketBoardLayout.ROUTE_SIZE)
 	buyer_flag.texture = buyer_tex
 	buyer_flag.size = box
 	buyer_flag.position = Vector2(route.end.x - buyer_w - buyer_gap,
 		route.position.y + (route.size.y - box.y) * 0.5)
-	WikiText.style(buyer, route_px, true, UiTheme.color(&"gold"))
+	WikiText.style(buyer, MarketBoardLayout.ROUTE_SIZE, true, UiTheme.color(&"gold"))
 	WikiText.right(buyer, buyer_text, route.end.x, route_baseline)
-	WikiText.style(arrow, route_px, true, UiTheme.color(&"dim"))
+	WikiText.style(arrow, MarketBoardLayout.ROUTE_SIZE, true, UiTheme.color(&"dim"))
 	WikiText.center(arrow, "→", route.position.x + route.size.x * 0.5, route_baseline)
 
 
@@ -92,20 +94,20 @@ static func _paint_metrics(panel: Panel, item: Dictionary, metrics: Rect2,
 	delta.visible = sold and delta_text != ""
 	if not sold:
 		return
-	var bold := UiTheme.bold()
-	var metrics_px: int = ChromeDensity.read_size(MarketBoardLayout.METRICS_SIZE)
+	var metrics_font: Font = UiTypography.font(MarketBoardLayout.METRICS_SIZE)
 	var metrics_baseline: float = metrics.position.y \
-		+ ChromeRhythm.row_baseline(metrics.size.y, bold, MarketBoardLayout.METRICS_SIZE)
-	WikiText.style(band, metrics_px, true, UiTheme.color(&"text"))
+		+ ChromeRhythm.row_baseline(metrics.size.y, metrics_font,
+			MarketBoardLayout.METRICS_SIZE)
+	WikiText.style(band, MarketBoardLayout.METRICS_SIZE, true, UiTheme.color(&"text"))
 	var delta_w := 0.0
 	if delta_text != "":
-		delta_w = UiChrome.text_width(bold, delta_text,
+		delta_w = UiChrome.text_width(metrics_font, delta_text,
 			MarketBoardLayout.METRICS_SIZE) + ChromeRhythm.CLEAR
 	var band_room := maxf(metrics.size.x - delta_w, 0.0)
-	WikiText.fill(band, ChromeRhythm.fit(metrics_text, bold,
+	WikiText.fill(band, ChromeRhythm.fit(metrics_text, metrics_font,
 		MarketBoardLayout.METRICS_SIZE, band_room),
 		Vector2(metrics.position.x, metrics_baseline), band_room)
-	WikiText.style(delta, metrics_px, true, UiTheme.color(&"gold"))
+	WikiText.style(delta, MarketBoardLayout.METRICS_SIZE, true, UiTheme.color(&"gold"))
 	WikiText.right(delta, delta_text, metrics.end.x, metrics_baseline)
 
 
@@ -114,9 +116,10 @@ static func _paint_body(panel: Panel, rect: Rect2, item: Dictionary, sold: bool)
 	body.visible = not sold
 	if sold:
 		return
-	WikiText.style(body, ChromeDensity.read_size(12), false, UiTheme.color(&"soft"))
+	WikiText.style(body, &"meta", false, UiTheme.color(&"soft"))
 	WikiText.fill(body, str(item.get("body", "")),
-		Vector2(16.0, ChromeRhythm.row_baseline(rect.size.y, UiTheme.medium(), 12)),
+		Vector2(16.0, ChromeRhythm.row_baseline(rect.size.y,
+			UiTypography.font(&"meta"), &"meta")),
 		rect.size.x - 32.0)
 
 
@@ -126,7 +129,6 @@ static func package_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	var fee := panel.get_node("Fee") as Label
 	var line := panel.get_node("Line") as Label
 	var foot := panel.get_node("Foot") as Label
-	var bold := UiTheme.bold()
 	var room := maxf(rect.size.x - MarketBoardLayout.PAD_X * 2.0, 0.0)
 	var bases: Array = MarketBoardLayout.package_baselines(rect.size.y)
 	var rows: Array = [
@@ -139,9 +141,9 @@ static func package_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	for i in range(rows.size()):
 		var row: Array = rows[i]
 		var label := row[0] as Label
-		var size := int(row[1])
-		WikiText.style(label, ChromeDensity.read_size(size), true, UiTheme.color(row[3]))
-		WikiText.fill(label, ChromeRhythm.fit(str(row[2]), bold, size, room),
+		var role: StringName = row[1]
+		WikiText.style(label, role, true, UiTheme.color(row[3]))
+		WikiText.fill(label, ChromeRhythm.fit(str(row[2]), UiTypography.font(role), role, room),
 			Vector2(MarketBoardLayout.PAD_X, float(bases[i])), room)
 
 

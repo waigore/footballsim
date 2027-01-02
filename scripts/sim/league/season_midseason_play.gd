@@ -288,7 +288,10 @@ static func _attribute_side(state: Dictionary, cid: String, fixture_id: String,
 		result = PlayerForm.RESULT_LOSS
 	var clean := conceded == 0
 	var defs: PackedByteArray = data[7]
-	flush.stat_store.add_side(club, cid, ids, goals, goal_touch, assists, assist_touch)
+	var clean_gk := str(data[15]) if clean and (
+		not Friendlies.is_friendly(cid)) else ""
+	flush.stat_store.add_side(club, cid, ids, goals, goal_touch, assists, assist_touch,
+		clean_gk)
 	if flush.form_store != null:
 		flush.form_store.add_team(club, ids, defs, fixture_id, kickoff, result, clean,
 			goals, goal_touch, assists, assist_touch, day)

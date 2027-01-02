@@ -70,7 +70,7 @@ func show_result(fx: Dictionary, lead: float = 0.0, trail: float = 0.0,
 	_away.text = LeagueColumns.fit_name(str(away_place["text"]), UiTheme.bold(), name_px,
 		maxf(away_w - away_lead, 24.0))
 	LeafText.place_right(_away, Vector2(float(away_place["right"]), base), name_px)
-	var away_text_w: float = InterestNames.width(UiTheme.bold(), _away.text, name_px)
+	var away_text_w: float = InterestNames.width(UiTypography.font(NAME_SIZE), _away.text, name_px)
 	EntityLabel.flag_at(self, 1, Vector2(float(away_place["right"]) - away_text_w - flag_h.x
 		- 4.0, base - float(name_px) * 0.8), flag_h.y, away_place.get("flag", null) as Texture2D)
 	EntityLabel.settle_flags(self, 2 if away_place.get("flag", null) != null

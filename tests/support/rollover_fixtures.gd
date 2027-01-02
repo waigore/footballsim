@@ -4,6 +4,7 @@ extends RefCounted
 
 const SEED := 5150
 const SNAP_OPEN := "_open_pl.sqlite"
+const OPEN_STEM := "rollover_open_pl"
 
 var save_dir := ""
 var cache_dir := ""
@@ -27,10 +28,20 @@ func setup(with_open: bool = true) -> void:
 	open_ready = false
 	if not with_open:
 		return
-	var built := LeagueSeasonCore.create("_open_pristine", "generated", "fixture_days", SEED)
+	var pristine := TestSharedCache.cached(OPEN_STEM)
+	if not pristine.is_empty():
+		var out := FileAccess.open(save_dir.path_join(SNAP_OPEN), FileAccess.WRITE)
+		if out != null:
+			out.store_buffer(pristine)
+			out.close()
+			open_ready = true
+			return
+	var built := TestWorldCache.open("_open_pristine", "generated", "fixture_days", SEED)
 	if built != null:
 		TestSeasonMint.snapshot(built, save_dir, SNAP_OPEN)
 		built.close()
+		TestSharedCache.keep(OPEN_STEM,
+			FileAccess.get_file_as_bytes(save_dir.path_join(SNAP_OPEN)))
 	open_ready = built != null
 
 
@@ -62,7 +73,7 @@ static func create(name: String, calendar_mode: String, advance_mode: String = "
 		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
 		season_start: String = "") -> LeagueSeasonReport:
-	return LeagueSeasonReport.create(name, calendar_mode, advance_mode, seed, competitions,
+	return TestWorldCache.open(name, calendar_mode, advance_mode, seed, competitions,
 		cups, cup_countries, uefa, conmebol, season_start)
 
 
@@ -94,19 +105,30 @@ func finished(name: String, cups: bool = false, comps: Array = ["PL"],
 		uefa: bool = false) -> LeagueSeasonReport:
 	var key := shape_key(cups, comps, uefa)
 	if not finished_cache.has(key):
-		var built: LeagueSeasonCore = null
-		if open_ready and not cups and not uefa and comps.size() == 1 and str(comps[0]) == "PL":
-			built = TestSeasonMint.restore(save_dir, "_build_%s" % key, SNAP_OPEN)
-		else:
-			built = LeagueSeasonCore.create("_build_%s" % key, "generated", "fixture_days", SEED,
-				comps, cups, [], uefa)
-		if built != null:
-			TestSeasonMint.mark_finished(built)
-			SeasonSettle.apply(built)
-			var snap := "%s.sqlite" % key
-			TestSeasonMint.snapshot(built, save_dir, snap)
-			built.close()
-			finished_cache[key] = snap
+		var snap := "%s.sqlite" % key
+		var stem := "rollover_%s" % key
+		var pristine := TestSharedCache.cached(stem)
+		if not pristine.is_empty():
+			var out := FileAccess.open(save_dir.path_join(snap), FileAccess.WRITE)
+			if out != null:
+				out.store_buffer(pristine)
+				out.close()
+				finished_cache[key] = snap
+		if not finished_cache.has(key):
+			var built: LeagueSeasonCore = null
+			if open_ready and not cups and not uefa and comps.size() == 1 and str(comps[0]) == "PL":
+				built = TestSeasonMint.restore(save_dir, "_build_%s" % key, SNAP_OPEN)
+			else:
+				built = TestWorldCache.open("_build_%s" % key, "generated", "fixture_days",
+					SEED, comps, cups, [], uefa)
+			if built != null:
+				TestSeasonMint.mark_finished(built)
+				SeasonSettle.apply(built)
+				TestSeasonMint.snapshot(built, save_dir, snap)
+				built.close()
+				finished_cache[key] = snap
+				TestSharedCache.keep(stem,
+					FileAccess.get_file_as_bytes(save_dir.path_join(snap)))
 	return track(TestSeasonMint.restore(save_dir, name, str(finished_cache.get(key, ""))))
 
 

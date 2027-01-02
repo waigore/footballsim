@@ -4,16 +4,16 @@ extends Control
 const ROW_RADIUS := 7
 const DOOR_RADIUS := 7
 const FIELD_RADIUS := 6
-const ROW_LABEL_SIZE := 14
-const ROW_HINT_SIZE := 10
-const DOOR_SIZE := 15
-const FIELD_SIZE := 15
+const ROW_LABEL_SIZE := &"lead"
+const ROW_HINT_SIZE := &"caption"
+const DOOR_SIZE := &"lead"
+const FIELD_SIZE := &"lead"
 const FIELD_INSET := 10.0
 const FIELD_BASELINE := 25.0
 const CARET_INSET := 12.0
 const CARET_TOP := 9.0
 const CARET_W := 2.0
-const FIELD_CAPTION_SIZE := 10
+const FIELD_CAPTION_SIZE := &"caption"
 const FIELD_CAPTION_DROP := 8.0
 
 var _rows: Array = []
@@ -34,9 +34,8 @@ func _init() -> void:
 	_field.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_field.visible = false
 	add_child(_field)
-	_value = WikiText.label(_field, "Value", ChromeDensity.read_size(FIELD_SIZE), true,
-		UiTheme.color(&"text"))
-	_caption = WikiText.label(self, "Caption", ChromeDensity.read_size(FIELD_CAPTION_SIZE), true,
+	_value = WikiText.label(_field, "Value", FIELD_SIZE, true, UiTheme.color(&"text"))
+	_caption = WikiText.label(self, "Caption", FIELD_CAPTION_SIZE, true,
 		UiTheme.color(&"dim"))
 	_caret = WikiText.block(_field, "Caret", UiTheme.color(&"gold"), Vector2.ZERO,
 		Vector2(CARET_W, 1.0))
@@ -59,8 +58,7 @@ func settle(items: Array, live: bool) -> void:
 				fielded = true
 				_field_at(rect, item, live)
 				_caption.visible = true
-				_caption.add_theme_font_size_override("font_size",
-					ChromeDensity.read_size(FIELD_CAPTION_SIZE))
+				UiTypography.apply(_caption, FIELD_CAPTION_SIZE)
 				_caption.text = str(item.get("label", ""))
 				WikiText.place(_caption, Vector2(rect.position.x, rect.position.y
 					- FIELD_CAPTION_DROP), maxf(rect.size.x, 0.0))
@@ -82,8 +80,8 @@ func _row_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	var bold := UiTheme.bold()
 	var label := panel.get_node("Label") as Label
 	var hint := panel.get_node("Hint") as Label
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(ROW_LABEL_SIZE))
-	hint.add_theme_font_size_override("font_size", ChromeDensity.read_size(ROW_HINT_SIZE))
+	UiTypography.apply(label, ROW_LABEL_SIZE)
+	UiTypography.apply(hint, ROW_HINT_SIZE)
 	var bases: Array = ChromeRhythm.stack_baselines(rect.size.y, ChromeRhythm.INSET_Y, bold,
 		ROW_LABEL_SIZE, ROW_HINT_SIZE)
 	var inset: float = ChromeRhythm.INSET_X
@@ -102,7 +100,7 @@ func _door_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 		UiTheme.color(&"gold") if primary else UiTheme.color(&"panel_light"), DOOR_RADIUS,
 		UiTheme.color(&"gold") if primary else UiTheme.color(&"border")))
 	var label := panel.get_node("Text") as Label
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(DOOR_SIZE))
+	UiTypography.apply(label, DOOR_SIZE)
 	WikiText.fill_color(label, UiTheme.color(&"ink") if primary else UiTheme.color(&"text"))
 	label.text = str(item.get("label", ""))
 	label.position = Vector2.ZERO
@@ -115,8 +113,8 @@ func _field_at(rect: Rect2, item: Dictionary, live: bool) -> void:
 	_field.add_theme_stylebox_override("panel",
 		BoardPool.plate(UiTheme.color(&"panel"), FIELD_RADIUS, UiTheme.color(&"gold")))
 	var typed := str(item.get("value", ""))
-	var px: int = ChromeDensity.read_size(FIELD_SIZE)
-	_value.add_theme_font_size_override("font_size", px)
+	var px: int = UiTypography.size(FIELD_SIZE)
+	UiTypography.apply(_value, FIELD_SIZE)
 	var base: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), FIELD_SIZE)
 	WikiText.fill(_value, typed, Vector2(FIELD_INSET, base),
 		maxf(rect.size.x - FIELD_INSET * 2.0, 0.0))
@@ -133,10 +131,8 @@ func _row(index: int) -> Panel:
 	return WikiNodePool.borrow(_rows, self, "Row", index, func() -> Control:
 		var panel := Panel.new()
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		WikiText.label(panel, "Label", ChromeDensity.read_size(ROW_LABEL_SIZE), true,
-			UiTheme.color(&"text"))
-		WikiText.label(panel, "Hint", ChromeDensity.read_size(ROW_HINT_SIZE), false,
-			UiTheme.color(&"dim"))
+		WikiText.label(panel, "Label", ROW_LABEL_SIZE, true, UiTheme.color(&"text"))
+		WikiText.label(panel, "Hint", ROW_HINT_SIZE, false, UiTheme.color(&"dim"))
 		return panel) as Panel
 
 
@@ -144,8 +140,7 @@ func _door(index: int) -> Panel:
 	return WikiNodePool.borrow(_doors, self, "Door", index, func() -> Control:
 		var panel := Panel.new()
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var label := WikiText.label(panel, "Text", ChromeDensity.read_size(DOOR_SIZE), true,
-			UiTheme.color(&"text"))
+		var label := WikiText.label(panel, "Text", DOOR_SIZE, true, UiTheme.color(&"text"))
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		return panel) as Panel

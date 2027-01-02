@@ -17,7 +17,7 @@ func _init() -> void:
 
 
 func _build_pane() -> void:
-	_lines = _label(_pane, "Structure", 12)
+	_lines = _label(_pane, "Structure", &"meta")
 	_lines.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_lines.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lines.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

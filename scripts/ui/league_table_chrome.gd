@@ -14,21 +14,19 @@ const ACTION_EDGE := 24.0
 static func header_actions(vp: Vector2, touch: bool, has_finals: bool) -> Dictionary:
 	var count := 3 if has_finals else 2
 	var right: float = vp.x - ACTION_EDGE
-	var guard := 0.0
+	var guard: float = LeagueExtra.back_rect(touch).end.x
+	var nav: Rect2 = LeagueExtra.nav_rect(vp, touch)
+	if nav.size.x > 0.0:
+		guard = maxf(guard, nav.end.x)
 	if touch:
-		guard = LeagueExtra.back_rect(true).end.x
-		var nav: Rect2 = LeagueExtra.nav_rect(vp)
-		if nav.size.x > 0.0:
-			guard = maxf(guard, nav.end.x)
 		var search: Rect2 = LeagueExtra.search_door_rect(vp)
 		if search.size.x > 0.0:
 			guard = maxf(guard, search.end.x)
-		guard += ACTION_GAP
+	guard += ACTION_GAP
 	var width := RULES_W
-	if guard > 0.0:
-		var room: float = right - guard
-		var fit: float = (room - ACTION_GAP * float(count - 1)) / float(count)
-		width = clampf(fit, ACTION_MIN, RULES_W)
+	var room: float = right - guard
+	var fit: float = (room - ACTION_GAP * float(count - 1)) / float(count)
+	width = clampf(fit, ACTION_MIN, RULES_W)
 	var total: float = width * float(count) + ACTION_GAP * float(count - 1)
 	var left: float = maxf(right - total, guard)
 	var y: float = LeagueExtra.back_rect(touch).position.y
@@ -58,14 +56,15 @@ static func labels_for(bands: Array, short: bool, competition_id: String = "") -
 
 const SENTENCE_VP := 760.0
 const GAP := 8.0
-const LEGEND_SIZE := 9
-const PHONE_LEGEND_SIZE := 8
-const SENTENCE_SIZE := 8
-const NOTICE_SIZE := 9
+const LEGEND_SIZE := &"caption"
+const PHONE_LEGEND_SIZE := &"caption"
+const SENTENCE_SIZE := &"caption"
+const NOTICE_SIZE := &"caption"
 const NOTICE_AIR := 4.0
 
 
-static func notice_lines(text: String, font: Font, width: float, px: int = NOTICE_SIZE) -> Array:
+static func notice_lines(text: String, font: Font, width: float,
+		px: Variant = NOTICE_SIZE) -> Array:
 	var out: Array = []
 	var line := ""
 	for raw in text.split(" ", false):
@@ -110,7 +109,7 @@ static func notice_rect(vp: Vector2, lines: int, touch := false,
 	if lines <= 0:
 		return Rect2()
 	var width := vp.x - 48.0
-	var height := float(lines) * float(NOTICE_SIZE + 3)
+	var height: float = float(lines) * float(UiTypography.size(NOTICE_SIZE) + 3)
 	var fixed_top: float
 	if narrow(vp):
 		var floor_y: float = StatusBarLayout.content_bottom(vp, DisplayCaps.safe_bottom(vp),
@@ -173,10 +172,11 @@ static func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	var rules_box: Rect2 = actions["rules"]
 	UiChrome.panel(c, {}, rules_box, UiChrome.C_PANEL_LIGHT, 7)
 	UiChrome.text_c(c, rules_box.get_center().x, rules_box.position.y + rules_box.size.y * 0.5 + 5.0,
-		"RULES", 12, UiChrome.C_TEXT, fonts["bold"])
+		"RULES", &"meta", UiChrome.C_TEXT, fonts["bold"])
 	var caption_box: Rect2 = band["caption_rect"]
 	if date != "" and caption_box != Rect2():
-		hints.add(DateHints.strip_right(fonts["bold"], label, caption_box.end.x, 34.0, 10), date)
+		hints.add(DateHints.strip_right(fonts["bold"], label, caption_box.end.x, 34.0,
+			&"caption"), date)
 	var comps: Array = view.get("competitions", [])
 	if comps.size() > 1 or LeagueTableStrips.has_fast(comps):
 		var filter := str(view.get("filter", "all"))
@@ -201,16 +201,16 @@ static func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 		var notice_box := notice_rect(vp, lines.size(), touch, bar_shown)
 		var base: float = notice_box.position.y + ChromeRhythm.ascent(fonts["med"], NOTICE_SIZE)
 		for i in range(lines.size()):
-			UiChrome.text(c, Vector2(24.0, base + float(i) * float(NOTICE_SIZE + 3)),
+			UiChrome.text(c, Vector2(24.0, base + float(i) * float(UiTypography.size(NOTICE_SIZE) + 3)),
 				str(lines[i]), NOTICE_SIZE, UiChrome.C_GOLD, fonts["bold"])
 
 
 static func _legend(c: CanvasItem, strip: Rect2, fonts: Dictionary, bands: Array,
 		competition_id: String = "", short: bool = false) -> void:
 	var labels: Array = labels_for(bands, short, competition_id)
-	var size: int = PHONE_LEGEND_SIZE if short else LEGEND_SIZE
+	var size: Variant = PHONE_LEGEND_SIZE if short else LEGEND_SIZE
 	var bold: Font = fonts["bold"]
-	var swatch: float = maxf(6.0, float(ChromeDensity.read_size(LEGEND_SIZE)) * 0.7)
+	var swatch: float = maxf(6.0, float(UiTypography.size(LEGEND_SIZE)) * 0.7)
 	var gap := 4.0
 	var total := 0.0
 	for label in labels:

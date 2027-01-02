@@ -103,8 +103,8 @@ func test_a_new_save_creates_the_story_tables_and_indexes() -> void:
 	assert_true(PLDatabase.table_exists("news_article"), "news_article is missing")
 	assert_true(PLDatabase.table_exists("news_article_entity"),
 		"news_article_entity is missing")
-	assert_eq(int(str(season.save.meta.get("db_version", "0"))), 30,
-		"the save did not stamp schema 30")
+	assert_eq(int(str(season.save.meta.get("db_version", "0"))), LeagueSave.SCHEMA_VERSION,
+		"the save did not stamp schema %d" % LeagueSave.SCHEMA_VERSION)
 	for name in INDEXES:
 		assert_false(PLDatabase.row(
 			"SELECT name FROM sqlite_master WHERE type = 'index' AND name = ?;",
@@ -127,8 +127,8 @@ func test_a_v29_save_migrates_and_keeps_existing_rows() -> void:
 	assert_true(PLDatabase.table_exists("news_article"), "migration did not create news_article")
 	assert_true(PLDatabase.table_exists("news_article_entity"),
 		"migration did not create news_article_entity")
-	assert_eq(int(str(reopened.save.meta.get("db_version", "0"))), 30,
-		"migration did not stamp schema 30")
+	assert_eq(int(str(reopened.save.meta.get("db_version", "0"))), LeagueSave.SCHEMA_VERSION,
+		"migration did not stamp schema %d" % LeagueSave.SCHEMA_VERSION)
 	assert_eq(int(PLDatabase.row("SELECT COUNT(*) AS n FROM market_news;").get("n", 0)),
 		before, "migration dropped an existing market news row")
 	reopened.close()
@@ -468,6 +468,8 @@ func test_news_tags_and_oracle_resolve_real_club_tiers() -> void:
 	var season = _fresh("real_tiers")
 	for club in ["ALB-ALBR11", "ENG-ARS1", "ENG-BUX1"]:
 		_reputation(club, 50)
+		PLDatabase.execute(
+			"UPDATE player SET ovr = 70 WHERE club_id = ?;", [club])
 	var equal := {"competition_id": "UCL", "stage": "Q3", "home_club_id": "ALB-ALBR11",
 		"away_club_id": "ENG-ARS1", "home_goals": 1, "away_goals": 0, "watched": 0,
 		"pens_home": -1, "pens_away": -1, "extra_time": 0, "summary_only": 0}
@@ -505,5 +507,6 @@ func test_news_tags_and_oracle_resolve_real_club_tiers() -> void:
 	assert_false(StorylineChecks._real_gap(drawn, "UPSET"),
 		"the oracle called a draw an upset")
 	_reputation("ENG-ARS1", 250)
+	PLDatabase.execute("DELETE FROM player WHERE club_id = 'ALB-ALBR11';")
 	assert_true(StorylineChecks._real_gap(equal, "UPSET"),
 		"the oracle missed an independent reputation upset")

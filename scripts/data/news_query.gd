@@ -258,3 +258,10 @@ static func _related(article_id: int, entities: Array) -> Array:
 	sql += " OR ".join(clauses)
 	sql += ") ORDER BY a.date DESC, a.id DESC LIMIT ?;"
 	return _decoded(PLDatabase.rows(sql, binds))
+
+
+static func picker_clubs(query: String, limit: int = 30) -> Array:
+	var text := query.strip_edges()
+	if text == "":
+		return PLDatabase.rows("SELECT id, name, abbr FROM club ORDER BY name LIMIT %d;" % limit)
+	return EntitySearch.clubs(text, [], limit)

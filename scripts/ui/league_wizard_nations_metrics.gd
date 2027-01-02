@@ -8,7 +8,7 @@ const REASON_SIZE := 8
 const ROW_MAX_COLS := 2
 const NATION_COL_MIN := 470.0
 const NAME_MIN := 64.0
-const NAME_MAX := 112.0
+const NAME_MAX := 140.0
 const NAME_GAP := 10.0
 const CUPS_W := 132.0
 const CUPS_REASON := "FAST SIM"
@@ -60,10 +60,11 @@ static func continental_row_h(touch: bool) -> float:
 		TickButton.caption_height() + CONTINENTAL_PAD)
 
 
-static func name_column(groups: Array) -> float:
+static func name_column(groups: Array, compact: bool = false, touch: bool = false) -> float:
 	var widest := 0.0
+	var row_h := nation_row_h(touch)
+	var px: int = UiTypography.resolve(HEAD_SIZE)
 	for group in groups:
 		for country in (group.get("countries", []) as Array):
-			widest = maxf(widest, UiChrome.text_width(UiTheme.bold(),
-				str(country).to_upper(), HEAD_SIZE))
+			widest = maxf(widest, NationLabel.need(str(country), compact, row_h, px))
 	return clampf(ceilf(widest) + 10.0, NAME_MIN, NAME_MAX)

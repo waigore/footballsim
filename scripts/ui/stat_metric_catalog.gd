@@ -13,6 +13,8 @@ const SCOPE_LABELS := {
 	"world": "WORLD", "position_league": "POSITION IN LEAGUE",
 }
 
+const POSITION_GROUPS := ["", "GK", "CB", "FB", "PIVOT", "WING", "CAM", "ST"]
+
 const COPY := {
 	"club.cash": ["Money the club has in the bank right now.",
 		"It pays wages, transfer fees and running costs; below zero the club is in arrears.",
@@ -45,10 +47,10 @@ const COPY := {
 	"club.afc_rank": ["The club's place in the AFC club order used for Asian competition seeding.",
 		"It sets AFC preliminary and group-stage seeding.", "rank", "rank"],
 	"club.academy_facilities": ["Training ground quality.",
-		"Together with coaching it sets how fast players improve and how slowly they decline.",
+		"Together with coaching it lifts youth starting ratings and potential, speeds up player growth, and slows decline.",
 		"grade", "grade"],
 	"club.academy_coaching": ["Coaching staff quality. Counts equally with Facilities; the two grades are added together.",
-		"It sets how fast players improve and how slowly they decline.", "grade", "grade"],
+		"Together with facilities it lifts youth starting ratings and potential, speeds up player growth, and slows decline.", "grade", "grade"],
 	"club.academy_mentoring": ["How much a senior mentor speeds up a developing teammate. Only helps players who have a mentor.",
 		"It speeds growth for developing players who have a mentor.", "grade", "grade"],
 	"club.style_possession": ["How much the side tries to keep the ball.",
@@ -85,6 +87,20 @@ const COPY := {
 		"It sets goal difference and shows defensive form.", "count", "int"],
 	"club.season_gd": ["The club's goal difference in the league this season.",
 		"It separates clubs level on points in the league table.", "count", "int"],
+	"club.transfer_spend": ["The total fees the club has paid for players this season.",
+		"It shows how heavily the club has invested in the squad.", "money", "money"],
+	"club.transfer_income": ["The total fees the club has received for players this season.",
+		"It shows how much the club has raised from sales.", "money", "money"],
+	"club.net_spend": ["Transfer spending minus transfer income this season.",
+		"It shows whether the club is a net buyer or a net seller.", "money", "money"],
+	"club.wage_vs_position": ["The gap between the club's wage bill rank and its league table place.",
+		"Positive means the club is above where its wage bill suggests it should be.", "count", "int"],
+	"club.clean_sheets": ["League matches this season in which the club conceded no goals.",
+		"It shows how solid the defence has been.", "count", "int"],
+	"club.win_streak": ["The club's current run of consecutive league wins.",
+		"It shows how hot the club's form is right now.", "count", "int"],
+	"club.unbeaten_streak": ["The club's current run of league matches without a defeat.",
+		"It shows how hard the club has been to beat.", "count", "int"],
 	"player.overall": ["The player's current overall rating.",
 		"It drives team strength, market value and selection.", "attribute", "int"],
 	"player.pac": ["How quickly the player accelerates and runs.",
@@ -141,6 +157,16 @@ const COPY := {
 		"It shows his playmaking record and feeds his reputation.", "count", "int"],
 	"player.career_cards": ["Yellow and red cards the player has received across his recorded career.",
 		"It shows his discipline record.", "count", "int"],
+	"player.season_goal_contributions": ["Goals and assists the player has produced this season.",
+		"It shows how many goals his play has directly contributed to.", "count", "int"],
+	"player.season_clean_sheets": ["Matches this season in which the goalkeeper conceded nothing.",
+		"It shows how often he kept a shutout.", "count", "int"],
+	"player.career_goal_contributions": ["Goals and assists the player has produced across his recorded career.",
+		"It shows how many goals his play has directly contributed to.", "count", "int"],
+	"player.career_clean_sheets": ["Matches across his recorded career in which the goalkeeper conceded nothing.",
+		"It shows how often he kept a shutout.", "count", "int"],
+	"player.ovr_change": ["How much the player's overall rating has changed this season.",
+		"Positive means he has improved since the season began.", "count", "int"],
 }
 
 const HUB_LABELS := {
@@ -227,6 +253,42 @@ static func cue(_metric_id: String, percentile: int) -> String:
 	if percentile < 0:
 		return "—"
 	return "P%d" % percentile
+
+
+static func for_family(kind: String, family: String) -> Array:
+	var out: Array = []
+	for raw in all_for(kind):
+		var item: Dictionary = raw
+		if str(item.get("hub_family", "")) == family:
+			out.append(item)
+	return out
+
+
+static func find_entry(entries: Array, metric_id: String) -> Dictionary:
+	if metric_id == "":
+		return {}
+	for raw in entries:
+		var item: Dictionary = raw
+		if str(item.get("id", "")) == metric_id:
+			return item
+	return {}
+
+
+static func default_scope_for(metric_id: String, kind: String) -> String:
+	if kind == StatMetrics.PLAYER:
+		return StatMetrics.LEAGUE
+	var fallback := StatMetrics.default_scope(metric_id)
+	if fallback == StatMetrics.CONTINENT or fallback == StatMetrics.LEAGUE:
+		return fallback
+	return StatMetrics.LEAGUE
+
+
+static func resolve_scope(scope: String, metric_id: String, kind: String) -> String:
+	if scope == StatMetrics.POSITION_LEAGUE:
+		return StatMetrics.LEAGUE
+	if StatCohortIndex.SCOPES.has(scope):
+		return scope
+	return default_scope_for(metric_id, kind)
 
 
 static func scope_label(metric_id: String, scope: String, scope_id: String,

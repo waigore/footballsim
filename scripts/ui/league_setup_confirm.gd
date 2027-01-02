@@ -1,6 +1,12 @@
 class_name LeagueSetupConfirm
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"setup_no": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"setup_yes": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 var open := false
 var save_name := ""

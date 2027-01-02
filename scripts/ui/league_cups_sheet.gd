@@ -49,12 +49,17 @@ static func empty_note(view: Dictionary) -> String:
 	return ""
 
 
+static func body_top() -> float:
+	var ink_bottom := HEADER + 10.0 + ChromeRhythm.descent(UiTheme.bold(), &"caption")
+	return ink_bottom + 6.0
+
+
 func cups_layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
 	var y := HEADER + NOTE_TOP
 	var w := vp.x - 48.0
-	var card_h: float = UiChrome.tap_h(CARD_H, touch)
+	var card_h: float = UiChrome.tap_h(CupCard.card_height(CARD_H), touch)
 	var grid := ResponsiveGrid.layout(vp)
 	var cols := int(grid["cols"])
 	var xs: Array = grid["xs"]
@@ -191,7 +196,7 @@ func draw_cups_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dicti
 	var right: float = LeagueExtra.primary_rect(vp, 140.0, bool(view.get("touch", false))).size.x + 12.0
 	LeagueExtra.header(c, vp, fonts, "DOMESTIC CUPS", caption(view), right, true,
 		bool(view.get("touch", false)))
-	UiChrome.text(c, Vector2(24.0, HEADER + 10.0), "EVERY CUP SETTLES ON THE SEASON CLOCK", 10,
+	UiChrome.text(c, Vector2(24.0, HEADER + 10.0), "EVERY CUP SETTLES ON THE SEASON CLOCK", &"caption",
 		UiChrome.C_DIM, bold)
 	hints_out.add(Rect2(24.0, HEADER + 2.0, 260.0, 12.0), "cups")
 

@@ -663,3 +663,209 @@ func test_the_scouting_panel_renders_four_sections_as_controls() -> void:
 	assert_false(none.visible, "an empty rationale showed a scouting panel")
 	assert_eq(MarketRationalePanel.height_for({"raw": "{}", "current_fee": 0}, 400.0), 0.0, "an empty rationale measured a panel height")
 	none.free()
+
+
+func _pricing(base_snap: Dictionary, factors: Array, base_value: int,
+		potential_mult: float) -> String:
+	var snap := base_snap.duplicate(true)
+	snap["pricing"] = {"base_value": base_value, "potential_mult": potential_mult,
+		"ask_mult": 1.0, "refusal_floor": 0, "factors": factors}
+	return _raw_of(snap)
+
+
+func _priced(track: String, buyer: String, player: String, fee: int,
+		factors: Array) -> String:
+	var canonical: Array = []
+	for code in MarketRationaleCopy.PRICING_FACTORS:
+		if factors.has(code):
+			canonical.append(code)
+	return _raw(track, buyer, player, fee, {"pricing": {"factors": canonical}})
+
+
+func test_potential_premium_clause_and_player_value_note_use_base_value() -> void:
+	var raw := _pricing(_snapshot("prospect"), ["homegrown_prospect"], 30_000_000, 1.4)
+	var clause := "(includes youth potential; base %s)" % MarketCurrency.format(30_000_000)
+	assert_eq(MarketRationaleCopy.potential_premium_clause(raw), clause,
+		"the youth potential clause lost the base value")
+	var flat := _pricing(_snapshot("prospect"), ["homegrown_prospect"], 30_000_000, 1.0)
+	assert_eq(MarketRationaleCopy.potential_premium_clause(flat), "",
+		"a flat potential multiplier still painted a clause")
+	var equal_base := _pricing(_snapshot("prospect"), ["homegrown_prospect"], 45_000_000, 1.4)
+	assert_eq(MarketRationaleCopy.potential_premium_clause(equal_base), "",
+		"a base value equal to the valuation still painted a clause")
+	assert_eq(MarketRationaleCopy.potential_premium_clause(_raw_of(_snapshot("prospect"))), "",
+		"a legacy snapshot painted a youth potential clause")
+	var breakdown := {"has_potential_premium": true, "base_value": 30_000_000,
+		"value": 45_000_000}
+	var note := "Includes high-potential youth premium (base value %s) · wage ask reflects current rating." \
+		% MarketCurrency.format(30_000_000)
+	assert_eq(MarketRationaleCopy.player_value_note(breakdown), note,
+		"the player value note drifted")
+	assert_eq(MarketRationaleCopy.player_value_note({"has_potential_premium": false,
+		"base_value": 30_000_000, "value": 45_000_000}), "",
+		"a non-premium breakdown painted a player value note")
+	assert_eq(MarketRationaleCopy.player_value_note({"has_potential_premium": true,
+		"base_value": 45_000_000, "value": 45_000_000}), "",
+		"a zero-premium breakdown painted a player value note")
+	assert_eq(MarketRationaleCopy.player_value_note({}), "",
+		"an empty breakdown painted a player value note")
+
+
+func test_pricing_helpers_read_canonical_plain_english_and_ignore_malformed_codes() -> void:
+	assert_eq(MarketRationaleCopy.pricing_factor_label("homegrown_prospect"),
+		"Prized homegrown prospect", "the homegrown factor label drifted")
+	assert_eq(MarketRationaleCopy.pricing_factor_label("nonsense"), "",
+		"an unknown factor code painted a label")
+	var raw := _pricing(_snapshot("prospect"),
+		["domestic_rival", "key_star", "bogus", 42, "", "prized_prospect",
+			"homegrown_prospect", "homegrown_prospect"], 30_000_000, 1.4)
+	assert_eq(Array(MarketRationaleCopy.pricing_reasons(raw)),
+		["Prized homegrown prospect", "Key first-XI player",
+			"Direct domestic rival premium"],
+		"the pricing reasons lost their canonical plain English")
+	assert_eq(Array(MarketRationaleCopy.pricing_reasons(raw, false)),
+		["Prized homegrown prospect", "Key first-XI player"],
+		"the seller-only pricing reasons kept the rival premium")
+	assert_eq(MarketRationaleCopy.pricing_reason_line(raw),
+		"Prized homegrown prospect · Key first-XI player · Direct domestic rival premium",
+		"the pricing reason line drifted")
+	assert_eq(MarketRationaleCopy.pricing_reason_line(raw, false),
+		"Prized homegrown prospect · Key first-XI player",
+		"the seller-only pricing reason line drifted")
+	var legacy := _raw_of(_snapshot("prospect"))
+	assert_eq(Array(MarketRationaleCopy.pricing_reasons(legacy)), [],
+		"a legacy snapshot claimed pricing factors")
+	assert_eq(MarketRationaleCopy.pricing_reason_line(legacy), "",
+		"a legacy snapshot claimed a pricing reason line")
+	assert_eq(MarketRationaleCopy.pricing_reason_line("not json"), "",
+		"malformed JSON claimed a pricing reason line")
+	var bad_factors := _snapshot("prospect")
+	bad_factors["pricing"] = {"factors": "key_star"}
+	assert_eq(Array(MarketRationaleCopy.pricing_reasons(_raw_of(bad_factors))), [],
+		"a string factors field claimed pricing reasons")
+	var bad_version := _snapshot("prospect")
+	bad_version["v"] = 2
+	bad_version["pricing"] = {"factors": ["key_star"]}
+	assert_eq(Array(MarketRationaleCopy.pricing_reasons(_raw_of(bad_version))), [],
+		"a non-v1 snapshot claimed pricing reasons")
+	var raw_a := _pricing(_snapshot("prospect"), ["key_star", "domestic_rival"],
+		30_000_000, 1.4)
+	var raw_b := _pricing(_snapshot("squad_depth"),
+		["wealthy_seller", "prized_prospect", "domestic_rival"], 30_000_000, 1.4)
+	var raw_c := _pricing(_snapshot("shed_target"), ["homegrown_prospect"],
+		30_000_000, 1.4)
+	assert_eq(MarketRationaleCopy.war_seller_reasons([raw_a, raw_b, raw_c]),
+		"Prized homegrown prospect · Key first-XI player · Wealthy seller — no pressure to sell",
+		"the war seller reasons lost their canonical collapsed wording")
+	assert_eq(MarketRationaleCopy.war_seller_reasons(["", "{}", "not json"]), "",
+		"a legacy war claimed seller reasons")
+
+
+func test_scouting_breakdown_player_section_shows_potential_base_and_asking_reasons() -> void:
+	var raw := _pricing(_snapshot("prospect"),
+		["key_star", "domestic_rival", "homegrown_prospect"], 30_000_000, 1.4)
+	var sections := MarketRationaleCopy.sections(raw)
+	assert_eq(sections.size(), 4, "the scouting breakdown lost a section")
+	var player_section: Dictionary = sections[1]
+	assert_eq(str(player_section.get("heading", "")), "PLAYER",
+		"the second scouting section is not PLAYER")
+	var lines: Array = player_section.get("lines", [])
+	assert_eq(lines.size(), 2, "the scouting PLAYER section lost its pricing line")
+	var expected_value := "Val %s (includes youth potential; base %s)" % [
+		MarketCurrency.format(45_000_000), MarketCurrency.format(30_000_000)]
+	assert_true(str(lines[0]).contains(expected_value),
+		"the scouting PLAYER section lost the potential base value")
+	assert_eq(str(lines[1]),
+		"Seller asking-price reasons: Prized homegrown prospect · Key first-XI player · Direct domestic rival premium",
+		"the scouting PLAYER section lost the asking reasons")
+	var legacy: Array = MarketRationaleCopy.sections(_raw_of(_snapshot("prospect")))
+	var legacy_lines: Array = (legacy[1] as Dictionary).get("lines", [])
+	assert_eq(legacy_lines.size(), 1, "a legacy snapshot claimed pricing lines")
+	assert_false(str(legacy_lines[0]).contains("includes youth potential"),
+		"a legacy snapshot claimed a youth premium")
+	var panel := MarketRationalePanel.new()
+	panel.apply(Rect2(0, 0, 900, MarketRationalePanel.height_for(
+		{"raw": raw, "current_fee": 70_000_000}, 900.0)),
+		{"raw": raw, "current_fee": 70_000_000})
+	var body := ""
+	for child in panel.get_children():
+		if child is Label and (child as Label).visible \
+				and str((child as Label).name).begins_with("Body1"):
+			body = (child as Label).text
+	assert_true(body.contains("includes youth potential"),
+		"the scouting panel PLAYER body lost the youth premium clause")
+	assert_true(body.contains("Seller asking-price reasons:"),
+		"the scouting panel PLAYER body lost the seller asking reasons")
+	panel.free()
+
+
+func test_war_sheet_seller_card_shows_seller_reasons_and_grows_without_clipping() -> void:
+	var season = _fresh("war_seller_reasons_ui")
+	var seller := _club(0)
+	var buyer := _club(1)
+	var player := _player_at(seller)
+	var raw := _priced("squad_depth", buyer, player, 6_000_000,
+		["homegrown_prospect", "prized_prospect", "key_star", "wealthy_seller",
+			"domestic_rival"])
+	var opened_war := MarketWars.open(season.save, buyer, player,
+		_terms(player, 6_000_000, raw), DATE)
+	assert_true(bool(opened_war.get("ok", false)), "the seller reasons probe war did not open")
+	var war_id := str(opened_war.get("war", ""))
+	var screen := TestRationaleScreen.new(season)
+	screen.war_id = war_id
+	var view := LeagueMarketWarView.war(screen)
+	var expected := "Prized homegrown prospect · Key first-XI player · Wealthy seller — no pressure to sell"
+	assert_eq(str(view.get("seller_reasons", "")), expected,
+		"the war view lost the buyer-agnostic seller reasons")
+	assert_false(str(view.get("seller_reasons", "")).contains("Direct domestic rival premium"),
+		"the war seller card leaked the buyer-specific rival premium")
+	var sheet := LeagueWarSheet.new()
+	for vp in [Vector2(1600, 900), Vector2(360, 640)]:
+		var items: Array = sheet.layout(vp, view)
+		var sellers := _items_of(items, "seller")
+		assert_eq(sellers.size(), 1, "the seller card vanished at %s" % str(vp))
+		var seller_item: Dictionary = sellers[0]
+		assert_eq(str(seller_item.get("rationale", "")), expected,
+			"the seller card lost its reasons")
+		var seller_rect: Rect2 = seller_item["rect"]
+		var extra: float = MarketBoardLayout.card_extra(expected, seller_rect.size.x, false)
+		assert_gt(extra, 0.0, "the seller card reasons measured no extra height")
+		assert_almost_eq(seller_rect.size.y,
+			MarketBoardLayout.card_height(LeagueWarSheet.SELLER_H, false, extra), 0.01,
+			"the seller card height drifted from its reasons")
+		assert_gt(seller_rect.size.y,
+			MarketBoardLayout.card_height(LeagueWarSheet.SELLER_H, false),
+			"the seller card did not grow for its reasons")
+
+
+func test_deal_briefing_shows_wrapped_seller_pricing_reasons() -> void:
+	var season = _fresh("deal_pricing_ui")
+	var seller := _club(0)
+	var buyer := _club(1)
+	var player := _player_at(seller)
+	var raw := _priced("squad_depth", buyer, player, 5_000_000,
+		["homegrown_prospect", "key_star", "wealthy_seller", "domestic_rival"])
+	var deal_id := TestRationaleScreen.sign_deal(season.save, seller, buyer, player, raw, DATE)
+	assert_true(deal_id != "", "the pricing probe deal did not sign")
+	var screen := TestRationaleScreen.new(season)
+	screen.deal_id = deal_id
+	var view := LeagueMarketDealView.deal(screen)
+	var expected := "Seller pricing: Prized homegrown prospect · Key first-XI player · Wealthy seller — no pressure to sell · Direct domestic rival premium."
+	assert_eq(str(view.get("briefing_pricing", "")), expected,
+		"the deal view lost the seller pricing line")
+	var sheet := LeagueDealSheet.new()
+	for vp in [Vector2(1600, 900), Vector2(360, 640)]:
+		var items: Array = sheet.layout(vp, view)
+		var why := _note(items, str(view.get("briefing_rationale", "")))
+		assert_false(why.is_empty(), "the deal briefing rationale vanished at %s" % str(vp))
+		assert_true(bool(why.get("wrap", false)),
+			"the deal briefing rationale did not wrap at %s" % str(vp))
+		var pricing := _note(items, expected)
+		assert_false(pricing.is_empty(), "the deal briefing pricing vanished at %s" % str(vp))
+		assert_true(bool(pricing.get("wrap", false)),
+			"the deal briefing pricing did not wrap at %s" % str(vp))
+		if int(vp.x) <= 400:
+			assert_gt((pricing["rect"] as Rect2).size.y, SheetLane.NOTE_H,
+				"the narrow deal pricing note stayed single-line")
+		assert_false((why["rect"] as Rect2).intersects(pricing["rect"] as Rect2),
+			"the deal briefing notes overlapped at %s" % str(vp))

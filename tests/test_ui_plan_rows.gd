@@ -345,6 +345,195 @@ func test_the_hub_grid_matches_the_responsive_grid_at_both_densities() -> void:
 	assert_eq(seen[0], seen[1], "the hub column choice moved with display density")
 
 
+func test_fixture_rows_fit_scaled_type_at_every_density() -> void:
+	var profiles := [
+		{"name": "desktop", "vp": Vector2(1600, 900), "density": 1.0, "touch": false},
+		{"name": "touch", "vp": Vector2(913, 411), "density": 1.0, "touch": true},
+		{"name": "high-dpi", "vp": Vector2(1600, 900), "density": 2.0, "touch": false},
+		{"name": "touch-high-dpi", "vp": Vector2(913, 411), "density": 2.0, "touch": true},
+		{"name": "readable-20", "vp": Vector2(1649, 900), "density": 2.5, "touch": false},
+		{"name": "touch-readable-20", "vp": Vector2(913, 411), "density": 2.5, "touch": true},
+	]
+	var local_strip := PlanRowStrip.new()
+	add_child(local_strip)
+	for profile in profiles:
+		var vp: Vector2 = profile["vp"]
+		var density := float(profile["density"])
+		var touch := bool(profile["touch"])
+		var where := str(profile["name"])
+		TestUiGridProbe.sync(density)
+		var pending := _fixture(1)
+		pending["competition_id"] = "PL"
+		pending["matchday"] = 3
+		var tagged := _fixture(2)
+		tagged["competition_id"] = "PL"
+		tagged["storyline_tag"] = "LATE WINNER"
+		var played := _fixture(3, true)
+		played["competition_id"] = "PL"
+		var played_tagged := _fixture(4, true)
+		played_tagged["competition_id"] = "PL"
+		played_tagged["storyline_tag"] = "LATE WINNER"
+		var plan: Array = [pending, tagged, played, played_tagged]
+		var items := _grid_items(plan, vp, touch)
+		var heads: Array = []
+		var rows: Array = []
+		for item in items:
+			if str(item.get("kind", "")) == "league_head":
+				heads.append(item)
+			elif str(item.get("kind", "")) == "row":
+				rows.append(item)
+		assert_eq(heads.size(), 1, "%s lost its league header" % where)
+		assert_eq(rows.size(), 4, "%s lost a fixture row" % where)
+		var head: Dictionary = heads[0]
+		var head_rect: Rect2 = head["rect"]
+		var head_box: float = ChromeRhythm.box_h(UiTheme.bold(), LeaguePlanSheet.HEAD_SIZE)
+		assert_gte(head_rect.size.y + 0.5, head_box,
+			"the league header band clips its scaled ink at %s" % where)
+		assert_gte(head_rect.size.y, LeaguePlanSheet.HEAD_H - 0.01,
+			"the league header fell under its floor at %s" % where)
+		assert_gte((rows[0]["rect"] as Rect2).position.y,
+			head_rect.end.y + LeagueChrome.plan_row_gap(touch) - 0.5,
+			"a fixture row sits on the league header at %s" % where)
+		local_strip.position = Vector2.ZERO
+		local_strip.size = vp
+		local_strip.settle(items)
+		var head_label := local_strip._heads[0] as Label
+		assert_eq(head_label.get_theme_font_size("font_size"),
+			UiTypography.size(LeaguePlanSheet.HEAD_SIZE),
+			"the league header kept an unscaled font at %s" % where)
+		var row_name_font := UiTypography.font(PlanRow.NAME_SIZE)
+		var row_kick_font := UiTypography.font(PlanRow.KICK_SIZE)
+		for i in [0, 1]:
+			var row := local_strip._rows[i] as PlanRow
+			assert_true(row.visible, "a pending fixture row hid at %s" % where)
+			var base_h := float(rows[i]["base_h"])
+			var item_rect: Rect2 = rows[i]["rect"]
+			assert_almost_eq(row.size.y, item_rect.size.y, 0.01,
+				"the settled row left its cell at %s" % where)
+			assert_eq(row._kick.get_theme_font_size("font_size"),
+				UiTypography.size(PlanRow.KICK_SIZE),
+				"a kick-off time kept an unscaled size at %s" % where)
+			for label in [row._home, row._away]:
+				assert_eq((label as Label).get_theme_font_size("font_size"),
+					UiTypography.size(PlanRow.NAME_SIZE),
+					"a fixture club kept an unscaled size at %s" % where)
+			assert_eq(row._between.get_theme_font_size("font_size"),
+				UiTypography.size(PlanRow.KICK_SIZE),
+				"the versus mark kept an unscaled size at %s" % where)
+			var base := ChromeRhythm.row_baseline(base_h, row_name_font, PlanRow.NAME_SIZE)
+			var glyph_top := row._home.position.y
+			var glyph_bottom := glyph_top + ChromeRhythm.box_h(row_name_font, PlanRow.NAME_SIZE)
+			assert_gte(glyph_top, ChromeRhythm.INSET_Y - 0.5,
+				"scaled club names crowd the top border at %s" % where)
+			assert_almost_eq(glyph_top, base_h - glyph_bottom, 0.5,
+				"fixture row inset is asymmetric at %s" % where)
+			assert_almost_eq(glyph_top,
+				base - ChromeRhythm.ascent(row_name_font, PlanRow.NAME_SIZE), 0.5,
+				"a fixture baseline ignored the row metrics at %s" % where)
+			assert_gte(row._kick.position.y, ChromeRhythm.INSET_Y - 0.5,
+				"kick-off time crowds the top border at %s" % where)
+			assert_lte(row._kick.position.y
+				+ ChromeRhythm.box_h(row_kick_font, PlanRow.KICK_SIZE),
+				base_h - ChromeRhythm.INSET_Y + 0.5,
+				"kick-off time crowds the bottom border at %s" % where)
+			_assert_children_inside(row, "pending fixture row at %s" % where)
+			if i == 1:
+				var pill := row.get_node_or_null("StoryTag") as StoryPill
+				assert_not_null(pill, "a tagged fixture row created no pill at %s" % where)
+				if pill != null:
+					assert_true(pill.visible, "a tagged fixture row hid its pill at %s" % where)
+					assert_gte(pill.position.y,
+						base + ChromeRhythm.descent(row_name_font, PlanRow.NAME_SIZE) + 8.0 - 0.5,
+						"the story pill crowds line one at %s" % where)
+					assert_lte(pill.position.y + pill.size.y,
+						row.size.y - ChromeRhythm.INSET_Y + 0.5,
+						"the story pill crowds the bottom border at %s" % where)
+		var card_name_font := UiTypography.font(PlanCompactCard.NAME_SIZE)
+		var card_kick_font := UiTypography.font(PlanCompactCard.KICK_SIZE)
+		for i in [0, 1]:
+			var card := local_strip._cards[i] as PlanCompactCard
+			assert_true(card.visible, "a played hub row hid at %s" % where)
+			var base_h := float(rows[2 + i]["base_h"])
+			var item_rect: Rect2 = rows[2 + i]["rect"]
+			assert_almost_eq(card.size.y, item_rect.size.y, 0.01,
+				"the compact card left its cell at %s" % where)
+			assert_eq(card._kick.get_theme_font_size("font_size"),
+				UiTypography.size(PlanCompactCard.KICK_SIZE),
+				"a status token kept an unscaled size at %s" % where)
+			for label in [card._home, card._away, card._score]:
+				assert_eq((label as Label).get_theme_font_size("font_size"),
+					UiTypography.size(PlanCompactCard.NAME_SIZE),
+					"a compact club label kept an unscaled size at %s" % where)
+			var base := ChromeRhythm.row_baseline(base_h, card_name_font,
+				PlanCompactCard.NAME_SIZE)
+			var glyph_top := card._home.position.y
+			var glyph_bottom := glyph_top \
+				+ ChromeRhythm.box_h(card_name_font, PlanCompactCard.NAME_SIZE)
+			assert_gte(glyph_top, ChromeRhythm.INSET_Y - 0.5,
+				"compact club names crowd the top border at %s" % where)
+			assert_almost_eq(glyph_top, base_h - glyph_bottom, 0.5,
+				"compact row inset is asymmetric at %s" % where)
+			assert_almost_eq(glyph_top,
+				base - ChromeRhythm.ascent(card_name_font, PlanCompactCard.NAME_SIZE), 0.5,
+				"a compact baseline ignored the row metrics at %s" % where)
+			assert_gte(card._kick.position.y, ChromeRhythm.INSET_Y - 0.5,
+				"the status token crowds the top border at %s" % where)
+			assert_lte(card._kick.position.y
+				+ ChromeRhythm.box_h(card_kick_font, PlanCompactCard.KICK_SIZE),
+				base_h - ChromeRhythm.INSET_Y + 0.5,
+				"the status token crowds the bottom border at %s" % where)
+			_assert_children_inside(card, "compact result card at %s" % where)
+			if i == 1:
+				assert_true(card._pill.visible,
+					"a tagged compact row hid its pill at %s" % where)
+				assert_gte(card._pill.position.y,
+					base + ChromeRhythm.descent(card_name_font,
+						PlanCompactCard.NAME_SIZE) + 8.0 - 0.5,
+					"the compact pill crowds line one at %s" % where)
+				assert_lte(card._pill.position.y + card._pill.size.y,
+					card.size.y - ChromeRhythm.INSET_Y + 0.5,
+					"the compact pill crowds the bottom border at %s" % where)
+		var played_row := PlanRow.new()
+		add_child(played_row)
+		played_row.size = Vector2(700.0, LeagueBlock.BASE)
+		var result_fx := _fixture(9, true)
+		played_row.show_result(result_fx, [], LeaguePlanRows.gutter([result_fx]))
+		var played_base := ChromeRhythm.row_baseline(LeagueBlock.BASE, row_name_font,
+			PlanRow.NAME_SIZE)
+		for label in [played_row._home_head, played_row._away_head]:
+			var node := label as Label
+			assert_eq(node.get_theme_font_size("font_size"),
+				UiTypography.size(PlanRow.NAME_SIZE),
+				"a played row club kept an unscaled size at %s" % where)
+			assert_almost_eq(node.position.y
+				+ ChromeRhythm.ascent(row_name_font, PlanRow.NAME_SIZE),
+				played_base, 0.5,
+				"a played row baseline ignored its scaled metrics at %s" % where)
+			assert_gte(node.position.y, ChromeRhythm.INSET_Y - 0.5,
+				"scaled played-row names clip the top border at %s" % where)
+			_assert_children_inside(played_row, "non-compact result row at %s" % where)
+		played_row.queue_free()
+	TestUiGridProbe.sync(1.0)
+	local_strip.queue_free()
+
+
+func _assert_children_inside(owner: Control, where: String) -> void:
+	for child in owner.get_children():
+		if not (child is Label):
+			continue
+		var label := child as Label
+		if not label.visible:
+			continue
+		assert_gte(label.position.x, -0.01,
+			"a label hangs off the left border of %s" % where)
+		assert_lte(label.position.x + label.size.x, owner.size.x + 0.01,
+			"a label hangs off the right border of %s" % where)
+		assert_gte(label.position.y, -0.01,
+			"a label hangs off the top border of %s" % where)
+		assert_lte(label.position.y + label.size.y, owner.size.y + 0.01,
+			"a label hangs off the bottom border of %s" % where)
+
+
 func test_a_narrow_hub_keeps_one_column() -> void:
 	for vp in [PHONE, Vector2(730.0, 411.0)]:
 		var cells := _cells(_grid_items([_fixture(1), _fixture(2), _fixture(3)], vp))

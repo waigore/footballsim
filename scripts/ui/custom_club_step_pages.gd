@@ -227,8 +227,8 @@ static func academy(draft: CustomClubDraft) -> Array:
 		var effect: Dictionary = row
 		out.append(CustomWizardRows.info(str(effect["label"]), str(effect["value"])))
 	out.append(CustomWizardRows.note(AcademyGradeEffects.mentor_note(true)))
-	out.append(CustomWizardRows.head("WHAT THESE DON'T CHANGE"))
-	out.append(CustomWizardRows.note(AcademyGradeEffects.WHAT_CHANGES))
+	out.append(CustomWizardRows.head("HOW THESE GRADES WORK"))
+	out.append(CustomWizardRows.note(AcademyGradeEffects.what_changes()))
 	return out
 
 

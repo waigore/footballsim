@@ -1,6 +1,6 @@
 # Orc daemon host setup
 
-Machine setup for the local [agent-orc](../.orc/config.yaml) daemon that lives **outside this repo**. Redo it on every new host. Starting and watching the daemon: skill [`orc-daemon-monitor`](../.agents/skills/orc-daemon-monitor/SKILL.md).
+Machine setup for the local [agent-orc](../.orc/config.yaml) daemon that lives **outside this repo**. Redo it on every new host. Starting and watching the daemon: skill [`orc-daemon-monitor`](../.agents/skills/orc-daemon-monitor/SKILL.md). `start.sh` uses a systemd user unit on Linux and a launchd user agent on macOS.
 
 ## `agy` login under systemd
 
@@ -43,3 +43,5 @@ tr '\0' '\n' < "/proc/$(cat .orc/agent-orc.pid)/environ" | grep '^SSH_CONNECTION
 ```
 
 Both should print a value. The next `agy` run should then pass 60 s and end with `run completed ok` in `.orc/logs/orchestrator.log`.
+
+On macOS, `start.sh` writes `~/Library/LaunchAgents/agent-orc-<repo>.plist`. The systemd drop-in above does not apply.

@@ -4,7 +4,7 @@ extends RefCounted
 
 static func create(name: String, seed: int, competitions: Array, cups: bool = false,
 		countries: Array = [], uefa: bool = false) -> LeagueSeasonReport:
-	return LeagueSeason.create(name, "generated", "fixture_days", seed, competitions, cups,
+	return TestWorldCache.open(name, "generated", "fixture_days", seed, competitions, cups,
 		countries, uefa)
 
 

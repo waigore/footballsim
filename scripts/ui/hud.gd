@@ -78,12 +78,20 @@ func _ready() -> void:
 	interest.entity_at = func(p: Vector2) -> Dictionary:
 		if engine == null or card == null or game == null:
 			return {}
+		if not hud_visible:
+			return {}
+		if str(engine.phase) == "full_time" and bool(game.get("result_hold")):
+			return {}
 		var focused = card.player(engine, game)
 		if focused == null:
 			return {}
-		if not card.rect_for(design_vp()).has_point(p):
+		var key := str(focused.key)
+		if key == "":
 			return {}
-		return {"kind": InterestNames.PLAYER, "id": str(focused.key)}
+		var box: Rect2 = card.rect_for(design_vp())
+		if box.size.x <= 0.0 or box.size.y <= 0.0 or not box.has_point(p):
+			return {}
+		return {"kind": InterestNames.PLAYER, "id": key}
 	interest.season_of = func(): return LeagueSeason.active
 	interest.on_changed = func():
 		_read_followed()

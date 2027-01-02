@@ -3,9 +3,13 @@ extends GdToolsTest
 
 var game = null
 var game2 = null
+var INPUT_CACHE := TestScratch.dir("cache_test_match_input")
 
 func before_all() -> void:
-
+	PLDatabase.cache_dir = INPUT_CACHE
+	TestScratch.clear(INPUT_CACHE)
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
 
 	game2 = Node2D.new()
 	game2.set_script(load("res://scripts/main.gd"))
@@ -33,6 +37,9 @@ func after_all() -> void:
 	for g in [game, game2]:
 		if is_instance_valid(g):
 			g.queue_free()
+	PLDatabase.reset()
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	TestScratch.clear(INPUT_CACHE)
 
 func _key(code: int) -> void:
 	var ev := InputEventKey.new()

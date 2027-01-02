@@ -69,8 +69,9 @@ static func seal(loan_id: String, date: String, windowed: bool = true) -> Dictio
 	})
 	if not MarketLoanRegister.apply(loan):
 		PLDatabase.transaction("ROLLBACK;")
+		PLDatabase.execute("DELETE FROM player_loan WHERE id = ?;", [loan_id])
 		return {"ok": false, "loan": loan_id, "reason": "registration",
-			"state": MarketLoanRecords.ACTIVE}
+			"state": "failed"}
 	PLDatabase.transaction("COMMIT;")
 	return answer(loan_id)
 

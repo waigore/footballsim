@@ -46,7 +46,7 @@ func _build() -> void:
 	add_child(_caption)
 
 	for which in [0, 1]:
-		var side := PreMatchSide.new(self, which)
+		var side := PreMatchSide.new(sheet, which)
 		add_child(side)
 		_sides.append(side)
 
@@ -109,6 +109,7 @@ func _entity_doors() -> void:
 	var doors := []
 	doors.append_array(_geo.get("buttons", []) as Array)
 	sheet.names.clear()
+	var header_zones: Array = []
 	for i in range(_sides.size()):
 		var key := "home" if i == 0 else "away"
 		var team: Dictionary = sheet.view.get(key, {})
@@ -116,9 +117,10 @@ func _entity_doors() -> void:
 		var club := str(team.get("id", ""))
 		if club != "":
 			var door_h: float = PreMatchGeometry.club_door_h(bool(sheet.touch))
-			doors.append({"id": EntityLabel.club_door(club),
-				"rect": Rect2(pitch.position.x + 4.0, pitch.position.y - door_h,
-					maxf(pitch.size.x - 8.0, 40.0), door_h)})
+			var door := Rect2(pitch.position.x + 4.0, pitch.position.y - door_h,
+				maxf(pitch.size.x - 8.0, 40.0), door_h)
+			doors.append({"id": EntityLabel.club_door(club), "rect": door})
+			header_zones.append({"rect": door, "club": club})
 		var side := _sides[i] as PreMatchSide
 		for zone in side.player_zones():
 			doors.append({"id": EntityLabel.player_door(str(zone["player_id"])),
@@ -139,6 +141,9 @@ func _entity_doors() -> void:
 		elif kind == "club":
 			doors.append({"id": EntityLabel.club_door(id), "rect": rect})
 			sheet.names.add(rect, id)
+	for raw in header_zones:
+		var zone: Dictionary = raw
+		sheet.names.add(zone["rect"] as Rect2, str(zone["club"]))
 	_geo["buttons"] = doors
 
 

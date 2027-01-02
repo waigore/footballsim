@@ -365,3 +365,48 @@ func test_the_podium_extent_ends_at_its_last_row_and_the_body_adds_one_gap() -> 
 	assert_almost_eq(body.content_height - raw, 56.0 + 24.0, 0.01,
 		"the podium body did not leave exactly one trailing gap")
 	body.free()
+
+
+func test_the_champion_hero_flag_scales_with_the_headline_role() -> void:
+	var view := _view()
+	((view["summary"]["competitions"] as Array)[0] as Dictionary)["champion"] = {
+		"club": "Arsenal", "club_id": "ENG-ARS1", "points": 88}
+	sheet.layout(DESKTOP, view)
+	var stack := sheet.body.get_child(0) as VBoxContainer
+	var hero: Control = null
+	for child in stack.get_children():
+		if absf((child as Control).custom_minimum_size.y - LeaguePodiumBody.HERO_H) < 0.01:
+			hero = child as Control
+			break
+	assert_not_null(hero, "the podium lost its champion hero strip")
+	var icons: Array = []
+	var boxes: Array = []
+	_all(hero, icons)
+	for node in icons:
+		if node is TextureRect:
+			icons = [node]
+			break
+		if node is HBoxContainer:
+			boxes.append(node)
+	assert_eq(icons.size(), 1, "the champion hero lost its club flag")
+	var icon := icons[0] as TextureRect
+	var want: Vector2 = EntityLabel.heading_flag_size(30.0)
+	assert_almost_eq(icon.custom_minimum_size.y, want.y, 0.01,
+		"the champion hero flag ignored the heading flag helper")
+	var row := icon.get_parent() as HBoxContainer
+	assert_eq(row.get_theme_constant("separation"), 8,
+		"the champion hero flag lost its 8-unit heading gap")
+	assert_eq(icon.size_flags_vertical, Control.SIZE_SHRINK_CENTER,
+		"the champion hero flag is not vertically centred")
+	var plain := _view()
+	sheet.layout(DESKTOP, plain)
+	var plain_hero: Control = null
+	for child in (sheet.body.get_child(0) as VBoxContainer).get_children():
+		if absf((child as Control).custom_minimum_size.y - LeaguePodiumBody.HERO_H) < 0.01:
+			plain_hero = child as Control
+			break
+	var plain_nodes: Array = []
+	_all(plain_hero, plain_nodes)
+	for node in plain_nodes:
+		assert_false(node is TextureRect,
+			"a champion without a club id reserved blank flag space")

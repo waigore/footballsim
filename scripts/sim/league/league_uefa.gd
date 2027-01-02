@@ -21,15 +21,7 @@ static func rules(competition_id: String) -> Dictionary:
 
 
 static func active_ids(save: LeagueSave) -> Array:
-	if save == null or str(save.meta.get("uefa", "off")) != "on":
-		return []
-	if not LeagueContinental.has_full_region(save, "europe"):
-		return []
-	var out: Array = []
-	for cid in IDS:
-		if PLRepository.shared().competition_kind(cid) == "continental":
-			out.append(cid)
-	return out
+	return LeagueContinental.active_ids_for(save, IDS, "uefa", "europe")
 
 
 static func rounds(competition_id: String) -> Array:
@@ -45,8 +37,7 @@ static func round_ids(competition_id: String) -> Array:
 
 
 static func first_round(competition_id: String) -> String:
-	var ids := round_ids(competition_id)
-	return str(ids[0]) if not ids.is_empty() else ""
+	return LeagueContinental.first_round(competition_id)
 
 
 static func after(competition_id: String, round_id: String) -> String:
@@ -91,40 +82,11 @@ static func entrants(competition_id: String, round_id: String) -> Array:
 
 
 static func has_stage(competition_id: String, round_id: String) -> bool:
-	var key := "stage|" + competition_id + "|" + round_id
-	var cached: Variant = LeagueTieQuietCache.lookup(key)
-	if cached != null:
-		return bool(cached)
-	if LeagueCup.has_round(competition_id, round_id):
-		LeagueTieQuietCache.put(key, true)
-		return true
-	if round_id != LEAGUE_STAGE:
-		LeagueTieQuietCache.put(key, false)
-		return false
-	var phase := PLDatabase.row(
-		"SELECT 1 AS n FROM league_fixture WHERE competition_id = ? AND stage = ? LIMIT 1;",
-		[competition_id, LEAGUE_STAGE])
-	var found := not phase.is_empty()
-	LeagueTieQuietCache.put(key, found)
-	return found
+	return LeagueContinental.has_stage(competition_id, round_id, LEAGUE_STAGE)
 
 
 static func stage_complete(competition_id: String, round_id: String) -> bool:
-	if round_id != LEAGUE_STAGE:
-		return LeagueCup.round_complete(competition_id, round_id)
-	var key := "stage_done|" + competition_id + "|" + round_id
-	var cached: Variant = LeagueTieQuietCache.lookup(key)
-	if cached != null:
-		return bool(cached)
-	var pending := PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ? "
-		+ "AND stage = ? AND status <> 'played';", [competition_id, LEAGUE_STAGE])
-	var total := PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ? AND stage = ?;",
-		[competition_id, LEAGUE_STAGE])
-	var complete := int(total.get("n", 0)) > 0 and int(pending.get("n", 0)) == 0
-	LeagueTieQuietCache.put(key, complete)
-	return complete
+	return LeagueContinental.stage_complete(competition_id, round_id, LEAGUE_STAGE)
 
 
 static func stage_states(competition_id: String) -> Dictionary:

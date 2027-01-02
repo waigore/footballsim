@@ -2482,6 +2482,41 @@ func test_the_focused_card_only_claims_the_pitch_while_it_has_focus() -> void:
 	hud.queue_free()
 
 
+func test_the_player_card_hold_lookup_ignores_hidden_zero_empty_and_held_cards() -> void:
+	var eng := MatchEngine.new(2730)
+	var hud := _hud(eng)
+	hud.ui_scale = 1.0
+	var focus = _card_player(eng)
+	hud.game.focus_id = focus.id
+	hud.queue_redraw()
+	await get_tree().process_frame
+	var at: Vector2 = hud.card.rect_for(hud.design_vp()).get_center()
+	assert_eq(str(hud.interest.entity_at.call(at).get("id", "")), str(focus.key),
+		"the visible focused card stopped answering a hold")
+	hud.set_hud_visible(false, true)
+	assert_true(hud.interest.entity_at.call(at).is_empty(),
+		"a hidden HUD left the player-card hold zone behind")
+	hud.set_hud_visible(true, true)
+	hud.game.result_hold = true
+	eng.phase = "full_time"
+	assert_true(hud.interest.entity_at.call(at).is_empty(),
+		"a held full-time card left the player-card hold zone behind")
+	hud.game.result_hold = false
+	eng.phase = "play"
+	var key: String = str(focus.key)
+	focus.key = ""
+	assert_true(hud.interest.entity_at.call(at).is_empty(),
+		"a player with no key left a player-card hold zone")
+	focus.key = key
+	hud.ui_scale = 100.0
+	assert_true(hud.card.rect_for(hud.design_vp()).size.x <= 0.0,
+		"the focused card did not collapse to zero size")
+	assert_true(hud.interest.entity_at.call(at).is_empty(),
+		"a zero-size player card left a hold zone behind")
+	hud.ui_scale = 1.0
+	hud.queue_free()
+
+
 func test_the_desktop_focused_card_clears_the_camera_pill() -> void:
 	for vp in SIZES:
 		var card: Rect2 = HudPlayerCardGeometry.rect_for(vp)

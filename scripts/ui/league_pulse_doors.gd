@@ -1,6 +1,14 @@
 class_name LeaguePulseDoors
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"pulse:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"pulse:cat:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"pulse:lens:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"pulse:teams": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 static var ROUTES := {
 	"pulse:teams": func(screen: Object, _rest: String) -> bool:

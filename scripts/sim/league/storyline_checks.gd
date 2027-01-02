@@ -107,11 +107,12 @@ static func _pre(date: String, fixtures: Array, state: Dictionary) -> Array:
 		if actual != expected:
 			found.append(_b(StorylineConstraints.ID_PRE,
 				"fixture %s tagged %s, expected %s" % [id, actual, expected]))
-			found.append_array(_specific(actual, expected, fx, entries))
+			found.append_array(_specific(actual, expected, fx, entries,
+				entry.get("facts", {})))
 		if actual == "FINAL" or actual == "SEMI-FINAL" or actual == "KNOCKOUT":
 			found.append_array(_knockout_facts(id, actual, entry, state.get("ctx", {})))
 		elif actual != "":
-			found.append_array(_claim_breaches(actual, fx))
+			found.append_array(_claim_breaches(actual, fx, entry.get("facts", {})))
 		if actual != "" and not MatchStorylines.PRE_ORDER.has(actual):
 			found.append(_b(StorylineConstraints.ID_PRE, "unknown pre tag %s" % actual))
 	if entries.size() > known.size():
@@ -152,9 +153,10 @@ static func _post(date: String, fixtures: Array, state: Dictionary) -> Array:
 		if actual != expected:
 			found.append(_b(StorylineConstraints.ID_POST,
 				"result %s tagged %s, expected %s" % [id, actual, expected]))
-			found.append_array(_specific(actual, expected, fx, entries))
+			found.append_array(_specific(actual, expected, fx, entries,
+				entry.get("facts", {})))
 		elif actual != "":
-			found.append_array(_claim_breaches(actual, fx))
+			found.append_array(_claim_breaches(actual, fx, entry.get("facts", {})))
 		if actual != "" and not MatchStorylines.POST_ORDER.has(actual):
 			found.append(_b(StorylineConstraints.ID_POST, "unknown post tag %s" % actual))
 	return found
@@ -184,7 +186,7 @@ static func _headline(date: String, ctx: Dictionary, fixtures: Array, state: Dic
 				and str(fx.get("result_kind", "")) == "":
 			if StorylinePredicates.raw_post(fx, events.get(id, []), context) != "":
 				qualifying.append(id)
-	found.append_array(_bounds(headlines, qualifying, "day"))
+	found.append_array(_bounds(headlines, qualifying, "day", day.get("entries", {})))
 	if not (ctx.get("reports", []) as Array).is_empty():
 		var reports: Array = ctx.get("reports", [])
 		var story := MatchStorylines.roundup(reports)
@@ -209,9 +211,10 @@ static func _headline(date: String, ctx: Dictionary, fixtures: Array, state: Dic
 					or not MatchStorylinesScore.competitive(fx) \
 					or str(fx.get("result_kind", "")) != "":
 				continue
-			if StorylinePredicates.raw_post(fx, round_events.get(str(fx.get("id", "")), []), round_ctx) != "":
+			var rid := str(fx.get("id", ""))
+			if StorylinePredicates.raw_post(fx, round_events.get(rid, []), round_ctx) != "":
 				qualifying_r.append(str(fx.get("id", "")))
-		found.append_array(_bounds(round_h, qualifying_r, "roundup"))
+		found.append_array(_bounds(round_h, qualifying_r, "roundup", story.get("entries", {})))
 	MatchStorylines.clear_cache()
 	var first := JSON.stringify(MatchStorylines.day(date))
 	MatchStorylines.clear_cache()
@@ -251,15 +254,18 @@ static func _story(date: String, fixtures: Array, state: Dictionary) -> Array:
 		if tag != expected:
 			found.append(_b(StorylineConstraints.ID_STORY,
 				"story %s tagged %s, expected %s" % [id, tag, expected]))
-		found.append_array(_claim_breaches(tag, fx))
+		found.append_array(_claim_breaches(tag, fx,
+			(story.get("entry", {}) as Dictionary).get("facts", {})))
 		if tag != "" and not MatchStorylines.POST_ORDER.has(tag):
 			found.append(_b(StorylineConstraints.ID_STORY, "unknown story tag %s" % tag))
 	return found
 
 
-static func _bounds(headlines: Array, qualifying: Array, label: String) -> Array:
+static func _bounds(headlines: Array, qualifying: Array, label: String,
+		entries: Dictionary = {}) -> Array:
 	var found: Array = []
 	var seen := {}
+	var previous: Dictionary = {}
 	for raw in headlines:
 		var entry: Dictionary = raw
 		var fx: Dictionary = entry.get("fixture", {})
@@ -270,7 +276,12 @@ static func _bounds(headlines: Array, qualifying: Array, label: String) -> Array
 		if seen.has(id):
 			found.append(_b(StorylineConstraints.ID_HEADLINE,
 				"%s headline %s repeats" % [label, id]))
+		if not previous.is_empty() \
+				and not MatchStorylines.compare_entries(previous, entry):
+			found.append(_b(StorylineConstraints.ID_HEADLINE,
+				"%s headline %s is out of headline_score order" % [label, id]))
 		seen[id] = true
+		previous = entry
 	if qualifying.is_empty():
 		if not headlines.is_empty():
 			found.append(_b(StorylineConstraints.ID_HEADLINE,
@@ -279,11 +290,32 @@ static func _bounds(headlines: Array, qualifying: Array, label: String) -> Array
 		found.append(_b(StorylineConstraints.ID_HEADLINE,
 			"%s returned %d headlines for %d qualifying" % [
 				label, headlines.size(), qualifying.size()]))
+	if entries.is_empty():
+		return found
+	var pool: Array = []
+	for raw_id in qualifying:
+		var scored: Dictionary = entries.get(str(raw_id), {})
+		if scored.is_empty():
+			found.append(_b(StorylineConstraints.ID_HEADLINE,
+				"%s qualifying fixture %s has no scored entry" % [label, str(raw_id)]))
+			continue
+		pool.append(scored)
+	pool.sort_custom(MatchStorylines.compare_entries)
+	var expected: Array = []
+	for i in range(mini(MatchStorylines.HEADLINE_CAP, pool.size())):
+		expected.append(str(((pool[i] as Dictionary).get("fixture", {}) as Dictionary)
+			.get("id", "")))
+	var picked: Array = []
+	for raw in headlines:
+		picked.append(str(((raw as Dictionary).get("fixture", {}) as Dictionary).get("id", "")))
+	if picked != expected:
+		found.append(_b(StorylineConstraints.ID_HEADLINE,
+			"%s headlines are not the top-scoring qualifying fixtures" % label))
 	return found
 
 
 static func _specific(actual: String, expected: String, fx: Dictionary,
-		entries: Dictionary) -> Array:
+		entries: Dictionary, facts: Dictionary = {}) -> Array:
 	var found: Array = []
 	var tag := actual if actual != "" else expected
 	var home := str(fx.get("home_club_id", ""))
@@ -306,7 +338,7 @@ static func _specific(actual: String, expected: String, fx: Dictionary,
 			found.append(_b(StorylineConstraints.ID_COMEBACK,
 				"comeback claim disagrees with raw goal flow"))
 		"UPSET", "GIANT-KILLING":
-			found.append_array(_claim_breaches(tag, fx))
+			found.append_array(_claim_breaches(tag, fx, facts))
 	if tag == "DERBY" and not entries.is_empty():
 		found.append(_b(StorylineConstraints.ID_DERBY, "derby headline outside the catalogue"))
 	return found
@@ -317,55 +349,12 @@ static func _knockout_facts(id: String, tag: String, entry: Dictionary,
 	return StorylineKnockout.knockout_facts(id, tag, entry, ctx)
 
 
-static func _claim_breaches(tag: String, fx: Dictionary) -> Array:
-	if tag != "UPSET" and tag != "GIANT-KILLING":
-		return []
-	if _real_gap(fx, tag):
-		return []
-	return [_b(StorylineConstraints.ID_UPSET,
-		"upset claim disagrees with reputation and tier gap")]
+static func _claim_breaches(tag: String, fx: Dictionary, facts: Dictionary = {}) -> Array:
+	return StorylineClaims.breaches(tag, fx, facts)
 
 
 static func _real_gap(fx: Dictionary, tag: String) -> bool:
-	var home := str(fx.get("home_club_id", ""))
-	var away := str(fx.get("away_club_id", ""))
-	if home == "" or away == "":
-		return false
-	var sql := "SELECT c.id AS id, c.competition_id AS competition_id, c.tier AS tier, "
-	if PLDatabase.table_exists("club_finance"):
-		sql += "COALESCE(f.reputation, 0) AS reputation FROM club c "
-		sql += "LEFT JOIN club_finance f ON f.club_id = c.id "
-	else:
-		sql += "0 AS reputation FROM club c "
-	sql += "WHERE c.id IN (?, ?);"
-	var info := {}
-	for raw in PLDatabase.rows(sql, [home, away]):
-		var row: Dictionary = raw
-		info[str(row.get("id", ""))] = {
-			"tier": MatchStorylinesContext.resolve_tier(
-				str(row.get("competition_id", "")), int(row.get("tier", 0))),
-			"reputation": int(row.get("reputation", 0)),
-		}
-	if not info.has(home) or not info.has(away):
-		return false
-	var home_tier := int((info[home] as Dictionary).get("tier", 0))
-	var away_tier := int((info[away] as Dictionary).get("tier", 0))
-	if tag == "GIANT-KILLING":
-		return home_tier > 0 and away_tier > 0 and home_tier > away_tier
-	var hg := int(fx.get("home_goals", 0))
-	var ag := int(fx.get("away_goals", 0))
-	if hg == ag:
-		return false
-	var winner := home if hg > ag else away
-	var loser := away if hg > ag else home
-	var w: Dictionary = info[winner]
-	var l: Dictionary = info[loser]
-	if int(l.get("reputation", 0)) - int(w.get("reputation", 0)) \
-			>= MatchStorylinesScore.UPSET_REP_GAP:
-		return true
-	var wt := int(w.get("tier", 0))
-	var lt := int(l.get("tier", 0))
-	return wt > 0 and lt > 0 and wt > lt
+	return bool(StorylineClaims.claim(fx, tag).get("ok", false))
 
 
 static func _b(id: String, detail: String) -> Dictionary:

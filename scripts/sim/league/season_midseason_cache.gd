@@ -143,8 +143,7 @@ func _build_club(club_id: String) -> void:
 	var miss := PoissonModel.short_missing(count)
 	var short_f := Vector2(pow(PoissonModel.SHORT_OWN, miss),
 		pow(PoissonModel.SHORT_OPP, miss))
-	var lineup: Array = []
-	lineup.resize(count)
+	var lineup: Array = _lineup_entries(raws)
 	var eff := PoissonModel.effective(metrics["strength"])
 	var comp: String = str(info[5]) if info.size() > 5 else ""
 	if comp == "":
@@ -161,7 +160,7 @@ func _build_club(club_id: String) -> void:
 	clubs[club_id] = team
 	attrs[club_id] = [ids, gws, aws, gw_cum, aw_cum, float(metrics["gw_total"]),
 		float(metrics["aw_total"]), defs, eff, comp, count, lineup, outfield, short_f,
-		Vector2.ZERO]
+		Vector2.ZERO, str(metrics["gk_id"])]
 	stubs[club_id] = int(info[7]) if info.size() > 7 and info[7] != null else 0
 	if install_repo:
 		if not _repo_ready:
@@ -183,6 +182,7 @@ func _squad_metrics(raws: Array, outfield: int) -> Dictionary:
 	var defs := PackedByteArray()
 	var gws := PackedFloat64Array()
 	var aws := PackedFloat64Array()
+	var gk_id := ""
 	var attack_num := 0.0
 	var attack_w := 0.0
 	var mid_sum := 0.0
@@ -205,6 +205,8 @@ func _squad_metrics(raws: Array, outfield: int) -> Dictionary:
 			gw = float(MatchEvents.GOAL_SHARE.get(role, 0.01)) * (0.55 + sho / 100.0)
 			aw = float(MatchEvents.ASSIST_SHARE.get(role, 0.01)) * (0.55 + pas / 100.0)
 		ids.append(str(arr[0]))
+		if role == "GK" and gk_id == "":
+			gk_id = str(arr[0])
 		defs.append(1 if pos == "GK" or TeamData.DEFENDER_JOBS.has(pos) else 0)
 		gws.append(gw)
 		aws.append(aw)
@@ -238,8 +240,35 @@ func _squad_metrics(raws: Array, outfield: int) -> Dictionary:
 		aw_cum.append(aw_total)
 	return {"ids": ids, "defs": defs, "gw": gws, "aw": aws,
 		"gw_cum": gw_cum, "aw_cum": aw_cum, "gw_total": gw_total, "aw_total": aw_total,
+		"gk_id": gk_id,
 		"strength": {"attack": attack_num / maxf(attack_w, 0.01), "midfield": midfield,
 			"defence": def_num / maxf(def_w, 0.01)}}
+
+
+func _lineup_entries(raws: Array) -> Array:
+	var out: Array = []
+	for i in range(raws.size()):
+		var entry := _lineup_entry(raws[i] as Array)
+		entry["number"] = i + 1
+		out.append(entry)
+	return out
+
+
+func _lineup_entry(arr: Array) -> Dictionary:
+	return {
+		"id": str(arr[0]), "role": str(arr[2]), "pos": str(arr[3]),
+		"sho": float(arr[4]) if arr[4] != null else 50.0,
+		"pas": float(arr[5]) if arr[5] != null else 50.0,
+		"dri": float(arr[6]) if arr[6] != null else 50.0,
+		"def": float(arr[7]) if arr[7] != null else 50.0,
+		"phy": float(arr[8]) if arr[8] != null else 50.0,
+		"ovr": float(arr[9]) if arr[9] != null else 50.0,
+		"gk": {
+			"div": float(arr[10]) if arr[10] != null else 30.0,
+			"han": float(arr[11]) if arr[11] != null else 30.0,
+			"ref": float(arr[12]) if arr[12] != null else 30.0,
+		},
+	}
 
 
 func ensure_club(club_id: String) -> bool:

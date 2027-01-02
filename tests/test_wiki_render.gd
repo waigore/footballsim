@@ -450,3 +450,35 @@ func test_the_club_squad_registration_summary_keeps_its_rows_apart() -> void:
 	_assert_squad_registration(Vector2(1600, 900), 3)
 	_assert_squad_registration(Vector2(411, 914), 1)
 	_assert_squad_registration(Vector2(913, 411), 1)
+
+
+func test_the_club_wiki_title_flag_uses_the_heading_helper() -> void:
+	game.dev.ui_scale = 1.0
+	game._sync_overlay_scale()
+	game.wiki_host.open_page(TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	var screen := _screen()
+	assert_false(WikiHeader.compact(screen), "the club wiki header stayed compact")
+	var title := str(screen.page_data.get("title", ""))
+	var title_px: float = float(UiTypography.size(&"display"))
+	var font: Font = screen.f_bold
+	var flag_node: TextureRect = null
+	var title_label: Label = null
+	for child in screen.chrome.get_children():
+		if child is TextureRect and (child as TextureRect).visible:
+			flag_node = child as TextureRect
+		elif child is Label and (child as Label).text == title and title_label == null:
+			title_label = child as Label
+	assert_not_null(flag_node, "the club wiki title lost its flag")
+	assert_not_null(title_label, "the club wiki title label went missing")
+	assert_almost_eq(flag_node.size.y, EntityLabel.heading_flag_size(title_px).y, 0.01,
+		"the wiki title flag ignored the shared heading flag helper")
+	var baseline: float = title_label.position.y + font.get_ascent(int(title_px))
+	assert_almost_eq(flag_node.position.y + flag_node.size.y * 0.5,
+		baseline - font.get_ascent(int(title_px)) * 0.5, 0.01,
+		"the wiki title flag left the display cap box")
+	assert_gte(title_label.position.x - (flag_node.position.x + flag_node.size.x), 8.0,
+		"the wiki title flag lost its heading gap before the accent bars")
+	game.wiki_host.close()
+	game.dev.ui_scale = 4.0
+	game._sync_overlay_scale()

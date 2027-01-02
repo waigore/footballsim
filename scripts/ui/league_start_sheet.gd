@@ -21,9 +21,9 @@ const COMPACT_W := 560.0
 const WIDE_AT := 1000.0
 const SEC_GAP := 12.0
 
-const CHOICE_SIZE := 12
+const CHOICE_SIZE := &"meta"
 const CHOICE_PAD := 10.0
-const NOTE_SIZE := 10
+const NOTE_SIZE := &"caption"
 const NOTE_H := 16.0
 const NOTE_GAP := 6.0
 const CREATE_W := 140.0
@@ -93,7 +93,8 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 
 	items.append(head_item("FULL SIMULATION", 24.0, y, w, "caption"))
 	y += head_h() + 2.0
-	for line in LeagueTableChrome.notice_lines(banner_text(vp), UiTheme.bold(), w, 10):
+	for line in LeagueTableChrome.notice_lines(banner_text(vp), UiTheme.bold(), w,
+		UiTypography.size(NOTE_SIZE)):
 		items.append({"id": "", "kind": "caption", "label": str(line),
 			"rect": Rect2(24.0, y, w, NOTE_H)})
 		y += NOTE_H + 2.0
@@ -162,9 +163,9 @@ static func start_label(index: int, wide: bool, room: float, font: Font = null) 
 	var i := clampi(index, 0, 1)
 	if not wide:
 		return COMPACT_LABELS[i]
-	if font == null and room >= 400.0 and ChromeDensity.read_size(CHOICE_SIZE) == CHOICE_SIZE:
+	var px: int = UiTypography.size(CHOICE_SIZE)
+	if font == null and room >= 400.0 and px == UiTypography.base_size(CHOICE_SIZE):
 		return FULL_LABELS[i]
-	var px := ChromeDensity.read_size(CHOICE_SIZE)
 	if font == null:
 		font = UiTheme.bold()
 	var inner := maxf(room - CHOICE_PAD * 2.0, 0.0)
@@ -272,7 +273,7 @@ func draw_wizard_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dic
 	var line := wizard_status(view)
 	if line != "":
 		var danger := str(view.get("error", "")) != "" or empty_reason(create_list) != ""
-		UiChrome.text_r(c, vp.x - 24.0, REASON_Y, line, 12,
+		UiChrome.text_r(c, vp.x - 24.0, REASON_Y, line, &"meta",
 			UiChrome.C_DANGER if danger else UiChrome.C_TEXT, fonts["med"])
 
 

@@ -32,9 +32,9 @@ func build(trigger: String) -> void:
 		tone = &"dim"
 	elif invalid:
 		tone = &"danger"
-	view._trigger_text = _label(view._trigger, "TriggerText", 14, tone)
+	view._trigger_text = _label(view._trigger, "TriggerText", &"lead", tone)
 	view._trigger_text.text = trigger
-	view._trigger_arrow = _label(view._trigger, "Arrow", 13, &"dim", HORIZONTAL_ALIGNMENT_RIGHT)
+	view._trigger_arrow = _label(view._trigger, "Arrow", &"body", &"dim", HORIZONTAL_ALIGNMENT_RIGHT)
 	view._trigger_arrow.text = "▴" if view.expanded else "▾"
 	if not view.expanded:
 		return
@@ -57,7 +57,7 @@ func build(trigger: String) -> void:
 		UiTheme.color(&"gold") if view.year_focused else UiTheme.color(&"border")))
 	view._card.add_child(view._year_panel)
 	view.form.doors["date:year_focus"] = view._year_panel
-	view._year_label = _label(view._year_panel, "YearValue", 14, &"text", HORIZONTAL_ALIGNMENT_CENTER)
+	view._year_label = _label(view._year_panel, "YearValue", &"lead", &"text", HORIZONTAL_ALIGNMENT_CENTER)
 	view._year_label.text = (view.year_text + "▏") if view.year_focused else str(view.view_year)
 	view._month_buttons["mprev"] = _button(view._card, "MonthPrev", "date:mprev", "‹")
 	view._month_buttons["mnext"] = _button(view._card, "MonthNext", "date:mnext", "›")
@@ -67,11 +67,11 @@ func build(trigger: String) -> void:
 	view._month_panel.add_theme_stylebox_override("panel", _box(UiTheme.color(&"panel"),
 		UiTheme.color(&"border")))
 	view._card.add_child(view._month_panel)
-	view._month_label = _label(view._month_panel, "MonthValue", 14, &"text",
+	view._month_label = _label(view._month_panel, "MonthValue", &"lead", &"text",
 		HORIZONTAL_ALIGNMENT_CENTER)
 	view._month_label.text = GregorianDate.month_label(view.view_month)
 	for index in range(7):
-		var weekday := _label(view._card, "Week%d" % index, 11, &"dim",
+		var weekday := _label(view._card, "Week%d" % index, &"label", &"dim",
 			HORIZONTAL_ALIGNMENT_CENTER)
 		weekday.text = GregorianDate.weekday_for(index)
 		view._week_labels.append(weekday)
@@ -171,7 +171,7 @@ func _box(fill: Color, border: Color, radius: int = 8) -> StyleBoxFlat:
 	return box
 
 
-func _label(parent: Node, node_name: String, px: int, tone: StringName,
+func _label(parent: Node, node_name: String, role: StringName, tone: StringName,
 		align: int = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var label := Label.new()
 	label.name = node_name
@@ -179,7 +179,7 @@ func _label(parent: Node, node_name: String, px: int, tone: StringName,
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.horizontal_alignment = align
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	label.add_theme_font_size_override("font_size", px)
+	UiTypography.apply(label, role)
 	label.add_theme_color_override("font_color", UiTheme.color(tone))
 	parent.add_child(label)
 	return label
@@ -190,7 +190,7 @@ func _button(parent: Node, node_name: String, id: String, text: String, disabled
 	door.name = node_name
 	door.setup(text)
 	door.set_compact(true)
-	door.add_theme_font_size_override("font_size", 12)
+	UiTypography.apply(door, &"meta")
 	door.disabled = disabled
 	door.modulate.a = 0.45 if disabled else 1.0
 	parent.add_child(door)

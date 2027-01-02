@@ -17,7 +17,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeasonInterest.create("Interest News", "generated", "", SEED)
+	var built := TestWorldCache.open("Interest News", "generated", "", SEED)
 	assert_not_null(built, "the news pristine was not created")
 	pristine = "pristine.sqlite"
 	TestSeasonMint.snapshot(built, SAVE_DIR, pristine)
@@ -271,6 +271,31 @@ func test_the_sheet_draws_cards_and_a_primary_continue() -> void:
 		assert_gte(chips, 5, "the category chips went missing at %s" % vp)
 
 
+func test_club_chips_wrap_onto_the_next_row() -> void:
+	var clubs: Array = []
+	for i in range(4):
+		clubs.append({"id": "C%d" % i, "abbr": "C%d" % i})
+	var view := {"touch": false, "date": "2026-08-14", "filter": "", "club": "",
+		"groups": LeagueInterestNewsView.GROUPS,
+		"counts": {"all": 0, "transfers": 0, "injuries": 0, "suspensions": 0, "jobs": 0},
+		"new_count": 0, "clubs": clubs, "events": []}
+	var items: Array = LeagueInterestNewsSheet.new().layout(Vector2(1600, 900), view)
+	var chips: Array = []
+	for item in items:
+		if str((item as Dictionary).get("id", "")).begins_with("inews:club:"):
+			chips.append((item as Dictionary)["rect"] as Rect2)
+	assert_eq(chips.size(), 5, "the club lens dropped a chip")
+	var first: Rect2 = chips[0]
+	var wrapped: Rect2 = chips[4]
+	assert_gt(wrapped.position.y, first.end.y, "the fifth club chip stayed on the first row")
+	assert_almost_eq(wrapped.position.x, first.position.x, 0.01,
+		"the wrapped club chip left the first column")
+	for i in range(chips.size()):
+		for j in range(i + 1, chips.size()):
+			assert_false((chips[i] as Rect2).intersects(chips[j] as Rect2),
+				"club chips %d and %d overlap" % [i, j])
+
+
 func test_leaving_the_sheet_marks_the_events_viewed() -> void:
 	var season = _fresh("viewed")
 	var club := _club(season)
@@ -512,7 +537,11 @@ func test_the_dashboard_doors_and_leaving_refresh() -> void:
 		"a non-news screen took a filter")
 	assert_true(LeagueInterestDoors.press(screen, "interest:news"),
 		"the TOI NEWS door answered nothing")
-	assert_eq(screen.mode, LeagueScreen.MODE_INTEREST_NEWS, "the TOI NEWS door landed elsewhere")
+	assert_eq(screen.mode, LeagueScreen.MODE_NEWS_HUB, "the TOI NEWS door landed elsewhere")
+	assert_eq(str(screen.state.news_filter.get("lens", "")), "following",
+		"the TOI NEWS door did not open the following lens")
+	assert_eq(str(screen.state.news_filter.get("category", "")), "",
+		"the TOI NEWS door kept a category")
 	screen.queue_free()
 
 

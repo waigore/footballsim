@@ -1,6 +1,17 @@
 class_name LeagueDoors
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"advance_date": {"category": "all", "scope": "world", "sim_entry": ["LeagueSeasonAdvance.to_date"], "god_coupled": false},
+	"back": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"continue": {"category": "all", "scope": "world", "sim_entry": ["LeagueSeasonAdvance.begin", "LeagueSeasonAdvance.auto"], "god_coupled": false},
+	"create": {"category": "god", "scope": "world", "sim_entry": ["LeagueSeasonBoot.begin_create"], "god_coupled": false},
+	"delete_no": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"delete_yes": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"place:ov:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 const PAGE := 0.9
 
@@ -79,20 +90,47 @@ static func _typed(screen, code: int, ch: String = "") -> bool:
 		return _type_query(screen, "job_query", code, ch)
 
 	if screen.mode == LeagueScreen.MODE_STATS:
-		var tab := str(screen.state.stats_filter.get("tab", "matchdays"))
-		var key := "query" if tab == "clubs" or tab == "players" else "team"
-		var typed_stats: Array = LeagueTextField.type_name(
-			str(screen.state.stats_filter.get(key, "")), code)
+		var filters: Dictionary = screen.state.stats_filter
+		var tab := LeagueStatsTabs.active(filters)
+		var key := ""
+		if tab == LeagueStatsTabs.PLAYERS or tab == LeagueStatsTabs.CLUBS \
+				or tab == LeagueStatsTabs.EXPLORER:
+			key = "query"
+		elif tab == LeagueStatsTabs.MATCHDAYS:
+			key = "team"
+		if key == "":
+			return false
+		var typed_stats: Array = LeagueTextField.type_char(
+			str(filters.get(key, "")), ch) if ch != "" else LeagueTextField.type_name(
+			str(filters.get(key, "")), code)
 		if bool(typed_stats[0]):
-			screen.state.stats_filter[key] = str(typed_stats[1])
+			filters[key] = str(typed_stats[1])
+			if key == "query":
+				filters["focus"] = {}
+				filters["focus_scroll"] = false
+				LeagueStatsTabs.reset_page(filters)
 			screen.refresh()
 			return true
+	if screen.mode == LeagueScreen.MODE_NEWS_HUB and LeagueNewsDoors.picker_open(screen):
+		return _type_news_pick(screen, code, ch)
 	if screen.mode != screen.MODE_REPORT or code < KEY_1 or code > KEY_9:
 		return false
 	var want := code - KEY_1
 	if not LeagueGoalDoors.has_clip(screen, want):
 		return false
 	LeagueGoalDoors.play(screen, want)
+	return true
+
+
+static func _type_news_pick(screen: Object, code: int, ch: String) -> bool:
+	var filter: Dictionary = LeagueNewsFilters.filter_of(screen.state)
+	var query := str(filter.get("query", ""))
+	var typed: Array = LeagueTextField.type_char(query, ch) if ch != "" \
+		else LeagueTextField.type_name(query, code)
+	if not bool(typed[0]):
+		return false
+	filter["query"] = str(typed[1]).to_lower()
+	screen.refresh()
 	return true
 
 
@@ -225,6 +263,13 @@ static func back(screen) -> void:
 			and not screen.state.stats_return.is_empty():
 		LeagueStatsActions.leave_to_wiki(screen)
 		return
+	if screen.mode == LeagueScreen.MODE_NEWS_HUB and LeagueNewsDoors.picker_open(screen):
+		LeagueNewsDoors.close_picker(screen)
+		return
+	if screen.mode == LeagueScreen.MODE_NEWS_HUB and screen.nav.is_empty() \
+			and not screen.state.news_return.is_empty():
+		LeagueNewsDoors.leave_to_wiki(screen)
+		return
 	if screen.nav.is_empty():
 		return
 	var entry: Dictionary = screen.nav.pop()
@@ -242,6 +287,11 @@ static func can_back(screen) -> bool:
 		return true
 	if screen.mode == LeagueScreen.MODE_STATS and screen.nav.is_empty() \
 			and not screen.state.stats_return.is_empty():
+		return true
+	if screen.mode == LeagueScreen.MODE_NEWS_HUB and LeagueNewsDoors.picker_open(screen):
+		return true
+	if screen.mode == LeagueScreen.MODE_NEWS_HUB and screen.nav.is_empty() \
+			and not screen.state.news_return.is_empty():
 		return true
 	return not screen.nav.is_empty()
 

@@ -110,7 +110,6 @@ func test_player_and_manager_tabs_keep_trailing_chips_in_profile() -> void:
 		_block("kv", "SUMMARY"), _sec("ATTRIBUTES"), _block("door", "ATTR_DOOR"),
 		_sec("CARD"), _block("kv", "CARD_KV"),
 		_sec("DEVELOPMENT"), _block("curve", "CURVE"),
-		_sec("EXAMPLE CURVES"), _block("curve", "EXAMPLES"),
 		_sec("CONTRACT"), _block("kv", "CONTRACT_KV"), _note("REPAIR"),
 		_sec("VALUE"), _block("kv", "VALUE_KV"),
 		_sec("FORM"), _block("kv", "FORM_KV"),
@@ -124,9 +123,11 @@ func test_player_and_manager_tabs_keep_trailing_chips_in_profile() -> void:
 	])
 	var tabs := WikiTabs.tabs_for(player)
 	assert_eq(_ids(tabs), PLAYER_ORDER, "the player tabs dropped or reordered a group")
-	for marker in ["SUMMARY", "ATTR_DOOR", "CARD_KV", "CURVE", "EXAMPLES", "CLUB_CHIP",
+	for marker in ["SUMMARY", "ATTR_DOOR", "CARD_KV", "CURVE", "CLUB_CHIP",
 			"COMP_CHIP"]:
 		assert_in(marker, _markers(player, "PROFILE"), "%s left PROFILE" % marker)
+	assert_eq(WikiTabs.section_tab("player", "EXAMPLE CURVES", "DEVELOPMENT"), "DEVELOPMENT",
+		"the obsolete EXAMPLE CURVES tab rule survived")
 	for marker in ["FORM_KV", "SEASON_KV", "CAREER_KV", "LOG", "LIVE_LOG"]:
 		assert_in(marker, _markers(player, "STATS"), "%s left STATS" % marker)
 	for marker in ["CONTRACT_KV", "REPAIR", "VALUE_KV"]:

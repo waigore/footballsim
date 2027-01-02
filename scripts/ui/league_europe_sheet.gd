@@ -15,7 +15,10 @@ var body := LeagueEuropeBody.new()
 
 
 static func card_h(touch: bool) -> float:
-	return CARD_TOUCH_H if touch else CARD_H
+	var height: float = EuropeCard.card_height(CARD_H)
+	if touch:
+		height = maxf(height, CARD_TOUCH_H)
+	return height
 
 
 static func chip_h(touch: bool) -> float:
@@ -25,7 +28,7 @@ static func chip_h(touch: bool) -> float:
 static func _fast_item(vp: Vector2, width: float, y: float) -> Dictionary:
 	return {"id": "", "kind": "note",
 		"label": LeagueColumns.fit_name(LeagueTableChrome.fast_notice(vp),
-			UiTheme.medium(), 10, width),
+			UiTypography.font(&"caption"), &"caption", width),
 		"rect": Rect2(24.0, y, width, 18.0)}
 
 

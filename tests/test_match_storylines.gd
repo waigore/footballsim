@@ -15,7 +15,7 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeasonReport.create("Storylines", "generated", "fixture_days", SEED)
+	season = TestWorldCache.open("Storylines", "generated", "fixture_days", SEED)
 	assert_not_null(season, "the storyline season was not created")
 	MatchStorylines.clear_cache()
 
@@ -374,17 +374,7 @@ func test_suggest_arms_the_top_picks_and_keeps_choices() -> void:
 		var entry: Dictionary = (day.get("entries", {}) as Dictionary)[id]
 		if str(entry.get("phase", "")) == "pre":
 			entries.append(entry)
-	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var ra := int(a.get("rank", 99))
-		var rb := int(b.get("rank", 99))
-		if ra != rb:
-			return ra < rb
-		var wa := float(a.get("weight", 0.0))
-		var wb := float(b.get("weight", 0.0))
-		if not is_equal_approx(wa, wb):
-			return wa > wb
-		return str((a.get("fixture", {}) as Dictionary).get("id", "")) \
-			< str((b.get("fixture", {}) as Dictionary).get("id", "")))
+	entries.sort_custom(MatchStorylines.compare_entries)
 	var top_id := str(((entries[0] as Dictionary).get("fixture", {}) as Dictionary).get("id", ""))
 	for entry in entries:
 		var entry_id := str(((entry as Dictionary).get("fixture", {}) as Dictionary).get(
@@ -770,3 +760,250 @@ func test_batched_pressure_covers_a_played_table() -> void:
 			+ "WHERE club_id = ? AND competition_id = 'PL';",
 			[int(row["played"]), int(row["points"]), int(row["gf"]), int(row["ga"]),
 			str(row["club_id"])])
+
+
+func test_headline_score_combines_tag_competition_stage_and_stature() -> void:
+	assert_eq(MatchStorylinesRank.competition_prestige("UCL", {}), 30.0, "UCL prestige")
+	assert_eq(MatchStorylinesRank.competition_prestige("LIB", {}), 26.0, "LIB prestige")
+	assert_eq(MatchStorylinesRank.competition_prestige("UEL", {}), 22.0, "UEL prestige")
+	assert_eq(MatchStorylinesRank.competition_prestige("UECL", {}), 14.0, "UECL prestige")
+	assert_eq(MatchStorylinesRank.competition_prestige("FAC", {}), 18.0, "cup prestige")
+	assert_eq(MatchStorylinesRank.competition_prestige("EFLC", {}), 14.0,
+		"secondary cup prestige")
+	assert_eq(MatchStorylinesRank.competition_prestige("CS", {}), 20.0, "supercup prestige")
+	assert_eq(MatchStorylinesRank.competition_prestige("PL", {}), 22.0, "tier one prestige")
+	assert_eq(MatchStorylinesRank.competition_prestige("CH", {}), 14.0, "tier two prestige")
+	assert_eq(MatchStorylinesRank.competition_prestige("L1", {}), 9.0, "tier three prestige")
+	assert_eq(MatchStorylinesRank.competition_prestige("L2", {}), 6.0, "tier four prestige")
+	assert_eq(MatchStorylinesRank.competition_prestige("NL", {}), 4.0, "tier five prestige")
+	assert_eq(MatchStorylinesRank.competition_prestige("UCL",
+		{"rules_by": {"UCL": {"kind": "continental", "prestige": 42}}}), 42.0,
+		"prestige override")
+	assert_eq(MatchStorylinesRank.stage_bonus("F"), 20.0, "final stage bonus")
+	assert_eq(MatchStorylinesRank.stage_bonus("SF"), 14.0, "semi-final stage bonus")
+	assert_eq(MatchStorylinesRank.stage_bonus("QF"), 10.0, "quarter-final stage bonus")
+	assert_eq(MatchStorylinesRank.stage_bonus("R16"), 7.0, "R16 stage bonus")
+	assert_eq(MatchStorylinesRank.stage_bonus("GS"), 5.0, "group stage bonus")
+	assert_eq(MatchStorylinesRank.stage_bonus("R3"), 4.0, "early round stage bonus")
+	assert_eq(MatchStorylinesRank.stage_bonus("POCH"), 2.0, "playoff stage bonus")
+	assert_eq(MatchStorylinesRank.stage_bonus("Q3CH"), 1.0, "third qualifying bonus")
+	assert_eq(MatchStorylinesRank.stage_bonus("Q2CH"), 0.5, "second qualifying bonus")
+	assert_eq(MatchStorylinesRank.stage_bonus("Q1"), 0.0, "first qualifying is base")
+	assert_eq(MatchStorylinesRank.stage_bonus("PS"), 0.0, "preliminary is base")
+	assert_eq(MatchStorylinesRank.tag_base("TITLE RACE", "pre", {"gap": 1}), 76.5,
+		"title race base")
+	assert_eq(MatchStorylinesRank.tag_base("TITLE RACE", "pre", {"gap": 9}), 73.5,
+		"title race gap clamp")
+	assert_eq(MatchStorylinesRank.tag_base("TOP-4 CLASH", "pre",
+		{"home_pos": 3, "away_pos": 4}), 64.0, "top-four base")
+	assert_eq(MatchStorylinesRank.tag_base("GIANT-KILLING", "pre",
+		{"gap": 2, "gap_basis": "tier"}), 75.0, "giant-killing tier bonus")
+	assert_almost_eq(MatchStorylinesRank.tag_base("GIANT-KILLING", "pre",
+		{"gap": 18.0, "gap_basis": "ovr"}), 75.6, 0.001, "giant-killing strength bonus")
+	assert_eq(MatchStorylinesRank.tag_base("UPSET", "post",
+		{"gap": 30, "gap_basis": "reputation"}), 85.0, "upset reputation bonus")
+	assert_eq(MatchStorylinesRank.tag_base("LATE WINNER", "post", {"minute": 95}), 80.0,
+		"late winner base")
+	assert_eq(MatchStorylinesRank.tag_base("HAT-TRICK", "post", {"goals": 4}), 68.0,
+		"hat-trick base")
+	assert_almost_eq(MatchStorylinesRank.tag_base("STREAK SNAPPED", "post", {"run": 8}), 59.2,
+		0.001, "streak snapped base")
+	var title := _table([_pos("ENG-ARS1", 1, 10), _pos("ENG-TOT1", 2, 9)])
+	var story_signal := MatchStorylinesScore.pre(
+		_fixture("PL", "", "ENG-ARS1", "ENG-TOT1"), title)
+	assert_almost_eq(float(story_signal.get("headline_score", 0.0)), 98.5, 0.001,
+		"the pre signal lost its composite score")
+	assert_almost_eq(float(story_signal.get("weight", -1.0)),
+		float(story_signal.get("headline_score", -2.0)), 0.001,
+		"the entry weight no longer mirrors headline_score")
+
+
+func test_club_stature_lifts_headline_score_from_squads_reputations_and_tables() -> void:
+	var fx := _fixture("PL", "", "ENG-ARS1", "ENG-CHE1")
+	var squads := _raw_ctx({"clubs": {"ENG-ARS1": {"strength": 90.0},
+		"ENG-CHE1": {"strength": 70.0}}})
+	assert_almost_eq(MatchStorylinesRank.club_stature_bonus(fx, squads),
+		(80.0 - 55.0) / 35.0 * 12.0, 0.001, "squad strength stature")
+	var reps := _raw_ctx({"reps": {"ENG-ARS1": 100, "ENG-CHE1": 100}})
+	assert_almost_eq(MatchStorylinesRank.club_stature_bonus(fx, reps), 12.0, 0.001,
+		"reputation fallback stature")
+	var rep_only := _raw_ctx({"reps": {"ENG-ARS1": 80, "ENG-CHE1": 80},
+		"clubs": {"ENG-ARS1": {"strength": 0.0}, "ENG-CHE1": {"strength": 0.0}}})
+	assert_almost_eq(MatchStorylinesRank.club_stature_bonus(fx, rep_only),
+		9.6, 0.001, "reputation stature without squads")
+	var ucl := _fixture("UCL", "Q3CH", "ENG-ARS1", "ENG-CHE1")
+	var europe := _raw_ctx({"clubs": {"ENG-ARS1": {"strength": 80.0},
+		"ENG-CHE1": {"strength": 80.0}},
+		"uefa": {"ENG-ARS1": 70.0, "ENG-CHE1": 70.0}})
+	assert_almost_eq(MatchStorylinesRank.club_stature_bonus(ucl, europe),
+		(80.0 - 55.0) / 35.0 * 12.0 + 4.0, 0.001, "UEFA five-year coefficient lift")
+	var lib := _fixture("LIB", "GS", "ENG-ARS1", "ENG-CHE1")
+	var south := _raw_ctx({"clubs": {"ENG-ARS1": {"strength": 80.0},
+		"ENG-CHE1": {"strength": 80.0}},
+		"conmebol": {"ENG-ARS1": 100.0, "ENG-CHE1": 100.0}})
+	assert_almost_eq(MatchStorylinesRank.club_stature_bonus(lib, south),
+		(80.0 - 55.0) / 35.0 * 12.0 + 4.0, 0.001, "CONMEBOL normalized lift")
+	var afc := _fixture("ACLE", "GS", "ENG-ARS1", "ENG-CHE1")
+	var east := _raw_ctx({"clubs": {"ENG-ARS1": {"strength": 80.0},
+		"ENG-CHE1": {"strength": 80.0}},
+		"afc": {"ENG-ARS1": 100.0, "ENG-CHE1": 100.0}})
+	assert_almost_eq(MatchStorylinesRank.club_stature_bonus(afc, east),
+		(80.0 - 55.0) / 35.0 * 12.0 + 4.0, 0.001, "AFC slot order lift")
+
+
+func test_composite_headline_order_and_shared_comparator() -> void:
+	var pool: Array = []
+	var title := _table([_pos("ENG-ARS1", 1, 10), _pos("ENG-TOT1", 2, 9)])
+	var race := _fixture("PL", "", "ENG-ARS1", "ENG-TOT1")
+	race["id"] = "story-race"
+	pool.append(MatchStorylines._wrap(race, MatchStorylinesScore.pre(race, title), "pre"))
+	var cup := _fixture("FAC", "R4", "ENG-ARS1", "ENG-CHE1")
+	cup["id"] = "story-cup"
+	pool.append(MatchStorylines._wrap(cup,
+		MatchStorylinesScore.pre(cup, _raw_ctx()), "pre"))
+	var heads := MatchStorylines._headlines(pool)
+	assert_eq(str(((heads[0] as Dictionary)["fixture"] as Dictionary)["id"]), "story-race",
+		"composite score did not outrank a cup round")
+	assert_true(MatchStorylines.compare_entries(pool[0], pool[1]),
+		"the shared comparator disagreed with the headline order")
+	var first := {"headline_score": 80.0, "rank": 4, "fixture": {"id": "a"}}
+	var second := {"headline_score": 80.0, "rank": 3, "fixture": {"id": "b"}}
+	assert_true(MatchStorylines.compare_entries(second, first), "rank tie-break failed")
+	var third := {"headline_score": 80.0, "rank": 3, "fixture": {"id": "a"}}
+	assert_true(MatchStorylines.compare_entries(third, second), "fixture id tie-break failed")
+	assert_false(MatchStorylines.compare_entries(first, second), "comparator order flipped")
+
+
+func test_giant_killing_and_upset_are_bidirectional_and_fact_backed() -> void:
+	var away_underdog := _fixture("FAC", "R4", "ENG-ARS1", "ENG-WOL1")
+	var ctx := _raw_ctx({"clubs": {"ENG-ARS1": {"tier": 1}, "ENG-WOL1": {"tier": 3}}})
+	var story_signal := MatchStorylinesScore.pre(away_underdog, ctx)
+	assert_eq(str(story_signal.get("tag", "")), "GIANT-KILLING", "away underdog lost its tag")
+	var facts: Dictionary = story_signal.get("facts", {})
+	assert_eq(str(facts.get("underdog_id", "")), "ENG-WOL1", "underdog id")
+	assert_eq(str(facts.get("underdog_side", "")), "away", "underdog side")
+	assert_eq(str(facts.get("giant_id", "")), "ENG-ARS1", "giant id")
+	assert_eq(str(facts.get("underdog_name", "")), "Away", "underdog name")
+	assert_eq(str(facts.get("giant_name", "")), "Home", "giant name")
+	assert_eq(str(facts.get("reason", "")), "tier_gap", "tier gap reason")
+	assert_eq(str(facts.get("gap_basis", "")), "tier", "tier gap basis")
+	assert_eq(int(facts.get("gap", 0)), 2, "tier gap size")
+	assert_eq(int(facts.get("underdog_tier", 0)), 3, "underdog tier fact")
+	assert_eq(int(facts.get("giant_tier", 0)), 1, "giant tier fact")
+	assert_eq(int(facts.get("home_tier", 0)), 1, "home tier fact")
+	assert_eq(int(facts.get("away_tier", 0)), 3, "away tier fact")
+	assert_eq(StorylinePredicates.raw_pre(away_underdog, "2026-09-01", ctx), "GIANT-KILLING",
+		"raw pre dropped the away underdog")
+	var strength_ctx := _raw_ctx({"clubs": {"ENG-ARS1": {"tier": 1, "strength": 68.0},
+		"ENG-WOL1": {"tier": 1, "strength": 80.0}}})
+	story_signal = MatchStorylinesScore.pre(away_underdog, strength_ctx)
+	assert_eq(str(story_signal.get("tag", "")), "GIANT-KILLING", "squad-strength giant-killing")
+	facts = story_signal.get("facts", {})
+	assert_eq(str(facts.get("reason", "")), "strength_gap", "strength gap reason")
+	assert_eq(str(facts.get("gap_basis", "")), "ovr", "strength gap basis")
+	assert_almost_eq(float(facts.get("gap", 0.0)), 12.0, 0.001, "strength gap size")
+	assert_eq(str(facts.get("underdog_side", "")), "home", "home underdog side")
+	assert_eq(StorylinePredicates.raw_pre(away_underdog, "2026-09-01", strength_ctx),
+		"GIANT-KILLING", "raw pre dropped the squad-strength mismatch")
+	var even := _raw_ctx({"clubs": {"ENG-ARS1": {"tier": 1, "strength": 80.0},
+		"ENG-WOL1": {"tier": 1, "strength": 75.0}},
+		"reps": {"ENG-ARS1": 10, "ENG-WOL1": 95}})
+	assert_eq(str(MatchStorylinesScore.pre(away_underdog, even).get("tag", "")), "KNOCKOUT",
+		"reputation overrode known squad strengths")
+	assert_eq(StorylinePredicates.raw_pre(away_underdog, "2026-09-01", even), "KNOCKOUT",
+		"raw pre let reputation override known squad strengths")
+	var rep_ctx := _raw_ctx({"clubs": {"ENG-ARS1": {"tier": 1, "strength": 0.0},
+		"ENG-WOL1": {"tier": 1, "strength": 0.0}},
+		"reps": {"ENG-ARS1": 40, "ENG-WOL1": 90}})
+	story_signal = MatchStorylinesScore.pre(away_underdog, rep_ctx)
+	assert_eq(str(story_signal.get("tag", "")), "GIANT-KILLING", "reputation fallback lost tag")
+	assert_eq(str((story_signal.get("facts", {}) as Dictionary).get("gap_basis", "")),
+		"reputation", "reputation fallback basis")
+	assert_eq(StorylinePredicates.raw_pre(away_underdog, "2026-09-01", rep_ctx),
+		"GIANT-KILLING", "raw pre dropped the reputation fallback")
+	var upset_fx := _fixture("UCL", "Q3", "ENG-ARS1", "ENG-BUX1")
+	upset_fx["status"] = "played"
+	upset_fx["home_goals"] = 0
+	upset_fx["away_goals"] = 1
+	var upset_ctx := _raw_ctx({"clubs": {"ENG-ARS1": {"tier": 1}, "ENG-BUX1": {"tier": 6}}})
+	var upset := MatchStorylinesScore.post(upset_fx, [_goal(20, "ENG-BUX1")], upset_ctx)
+	assert_eq(str(upset.get("tag", "")), "UPSET", "away cup upset lost its tag")
+	var upset_facts: Dictionary = upset.get("facts", {})
+	assert_eq(str(upset_facts.get("underdog_id", "")), "ENG-BUX1", "upset underdog id")
+	assert_eq(str(upset_facts.get("underdog_side", "")), "away", "upset underdog side")
+	assert_eq(str(upset_facts.get("giant_id", "")), "ENG-ARS1", "upset giant id")
+	assert_eq(str(upset_facts.get("reason", "")), "tier_gap", "upset tier reason")
+	assert_eq(int(upset_facts.get("gap", 0)), 5, "upset tier gap")
+	assert_eq(int(upset_facts.get("underdog_tier", 0)), 6, "upset underdog tier")
+	assert_eq(int(upset_facts.get("giant_tier", 0)), 1, "upset giant tier")
+	assert_eq(StorylinePredicates.raw_post(upset_fx, [], upset_ctx), "UPSET",
+		"raw post dropped the away upset")
+	var strength_upset := _fixture("PL", "", "ENG-ARS1", "ENG-CHE1")
+	strength_upset["status"] = "played"
+	strength_upset["home_goals"] = 0
+	strength_upset["away_goals"] = 1
+	var su_ctx := _raw_ctx({"clubs": {"ENG-ARS1": {"tier": 1, "strength": 82.0},
+		"ENG-CHE1": {"tier": 1, "strength": 70.0}}})
+	upset = MatchStorylinesScore.post(strength_upset, [], su_ctx)
+	assert_eq(str(upset.get("tag", "")), "UPSET", "squad-strength upset lost its tag")
+	assert_eq(str((upset.get("facts", {}) as Dictionary).get("gap_basis", "")), "ovr",
+		"squad-strength upset basis")
+	assert_almost_eq(float((upset.get("facts", {}) as Dictionary).get("gap", 0.0)), 12.0,
+		0.001, "squad-strength upset gap")
+	assert_eq(StorylinePredicates.raw_post(strength_upset, [], su_ctx), "UPSET",
+		"raw post dropped the squad-strength upset")
+	var giant_win := _fixture("FAC", "R4", "ENG-ARS1", "ENG-BUX1")
+	giant_win["status"] = "played"
+	giant_win["home_goals"] = 1
+	giant_win["away_goals"] = 0
+	var giant_ctx := _raw_ctx({"clubs": {"ENG-ARS1": {"tier": 1, "strength": 60.0},
+		"ENG-BUX1": {"tier": 6, "strength": 90.0}}})
+	assert_ne(str(MatchStorylinesScore.post(giant_win, [_goal(20, "ENG-ARS1")],
+		giant_ctx).get("tag", "")), "UPSET", "a giant win was called an upset")
+	assert_eq(StorylinePredicates.raw_post(giant_win, [], giant_ctx), "",
+		"raw post called a giant win an upset")
+	var rep_upset := _fixture("PL", "", "ENG-ARS1", "ENG-CHE1")
+	rep_upset["status"] = "played"
+	rep_upset["home_goals"] = 0
+	rep_upset["away_goals"] = 1
+	var ru_ctx := _raw_ctx({"clubs": {"ENG-ARS1": {"tier": 1, "strength": 0.0},
+		"ENG-CHE1": {"tier": 1, "strength": 0.0}},
+		"reps": {"ENG-ARS1": 80, "ENG-CHE1": 40}})
+	upset = MatchStorylinesScore.post(rep_upset, [], ru_ctx)
+	assert_eq(str(upset.get("tag", "")), "UPSET", "reputation upset lost its tag")
+	assert_eq(str((upset.get("facts", {}) as Dictionary).get("gap_basis", "")), "reputation",
+		"reputation upset basis")
+	assert_eq(StorylinePredicates.raw_post(rep_upset, [], ru_ctx), "UPSET",
+		"raw post dropped the reputation upset")
+
+
+func test_context_loads_squad_strength_and_continental_stature() -> void:
+	var fixtures := [
+		{"id": "ctx-ucl", "competition_id": "UCL", "stage": "GS", "date": "2026-08-01",
+			"home_club_id": "ENG-ARS1", "away_club_id": "ENG-CHE1"},
+		{"id": "ctx-lib", "competition_id": "LIB", "stage": "GS", "date": "2026-08-01",
+			"home_club_id": "BRA-PAL1", "away_club_id": "ENG-ARS1"},
+		{"id": "ctx-afc", "competition_id": "ACLE", "stage": "GS", "date": "2026-08-01",
+			"home_club_id": "KSA-HIL1", "away_club_id": "ENG-ARS1"},
+	]
+	var context := MatchStorylinesContext.load_context("2026-08-01", fixtures)
+	var clubs: Dictionary = context.get("clubs", {})
+	assert_true(float((clubs.get("ENG-ARS1", {}) as Dictionary).get("strength", 0.0)) > 0.0,
+		"context did not load top-11 squad strength")
+	assert_true(float((clubs.get("KSA-HIL1", {}) as Dictionary).get("strength", 0.0)) > 0.0,
+		"context did not load AFC club strength")
+	var uefa: Dictionary = context.get("uefa", {})
+	assert_true(uefa.has("ENG-ARS1"), "UEFA five-year table not loaded")
+	var conmebol: Dictionary = context.get("conmebol", {})
+	assert_true(conmebol.has("BRA-PAL1"), "CONMEBOL ranking not loaded")
+	assert_true(float(conmebol.get("BRA-PAL1", 0.0)) > 0.0, "CONMEBOL club not normalized")
+	assert_almost_eq(float(conmebol.get("ENG-ARS1", -1.0)), 0.0, 0.001, "unranked club not zero")
+	var afc: Dictionary = context.get("afc", {})
+	assert_true(afc.has("KSA-HIL1"), "AFC slot order not loaded")
+	assert_true(float(afc.get("KSA-HIL1", 0.0)) > 0.0, "AFC club slot not normalized")
+	assert_almost_eq(float(afc.get("ENG-ARS1", -1.0)), 0.0, 0.001, "unranked AFC club not zero")
+	var ucl_context := MatchStorylinesContext.load_context("2026-08-01",
+		[{"id": "ctx-only-ucl", "competition_id": "UCL", "stage": "GS",
+			"date": "2026-08-01", "home_club_id": "ENG-ARS1", "away_club_id": "ENG-CHE1"}])
+	assert_false((ucl_context.get("conmebol", {}) as Dictionary).has("ENG-ARS1"),
+		"CONMEBOL lookup ran for a non-CONMEBOL day")

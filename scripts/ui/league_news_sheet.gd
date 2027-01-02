@@ -10,7 +10,7 @@ func _chrome_title(_view: Dictionary) -> String:
 
 
 func _init() -> void:
-	board.note_size = 11
+	board.note_size = &"label"
 
 
 func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: float,

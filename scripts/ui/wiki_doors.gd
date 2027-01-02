@@ -1,8 +1,40 @@
 class_name WikiDoors
 extends RefCounted
 
+const ACTION_AUTHORITY := {
+	"attrs:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"back": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"bar:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"close": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"crumb:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"dev_examples:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"dev_view:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"ffp_clear:": {"category": "god", "scope": "world", "sim_entry": ["MarketFFPSanctions.clear_pending"], "god_coupled": false},
+	"interest:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"jump:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"marquee:": {"category": "manager", "scope": "club", "sim_entry": ["MarketSalaryCap.pin"], "god_coupled": false},
+	"news": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"page:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"promote:": {"category": "manager", "scope": "player_club", "sim_entry": ["AcademyPromotion.promote"], "god_coupled": true},
+	"pstar:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"radar:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"radar_pick:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"release:": {"category": "manager", "scope": "player_club", "sim_entry": ["MarketRepairRelease.release"], "god_coupled": false},
+	"relist:": {"category": "manager", "scope": "player_club", "sim_entry": ["MarketRepair.relist"], "god_coupled": false},
+	"squadcols:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"squadpick:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"stathub:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"statscope:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"tab:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+	"unlist:": {"category": "manager", "scope": "player_club", "sim_entry": ["MarketRepair.shed"], "god_coupled": false},
+	"wikisort:": {"category": "read_only", "scope": "none", "sim_entry": [], "god_coupled": false},
+}
+
+
 
 static var ROUTES := {
+	"news": func(screen: Object, _rest: String) -> bool:
+		return news(screen),
 	"back": func(screen: Object, _rest: String) -> bool:
 		screen.back()
 		return true,
@@ -30,6 +62,8 @@ static var ROUTES := {
 	"dev_view:": func(screen: Object, rest: String) -> bool:
 		screen.sync.set_dev_view(rest)
 		return true,
+	"dev_examples:": func(screen: Object, rest: String) -> bool:
+		return dev_examples(screen, rest),
 	"promote:": func(screen: Object, rest: String) -> bool:
 		ask_promote(screen, rest)
 		return true,
@@ -69,6 +103,27 @@ static var ROUTES := {
 }
 
 
+static func news(screen: Object) -> bool:
+	if not bool(screen.get("news_available")):
+		return false
+	var top: Dictionary = screen.current()
+	var page := str(top.get("page", ""))
+	var id := str(top.get("id", ""))
+	var kind := ""
+	if page == WikiModel.TEAM:
+		kind = "club"
+	elif page == WikiModel.PLAYER:
+		kind = "player"
+	elif page == WikiModel.LEAGUE or page == WikiModel.CUP:
+		kind = "competition"
+		if page == WikiModel.LEAGUE and id == "":
+			id = PLCompetitions.default_id()
+	if kind == "" or id == "":
+		return false
+	screen.news_requested.emit(kind, id)
+	return true
+
+
 static func press(screen: Object, id: String) -> bool:
 	if id == "" or screen == null:
 		return false
@@ -78,6 +133,8 @@ static func press(screen: Object, id: String) -> bool:
 
 
 static func _intercept(screen: Object, id: String) -> bool:
+	if WikiScreenFlows.is_open(screen, WikiScreenFlows.DEV_EXAMPLES):
+		return not id.begins_with("dev_examples:")
 	if WikiScreenFlows.is_open(screen, WikiScreenFlows.RADAR_PICKER):
 		return not id.begins_with("radar_pick:")
 	if WikiScreenFlows.is_open(screen, WikiScreenFlows.PROMOTE):
@@ -87,6 +144,18 @@ static func _intercept(screen: Object, id: String) -> bool:
 		answer_clear(screen, id)
 		return true
 	return screen.interest.click(id)
+
+
+static func dev_examples(screen: Object, rest: String) -> bool:
+	var sheet = screen.get("dev_examples")
+	if sheet == null:
+		return false
+	if rest == "open":
+		return sheet.open(screen)
+	if rest == "close" or rest == "outside":
+		sheet.close()
+		return true
+	return false
 
 
 static func open_picker(screen: Object, rest: String) -> bool:

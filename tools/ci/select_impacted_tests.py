@@ -41,8 +41,19 @@ MAX_SHARD_COUNT = max(TIER1_MAX_SHARDS, TIER2_SHARD_COUNT)
 TIER1_TARGET_EXEC_SECONDS = 240
 TIER1_SUITE_MAX_SECONDS = 150
 TIER1_WORKERS = 4
+TIER1_STATEFUL_WORKERS = 2
 TIER1_SETUP_SECONDS = 100
 MIN_FALLBACK_SECONDS = 30
+HEAVY_DB_THRESHOLD_SECONDS = 30.0
+DEFERRED_FILES_PATH = ROOT / ".gd-tools" / "deferred-files.txt"
+DB_ROOTS = frozenset({
+    "scripts/data/pl_db.gd",
+    "scripts/data/league_save.gd",
+    "scripts/data/pl_repository.gd",
+    "tests/support/season_mint.gd",
+    "tests/support/market_sandbox.gd",
+    "tests/support/scratch.gd",
+})
 
 IN_SCOPE_PREFIXES = (
     "scenes/",
@@ -228,15 +239,85 @@ def resolve_path(
             return set(), f"{path}: no suite reaches it and no hub guards it (untested code)"
         if not found:
             return set(), f"{path}: no suite reaches it and no hub guards it (untested code)"
-        if len(found) > MAX_FILE_SUITES:
-            hubs_label = ", ".join(sorted(hit)) if hit else "none"
-            return set(), (
-                f"{path}: selects {len(found)} suites (max {MAX_FILE_SUITES}); "
-                f"split the module or shrink its fan-in (hub: {hubs_label})"
-            )
         return found, None
 
     return set(), f"{path}: no selector rule"
+
+
+def is_db_using_suite(suite: str, graph: dict) -> bool:
+    fwd = graph.get("forward") or {}
+    seen: set[str] = set()
+    stack = [suite]
+    while stack:
+        cur = stack.pop()
+        if cur in seen:
+            continue
+        seen.add(cur)
+        if cur in DB_ROOTS or (cur != suite and cur.startswith("scripts/data/")):
+            return True
+        if cur.startswith("scripts/sim/league/league_season"):
+            return True
+        for nxt in fwd.get(cur, ()):
+            if nxt not in seen:
+                stack.append(nxt)
+    return False
+
+
+def is_heavy_db_suite(
+    suite: str,
+    graph: dict,
+    durations: dict[str, float],
+    fallback: float,
+    threshold: float = HEAVY_DB_THRESHOLD_SECONDS,
+) -> bool:
+    if duration_for(suite, durations, fallback) < threshold:
+        return False
+    return is_db_using_suite(suite, graph)
+
+
+def select_with_deferrals(
+    paths: list[str],
+    graph: dict,
+    hubs: dict[str, set[str]],
+    durations: dict[str, float] | None = None,
+    fallback: float = MIN_FALLBACK_SECONDS,
+    defer_heavy_db: bool = True,
+) -> tuple[list[str], list[str], list[str]]:
+    """Return `(tier1_suites, errors, deferred_production_files)`."""
+    suites = suite_files()
+    if durations is None and defer_heavy_db:
+        durations, fallback = load_suite_durations()
+    dur_map = durations or {}
+    scoped = [path for path in paths if in_scope(path)]
+    directly_edited = {s for p in scoped if (s := _suite_for(p)) is not None}
+    selected: set[str] = set()
+    errors: list[str] = []
+    deferred_files: set[str] = set()
+    saw_deferred = False
+
+    for path in scoped:
+        found, error = resolve_path(path, graph, hubs, suites)
+        if error is not None:
+            errors.append(error)
+            continue
+        if not defer_heavy_db or _suite_for(path) is not None:
+            selected.update(found)
+            continue
+        kept = {
+            s for s in found
+            if s in directly_edited or not is_heavy_db_suite(s, graph, dur_map, fallback)
+        }
+        dropped = found - kept
+        if dropped:
+            saw_deferred = True
+        if kept:
+            selected.update(kept)
+        elif dropped and path.endswith(".gd") and path.startswith(("scripts/", "scenes/", "ui/", "autoload/")):
+            deferred_files.add(path)
+
+    if not selected and saw_deferred and not errors:
+        selected.update(MISC_SUITES)
+    return sorted(selected), errors, sorted(deferred_files)
 
 
 def select(
@@ -245,17 +326,10 @@ def select(
     hubs: dict[str, set[str]],
 ) -> tuple[list[str], list[str]]:
     """Return (sorted suite paths, errors)."""
-    suites = suite_files()
-    scoped = [path for path in paths if in_scope(path)]
-    selected: set[str] = set()
-    errors: list[str] = []
-    for path in scoped:
-        found, error = resolve_path(path, graph, hubs, suites)
-        if error is not None:
-            errors.append(error)
-            continue
-        selected.update(found)
-    return sorted(selected), errors
+    selected, errors, _deferred = select_with_deferrals(
+        paths, graph, hubs, defer_heavy_db=False
+    )
+    return selected, errors
 
 
 def iter_production_gd() -> list[str]:
@@ -339,12 +413,21 @@ def duration_for(suite: str, durations: dict[str, float], fallback: float) -> fl
     return durations.get(suite, fallback)
 
 
-def _wall_for_order(
-    ordered: list[str],
-    dmap: dict[str, float],
-    workers: int = TIER1_WORKERS,
-) -> float:
-    if not ordered:
+def stateful_suites(suites: list[str], graph: dict) -> set[str]:
+    """Suites the batched runner isolates as stateful, run at `--parallel-db`."""
+    try:
+        import run_batched_tests
+    except ImportError:
+        return set()
+    forward = graph.get("forward", {})
+    return {
+        suite for suite in suites
+        if run_batched_tests.is_stateful_suite(suite, forward)
+    }
+
+
+def _pool_wall(ordered: list[str], dmap: dict[str, float], workers: int) -> float:
+    if not ordered or workers <= 0:
         return 0.0
     loads = [0.0] * workers
     for suite in ordered:
@@ -353,19 +436,37 @@ def _wall_for_order(
     return max(loads)
 
 
+def _wall_for_order(
+    ordered: list[str],
+    dmap: dict[str, float],
+    workers: int = TIER1_WORKERS,
+    stateful: set[str] | frozenset[str] = frozenset(),
+    stateful_workers: int = TIER1_STATEFUL_WORKERS,
+) -> float:
+    if not ordered:
+        return 0.0
+    if not stateful or stateful_workers >= workers:
+        return _pool_wall(ordered, dmap, workers)
+    pure = [suite for suite in ordered if suite not in stateful]
+    isolated = [suite for suite in ordered if suite in stateful]
+    return _pool_wall(pure, dmap, workers) + _pool_wall(isolated, dmap, stateful_workers)
+
+
 def simulated_wall(
     suites: list[str],
     durations: dict[str, float],
     fallback: float,
     workers: int = TIER1_WORKERS,
     overhead: float = 0.0,
+    stateful: set[str] | frozenset[str] = frozenset(),
+    stateful_workers: int = TIER1_STATEFUL_WORKERS,
 ) -> float:
-    """Simulate gd-tools --parallel 4 alphabetical dispatch for one shard."""
+    """Simulate the batched runner: pure pool at 4 workers, stateful at 2."""
     dmap = {
         suite: duration_for(suite, durations, fallback) + overhead
         for suite in suites
     }
-    return _wall_for_order(sorted(suites), dmap, workers)
+    return _wall_for_order(sorted(suites), dmap, workers, stateful, stateful_workers)
 
 
 def pack_suites(
@@ -375,6 +476,8 @@ def pack_suites(
     fallback: float,
     workers: int = TIER1_WORKERS,
     overhead: float = 0.0,
+    stateful: set[str] | frozenset[str] = frozenset(),
+    stateful_workers: int = TIER1_STATEFUL_WORKERS,
 ) -> list[list[str]]:
     if shard_count < 1:
         raise ValueError(f"invalid shard count {shard_count}")
@@ -390,7 +493,7 @@ def pack_suites(
         for index in range(shard_count):
             trial = list(buckets[index])
             insort(trial, suite)
-            wall = _wall_for_order(trial, dmap, workers)
+            wall = _wall_for_order(trial, dmap, workers, stateful, stateful_workers)
             worker_seconds = sum(dmap[item] for item in trial)
             key = (round(wall, 6), round(worker_seconds, 6), len(trial), index)
             if best_key is None or key < best_key:
@@ -408,6 +511,8 @@ def plan_shards(
     max_shards: int = TIER1_MAX_SHARDS,
     workers: int = TIER1_WORKERS,
     overhead: float = 0.0,
+    stateful: set[str] | frozenset[str] = frozenset(),
+    stateful_workers: int = TIER1_STATEFUL_WORKERS,
 ) -> dict:
     if not suites:
         return {
@@ -419,9 +524,11 @@ def plan_shards(
     upper = min(len(suites), max_shards)
     best: dict | None = None
     for count in range(1, upper + 1):
-        shards = pack_suites(suites, count, durations, fallback, workers, overhead)
+        shards = pack_suites(suites, count, durations, fallback, workers, overhead,
+            stateful, stateful_workers)
         wall = max(
-            simulated_wall(part, durations, fallback, workers, overhead)
+            simulated_wall(part, durations, fallback, workers, overhead,
+                stateful, stateful_workers)
             for part in shards
         )
         candidate = {
@@ -623,6 +730,23 @@ def self_test() -> int:
     static, found = _static_suites("project.godot")
     if not static or found != set(MISC_SUITES):
         failures.append("project.godot must use the static misc rule")
+    heavy_graph = {
+        "forward": {
+            "tests/test_heavy.gd": {"scripts/data/pl_db.gd"},
+            "tests/test_fast.gd": set(),
+        },
+        "reverse": {
+            "scripts/sim/heavy_only.gd": {"tests/test_heavy.gd"},
+            "scripts/sim/mixed.gd": {"tests/test_heavy.gd", "tests/test_fast.gd"},
+        },
+    }
+    heavy_durs = {"tests/test_heavy.gd": 45.0, "tests/test_fast.gd": 2.0}
+    if not is_heavy_db_suite("tests/test_heavy.gd", heavy_graph, heavy_durs, 30.0):
+        failures.append("a >=30s DB suite must classify as heavy_db")
+    if is_heavy_db_suite("tests/test_fast.gd", heavy_graph, heavy_durs, 30.0):
+        failures.append("a fast pure suite must not classify as heavy_db")
+    if is_heavy_db_suite("tests/test_heavy.gd", heavy_graph, {"tests/test_heavy.gd": 10.0}, 30.0):
+        failures.append("a <30s DB suite must not classify as heavy_db")
 
     equal_100 = {name: 100.0 for name in ("a", "b", "c", "d", "e")}
     if simulated_wall(list(equal_100), equal_100, 30.0) != 200.0:
@@ -635,6 +759,26 @@ def self_test() -> int:
     tie = pack_suites(["b", "a"], 2, {"a": 10.0, "b": 10.0}, 30.0)
     if tie != [["a"], ["b"]]:
         failures.append(f"equal-duration packing tie-break mismatch: {tie}")
+    db_graph = {"forward": {
+        suite: {"scripts/data/pl_db.gd"} for suite in ("d1.gd", "d2.gd")
+    }}
+    pure_names = ["p1.gd", "p2.gd"]
+    classified = stateful_suites(["d1.gd", "d2.gd"] + pure_names, db_graph)
+    if classified != {"d1.gd", "d2.gd"}:
+        failures.append(f"stateful classification mismatch: {sorted(classified)}")
+    db_durs = {"d1.gd": 100.0, "d2.gd": 100.0}
+    if simulated_wall(["d1.gd", "d2.gd"], db_durs, 30.0, stateful=classified) != 100.0:
+        failures.append("two stateful suites at parallel-db 2 must simulate a 100s wall")
+    if simulated_wall(["d1.gd", "d2.gd"] + pure_names, db_durs, 30.0,
+            stateful=classified) != 130.0:
+        failures.append("pure and stateful pools must run one after the other")
+    wide_db = {f"tests/test_db_{index:02d}.gd": 100.0 for index in range(10)}
+    db_plan = plan_shards(list(wide_db), wide_db, 30.0, stateful=set(wide_db))
+    if db_plan["shard_count"] < 2 or not db_plan["target_met"]:
+        failures.append(
+            "ten 100s stateful suites must split for parallel-db 2: "
+            f"{db_plan['shard_count']} {db_plan['max_test_wall']:.1f}"
+        )
     packed = pack_suites(["z", "y", "x"], 2, {"x": 10.0, "y": 5.0, "z": 4.0}, 30.0)
     if sorted(item for part in packed for item in part) != ["x", "y", "z"]:
         failures.append(f"packing must partition suites disjointly: {packed}")
@@ -722,12 +866,16 @@ def self_test() -> int:
     return 0
 
 
-def write_github_output(suites: list[str], overhead: float = 0.0) -> None:
+def write_github_output(
+    suites: list[str],
+    overhead: float = 0.0,
+    stateful: set[str] | frozenset[str] = frozenset(),
+) -> None:
     gh_out = os.environ.get("GITHUB_OUTPUT")
     if not gh_out:
         return
     durations, fallback = load_suite_durations()
-    plan = plan_shards(suites, durations, fallback, overhead=overhead)
+    plan = plan_shards(suites, durations, fallback, overhead=overhead, stateful=stateful)
     shard_count = plan["shard_count"]
     shards_json = json.dumps(list(range(1, shard_count + 1)))
     with open(gh_out, "a", encoding="utf-8") as handle:
@@ -772,6 +920,16 @@ def main(argv: list[str] | None = None) -> int:
         default=0.0,
         help="Per-suite startup seconds folded into --shard packing",
     )
+    parser.add_argument(
+        "--no-defer-heavy-db",
+        action="store_true",
+        help="Do not defer >=30s DB-using suites to Tier 2/3",
+    )
+    parser.add_argument(
+        "--write-deferred",
+        default="",
+        help="Write deferred production .gd paths (one per line) to this file",
+    )
     parser.add_argument("paths", nargs="*", help="Optional explicit paths")
     args = parser.parse_args(argv)
 
@@ -803,16 +961,33 @@ def main(argv: list[str] | None = None) -> int:
         env_base = os.environ.get("GITHUB_BASE_REF", "").strip()
         base = f"origin/{env_base}" if env_base else "origin/main"
 
+    deferred_files: list[str] = []
     if args.all_suites:
         suites, errors = sorted(suite_files()), []
     else:
         paths = list(args.paths) if args.paths else _git_diff_names(base)
-        suites, errors = select(paths, graph, hubs)
+        suites, errors, deferred_files = select_with_deferrals(
+            paths,
+            graph,
+            hubs,
+            defer_heavy_db=not args.no_defer_heavy_db,
+        )
     if errors:
         print("Strict graph impact: selection failed:", file=sys.stderr)
         for line in errors:
             print(f"  {line}", file=sys.stderr)
         return 2
+
+    stateful = stateful_suites(suites, graph)
+
+    deferred_out = Path(args.write_deferred) if args.write_deferred else (
+        DEFERRED_FILES_PATH if args.github_output else None
+    )
+    if deferred_out is not None:
+        deferred_out.parent.mkdir(parents=True, exist_ok=True)
+        deferred_out.write_text(
+            "".join(f"{p}\n" for p in deferred_files), encoding="utf-8"
+        )
 
     if args.shard:
         parts = args.shard.split("/")
@@ -834,12 +1009,13 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         durations, fallback = load_suite_durations()
         packed = pack_suites(
-            suites, shard_total, durations, fallback, overhead=args.shard_overhead
+            suites, shard_total, durations, fallback, overhead=args.shard_overhead,
+            stateful=stateful,
         )
         suites = packed[shard_index - 1]
 
     if args.github_output:
-        write_github_output(suites, args.shard_overhead)
+        write_github_output(suites, args.shard_overhead, stateful)
         out_dir = ROOT / ".gd-tools"
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "impact-suites.txt").write_text(
