@@ -7,6 +7,7 @@ const CAPTION_SIZE := &"caption"
 const NOTE_SIZE := &"caption"
 const CHIP_RADIUS := 6
 const DOOR_RADIUS := 7
+const CHROME_KINDS := ["choice", "chip", "stepper", "door", "caption", "note", "status"]
 
 var _chips: Array = []
 var _doors: Array = []
@@ -16,6 +17,8 @@ var _days: Array = []
 var _leaders: Array = []
 var _hubheads: Array = []
 var _hubrows: Array = []
+var _stableheads: Array = []
+var _stablerows: Array = []
 var _cards: Array = []
 var _cardrows: Array = []
 var _statuses: Array = []
@@ -42,83 +45,112 @@ func _init() -> void:
 
 
 func settle(items: Array) -> void:
-	var chips := 0
-	var doors := 0
-	var captions := 0
-	var notes := 0
-	var days := 0
-	var leaders := 0
-	var hubheads := 0
-	var hubrows := 0
-	var cards := 0
-	var cardrows := 0
-	var statuses := 0
+	var counts := {"chips": 0, "doors": 0, "captions": 0, "notes": 0, "days": 0,
+		"leaders": 0, "hubheads": 0, "hubrows": 0, "stableheads": 0, "stablerows": 0,
+		"cards": 0, "cardrows": 0, "statuses": 0}
 	var fielded := false
-	for item in items:
-		var rect: Rect2 = item["rect"]
-		match str(item.get("kind", "")):
-			"choice", "chip":
-				BoardPool.chip_at(BoardPool.chip(_chips, self, chips, CHIP_SIZE, &"soft"), rect,
-					str(item.get("label", "")), bool(item.get("selected", false)), CHIP_RADIUS,
-					bool(item.get("disabled", false)))
-				chips += 1
-			"stepper":
-				BoardPool.chip_at(BoardPool.chip(_chips, self, chips, CHIP_SIZE, &"soft"), rect,
-					str(item.get("label", "")), false, CHIP_RADIUS)
-				chips += 1
-			"door":
-				_door_at(_door(doors), rect, str(item.get("label", "")),
-					bool(item.get("primary", false)))
-				doors += 1
-			"field":
-				fielded = true
-				_field_at(rect, str(item.get("value", "")),
-					str(item.get("placeholder", "")))
-			"caption":
-				var caption := BoardPool.leaf(_captions, self, captions, "Caption",
-					CAPTION_SIZE, true, &"dim")
-				captions += 1
-				WikiText.fill(caption, str(item.get("label", "")),
-					Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
-			"note":
-				var note := BoardPool.leaf(_notes, self, notes, "Note", NOTE_SIZE, false,
-					&"soft")
-				notes += 1
-				_note_at(note, rect, item)
-			"status":
-				_status_at(_status(statuses), rect, str(item.get("label", "")))
-				statuses += 1
-			"card":
-				StatsOverviewCards.card_at(_card(cards), rect, item["card"] as Dictionary)
-				cards += 1
-			"cardrow":
-				StatsOverviewCards.row_at(_card_row(cardrows), rect, item["row"] as Dictionary)
-				cardrows += 1
-			"day":
-				StatsBoardRows.day_at(_day(days), rect, item["row"] as Dictionary)
-				days += 1
-			"leader":
-				StatsBoardRows.leader_at(_leader(leaders), rect, item["row"] as Dictionary,
-					int(item["rank"]))
-				leaders += 1
-			"hubhead":
-				StatsBoardRows.hub_head_at(_hub_head(hubheads), rect, item)
-				hubheads += 1
-			"hubrow":
-				StatsBoardRows.hub_row_at(_hub_row(hubrows), rect, item)
-				hubrows += 1
+	for raw in items:
+		if _settle_item(raw as Dictionary, counts):
+			fielded = true
 	_field.visible = fielded
-	BoardPool.hide_tail(_chips, chips)
-	BoardPool.hide_tail(_doors, doors)
-	BoardPool.hide_tail(_captions, captions)
-	BoardPool.hide_tail(_notes, notes)
-	BoardPool.hide_tail(_statuses, statuses)
-	_hide_dicts(_days, days, "panel")
-	_hide_dicts(_leaders, leaders, "root")
-	_hide_dicts(_hubheads, hubheads, "root")
-	_hide_dicts(_hubrows, hubrows, "root")
-	_hide_dicts(_cards, cards, "panel")
-	_hide_dicts(_cardrows, cardrows, "root")
+	BoardPool.hide_tail(_chips, int(counts["chips"]))
+	BoardPool.hide_tail(_doors, int(counts["doors"]))
+	BoardPool.hide_tail(_captions, int(counts["captions"]))
+	BoardPool.hide_tail(_notes, int(counts["notes"]))
+	BoardPool.hide_tail(_statuses, int(counts["statuses"]))
+	_hide_dicts(_days, int(counts["days"]), "panel")
+	_hide_dicts(_leaders, int(counts["leaders"]), "root")
+	_hide_dicts(_hubheads, int(counts["hubheads"]), "root")
+	_hide_dicts(_hubrows, int(counts["hubrows"]), "root")
+	_hide_dicts(_stableheads, int(counts["stableheads"]), "root")
+	_hide_dicts(_stablerows, int(counts["stablerows"]), "root")
+	_hide_dicts(_cards, int(counts["cards"]), "panel")
+	_hide_dicts(_cardrows, int(counts["cardrows"]), "root")
+
+
+func _settle_item(item: Dictionary, counts: Dictionary) -> bool:
+	var kind := str(item.get("kind", ""))
+	var rect: Rect2 = item["rect"]
+	if kind == "field":
+		_field_at(rect, str(item.get("value", "")), str(item.get("placeholder", "")))
+		return true
+	if CHROME_KINDS.has(kind):
+		_settle_chrome(kind, item, rect, counts)
+	else:
+		_settle_pool(kind, item, rect, counts)
+	return false
+
+
+func _settle_chrome(kind: String, item: Dictionary, rect: Rect2, counts: Dictionary) -> void:
+	match kind:
+		"choice", "chip":
+			BoardPool.chip_at(BoardPool.chip(_chips, self, int(counts["chips"]), CHIP_SIZE,
+				&"soft"), rect, str(item.get("label", "")),
+				bool(item.get("selected", false)), CHIP_RADIUS,
+				bool(item.get("disabled", false)))
+			_bump(counts, "chips")
+		"stepper":
+			BoardPool.chip_at(BoardPool.chip(_chips, self, int(counts["chips"]), CHIP_SIZE,
+				&"soft"), rect, str(item.get("label", "")), false, CHIP_RADIUS)
+			_bump(counts, "chips")
+		"door":
+			_door_at(_door(int(counts["doors"])), rect, str(item.get("label", "")),
+				bool(item.get("primary", false)))
+			_bump(counts, "doors")
+		"caption":
+			var caption := BoardPool.leaf(_captions, self, int(counts["captions"]),
+				"Caption", CAPTION_SIZE, true, &"dim")
+			_bump(counts, "captions")
+			WikiText.fill(caption, str(item.get("label", "")),
+				Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
+		"note":
+			var note := BoardPool.leaf(_notes, self, int(counts["notes"]), "Note",
+				NOTE_SIZE, false, &"soft")
+			_bump(counts, "notes")
+			_note_at(note, rect, item)
+		"status":
+			_status_at(_status(int(counts["statuses"])), rect, str(item.get("label", "")))
+			_bump(counts, "statuses")
+
+
+func _settle_pool(kind: String, item: Dictionary, rect: Rect2, counts: Dictionary) -> void:
+	match kind:
+		"card":
+			StatsOverviewCards.card_at(_card(int(counts["cards"])), rect,
+				item["card"] as Dictionary)
+			_bump(counts, "cards")
+		"cardrow":
+			StatsOverviewCards.row_at(_card_row(int(counts["cardrows"])), rect,
+				item["row"] as Dictionary)
+			_bump(counts, "cardrows")
+		"day":
+			StatsBoardRows.day_at(_day(int(counts["days"])), rect,
+				item["row"] as Dictionary)
+			_bump(counts, "days")
+		"leader":
+			StatsBoardRows.leader_at(_leader(int(counts["leaders"])), rect,
+				item["row"] as Dictionary, int(item["rank"]))
+			_bump(counts, "leaders")
+		"hubhead":
+			StatsBoardRows.hub_head_at(_hub_head(int(counts["hubheads"])), rect, item)
+			_bump(counts, "hubheads")
+		"hubrow":
+			StatsBoardRows.hub_row_at(_hub_row(int(counts["hubrows"])), rect, item)
+			_bump(counts, "hubrows")
+		"statstablehead":
+			StatsTableRows.head_at(_stable_head(int(counts["stableheads"])), rect, item)
+			_bump(counts, "stableheads")
+		"statstablerow":
+			StatsTableRows.row_at(_stable_row(int(counts["stablerows"])), rect, item)
+			_bump(counts, "stablerows")
+func _bump(counts: Dictionary, key: String) -> void:
+	counts[key] = int(counts[key]) + 1
+
+
+func _pooled(pool: Array, index: int, maker: Callable) -> Dictionary:
+	while pool.size() <= index:
+		pool.append(maker.call(pool.size()))
+	return pool[index] as Dictionary
 
 
 func _hide_dicts(pool: Array, used: int, key: String) -> void:
@@ -158,6 +190,18 @@ func _hub_row(index: int) -> Dictionary:
 	while _hubrows.size() <= index:
 		_hubrows.append(StatsBoardRows.make_hub_row(self, _hubrows.size()))
 	return _hubrows[index] as Dictionary
+
+
+func _stable_head(index: int) -> Dictionary:
+	while _stableheads.size() <= index:
+		_stableheads.append(StatsTableRows.make_head(self, _stableheads.size()))
+	return _stableheads[index] as Dictionary
+
+
+func _stable_row(index: int) -> Dictionary:
+	while _stablerows.size() <= index:
+		_stablerows.append(StatsTableRows.make_row(self, _stablerows.size()))
+	return _stablerows[index] as Dictionary
 
 
 func _door_at(panel: Panel, rect: Rect2, text: String, primary: bool) -> void:

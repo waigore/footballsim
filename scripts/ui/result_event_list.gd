@@ -84,6 +84,7 @@ func settle(items: Array, fixture: Dictionary = {}, rooms: Array = []) -> void:
 					card.show_fixture(fx)
 			"note":
 				noted = true
+				UiTypography.apply(_note, NOTE_SIZE)
 				_note.text = str(item.get("label", ""))
 				_note.position = Vector2(rect.position.x, rect.position.y + 14.0 - WikiText.ascent(_note, NOTE_SIZE))
 				_note.size = Vector2(maxf(rect.size.x, 0.0), float(UiTypography.size(NOTE_SIZE)) * 1.4)

@@ -105,6 +105,7 @@ static func play(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	panel.visible = true
 	var label := panel.get_node("Text") as Label
 	var bold := UiTheme.bold()
+	UiTypography.apply(label, ReportChrome.PLAY_SIZE)
 	label.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	var text: String = ChromeRhythm.chip("PLAY", bold, ReportChrome.PLAY_SIZE, rect,
 		ChromeRhythm.mark("pending" if bool(item.get("loading", false)) else "play"))

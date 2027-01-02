@@ -56,12 +56,13 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		LeagueStatsTabs.CLUBS:
 			_hub_view(items, vp, view, y, touch, tab, "CLUB")
 		LeagueStatsTabs.PLAYERS:
-			_hub_view(items, vp, view, y, touch, tab, "PLAYER")
+			_curated_view(items, vp, view, y, touch, tab)
 		LeagueStatsTabs.EXPLORER:
-			var kind := "players" if str(view.get("hub_kind", "clubs")) == "players" \
-				else "clubs"
-			_hub_view(items, vp, view, y, touch, tab,
-				"PLAYER" if kind == "players" else "CLUB")
+			var result: Dictionary = LeagueStatsExplorerLayout.layout(items, vp, y, view,
+				touch, names)
+			var exp_focus: Rect2 = result.get("focus", Rect2()) as Rect2
+			if exp_focus.size.y > 0.0:
+				focus_rect = exp_focus
 		_:
 			var lane := _filters(items, vp, view, touch, y)
 			_reports(items, lane, view, touch)
@@ -93,6 +94,32 @@ func _overview_view(items: Array, vp: Vector2, view: Dictionary, top: float,
 	items.append({"id": "", "kind": "", "rect": Rect2(24.0, y + TRAILING_AIR, 1.0, 0.0)})
 
 
+func _curated_view(items: Array, vp: Vector2, view: Dictionary, top: float, touch: bool,
+		tab: String) -> void:
+	var y := LeagueStatsBar.compact(items, vp, top, view, tab, touch)
+	y = _chip_rows(items, vp, y, view.get("hub_categories", []), "statscat:", touch)
+	y = _chip_rows(items, vp, y, view.get("hub_subs", []), "statssub:", touch)
+	if tab == LeagueStatsTabs.PLAYERS:
+		y = _chip_rows(items, vp, y, view.get("hub_positions", []), "statspos:", touch)
+		if bool(view.get("hub_gk_only", false)):
+			y = _gk_only(items, vp, y, touch)
+	var title := "CLUB" if tab == LeagueStatsTabs.CLUBS else "PLAYER"
+	var result: Dictionary = LeagueStatsTableLayout.layout(items, vp, y,
+		view.get("table", {}) as Dictionary, touch, names, title)
+	var focus: Rect2 = result.get("focus", Rect2()) as Rect2
+	if focus.size.y > 0.0:
+		focus_rect = focus
+
+
+func _gk_only(items: Array, vp: Vector2, y_after: float, touch: bool) -> float:
+	var h: float = LeagueStatsBar.tab_h(touch)
+	var text := "GK ONLY"
+	var w: float = UiChrome.text_width(UiTheme.medium(), text, StatsBoard.CAPTION_SIZE)
+	items.append({"id": "", "kind": "caption", "label": text,
+		"rect": Rect2(vp.x - 24.0 - w, y_after - CHIP_GAP - h, w, h)})
+	return y_after
+
+
 func _hub_view(items: Array, vp: Vector2, view: Dictionary, top: float, touch: bool,
 		tab: String, title: String) -> void:
 	var y := LeagueStatsBar.compact(items, vp, top, view, tab, touch)
@@ -108,6 +135,22 @@ func _chip_rows(items: Array, vp: Vector2, top: float, options: Array, prefix: S
 		touch: bool) -> float:
 	if options.is_empty():
 		return top
+	var mapped: Array = []
+	for raw in options:
+		var option: Dictionary = raw
+		var opt_id := str(option.get("id", ""))
+		if prefix == "statspos:" and opt_id == "":
+			opt_id = "all"
+		mapped.append({"id": prefix + opt_id, "label": str(option.get("label", "")),
+			"selected": bool(option.get("selected", false)),
+			"disabled": bool(option.get("disabled", false))})
+	return _chip_flow(items, vp, top, mapped, touch)
+
+
+func _chip_flow(items: Array, vp: Vector2, top: float, options: Array,
+		touch: bool) -> float:
+	if options.is_empty():
+		return top
 	var h: float = UiChrome.tap_h(CHIP_H, touch)
 	var width := vp.x - 48.0
 	var font: Font = UiTheme.bold()
@@ -116,15 +159,14 @@ func _chip_rows(items: Array, vp: Vector2, top: float, options: Array, prefix: S
 	for raw in options:
 		var option: Dictionary = raw
 		var label := str(option.get("label", ""))
-		var opt_id := str(option.get("id", ""))
-		if prefix == "statspos:" and opt_id == "":
-			opt_id = "all"
-		var w: float = clampf(UiChrome.text_width(font, label, StatsBoard.CHIP_SIZE) + 24.0, 44.0, width)
+		var w: float = clampf(UiChrome.text_width(font, label, StatsBoard.CHIP_SIZE) + 24.0,
+			44.0, width)
 		if x > 24.0 and x + w > vp.x - 24.0 + 0.01:
 			x = 24.0
 			row_y += h + CHIP_GAP
-		items.append({"id": prefix + opt_id, "kind": "chip",
+		items.append({"id": str(option.get("id", "")), "kind": "chip",
 			"label": label, "selected": bool(option.get("selected", false)),
+			"disabled": bool(option.get("disabled", false)),
 			"rect": Rect2(x, row_y, w, h)})
 		x += w + CHIP_GAP
 	return row_y + h + CHIP_GAP

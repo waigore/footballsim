@@ -551,6 +551,43 @@ func test_the_report_header_drops_codes_together_and_never_duplicates_them() -> 
 	assert_eq(seen[seen.size() - 1], 3, "the narrow header did not settle on codes")
 
 
+func test_a_density_switch_refreshes_the_report_header_and_pooled_roles() -> void:
+	for step in [[ChromeDensity.BASE, 2.0], [1.0, 1.0]]:
+		ChromeDensity.sync(float(step[0]), null, float(step[1]))
+		_open(DESKTOP, _single_view())
+		assert_eq((sheet.board._date as Label).get_theme_font_size("font_size"),
+			UiTypography.size(ReportChrome.DATE_SIZE),
+			"the date kept a stale size at density %s" % [step])
+		assert_eq((sheet.board._captions[0] as Label).get_theme_font_size("font_size"),
+			UiTypography.size(ReportChrome.CAPTION_SIZE),
+			"the caption kept a stale size at density %s" % [step])
+		var clip_view := _single_view()
+		clip_view["highlights"] = [{"goal_index": 0, "commentary": "A. Striker scores"}]
+		_open(DESKTOP, clip_view)
+		for panel in _shown(_pool("play")):
+			var play := (panel as Panel).get_node("Text") as Label
+			assert_eq(play.get_theme_font_size("font_size"),
+				UiTypography.size(ReportChrome.PLAY_SIZE),
+				"the play door kept a stale size at density %s" % [step])
+		_open(DESKTOP, _rich_roundup_view())
+		for label in _shown(_pool("head_label")):
+			assert_eq((label as Label).get_theme_font_size("font_size"),
+				UiTypography.size(ReportBoard.HEAD_LABEL_SIZE),
+				"a competition head kept a stale size at density %s" % [step])
+		var filtered := _rich_roundup_view()
+		filtered["interests"] = ["LIV"]
+		filtered["filters"] = {"league": "premier_league", "interest": true}
+		_open(DESKTOP, filtered)
+		assert_eq(sheet.board.strip._note.get_theme_font_size("font_size"),
+			UiTypography.size(ResultEventList.NOTE_SIZE),
+			"the note kept a stale size at density %s" % [step])
+		_open(DESKTOP, _summary_view())
+		assert_eq(sheet.board._summary.get_theme_font_size("font_size"),
+			UiTypography.size(MatchStoryBlock.TEXT_SIZE),
+			"the summary kept a stale size at density %s" % [step])
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
 func test_event_caption_flags_use_a_six_unit_gap_and_the_cap_box() -> void:
 	var fx := _named_fixture()
 	var view := _single_view()

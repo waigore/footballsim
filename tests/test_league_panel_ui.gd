@@ -493,7 +493,7 @@ func test_the_stat_hub_deep_link_returns_to_the_wiki_and_the_table() -> void:
 	assert_false(wiki.layer.visible, "the wiki layer stayed over the hub")
 	assert_true(wiki.is_open(), "the deep link closed the encyclopedia")
 	var filters: Dictionary = screen().state.stats_filter
-	assert_eq(str(filters["tab"]), "clubs", "the jump did not open the clubs tab")
+	assert_eq(str(filters["tab"]), "explorer", "the jump did not open the explorer tab")
 	assert_eq(str(filters["club_family"]), "finances", "the jump lost the metric family")
 	assert_eq(str(filters["club_metric"]), "club.cash", "the jump lost the metric")
 	assert_eq(str(filters["scope"]), "country", "the jump lost the country scope")
@@ -616,11 +616,11 @@ func test_stat_hub_player_jump_lands_on_the_focused_page() -> void:
 	await get_tree().process_frame
 	assert_eq(screen().mode, "stats", "the player deep link did not open the hub")
 	var filters: Dictionary = screen().state.stats_filter
-	assert_eq(str(filters["tab"]), "players", "the player jump opened the wrong tab")
+	assert_eq(str(filters["tab"]), "explorer", "the player jump opened the wrong tab")
 	assert_eq(str(filters["player_metric"]), "player.overall", "the player jump opened another metric")
 	assert_eq(str(filters["scope"]), "league", "the player jump opened another scope")
 	assert_eq(str(filters["scope_id"]), league_id, "the player jump opened another league")
-	assert_eq(int((filters["players"] as Dictionary)["page"]), 1,
+	assert_eq(int((filters["explorer"] as Dictionary)["page"]), 1,
 		"the player jump did not open the page holding the entity")
 	assert_false(bool(filters["focus_scroll"]), "the focused row was not scrolled into view once")
 	var found := false
