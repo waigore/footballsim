@@ -69,7 +69,7 @@ func bottom_bar(items: Array, view: Dictionary = {}, vp: Vector2 = Vector2.ZERO)
 			reserved += LeagueTableChrome.legend_height() + ChromeRhythm.CLEAR
 		return reserved
 	if screen.mode == LeagueScreen.MODE_PODIUM:
-		reserved += LeaguePodiumSheet.BAR_H - 14.0 + ChromeRhythm.CLEAR
+		reserved += LeaguePodiumSheet.bar_height(bool(screen.touch)) + ChromeRhythm.CLEAR
 		return reserved
 	return reserved
 

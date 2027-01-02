@@ -29,7 +29,7 @@ python tools/lint/lint_pr_size.py --base origin/main --estimate
 | `pr-metadata` | [PR metadata](../.github/workflows/pr-metadata.yml) | Closing keywords + query-ceiling body |
 | `static-lints` | [CI](../.github/workflows/ci.yml) | Diff-local ratchets, purity, E2E manifest, constraints, arch |
 | `tests` | [CI](../.github/workflows/ci.yml) | Batched Tier 1 + diff-scoped **80%** patch |
-| `e2e-smoke` | [CI](../.github/workflows/ci.yml) | Path-scoped PR legs via `e2e_manifest.toml` |
+| `e2e-smoke` | [CI](../.github/workflows/ci.yml) | Gates parallel path-scoped `e2e-leg` matrix via `e2e_manifest.toml` |
 | `ai-bench-report` | [CI](../.github/workflows/ci.yml) | AI paths: movement bands |
 | `ux-vlm` | [CI](../.github/workflows/ci.yml) | Deterministic geometry audit + scoped headless `ui_playtest` |
 

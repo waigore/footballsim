@@ -78,6 +78,10 @@ func _close_books() -> void:
 	outcome["amortised"] = amortised
 	winners = SeasonRolloverCups.winners()
 	runners = SeasonRolloverCups.runners()
+	var honoured: Array = winners.keys() if not _scoped() \
+		else SeasonHemisphere.cups(season, hemisphere)
+	outcome["cup_honours"] = SeasonRolloverCups.record_honours(played_index, winners,
+		runners, honoured)
 
 
 func _advance_calendar() -> void:

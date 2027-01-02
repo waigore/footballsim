@@ -26,7 +26,7 @@ func build(stack: VBoxContainer, section: Dictionary, summary: Dictionary) -> vo
 		var series := section.has("finals")
 		var runner_up: Dictionary = section.get("finalist", section.get("runner_up", {})) if series \
 			else section.get("runner_up", {})
-		var runner_slot := _body.slot(24.0)
+		var runner_slot := _body.touch_slot(24.0)
 		stack.add_child(runner_slot)
 		var runner_line := HBoxContainer.new()
 		runner_line.add_theme_constant_override("separation", 7)
@@ -145,7 +145,8 @@ func _hero(stack: VBoxContainer, section: Dictionary) -> void:
 	var series := section.has("finals")
 	var champion: Dictionary = section.get("champions", {"club": "TO BE DECIDED"}) if series \
 		else section.get("champion", {})
-	var strip_slot := LeaguePodiumBody.slot(LeaguePodiumBody.HERO_H)
+	var strip_h := maxf(LeaguePodiumBody.HERO_H, ROW_H + _body.tap_h(36.0))
+	var strip_slot := LeaguePodiumBody.slot(strip_h)
 	stack.add_child(strip_slot)
 	var strip := HBoxContainer.new()
 	strip.add_theme_constant_override("separation", 8)

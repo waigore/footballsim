@@ -47,12 +47,13 @@ func stage_layout(vp: Vector2, view: Dictionary) -> Array:
 	var comp := str(view.get("comp", ""))
 	var tabs: Array = view.get("tabs", [])
 	var half := (width - 12.0) * 0.5
+	var tab_h: float = UiChrome.tap_h(28.0, touch)
 	for i in range(tabs.size()):
 		var tab: Dictionary = tabs[i]
 		items.append({"id": "conmebol:tab:" + str(tab.get("id", "")), "kind": "chip",
 			"label": str(tab.get("label", "")), "selected": str(tab.get("id", "")) == "groups",
-			"rect": Rect2(24.0 + float(i) * (half + 12.0), y, half, 28.0)})
-	y += 36.0
+			"rect": Rect2(24.0 + float(i) * (half + 12.0), y, half, tab_h)})
+	y += tab_h + 8.0
 	if comp != "":
 		items.append({"id": "rules:competition:" + comp, "kind": "chip",
 			"label": "QUALIFICATION",

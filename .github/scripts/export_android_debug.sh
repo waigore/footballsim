@@ -75,6 +75,7 @@ grep -q "^version/code=${code}$" "$PRESET" || fail "export preset is missing ver
 grep -q "^version/name=\"${name}\"$" "$PRESET" || fail "export preset is missing version/name"
 
 mkdir -p "$(dirname "$OUTPUT")"
+godot --headless --path "$PROJECT" --import --quit
 godot --headless --path "$PROJECT" --export-debug "Android Debug" "$OUTPUT"
 [[ -f "$OUTPUT" ]] || fail "export did not produce $OUTPUT"
 echo "exported $OUTPUT"

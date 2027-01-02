@@ -92,6 +92,25 @@ static func empty_slice(extra: Dictionary = {}) -> Dictionary:
 	return slice([], 1, 0, extra)
 
 
+static func cached_slice(prefix: String, scope: String, scope_id: String,
+		page: int, build: Callable, variant: String = "",
+		extra: Dictionary = {}) -> Dictionary:
+	var bounds := resolve(scope, scope_id)
+	var eff: String = bounds[0]
+	var sid: String = bounds[1]
+	if not valid_scope(eff, sid):
+		return empty_slice()
+	var store := StatHubStore.shared()
+	store.sync()
+	var key := prefix + "|" + eff + "|" + sid
+	if variant != "":
+		key += "|" + variant
+	var found: Variant = store.cached(key, func() -> Array:
+		return build.call(store, eff, sid))
+	var full: Array = found if found is Array else []
+	return slice(full, page, store._played_matches(eff, sid), extra)
+
+
 static func is_keeper(row: Dictionary) -> bool:
 	return str(row.get("role", "")) == "GK" or str(row.get("pos", "")) == "GK"
 

@@ -28,131 +28,71 @@ const RANKING_METRICS := {
 static func table(scope: String, scope_id: String, page: int = 1,
 		mode: String = "table") -> Dictionary:
 	var mode_eff := "form" if mode == "form" else "table"
-	var bounds := StatHubReads.resolve(scope, scope_id)
-	var eff: String = bounds[0]
-	var sid: String = bounds[1]
-	if not StatHubReads.valid_scope(eff, sid):
-		return StatHubReads.empty_slice()
-	var store := StatHubStore.shared()
-	store.sync()
-	var key := "clubs_table|%s|%s|%s" % [eff, sid, mode_eff]
-	var found: Variant = store.cached(key, func() -> Array:
-		return _table_rows(store, eff, sid, mode_eff))
-	var full: Array = found if found is Array else []
-	return store.slice(full, page, store._played_matches(eff, sid),
-		{"mode": mode_eff})
+	return StatHubReads.cached_slice("clubs_table", scope, scope_id, page,
+		func(store: StatHubStore, eff: String, sid: String) -> Array:
+			return _table_rows(store, eff, sid, mode_eff),
+		mode_eff, {"mode": mode_eff})
 
 
 static func attack_defense(scope: String, scope_id: String, kind: String,
 		page: int = 1) -> Dictionary:
 	if not ATTACK_KINDS.has(kind):
 		return StatHubReads.empty_slice()
-	var bounds := StatHubReads.resolve(scope, scope_id)
-	var eff: String = bounds[0]
-	var sid: String = bounds[1]
-	if not StatHubReads.valid_scope(eff, sid):
-		return StatHubReads.empty_slice()
-	var store := StatHubStore.shared()
-	store.sync()
-	var key := "clubs_attack|%s|%s|%s" % [eff, sid, kind]
-	var found: Variant = store.cached(key, func() -> Array:
-		return _attack_rows(store, eff, sid, kind))
-	var full: Array = found if found is Array else []
-	return store.slice(full, page, store._played_matches(eff, sid),
-		{"kind": kind})
+	return StatHubReads.cached_slice("clubs_attack", scope, scope_id, page,
+		func(store: StatHubStore, eff: String, sid: String) -> Array:
+			return _attack_rows(store, eff, sid, kind),
+		kind, {"kind": kind})
 
 
 static func splits(scope: String, scope_id: String, side: String = "home",
 		page: int = 1) -> Dictionary:
 	var chosen := "away" if side == "away" else "home"
-	var bounds := StatHubReads.resolve(scope, scope_id)
-	var eff: String = bounds[0]
-	var sid: String = bounds[1]
-	if not StatHubReads.valid_scope(eff, sid):
-		return StatHubReads.empty_slice()
-	var store := StatHubStore.shared()
-	store.sync()
-	var key := "clubs_splits|%s|%s|%s" % [eff, sid, chosen]
-	var found: Variant = store.cached(key, func() -> Array:
-		return _split_rows(store, eff, sid, chosen))
-	var full: Array = found if found is Array else []
-	return store.slice(full, page, store._played_matches(eff, sid),
-		{"side": chosen})
+	return StatHubReads.cached_slice("clubs_splits", scope, scope_id, page,
+		func(store: StatHubStore, eff: String, sid: String) -> Array:
+			return _split_rows(store, eff, sid, chosen),
+		chosen, {"side": chosen})
 
 
 static func streaks(scope: String, scope_id: String, kind: String,
 		page: int = 1) -> Dictionary:
-	if not STREAK_FIELDS.has(kind):
-		return StatHubReads.empty_slice()
-	var bounds := StatHubReads.resolve(scope, scope_id)
-	var eff: String = bounds[0]
-	var sid: String = bounds[1]
-	if not StatHubReads.valid_scope(eff, sid) \
+	if not STREAK_FIELDS.has(kind) \
 			or not PLDatabase.table_exists("league_fixture"):
 		return StatHubReads.empty_slice()
-	var store := StatHubStore.shared()
-	store.sync()
-	var key := "clubs_streaks|%s|%s|%s" % [eff, sid, kind]
-	var found: Variant = store.cached(key, func() -> Array:
-		return _streak_rows(store, eff, sid, kind))
-	var full: Array = found if found is Array else []
-	return store.slice(full, page, store._played_matches(eff, sid),
-		{"kind": kind})
+	return StatHubReads.cached_slice("clubs_streaks", scope, scope_id, page,
+		func(store: StatHubStore, eff: String, sid: String) -> Array:
+			return _streak_rows(store, eff, sid, kind),
+		kind, {"kind": kind})
 
 
 static func finances(scope: String, scope_id: String, sort_key: String = "cash",
 		page: int = 1) -> Dictionary:
 	var chosen := sort_key if FINANCE_SORTS.has(sort_key) else "cash"
-	var bounds := StatHubReads.resolve(scope, scope_id)
-	var eff: String = bounds[0]
-	var sid: String = bounds[1]
-	if not StatHubReads.valid_scope(eff, sid) \
-			or not PLDatabase.table_exists("club_finance"):
+	if not PLDatabase.table_exists("club_finance"):
 		return StatHubReads.empty_slice()
-	var store := StatHubStore.shared()
-	store.sync()
-	var key := "clubs_finances|%s|%s|%s" % [eff, sid, chosen]
-	var found: Variant = store.cached(key, func() -> Array:
-		return _finance_rows(store, eff, sid, chosen))
-	var full: Array = found if found is Array else []
-	return store.slice(full, page, store._played_matches(eff, sid),
-		{"sort": chosen})
+	return StatHubReads.cached_slice("clubs_finances", scope, scope_id, page,
+		func(store: StatHubStore, eff: String, sid: String) -> Array:
+			return _finance_rows(store, eff, sid, chosen),
+		chosen, {"sort": chosen})
 
 
 static func wage_vs_position(scope: String, scope_id: String,
 		page: int = 1) -> Dictionary:
-	var bounds := StatHubReads.resolve(scope, scope_id)
-	var eff: String = bounds[0]
-	var sid: String = bounds[1]
-	if not StatHubReads.valid_scope(eff, sid) \
-			or not PLDatabase.table_exists("player_contract"):
+	if not PLDatabase.table_exists("player_contract"):
 		return StatHubReads.empty_slice()
-	var store := StatHubStore.shared()
-	store.sync()
-	var key := "clubs_wage_position|%s|%s" % [eff, sid]
-	var found: Variant = store.cached(key, func() -> Array:
-		return _wage_position_rows(store, eff, sid))
-	var full: Array = found if found is Array else []
-	return store.slice(full, page, store._played_matches(eff, sid))
+	return StatHubReads.cached_slice("clubs_wage_position", scope, scope_id, page,
+		func(store: StatHubStore, eff: String, sid: String) -> Array:
+			return _wage_position_rows(store, eff, sid))
 
 
 static func rankings(scope: String, scope_id: String, kind: String,
 		page: int = 1) -> Dictionary:
 	if not RANKING_METRICS.has(kind):
 		return StatHubReads.empty_slice()
-	var bounds := StatHubReads.resolve(scope, scope_id)
-	var eff: String = bounds[0]
-	var sid: String = bounds[1]
-	if not StatHubReads.valid_scope(eff, sid):
-		return StatHubReads.empty_slice()
-	var store := StatHubStore.shared()
-	store.sync()
-	var key := "clubs_rankings|%s|%s|%s" % [eff, sid, kind]
-	var found: Variant = store.cached(key, func() -> Array:
-		return StatCohortIndex.shared().leaderboard(RANKING_METRICS[kind], eff, sid,
-			"", "", true))
-	var full: Array = found if found is Array else []
-	return store.slice(full, page, store._played_matches(eff, sid), {"kind": kind})
+	return StatHubReads.cached_slice("clubs_rankings", scope, scope_id, page,
+		func(store: StatHubStore, eff: String, sid: String) -> Array:
+			return StatCohortIndex.shared().leaderboard(RANKING_METRICS[kind], eff,
+				sid, "", "", true),
+		kind, {"kind": kind})
 
 
 static func _table_rows(store: StatHubStore, eff: String, scope_id: String,

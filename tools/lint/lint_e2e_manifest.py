@@ -26,8 +26,9 @@ ROOT = Path(__file__).resolve().parents[2]
 MANIFEST_REL = "tools/e2e/e2e_manifest.toml"
 E2E_DIR_REL = "tools/e2e"
 TIER3_REL = ".github/workflows/tier3.yml"
-VALID_TIERS = frozenset({"pr", "pr_scoped_and_tier2", "tier2"})
-NIGHTLY_TIERS = frozenset({"pr_scoped_and_tier2", "tier2"})
+VALID_TIERS = frozenset({"pr", "pr_and_tier2", "pr_scoped_and_tier2", "tier2"})
+PR_TIERS = frozenset({"pr", "pr_and_tier2"})
+NIGHTLY_TIERS = frozenset({"pr_and_tier2", "pr_scoped_and_tier2", "tier2"})
 SHARED_HELPERS = (
     "tools/e2e/e2e_runtime_gate.gd",
     "tools/e2e/e2e_scratch.gd",
@@ -108,6 +109,11 @@ def validate_manifest(root: Path, manifest_path: Path) -> list[str]:
         if isinstance(budget, bool) or not isinstance(budget, (int, float)) or budget <= 0:
             problems.append(f"{label}: budget_seconds must be positive number, got {budget!r}")
 
+        has_pr_paths = "pr_paths" in entry
+        pr_paths = entry.get("pr_paths")
+        if has_pr_paths and tier not in PR_TIERS:
+            problems.append(f"{label}: pr_paths is only valid on PR tiers {sorted(PR_TIERS)}")
+
         if not isinstance(paths, list) or not paths:
             problems.append(f"{label}: paths must be a non-empty list")
             continue
@@ -117,10 +123,31 @@ def validate_manifest(root: Path, manifest_path: Path) -> list[str]:
             if not pat:
                 problems.append(f"{label}: empty path glob")
                 continue
-            if tier == "pr" and pat in BLANKET_GLOBS:
+            if tier in PR_TIERS and not has_pr_paths and pat in BLANKET_GLOBS:
                 problems.append(f"{label}: blanket catch-all glob {pat!r} is banned on PR tier")
             if not _glob_matches_any(root, pat):
                 problems.append(f"{label}: path glob matches 0 files: {pat!r}")
+
+        if has_pr_paths and tier in PR_TIERS:
+            if not isinstance(pr_paths, list) or not pr_paths:
+                problems.append(f"{label}: pr_paths must be a non-empty list")
+            else:
+                for raw_pat in pr_paths:
+                    pat = str(raw_pat).strip().replace("\\", "/")
+                    if not pat:
+                        problems.append(f"{label}: empty pr_paths glob")
+                        continue
+                    if pat in BLANKET_GLOBS:
+                        problems.append(f"{label}: blanket catch-all glob {pat!r} is banned in pr_paths")
+                    if not _glob_matches_any(root, pat):
+                        problems.append(f"{label}: pr_paths glob matches 0 files: {pat!r}")
+                if tier in NIGHTLY_TIERS:
+                    pr_normalized = {str(p).strip().replace("\\", "/") for p in pr_paths}
+                    for helper in SHARED_HELPERS:
+                        if helper not in pr_normalized:
+                            problems.append(
+                                f"{label}: pr_paths must list shared helper {helper!r}"
+                            )
 
         if tier in NIGHTLY_TIERS:
             normalized = {str(p).strip().replace("\\", "/") for p in paths}
@@ -245,6 +272,49 @@ def self_test() -> int:
         helper_errs = "\n".join(validate_manifest(root, mpath))
         if "shared helper" not in helper_errs:
             problems.append(f"self-test missed shared-helper rule: {helper_errs}")
+
+        mpath.write_text(
+            '[[e2e]]\n'
+            'name = "tier2_bad_pr_paths"\n'
+            'script = "tools/e2e/ok.gd"\n'
+            'tier = "tier2"\n'
+            'budget_seconds = 60\n'
+            'pr_paths = ["scripts/sim/x/**"]\n'
+            'paths = ["scripts/sim/x/**", "tools/e2e/e2e_runtime_gate.gd", "tools/e2e/e2e_scratch.gd"]\n',
+            encoding="utf-8",
+        )
+        t2_pr_errs = "\n".join(validate_manifest(root, mpath))
+        if "only valid on PR tiers" not in t2_pr_errs:
+            problems.append(f"self-test missed pr_paths on tier2: {t2_pr_errs}")
+
+        mpath.write_text(
+            '[[e2e]]\n'
+            'name = "both_ok"\n'
+            'script = "tools/e2e/ok.gd"\n'
+            'tier = "pr_and_tier2"\n'
+            'budget_seconds = 60\n'
+            'pr_paths = ["scripts/sim/x/foo.gd", "tools/e2e/e2e_runtime_gate.gd", "tools/e2e/e2e_scratch.gd"]\n'
+            'paths = ["scripts/sim/**", "tools/e2e/e2e_runtime_gate.gd", "tools/e2e/e2e_scratch.gd"]\n',
+            encoding="utf-8",
+        )
+        both_ok_errs = validate_manifest(root, mpath)
+        if both_ok_errs:
+            problems.append(f"self-test valid pr_and_tier2 failed: {both_ok_errs}")
+
+        mpath.write_text(
+            '[[e2e]]\n'
+            'name = "both_bad"\n'
+            'script = "tools/e2e/ok.gd"\n'
+            'tier = "pr_and_tier2"\n'
+            'budget_seconds = 60\n'
+            'pr_paths = ["scripts/sim/**", "scripts/sim/missing.gd"]\n'
+            'paths = ["scripts/sim/**", "tools/e2e/e2e_runtime_gate.gd", "tools/e2e/e2e_scratch.gd"]\n',
+            encoding="utf-8",
+        )
+        both_bad_errs = "\n".join(validate_manifest(root, mpath))
+        for token in ("blanket catch-all glob", "pr_paths glob matches 0 files", "pr_paths must list shared helper"):
+            if token not in both_bad_errs:
+                problems.append(f"self-test missed pr_paths {token!r}: {both_bad_errs}")
 
         (wf_dir / "tier3.yml").write_text(
             "jobs:\n"

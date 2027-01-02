@@ -169,6 +169,13 @@ static func honours(competition_id: String) -> Dictionary:
 	}
 
 
+static func honours_history(competition_id: String) -> Array:
+	return PLDatabase.rows(
+		"SELECT season_index, competition_id, winner_club_id, runner_up_club_id "
+		+ "FROM cup_honours WHERE competition_id = ? ORDER BY season_index;",
+		[competition_id])
+
+
 static func stage(competition_id: String) -> String:
 	return LeagueCup.stage_of(competition_id)
 

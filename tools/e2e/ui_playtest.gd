@@ -106,8 +106,13 @@ func _run() -> void:
 				str(vp_res.get("detail", "orientation mismatch")),
 				str(vp["name"]), s))
 			continue
-		var route := UiRobotRoute.new(driver, cat["script_to_ids"], deadline)
-		await route.run_full_route()
+		var route := UiRobotRouteOffMain.new(driver, cat["script_to_ids"], deadline,
+			only_screens, scratch)
+		if only_screens.is_empty():
+			await route.run_full_route()
+		else:
+			await route.run_scoped_main()
+		await route.run_off_main()
 		for k in route.visited.keys():
 			all_visited[k] = true
 		all_findings.append_array(route.findings)
