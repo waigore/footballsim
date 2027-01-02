@@ -54,7 +54,7 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 	found.append_array(LeagueSetupCustomScopes.single_player_gen(
 		ctx.get("single_player_gen", [])))
 	found.append_array(LeagueSetupLoadScopes.dynamic_cases(ctx))
-	found.append_array(LeagueSetupDetailScopes.cases(ctx.get("detail_cases", [])))
+	found.append_array(LeagueSetupDetailCases.cases(ctx.get("detail_cases", [])))
 	found.append_array(LeagueSetupLoadScopes.save_isolation(ctx))
 	return _finish(scope, found)
 
