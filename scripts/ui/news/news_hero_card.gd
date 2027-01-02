@@ -86,7 +86,7 @@ static func visual_height(width: float, variant_name: String) -> float:
 		var aspect := LEAD_WIDE_ASPECT if w >= WIDE_MIN else LEAD_NARROW_ASPECT
 		return minf(w * aspect, cap)
 	var aspect := LEAD_WIDE_ASPECT if w >= WIDE_MIN else LEAD_NARROW_ASPECT
-	var height := w * aspect
+	var height: float = w * aspect
 	if w >= WIDE_MIN:
 		return minf(height, LEAD_CAP_WIDE)
 	return height
