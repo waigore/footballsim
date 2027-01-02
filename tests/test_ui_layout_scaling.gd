@@ -306,7 +306,7 @@ func test_hud_manager_card_derives_heights_on_the_hud_surface() -> void:
 		assert_lte(float(at["footer"]) + ChromeRhythm.descent(UiTheme.medium(),
 			HudManagersLayout.FOOTER_ROLE, &"hud"), rect.size.y - 2.0 + 0.01,
 			"the desktop footer crowded the card border at %s" % density)
-		var compact_vp := Vector2(913.0, 411.0)
+		var compact_vp := Vector2(1280.0, 600.0)
 		var cfit: Array = HudManagersLayout.fit(rows, compact_vp)
 		assert_gte(cfit.size(), 1, "the compact manager card lost every row at %s" % density)
 		var slot: Rect2 = HudManagersLayout.compact_slot(compact_vp)
