@@ -97,7 +97,11 @@ static func restart_cups(season: LeagueSeason, hemisphere: String, label: String
 		_shift_rules(str(cid), label)
 		binds.append([str(cid)])
 	SeasonArchive.clear_match_events(ids)
-	for table in ["cup_tie", "cup_round", "league_fixture", "league_table"]:
+	PLDatabase.update_many(
+		"DELETE FROM job_fixture_stat WHERE fixture_id IN (SELECT id FROM league_fixture "
+		+ "WHERE competition_id = ?);", binds)
+	for table in ["cup_tie", "cup_round", "league_fixture", "league_table",
+			"league_discipline"]:
 		PLDatabase.update_many("DELETE FROM %s WHERE competition_id = ?;" % table, binds)
 	PLRepository.shared().invalidate()
 	return ids.size()
