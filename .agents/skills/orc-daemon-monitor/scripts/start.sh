@@ -1,25 +1,17 @@
 #!/usr/bin/env bash
-# Start (or adopt) the agent-orc daemon outside the calling agent session.
-# Exit 0 running (started or adopted); 2 setup error; 3 stacked daemons.
+# Start (or adopt) the agent-orc daemon via `orcctl daemon start --adopt`.
+# Exit 0 running (started or adopted); 1 failed/unhealthy; 2 setup/usage error; 3 stacked daemons.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=common.sh
 . "$SCRIPT_DIR/common.sh"
 
-ORC_HOME="$(orc_default_home)"
+ORCCTL="$(orc_resolve_orcctl)" || exit 2
 ORC_REPO_ROOT="$(cd "$(orc_default_repo_root)" && pwd)"
-ORC_DIR="$ORC_REPO_ROOT/.orc"
-PIDFILE="$ORC_DIR/agent-orc.pid"
-LOG="$ORC_DIR/logs/daemon.out"
-UNIT="${ORC_UNIT:-agent-orc-$(basename "$ORC_REPO_ROOT")}"
-BIN="$ORC_HOME/.venv/bin/agent-orc"
-
-[[ -x "$BIN" ]] || { echo "error: $BIN missing (uv sync in $ORC_HOME)" >&2; exit 2; }
-mkdir -p "$ORC_DIR/logs"
 
 if command -v loginctl >/dev/null 2>&1; then
-  if [[ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null)" != "yes" ]]; then
+  if [[ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null || true)" != "yes" ]]; then
     if loginctl enable-linger "$USER" 2>/dev/null; then
       echo "linger: enabled for $USER"
     else
@@ -28,118 +20,84 @@ if command -v loginctl >/dev/null 2>&1; then
   fi
 fi
 
-orc_collect_pids "$ORC_REPO_ROOT"
-if (( ${#ORC_PIDS[@]} > 1 )); then
-  echo "error: stacked daemons for $ORC_REPO_ROOT: ${ORC_PIDS[*]}" >&2
-  ps -o pid,ppid,etime,args -p "$(IFS=,; echo "${ORC_PIDS[*]}")" >&2
-  exit 3
-fi
-if (( ${#ORC_PIDS[@]} == 1 )); then
-  echo "${ORC_PIDS[0]}" >"$PIDFILE"
-  echo "adopted pid=${ORC_PIDS[0]} (ppid=$(ps -o ppid= -p "${ORC_PIDS[0]}" | orc_trim)) pidfile=$PIDFILE"
-  exit 0
-fi
-
-wait_for_daemon() {
-  local pid=""
-  local _
-  for _ in $(seq 1 20); do
-    orc_collect_pids "$ORC_REPO_ROOT"
-    if (( ${#ORC_PIDS[@]} == 1 )); then
-      pid="${ORC_PIDS[0]}"
-      if orc_is_agent_orc "$pid"; then
-        echo "$pid" >"$PIDFILE"
-        echo "started pid=$pid unit=$UNIT log=$LOG"
-        return 0
-      fi
-    fi
-    sleep 0.5
-  done
-  return 1
-}
-
-start_linux_systemd() {
-  systemctl --user reset-failed "$UNIT" >/dev/null 2>&1 || true
-  systemd-run --user --unit="$UNIT" --collect \
-    -p KillMode=mixed -p TimeoutStopSec=90 \
-    -p WorkingDirectory="$ORC_REPO_ROOT" \
-    -p StandardOutput="append:$LOG" -p StandardError="append:$LOG" \
-    /bin/bash -ic "exec '$BIN' --repo-root '$ORC_REPO_ROOT' --yes"
-}
-
-start_macos_launchd() {
-  local uid plist path_env
-  uid="$(id -u)"
-  plist="${HOME}/Library/LaunchAgents/${UNIT}.plist"
-  mkdir -p "${HOME}/Library/LaunchAgents"
-  path_env="${PATH}:/opt/homebrew/bin:/usr/local/bin:${HOME}/.local/bin:${HOME}/.grok/bin:/usr/bin:/bin"
-  python3 - "$plist" "$UNIT" "$ORC_REPO_ROOT" "$BIN" "$LOG" "$path_env" "$HOME" <<'PY'
-import plistlib
-import sys
-
-plist, label, repo, binary, log, path_env, home = sys.argv[1:]
-payload = {
-    "Label": label,
-    "WorkingDirectory": repo,
-    "ProgramArguments": [
-        "/bin/bash",
-        "-lc",
-        "exec '%s' --repo-root '%s' --yes" % (binary, repo),
-    ],
-    "RunAtLoad": False,
-    "StandardOutPath": log,
-    "StandardErrorPath": log,
-    "EnvironmentVariables": {
-        "HOME": home,
-        "PATH": path_env,
-        "ORC_REPO_ROOT": repo,
-    },
-}
-with open(plist, "wb") as fh:
-    plistlib.dump(payload, fh)
-PY
-  launchctl bootout "gui/${uid}/${UNIT}" >/dev/null 2>&1 || true
-  launchctl bootstrap "gui/${uid}" "$plist"
-  launchctl kickstart "gui/${uid}/${UNIT}" >/dev/null 2>&1 || true
-}
-
-start_detached_fallback() {
-  python3 - "$BIN" "$ORC_REPO_ROOT" "$LOG" <<'PY'
-import os
-import sys
-
-binary, repo, log = sys.argv[1:]
-if os.fork() > 0:
-    raise SystemExit(0)
-os.setsid()
-if os.fork() > 0:
-    raise SystemExit(0)
-os.chdir(repo)
-fd = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
-os.dup2(fd, 1)
-os.dup2(fd, 2)
-devnull = os.open(os.devnull, os.O_RDONLY)
-os.dup2(devnull, 0)
-os.execv(binary, [binary, "--repo-root", repo, "--yes"])
-PY
-}
-
 if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
-  start_linux_systemd
-elif [[ "$(uname -s)" == "Darwin" ]] && command -v launchctl >/dev/null 2>&1; then
-  start_macos_launchd
-else
-  start_detached_fallback
+  UNIT="agent-orc-$(orc_daemon_slug "$ORC_REPO_ROOT")"
+  systemctl --user reset-failed "$UNIT" >/dev/null 2>&1 || true
 fi
 
-if wait_for_daemon; then
-  exit 0
-fi
-echo "error: daemon not running after start; see: tail $LOG" >&2
-if command -v systemctl >/dev/null 2>&1; then
-  echo "hint: systemctl --user status $UNIT" >&2
-fi
-if [[ "$(uname -s)" == "Darwin" ]]; then
-  echo "hint: launchctl print gui/$(id -u)/$UNIT" >&2
-fi
-exit 2
+for extra_dir in /opt/homebrew/bin /usr/local/bin "${HOME}/.local/bin" "${HOME}/.grok/bin"; do
+  if [[ -d "$extra_dir" ]]; then
+    case ":${PATH}:" in
+      *":${extra_dir}:"*) ;;
+      *) PATH="${PATH}:${extra_dir}" ;;
+    esac
+  fi
+done
+export PATH
+
+set +e
+out="$("$ORCCTL" --repo-root "$ORC_REPO_ROOT" --json daemon start --adopt "$@")"
+rc=$?
+set -e
+
+python3 - "$rc" "$ORC_REPO_ROOT" "$out" <<'PY'
+import json
+import subprocess
+import sys
+
+rc = int(sys.argv[1])
+repo = sys.argv[2]
+raw = sys.argv[3]
+
+try:
+    data = json.loads(raw)
+except (json.JSONDecodeError, ValueError):
+    stream = sys.stdout if rc == 0 else sys.stderr
+    if raw:
+        stream.write(raw if raw.endswith("\n") else raw + "\n")
+    raise SystemExit(rc)
+
+for w in data.get("warnings") or []:
+    print(f"warn: {w}", file=sys.stderr)
+
+if rc == 0:
+    pid = data.get("pid")
+    host = data.get("host")
+    port = data.get("port")
+    endpoint = f"{host}:{port}" if host and port is not None else (host or "unknown")
+    if data.get("adopted"):
+        version = data.get("version") or "unknown"
+        repo_out = data.get("repo_root") or repo
+        print(f"adopted pid={pid} host={endpoint} version={version} repo={repo_out}")
+    else:
+        backend = data.get("backend") or "unknown"
+        unit = data.get("unit") or data.get("label") or "none"
+        log = data.get("log") or "unknown"
+        print(f"started pid={pid} backend={backend} unit={unit} host={endpoint} log={log}")
+    raise SystemExit(0)
+
+if rc == 3:
+    pids = [str(p) for p in (data.get("pids") or [])]
+    print(f"error: stacked daemons for {repo}: {' '.join(pids)}", file=sys.stderr)
+    if pids:
+        proc = subprocess.run(
+            ["ps", "-o", "pid,ppid,etime,args", "-p", ",".join(pids)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.stdout:
+            sys.stderr.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+    raise SystemExit(3)
+
+error = data.get("error") or f"daemon start failed (exit {rc})"
+print(f"error: {error}", file=sys.stderr)
+tail = data.get("tail") or ""
+if tail:
+    log = data.get("log") or "daemon.out"
+    print(f"--- daemon.out tail ({log}) ---", file=sys.stderr)
+    sys.stderr.write(tail if tail.endswith("\n") else tail + "\n")
+raise SystemExit(rc)
+PY
