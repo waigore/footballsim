@@ -347,6 +347,25 @@ func test_coverage_gate_and_baseline_reconciliation() -> void:
 		"a shots-only baseline row swallowed a robot finding")
 
 
+func test_layout_baseline_has_no_layout_rule_rows() -> void:
+	var layout_rules := [
+		"track_misaligned",
+		"column_misaligned",
+		"overlapping_labels",
+		"overlapping_controls",
+		"label_overflows_parent",
+		"row_overflows_parent",
+		"outer_margin",
+		"band_clearance",
+	]
+	var rows := UiRobotAudit.load_known_findings()
+	for row in rows:
+		var rule := str(row.get("rule", ""))
+		assert_false(layout_rules.has(rule),
+			"layout rule '%s' on '%s' must be fixed, not baselined in known_findings.json" % [
+				rule, str(row.get("screen_id", ""))])
+
+
 func test_label_containment_catches_parent_panel_overflow_and_vertical_clip() -> void:
 	var root := Control.new()
 	var panel := Panel.new()
