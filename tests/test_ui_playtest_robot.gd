@@ -415,6 +415,36 @@ func test_label_containment_catches_parent_panel_overflow_and_vertical_clip() ->
 	root.queue_free()
 
 
+func test_scroll_content_layer_is_not_a_row_plate() -> void:
+	var root := Control.new()
+	root.size = Vector2(1600.0, 720.0)
+	var body := _ScrollBody.new()
+	body.name = "LeagueBody"
+	body.size = Vector2(1600.0, 720.0)
+	root.add_child(body)
+	var board := Control.new()
+	board.name = "MarketBoard"
+	board.size = Vector2(1600.0, 720.0)
+	body.add_child(board)
+	var hero := PanelContainer.new()
+	hero.name = "Hero0"
+	hero.position = Vector2(24.0, 40.0)
+	hero.size = Vector2(1552.0, 640.0)
+	board.add_child(hero)
+	_make_label(hero, "Headline", "HERO HEADLINE", Vector2(8.0, 8.0), Vector2(200.0, 20.0))
+	_make_label(board, "Text0", "TOP STORIES", Vector2(24.0, 1197.5), Vector2(44.0, 12.0))
+	add_child(root)
+	var clean := UiRobotAudit.check_row_containment("league-news-hub", root)
+	clean.append_array(UiRobotAudit.check_label_containment("league-news-hub", root))
+	assert_eq(clean.size(), 0, "a caption below the scroll content layer raised a finding")
+	_make_label(hero, "Deck", "DECK", Vector2(8.0, 660.0), Vector2(200.0, 20.0))
+	var bad := UiRobotAudit.check_label_containment("league-news-hub", root)
+	assert_eq(bad.size(), 1, "a label overflowing its hero plate was missed")
+	assert_eq(str(bad[0]["rule"]), "label_overflows_parent")
+	assert_eq(str(bad[0]["locator"]), "Hero0/Deck")
+	root.queue_free()
+
+
 func _make_label(parent: Control, nm: String, text: String, pos: Vector2,
 		box: Vector2) -> Label:
 	var lbl := Label.new()
