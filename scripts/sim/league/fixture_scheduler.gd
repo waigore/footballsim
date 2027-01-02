@@ -11,6 +11,22 @@ const ERROR_KEY := "schedule_error"
 
 static var apply_calls := 0
 
+static var _defer_depth := 0
+static var _defer_pending := false
+
+
+static func defer_begin() -> void:
+	_defer_depth += 1
+
+
+static func defer_end(save: LeagueSave) -> void:
+	if _defer_depth > 0:
+		_defer_depth -= 1
+	if _defer_depth > 0 or not _defer_pending:
+		return
+	_defer_pending = false
+	settle(save)
+
 
 static func apply(save: LeagueSave) -> Dictionary:
 	var state := FixtureSchedulerStep.begin(save)
@@ -23,29 +39,162 @@ static func _reconcile(save: LeagueSave, index: Dictionary, hit: Dictionary,
 		blocked: Dictionary, out: Dictionary) -> void:
 	var key := "%s|%s" % [str(hit["date"]), str(hit["club"])]
 	var fixture_id := FixtureScheduleIndex.yielder(index, hit)
-	if fixture_id == "":
+	var moved_id := ""
+	var target := ""
+	if fixture_id != "":
+		target = _free_date(save, index, fixture_id, str(hit["date"]))
+		if target != "":
+			moved_id = fixture_id
+	if moved_id == "":
+		var candidates: Array = []
+		if fixture_id != "" \
+				and str((index["rows"][fixture_id] as Dictionary).get("stage", "")) != "":
+			candidates.append(fixture_id)
+		candidates.append_array(FixtureScheduleIndex.fallback_staged(index, hit, fixture_id))
+		if fixture_id != "" \
+				and str((index["rows"][fixture_id] as Dictionary).get("stage", "")) != "":
+			for raw in candidates:
+				if str(raw) == fixture_id:
+					continue
+				var forward_id := str(raw)
+				var forward_from := str((index["rows"][forward_id] as Dictionary).get("kickoff", ""))
+				target = _free_date(save, index, forward_id, forward_from)
+				if target != "":
+					moved_id = forward_id
+					break
+		if moved_id == "":
+			for raw in candidates:
+				var staged_id := str(raw)
+				var before := str((index["rows"][staged_id] as Dictionary).get("kickoff", ""))
+				target = _free_date_backward(save, index, staged_id, before)
+				if target != "":
+					moved_id = staged_id
+					break
+	if moved_id == "":
 		blocked[key] = true
 		var found := FixtureScheduleIndex.describe(index, hit)
-		if bool(found["fixed"]):
+		if fixture_id == "" or bool(found["fixed"]):
 			(out["errors"] as Array).append(found)
 		else:
 			(out["conflicts"] as Array).append(found)
 		return
-	var target := _free_date(save, index, fixture_id, str(hit["date"]))
-	if target == "":
-		blocked[key] = true
-		(out["conflicts"] as Array).append(FixtureScheduleIndex.describe(index, hit))
-		return
-	FixtureScheduleIndex.move(index, fixture_id, target)
-	(out["moved"] as Array).append({"id": fixture_id, "from": str(hit["date"]), "to": target})
+	FixtureScheduleIndex.move(index, moved_id, target)
+	(out["moved"] as Array).append({"id": moved_id, "from": str(hit["date"]), "to": target})
+
+
+static func _free_date_backward(save: LeagueSave, index: Dictionary, fixture_id: String,
+		before: String) -> String:
+	if before == "":
+		return ""
+	var row: Dictionary = index["rows"][fixture_id]
+	var competition_id := str(row.get("competition_id", ""))
+	var rules := save.rules_for(competition_id)
+	var lower := FixtureScheduleIndex.floor_date(index, fixture_id)
+	var current := save.current_date()
+	if current != "":
+		var tomorrow := FixtureCalendar.add_days(current, 1)
+		if tomorrow > lower:
+			lower = tomorrow
+	var season_start := str(rules.get("season_start", ""))
+	if season_start != "" and season_start > lower:
+		lower = season_start
+	var upper := FixtureCalendar.add_days(before, -1)
+	if lower != "" and upper < lower:
+		return ""
+	var home := str(row.get("home_club_id", ""))
+	var away := str(row.get("away_club_id", ""))
+	var gap := FixtureBreak.window(rules)
+	var floor_day := FixtureCalendar.days_from(lower) if lower != "" \
+		else FixtureCalendar.days_from(upper) - MAX_SEARCH_DAYS
+	for midweek_only in [true, false]:
+		var day := FixtureCalendar.days_from(upper)
+		var seen := 0
+		while day >= floor_day and seen < MAX_SEARCH_DAYS:
+			seen += 1
+			var date := FixtureCalendar.date_from(day)
+			var weekday := FixtureCalendar.weekday_of(day)
+			day -= 1
+			if midweek_only and not MIDWEEK.has(weekday):
+				continue
+			if FixtureBreak.covers(gap, date):
+				continue
+			if not FixtureScheduleIndex.is_free(index, date, home, away):
+				continue
+			return date
+	return ""
 
 
 static func settle(save: LeagueSave) -> void:
 	if PLDatabase.defer_schedule:
 		return
+	if _defer_depth > 0:
+		_defer_pending = true
+		return
 	apply(save)
 	LeagueInterest.resync()
 	FixturesConstraints.scan("fixtures")
+
+
+static func installed_conflicts(save: LeagueSave, fixtures: Array) -> bool:
+	if save == null or fixtures.is_empty():
+		return false
+	var dates: Dictionary = {}
+	var counts: Dictionary = {}
+	var ids: Array = []
+	for raw in fixtures:
+		var row: Dictionary = raw
+		var date := str(row.get("kickoff", ""))
+		var fixture_id := str(row.get("id", ""))
+		if date == "" or fixture_id == "":
+			continue
+		dates[date] = true
+		ids.append(fixture_id)
+		for column in ["home_club_id", "away_club_id"]:
+			var club := str(row.get(column, ""))
+			if club == "":
+				continue
+			var cell := "%s|%s" % [date, club]
+			counts[cell] = int(counts.get(cell, 0)) + 1
+			if int(counts[cell]) > 1:
+				return true
+	if dates.is_empty():
+		return false
+	var date_list: Array = dates.keys()
+	var binds: Array = date_list.duplicate()
+	var sql := ("SELECT id, kickoff, home_club_id, away_club_id FROM league_fixture "
+		+ "WHERE status <> 'played' AND stage <> 'TIE' AND kickoff IN ("
+		+ ConstraintCommon.marks(date_list.size()) + ")")
+	if not ids.is_empty():
+		sql += " AND id NOT IN (" + ConstraintCommon.marks(ids.size()) + ")"
+		binds.append_array(ids)
+	for row in PLDatabase.rows(sql + ";", binds):
+		var record: Dictionary = row
+		var date := str(record.get("kickoff", ""))
+		for column in ["home_club_id", "away_club_id"]:
+			var club := str(record.get(column, ""))
+			if club == "":
+				continue
+			var cell := "%s|%s" % [date, club]
+			counts[cell] = int(counts.get(cell, 0)) + 1
+			if int(counts[cell]) > 1:
+				return true
+	var reserved := FixtureScheduleIndex.reservations(save)
+	for raw_date in date_list:
+		var date := str(raw_date)
+		var cell_reserved: Dictionary = reserved.get(date, {})
+		for raw_club in cell_reserved.keys():
+			if int(counts.get("%s|%s" % [date, str(raw_club)], 0)) > 0:
+				return true
+	return false
+
+
+static func reconcile_after_install(save: LeagueSave, fixtures: Array) -> void:
+	if save == null or PLDatabase.defer_schedule:
+		return
+	if LeagueTieQuietCache.enabled or installed_conflicts(save, fixtures):
+		settle(save)
+		return
+	LeagueInterest.resync()
 
 
 static func conflicts(save: LeagueSave) -> Array:

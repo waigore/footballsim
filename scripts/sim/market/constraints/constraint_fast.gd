@@ -65,6 +65,9 @@ static func _contracts() -> Array:
 		+ scope.replace("FROM player p", "FROM player_contract pc "
 			+ "JOIN player p ON p.id = pc.player_id")
 		+ " AND pc.status = 'active' AND pc.club_id <> p.club_id "
+		+ (" AND NOT EXISTS (SELECT 1 FROM player_loan l WHERE l.player_id = pc.player_id "
+			+ "AND l.status = 'active' AND l.parent_club_id = pc.club_id) "
+			if PLDatabase.table_exists("player_loan") else "")
 		+ "ORDER BY pc.player_id LIMIT 20;")
 	for raw in wrong:
 		var row: Dictionary = raw

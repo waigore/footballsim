@@ -97,8 +97,14 @@ static func cycles(season: LeagueSeason) -> Array:
 		return []
 	for cid in season.save.actives:
 		seen[of(str(cid))] = true
-	for cid in cup_ids(season):
-		seen[cup_cycle(str(cid))] = true
+	var complete := true
+	for cycle in CYCLES:
+		if not seen.has(cycle):
+			complete = false
+			break
+	if not complete:
+		for cid in cup_ids(season):
+			seen[cup_cycle(str(cid))] = true
 	var out: Array = []
 	for cycle in CYCLES:
 		if seen.has(cycle):

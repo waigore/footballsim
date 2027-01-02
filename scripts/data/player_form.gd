@@ -25,7 +25,7 @@ static func record_watch(fixture_id: String, kickoff: String, season_index: int,
 		_competition_id: String, goals: Array, players: Array) -> int:
 	if fixture_id == "":
 		return 0
-	var written := 0
+	var rows: Array = []
 	for raw in players:
 		var p: Dictionary = raw
 		var player_id := str(p.get("player_id", ""))
@@ -34,20 +34,15 @@ static func record_watch(fixture_id: String, kickoff: String, season_index: int,
 		var side := int(p.get("team", 0))
 		var stats: Dictionary = p.get("stats", {})
 		var rating := clampf(PLSimStats.rating(stats), FLOOR, CEILING)
-		var row := {
-			"player_id": player_id, "fixture_id": fixture_id, "kickoff": kickoff,
+		rows.append({"player_id": player_id, "fixture_id": fixture_id, "kickoff": kickoff,
 			"season_index": season_index, "rating": rating,
 			"goals": int(stats.get("goals", 0)),
 			"assists": int(stats.get("assists", 0)),
 			"yellow": int(p.get("yellow", 0)),
 			"red": int(p.get("red", 0)),
 			"own_goal": 0,
-			"result": result_of(goals, side),
-		}
-		if upsert(row):
-			written += 1
-			prune(player_id)
-	return written
+			"result": result_of(goals, side)})
+	return _write_rows(rows)
 
 
 static func record_auto(fixture_id: String, kickoff: String, season_index: int,
@@ -57,7 +52,7 @@ static func record_auto(fixture_id: String, kickoff: String, season_index: int,
 		return 0
 	var goals := [home_goals, away_goals]
 	var tally := tally_events(events)
-	var written := 0
+	var rows: Array = []
 	for side in [[home_xi, 0], [away_xi, 1]]:
 		var xi: Array = side[0]
 		var index := int(side[1])
@@ -70,7 +65,7 @@ static func record_auto(fixture_id: String, kickoff: String, season_index: int,
 				continue
 			var line: Dictionary = tally.get(player_id, {})
 			var pos := str(p.get("pos", p.get("role", "")))
-			var row := {
+			rows.append({
 				"player_id": player_id, "fixture_id": fixture_id, "kickoff": kickoff,
 				"season_index": season_index,
 				"rating": auto_rating(line, scored, conceded, pos),
@@ -80,11 +75,49 @@ static func record_auto(fixture_id: String, kickoff: String, season_index: int,
 				"red": int(line.get("red", 0)),
 				"own_goal": int(line.get("own_goal", 0)),
 				"result": result_of(goals, index),
-			}
-			if upsert(row):
-				written += 1
-				prune(player_id)
-	return written
+			})
+	return _write_rows(rows)
+
+
+static func _write_rows(rows: Array) -> int:
+	var values: PackedStringArray = PackedStringArray()
+	var bindings: Array = []
+	var players := {}
+	for raw in rows:
+		var row: Dictionary = raw
+		var player_id := str(row.get("player_id", ""))
+		var fixture_id := str(row.get("fixture_id", ""))
+		if player_id == "" or fixture_id == "":
+			continue
+		players[player_id] = true
+		values.append("(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+		bindings.append_array([player_id, fixture_id, str(row.get("kickoff", "")),
+			int(row.get("season_index", 0)), float(row.get("rating", BASE)),
+			int(row.get("goals", 0)), int(row.get("assists", 0)),
+			int(row.get("yellow", 0)), int(row.get("red", 0)),
+			int(row.get("own_goal", 0)), str(row.get("result", ""))])
+	if values.is_empty():
+		return 0
+	if not PLDatabase.execute(
+		"INSERT INTO player_form (player_id, fixture_id, kickoff, season_index, rating, "
+		+ "goals, assists, yellow, red, own_goal, result) VALUES "
+		+ ", ".join(values)
+		+ " ON CONFLICT(player_id, fixture_id) DO UPDATE SET "
+		+ "kickoff = excluded.kickoff, season_index = excluded.season_index, "
+		+ "rating = excluded.rating, goals = excluded.goals, assists = excluded.assists, "
+		+ "yellow = excluded.yellow, red = excluded.red, own_goal = excluded.own_goal, "
+		+ "result = excluded.result;", bindings):
+		return 0
+	var ids: Array = players.keys()
+	var placeholders: PackedStringArray = PackedStringArray()
+	for _i in range(ids.size()):
+		placeholders.append("?")
+	PLDatabase.execute(
+		"DELETE FROM player_form WHERE player_id IN ("
+		+ ", ".join(placeholders) + ") AND fixture_id NOT IN "
+		+ "(SELECT f.fixture_id FROM player_form f WHERE f.player_id = player_form.player_id "
+		+ "ORDER BY f.kickoff DESC, f.fixture_id DESC LIMIT ?);", ids + [LIMIT])
+	return bindings.size() / 11
 
 
 static func tally_events(events: Array) -> Dictionary:

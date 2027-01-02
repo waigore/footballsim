@@ -317,3 +317,97 @@ func test_an_exhausted_window_reports_a_conflict_and_moves_nothing() -> void:
 	PLDatabase.execute("DELETE FROM league_fixture WHERE id = 'late-cup';")
 	season.save.put_meta(FixtureScheduler.CONFLICT_KEY, "[]")
 	season.save.put_meta(FixtureScheduler.ERROR_KEY, "[]")
+
+
+func test_two_staged_ties_colliding_postpone_one_tie() -> void:
+	var season = _season(SNAP_GENERATED)
+	var club := "ENG-FUL1"
+	var start := str(season.save.current_date())
+	var date := ""
+	for offset in range(1, 60):
+		var candidate := FixtureCalendar.add_days(start, offset)
+		if candidate >= "2027-02-01":
+			break
+		var booked := PLDatabase.row(
+			"SELECT COUNT(*) AS n FROM league_fixture WHERE status <> 'played' "
+			+ "AND stage <> 'TIE' AND kickoff = ? AND (home_club_id = ? OR away_club_id = ?);",
+			[candidate, club, club])
+		if int(booked.get("n", 0)) == 0:
+			date = candidate
+			break
+	assert_ne(date, "", "the save has no free date for a staged collision")
+	PLDatabase.execute(
+		"INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, "
+		+ "home_club_id, away_club_id, status, stage, leg) VALUES ('stage-a', 'FAC', 900, ?, "
+		+ "'', ?, 'ENG-CHE1', 'pending', 'R9', 1);", [date, club])
+	PLDatabase.execute(
+		"INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, "
+		+ "home_club_id, away_club_id, status, stage, leg) VALUES ('stage-b', 'EFLC', 900, ?, "
+		+ "'', ?, 'ENG-TOT1', 'pending', 'R10', 1);", [date, club])
+	var out := FixtureScheduler.apply(season.save)
+	assert_true(bool(out.get("ok", false)),
+		"two staged ties on one date did not resolve: %s" % JSON.stringify(out))
+	assert_eq(_clashes().size(), 0, "two staged ties double-booked a club")
+	assert_eq(str(_row("stage-a").get("kickoff", "")), date,
+		"the first staged tie moved instead of the later one yielding")
+	var moved := str(_row("stage-b").get("kickoff", ""))
+	assert_ne(moved, date, "the later staged tie did not yield off the collision date")
+	assert_true(moved > date, "the postponed staged tie moved backward to %s" % moved)
+	assert_true((out.get("moved", []) as Array).size() >= 1,
+		"the scheduler did not record the staged tie move")
+	PLDatabase.execute("DELETE FROM league_fixture WHERE id IN ('stage-a', 'stage-b');")
+	season.save.put_meta(FixtureScheduler.CONFLICT_KEY, "[]")
+	season.save.put_meta(FixtureScheduler.ERROR_KEY, "[]")
+
+
+func test_a_staged_tie_yields_backward_when_the_league_final_day_cannot_move() -> void:
+	var season = _season(SNAP_GENERATED)
+	var last := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = 'PL' AND stage = '' "
+		+ "AND status <> 'played' ORDER BY kickoff DESC, id LIMIT 1;")
+	assert_false(last.is_empty(), "the generated save holds no final Premier League day")
+	var date := str(last["kickoff"])
+	var club := str(last["home_club_id"])
+	var other := "ENG-TOT1" if club != "ENG-TOT1" else "ENG-CHE1"
+	PLDatabase.execute(
+		"INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, "
+		+ "home_club_id, away_club_id, status, stage, leg) VALUES ('late-final', 'FAC', 999, ?, "
+		+ "'', ?, ?, 'pending', 'R9', 1);", [date, club, other])
+	var out := FixtureScheduler.apply(season.save)
+	assert_true(bool(out.get("ok", false)),
+		"the staged tie collision did not resolve: %s" % JSON.stringify(out))
+	assert_eq(_clashes().size(), 0, "the final league day double-booked a club")
+	assert_eq(str(_row(str(last["id"])).get("kickoff", "")), date,
+		"the league final fixture moved instead of the staged tie yielding")
+	var moved := str(_row("late-final").get("kickoff", ""))
+	assert_ne(moved, date, "the staged tie did not yield off the league final day")
+	assert_true(moved < date, "the staged tie moved forward to %s instead of backward" % moved)
+	PLDatabase.execute("DELETE FROM league_fixture WHERE id = 'late-final';")
+	season.save.put_meta(FixtureScheduler.CONFLICT_KEY, "[]")
+	season.save.put_meta(FixtureScheduler.ERROR_KEY, "[]")
+
+
+func test_a_collision_free_install_is_flagged_only_when_new_fixtures_double_book() -> void:
+	var season = _season(SNAP_GENERATED)
+	var one := {"id": "new-a", "competition_id": "FAC", "kickoff": "2026-09-15",
+		"home_club_id": "TEST-A1", "away_club_id": "TEST-A2", "stage": "R9"}
+	var two := {"id": "new-b", "competition_id": "EFLC", "kickoff": "2026-09-15",
+		"home_club_id": "TEST-A1", "away_club_id": "TEST-B2", "stage": "R10"}
+	assert_true(FixtureScheduler.installed_conflicts(season.save, [one, two]),
+		"two installed ties double-booking a club were not flagged")
+	var three := {"id": "new-c", "competition_id": "EFLC", "kickoff": "2026-09-15",
+		"home_club_id": "TEST-B1", "away_club_id": "TEST-C2", "stage": "R10"}
+	assert_false(FixtureScheduler.installed_conflicts(season.save, [one, three]),
+		"a collision-free install was flagged as conflicting")
+
+
+func test_deferred_settlement_batches_apply_until_the_batch_ends() -> void:
+	var season = _season(SNAP_GENERATED)
+	var before := FixtureScheduler.apply_calls
+	FixtureScheduler.defer_begin()
+	FixtureScheduler.settle(season.save)
+	assert_eq(FixtureScheduler.apply_calls, before,
+		"deferred settle ran apply inside the batch")
+	FixtureScheduler.defer_end(season.save)
+	assert_eq(FixtureScheduler.apply_calls, before + 1,
+		"deferred settle did not run apply at the batch end")

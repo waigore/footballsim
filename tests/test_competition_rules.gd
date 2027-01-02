@@ -82,3 +82,20 @@ func test_countries_badges_and_tiers_keep_their_defaults() -> void:
 	assert_eq(CompetitionRules.tier("NOPE"), "", "an unknown competition has a tier")
 	assert_eq(CompetitionRules.kind("NOPE"), "league", "an unknown competition defaulted wrong")
 	assert_eq(CompetitionRules.league_phase("NOPE"), {}, "an unknown phase returned data")
+
+
+func test_knockout_positions_clear_league_and_group_matchdays() -> void:
+	assert_true(CompetitionRules.knockout_position("ACLE", "R16") > 8,
+		"ACLE R16 reused a league-stage matchday number")
+	assert_true(CompetitionRules.knockout_position("ACL2", "R16") > 6,
+		"ACL2 R16 reused a group-stage matchday number")
+	assert_true(CompetitionRules.knockout_position("UEL", "KOPO") > 8,
+		"UEL knockout play-off reused a league-phase matchday number")
+	assert_true(CompetitionRules.knockout_position("LIB", "R16") > 6,
+		"Libertadores R16 reused a group-stage matchday number")
+	assert_eq(CompetitionRules.knockout_position("ACLE", "PS"), 1,
+		"an ACLE preliminary tie lost its round position")
+	assert_eq(CompetitionRules.knockout_position("REC", "F"), 1,
+		"the Recopa final lost its round position")
+	assert_eq(CompetitionRules.knockout_position("ACLE", "NOPE"), 1,
+		"an unknown round did not fall back to the first position")

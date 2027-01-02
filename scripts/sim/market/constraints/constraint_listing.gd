@@ -107,9 +107,12 @@ static func _broken_floors() -> Array:
 	var out: Array = []
 	for row in PLDatabase.rows(
 			"SELECT DISTINCT r.club_id, r.competition_id FROM player_registration r "
+			+ "JOIN club c ON c.id = r.club_id AND c.competition_id = r.competition_id AND c.stub = 0 "
 			+ "WHERE r.state = 'unlisted' ORDER BY r.club_id LIMIT 400;"):
 		var club_id := str(row.get("club_id", ""))
 		var competition_id := str(row.get("competition_id", ""))
+		if LeagueSave.current != null and not LeagueSave.current.is_full(competition_id):
+			continue
 		var counts_now := MarketRegistration.tally(club_id, competition_id)
 		var short := MarketEligibility.breaches(competition_id,
 			str(counts_now.get("association_code", "")), counts_now)

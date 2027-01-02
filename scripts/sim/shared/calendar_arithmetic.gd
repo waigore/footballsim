@@ -5,16 +5,33 @@ extends RefCounted
 const SECONDS_PER_DAY := 86400
 
 
+static var _days_cache: Dictionary = {}
+static var _date_cache: Dictionary = {}
+static var _weekday_cache: Dictionary = {}
+
+
 static func days_from(date: String) -> int:
-	return int(Time.get_unix_time_from_datetime_string(date + "T00:00:00")) / SECONDS_PER_DAY
+	if _days_cache.has(date):
+		return int(_days_cache[date])
+	var value := int(Time.get_unix_time_from_datetime_string(date + "T00:00:00")) / SECONDS_PER_DAY
+	_days_cache[date] = value
+	return value
 
 
 static func date_from(days: int) -> String:
-	return Time.get_date_string_from_unix_time(days * SECONDS_PER_DAY)
+	if _date_cache.has(days):
+		return str(_date_cache[days])
+	var value := Time.get_date_string_from_unix_time(days * SECONDS_PER_DAY)
+	_date_cache[days] = value
+	return value
 
 
 static func weekday_of(days: int) -> int:
-	return int(Time.get_datetime_dict_from_unix_time(days * SECONDS_PER_DAY)["weekday"])
+	if _weekday_cache.has(days):
+		return int(_weekday_cache[days])
+	var value := int(Time.get_datetime_dict_from_unix_time(days * SECONDS_PER_DAY)["weekday"])
+	_weekday_cache[days] = value
+	return value
 
 
 static func add_days(date: String, days: int) -> String:

@@ -96,25 +96,35 @@ static func determinism(ctx: Dictionary) -> Array:
 		found.append(DevelopmentConstraints.breach(DevelopmentConstraints.ID_DETERMINISM,
 			"the month key was not recorded"))
 		return found
-	var before := fingerprint()
+	var before := fingerprint(month)
 	var report := DevelopmentTick.month(save, month + "-01")
 	if not bool(report.get("skipped", false)):
 		found.append(DevelopmentConstraints.breach(DevelopmentConstraints.ID_DETERMINISM,
 			"a repeat month key was not a no-op"))
 		return found
-	if before != fingerprint():
+	if before != fingerprint(month):
 		found.append(DevelopmentConstraints.breach(DevelopmentConstraints.ID_DETERMINISM,
 			"a repeat month key moved the cards"))
 	return found
 
 
-static func fingerprint() -> String:
+static func fingerprint(month: String = "") -> String:
 	var parts := PackedStringArray()
+	var filter := ""
+	var bindings: Array = []
+	if month != "":
+		filter = " JOIN player_development d ON d.player_id = p.id WHERE d.last_tick_month = ?"
+		bindings = [month]
 	for row in PLDatabase.rows(
-			"SELECT id, ovr, subs FROM player ORDER BY id;"):
+			"SELECT p.id, p.ovr, p.subs FROM player p" + filter + " ORDER BY p.id;", bindings):
 		parts.append("%s|%s|%s" % [str(row.get("id", "")), str(row.get("ovr", "")),
 			str(row.get("subs", ""))])
-	return "%d|%d" % [parts.size(), String("\n").join(parts).hash()]
+	var totals := PLDatabase.row(
+		"SELECT COUNT(*) AS n, COALESCE(SUM(ovr), 0) AS o, "
+		+ "COALESCE(SUM(LENGTH(subs)), 0) AS l FROM player;")
+	return "%d|%s|%s|%s|%d" % [parts.size(), str(totals.get("n", 0)),
+		str(totals.get("o", 0)), str(totals.get("l", 0)),
+		String("\n").join(parts).hash()]
 
 
 static func _json(raw: Variant) -> Dictionary:

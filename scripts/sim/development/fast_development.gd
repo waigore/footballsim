@@ -167,9 +167,8 @@ static func _develop_row(raw: Variant, played_index: int, date: String, seed: in
 		potential = int(extras.get("potential", 0))
 	if potential <= 0:
 		potential = DevelopmentSeed.potential(ovr, peak, age, seed, player_id)
-	var extras_before := JSON.stringify(extras)
+	var extras_changed := int(extras.get("potential", -1)) != potential
 	extras["potential"] = potential
-	var extras_changed := JSON.stringify(extras) != extras_before
 	var grade: Dictionary = grades.get(club_id, {"facilities": DEFAULT_GRADE,
 		"coaching": DEFAULT_GRADE})
 	var facilities := int(grade.get("facilities", DEFAULT_GRADE))
@@ -191,6 +190,48 @@ static func _develop_row(raw: Variant, played_index: int, date: String, seed: in
 		context)
 
 
+static func _is_flat(age: float, peak: float, club_id: String, dev: bool,
+		extras_changed: bool) -> bool:
+	if dev or extras_changed or club_id == "":
+		return false
+	for raw_family in DevelopmentFamilies.ORDER:
+		if DevelopmentCurve.phase(age,
+				DevelopmentCurve.family_peak(peak, str(raw_family))) != 0.0:
+			return false
+	return true
+
+
+static func _evolve(phase_value: float, cur: float, ceil_value: float,
+		floor_value: float, cached: Dictionary, curve_seed: int, player_id: String,
+		prefix: String, family: String, save_seed: int, up_env: float,
+		down_env: float) -> float:
+	var cell := cur
+	if not bool(cached.get("noise_ready", false)):
+		cached["noise"] = DevelopmentCurve.noise(curve_seed, player_id, prefix,
+			family, save_seed, true)
+		cached["noise_ready"] = true
+	var noise_value := float(cached["noise"])
+	if phase_value > 0.0:
+		var up_scale := DevelopmentCurve.BASE_UP * phase_value * up_env \
+			* DevelopmentCurve.MENTOR_BASE * noise_value
+		for _i in range(ITERATIONS):
+			var gap := maxf(0.0, ceil_value - cell)
+			var damper := 1.0 / (1.0 + exp(-0.25 * (gap - 2.0)))
+			var delta := minf(gap, up_scale * damper)
+			cell = clampf(cell + delta, DevelopmentCurve.MIN_SUB,
+				DevelopmentCurve.MAX_SUB)
+	else:
+		var down_scale := DevelopmentCurve.BASE_DOWN * phase_value \
+			* down_env * noise_value
+		for _i in range(ITERATIONS):
+			var floor_d := clampf((cell - floor_value) / 25.0, 0.0, 1.0)
+			var delta := maxf(-(cell - DevelopmentCurve.MIN_SUB),
+				down_scale * floor_d)
+			cell = clampf(cell + delta, DevelopmentCurve.MIN_SUB,
+				DevelopmentCurve.MAX_SUB)
+	return cell
+
+
 static func _collect(row: Dictionary, subs: Dictionary, exact_src: Dictionary,
 		exact_before: Dictionary, extras: Dictionary, extras_changed: bool, dev: bool,
 		intl: int, context: Dictionary) -> Dictionary:
@@ -198,16 +239,60 @@ static func _collect(row: Dictionary, subs: Dictionary, exact_src: Dictionary,
 	var exact := {}
 	var player_changed := extras_changed
 	var dev_changed := false
+	var role := str(context.get("role", ""))
+	var club_id := str(context.get("club_id", ""))
+	var age := float(context.get("age", 24.0))
+	var peak := float(context.get("peak", 27.0))
+	var room := float(context.get("room", 0.0))
+	var up_env := float(context.get("up", 1.0))
+	var down_env := float(context.get("down", 1.0))
+	var curve_seed := int(context.get("curve", 0))
+	var player_id := str(context.get("player_id", ""))
+	var prefix := str(context.get("prefix", ""))
+	var save_seed := int(context.get("seed", 0))
+	var ceiling: Dictionary = context["ceiling"]
+	var floor_map: Dictionary = context["floor_map"]
+	if _is_flat(age, peak, club_id, dev, extras_changed):
+		return {}
+	var cache := {}
 	for raw_key in subs.keys():
 		var key := str(raw_key)
 		var current_int := clampi(int(subs[raw_key]), 1, FCRatings.MAX)
 		var cur := float(exact_src.get(raw_key, current_int))
-		var answer := _step_answer(key, current_int, cur, exact_before, dev, context)
-		next_ints[key] = int(answer["int"])
-		exact[key] = float(answer["exact"])
-		if int(answer["int"]) != current_int:
+		var family := DevelopmentFamilies.family_of(key)
+		var next_int := current_int
+		var next_exact := cur
+		var key_dev_changed := dev and absf(float(exact_before.get(key, 0.0)) - cur) > 0.000001
+		if family != "" and (role == "GK" or family != DevelopmentFamilies.GLOVES):
+			var cached: Dictionary = cache.get(family, {})
+			var phase_value := 0.0
+			if cached.is_empty():
+				phase_value = DevelopmentCurve.phase(age,
+					DevelopmentCurve.family_peak(peak, family))
+				cached = {"phase": phase_value, "noise": 1.0, "noise_ready": false}
+				cache[family] = cached
+			else:
+				phase_value = float(cached["phase"])
+			if club_id == "" and phase_value > 0.0:
+				next_int = clampi(FCRatings.half_up(cur), 1, FCRatings.MAX)
+				next_exact = cur
+			else:
+				var ceil_value := float(ceiling.get(key,
+					clampf(cur + room, cur, DevelopmentCurve.MAX_SUB)))
+				var floor_value := float(floor_map.get(key, clampf(0.55 * cur, 20.0, 55.0)))
+				var cell := clampf(cur, DevelopmentCurve.MIN_SUB, DevelopmentCurve.MAX_SUB)
+				if phase_value != 0.0:
+					cell = _evolve(phase_value, cur, ceil_value, floor_value, cached,
+						curve_seed, player_id, prefix, family, save_seed, up_env, down_env)
+				next_exact = cell
+				next_int = clampi(FCRatings.half_up(cell), 1, FCRatings.MAX)
+				key_dev_changed = dev and absf(float(exact_before.get(key, 0.0))
+					- next_exact) > 0.000001
+		next_ints[key] = next_int
+		exact[key] = next_exact
+		if next_int != current_int:
 			player_changed = true
-		if bool(answer["dev_changed"]):
+		if key_dev_changed:
 			dev_changed = true
 	var out := {}
 	if player_changed:
@@ -223,38 +308,6 @@ static func _collect(row: Dictionary, subs: Dictionary, exact_src: Dictionary,
 	if dev and dev_changed:
 		out["dev"] = [JSON.stringify(exact), str(row.get("id", ""))]
 	return out
-
-
-static func _step_answer(key: String, current_int: int, cur: float,
-		exact_before: Dictionary, dev: bool, context: Dictionary) -> Dictionary:
-	var role := str(context.get("role", ""))
-	var club_id := str(context.get("club_id", ""))
-	var family := DevelopmentFamilies.family_of(key)
-	if family == "" or DevelopmentFamilies.frozen(key, role):
-		return {"int": current_int, "exact": cur,
-			"dev_changed": dev and absf(float(exact_before.get(key, 0.0)) - cur) > 0.000001}
-	var phase_value := DevelopmentCurve.phase(float(context.get("age", 24.0)),
-		DevelopmentCurve.family_peak(float(context.get("peak", 27.0)), family))
-	if club_id == "" and phase_value > 0.0:
-		return {"int": clampi(FCRatings.half_up(cur), 1, FCRatings.MAX), "exact": cur,
-			"dev_changed": dev and absf(float(exact_before.get(key, 0.0)) - cur) > 0.000001}
-	var ceiling: Dictionary = context["ceiling"]
-	var floor_map: Dictionary = context["floor_map"]
-	var ceil_value := float(ceiling.get(key,
-		clampf(cur + float(context.get("room", 0.0)), cur, DevelopmentCurve.MAX_SUB)))
-	var floor_value := float(floor_map.get(key, clampf(0.55 * cur, 20.0, 55.0)))
-	var noise_value := DevelopmentCurve.noise(int(context.get("curve", 0)),
-		str(context.get("player_id", "")), str(context.get("prefix", "")), family,
-		int(context.get("seed", 0)), true)
-	var env := float(context.get("up", 1.0)) if phase_value > 0.0 \
-		else float(context.get("down", 1.0))
-	var cell := cur
-	for _i in range(ITERATIONS):
-		cell = DevelopmentCurve.step_sub(cell, ceil_value, floor_value, phase_value,
-			env, DevelopmentCurve.MENTOR_BASE, noise_value)
-	var exact := clampf(cell, DevelopmentCurve.MIN_SUB, DevelopmentCurve.MAX_SUB)
-	return {"int": clampi(FCRatings.half_up(cell), 1, FCRatings.MAX), "exact": exact,
-		"dev_changed": dev and absf(float(exact_before.get(key, 0.0)) - exact) > 0.000001}
 
 
 static func _age(row: Dictionary, day: String) -> float:

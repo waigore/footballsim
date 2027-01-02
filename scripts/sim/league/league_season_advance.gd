@@ -115,7 +115,12 @@ static func _prepare(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	return {"ok": true}
 
 
+static var force_fast_fixtures := false
+
+
 static func _full_path(save: LeagueSave, fx: Dictionary) -> bool:
+	if force_fast_fixtures:
+		return false
 	var cid := str(fx.get("competition_id", ""))
 	if save.is_full(cid):
 		return true

@@ -9,6 +9,8 @@ const DETAIL_MODEL := "detail_model"
 
 const TOGGLE := {"UEFA": "uefa", "CONMEBOL": "conmebol", "AFC": "afc"}
 
+static var fast_non_league := false
+
 
 static func detail_of(save: Variant, competition_id: String) -> String:
 	if save == null:
@@ -16,6 +18,8 @@ static func detail_of(save: Variant, competition_id: String) -> String:
 	var key := str(competition_id)
 	if key == "":
 		return DETAIL_FULL
+	if fast_non_league and CompetitionRules.kind(key) != "league":
+		return DETAIL_FAST
 	if save.detail_by.has(key):
 		return DETAIL_FAST if str(save.detail_by[key]) == DETAIL_FAST else DETAIL_FULL
 	if _legacy(save):

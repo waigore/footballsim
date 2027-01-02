@@ -192,11 +192,13 @@ static func _cup_pools(season: LeagueSeason, hemisphere: String, played_index: i
 
 
 static func _start_states(season: LeagueSeason) -> void:
+	FixtureScheduler.defer_begin()
 	LeagueCupState.start(season)
 	LeagueUefaState.start(season)
 	LeagueConmebolState.start(season)
 	LeagueAfcState.start(season)
 	LeagueAfcDraw.tick(season)
+	FixtureScheduler.defer_end(season.save)
 
 
 static func _upgrade_friendlies(season: LeagueSeason, hemisphere: String,
@@ -211,6 +213,7 @@ static func _upgrade_friendlies(season: LeagueSeason, hemisphere: String,
 static func _install_fixtures(season: LeagueSeason, comps: Array, index: int) -> int:
 	var seed := int(str(season.save.meta.get("seed", "0")))
 	var done := 0
+	FixtureScheduler.defer_begin()
 	for cid in comps:
 		var rules: Dictionary = season.save.rules_for(str(cid)).duplicate(true)
 		rules["season_start"] = FixtureCalendar.add_years(str(rules.get("season_start", "")), 1)
@@ -224,6 +227,7 @@ static func _install_fixtures(season: LeagueSeason, comps: Array, index: int) ->
 		if not built.is_empty() and season.record.fixtures.install(built, str(cid), false):
 			FixtureScheduler.settle(season.save)
 			done += 1
+	FixtureScheduler.defer_end(season.save)
 	if done > 0:
 		season.record.standings.recompute()
 	PLDatabase.execute(

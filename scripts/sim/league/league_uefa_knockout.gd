@@ -107,7 +107,7 @@ static func _install(competition_id: String, round_id: String, pairs: Array,
 		return false
 	var legs := int(rule.get("legs", 2))
 	pairs = _orient(competition_id, pairs, legs)
-	var position := LeagueUefa.round_ids(competition_id).find(round_id) + 1
+	var position := CompetitionRules.knockout_position(competition_id, round_id)
 	LeagueTieStore.install_round(competition_id, round_id, position, pairs, rule, "uefa",
 		season_index)
 	return true

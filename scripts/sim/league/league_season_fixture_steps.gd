@@ -18,7 +18,8 @@ static func build_for_context(ctx: Dictionary, cid: String, index: int) -> Dicti
 	if fixtures.is_empty():
 		return {"ok": false, "error": "the fixtures could not be built for %s" % cid}
 	comp_rules["season_start"] = str(fixtures[0]["kickoff"])
-	comp_rules["season_end"] = str(fixtures[fixtures.size() - 1]["kickoff"])
+	if not _split_schedule(cid):
+		comp_rules["season_end"] = str(fixtures[fixtures.size() - 1]["kickoff"])
 	var first := str(ctx["first"])
 	if first == "" or str(fixtures[0]["kickoff"]) < first:
 		first = str(fixtures[0]["kickoff"])
@@ -33,11 +34,30 @@ static func build_fixtures(mode: String, rules: Dictionary, seed: int,
 	if CustomCompetitionSchema.custom_id(competition_id) != "":
 		return CustomCompetitionFixtures.custom_fixtures(mode, rules, seed, competition_id)
 	if ScottishSchedule.handles(competition_id):
-		return ScottishSchedule.build(mode, rules, seed, competition_id, align_years)
+		var scottish_rules := rules
+		if competition_id == "SPL":
+			scottish_rules = _cap_split(rules, TwoBandSplit.ROUNDS)
+		return ScottishSchedule.build(mode, scottish_rules, seed, competition_id, align_years)
 	if KoreaSchedule.handles(competition_id):
 		return KoreaSchedule.build(mode, rules, seed, competition_id, align_years)
 	if SwissSchedule.handles(competition_id):
-		return SwissSchedule.build(mode, rules, seed, competition_id, align_years)
+		var swiss_rules := rules
+		if competition_id == "SSL":
+			swiss_rules = _cap_split(rules, TwoBandSplit.ROUNDS)
+		return SwissSchedule.build(mode, swiss_rules, seed, competition_id, align_years)
+	if DanishSplit.META.has(competition_id):
+		return FixtureCalendar.build(mode, _cap_split(rules, DanishSplit.ROUNDS),
+			seed, competition_id, align_years)
+	if AustrianSplit.ABL == competition_id:
+		return FixtureCalendar.build(mode, _cap_split(rules, AustrianSplit.ROUNDS),
+			seed, competition_id, align_years)
+	if IsraeliSplit.META.has(competition_id):
+		var rounds: int = 10 if competition_id == "IPL" else 7
+		return FixtureCalendar.build(mode, _cap_split(rules, rounds),
+			seed, competition_id, align_years)
+	if CzechSplit.CZ1 == competition_id:
+		return FixtureCalendar.build(mode, _cap_split(rules, CzechSplit.ROUNDS),
+			seed, competition_id, align_years)
 	if RulesSplit.handles(competition_id, rules):
 		return RulesSplit.pre_split(mode, rules, seed, competition_id, align_years)
 	if ArgentinaSchedule.is_zoned(competition_id, rules) and mode != "real":
@@ -45,6 +65,20 @@ static func build_fixtures(mode: String, rules: Dictionary, seed: int,
 	if LeagueGroups.grouped(rules) and mode != "real":
 		return LeagueGroups.build(competition_id, rules, seed)["fixtures"]
 	return FixtureCalendar.build(mode, rules, seed, competition_id, align_years)
+
+
+static func _split_schedule(competition_id: String) -> bool:
+	return DanishSplit.META.has(competition_id) or AustrianSplit.ABL == competition_id \
+		or IsraeliSplit.META.has(competition_id) or CzechSplit.CZ1 == competition_id \
+		or competition_id == "SPL" or competition_id == "SSL"
+
+
+static func _cap_split(rules: Dictionary, rounds: int) -> Dictionary:
+	var capped: Dictionary = rules.duplicate(true)
+	var season_end := str(capped.get("season_end", ""))
+	if season_end != "":
+		capped["season_end"] = FixtureCalendar.add_days(season_end, -(rounds * 7 + 1))
+	return capped
 
 
 static func custom_fixtures(ctx: Dictionary, save: LeagueSave) -> Dictionary:

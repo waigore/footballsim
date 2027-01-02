@@ -14,11 +14,31 @@ static func run_day(save: LeagueSave, day: String) -> Dictionary:
 	var fast_comps := _fast_leagues(save)
 	if fast_comps.is_empty():
 		return out
+	var label := MarketWindows.season_label(day)
+	var assoc_keys := {}
+	for raw_comps in fast_comps:
+		var country := FastMarketWindows.shipped_country(str(raw_comps))
+		if country == "":
+			continue
+		var assoc_code := FastMarketWindows.assoc_code(country)
+		if assoc_code == "":
+			assoc_code = country.to_upper()
+		assoc_keys[assoc_code] = true
+	var closes_today := false
+	for raw_assoc in assoc_keys.keys():
+		var assoc := str(raw_assoc)
+		for raw_window in FastMarketWindows.windows(label, assoc):
+			if str((raw_window as Dictionary).get("close", "")) == day:
+				closes_today = true
+				break
+		if closes_today:
+			break
+	if not closes_today:
+		return out
 	var clubs := _clubs_of(fast_comps)
 	if clubs.is_empty():
 		return out
 	var assocs := FastMarketWindows.associations(fast_comps, clubs)
-	var label := MarketWindows.season_label(day)
 	var markers := _markers(save)
 	var seed := int(str(save.meta.get("seed", "0")))
 	for raw_assoc in assocs.keys():

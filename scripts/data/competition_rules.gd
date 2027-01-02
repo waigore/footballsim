@@ -104,6 +104,37 @@ static func countries() -> Array:
 	return out
 
 
+static func knockout_position(competition_id: String, round_id: String) -> int:
+	var ids := round_ids(competition_id)
+	var at := ids.find(round_id)
+	if at < 0:
+		return 1
+	var base := at + 1
+	var rules_data := rules(competition_id)
+	var stage_index := -1
+	for i in range(ids.size()):
+		var row := round_rule(competition_id, str(ids[i]))
+		if int(row.get("legs", 1)) == 0:
+			stage_index = i
+			break
+	if stage_index < 0 or at <= stage_index:
+		return base
+	var matches := 0
+	for key in ["league_stage", "league_phase", "group_stage"]:
+		var phase: Variant = rules_data.get(key, {})
+		if phase is Dictionary and not (phase as Dictionary).is_empty():
+			matches = int((phase as Dictionary).get("matches", 0))
+			if matches <= 0:
+				var days: Variant = (phase as Dictionary).get("matchdays", [])
+				if days is Array:
+					matches = (days as Array).size()
+			if matches > 0:
+				break
+	if matches <= 0:
+		return base
+	return maxi(base, matches + (at - stage_index))
+
+
 static func league_phase(competition_id: String) -> Dictionary:
 	var data: Variant = rules(competition_id).get("league_phase", {})
 	return data if data is Dictionary else {}

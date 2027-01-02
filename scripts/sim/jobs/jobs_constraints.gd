@@ -207,7 +207,9 @@ static func _clubs() -> Array:
 		return []
 	var out: Array = []
 	for row in PLDatabase.rows("SELECT id, competition_id FROM club WHERE stub = 0 ORDER BY id;"):
-		if LeagueSave.current.actives.has(str(row.get("competition_id", ""))):
+		var competition_id := str(row.get("competition_id", ""))
+		if LeagueSave.current.actives.has(competition_id) \
+				and LeagueSave.current.is_full(competition_id):
 			out.append(row)
 	return out
 

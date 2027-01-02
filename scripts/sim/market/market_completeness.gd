@@ -17,12 +17,19 @@ static func ensure_day(save: LeagueSave, day: String) -> int:
 
 static func clubs_on(day: String) -> Array:
 	var out: Array = []
-	for row in PLDatabase.rows(
-			"SELECT home_club_id AS id FROM league_fixture WHERE kickoff = ? "
-			+ "AND status = 'pending' UNION SELECT away_club_id FROM league_fixture "
-			+ "WHERE kickoff = ? AND status = 'pending' ORDER BY id;", [day, day]):
+	var scope := ""
+	if PLDatabase.table_exists("save_competition"):
+		scope = (" JOIN save_competition s ON s.competition_id = c.competition_id "
+			+ "AND s.active = 1 AND s.detail = 'full'")
+	var sql := ("SELECT DISTINCT id FROM (SELECT f.home_club_id AS id FROM league_fixture f "
+		+ "JOIN club c ON c.id = f.home_club_id" + scope
+		+ " WHERE f.kickoff = ? AND f.status = 'pending' "
+		+ "UNION SELECT f.away_club_id AS id FROM league_fixture f "
+		+ "JOIN club c ON c.id = f.away_club_id" + scope
+		+ " WHERE f.kickoff = ? AND f.status = 'pending') ORDER BY id;")
+	for row in PLDatabase.rows(sql, [day, day]):
 		var club_id := str(row.get("id", ""))
-		if club_id != "" and not out.has(club_id):
+		if club_id != "":
 			out.append(club_id)
 	return out
 

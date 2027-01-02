@@ -373,6 +373,9 @@ func test_the_fast_guards_and_windows_helpers_cover_edge_branches() -> void:
 	assert_not_null(season, "the guard save did not restore")
 	assert_false(bool(FastMarketTransfers.run_day(season.save, "").get("ok", true)),
 		"a blank day was accepted")
+	var quiet_day: Dictionary = FastMarketTransfers.run_day(season.save, "2026-07-01")
+	assert_true(bool(quiet_day.get("ok", false)), "a non-close window day was refused")
+	assert_eq(int(quiet_day.get("moved", -1)), 0, "a non-close window day moved players")
 	fx.execute("UPDATE save_competition SET detail = 'full' WHERE competition_id = 'CH';")
 	season.save.reload()
 	assert_eq(int(FastMarketTransfers.run_day(season.save, DAY).get("moved", -1)), 0,

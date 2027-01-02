@@ -56,13 +56,39 @@ static func cups_done(season: LeagueSeason, hemisphere: String) -> bool:
 
 
 static func finished_cycle(season: LeagueSeason, only_fast: bool = false) -> String:
-	if not multi_cycle(season):
+	if season == null or season.save == null or season.record == null:
 		return ""
-	for cycle in SeasonHemisphere.cycles(season):
-		if fast_only(season, str(cycle)) != only_fast:
+	var cycles := SeasonHemisphere.cycles(season)
+	if cycles.size() <= 1:
+		return ""
+	var by_cycle := {}
+	for raw in season.save.actives:
+		var cid := str(raw)
+		var active_cycle := SeasonHemisphere.of(cid)
+		if not by_cycle.has(active_cycle):
+			by_cycle[active_cycle] = []
+		(by_cycle[active_cycle] as Array).append(cid)
+	for raw_cycle in cycles:
+		var hemisphere := str(raw_cycle)
+		var comps: Array = by_cycle.get(hemisphere, [])
+		if comps.is_empty():
+			if not only_fast and cups_done(season, hemisphere):
+				return hemisphere
 			continue
-		if finished(season, str(cycle)):
-			return str(cycle)
+		var fast := true
+		for cid in comps:
+			if season.save.is_full(str(cid)):
+				fast = false
+				break
+		if fast != only_fast:
+			continue
+		var total := 0
+		for cid in comps:
+			total += season.record.fixtures.unplayed(str(cid))
+			if total > 0:
+				break
+		if total == 0:
+			return hemisphere
 	return ""
 
 

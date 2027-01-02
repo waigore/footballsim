@@ -150,7 +150,7 @@ static func install(season: LeagueSeason, competition_id: String, round_id: Stri
 	if pairs.size() < 1:
 		return false
 	var rule := LeagueAfc.round_rule(competition_id, round_id)
-	var position := LeagueAfc.round_ids(competition_id).find(round_id) + 1
+	var position := CompetitionRules.knockout_position(competition_id, round_id)
 	LeagueTieStore.install_round(competition_id, round_id, position, pairs, rule, PREFIX,
 		LeagueCycles.index_for(season.save, competition_id))
 	_zone_dates(competition_id, round_id, pairs, rule)

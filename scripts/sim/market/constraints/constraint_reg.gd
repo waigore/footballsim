@@ -39,14 +39,16 @@ static func _from_bundle(bundle: Dictionary) -> Array:
 static func _registered() -> Array:
 	var out: Array = []
 	var sql := "SELECT d.id, d.to_club_id, " + ConstraintCommon.HOME_CLUB + " AS at_club, "
-	sql += "COALESCE(c.club_id, '') AS contract_club, COALESCE(r.club_id, '') AS reg_club, "
+	sql += "COALESCE(c.club_id, '') AS contract_club, "
+	sql += "(SELECT r.club_id FROM player_registration r WHERE r.player_id = d.player_id "
+	sql += "AND r.club_id = d.to_club_id LIMIT 1) AS reg_club, "
 	sql += "COALESCE(b.competition_id, '') AS domestic FROM deal d "
 	sql += "LEFT JOIN player p ON p.id = d.player_id "
 	sql += "LEFT JOIN player_contract c ON c.player_id = d.player_id AND c.status = 'active' "
 	sql += "LEFT JOIN club b ON b.id = d.to_club_id "
-	sql += "LEFT JOIN player_registration r ON r.player_id = d.player_id "
-	sql += "AND r.club_id = d.to_club_id AND r.competition_id = b.competition_id "
 	sql += "WHERE d.state = 'signed' AND d.kind IN ('permanent', 'loan_converted') "
+	sql += "AND d.id = (SELECT d2.id FROM deal d2 WHERE d2.player_id = d.player_id "
+	sql += "AND d2.state = 'signed' ORDER BY d2.signed_on DESC, d2.rowid DESC LIMIT 1) "
 	sql += "ORDER BY d.id LIMIT 400;"
 	var registration := MarketRegistration.available()
 	for row in PLDatabase.rows(sql):

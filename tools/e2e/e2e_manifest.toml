@@ -309,3 +309,21 @@ paths = [
   "tools/e2e/e2e_runtime_gate.gd",
   "tools/e2e/e2e_scratch.gd",
 ]
+
+[[e2e]]
+name = "world-rollover"
+script = "tools/e2e/world_rollover_e2e.gd"
+tier = "tier2"
+budget_seconds = 900
+paths = [
+  "scripts/sim/league/**",
+  "scripts/sim/season_bridge/**",
+  "scripts/sim/development/fast_development.gd",
+  "scripts/ui/league_detail*.gd",
+  "scripts/ui/league_save_doors.gd",
+  "scripts/data/league_save*.gd",
+  "data/rollover_constraints.json",
+  "tools/e2e/world_rollover_e2e.gd",
+  "tools/e2e/e2e_runtime_gate.gd",
+  "tools/e2e/e2e_scratch.gd",
+]

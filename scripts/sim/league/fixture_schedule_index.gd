@@ -186,13 +186,22 @@ static func yielder(index: Dictionary, hit: Dictionary) -> String:
 	var reserved: Dictionary = index["reserved"].get(str(hit["date"]), {})
 	var fixed := 1 if reserved.has(str(hit["club"])) else 0
 	var league: Array = []
+	var staged: Array = []
 	for raw_id in hit["ids"]:
 		var row: Dictionary = index["rows"][str(raw_id)]
 		if str(row.get("stage", "")) != "":
 			fixed += 1
+			staged.append(str(raw_id))
 		else:
 			league.append(str(raw_id))
-	if fixed >= 2 or league.is_empty():
+	if fixed >= 2:
+		if staged.is_empty():
+			return ""
+		staged.sort_custom(func(a: String, b: String) -> bool:
+			return sort_key(index, a) < sort_key(index, b)
+		)
+		return str(staged[staged.size() - 1])
+	if league.is_empty():
 		return ""
 	league.sort_custom(func(a: String, b: String) -> bool:
 		return sort_key(index, a) < sort_key(index, b)
@@ -204,6 +213,44 @@ static func sort_key(index: Dictionary, fixture_id: String) -> Array:
 	var row: Dictionary = index["rows"][fixture_id]
 	var rank := int((index["order"] as Dictionary).get(str(row.get("competition_id", "")), 99))
 	return [rank, int(row.get("matchday", 0)), fixture_id]
+
+
+static func fallback_staged(index: Dictionary, hit: Dictionary, skip_id: String = "") -> Array:
+	var ids: Array = []
+	for raw_id in hit["ids"]:
+		var fixture_id := str(raw_id)
+		if fixture_id == skip_id:
+			continue
+		var row: Dictionary = index["rows"][fixture_id]
+		if str(row.get("stage", "")) == "":
+			continue
+		ids.append(fixture_id)
+	ids.sort_custom(func(a: String, b: String) -> bool:
+		return sort_key(index, a) > sort_key(index, b)
+	)
+	return ids
+
+
+static func floor_date(index: Dictionary, fixture_id: String) -> String:
+	var row: Dictionary = index["rows"][fixture_id]
+	var competition_id := str(row.get("competition_id", ""))
+	var matchday := int(row.get("matchday", 0))
+	var original := str(row.get("kickoff", ""))
+	var last := ""
+	for raw_id in index["rows"]:
+		var other: Dictionary = index["rows"][raw_id]
+		if str(other.get("competition_id", "")) != competition_id:
+			continue
+		var other_matchday := int(other.get("matchday", 0))
+		if other_matchday > matchday:
+			continue
+		if other_matchday == matchday \
+				and str(other.get("kickoff", "")) >= original:
+			continue
+		var kickoff := str(other.get("kickoff", ""))
+		if kickoff > last:
+			last = kickoff
+	return last
 
 
 static func final_date(index: Dictionary, save: LeagueSave, competition_id: String) -> String:

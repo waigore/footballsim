@@ -43,6 +43,8 @@ static func _location() -> Array:
 	var out: Array = []
 	var sql := "SELECT d.id, d.to_club_id, " + ConstraintCommon.HOME_CLUB + " AS at_club FROM deal d "
 	sql += "LEFT JOIN player p ON p.id = d.player_id WHERE d.state = 'signed' "
+	sql += "AND d.id = (SELECT d2.id FROM deal d2 WHERE d2.player_id = d.player_id "
+	sql += "AND d2.state = 'signed' ORDER BY d2.signed_on DESC, d2.rowid DESC LIMIT 1) "
 	sql += "ORDER BY d.id LIMIT 400;"
 	for row in PLDatabase.rows(sql):
 		var deal_id := str(row.get("id", ""))

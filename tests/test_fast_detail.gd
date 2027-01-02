@@ -1240,3 +1240,37 @@ func test_an_upgrade_reports_a_club_without_a_squad_bootstrap() -> void:
 	assert_true(bool(result.get("ok", false)), "the thin-club upgrade refused")
 	assert_true((result.get("missing_bootstrap", []) as Array).has(thinned),
 		"a club without registration bootstrap was not reported")
+
+
+func test_fast_non_league_knob_forces_cups_and_continentals_fast_but_keeps_leagues() -> void:
+	var season = fx.true_world("fast_non_league_knob")
+	assert_not_null(season, "the true world save did not restore")
+	var save = season.save
+	CompetitionDetail.fast_non_league = true
+	assert_eq(save.detail_of("PL"), CompetitionDetail.DETAIL_FULL,
+		"the knob changed a Full league detail")
+	assert_eq(save.detail_of("CH"), CompetitionDetail.DETAIL_FULL,
+		"the knob changed a second Full league detail")
+	assert_eq(fx.cup_detail(save, "FAC"), CompetitionDetail.DETAIL_FAST,
+		"the knob did not force a domestic cup Fast")
+	assert_eq(fx.continental_detail(save, "UCL"), CompetitionDetail.DETAIL_FAST,
+		"the knob did not force a continental competition Fast")
+	CompetitionDetail.fast_non_league = false
+	assert_eq(fx.cup_detail(save, "FAC"), CompetitionDetail.DETAIL_FULL,
+		"the domestic cup did not return to Full after the knob reset")
+	assert_eq(fx.continental_detail(save, "UCL"), CompetitionDetail.DETAIL_FULL,
+		"the continental cup did not return to Full after the knob reset")
+
+
+func test_the_force_fast_fixture_knob_forces_a_full_league_fixture_fast() -> void:
+	var season = fx.world("force_fast_full_path")
+	assert_not_null(season, "the world save did not restore")
+	var row := {"competition_id": "PL", "watched": 0, "home_club_id": "", "away_club_id": ""}
+	assert_true(LeagueSeasonAdvance._full_path(season.save, row),
+		"a Full league fixture did not take the full path by default")
+	LeagueSeasonAdvance.force_fast_fixtures = true
+	assert_false(LeagueSeasonAdvance._full_path(season.save, row),
+		"force_fast_fixtures did not force a Full league fixture Fast")
+	LeagueSeasonAdvance.force_fast_fixtures = false
+	assert_true(LeagueSeasonAdvance._full_path(season.save, row),
+		"the Full league fixture did not return to the full path after reset")

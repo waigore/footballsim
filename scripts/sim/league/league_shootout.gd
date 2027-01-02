@@ -17,6 +17,8 @@ static func xi_takers(club_id: String) -> Array:
 	var team := TeamData.get_team(club_id)
 	var starters: Array = team.get("starters", [])
 	var keeper: Variant = KeeperNomination.pick(starters)
+	if keeper is Dictionary and not KeeperNomination.is_keeper(keeper):
+		keeper = null
 	var keeper_id := ""
 	if keeper is Dictionary:
 		keeper_id = str((keeper as Dictionary).get("id", ""))
@@ -26,6 +28,8 @@ static func xi_takers(club_id: String) -> Array:
 			continue
 		var p: Dictionary = raw
 		if keeper_id != "" and str(p.get("id", "")) == keeper_id:
+			continue
+		if str(p.get("pos", "")) == "GK" or str(p.get("role", "")) == "GK":
 			continue
 		outfield.append(p)
 	var out := ordered(outfield)
