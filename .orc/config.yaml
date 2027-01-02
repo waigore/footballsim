@@ -219,6 +219,7 @@ agents:
     skill: elucidate-design-agent
     provider: grok
     enabled: true
+    preserve_unfinished_work: false
     prompt: |
       Run the elucidate-design-agent skill unattended.
       Parallel id: {parallel_id}. Assigned issue: {issue}.
@@ -232,6 +233,7 @@ agents:
     skill: elucidate-design-agent
     provider: grok
     enabled: true
+    preserve_unfinished_work: false
     cooldown_seconds: 30
     gate:
       command:
@@ -250,6 +252,7 @@ agents:
     skill: review-issue-agent
     provider: grok
     enabled: true
+    preserve_unfinished_work: false
     cooldown_seconds: 30
     gate:
       command:
